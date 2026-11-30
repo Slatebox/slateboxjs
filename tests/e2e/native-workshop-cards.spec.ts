@@ -279,6 +279,21 @@ test.describe('cards look like cards', () => {
     expect(outline.width).toBe(2)
     expect(outline.filters.some(filter => /drop-shadow/.test(filter ?? '')), JSON.stringify(outline.filters)).toBe(true)
   })
+
+  // A board redraws a card's shape when its size changes (a budget's columns widen as money moves): the new shape
+  // keeps the card's shadow, as any note's new shape keeps its effect.
+  test('a note whose shape is redrawn keeps its shadow', async ({ page }) => {
+    await open(page, '?defaultnote')
+    const filters = await page.evaluate(() => {
+      const node = (window as any).native.slate.nodes.one('card-alpha')
+      const before = node.backgroundRect.node.getAttribute('filter')
+      node.options.width += 40
+      node.setShape(node.options.shape, 'roundedrectangle')
+      return { before, after: node.backgroundRect.node.getAttribute('filter') }
+    })
+    expect(filters.before).toMatch(/drop-shadow/)
+    expect(filters.after).toBe(filters.before)
+  })
 })
 
 // cards-fix (2026-11-19): what the hostile review of cards-are-notes found.

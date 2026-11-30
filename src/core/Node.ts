@@ -1050,6 +1050,13 @@ export class Node {
     }
 
     this.createBackground();
+    // The new shape keeps the note's shape effect (a card's drop shadow, a sticky's post-it shadow): it was on the
+    // element just removed.
+    try {
+      if (this.options.filters?.vect) this.filters?.apply(this.options.filters.vect, "vect");
+    } catch (e) {
+      /* noop */
+    }
     // Keep the shape behind the text and any other content.
     try {
       (this.backgroundRect as any)?.back?.();
