@@ -7,6 +7,8 @@
 
 SlateboxJS is the modern, MIT-licensed Slatebox diagramming engine (version 4; see [CHANGELOG.md](CHANGELOG.md)). It is a ground-up TypeScript and SVG.js rewrite with draggable nodes, an infinite pan/zoom canvas, connectors, groups, collaboration, presentation, serialization, export, and a compatibility facade for applications built against SlateboxJS 2.x.
 
+SlateboxJS is the canvas engine behind Slatebox, the free, open-source team canvas for people and agents. If Slatebox is useful to you, star the app repo: https://github.com/Slatebox/slatebox
+
 Guides and reference: [docs.slatebox.com](https://docs.slatebox.com). Questions: [Slatebox support](https://support.slatebox.com).
 
 SlateboxJS has lived at this repo since 2012; the original Raphael-era engine is preserved on the `legacy` branch and the `legacy-v1` tag.
