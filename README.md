@@ -2,8 +2,12 @@
 
 [![npm](https://img.shields.io/npm/v/slateboxjs)](https://www.npmjs.com/package/slateboxjs)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/Slatebox/slateboxjs/actions/workflows/ci.yml/badge.svg)](https://github.com/Slatebox/slateboxjs/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Slatebox/slateboxjs/badge)](https://scorecard.dev/viewer/?uri=github.com/Slatebox/slateboxjs)
 
-SlateboxJS 3 is the modern, MIT-licensed Slatebox diagramming engine. It is a ground-up TypeScript and SVG.js rewrite with draggable nodes, an infinite pan/zoom canvas, connectors, groups, collaboration, presentation, serialization, export, and a compatibility facade for applications built against SlateboxJS 2.x.
+SlateboxJS is the modern, MIT-licensed Slatebox diagramming engine (version 4; see [CHANGELOG.md](CHANGELOG.md)). It is a ground-up TypeScript and SVG.js rewrite with draggable nodes, an infinite pan/zoom canvas, connectors, groups, collaboration, presentation, serialization, export, and a compatibility facade for applications built against SlateboxJS 2.x.
+
+Guides and reference: [docs.slatebox.com](https://docs.slatebox.com). Questions: [Slatebox support](https://support.slatebox.com).
 
 SlateboxJS has lived at this repo since 2012; the original Raphael-era engine is preserved on the `legacy` branch and the `legacy-v1` tag.
 
@@ -44,11 +48,11 @@ npm install slateboxjs
 <html>
 <head>
     <title>SlateboxJS Demo</title>
-    <link rel="stylesheet" href="node_modules/slateboxjs/dist/slateboxjs.css">
 </head>
 <body>
     <div id="slate-container" style="width: 100%; height: 100vh;"></div>
     
+    <!-- A bundler such as Vite resolves these imports, the stylesheet included. -->
     <script type="module">
         import SlateboxJS from 'slateboxjs'
         import 'slateboxjs/style.css'
@@ -284,7 +288,7 @@ const snap = slate.snapshot()
 
 ### Invoker Contract
 
-SlateboxJS 3 implements the complete host-integration invoker contract. All audited `onXXXX` methods used by the Slatebox application are supported:
+SlateboxJS implements the complete host-integration invoker contract. All audited `onXXXX` methods used by the Slatebox application are supported:
 
 ```javascript
 // External tools can invoke these methods
@@ -413,7 +417,7 @@ npm run test:all
 
 ```bash
 # Clone the repository
-git clone [repository-url]
+git clone https://github.com/Slatebox/slateboxjs.git
 cd slateboxjs
 
 # Install dependencies
@@ -567,7 +571,9 @@ interface SlateOptions {
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Commit messages follow
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests, and how pull
+requests land. Good places to start are issues labeled
+[`good first issue`](https://github.com/Slatebox/slateboxjs/labels/good%20first%20issue). Commit messages follow
 [Conventional Commits](https://www.conventionalcommits.org/), the same rules as the
 [Slatebox app](https://github.com/Slatebox/slatebox/blob/main/CONTRIBUTING.md). Report security
 problems privately: see [SECURITY.md](SECURITY.md).
@@ -594,7 +600,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## Collaboration Setup (Collab.ts)
 
-SlateboxJS 3 supports real-time collaboration via [Yjs](https://yjs.dev/) and [y-websocket](https://github.com/yjs/y-websocket). The `Collab` module requires these peer dependencies:
+SlateboxJS supports real-time collaboration via [Yjs](https://yjs.dev/) and [y-websocket](https://github.com/yjs/y-websocket). The `Collab` module requires these peer dependencies:
 
 ```bash
 npm install yjs y-websocket
@@ -646,11 +652,16 @@ npx playwright test tests/e2e/collab.spec.ts --project=chromium
 
 ## Support
 
-For questions, issues, or contributions, please visit the [SlateboxJS repository](https://github.com/Slatebox/slateboxjs).
+- Questions and ideas: [Slatebox support](https://support.slatebox.com), our [GitHub Discussions](https://github.com/Slatebox/slatebox/discussions).
+- Guides and reference: [docs.slatebox.com](https://docs.slatebox.com).
+- Bugs in the engine: [open an issue](https://github.com/Slatebox/slateboxjs/issues/new/choose).
+- Security problems: privately, see [SECURITY.md](SECURITY.md).
+
+More in [SUPPORT.md](SUPPORT.md).
 
 ---
 
-**SlateboxJS 3** — the modern diagramming engine for Slatebox and embeddable web applications.
+**SlateboxJS** — the modern diagramming engine for Slatebox and embeddable web applications.
 
 ## Declarative dragging
 

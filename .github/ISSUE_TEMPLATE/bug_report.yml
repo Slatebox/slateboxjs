@@ -1,0 +1,48 @@
+name: Bug report
+description: Something in the SlateboxJS engine isn't working the way it should.
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Questions are best asked in [Q&A](https://github.com/Slatebox/slatebox/discussions/categories/q-a). A bug in the Slatebox app (app.slatebox.com or self-hosted) belongs in [Slatebox/slatebox](https://github.com/Slatebox/slatebox/issues/new/choose). A security problem goes through a [private report](https://github.com/Slatebox/slateboxjs/security/advisories/new), never a public issue (see [SECURITY.md](https://github.com/Slatebox/slateboxjs/blob/main/SECURITY.md)).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: The smallest code that shows it. A short HTML page using the published package, a failing test, or a link to a repository or sandbox.
+      render: ts
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: SlateboxJS version
+      description: "`npm ls slateboxjs`, or the commit if you build from source."
+      placeholder: e.g. 4.0.0
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and OS
+      placeholder: e.g. Chrome 131 on macOS
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Bundler and framework
+      description: Optional. For example Vite 7 with React 19, or a plain script tag.
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or logs
+      description: Console errors help. Please remove keys, tokens and personal data first.

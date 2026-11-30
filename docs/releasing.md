@@ -30,7 +30,8 @@ tied to the Slatebox app's version.
 3. Run the gates: `npx tsc --noEmit`, `npm test`, `npm run test:node` (`node --test tests/node/*.test.mjs`), `npm run build`,
    `npm run verify:package`, `npm run check:budget` and `npm run test:e2e`.
 4. Once that is on `main`, tag the dist commit `vX.Y.Z`, push the tag, and create a GitHub Release
-   from its changelog section.
+   from its changelog section (`gh release create vX.Y.Z --verify-tag --title "SlateboxJS X.Y.Z"
+   --notes-file <the section>`). Every `vX.Y.Z` tag has a release.
 5. The tag publishes: [`.github/workflows/npm-publish.yml`](../.github/workflows/npm-publish.yml)
    checks that the tag matches `package.json` and is on `main` and that `dist/BUILD.json` names
    this version, runs the gates above (budget informational), restores the committed dist and
@@ -43,7 +44,8 @@ One-time setup (owner): on npmjs.com, `slateboxjs`, Settings, Trusted Publisher,
 organization or user `Slatebox`, repository `slateboxjs`, workflow filename `npm-publish.yml`,
 environment empty. npm does not check the entry when it is saved, and one that has not published
 within 2 days expires (delete it and add it again). Then, under Publishing access, require
-two-factor authentication and disallow tokens. A tag ruleset for `v*` keeps publishing to whoever
-may cut a release.
+two-factor authentication and disallow tokens. The repository's "Release tags" ruleset keeps
+publishing to whoever may cut a release: only repository admins can create, move or delete `v*`
+tags.
 
 Security fixes go into the newest release. See [SECURITY.md](../SECURITY.md).

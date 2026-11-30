@@ -1,0 +1,10 @@
+# Code owners are asked to review pull requests that touch their paths.
+# Review is not a merge gate here: a maintainer lands accepted changes on main
+# (CONTRIBUTING.md, "How pull requests land"). This file says who looks.
+
+*                      @TimHeckel
+
+# Release tooling, CI and repository policy.
+/.github/              @TimHeckel
+/docs/releasing.md     @TimHeckel
+/SECURITY.md           @TimHeckel

@@ -1,0 +1,23 @@
+name: Documentation
+description: Something in the README, a guide in docs/ or the engine pages on docs.slatebox.com is wrong, missing or unclear.
+labels: ["documentation", "needs-triage"]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page or file
+      description: A link to the page, or the path of the file in this repository.
+      placeholder: README.md, Quick Start
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's wrong or missing
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: What it should say
+      description: Optional. Suggested wording is very welcome.

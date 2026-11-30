@@ -1,0 +1,72 @@
+# Triage for new issues and pull requests: area labels by changed path, and a short welcome
+# for someone's first issue or pull request here.
+#
+# pull_request_target runs in the context of this repository, so it can label pull requests
+# from forks. It is safe here because no job checks out or runs the pull request's code:
+# actions/labeler reads the changed file list through the API, and the welcome is a comment.
+# Never add a checkout of the pull request head to this file.
+name: Triage
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+  issues:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  label:
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/labeler@8558fd74291d67161a8a78ce36a881fa63b766a9  # v5.0.0
+        with:
+          sync-labels: false
+
+  welcome:
+    if: >-
+      (github.event_name == 'issues' || github.event.action == 'opened') &&
+      contains(fromJSON('["FIRST_TIME_CONTRIBUTOR","FIRST_TIMER","NONE"]'),
+        github.event_name == 'issues' && github.event.issue.author_association || github.event.pull_request.author_association)
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b  # v7.1.0
+        with:
+          script: |
+            const isPr = context.eventName === 'pull_request_target';
+            const item = isPr ? context.payload.pull_request : context.payload.issue;
+            const user = item.user.login;
+            if (item.user.type === 'Bot') return;
+            // A first issue or pull request only: skip anyone who has opened one here before.
+            const { data } = await github.rest.search.issuesAndPullRequests({
+              q: `repo:${context.repo.owner}/${context.repo.repo} author:${user} is:${isPr ? 'pr' : 'issue'}`,
+              per_page: 2,
+            });
+            if (data.total_count > 1) return;
+            const body = isPr
+              ? [
+                  `Thanks for your first pull request to SlateboxJS, @${user}!`,
+                  '',
+                  'A maintainer will take a first look within a few business days. While you wait:',
+                  '- CI runs once a maintainer approves it for first-time contributors; the full run takes about 45 minutes.',
+                  '- Please keep the branch rebased on `main`, and leave `dist/` out: a maintainer rebuilds it.',
+                  '- Accepted changes land on `main` by a maintainer, with your authorship kept. If the commits are rebased on the way, this pull request is closed with a link to the commit that landed. [CONTRIBUTING.md](https://github.com/Slatebox/slateboxjs/blob/main/CONTRIBUTING.md#how-pull-requests-land) has the details.',
+                ].join('\n')
+              : [
+                  `Thanks for opening your first issue here, @${user}!`,
+                  '',
+                  'A maintainer will take a first look within a few business days. A minimal reproduction (a short HTML page or a failing test) helps most. Questions get the quickest answers in [Slatebox support](https://support.slatebox.com).',
+                ].join('\n');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: item.number,
+              body,
+            });

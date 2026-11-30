@@ -1,0 +1,65 @@
+# Area labels for pull requests, by the paths they change (.github/workflows/triage.yml).
+"area: canvas":
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/canvas.ts
+          - canvas/**
+          - src/core/{Slate,PanZoom,Camera,BirdsEye,ZoomSlider,Grid,Keyboard,ContextMenu,Menu,MultiSelection,ResizeRotate,RotateKnob,UndoRedo,Editor,DragPolicy}.ts
+"area: shapes":
+  - changed-files:
+      - any-glob-to-any-file:
+          - shapes/**
+          - src/shapes/**
+          - src/core/{Node,NodesManager,NoteDefaults,ShapeRegistry,Images,MediaNote,MediaInput,FontLoader,wrapText,vectorPath,PathGeometry}.ts
+"area: connectors":
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/core/{Connector,Relationship,Relationships,LineEnds,LineTool}.ts
+"area: collab":
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/core/{Collab,RoomToken,SlateDelta}.ts
+          - tests/collab-*
+"area: workshops":
+  - changed-files:
+      - any-glob-to-any-file:
+          - workshops/**
+          - boards/**
+          - src/workshops/**
+          - src/boards/**
+"area: presentation":
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/core/{Presentation,Animations}.ts
+"area: export":
+  - changed-files:
+      - any-glob-to-any-file:
+          - src/core/{Export,Serialization,SlatePackage}.ts
+"area: operations":
+  - changed-files:
+      - any-glob-to-any-file:
+          - operations/**
+          - src/operations/**
+          - src/core/SlateOperations.ts
+"area: agents":
+  - changed-files:
+      - any-glob-to-any-file:
+          - presence/**
+          - suggestions/**
+          - src/core/{AgentPresence,agentPresenceText,AgentSuggestions}.ts
+"area: build":
+  - changed-files:
+      - any-glob-to-any-file:
+          - .github/**
+          - scripts/**
+          - package.json
+          - package-lock.json
+          - vite*.ts
+          - playwright*.ts
+          - vitest.config.ts
+          - tsconfig.json
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/*.md"
+          - docs/**

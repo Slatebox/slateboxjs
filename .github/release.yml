@@ -1,0 +1,36 @@
+# Categories for GitHub's "Generate release notes" button. Each release's notes are written
+# from its CHANGELOG.md section instead (docs/releasing.md); this file only shapes notes
+# someone generates by hand, by pull request label.
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+      - duplicate
+      - invalid
+      - wontfix
+  categories:
+    - title: Breaking changes
+      labels:
+        - breaking-change
+    - title: Added
+      labels:
+        - enhancement
+    - title: Fixed
+      labels:
+        - bug
+    - title: Security
+      labels:
+        - security
+    - title: Performance
+      labels:
+        - performance
+    - title: Documentation
+      labels:
+        - documentation
+    - title: Dependencies
+      labels:
+        - dependencies
+        - github-actions
+    - title: Other changes
+      labels:
+        - "*"
