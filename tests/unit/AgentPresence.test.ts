@@ -17,7 +17,7 @@ function fakeSlate(notes: Record<string, { x: number; y: number; width: number; 
 }
 
 const record = (over: Partial<AgentPresenceRecord> = {}): AgentPresenceRecord => ({
-  agentKey: 'a1b2c3d4e5f6', label: "Ada's agent", initial: 'A', colorIndex: 0, targets: [],
+  agentKey: 'a1b2c3d4e5f6', label: "Ada's agent", initial: 'A', colorIndex: 0, targets: [], // gitleaks:allow (fixture agent key, not a secret)
   plan: null, status: 'live', updatedAt: 1000, expiresAt: 31000, ...over,
 })
 
