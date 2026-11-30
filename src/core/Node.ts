@@ -26,7 +26,7 @@ import { Editor } from "./Editor";
 import { Links } from "./Links";
 import { Filters } from "./Filters";
 import { Menu } from "./Menu";
-import { resolveShapePath } from "./ShapeRegistry";
+import { resolveShapePath, shapePathAt } from "./ShapeRegistry";
 import { normalizeShapeOptions } from "./vectorPath";
 import { removeWithAnimationHost, restingScreenCTM } from "./Animations";
 import { shapeTextBox, type ShapeTextBox } from "../shapes";
@@ -865,10 +865,22 @@ export class Node {
         nested.node.setAttribute("preserveAspectRatio", "none");
       }
 
+      // A size-aware shape (a rounded rectangle) is drawn at the node's own
+      // size in its pixel space, so its corners keep their radius at any size.
+      const sized = shapePathAt(shapeDef, width!, height!);
       const pathEl = nested
-        .path(shapeDef.path)
+        .path(sized ? sized.path : shapeDef.path)
         .fill(backgroundColor!)
         .stroke(strokeOpts);
+      if (sized) {
+        try {
+          // Its border is drawn whole (not half clipped at the box's edge), as
+          // a native rect's is.
+          nested.node.setAttribute("overflow", "visible");
+        } catch (e) {
+          /* noop */
+        }
+      }
 
       // A custom outline: its holes follow the fill rule, its border is the
       // width the person set (not scaled by the stretch), and the half of the
@@ -884,15 +896,19 @@ export class Node {
       }
 
       // Compute viewBox from the actual path bounds (handles absolute-coordinate paths from v1)
-      try {
-        const bb = pathEl.bbox();
-        if (bb.width > 0 && bb.height > 0) {
-          nested.viewbox(bb.x, bb.y, bb.width, bb.height);
-        } else {
+      if (sized) {
+        nested.viewbox(sized.viewBox);
+      } else {
+        try {
+          const bb = pathEl.bbox();
+          if (bb.width > 0 && bb.height > 0) {
+            nested.viewbox(bb.x, bb.y, bb.width, bb.height);
+          } else {
+            nested.viewbox(shapeDef.viewBox);
+          }
+        } catch {
           nested.viewbox(shapeDef.viewBox);
         }
-      } catch {
-        nested.viewbox(shapeDef.viewBox);
       }
 
       if (opacity !== undefined) {
@@ -2469,6 +2485,31 @@ export class Node {
   }
 
   /**
+   * Redraw a size-aware outline (a rounded rectangle) at `width` x `height` in
+   * the node's pixel space, so its corners keep their radius instead of
+   * stretching with the box. A no-op for every other shape.
+   */
+  private redrawSizedOutline(width: number, height: number): void {
+    const path = this.contentPath as any;
+    if (!path || this.nestedSvg) return;
+    const sized = shapePathAt(
+      resolveShapePath(this.options.shape, this.options.vectorPath),
+      width,
+      height
+    );
+    if (!sized) return;
+    try {
+      path.plot(sized.path);
+      (this.backgroundRect as any)?.viewbox?.(sized.viewBox);
+      // The connector's cached outline samples belong to the old size.
+      delete path.node.__outlineSamples;
+      delete path.node.__outlineLen;
+    } catch (e) {
+      /* noop */
+    }
+  }
+
+  /**
    * Resize the node to new dimensions. For circles, forces width === height.
    *
    * @param width  - New width
@@ -2503,6 +2544,7 @@ export class Node {
       } catch (_) {
         console.warn("NODE_DEBUG: Failed to resize custom shape backgroundRect:", _);
       }
+      this.redrawSizedOutline(width, height);
     }
 
     // Update nested SVG size using stored reference and SVG.js native methods
@@ -4534,18 +4576,23 @@ export class Node {
           // A path shape (star, diamond, a custom outline…): the ghost is the same
           // outline fitted to the new note's box, as the note itself is drawn.
           const def = this.previewOutline()!;
+          const sized = shapePathAt(def, width, height);
           previewNode = container.nested().size(width, height).move(x, y);
           const outline = previewNode
-            .path(def.path)
+            .path(sized ? sized.path : def.path)
             .fill(fillColor)
             .stroke({ color: strokeColor, width: strokeWidth })
             .attr("vector-effect", "non-scaling-stroke");
           if (this.isCustomShape()) outline.attr("fill-rule", this.options.fillRule === "evenodd" ? "evenodd" : "nonzero");
-          try {
-            const bb = outline.bbox();
-            previewNode.viewbox(bb.width > 0 && bb.height > 0 ? `${bb.x} ${bb.y} ${bb.width} ${bb.height}` : def.viewBox);
-          } catch {
-            previewNode.viewbox(def.viewBox);
+          if (sized) {
+            previewNode.viewbox(sized.viewBox);
+          } else {
+            try {
+              const bb = outline.bbox();
+              previewNode.viewbox(bb.width > 0 && bb.height > 0 ? `${bb.x} ${bb.y} ${bb.width} ${bb.height}` : def.viewBox);
+            } catch {
+              previewNode.viewbox(def.viewBox);
+            }
           }
           if (String(this.options.vectorPath || this.options.shape || "").toLowerCase() !== "circle") {
             previewNode.attr("preserveAspectRatio", "none");

@@ -2,7 +2,7 @@ import { SVG, Svg, Rect, Element, G } from "@svgdotjs/svg.js";
 import type { Slate } from "./Slate";
 import type { Node } from "./Node";
 import { pathBBox, transformPath } from "./PathGeometry";
-import { resolveShapePath } from "./ShapeRegistry";
+import { resolveShapePath, shapePathAt } from "./ShapeRegistry";
 
 export interface BirdsEyeOptions {
   enabled?: boolean;
@@ -273,9 +273,13 @@ export class BirdsEye {
     if (def) {
       try {
         // Fit the outline to the note's box (analytic bounds: no DOM measuring).
-        const bb = pathBBox(def.path);
+        // A size-aware outline is drawn at the note's own size first, so the
+        // minimap scales it evenly and its corners stay round.
+        const sized = shapePathAt(def, node.options.width || w, node.options.height || h);
+        const source = sized ? sized.path : def.path;
+        const bb = pathBBox(source);
         if (bb.width > 0 && bb.height > 0 && [bb.x, bb.y].every(Number.isFinite)) {
-          const d = transformPath(def.path, `m${w / bb.width},0,0,${h / bb.height},${x - (bb.x * w) / bb.width},${y - (bb.y * h) / bb.height}`);
+          const d = transformPath(source, `m${w / bb.width},0,0,${h / bb.height},${x - (bb.x * w) / bb.width},${y - (bb.y * h) / bb.height}`);
           if (d) return layer.path(d).attr("data-birdseye-outline", "1");
         }
       } catch (e) {
