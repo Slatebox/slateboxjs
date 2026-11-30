@@ -1,0 +1,117 @@
+# Publishes slateboxjs to npm when a release tag vX.Y.Z is pushed (docs/releasing.md).
+#
+# npm auth is Trusted Publishing (GitHub Actions OIDC): no token, no one-time password. The
+# package names repository Slatebox/slateboxjs and this file (npm-publish.yml) on npmjs.com,
+# Settings, Trusted Publisher, with no environment. Provenance is attached.
+#
+# It publishes the dist/ the tagged commit holds, byte for byte: the gates rebuild dist to test
+# it, then the committed dist is restored before `npm publish`.
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish ${{ github.ref_name }}
+    # Trusted Publishing needs a GitHub-hosted runner.
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      # Mints the OIDC token npm exchanges for a short-lived publish token, and signs provenance.
+      id-token: write
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Trusted Publishing needs npm 11.5.1 or later on Node 22.14 or later. No registry-url: it
+      # writes an .npmrc with a placeholder token, and OIDC needs none.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: npm 11.5.1 or later
+        run: |
+          node -e 'const [a,b,c]=process.argv[1].split(".").map(Number);process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)' "$(npm --version)" \
+            || npm install -g npm@11
+          npm --version
+
+      - name: Tag matches package.json, is on main, and dist names this version
+        id: pkg
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Tag $TAG does not match package.json version $version"
+            exit 1
+          fi
+          git fetch -q origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "::error::$TAG ($GITHUB_SHA) is not on main"; exit 1; }
+          # The committed dist must be a clean build of this version, from a commit the tag holds.
+          node -e '
+            const b = require("./dist/BUILD.json"), v = process.argv[1]
+            if (b.version !== v || b.dirty !== false || !b.commit) {
+              console.error("::error::dist/BUILD.json is " + b.version + " from " + b.commit + " (dirty " + b.dirty + "); rebuild dist on the release commit and commit it")
+              process.exit(1)
+            }' "$version"
+          git merge-base --is-ancestor "$(node -p "require('./dist/BUILD.json').commit")" "$GITHUB_SHA" \
+            || { echo "::error::dist/BUILD.json names a commit the tag does not hold"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Node tests
+        run: npm run test:node
+
+      # Builds dist and checks a packed consumer install and its types.
+      - name: Verify packed consumer install and types
+        run: npm run verify:package
+
+      - name: Bundle budget (informational)
+        run: npm run check:budget
+        continue-on-error: true
+
+      - name: Install Playwright browsers
+        run: npx playwright install chromium --with-deps
+
+      - name: E2E tests (Chromium)
+        run: npx playwright test --project=chromium
+
+      - name: Restore the committed dist
+        run: |
+          git checkout -- dist
+          git clean -fdq -- dist
+          git status --porcelain
+          git diff --quiet || { echo "::error::the tree differs from $TAG"; exit 1; }
+
+      - name: Publish slateboxjs@${{ steps.pkg.outputs.version }}
+        env:
+          VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          if [ "$(npm view "slateboxjs@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
+            echo "slateboxjs@$VERSION is already on npm; nothing to publish."
+            exit 0
+          fi
+          flags=(--provenance --access public)
+          case "$VERSION" in *-*) flags+=(--tag next) ;; esac
+          npm publish "${flags[@]}"
