@@ -52,3 +52,31 @@ export const NOTE_PRESETS = Object.freeze({
 });
 
 export type NotePreset = keyof typeof NOTE_PRESETS;
+
+/** The edge a card wears: a deeper shade of its own fill (a #rrggbb fill; anything else has no edge of its own). */
+export function cardEdge(fill: string | undefined): string | undefined {
+  const m = /^#([0-9a-f]{6})$/i.exec(String(fill ?? '').trim())
+  if (!m) return undefined
+  return '#' + m[1].match(/../g)!.map(h => Math.round(parseInt(h, 16) * 0.62).toString(16).padStart(2, '0')).join('')
+}
+
+/**
+ * The card look (owner, 2026-11-30: "sticky notes across all of the homepage", and the product matches it): how a
+ * board's card is drawn when nothing says otherwise. The sticky note's paper (the palette's Lemon, the sticky
+ * preset's fill) with dark words in the host's type (the app and the site draw notes in Manrope), rounded corners, a 2px edge in a deeper shade of the fill and a soft
+ * drop shadow, so a card reads as a card lifted off its lane. A card made from a note, a slate's own notes, a board's
+ * appearance and a kit's own fills (a role, a red lane) keep theirs: only the plain default changed. The marketing
+ * site's note-look.js `card` is the same look.
+ */
+export const DEFAULT_CARD_LOOK = Object.freeze({
+  backgroundColor: NOTE_PRESETS.sticky.style.backgroundColor,
+  textColor: NOTE_PRESETS.sticky.style.foregroundColor,
+  borderColor: cardEdge(NOTE_PRESETS.sticky.style.backgroundColor) as string,
+  borderWidth: 2,
+  cornerRadius: 10,
+  /** The filter (Filters.ts) a plain card wears. */
+  effect: 'dropShadow' as const,
+});
+
+/** The fill a kit names for a plain card before the card look (it now means DEFAULT_CARD_LOOK's paper). */
+export const PLAIN_CARD_FILL = '#fffdf6';

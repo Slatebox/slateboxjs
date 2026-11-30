@@ -197,8 +197,9 @@ test.describe('a card dropped on empty canvas becomes an ordinary note', () => {
     // Where it was let go: the card's middle under the pointer.
     expect(Math.abs(note.x + 114 - 60)).toBeLessThan(6)
     expect(Math.abs(note.y + 38 - 420)).toBeLessThan(6)
-    // It looks as the card did, which is how the slate draws a note.
-    expect(note.fill).toBe('#f0f0f0')
+    // It looks as the card did: with no host style, the card look's paper (restated 2026-11-30, owner: the sticky/card
+    // look everywhere; it was the plain engine note's #f0f0f0).
+    expect(note.fill).toBe('#fdeea6')
     const { changes, sent } = await journal(page)
     expect(changes).toEqual([{ cardId: 'alpha', cardToNote: { noteId: 'alpha' } }])
     expect(sent).toEqual(['onNodeAdded'])
@@ -262,10 +263,21 @@ test.describe('a card dropped on empty canvas becomes an ordinary note', () => {
   })
 })
 
-test.describe('cards look like notes', () => {
-  test('with no host style a card is filled, outlined and set exactly as an ordinary engine note', async ({ page }) => {
+// Restated 2026-11-30 (owner: the sticky/card look everywhere): with no host style a card no longer copies the plain
+// grey engine note; it wears the card look, the sticky paper with a deeper edge and a soft shadow.
+test.describe('cards look like cards', () => {
+  test('with no host style a card wears the card look: the sticky paper, a 2px deeper edge and a drop shadow', async ({ page }) => {
     await open(page, '?defaultnote')
-    expect(await fill(page, 'card-alpha')).toBe(await fill(page, 'default'))
+    expect(await fill(page, 'card-alpha')).toBe('rgb(253, 238, 166)')
+    expect(await fill(page, 'default')).not.toBe('rgb(253, 238, 166)')
+    const outline = await page.locator('#slate [data-node-id="card-alpha"]').evaluate(group => {
+      const path = group.querySelector('path')!
+      return { stroke: path.getAttribute('stroke'), width: Number(path.getAttribute('stroke-width')),
+        filters: [...group.querySelectorAll('[filter]')].map(el => el.getAttribute('filter')) }
+    })
+    expect(outline.stroke).toBe('#9d9467')
+    expect(outline.width).toBe(2)
+    expect(outline.filters.some(filter => /drop-shadow/.test(filter ?? '')), JSON.stringify(outline.filters)).toBe(true)
   })
 })
 

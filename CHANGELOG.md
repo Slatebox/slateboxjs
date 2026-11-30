@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Board cards wear the card look by default: the sticky note's paper (`#fdeea6`, the sticky preset's Lemon) with
+  dark words, a 2px edge in a deeper shade of the fill, rounded corners (10) and a soft drop shadow
+  (`DEFAULT_CARD_LOOK`, exported with `cardEdge` from `slateboxjs/workshops/model`). This covers the kits' plain
+  cards (a pipeline's deals, a budget's lines, a nested board's and a 2 by 2's ideas) and a board of columns on a
+  slate that names no card look (`workshopStyle` with no notes, or no style at all). What a person or host chose is
+  kept: a card made from a note, a slate's own first note, a host's named fill, words, type, border and corners, a
+  board's appearance, and a kit's own fills (a role, a red lane, a launch plan's bars, a grid sheet's tiles). Lanes,
+  captions and the type are unchanged.
+
 ## [4.0.1] — 2026-11-30
 
 A patch release: no code changes. The npm page now says what the engine is.

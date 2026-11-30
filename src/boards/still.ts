@@ -70,7 +70,7 @@ function pixels(size: unknown): number | undefined {
 }
 
 type ModelModule = typeof import('../workshops/model')
-type ModelParts = Pick<ModelModule, 'attachWorkshop' | 'rulebookLoaded' | 'DEFAULT_NOTE_STYLE' | 'workshopCardLookOf'> & { boardChromeStyles?: string }
+type ModelParts = Pick<ModelModule, 'attachWorkshop' | 'rulebookLoaded' | 'DEFAULT_NOTE_STYLE' | 'workshopCardLookOf'> & Partial<Pick<ModelModule, 'DEFAULT_CARD_LOOK'>> & { boardChromeStyles?: string }
 type KitsModule = { kitFor(kind: string): unknown; boardLayoutFor(width: number): any }
 
 /** What the renderer is given by its host: a loader for each part of the engine it draws with. */
@@ -93,14 +93,18 @@ export interface StillModules {
 
 /**
  * What a card looks like on this slate: the slate's own first note with words on it, so a card and a note side by side
- * are the same kind of thing. A slate with no notes yet draws its cards as the canvas draws a note made there by a
- * double-click. Accepts stored notes (xPos, foregroundColor, vectorPath) and live ones (x, fontColor, shape).
+ * are the same kind of thing. A slate with no notes yet draws its cards in the card look (DEFAULT_CARD_LOOK: the sticky
+ * paper, a deeper edge, rounded corners, a soft shadow). Accepts stored notes (xPos, foregroundColor, vectorPath) and
+ * live ones (x, fontColor, shape).
  */
-export function workshopCardLook(nodes: any[] | undefined, model: Pick<ModelModule, 'DEFAULT_NOTE_STYLE' | 'workshopCardLookOf'>, base: typeof workshopNoteStyle = workshopNoteStyle) {
+export function workshopCardLook(nodes: any[] | undefined, model: Pick<ModelModule, 'DEFAULT_NOTE_STYLE' | 'workshopCardLookOf'> & Partial<Pick<ModelModule, 'DEFAULT_CARD_LOOK'>>, base: typeof workshopNoteStyle = workshopNoteStyle) {
   const note = (nodes ?? []).map(node => node?.options ?? {}).find(o => String(o.text ?? '').trim() && !o.isComment && !o.image)
   if (!note) {
+    // At the app's reading size, so a card on a phone stays readable at 100%. A model from before the card look
+    // (no DEFAULT_CARD_LOOK) draws the plain engine note it drew then.
+    const card: any = model.DEFAULT_CARD_LOOK
+    if (card) return { ...card, fontFamily: base.fontFamily, fontSize: base.fontSize }
     const plain: any = model.DEFAULT_NOTE_STYLE
-    // At the app's reading size, so a card on a phone stays readable at 100%.
     return { backgroundColor: plain.backgroundColor, textColor: plain.fontColor, fontFamily: plain.fontFamily, fontSize: base.fontSize,
       borderColor: plain.borderColor, borderWidth: plain.borderWidth, cornerRadius: 0 }
   }
@@ -113,7 +117,7 @@ export function workshopCardLook(nodes: any[] | undefined, model: Pick<ModelModu
 }
 
 /** The style a board is drawn in on a slate holding `nodes`: the lanes in the lane style, the cards as the slate's own notes. */
-export function workshopStyle(nodes: any[] | undefined, model: Pick<ModelModule, 'DEFAULT_NOTE_STYLE' | 'workshopCardLookOf'>, base: typeof workshopNoteStyle = workshopNoteStyle): WorkshopNoteStyle {
+export function workshopStyle(nodes: any[] | undefined, model: Pick<ModelModule, 'DEFAULT_NOTE_STYLE' | 'workshopCardLookOf'> & Partial<Pick<ModelModule, 'DEFAULT_CARD_LOOK'>>, base: typeof workshopNoteStyle = workshopNoteStyle): WorkshopNoteStyle {
   const card = workshopCardLook(nodes, model, base)
   return (card ? { ...base, card } : base) as WorkshopNoteStyle
 }

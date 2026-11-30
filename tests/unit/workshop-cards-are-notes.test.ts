@@ -3,7 +3,7 @@ import {
   createBudgetWorkshop, nightTransfer, releasePlan, validateWorkshop, workshopCardAsNote, workshopCardAsNoteRefusal,
   workshopNoteCandidate, workshopNoteRefusal, workshopTakesNotes, workshopToSlate, type Workshop,
 } from '../../src/workshops/model'
-import { DEFAULT_NOTE_STYLE } from '../../src/core/NoteDefaults'
+import { DEFAULT_NOTE_STYLE, DEFAULT_CARD_LOOK } from '../../src/core/NoteDefaults'
 
 /** Two lanes: Later holds one card, Gamma may only be in Now, and an outcome hangs on Beta. */
 const board: Workshop = validateWorkshop({
@@ -97,13 +97,17 @@ describe('a card looks like an ordinary note', () => {
   const cardOf = (model: Workshop, id: string, style?: Record<string, unknown>) =>
     workshopToSlate(model, { native: true, ...(style ? { style } : {}) }).nodes.find(node => node.options.id === 'card-' + id)!.options
 
-  it('with no style: the fill, border, type and square corners of an engine note', () => {
+  // Restated 2026-11-30 (owner: the sticky/card look everywhere): with no style a card wears the card look, the sticky
+  // paper with a deeper 2px edge, rounded corners and a soft shadow, not the plain grey engine note.
+  it('with no style: the card look (sticky paper, a deeper edge, rounded corners, a shadow) at an engine note\'s size', () => {
     const card = cardOf(board, 'alpha')
-    expect(card.backgroundColor).toBe(DEFAULT_NOTE_STYLE.backgroundColor)
-    expect(DEFAULT_NOTE_STYLE.backgroundColor).toBe('#f0f0f0')
-    expect([card.borderColor, card.borderWidth, card.foregroundColor, card.fontSize]).toEqual(
-      [DEFAULT_NOTE_STYLE.borderColor, DEFAULT_NOTE_STYLE.borderWidth, DEFAULT_NOTE_STYLE.fontColor, DEFAULT_NOTE_STYLE.fontSize])
-    expect(card.vectorPath).not.toContain('Q')
+    expect(card.backgroundColor).toBe(DEFAULT_CARD_LOOK.backgroundColor)
+    expect(DEFAULT_CARD_LOOK.backgroundColor).toBe('#fdeea6')
+    expect([card.borderColor, card.borderWidth, card.foregroundColor, card.fontSize]).toEqual(['#9d9467', 2, '#1b1f1d', DEFAULT_NOTE_STYLE.fontSize])
+    // The type is the slate's: no family of its own.
+    expect(card.fontFamily).toBeUndefined()
+    expect(card.filters).toEqual({ vect: 'dropShadow' })
+    expect(card.vectorPath).toContain('Q')
   })
 
   it('with a host style: the host\'s note fill as well as its type and border', () => {

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import baseline from '../fixtures/native/workshop-to-slate.main-64115d9.json'
 import {
-  availableLanes, createBudgetWorkshop, createInterviewWorkshop, industrialWorkshop, moveWorkshopCard, nightTransfer,
+  availableLanes, roundedBox, createBudgetWorkshop, createInterviewWorkshop, industrialWorkshop, moveWorkshopCard, nightTransfer,
   planStartupMove, releasePlan, validateWorkshop, workshopBudgetResult, workshopCandidate, workshopDestinations,
   workshopLaneCaption, workshopLanePlaces, workshopPresentationScenes, workshopRefusal, workshopToSlate, type Workshop,
 } from '../../src/workshops/model'
-import { DEFAULT_NOTE_STYLE } from '../../src/core/NoteDefaults'
+import { DEFAULT_NOTE_STYLE, DEFAULT_CARD_LOOK } from '../../src/core/NoteDefaults'
 import { planReleaseMove } from '../../src/workshops/release'
 
 /** Lane rules as the lane board has always applied them. */
@@ -218,17 +218,25 @@ describe('workshopToSlate', () => {
 describe('native artwork: note style', () => {
   const notes = (board: Workshop, options = {}) => new Map(workshopToSlate(board, { native: true, ...options }).nodes.map(node => [node.options.id as string, node.options]))
 
-  it('draws lanes and cards as an ordinary engine note is drawn when the host passes no style', () => {
+  // Restated 2026-11-30 (owner: the sticky/card look everywhere): with no style a lane is still drawn as an ordinary
+  // engine note, and a card wears the card look (DEFAULT_CARD_LOOK) instead of the plain grey engine note.
+  it('draws lanes as an ordinary engine note and cards in the card look when the host passes no style', () => {
     const byId = notes(twoLanes)
-    for (const id of ['lane-now', 'card-alpha', 'card-gamma']) {
+    const lane = byId.get('lane-now')!
+    expect(lane.foregroundColor).toBe(DEFAULT_NOTE_STYLE.fontColor)
+    expect(lane.borderColor).toBe(DEFAULT_NOTE_STYLE.borderColor)
+    expect(lane.borderWidth).toBe(DEFAULT_NOTE_STYLE.borderWidth)
+    // No family of its own: the note falls back to the engine's.
+    expect(lane.fontFamily).toBeUndefined()
+    // A plain rectangle at the note's own size.
+    expect(lane.vectorPath).toBe(`M 0 0 H ${lane.width} V ${lane.height} H 0 Z`)
+    for (const id of ['card-alpha', 'card-gamma']) {
       const note = byId.get(id)!
-      expect(note.foregroundColor).toBe(DEFAULT_NOTE_STYLE.fontColor)
-      expect(note.borderColor).toBe(DEFAULT_NOTE_STYLE.borderColor)
-      expect(note.borderWidth).toBe(DEFAULT_NOTE_STYLE.borderWidth)
-      // No family of its own: the note falls back to the engine's.
-      expect(note.fontFamily).toBeUndefined()
-      // A plain rectangle at the note's own size.
-      expect(note.vectorPath).toBe(`M 0 0 H ${note.width} V ${note.height} H 0 Z`)
+      expect(note).toMatchObject({ backgroundColor: '#fdeea6', foregroundColor: '#1b1f1d', borderColor: '#9d9467', borderWidth: 2,
+        filters: { vect: 'dropShadow' } })
+      expect(DEFAULT_CARD_LOOK).toMatchObject({ backgroundColor: '#fdeea6', borderColor: '#9d9467', cornerRadius: 10 })
+      // Rounded at the card look's 10.
+      expect(note.vectorPath).toBe(roundedBox(note.width as number, note.height as number, 10))
     }
     expect(byId.get('card-alpha')!.fontSize).toBe(DEFAULT_NOTE_STYLE.fontSize)
     expect(byId.get('lane-now')!.fontSize).toBe(DEFAULT_NOTE_STYLE.fontSize + 2)

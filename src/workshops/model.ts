@@ -14,10 +14,12 @@ import { workshopNewCardName, workshopRules } from './kinds'
 export { registerRulebook, rulebook, rulebookLoaded, registerWorkshopRules, workshopRulesLoaded, workshopRules, workshopNewCardName, type RulebookHooks, type BusinessBoardRules, type BusinessEditStep, type BusinessEditTools,
   type WorkshopFieldReader, type WorkshopLimits } from './kinds'
 import type { NodeJSON, SlateJSON } from '../core/Serialization'
-import { DEFAULT_NOTE_STYLE } from '../core/NoteDefaults'
+import { DEFAULT_NOTE_STYLE, DEFAULT_CARD_LOOK, PLAIN_CARD_FILL, cardEdge } from '../core/NoteDefaults'
 import { fitName, laneCounterHeight, laneHeaderBoxes, laneHeaderHasControls, type HeaderBox } from './laneHeader'
 /** How the engine draws an ordinary note when nothing says otherwise: what a card looks like with no style. */
 export { DEFAULT_NOTE_STYLE }
+/** How a board's card is drawn when nothing says otherwise: the card look (paper, a deeper edge, a soft shadow). */
+export { DEFAULT_CARD_LOOK, PLAIN_CARD_FILL, cardEdge }
 
 export interface StationImage {
   src: string
@@ -1711,7 +1713,7 @@ export interface WorkshopNoteStyle {
    * How cards are drawn when they should look like the host's own notes rather than like the
    * lanes: fill, text, type, border and corners. Overrides the fields above for cards only.
    */
-  card?: WorkshopCardLook & { cornerRadius?: number }
+  card?: WorkshopCardLook & { cornerRadius?: number; effect?: string }
 }
 
 export interface WorkshopArtworkOptions {
@@ -1930,6 +1932,13 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
   const laneSize = style.laneFontSize ?? cardSize + 2
   const captionSize = style.captionFontSize ?? Math.max(11, cardSize - 1)
   const nodes: NodeJSON[] = []
+  // Each card's corner radius, so a card made more compact by the board's appearance keeps its corners.
+  const cardCorners = new Map<string, number>()
+  // What the host's style names for every note, which a plain card keeps over the card look.
+  const hostNamed: Record<string, unknown> = Object.fromEntries(Object.entries({ backgroundColor: style.backgroundColor, textColor: style.textColor,
+    fontFamily: style.fontFamily, borderColor: style.borderColor, borderWidth: style.borderWidth, cornerRadius: style.cornerRadius }).filter(([, value]) => value !== undefined))
+  // A host fill without a border of its own takes its edge from that fill.
+  if (hostNamed.backgroundColor && !hostNamed.borderColor) hostNamed.borderColor = cardEdge(hostNamed.backgroundColor as string) ?? DEFAULT_CARD_LOOK.borderColor
   const note = (options: Record<string, unknown>) => {
     // Each note's outline is drawn at its own size, so corners stay round and the
     // border stays even however wide or tall the note is.
@@ -1972,14 +1981,21 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
       // A card is drawn as the slate draws an ordinary note (a map's token is a playing piece of
       // its own). A card made from a note keeps that note's look.
       const token = map && !card.free
-      const look = token ? {} : { ...style.card, ...card.look }
-      const corner = token ? radius : style.card?.cornerRadius ?? radius
+      // A card with no look of its own, on a slate that names none (style.card), wears the card look (DEFAULT_CARD_LOOK)
+      // under whatever the host's style does name: its fill, words, type, border and corners win.
+      const plain = !token && !card.look && !style.card
+      const host = plain ? { ...DEFAULT_CARD_LOOK, ...hostNamed } : style.card
+      const look: WorkshopCardLook & { effect?: string } = token ? {} : { ...host, ...card.look }
+      const corner = token ? radius : host?.cornerRadius ?? radius
+      const effect = token || card.look ? undefined : host?.effect
+      cardCorners.set(cardNodeId(card.id), corner)
       note({ id: cardNodeId(card.id), text, name: card.label,
         xPos: x + (map ? 18 : 8), yPos: y + top + (image ? stationImageSpace : 0) + i * row, width: cardWidth, height: cardHeight,
         ...(corner !== radius ? { vectorPath: roundedBox(cardWidth, cardHeight, corner) } : {}),
         backgroundColor: token ? '#ffda75' : look.backgroundColor ?? style.backgroundColor ?? DEFAULT_NOTE_STYLE.backgroundColor,
         ...(look.textColor ? { foregroundColor: look.textColor } : {}), ...(look.fontFamily ? { fontFamily: look.fontFamily } : {}),
         ...(look.borderColor ? { borderColor: look.borderColor } : {}), ...(look.borderWidth !== undefined ? { borderWidth: look.borderWidth } : {}),
+        ...(effect ? { filters: { vect: effect } } : {}),
         fontSize: fittingFontSize(text, look.fontSize ?? cardSize, cardWidth - 16, cardHeight - 8) })
     })
   })
@@ -1988,7 +2004,7 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
     const look = appearanceLook(board.appearance, o.id as string, { fill: o.backgroundColor as string, line: o.borderColor as string, lineWidth: o.borderWidth as number,
       fontSize: o.fontSize as number, height: o.height as number })
     if (look.height !== o.height) {
-      o.vectorPath = roundedBox(o.width as number, look.height!, style.card?.cornerRadius ?? radius)
+      o.vectorPath = roundedBox(o.width as number, look.height!, cardCorners.get(o.id as string) ?? style.card?.cornerRadius ?? radius)
       // A compact card is fitted again at its new height, so a long label that only just fitted stays inside it.
       look.fontSize = fittingFontSize(String(o.text ?? ''), look.fontSize ?? cardSize, (o.width as number) - 16, look.height! - 8)
     }

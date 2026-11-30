@@ -74,17 +74,25 @@ const drawn = (page: Page, id: string) => page.evaluate(key => {
 }, id)
 
 test.describe('workshop notes in the family of the host\'s notes', () => {
-  test('with no style they are drawn as an ordinary engine note is: its type, size, text colour and border', async ({ page }) => {
+  // Restated 2026-11-30 (owner: the sticky/card look everywhere): with no style a lane is still drawn as an ordinary
+  // engine note; a card keeps the note's type and size but wears the card look (dark words on the sticky paper, a
+  // 2px edge in a deeper shade of it, rounded corners).
+  test('with no style they are drawn in an ordinary engine note\'s type and size; lanes as the note, cards in the card look', async ({ page }) => {
     await open(page, '?defaultnote')
     const ordinary = await drawn(page, 'default')
     for (const id of ['card-alpha', 'card-gamma', 'lane-now']) {
       const note = await drawn(page, id)
       expect(note.family, id).toBe(ordinary.family)
-      expect(note.color, id).toBe(ordinary.color)
-      expect(note.stroke, id).toBe(ordinary.stroke)
-      expect(note.strokeWidth, id).toBe(ordinary.strokeWidth)
-      // Square corners, as an ordinary note has.
-      expect(note.path, id).not.toContain('Q')
+      if (id === 'lane-now') {
+        expect(note.color, id).toBe(ordinary.color)
+        expect(note.stroke, id).toBe(ordinary.stroke)
+        expect(note.strokeWidth, id).toBe(ordinary.strokeWidth)
+        // Square corners, as an ordinary note has.
+        expect(note.path, id).not.toContain('Q')
+      } else {
+        expect([note.color, note.stroke, note.strokeWidth], id).toEqual(['rgb(27, 31, 29)', '#9d9467', 2])
+        expect(note.path, id).toContain('Q')
+      }
     }
     // Card text is exactly an ordinary note's size; a lane name is a heading, two larger; a caption one smaller.
     expect((await drawn(page, 'card-alpha')).size).toBe(ordinary.size)

@@ -2,7 +2,7 @@
 // words, and the parts as slate notes. Lazy, with the kits; the rules stay in the model entry.
 import type { NodeJSON } from '../core/Serialization'
 import type { PartPlace, Workshop, WorkshopEdit, WorkshopNoteStyle } from '../workshops/model'
-import { appearanceEditsBetween, appearanceLook } from '../workshops/model'
+import { appearanceEditsBetween, appearanceLook, cardEdge, DEFAULT_CARD_LOOK, PLAIN_CARD_FILL, roundedBox } from '../workshops/model'
 import { dayWords, launchLinkRefusal, lineWord, scheduleLaunch, startHandleCard, withPlanStart } from '../workshops/launchPlan'
 import { dateName, offsetOf } from '../workshops/calendar'
 import { pipelineForecast } from '../workshops/pipeline'
@@ -117,6 +117,16 @@ export function partNotes(parts: PartPlace[], board: Workshop, origin: { x: numb
     const look = appearanceLook(board.appearance, drawn.name, drawn)
     const part = { ...drawn, ...look, height: look.height ?? drawn.height }
     const handle = part.name.startsWith('handle-')
+    // A card the kit leaves plain (no edge of its own, no picture) wears the card look (DEFAULT_CARD_LOOK): the
+    // sticky paper for the kit's plain fill, a 2px edge in a deeper shade of its fill, rounded corners and a soft
+    // shadow. A kit's own fills (a role, a quadrant's pick) keep their color and gain the edge; a kit that draws its
+    // own edge (a launch plan's bars, a grid sheet's tiles) is drawn as it says.
+    const card = part.name.startsWith('card-') && drawn.line === undefined && !part.image
+    if (card) {
+      const fill = !part.fill || part.fill === PLAIN_CARD_FILL ? DEFAULT_CARD_LOOK.backgroundColor : part.fill
+      Object.assign(part, { fill, line: part.line ?? cardEdge(fill) ?? DEFAULT_CARD_LOOK.borderColor, lineWidth: part.lineWidth ?? DEFAULT_CARD_LOOK.borderWidth,
+        ink: part.ink ?? DEFAULT_CARD_LOOK.textColor, vectorPath: part.vectorPath ?? roundedBox(part.width, part.height, DEFAULT_CARD_LOOK.cornerRadius) })
+    }
     const words = part.text ?? ''
     // A lane's name never runs out of its box (a control stands beside it): a long one ends in an ellipsis, and the note's
     // name keeps all of it for a screen reader and a tooltip.
@@ -131,6 +141,7 @@ export function partNotes(parts: PartPlace[], board: Workshop, origin: { x: numb
       backgroundColor: handle ? 'transparent' : part.fill ?? style.backgroundColor ?? '#fffdf6', foregroundColor: part.ink ?? ink,
       borderColor: part.line ?? line, borderWidth: handle ? 0 : part.lineWidth ?? 1,
       ...(style.fontFamily ? { fontFamily: style.fontFamily } : {}), ...(part.weight && { fontWeight: part.weight }),
+      ...(card && { filters: { vect: DEFAULT_CARD_LOOK.effect } }),
       fontSize: fitted?.fontSize ?? fitText(text, part.fontSize ?? size, part.width - 12, part.height - 6) }, relationships: { associations: [] } }
   })
 }
