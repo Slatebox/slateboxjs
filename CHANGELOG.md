@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [4.0.0] — 2026-11-30
+
+A major release: the theme system is removed (a slate's style replaces it) and Node 22 or later is
+required. Rounded rectangles have exact 10px corners at every size. Published to npm from GitHub
+Actions with npm provenance (Trusted Publishing), from tag `v4.0.0`.
+
 ### Added
 
 - A slate background can be a gradient at an angle or a picture. `update_slate { background }` takes
