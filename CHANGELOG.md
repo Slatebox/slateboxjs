@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [4.0.1] — 2026-11-30
+
+A patch release: no code changes. The npm page now says what the engine is.
+
+### Changed
+
+- The package description and keywords name Slatebox, the open-source whiteboard the engine powers,
+  live collaboration over Yjs and the plan format agents edit slates with; the homepage is
+  docs.slatebox.com. Keywords add diagram, mind-map, whiteboard, flowchart, presentation,
+  collaboration, yjs, svg.js, typescript and open-source.
+- Development dependencies patched for advisories (rollup, postcss, nanoid, source-map-js, vite).
+  The published bundle is unchanged in behavior.
+
 ## [4.0.0] — 2026-11-30
 
 A major release: the theme system is removed (a slate's style replaces it) and Node 22 or later is
