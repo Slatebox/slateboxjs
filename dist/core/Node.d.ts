@@ -429,6 +429,12 @@ export declare class Node {
      */
     setText(text: string): void;
     /**
+     * Redraw a size-aware outline (a rounded rectangle) at `width` x `height` in
+     * the node's pixel space, so its corners keep their radius instead of
+     * stretching with the box. A no-op for every other shape.
+     */
+    private redrawSizedOutline;
+    /**
      * Resize the node to new dimensions. For circles, forces width === height.
      *
      * @param width  - New width

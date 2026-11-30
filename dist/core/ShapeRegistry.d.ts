@@ -15,7 +15,31 @@ export interface ShapeDefinition {
     hasRounding?: boolean;
     /** ViewBox for the path (minX minY width height) */
     viewBox: string;
+    /**
+     * Draw the outline at a node's own size, in its pixel space (viewBox
+     * `0 0 width height`). A shape with this is redrawn at every size instead of
+     * stretching `path`, so parts that must keep their size (a rounded
+     * rectangle's corners) stay exact however wide or tall the node is.
+     */
+    pathAt?: (width: number, height: number) => string;
 }
+/** The corner radius of a "roundedrectangle", in pixels, at every size. */
+export declare const ROUNDED_RECT_RADIUS = 10;
+/**
+ * A rectangle `width` x `height` with circular corners of radius `radius`
+ * (clamped to half the shorter side), drawn as elliptical-arc commands whose
+ * two radii are equal, so each corner is a precise quarter circle.
+ */
+export declare function roundedRectPath(width: number, height: number, radius?: number): string;
+/**
+ * The outline of `def` for a node `width` x `height`, with the viewBox to draw
+ * it in. A size-aware shape (`pathAt`) is drawn in the node's pixel space;
+ * any other shape returns null and is stretched from its own path as before.
+ */
+export declare function shapePathAt(def: ShapeDefinition | undefined, width: number, height: number): {
+    path: string;
+    viewBox: string;
+} | null;
 /** Get a shape definition by name */
 export declare function getShape(name: string): ShapeDefinition | undefined;
 /** Check if a named shape exists */

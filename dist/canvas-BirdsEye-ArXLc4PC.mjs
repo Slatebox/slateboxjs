@@ -1,5 +1,5 @@
-import { r as f, p as g, t as y, S as w } from "./canvas-canvas-DeqiTqoO.mjs";
-class M {
+import { r as g, s as f, p as y, t as w, S as C } from "./canvas-canvas-CGQKllTv.mjs";
+class I {
   constructor(t, e = {}) {
     this.container = null, this.miniCanvas = null, this.viewportIndicator = null, this.nodeLayer = null, this.nodeShapes = /* @__PURE__ */ new Map(), this._enabled = !1, this.isDragging = !1, this.scale = 0.1, this.dragStartX = 0, this.dragStartY = 0, this.viewportStartX = 0, this.viewportStartY = 0, this.zoomControlsContainer = null, this.boundMouseMove = null, this.boundMouseUp = null, this.boundTouchMove = null, this.boundTouchEnd = null, this.refreshTimeoutId = null, this.pollIntervalId = null, this.zoomDisplayIntervalId = null, this.slate = t, this.options = {
       enabled: !1,
@@ -36,32 +36,32 @@ class M {
     if (!this._enabled || !this.viewportIndicator || !this.miniCanvas) return;
     const t = this.slate.panZoom;
     if (!t) return;
-    const e = t.getZoom() || 1, o = t.getPan() || { x: 0, y: 0 }, a = this.options.width || 200, n = this.options.height || 150, s = this.calculateContentBounds(), r = Math.max(s.maxX - s.minX, 1), h = Math.max(s.maxY - s.minY, 1), i = 100, l = r + i * 2, c = h + i * 2;
+    const e = t.getZoom() || 1, o = t.getPan() || { x: 0, y: 0 }, a = this.options.width || 200, n = this.options.height || 150, i = this.calculateContentBounds(), r = Math.max(i.maxX - i.minX, 1), h = Math.max(i.maxY - i.minY, 1), s = 100, l = r + s * 2, c = h + s * 2;
     this.scale = Math.min(
       a / l,
       n / c
     );
-    const d = (this.slate.options.viewPort?.originalWidth || 800) / e, u = (this.slate.options.viewPort?.originalHeight || 600) / e, p = (o.x - s.minX + i) * this.scale, m = (o.y - s.minY + i) * this.scale, v = d * this.scale, b = u * this.scale;
+    const d = (this.slate.options.viewPort?.originalWidth || 800) / e, u = (this.slate.options.viewPort?.originalHeight || 600) / e, p = (o.x - i.minX + s) * this.scale, m = (o.y - i.minY + s) * this.scale, v = d * this.scale, b = u * this.scale;
     this.viewportIndicator.move(p, m), this.viewportIndicator.size(Math.max(v, 10), Math.max(b, 10));
   }
   updateNodePosition(t) {
     if (!this._enabled) return;
     const e = this.nodeShapes.get(t.id);
     if (!e) return;
-    const o = this.calculateContentBounds(), a = 100, n = (t.options.x - o.minX + a) * this.scale, s = (t.options.y - o.minY + a) * this.scale;
-    this.animateShapeMove(e, n, s);
+    const o = this.calculateContentBounds(), a = 100, n = (t.options.x - o.minX + a) * this.scale, i = (t.options.y - o.minY + a) * this.scale;
+    this.animateShapeMove(e, n, i);
     const r = (t.options.width || 100) * this.scale, h = (t.options.height || 60) * this.scale;
-    this.applyShapeRotation(e, t, n, s, r, h);
+    this.applyShapeRotation(e, t, n, i, r, h);
   }
   /**
    * Rotate a minimap shape to match the node's rotation, about its center.
    * Absolute (transform, not the relative .rotate()) so repeated updates don't
    * accumulate. Position (x/y attrs from move) is unaffected.
    */
-  applyShapeRotation(t, e, o, a, n, s) {
+  applyShapeRotation(t, e, o, a, n, i) {
     const r = e.options.rotate?.rotationAngle || 0;
     try {
-      t.transform({ rotate: r, origin: [o + n / 2, a + s / 2] });
+      t.transform({ rotate: r, origin: [o + n / 2, a + i / 2] });
     } catch {
     }
   }
@@ -77,9 +77,9 @@ class M {
       }
       return;
     }
-    let n = e, s = o;
+    let n = e, i = o;
     try {
-      n = t.x(), s = t.y();
+      n = t.x(), i = t.y();
     } catch {
     }
     if (t._beRaf)
@@ -89,45 +89,45 @@ class M {
       }
     const r = (l) => l < 0.5 ? 2 * l * l : 1 - Math.pow(-2 * l + 2, 2) / 2;
     let h = null;
-    const i = (l) => {
+    const s = (l) => {
       h === null && (h = l);
       const c = Math.min(1, (l - h) / a), d = r(c);
       try {
-        t.move(n + (e - n) * d, s + (o - s) * d);
+        t.move(n + (e - n) * d, i + (o - i) * d);
       } catch {
       }
-      c < 1 ? t._beRaf = requestAnimationFrame(i) : t._beRaf = null;
+      c < 1 ? t._beRaf = requestAnimationFrame(s) : t._beRaf = null;
     };
-    t._beRaf = requestAnimationFrame(i);
+    t._beRaf = requestAnimationFrame(s);
   }
   /**
    * A note's silhouette in the minimap: a circle, the note's own outline for a
    * path shape (a star stays a star, here and in its connected copies), or the
    * box for a plain rectangle and anything without an outline.
    */
-  drawShape(t, e, o, a, n, s) {
+  drawShape(t, e, o, a, n, i) {
     if (e.options.shape === "circle") {
-      const i = Math.min(n, s) / 2;
-      return t.circle(i * 2).move(o, a);
+      const s = Math.min(n, i) / 2;
+      return t.circle(s * 2).move(o, a);
     }
-    const h = String(e.options.vectorPath || e.options.shape || "rectangle").toLowerCase() === "rectangle" || e.options.svgContent ? void 0 : f(e.options.shape, e.options.vectorPath);
+    const h = String(e.options.vectorPath || e.options.shape || "rectangle").toLowerCase() === "rectangle" || e.options.svgContent ? void 0 : g(e.options.shape, e.options.vectorPath);
     if (h)
       try {
-        const i = g(h.path);
-        if (i.width > 0 && i.height > 0 && [i.x, i.y].every(Number.isFinite)) {
-          const l = y(h.path, `m${n / i.width},0,0,${s / i.height},${o - i.x * n / i.width},${a - i.y * s / i.height}`);
-          if (l) return t.path(l).attr("data-birdseye-outline", "1");
+        const s = f(h, e.options.width || n, e.options.height || i), l = s ? s.path : h.path, c = y(l);
+        if (c.width > 0 && c.height > 0 && [c.x, c.y].every(Number.isFinite)) {
+          const d = w(l, `m${n / c.width},0,0,${i / c.height},${o - c.x * n / c.width},${a - c.y * i / c.height}`);
+          if (d) return t.path(d).attr("data-birdseye-outline", "1");
         }
       } catch {
       }
-    return t.rect(n, s).move(o, a);
+    return t.rect(n, i).move(o, a);
   }
   addNodeShape(t) {
     if (!this._enabled || !this.miniCanvas) return;
-    const e = this.calculateContentBounds(), o = 100, a = (t.options.x - e.minX + o) * this.scale, n = (t.options.y - e.minY + o) * this.scale, s = (t.options.width || 100) * this.scale, r = (t.options.height || 60) * this.scale, h = this.nodeLayer ?? this.miniCanvas, i = this.drawShape(h, t, a, n, s, r);
-    i.fill(t.options.backgroundColor || this.options.nodeColor), i.stroke({ width: 0 }), this.applyShapeRotation(i, t, a, n, s, r), this.nodeShapes.set(t.id, i);
+    const e = this.calculateContentBounds(), o = 100, a = (t.options.x - e.minX + o) * this.scale, n = (t.options.y - e.minY + o) * this.scale, i = (t.options.width || 100) * this.scale, r = (t.options.height || 60) * this.scale, h = this.nodeLayer ?? this.miniCanvas, s = this.drawShape(h, t, a, n, i, r);
+    s.fill(t.options.backgroundColor || this.options.nodeColor), s.stroke({ width: 0 }), this.applyShapeRotation(s, t, a, n, i, r), this.nodeShapes.set(t.id, s);
     try {
-      i.opacity(0), i.animate(220).opacity(1);
+      s.opacity(0), s.animate(220).opacity(1);
     } catch {
     }
     this.keepIndicatorOnTop();
@@ -180,26 +180,26 @@ class M {
     this.slate.element.appendChild(this.container);
   }
   createMiniCanvas() {
-    this.container && (this.miniCanvas = w().addTo(this.container).size(this.options.width, this.options.height), this.miniCanvas.css({ "touch-action": "none" }), this.miniCanvas.rect(this.options.width, this.options.height).fill("#f8f9fa"), this.nodeLayer = this.miniCanvas.group().attr({ class: "slateboxjs-birdseye-nodes", "pointer-events": "none" }));
+    this.container && (this.miniCanvas = C().addTo(this.container).size(this.options.width, this.options.height), this.miniCanvas.css({ "touch-action": "none" }), this.miniCanvas.rect(this.options.width, this.options.height).fill("#f8f9fa"), this.nodeLayer = this.miniCanvas.group().attr({ class: "slateboxjs-birdseye-nodes", "pointer-events": "none" }));
   }
   renderNodes() {
     if (!this.miniCanvas) return;
-    this.nodeShapes.forEach((i) => i.remove()), this.nodeShapes.clear();
-    const t = this.calculateContentBounds(), e = 100, o = Math.max(t.maxX - t.minX, 1), a = Math.max(t.maxY - t.minY, 1), n = o + e * 2, s = a + e * 2;
+    this.nodeShapes.forEach((s) => s.remove()), this.nodeShapes.clear();
+    const t = this.calculateContentBounds(), e = 100, o = Math.max(t.maxX - t.minX, 1), a = Math.max(t.maxY - t.minY, 1), n = o + e * 2, i = a + e * 2;
     this.scale = Math.min(
       this.options.width / n,
-      this.options.height / s
+      this.options.height / i
     );
     const r = this.nodeLayer ?? this.miniCanvas;
-    this.slate.getAllNodes().forEach((i) => {
-      const l = (i.options.x - t.minX + e) * this.scale, c = (i.options.y - t.minY + e) * this.scale, d = Math.max((i.options.width || 100) * this.scale, 2), u = Math.max((i.options.height || 60) * this.scale, 2), p = this.drawShape(r, i, l, c, d, u);
-      p.fill(i.options.backgroundColor || this.options.nodeColor), p.stroke({ width: 0 });
-      const m = i.options.rotate?.rotationAngle || 0;
+    this.slate.getAllNodes().forEach((s) => {
+      const l = (s.options.x - t.minX + e) * this.scale, c = (s.options.y - t.minY + e) * this.scale, d = Math.max((s.options.width || 100) * this.scale, 2), u = Math.max((s.options.height || 60) * this.scale, 2), p = this.drawShape(r, s, l, c, d, u);
+      p.fill(s.options.backgroundColor || this.options.nodeColor), p.stroke({ width: 0 });
+      const m = s.options.rotate?.rotationAngle || 0;
       if (m !== 0) {
         const v = l + d / 2, b = c + u / 2;
         p.rotate(m, v, b);
       }
-      this.nodeShapes.set(i.id, p);
+      this.nodeShapes.set(s.id, p);
     }), this.keepIndicatorOnTop();
   }
   createViewportIndicator() {
@@ -241,8 +241,8 @@ class M {
   /** Center the view on a point of the minimap. */
   jumpTo(t, e) {
     try {
-      const o = this.miniCanvas.point(t, e), a = this.viewportIndicator?.bbox().width || 50, n = this.viewportIndicator?.bbox().height || 40, s = this.calculateContentBounds(), r = 100, h = (o.x - a / 2) / this.scale + s.minX - r, i = (o.y - n / 2) / this.scale + s.minY - r;
-      this.slate.panZoom?.pan({ x: h, y: i });
+      const o = this.miniCanvas.point(t, e), a = this.viewportIndicator?.bbox().width || 50, n = this.viewportIndicator?.bbox().height || 40, i = this.calculateContentBounds(), r = 100, h = (o.x - a / 2) / this.scale + i.minX - r, s = (o.y - n / 2) / this.scale + i.minY - r;
+      this.slate.panZoom?.pan({ x: h, y: s });
     } catch {
     }
   }
@@ -253,8 +253,8 @@ class M {
     if (!this.isDragging || !this.viewportIndicator) return;
     const e = t.clientX - this.dragStartX, o = t.clientY - this.dragStartY, a = this.viewportStartX + e, n = this.viewportStartY + o;
     this.viewportIndicator.move(a, n);
-    const s = this.calculateContentBounds(), r = 100, h = a / this.scale + s.minX - r, i = n / this.scale + s.minY - r;
-    this.slate.panZoom?.pan({ x: h, y: i });
+    const i = this.calculateContentBounds(), r = 100, h = a / this.scale + i.minX - r, s = n / this.scale + i.minY - r;
+    this.slate.panZoom?.pan({ x: h, y: s });
   }
   handleMouseUp() {
     this.isDragging = !1, this.boundMouseMove && (document.removeEventListener("mousemove", this.boundMouseMove), this.boundMouseMove = null), this.boundMouseUp && (document.removeEventListener("mouseup", this.boundMouseUp), this.boundMouseUp = null);
@@ -352,16 +352,16 @@ class M {
   calculateContentBounds() {
     const t = this.slate.getAllNodes();
     if (t.length === 0) {
-      const s = this.slate.options.viewPort?.originalWidth || 800, r = this.slate.options.viewPort?.originalHeight || 600;
-      return { minX: 0, minY: 0, maxX: s, maxY: r };
+      const i = this.slate.options.viewPort?.originalWidth || 800, r = this.slate.options.viewPort?.originalHeight || 600;
+      return { minX: 0, minY: 0, maxX: i, maxY: r };
     }
     let e = 1 / 0, o = 1 / 0, a = -1 / 0, n = -1 / 0;
-    return t.forEach((s) => {
-      const r = s.options.x || 0, h = s.options.y || 0, i = s.options.width || 100, l = s.options.height || 60;
-      e = Math.min(e, r), o = Math.min(o, h), a = Math.max(a, r + i), n = Math.max(n, h + l);
+    return t.forEach((i) => {
+      const r = i.options.x || 0, h = i.options.y || 0, s = i.options.width || 100, l = i.options.height || 60;
+      e = Math.min(e, r), o = Math.min(o, h), a = Math.max(a, r + s), n = Math.max(n, h + l);
     }), { minX: e, minY: o, maxX: a, maxY: n };
   }
 }
 export {
-  M as BirdsEye
+  I as BirdsEye
 };
