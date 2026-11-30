@@ -1,24 +1,12 @@
-%% slatebox:83e8c584d1 rev:17 hash:7d0dca39d6d983fe
+%% slatebox:83e8c584d1 rev:20 hash:b0bc348c25ccd7ac
 flowchart LR
-  subgraph ga_rvdyeqkgpmwz["Users"]
-    ga_fu7mstifbllw[" "]
-  end
+  ga_rvdyeqkgpmwz["Users"]
   subgraph ga_tqpjivbzlk4u["Slatebox/slatebox"]
-    subgraph ga_4x2chjzxj4lb["proxy"]
-      ga_zo3axaqohhfd[" "]
-    end
-    subgraph ga_72qqfz5f6a53["app"]
-      ga_cvy4wy7nedil[" "]
-    end
-    subgraph ga_fu7d6ivg3se2["collab"]
-      ga_n5ibapme7wgs[" "]
-    end
-    subgraph ga_ms3pzb23o2jw["mongo"]
-      ga_zebsh643epqe[" "]
-    end
-    subgraph ga_xhep7vikczas["mongo-init"]
-      ga_2krtlhbfzlql[" "]
-    end
+    ga_4x2chjzxj4lb["proxy"]
+    ga_72qqfz5f6a53("app")
+    ga_fu7d6ivg3se2("collab")
+    ga_ms3pzb23o2jw["mongo"]
+    ga_xhep7vikczas("mongo-init")
   end
   ga_4x2chjzxj4lb --> ga_72qqfz5f6a53
   ga_72qqfz5f6a53 --> ga_fu7d6ivg3se2
@@ -27,3 +15,8 @@ flowchart LR
   ga_fu7d6ivg3se2 -->|"mongo"| ga_xhep7vikczas
   ga_rvdyeqkgpmwz --> ga_4x2chjzxj4lb
   ga_xhep7vikczas -->|"mongo"| ga_ms3pzb23o2jw
+  click ga_4x2chjzxj4lb "https://github.com/Slatebox/slatebox/blob/main/self-host/compose.yaml" _blank
+  click ga_72qqfz5f6a53 "https://github.com/Slatebox/slatebox/blob/main/self-host/compose.yaml" _blank
+  click ga_fu7d6ivg3se2 "https://github.com/Slatebox/slatebox/blob/main/self-host/compose.yaml" _blank
+  click ga_ms3pzb23o2jw "https://github.com/Slatebox/slatebox/blob/main/self-host/compose.yaml" _blank
+  click ga_xhep7vikczas "https://github.com/Slatebox/slatebox/blob/main/self-host/compose.yaml" _blank
