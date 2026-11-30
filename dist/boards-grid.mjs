@@ -2,8 +2,8 @@ var gt = Object.defineProperty;
 var wt = (n, e, t) => e in n ? gt(n, e, { enumerable: !0, configurable: !0, writable: !0, value: t }) : n[e] = t;
 var P = (n, e, t) => wt(n, typeof e != "symbol" ? e + "" : e, t);
 import { partNotes as mt, tint as K, w as pt, inside as J, registerBoardKit as yt } from "./boards.mjs";
-import { createBoardLayer as Mt, applyWorkshopEdits as S, appearanceEditsBetween as bt, layerInk as X, H as xt } from "./workshop-model.mjs";
-import { GRID_TRAY as b, defaultSpan as Q, spanOf as O, tileName as At, cellAt as tt, cellSize as H, printSize as kt, pageSize as W, gridPages as zt, gridCardText as Et, cellBox as et, gridCaption as $t } from "./workshop-grid.mjs";
+import { applyWorkshopEdits as S, appearanceEditsBetween as Mt, createBoardLayer as bt, layerInk as X, H as xt } from "./workshop-model.mjs";
+import { GRID_TRAY as b, pageSize as O, gridPages as At, cellSize as H, defaultSpan as Q, spanOf as W, tileName as kt, cellAt as tt, printSize as zt, gridCardText as Et, cellBox as et, gridCaption as $t } from "./workshop-grid.mjs";
 import { gridNeeds as we, gridPrintProblems as me } from "./workshop-grid.mjs";
 var E = /* @__PURE__ */ ((n) => (n[n.Border = -1] = "Border", n[n.Data = 0] = "Data", n[n.Function = 1] = "Function", n[n.Position = 2] = "Position", n[n.Timing = 3] = "Timing", n[n.Alignment = 4] = "Alignment", n))(E || {});
 const Pt = [0, 1], nt = [1, 0], it = [2, 3], ot = [3, 2], St = {
@@ -523,7 +523,7 @@ function Zt(n) {
 }
 const F = 220, $ = 84, jt = 48, qt = 8, x = (n) => Math.round(n * 100) / 100;
 function C(n, e = {}) {
-  const t = n.grid, i = W(t), o = !!e.narrow, s = o ? Math.min(1, Math.max(280, (e.width ?? 358) - 16) / i.width) : 1, r = x(i.width * s), l = x(i.height * s), a = zt(n).map((m, w) => o ? { id: m.id, x: 8, y: $ + w * (l + $), width: r, height: l } : { id: m.id, x: F + 24 + w * (r + jt), y: $, width: r, height: l }), c = H(t), g = o ? r : F - 16, u = { width: x(Math.min(g, c.width)), height: x(Math.min(g, c.width) * c.height / c.width) }, d = o ? a.at(-1).y + l + 24 : 0;
+  const t = n.grid, i = O(t), o = !!e.narrow, s = o ? Math.min(1, Math.max(280, (e.width ?? 358) - 16) / i.width) : 1, r = x(i.width * s), l = x(i.height * s), a = At(n).map((m, w) => o ? { id: m.id, x: 8, y: $ + w * (l + $), width: r, height: l } : { id: m.id, x: F + 24 + w * (r + jt), y: $, width: r, height: l }), c = H(t), g = o ? r : F - 16, u = { width: x(Math.min(g, c.width)), height: x(Math.min(g, c.width) * c.height / c.width) }, d = o ? a.at(-1).y + l + 24 : 0;
   return { scale: s, pages: a, tile: u, narrow: o, tray: o ? { x: 2, y: d, width: r + 12 } : { x: 2, y: 0, width: F - 4 } };
 }
 function ht(n, e, t, i) {
@@ -628,7 +628,7 @@ function ft(n, e, t, i = 24) {
   return { f: o, page: o.pages.find((s) => J(s, e, i)) ?? null };
 }
 function ie(n, e, t) {
-  return e.laneId === t && e.cell ? O(e.cell) : Q(n, e.tile.type);
+  return e.laneId === t && e.cell ? W(e.cell) : Q(n, e.tile.type);
 }
 function ut(n, e, t, i, o) {
   const s = n.cards.find((f) => f.id === e);
@@ -640,7 +640,7 @@ function ut(n, e, t, i, o) {
     const y = S(n, [{ kind: "place_tile", card: { id: e }, page: { id: b }, row: 1, col: 1 }]);
     return "refused" in y ? null : { board: y.workshop };
   }
-  const a = n.grid, c = ie(n, s, l.id), g = H(a), u = { x: (i.x - t.x - l.x) / r.scale, y: (i.y - t.y - l.y) / r.scale }, d = tt(a, { x: Math.min(W(a).width, Math.max(0, u.x + g.width / 2)), y: Math.min(W(a).height, Math.max(0, u.y + g.height / 2)) });
+  const a = n.grid, c = ie(n, s, l.id), g = H(a), u = { x: (i.x - t.x - l.x) / r.scale, y: (i.y - t.y - l.y) / r.scale }, d = tt(a, { x: Math.min(O(a).width, Math.max(0, u.x + g.width / 2)), y: Math.min(O(a).height, Math.max(0, u.y + g.height / 2)) });
   if (!d) return null;
   const m = (f, y, M = !1) => S(n, [{
     kind: "place_tile",
@@ -771,10 +771,10 @@ function se(n, e) {
     const p = r.lanes.find((f) => f.id === h.id);
     p && p.label !== h.label && u.push({ kind: "rename_lane", lane: { id: h.id }, label: h.label });
   }
-  return n.title !== e.title && u.push({ kind: "rename_workshop", title: e.title }), [...t, ...l, ...c, ...m, ...u, ...bt(n, e)];
+  return n.title !== e.title && u.push({ kind: "rename_workshop", title: e.title }), [...t, ...l, ...c, ...m, ...u, ...Mt(n, e)];
 }
 function fe(n, e = {}, t = { x: 0, y: 0 }, i) {
-  const o = C(n, e), s = kt(n.grid);
+  const o = C(n, e), s = zt(n.grid);
   return o.pages.filter((r) => !i || i.includes(r.id)).map((r) => ({
     pageId: r.id,
     label: n.lanes.find((l) => l.id === r.id).label,
@@ -794,14 +794,14 @@ const le = {
   places: (n, e) => D(n, e),
   notes: (n, e, t, i) => mt(D(n, e).parts, n, t, i),
   editsBetween: se,
-  layer: (n) => Mt(n, ne, { exportNever: !0 }),
+  layer: (n) => bt(n, ne, { exportNever: !0 }),
   cardKeys: "Arrows move it a cell, Shift and an arrow make it bigger or smaller, Delete puts it back in the tray.",
   label(n, e) {
     const t = n.cards.find((r) => "card-" + r.id === e);
     if (!t?.tile) return null;
-    const i = At(t.tile.type).toLowerCase();
+    const i = kt(t.tile.type).toLowerCase();
     if (t.laneId === b) return t.label + ", " + i + (t.tile.stamp ? " stamp, in the tray: dropping it on a page makes a copy" : ", in the tray");
-    const { rows: o, cols: s } = O(t.cell);
+    const { rows: o, cols: s } = W(t.cell);
     return t.label + ", " + i + ", on " + n.lanes.find((r) => r.id === t.laneId).label + ", row " + (t.cell.row + 1) + ", column " + (t.cell.col + 1) + (o * s > 1 ? ", " + o + " by " + s : "");
   },
   chooser: (n, e, t, i = {}) => oe(n, e, t, i),
@@ -830,7 +830,7 @@ const le = {
     if (t.key === "Delete" || t.key === "Backspace") return [{ kind: "place_tile", card: o, page: { id: b }, row: 1, col: 1 }];
     const r = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[t.key];
     if (!r || !i.cell) return null;
-    const l = O(i.cell), a = { row: i.cell.row + 1, col: i.cell.col + 1 }, c = t.shiftKey ? { ...a, rows: Math.max(1, l.rows + r[0]), cols: Math.max(1, l.cols + r[1]) } : { row: a.row + r[0], col: a.col + r[1], rows: l.rows, cols: l.cols };
+    const l = W(i.cell), a = { row: i.cell.row + 1, col: i.cell.col + 1 }, c = t.shiftKey ? { ...a, rows: Math.max(1, l.rows + r[0]), cols: Math.max(1, l.cols + r[1]) } : { row: a.row + r[0], col: a.col + r[1], rows: l.rows, cols: l.cols };
     return c.row < 1 || c.col < 1 || c.rows === l.rows && c.cols === l.cols && c.row === a.row && c.col === a.col ? null : [{ kind: "place_tile", card: o, page: { id: i.laneId }, ...c }];
   },
   handleDrag: () => null

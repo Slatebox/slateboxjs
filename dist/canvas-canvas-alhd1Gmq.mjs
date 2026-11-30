@@ -7173,7 +7173,7 @@ class wh {
       }
   }
 }
-const Y = {}, xh = () => Y.lineTool ?? null, _h = async () => Y.lineTool ?? (Y.lineTool = await import("./canvas-LineTool-Cm7mR4mq.mjs")), Ch = () => Y.birdsEye ?? null, Eh = async () => Y.birdsEye ?? (Y.birdsEye = await import("./canvas-BirdsEye-ArXLc4PC.mjs")), Sh = () => Y.undoRedo ?? null, Ah = async () => Y.undoRedo ?? (Y.undoRedo = await import("./canvas-UndoRedo-AIw7LNeA.mjs")), Mh = () => Y.mediaInput ?? null, Th = async () => Y.mediaInput ?? (Y.mediaInput = await import("./canvas-MediaInput-DT7mY_qV.mjs")), Rh = () => Y.contextMenu ?? null, kh = async () => Y.contextMenu ?? (Y.contextMenu = await import("./canvas-ContextMenu-DX6pMlf_.mjs")), Nh = () => Y.keyboard ?? null, Ph = async () => Y.keyboard ?? (Y.keyboard = await import("./canvas-Keyboard-CTuhmsBu.mjs")), Oh = () => Y.presentation ?? null, Dh = async () => Y.presentation ?? (Y.presentation = await import("./canvas-Presentation-ydUBNUZh.mjs")), Ih = () => Y.mediaNote ?? null, Lh = async () => Y.mediaNote ?? (Y.mediaNote = await import("./canvas-MediaNote-afRCQoQe.mjs")), Ze = /* @__PURE__ */ new Set(), Jt = /* @__PURE__ */ new Map(), zh = /* @__PURE__ */ new Set([
+const Y = {}, xh = () => Y.lineTool ?? null, _h = async () => Y.lineTool ?? (Y.lineTool = await import("./canvas-LineTool-C0vTNThh.mjs")), Ch = () => Y.birdsEye ?? null, Eh = async () => Y.birdsEye ?? (Y.birdsEye = await import("./canvas-BirdsEye-CNAVjGEQ.mjs")), Sh = () => Y.undoRedo ?? null, Ah = async () => Y.undoRedo ?? (Y.undoRedo = await import("./canvas-UndoRedo-Mu6jjqJ5.mjs")), Mh = () => Y.mediaInput ?? null, Th = async () => Y.mediaInput ?? (Y.mediaInput = await import("./canvas-MediaInput-BUr8Lb2Q.mjs")), Rh = () => Y.contextMenu ?? null, kh = async () => Y.contextMenu ?? (Y.contextMenu = await import("./canvas-ContextMenu-GuHiX1WM.mjs")), Nh = () => Y.keyboard ?? null, Ph = async () => Y.keyboard ?? (Y.keyboard = await import("./canvas-Keyboard-glEymjIu.mjs")), Oh = () => Y.presentation ?? null, Dh = async () => Y.presentation ?? (Y.presentation = await import("./canvas-Presentation-ydUBNUZh.mjs")), Ih = () => Y.mediaNote ?? null, Lh = async () => Y.mediaNote ?? (Y.mediaNote = await import("./canvas-MediaNote-afRCQoQe.mjs")), Ze = /* @__PURE__ */ new Set(), Jt = /* @__PURE__ */ new Map(), zh = /* @__PURE__ */ new Set([
   "arial",
   "arial, sans-serif",
   "helvetica",
@@ -16520,8 +16520,8 @@ export {
   dr as e,
   zs as f,
   jh as g,
-  nf as h,
-  sf as i,
+  sf as h,
+  nf as i,
   of as j,
   ln as n,
   ir as p,

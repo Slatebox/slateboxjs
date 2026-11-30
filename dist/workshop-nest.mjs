@@ -1,4 +1,4 @@
-import { registerWorkshopRules as ge, workshopEditKinds as G, workshopRuleSchema as Q, said as g, workshopOverrideMark as Ie, workshopShedMark as ke, workshopHasMarks as ve, workshopFreshOverride as be, applyWorkshopEdits as ee, validateWorkshop as xe, workshopReferences as Ae } from "./workshop-model.mjs";
+import { registerWorkshopRules as ge, workshopEditKinds as G, workshopRuleSchema as Q, said as g, workshopOverrideMark as Ie, workshopShedMark as ke, workshopHasMarks as ve, workshopFreshOverride as be, validateWorkshop as xe, workshopReferences as Ae, applyWorkshopEdits as ee } from "./workshop-model.mjs";
 const z = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", Ne = (e) => typeof e == "string" && /^[0-9A-Za-z]{0,47}[1-9A-Za-z]$/.test(e);
 function ne(e, n) {
   if (n !== null) {
