@@ -54,15 +54,15 @@ jobs:
               ? [
                   `Thanks for your first pull request to SlateboxJS, @${user}!`,
                   '',
-                  'A maintainer will take a first look within a few business days. While you wait:',
+                  'A maintainer will take a first look, usually within a week. While you wait:',
                   '- CI runs once a maintainer approves it for first-time contributors; the full run takes about 45 minutes.',
-                  '- Please keep the branch rebased on `main`, and leave `dist/` out: a maintainer rebuilds it.',
+                  '- Please keep the branch rebased on `main`, sign off each commit (`git commit -s`), and leave `dist/` out: a maintainer rebuilds it.',
                   '- Accepted changes land on `main` by a maintainer, with your authorship kept. If the commits are rebased on the way, this pull request is closed with a link to the commit that landed. [CONTRIBUTING.md](https://github.com/Slatebox/slateboxjs/blob/main/CONTRIBUTING.md#how-pull-requests-land) has the details.',
                 ].join('\n')
               : [
                   `Thanks for opening your first issue here, @${user}!`,
                   '',
-                  'A maintainer will take a first look within a few business days. A minimal reproduction (a short HTML page or a failing test) helps most. Questions get the quickest answers in [Slatebox support](https://support.slatebox.com).',
+                  'A maintainer will take a first look, usually within a week. A minimal reproduction (a short HTML page or a failing test) helps most. Questions get the quickest answers in [Slatebox support](https://support.slatebox.com).',
                 ].join('\n');
             await github.rest.issues.createComment({
               owner: context.repo.owner,

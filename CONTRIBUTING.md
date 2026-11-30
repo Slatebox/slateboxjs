@@ -108,6 +108,23 @@ fix(connector): keep the label on a rotated line
   `BREAKING CHANGE:` footer. It moves the next release up a major version.
 - `chore(release): ...` and `build: rebuild dist on <sha>` commits are made by maintainers only.
 
+## Sign your commits
+
+Every commit in a pull request carries a `Signed-off-by` line with your name and the email of the
+commit's author. It says you agree to the [Developer Certificate of Origin](https://developercertificate.org)
+(DCO 1.1): that you wrote the change, or otherwise have the right to submit it under the project's
+license. Git adds the line for you:
+
+```sh
+git commit -s -m "fix(connectors): ..."
+git rebase --signoff main   # signs off commits you already made, then push with --force-with-lease
+```
+
+The `Sign-off (DCO)` check runs on each pull request. It is not a required check, but a maintainer
+will ask for the sign-off before landing a change. There is no separate agreement (CLA) to sign.
+Pull requests from Dependabot are exempt. This is the same rule as the
+[Slatebox app repository](https://github.com/Slatebox/slatebox/blob/main/CONTRIBUTING.md#sign-your-commits).
+
 ## Pull requests
 
 1. Fork the repository and branch from the latest `main`.
@@ -135,8 +152,8 @@ maintainer is the gate:
 
 ## What to expect
 
-- A maintainer aims to give a first response to issues and pull requests within a few business
-  days. A quiet week usually means travel, not a lack of interest; a polite ping is welcome.
+- A maintainer aims to give a first response to issues and pull requests within a week. If you
+  hear nothing after two weeks, a polite ping is welcome.
 - For first-time contributors, GitHub waits for a maintainer to approve the CI run. The full run
   takes about 45 minutes.
 - New issues are labeled `needs-triage` until a maintainer has looked; `needs-repro` or
@@ -150,10 +167,11 @@ SlateboxJS is MIT ([LICENSE](LICENSE)); third-party notices are in [licenses/](l
 
 - You contribute under the MIT license, the same license the project uses ("inbound =
   outbound", as GitHub's Terms of Service, section D.6, also provide). You keep your copyright.
-- **No CLA, and no required DCO sign-off**, the same terms as the
-  [Slatebox app](https://github.com/Slatebox/slatebox/blob/main/CONTRIBUTING.md#licensing-of-contributions).
-  A `Signed-off-by:` line (`git commit -s`) is welcome but not checked. By opening a pull request
-  you confirm that you have the right to submit the work under the MIT license.
+- **DCO sign-off, no CLA.** Your `Signed-off-by` line ([Sign your commits](#sign-your-commits))
+  certifies, under the Developer Certificate of Origin, that you have the right to submit the
+  change under the MIT license, the same as in the
+  [Slatebox app repository](https://github.com/Slatebox/slatebox/blob/main/CONTRIBUTING.md#licensing-of-contributions).
+  There is no separate contributor license agreement.
 - Code copied from elsewhere must be MIT-compatible, with its license notice added under
   [licenses/](licenses) and named in the pull request.
 

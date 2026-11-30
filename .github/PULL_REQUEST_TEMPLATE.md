@@ -3,6 +3,7 @@ Thanks for contributing! A few things that help this land quickly (CONTRIBUTING.
 - The title is a Conventional Commit: feat(scope): ..., fix(scope): ..., docs: ...
   It becomes the commit subject and the changelog line.
 - Rebase on main rather than merging main in. Do not commit dist/: a maintainer rebuilds it.
+- Sign off every commit (git commit -s): it says you agree to the Developer Certificate of Origin.
 - Security fixes go through a private advisory first (SECURITY.md), not a public pull request.
 -->
 
@@ -21,4 +22,4 @@ Thanks for contributing! A few things that help this land quickly (CONTRIBUTING.
 - [ ] `npx tsc --noEmit`, `npm test` and `npm run build` pass locally; new behavior has a test.
 - [ ] The README, docs/ or the `[Unreleased]` notes in CHANGELOG.md are updated if people will notice the change.
 - [ ] No keys, tokens, settings files or personal data are included.
-- [ ] I have the right to submit this work under the MIT license (see "Licensing of contributions" in CONTRIBUTING.md).
+- [ ] Every commit is signed off (`git commit -s`) under the [Developer Certificate of Origin](https://developercertificate.org).

@@ -1,0 +1,44 @@
+# Checks that every commit in a pull request is signed off by its author (CONTRIBUTING.md,
+# "Sign your commits"). Informational, like the rest of CI here: a maintainer asks for the
+# sign-off before landing a change. Runs on pull_request (never pull_request_target), so code
+# from forks gets a read-only token and no secrets. Same check as Slatebox/slatebox.
+name: Sign-off (DCO)
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dco-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  dco:
+    name: Sign-off (DCO)
+    if: github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Every commit is signed off by its author
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          missing=0
+          for sha in $(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA"); do
+            email=$(git log -1 --format=%ae "$sha")
+            if ! git log -1 --format=%B "$sha" | grep -i '^Signed-off-by: ' | grep -qiF "<$email>"; then
+              echo "::error::$(git log -1 --format='%h %s' "$sha") has no Signed-off-by line for $email"
+              missing=1
+            fi
+          done
+          if [ "$missing" = 1 ]; then
+            echo "Add the sign-off with: git rebase --signoff $BASE_SHA && git push --force-with-lease"
+            exit 1
+          fi
+          echo "Every commit is signed off."
