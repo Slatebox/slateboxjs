@@ -32,7 +32,7 @@ export declare function lanesPerRow(width: number, workshop: any): number | unde
  */
 export declare function workshopOrigin(options: any, nodes: any[] | undefined): Point;
 type ModelModule = typeof import('../workshops/model');
-type ModelParts = Pick<ModelModule, 'attachWorkshop' | 'rulebookLoaded' | 'DEFAULT_NOTE_STYLE' | 'workshopCardLookOf'> & {
+type ModelParts = Pick<ModelModule, 'attachWorkshop' | 'rulebookLoaded' | 'DEFAULT_NOTE_STYLE' | 'workshopCardLookOf'> & Partial<Pick<ModelModule, 'DEFAULT_CARD_LOOK'>> & {
     boardChromeStyles?: string;
 };
 type KitsModule = {
@@ -58,12 +58,13 @@ export interface StillModules {
 }
 /**
  * What a card looks like on this slate: the slate's own first note with words on it, so a card and a note side by side
- * are the same kind of thing. A slate with no notes yet draws its cards as the canvas draws a note made there by a
- * double-click. Accepts stored notes (xPos, foregroundColor, vectorPath) and live ones (x, fontColor, shape).
+ * are the same kind of thing. A slate with no notes yet draws its cards in the card look (DEFAULT_CARD_LOOK: the sticky
+ * paper, a deeper edge, rounded corners, a soft shadow). Accepts stored notes (xPos, foregroundColor, vectorPath) and
+ * live ones (x, fontColor, shape).
  */
-export declare function workshopCardLook(nodes: any[] | undefined, model: Pick<ModelModule, 'DEFAULT_NOTE_STYLE' | 'workshopCardLookOf'>, base?: typeof workshopNoteStyle): any;
+export declare function workshopCardLook(nodes: any[] | undefined, model: Pick<ModelModule, 'DEFAULT_NOTE_STYLE' | 'workshopCardLookOf'> & Partial<Pick<ModelModule, 'DEFAULT_CARD_LOOK'>>, base?: typeof workshopNoteStyle): any;
 /** The style a board is drawn in on a slate holding `nodes`: the lanes in the lane style, the cards as the slate's own notes. */
-export declare function workshopStyle(nodes: any[] | undefined, model: Pick<ModelModule, 'DEFAULT_NOTE_STYLE' | 'workshopCardLookOf'>, base?: typeof workshopNoteStyle): WorkshopNoteStyle;
+export declare function workshopStyle(nodes: any[] | undefined, model: Pick<ModelModule, 'DEFAULT_NOTE_STYLE' | 'workshopCardLookOf'> & Partial<Pick<ModelModule, 'DEFAULT_CARD_LOOK'>>, base?: typeof workshopNoteStyle): WorkshopNoteStyle;
 export interface StillBoard {
     id: string;
     workshop: Workshop;

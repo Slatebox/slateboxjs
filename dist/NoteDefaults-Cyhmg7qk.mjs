@@ -1,11 +1,11 @@
-const e = Object.freeze({
+const f = Object.freeze({
   fontSize: 14,
   fontFamily: "Arial, sans-serif",
   fontColor: "#000000",
   borderColor: "#cccccc",
   borderWidth: 1,
   backgroundColor: "#f0f0f0"
-}), o = Object.freeze({
+}), e = Object.freeze({
   text: Object.freeze({
     shape: "rectangle",
     width: 270,
@@ -32,7 +32,24 @@ const e = Object.freeze({
     })
   })
 });
+function c(r) {
+  const o = /^#([0-9a-f]{6})$/i.exec(String(r ?? "").trim());
+  if (o)
+    return "#" + o[1].match(/../g).map((t) => Math.round(parseInt(t, 16) * 0.62).toString(16).padStart(2, "0")).join("");
+}
+const a = Object.freeze({
+  backgroundColor: e.sticky.style.backgroundColor,
+  textColor: e.sticky.style.foregroundColor,
+  borderColor: c(e.sticky.style.backgroundColor),
+  borderWidth: 2,
+  cornerRadius: 10,
+  /** The filter (Filters.ts) a plain card wears. */
+  effect: "dropShadow"
+}), d = "#fffdf6";
 export {
-  e as D,
-  o as N
+  f as D,
+  e as N,
+  d as P,
+  a,
+  c
 };

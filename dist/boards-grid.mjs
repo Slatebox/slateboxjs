@@ -3,8 +3,9 @@ var wt = (n, e, t) => e in n ? gt(n, e, { enumerable: !0, configurable: !0, writ
 var P = (n, e, t) => wt(n, typeof e != "symbol" ? e + "" : e, t);
 import { partNotes as mt, tint as K, w as pt, inside as J, registerBoardKit as yt } from "./boards.mjs";
 import { applyWorkshopEdits as S, appearanceEditsBetween as Mt, createBoardLayer as bt, layerInk as X, H as xt } from "./workshop-model.mjs";
+import "./NoteDefaults-Cyhmg7qk.mjs";
 import { GRID_TRAY as b, pageSize as O, gridPages as At, cellSize as H, defaultSpan as Q, spanOf as W, tileName as kt, cellAt as tt, printSize as zt, gridCardText as Et, cellBox as et, gridCaption as $t } from "./workshop-grid.mjs";
-import { gridNeeds as we, gridPrintProblems as me } from "./workshop-grid.mjs";
+import { gridNeeds as me, gridPrintProblems as pe } from "./workshop-grid.mjs";
 var E = /* @__PURE__ */ ((n) => (n[n.Border = -1] = "Border", n[n.Data = 0] = "Data", n[n.Function = 1] = "Function", n[n.Position = 2] = "Position", n[n.Timing = 3] = "Timing", n[n.Alignment = 4] = "Alignment", n))(E || {});
 const Pt = [0, 1], nt = [1, 0], it = [2, 3], ot = [3, 2], St = {
   L: Pt,
@@ -773,7 +774,7 @@ function se(n, e) {
   }
   return n.title !== e.title && u.push({ kind: "rename_workshop", title: e.title }), [...t, ...l, ...c, ...m, ...u, ...Mt(n, e)];
 }
-function fe(n, e = {}, t = { x: 0, y: 0 }, i) {
+function ue(n, e = {}, t = { x: 0, y: 0 }, i) {
   const o = C(n, e), s = zt(n.grid);
   return o.pages.filter((r) => !i || i.includes(r.id)).map((r) => ({
     pageId: r.id,
@@ -842,9 +843,9 @@ export {
   C as gridFrames,
   le as gridKit,
   D as gridLayout,
-  we as gridNeeds,
-  fe as gridPrintPages,
-  me as gridPrintProblems,
+  me as gridNeeds,
+  ue as gridPrintPages,
+  pe as gridPrintProblems,
   Zt as gridQrPicture,
   j as tileLook
 };

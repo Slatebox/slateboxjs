@@ -1,5 +1,5 @@
 import { SHAPE_LIMITS as Re, prepareShape as Ze, storeCustomShape as Kt } from "./shapes.mjs";
-import { N as Vt } from "./NoteDefaults-BjVBa8YH.mjs";
+import { N as Vt } from "./NoteDefaults-Cyhmg7qk.mjs";
 const Jt = 10, ce = (e) => String(Math.round(e * 1e3) / 1e3);
 function rt(e, t, n = Jt) {
   const o = Math.max(0, Number(e) || 0), s = Math.max(0, Number(t) || 0), i = Math.max(0, Math.min(Number(n) || 0, o / 2, s / 2));

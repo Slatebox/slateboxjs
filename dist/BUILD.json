@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.0.1",
-  "commit": "d217788ddd2c7f47bfe070170ca1e4017653efbc",
-  "branch": "HEAD",
+  "commit": "ee59034e39beef4a006b24b41db1ba3bad9c10c1",
+  "branch": "feat/sticky-card-defaults",
   "dirty": false,
-  "builtAt": "2026-11-30T19:47:51.839Z"
+  "builtAt": "2026-11-30T21:11:43.696Z"
 }
