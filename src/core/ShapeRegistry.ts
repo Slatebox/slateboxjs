@@ -16,6 +16,64 @@ export interface ShapeDefinition {
   hasRounding?: boolean;
   /** ViewBox for the path (minX minY width height) */
   viewBox: string;
+  /**
+   * Draw the outline at a node's own size, in its pixel space (viewBox
+   * `0 0 width height`). A shape with this is redrawn at every size instead of
+   * stretching `path`, so parts that must keep their size (a rounded
+   * rectangle's corners) stay exact however wide or tall the node is.
+   */
+  pathAt?: (width: number, height: number) => string;
+}
+
+/** The corner radius of a "roundedrectangle", in pixels, at every size. */
+export const ROUNDED_RECT_RADIUS = 10;
+
+const num = (n: number) => String(Math.round(n * 1000) / 1000);
+
+/**
+ * A rectangle `width` x `height` with circular corners of radius `radius`
+ * (clamped to half the shorter side), drawn as elliptical-arc commands whose
+ * two radii are equal, so each corner is a precise quarter circle.
+ */
+export function roundedRectPath(
+  width: number,
+  height: number,
+  radius: number = ROUNDED_RECT_RADIUS
+): string {
+  const w = Math.max(0, Number(width) || 0);
+  const h = Math.max(0, Number(height) || 0);
+  const r = Math.max(0, Math.min(Number(radius) || 0, w / 2, h / 2));
+  if (!r) return `M 0 0 H ${num(w)} V ${num(h)} H 0 Z`;
+  const R = num(r);
+  const arc = (x: number, y: number) => `A ${R} ${R} 0 0 1 ${num(x)} ${num(y)}`;
+  return [
+    `M ${R} 0`,
+    `H ${num(w - r)}`,
+    arc(w, r),
+    `V ${num(h - r)}`,
+    arc(w - r, h),
+    `H ${R}`,
+    arc(0, h - r),
+    `V ${R}`,
+    arc(r, 0),
+    "Z",
+  ].join(" ");
+}
+
+/**
+ * The outline of `def` for a node `width` x `height`, with the viewBox to draw
+ * it in. A size-aware shape (`pathAt`) is drawn in the node's pixel space;
+ * any other shape returns null and is stretched from its own path as before.
+ */
+export function shapePathAt(
+  def: ShapeDefinition | undefined,
+  width: number,
+  height: number
+): { path: string; viewBox: string } | null {
+  if (!def?.pathAt) return null;
+  const w = Number(width), h = Number(height);
+  if (!(w > 0) || !(h > 0)) return null;
+  return { path: def.pathAt(w, h), viewBox: `0 0 ${num(w)} ${num(h)}` };
 }
 
 // ─── Named shape definitions ─────────────────────────────────────────
@@ -31,12 +89,16 @@ shapes.set("rectangle", {
 });
 
 // Rounded rectangle
+// The corners are drawn at the node's own size (pathAt), so each one is a
+// quarter circle of ROUNDED_RECT_RADIUS pixels however wide or tall the node is
+// (stretching one fixed path made a wide note's corners long ellipses).
 shapes.set("roundedrectangle", {
-  path: "M 10 0 H 90 Q 100 0 100 10 V 50 Q 100 60 90 60 H 10 Q 0 60 0 50 V 10 Q 0 0 10 0 Z",
+  path: roundedRectPath(100, 60),
   defaultWidth: 100,
   defaultHeight: 60,
   hasRounding: true,
   viewBox: "0 0 100 60",
+  pathAt: (width, height) => roundedRectPath(width, height),
 });
 
 // Ellipse (handled natively, registered for completeness)

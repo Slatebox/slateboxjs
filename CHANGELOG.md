@@ -86,6 +86,12 @@
 
 ### Fixed
 
+- A rounded rectangle's corners are exact at every size: each is a quarter circle of 10px (`ROUNDED_RECT_RADIUS`,
+  clamped to half the shorter side), drawn as arcs in the note's own pixel space when it is drawn, resized, grown to
+  fit its text, previewed and shown in the minimap, so a wide note's corners are no longer long ellipses and its border
+  is no longer thicker on the short sides. A 100 x 60 note looks as before. `ShapeDefinition.pathAt(width, height)` lets
+  a registered shape draw itself at a note's size; `roundedRectPath(width, height, radius?)` and `shapePathAt(def,
+  width, height)` are exported from `ShapeRegistry`.
 - Undo with a workshop card selected kept it selected on its new copy again: a whole-slate replace (`NodesManager.clear()`)
   puts a selected note's outline, plugs and cog away but leaves the selection for `notifyNotesReplaced` to drop, after
   the workshop has read it (it was deselected mid-replace, and the host was told nothing was selected).

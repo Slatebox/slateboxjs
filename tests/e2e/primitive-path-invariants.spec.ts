@@ -191,7 +191,8 @@ test("primitive paths render, reload, collaborate, and undo/redo", async ({
         };
       });
       expect(changed.shape).toBe("roundedrectangle");
-      expect(changed.path).toContain("Q");
+      // Rounded now: four exact 10px quarter-circle corners at the note's size.
+      expect(changed.path?.match(/A 10 10 0 0 1 /g)?.length).toBe(4);
       expect(changed.proxies).toBe(1);
     }
 
@@ -218,7 +219,7 @@ test("primitive paths render, reload, collaborate, and undo/redo", async ({
             .shape === "roundedrectangle",
       );
       const state = (await readStates(client.page))[0];
-      expect(state.path).toContain("Q");
+      expect(state.path?.match(/A 10 10 0 0 1 /g)?.length).toBe(4);
     }
   } finally {
     await Promise.all([a.context.close(), b.context.close()]);
