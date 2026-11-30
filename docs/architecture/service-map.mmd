@@ -1,0 +1,20 @@
+%% slatebox:83e8c584d1 rev:2 hash:d38a4c56fca7ec27
+flowchart LR
+  subgraph ga_tqpjivbzlk4u["Slatebox/slatebox"]
+    ga_4x2chjzxj4lb("proxy")
+    ga_72qqfz5f6a53("app")
+    ga_fu7d6ivg3se2("collab")
+    ga_ms3pzb23o2jw(["mongo"])
+    ga_xhep7vikczas(["mongo-init"])
+  end
+  ga_4x2chjzxj4lb --> ga_72qqfz5f6a53
+  ga_72qqfz5f6a53 --> ga_fu7d6ivg3se2
+  ga_72qqfz5f6a53 -->|"mongo"| ga_ms3pzb23o2jw
+  ga_fu7d6ivg3se2 -->|"mongo"| ga_ms3pzb23o2jw
+  ga_fu7d6ivg3se2 -->|"mongo"| ga_xhep7vikczas
+  ga_xhep7vikczas -->|"mongo"| ga_ms3pzb23o2jw
+  click ga_4x2chjzxj4lb "https://github.com/Slatebox/slatebox/blob/main/self-host/compose.yaml" _blank
+  click ga_72qqfz5f6a53 "https://github.com/Slatebox/slatebox/blob/main/self-host/compose.yaml" _blank
+  click ga_fu7d6ivg3se2 "https://github.com/Slatebox/slatebox/blob/main/self-host/compose.yaml" _blank
+  click ga_ms3pzb23o2jw "https://github.com/Slatebox/slatebox/blob/main/self-host/compose.yaml" _blank
+  click ga_xhep7vikczas "https://github.com/Slatebox/slatebox/blob/main/self-host/compose.yaml" _blank
