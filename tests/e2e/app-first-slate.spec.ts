@@ -54,7 +54,8 @@ test('(a)(b)(c) a virgin visitor picks ship → My team and gets a working launc
     await expect(starters(page).getByRole('button', { name: /^Plan a launch for day 18/ })).toBeVisible()
     await expect(starters(page).getByRole('button', { name: 'Make Build 8 days' })).toBeVisible()
     await expect(starters(page).getByRole('button', { name: 'Add a retro' })).toBeVisible()
-    await expect(page.getByText('Sign in to use AI')).toHaveCount(0)
+    // Restated 2026-11-30: the guest refusal's words changed (Save your work to ask the agent); a new board shows none.
+    await expect(page.getByText('Save your work to ask the agent')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Invite your team' })).toBeVisible()
     // Remembered on the guest (no other personal data).
     expect(await page.evaluate(() => (window as any).Meteor.user()?.profile?.start)).toMatchObject({ job: 'ship', with: 'team', via: 'card', resolved: 'ship.team', v: 1 })

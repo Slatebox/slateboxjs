@@ -193,10 +193,12 @@ test('with a card selected, plain words still work: notes are added, and draftin
 
     // A question needs drafting: AI is free each month for anyone signed in, so a guest is told
     // plainly to sign in. (Restated 2026-11-20, switch day: Slatebox has no plans, so the one way
-    // to Pro or Team is gone; an old /plans link still lands on a page.)
+    // to Pro or Team is gone; an old /plans link still lands on a page.
+    // Restated 2026-11-30: the guest is asked to save their work, with a Save your work button, not to sign in.)
     await messageBox(page).fill('Which lane has the most left?')
     await messageBox(page).press('Enter')
-    await expect(chat.getByRole('log')).toContainText('Sign in to use AI.')
+    await expect(chat.getByRole('log')).toContainText('Save your work to ask the agent. Your slate comes with you.')
+    await expect(chat.getByRole('log').getByRole('button', { name: 'Save your work', exact: true })).toBeVisible()
     await expect(chat.getByRole('log')).not.toContainText('I did not follow that')
     await expect(chat.getByRole('log')).not.toContainText(/\bPro\b|Team plan/)
     await expect(chat.getByRole('link', { name: 'See Pro and Team plans' })).toHaveCount(0)

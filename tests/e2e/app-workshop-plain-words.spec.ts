@@ -70,10 +70,12 @@ test('the budget is changed by saying so: starters fill the message, a preview i
     // never to a reply that lists what may be said. A question has to be thought up: AI is free
     // each month for anyone signed in, so a guest is told plainly to sign in, and no plan is
     // offered. (Restated 2026-11-19: this used to answer "I did not follow that" with examples.
+    // Restated 2026-11-30: the guest is asked to save their work, with a Save your work button, not to sign in.
     // Restated 2026-11-20, switch day: Slatebox has no plans, so the Pro and Team link is gone.)
     await messageBox(page).fill('Which lane has the most left?')
     await messageBox(page).press('Enter')
-    await expect(chat.getByRole('log')).toContainText('Sign in to use AI.')
+    await expect(chat.getByRole('log')).toContainText('Save your work to ask the agent. Your slate comes with you.')
+    await expect(chat.getByRole('log').getByRole('button', { name: 'Save your work', exact: true })).toBeVisible()
     await expect(chat.getByRole('log')).not.toContainText('I did not follow that')
     await expect(chat.getByRole('log')).not.toContainText(/\bPro\b|Team plan/)
     await expect(chat.getByRole('link', { name: 'See Pro and Team plans' })).toHaveCount(0)
@@ -117,10 +119,12 @@ test('a map takes its steps as a list and a token is moved on in words', async (
     expect(saved.cards[0].laneId).toBe(byLabel('Review').id)
     // A question goes to the slate's own conversation: a guest is asked to sign in for AI, said
     // plainly, and nothing is proposed. (Restated 2026-11-19: this used to list what a map can do.
-    // Restated 2026-11-20, switch day: no plans, so no Pro and Team link.)
+    // Restated 2026-11-20, switch day: no plans, so no Pro and Team link.
+    // Restated 2026-11-30: the guest is asked to save their work, with a Save your work button, not to sign in.)
     await messageBox(page).fill('What should come next?')
     await messageBox(page).press('Enter')
-    await expect(chat.getByRole('log')).toContainText('Sign in to use AI.')
+    await expect(chat.getByRole('log')).toContainText('Save your work to ask the agent. Your slate comes with you.')
+    await expect(chat.getByRole('log').getByRole('button', { name: 'Save your work', exact: true })).toBeVisible()
     await expect(chat.getByRole('log')).not.toContainText(/\bPro\b|Team plan/)
     await expect(chat.getByRole('link', { name: 'See Pro and Team plans' })).toHaveCount(0)
     await expect(chat.getByRole('button', { name: 'Keep changes' })).toHaveCount(0)

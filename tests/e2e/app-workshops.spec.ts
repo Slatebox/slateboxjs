@@ -89,7 +89,8 @@ test('review a workshop, move a card, present and open a private editable slate'
       }, shareId)
       // Restated 2026-11-22 (Slatebox Pro): included AI is no longer free each month; a visitor who is not signed in is asked to sign in
       // (the same sentence whether the meter or the method refuses first).
-      expect(denials).toEqual(['unavailable', 'Sign in to use AI.', false])
+      // Restated 2026-11-30: the guest refusal asks them to save their work instead of to sign in.
+      expect(denials).toEqual(['unavailable', 'Save your work to ask the agent. Your slate comes with you.', false])
     } finally {
       await visitor.close()
     }
