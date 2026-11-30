@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [4.0.0] — 2026-11-30
+
 ### Added
 
 - A slate background can be a gradient at an angle or a picture. `update_slate { background }` takes
