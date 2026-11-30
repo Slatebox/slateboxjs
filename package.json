@@ -1,7 +1,7 @@
 {
   "name": "slateboxjs",
   "version": "4.0.0",
-  "description": "SlateboxJS — the MIT-licensed canvas engine behind Slatebox: an infinite SVG canvas with nodes, connectors, real-time collaboration, workshops, presentation and export, built on svg.js.",
+  "description": "SlateboxJS: the MIT-licensed SVG canvas engine behind Slatebox, the open-source whiteboard for teams and agents. Mind maps, diagrams, smart boards and presentations, with live collaboration over Yjs and a validated plan format agents use to edit a slate.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Slatebox/slateboxjs.git"
@@ -148,7 +148,18 @@
     "svg",
     "canvas",
     "nodes",
-    "visualization"
+    "visualization",
+    "diagram",
+    "mind-map",
+    "mindmap",
+    "whiteboard",
+    "flowchart",
+    "presentation",
+    "collaboration",
+    "yjs",
+    "svg.js",
+    "typescript",
+    "open-source"
   ],
   "author": "Tim Heckel <tim@slatebox.com>",
   "license": "MIT",
