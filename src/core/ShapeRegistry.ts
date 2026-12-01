@@ -5,6 +5,8 @@
  * Each shape provides an SVG path string, default dimensions, and metadata.
  */
 
+import { outlineSamples } from "./PathGeometry";
+
 export interface ShapeDefinition {
   /** SVG path data string (d attribute) */
   path: string;
@@ -87,6 +89,73 @@ shapes.set("rectangle", {
   defaultHeight: 60,
   viewBox: "0 0 100 60",
 });
+
+/**
+ * The app's shape pickers (the note toolbar, Add, the shape pane) give a rounded
+ * rectangle as their 24px icon's path, "M7 4a3 3 0 0 0-3 3v10…", scaled to the
+ * note: a 16 x 16 box with corners 3/16 of its side. Stored as the note's raw
+ * vectorPath, it was stretched with the note, so a wide note's corners became
+ * long ellipses. That outline, in any encoding (arcs, or the cubics an Add
+ * converts them to) and at any scale or place, is drawn as "roundedrectangle".
+ */
+const PICKER_CORNER = 3 / 16;
+const recognised = new Map<string, boolean>();
+
+/** Whether `path` is the app pickers' rounded rectangle outline (see PICKER_CORNER). */
+export function isPickerRoundedRect(path: string): boolean {
+  const key = String(path || "").trim();
+  if (!key) return false;
+  const known = recognised.get(key);
+  if (known !== undefined) return known;
+  let found = false;
+  try {
+    found = matchesRoundedOutline(key, PICKER_CORNER);
+  } catch {
+    found = false;
+  }
+  if (recognised.size > 500) recognised.clear();
+  recognised.set(key, found);
+  return found;
+}
+
+/**
+ * One closed outline that is a box whose corners are quarter ellipses `corner`
+ * of its width and height, every point within 1.2% of it, reaching all four
+ * sides and all four corners. A plain box, a pill, a circle or any other outline
+ * does not match.
+ */
+function matchesRoundedOutline(path: string, corner: number): boolean {
+  const { subpaths, points } = outlineSamples(path);
+  if (subpaths !== 1 || points.length < 16) return false;
+  let x = Infinity, y = Infinity, x2 = -Infinity, y2 = -Infinity;
+  for (const p of points) {
+    if (![p.x, p.y].every(Number.isFinite)) return false;
+    x = Math.min(x, p.x); x2 = Math.max(x2, p.x);
+    y = Math.min(y, p.y); y2 = Math.max(y2, p.y);
+  }
+  const w = x2 - x, h = y2 - y;
+  if (!(w > 0) || !(h > 0)) return false;
+  const tol = 0.012, r = corner;
+  const unit = points.map((p) => ({ u: (p.x - x) / w, v: (p.y - y) / h }));
+  for (const { u, v } of unit) {
+    const inCornerU = u < r || u > 1 - r, inCornerV = v < r || v > 1 - r;
+    let off: number;
+    if (inCornerU && inCornerV) {
+      const cu = Math.min(Math.max(u, r), 1 - r), cv = Math.min(Math.max(v, r), 1 - r);
+      off = Math.abs(Math.hypot(u - cu, v - cv) - r);
+    } else {
+      off = Math.min(Math.abs(u), Math.abs(1 - u), Math.abs(v), Math.abs(1 - v));
+    }
+    if (off > tol) return false;
+  }
+  // It goes all the way round: each side's middle and each corner's bend.
+  const k = r * (1 - Math.SQRT1_2);
+  const marks = [
+    [0.5, 0], [1, 0.5], [0.5, 1], [0, 0.5],
+    [k, k], [1 - k, k], [1 - k, 1 - k], [k, 1 - k],
+  ];
+  return marks.every(([mu, mv]) => unit.some(({ u, v }) => Math.hypot(u - mu, v - mv) < 0.03));
+}
 
 // Rounded rectangle
 // The corners are drawn at the node's own size (pathAt), so each one is a
@@ -258,6 +327,8 @@ export function resolveShapePath(
 
     // Check if it's a raw SVG path string
     if (vectorPath.trim().startsWith("M") || vectorPath.trim().startsWith("m")) {
+      // The pickers' rounded rectangle keeps exact corners at every size.
+      if (isPickerRoundedRect(vectorPath)) return shapes.get("roundedrectangle");
       return {
         path: vectorPath,
         defaultWidth: 100,
@@ -275,6 +346,7 @@ export function resolveShapePath(
     // A raw SVG path passed as the shape value (the app's shape picker sends
     // the path string as `shape`). Treat it like a vector path.
     if (shape.trim().startsWith("M") || shape.trim().startsWith("m")) {
+      if (isPickerRoundedRect(shape)) return shapes.get("roundedrectangle");
       return {
         path: shape,
         defaultWidth: 100,

@@ -13,6 +13,15 @@
   board's appearance, and a kit's own fills (a role, a red lane, a launch plan's bars, a grid sheet's tiles). Lanes,
   captions and the type are unchanged.
 
+### Fixed
+
+- A rounded rectangle picked in the app (the note toolbar, Add, the shape pane) has exact 10px corners too. Those
+  pickers store their icon's path scaled to the note ("M7 4a3 3 0 0 0-3 3v10…" at any scale, as arcs or as the cubics
+  Add converts them to), not `"roundedrectangle"`, so 4.0.1's fix never reached them and a wide note's corners still
+  stretched into long ellipses, live while resizing and on every reload. `resolveShapePath` now recognises that outline
+  (`isPickerRoundedRect`) and draws it as `"roundedrectangle"`: on the canvas, while resizing, in the minimap, the
+  plug preview and the SVG export. Notes already saved this way are fixed when drawn; their stored shape is unchanged.
+
 ## [4.0.1] — 2026-11-30
 
 A patch release: no code changes. The npm page now says what the engine is.

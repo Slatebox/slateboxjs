@@ -5,10 +5,10 @@ import { test, expect, type Page } from "@playwright/test";
 // the note's box. Each corner must be a quarter circle of 10px on screen at any size,
 // after a resize, zoomed, and in the SVG export.
 
-async function boot(page: Page) {
+async function boot(page: Page, look: Record<string, unknown> = { shapeHint: "roundedRectangle" }) {
   await page.goto("/test.html");
   await page.waitForFunction(() => (window as any).Slatebox);
-  await page.evaluate(async () => {
+  await page.evaluate(async (look) => {
     const sb = (window as any).Slatebox;
     const div = document.createElement("div");
     div.id = "slateCanvas";
@@ -17,9 +17,9 @@ async function boot(page: Page) {
     const s = await new sb.slate({ container: "slateCanvas", allowCollaboration: false }, {}).init();
     (window as any).s = s;
     s.nodes.add(new sb.node({ id: "Q", xPos: 100, yPos: 200, width: 732, height: 76, text: "Which two sounds ring longest?",
-      shapeHint: "roundedRectangle", backgroundColor: "#2b4b3c", foregroundColor: "#fffbed", borderColor: "#2b4b3c", borderWidth: 1 }));
+      ...look, backgroundColor: "#2b4b3c", foregroundColor: "#fffbed", borderColor: "#2b4b3c", borderWidth: 1 }));
     await new Promise((r) => setTimeout(r, 400));
-  });
+  }, look);
 }
 
 /**
@@ -57,7 +57,47 @@ async function corner(page: Page) {
   });
 }
 
+// The note toolbar's "Rounded Rectangle" stores its icon's path scaled to the note (a 160 x 160
+// box with 30px corners), not "roundedrectangle" (owner, prod 2026-11-30: a wide "hey" note
+// still had stretched corners after 4.0.1).
+const TOOLBAR_ROUNDED = "M70 40a30 30 0 0 0 -30 30v100a30 30 0 0 0 30 30h100a30 30 0 0 0 30 -30V70a30 30 0 0 0 -30 -30H70z";
+
 test.describe("rounded rectangle corners", () => {
+  test("the toolbar's rounded rectangle keeps 10px corners while its handle is dragged and after", async ({ page }) => {
+    await boot(page, { vectorPath: TOOLBAR_ROUNDED, shape: TOOLBAR_ROUNDED });
+    await page.evaluate(() => (window as any).s.nodes.one("Q").v2.setSize(160, 160));
+    await page.waitForTimeout(200);
+    expect((await corner(page)).off).toBeLessThan(0.05);
+    const shape = page.locator('#slateCanvas [data-node-id="Q"] path[data-shape-path]');
+    const box = (await shape.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    const rb = page.locator("#slateCanvas .svg_select_handle_rb").filter({ visible: true }).first();
+    await expect(rb).toBeVisible();
+    const grip = (await rb.boundingBox())!;
+    const gx = grip.x + grip.width / 2, gy = grip.y + grip.height / 2;
+    await page.mouse.move(gx, gy);
+    await page.mouse.down();
+    await page.mouse.move(gx + 420, gy + 120, { steps: 12 });
+    // Mid-drag: wider and taller than it started, corners still 10px quarter circles.
+    const during = await corner(page);
+    expect(during.box[0]).toBeGreaterThan(400);
+    expect(during.box[1]).toBeGreaterThan(200);
+    expect(during.off).toBeLessThan(0.05);
+    expect(during.width).toBeCloseTo(10, 0);
+    expect(during.height).toBeCloseTo(10, 0);
+    await page.locator("#slateCanvas").screenshot({ path: test.info().outputPath("toolbar-rounded-during-drag.png") });
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    const after = await corner(page);
+    expect(after.nested).toBe(`0 0 ${Math.round(after.box[0] * 1000) / 1000} ${Math.round(after.box[1] * 1000) / 1000}`);
+    expect(after.off).toBeLessThan(0.05);
+    expect(after.width).toBeCloseTo(10, 0);
+    expect(after.height).toBeCloseTo(10, 0);
+    // The note keeps the shape the person chose.
+    expect(await page.evaluate(() => (window as any).s.nodes.one("Q").options.vectorPath)).toBe(TOOLBAR_ROUNDED);
+    await page.locator("#slateCanvas").screenshot({ path: test.info().outputPath("toolbar-rounded-after-release.png") });
+  });
+
   test("a wide note's corners are 10px quarter circles: drawn, resized, zoomed", async ({ page }) => {
     await boot(page);
     const drawn = await corner(page);

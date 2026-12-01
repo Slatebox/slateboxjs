@@ -189,3 +189,20 @@ export function transformPath(path: string, transform: string): string {
     return curves.map(curve => 'C' + [curve.first, curve.second, curve.end].map(coordinates).join(',')).join('')
   }).join('')
 }
+
+/**
+ * Points along a path's outline (`perSegment` + 1 per drawn segment, ends included), with how many
+ * subpaths it has. For recognising an outline's form, not for drawing.
+ */
+export function outlineSamples(path: string, perSegment = 8): { subpaths: number; points: XY[] } {
+  const points: XY[] = []
+  let subpaths = 0
+  for (const part of readSegments(path)) {
+    if (part.kind === 'move') { subpaths++; continue }
+    for (let i = 0; i <= perSegment; i++) {
+      const t = i / perSegment
+      points.push(part.kind === 'cubic' ? curvePoint(part, t) : arcPoint(part, part.angle + part.sweep * t))
+    }
+  }
+  return { subpaths, points }
+}

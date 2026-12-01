@@ -5,8 +5,11 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { SVG } from "@svgdotjs/svg.js";
 import { Node } from "../../src/core/Node";
 import { BirdsEye } from "../../src/core/BirdsEye";
+import { transformPath } from "../../src/core/PathGeometry";
 import {
   getShape,
+  isPickerRoundedRect,
+  resolveShapePath,
   roundedRectPath,
   shapePathAt,
   ROUNDED_RECT_RADIUS,
@@ -167,5 +170,84 @@ describe("the minimap", () => {
     const ends = d.split("C").slice(1).map((c) => c.split(",").slice(4).map(Number));
     expect(ends.some(([x, y]) => Math.abs(x - 73.2) < 1e-6 && Math.abs(y - 1) < 1e-6)).toBe(true);
     expect(ends.some(([x, y]) => Math.abs(x - 72.2) < 1e-6 && Math.abs(y) < 1e-6)).toBe(true);
+  });
+});
+
+// The app's pickers (note toolbar, Add, shape pane) give a rounded rectangle as
+// their 24px icon's path scaled to the note, stored as a raw vectorPath (owner,
+// 2026-11-30, on prod with 4.0.1: a wide "hey" note still had stretched corners).
+const PICKER_ICON = "M7 4a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7z";
+// What the note toolbar stores (the icon scaled by 10 on the server, as test.slatebox.com saved it).
+const PICKER_TOOLBAR = "M70 40a30 30 0 0 0 -30 30v100a30 30 0 0 0 30 30h100a30 30 0 0 0 30 -30V70a30 30 0 0 0 -30 -30H70z";
+// What Add stores: the icon moved and scaled with arcs converted to cubics.
+const PICKER_ADD = transformPath(PICKER_ICON, "T500,300s10,10");
+
+describe("the pickers' rounded rectangle path", () => {
+  it("is recognised in every form it is stored in", () => {
+    expect(PICKER_ADD).toContain("C");
+    expect(PICKER_ADD).not.toContain("A");
+    for (const d of [PICKER_ICON, PICKER_TOOLBAR, PICKER_ADD, transformPath(PICKER_ICON, "s3.5,3.5")]) {
+      expect(isPickerRoundedRect(d)).toBe(true);
+      expect(resolveShapePath(d, d)).toBe(getShape("roundedrectangle"));
+      expect(resolveShapePath(d)).toBe(getShape("roundedrectangle"));
+      expect(resolveShapePath(undefined, d)).toBe(getShape("roundedrectangle"));
+    }
+  });
+
+  it("leaves every other outline alone", () => {
+    const others = [
+      "M3 3h18v18H3z", // the picker's rectangle
+      "M 3 12 a 9.4 9.4 90 1 1 18.8 0 a 9.4 9.4 90 1 1 -18.8 0", // circle
+      "M12 4.922L4.197 19h15.606L12 4.922z", // triangle
+      "M 30 0 H 170 Q 200 0 200 30 V 30 Q 200 60 170 60 H 30 Q 0 60 0 30 V 30 Q 0 0 30 0 Z", // a pill
+      "M 12 0 H 148 Q 160 0 160 12 V 56 Q 160 68 148 68 H 12 Q 0 68 0 56 V 12 Q 0 0 12 0 Z", // a workshop card (12px on 160 x 68)
+      "M7 4a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10", // an open, partial outline
+      "M7 4a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7z M30 30h5v5h-5z", // two outlines
+      "M 10 0 L 20 0", // a line
+    ];
+    for (const d of others) {
+      expect(isPickerRoundedRect(d)).toBe(false);
+      expect(resolveShapePath(d, d)?.pathAt).toBeUndefined();
+    }
+  });
+
+  for (const [label, stored] of [["the toolbar's", PICKER_TOOLBAR], ["Add's", PICKER_ADD]] as const) {
+    it(`draws ${label} rounded rectangle with exact corners at every size, resized and on reload`, async () => {
+      // A note saved at 160 x 160 and later stretched (the stored path never changes).
+      const node = await note(160, 160, { shape: stored, vectorPath: stored });
+      for (const [w, h] of SIZES) {
+        node.setSize(w, h);
+        const { nested, d } = drawn(node);
+        expect(nested.getAttribute("viewBox")).toBe(`0 0 ${w} ${h}`);
+        expect(d).toBe(roundedRectPath(w, h));
+        for (const a of arcs(d)) expect([a.rx, a.ry]).toEqual([Math.min(10, w / 2, h / 2), Math.min(10, w / 2, h / 2)]);
+      }
+      // Drawn fresh at a wide size (a reload, another viewer, an export of the canvas).
+      const wide = await note(581, 281, { shape: stored, vectorPath: stored });
+      expect(drawn(wide).d).toBe(roundedRectPath(581, 281));
+      // The person's choice stays their own path (moved to its origin, as every raw path is), not
+      // swapped for another shape: only how its corners are drawn changes.
+      for (const kept of [wide.options.vectorPath!, wide.options.shape!]) {
+        expect(kept).not.toBe("roundedrectangle");
+        expect(isPickerRoundedRect(kept)).toBe(true);
+      }
+    });
+  }
+
+  it("keeps exact corners when the toolbar sends its path as a shape change", async () => {
+    const node = await note(581, 281, { shape: "rectangle" });
+    node.setShape(PICKER_TOOLBAR, PICKER_TOOLBAR);
+    expect(drawn(node).d).toBe(roundedRectPath(581, 281));
+    node.setSize(900, 120);
+    expect(drawn(node).d).toBe(roundedRectPath(900, 120));
+  });
+
+  it("draws it with even corners in the minimap", () => {
+    const layer = SVG().addTo(document.body).size(200, 200);
+    const fake = { options: { shape: PICKER_TOOLBAR, vectorPath: PICKER_TOOLBAR, width: 732, height: 76 } } as any;
+    const el = (BirdsEye.prototype as any).drawShape.call({}, layer, fake, 0, 0, 73.2, 7.6);
+    const nums = (el.attr("d") as string).match(/-?[\d.]+/g)!.map(Number);
+    expect(nums[0]).toBeCloseTo(1, 3);
+    expect(nums[1]).toBeCloseTo(0, 3);
   });
 });
