@@ -22,6 +22,7 @@ import { selectorSchema } from "./keys/selector";
 import { namesOnlyShape, schemaFor } from "./keys/values";
 import { MEDIA_LIMITS } from "./media";
 import { PHOTO_LIMITS } from "./photo";
+import { INK_LIMITS } from "./ink";
 import { groupPlanErrors, planErrorHints } from "./errors";
 
 export function describeOperations(options: ContractOptions = {}) {
@@ -119,7 +120,7 @@ export function slateOperationPlanSchema(options: ContractOptions = {}, form: { 
               enum: [...PRESETS],
               description: "add_nodes: text (no fill or border) or sticky (a sticky note), as the note toolbar makes them. Gives the shape when none is given.",
             },
-            ids: { ...ids, description: "add_nodes and duplicate_nodes: new note ids (1 to 64 letters, digits, _ or -), which later operations in the plan may name. connect_nodes: ids for the new connectors, one per pair. An id already in use is refused." },
+            ids: { ...ids, description: "add_nodes and duplicate_nodes: new note ids (1 to 64 letters, digits, _ or -), which later operations in the plan may name. connect_nodes: ids for the new connectors, one per pair. tidy_ink: ids for the notes its strokes become. An id already in use is refused." },
             connectionIds: {
               ...ids,
               description: "disconnect_nodes and update_connections only: ids of connectors already on the slate. connect_nodes names its new connectors with ids, never connectionIds.",
@@ -168,6 +169,26 @@ export function slateOperationPlanSchema(options: ContractOptions = {}, form: { 
                 width: { type: "number", minimum: 1, maximum: PHOTO_LIMITS.dimension, description: "The picture's width in pixels." },
                 height: { type: "number", minimum: 1, maximum: PHOTO_LIMITS.dimension, description: "The picture's height in pixels." },
                 alt: { type: "string", maxLength: PHOTO_LIMITS.altLength, description: "What the photo shows, for a screen reader." },
+              },
+            } }),
+            // Not in a model's tool: a model tidies ink (tidy_ink) but does not draw strokes point by point.
+            ...(form.modelTool ? {} : { ink: {
+              type: "object",
+              additionalProperties: false,
+              required: ["points"],
+              description:
+                "add_nodes, count 1, no shape, preset, text, x, y, width, height, placement or style: one freehand stroke, drawn as a note whose outline is the stroke (wider where a pen pressed harder). Its points give its place and size. tidy_ink turns pen strokes that look like a box, oval, triangle, diamond or straight line into that shape.",
+              properties: {
+                points: {
+                  type: "array",
+                  minItems: 1,
+                  maxItems: INK_LIMITS.points,
+                  items: { type: "array", minItems: 2, maxItems: 3, items: { type: "number" } },
+                  description: "[x, y] or [x, y, pressure 0 to 1] in canvas units, in drawing order.",
+                },
+                tool: { type: "string", enum: ["pen", "highlighter"], description: "pen (the default) or highlighter (wide, see-through)." },
+                color: { type: "string", pattern: "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$" },
+                size: { type: "number", minimum: INK_LIMITS.minSize, maximum: INK_LIMITS.maxSize, description: "Width in canvas units: 4 for a pen, 18 for a highlighter when left out." },
               },
             } }),
             style: {

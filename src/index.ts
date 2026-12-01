@@ -126,6 +126,12 @@ export type { MediaValue, MediaProvider } from './operations/media'
 // Photo notes: a picture the host stored, drawn as the whole note (no DOM, also in slateboxjs/operations).
 export { PHOTO_LIMITS, readPhotoValue, photoNoteSize, readPhoto } from './operations/photo'
 export type { PhotoValue } from './operations/photo'
+// Freehand ink: a pen or highlighter stroke drawn as a note (no DOM, also in slateboxjs/operations).
+export { INK_TOOLS, INK_DEFAULTS, readInkValue, inkNote, isInkNote, readInk, recognizeInk, tidyInkOptions } from './operations/ink'
+export type { InkTool, InkPoint, InkValue, StoredInk, InkShape } from './operations/ink'
+// The pen, highlighter and eraser on a live slate, and tidy ink (the main entry only: slateboxjs/canvas draws, never authors).
+export { startInkTool, tidyInk } from './core/InkTool'
+export type { InkToolOptions, InkToolHandle } from './core/InkTool'
 export type { MediaRequest } from './core/MediaInput'
 // Agents on the canvas: what they say and when they show. The drawing (createAgentPresence) is
 // the slateboxjs/presence entry, loaded when the first agent arrives.

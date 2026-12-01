@@ -20,13 +20,14 @@ export const SLATE_OPERATION_KINDS = [
   "update_connections",
   "arrange_nodes",
   "update_slate",
+  "tidy_ink",
 ] as const;
 
 export type SlateOperationKind = (typeof SLATE_OPERATION_KINDS)[number];
 
 /** Fields each kind accepts. Anything else in an operation is refused. */
 export const OPERATION_FIELDS: Record<SlateOperationKind, readonly string[]> = {
-  add_nodes: ["kind", "count", "shape", "preset", "text", "ids", "x", "y", "width", "height", "placement", "style", "media", "photo"],
+  add_nodes: ["kind", "count", "shape", "preset", "text", "ids", "x", "y", "width", "height", "placement", "style", "media", "photo", "ink"],
   update_nodes: ["kind", "target", "changes"],
   delete_nodes: ["kind", "target"],
   duplicate_nodes: ["kind", "target", "offset", "ids"],
@@ -35,6 +36,7 @@ export const OPERATION_FIELDS: Record<SlateOperationKind, readonly string[]> = {
   update_connections: ["kind", "from", "to", "connectionIds", "changes"],
   arrange_nodes: ["kind", "target", "layout", "gap"],
   update_slate: ["kind", "changes"],
+  tidy_ink: ["kind", "target", "ids"],
 };
 
 export const PLACEMENT_DIRECTIONS = ["left", "right", "above", "below", "center"] as const;
@@ -139,6 +141,8 @@ export interface SlateOperation {
   media?: { url: string; title?: string; author?: string; start?: number; poster?: string; posterWidth?: number; posterHeight?: number };
   /** add_nodes: a photo note, a picture the host stored (operations/photo.ts readPhotoValue). */
   photo?: { url: string; width: number; height: number; alt?: string };
+  /** add_nodes: a pen or highlighter stroke (operations/ink.ts readInkValue). */
+  ink?: { points: number[][]; tool?: "pen" | "highlighter"; color?: string; size?: number };
   target?: NodeSelector;
   from?: NodeSelector;
   to?: NodeSelector & { point?: { x: number; y: number } };

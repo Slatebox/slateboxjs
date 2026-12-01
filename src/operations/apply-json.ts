@@ -25,6 +25,7 @@ import { alignPositions, distributePositions, tidyPositions, treePositions, type
 import { NOTE_PRESETS } from "../core/NoteDefaults";
 import { MEDIA_NOTE_SIZE, readMediaValue, storeMedia } from "./media";
 import { photoNoteSize, readPhotoValue, storePhoto } from "./photo";
+import { inkNote, isInkNote, readInkValue, tidyInkOptions } from "./ink";
 import type { Lists } from "./keys/values";
 import {
   allConnectors,
@@ -270,6 +271,28 @@ export function applyPlanToJSON(input: any, plan: SlateOperationPlan, options: A
 
     switch (operation.kind) {
       case "add_nodes": {
+        if (operation.ink !== undefined) {
+          // One pen or highlighter stroke: its points give its place and size.
+          const read = readInkValue(operation.ink);
+          if (!read.ok) throw new OperationPlanError("invalid_operation_plan", 400, `${prefix} ink ${read.message}`, { operation: number });
+          const existingIds = new Set(slate.nodes.map(noteId));
+          const id = operation.ids?.[0] || idFactory();
+          entry.matched.push(id);
+          if (existingIds.has(id)) {
+            if (!options.replay) throw idTaken(prefix, "note", [id]);
+          } else {
+            guardNoteLimit(1);
+            const note = inkNote(read.ink);
+            const created: Record<string, any> = { ...note.options, id, name: id };
+            NODE_KEYS.x.store(created, note.x, lists);
+            NODE_KEYS.y.store(created, note.y, lists);
+            slate.nodes.push({ options: created, relationships: { associations: [] } });
+            entry.changed.push(id);
+            report.created.push(id);
+          }
+          materialized.push({ ...operation, ids: [id] });
+          return;
+        }
         const preset = operation.preset ? NOTE_PRESETS[operation.preset] : undefined;
         const connect = operation.placement?.connect === true;
         // A connected note copies its source, so the source must be the note named.
@@ -422,6 +445,48 @@ export function applyPlanToJSON(input: any, plan: SlateOperationPlan, options: A
         entry.changed = [...removed];
         report.deleted.push(...removed);
         if (removed.size) materialized.push({ kind: "delete_nodes", target: { ids: [...removed] } });
+        return;
+      }
+
+      case "tidy_ink": {
+        // Each pen stroke that looks like a shape becomes that shape (a new note in its place);
+        // the rest (handwriting, squiggles, highlighter) are left as they are.
+        const notes = selectNotes(slate, operation.target!, `${prefix} target`).filter((node) => isInkNote(node.options));
+        entry.matched = notes.map(noteId);
+        if (!notes.length) noNotes();
+        const existingIds = new Set(slate.nodes.map(noteId));
+        const tidied: string[] = [];
+        const made: string[] = [];
+        for (const node of notes) {
+          if (node.options.isLocked === true) {
+            skipLocked(node);
+            continue;
+          }
+          const replacement = tidyInkOptions(node.options);
+          if (!replacement) continue;
+          const oldId = noteId(node);
+          const id = operation.ids?.[made.length] || idFactory();
+          if (existingIds.has(id)) throw idTaken(prefix, "note", [id]);
+          existingIds.add(id);
+          const index = slate.nodes.indexOf(node);
+          const created: Record<string, any> = { ...replacement, id, name: id };
+          NODE_KEYS.x.store(created, replacement.x, lists);
+          NODE_KEYS.y.store(created, replacement.y, lists);
+          slate.nodes[index] = { options: created, relationships: node.relationships };
+          for (const other of slate.nodes) {
+            for (const association of other.relationships.associations) {
+              if (association.parentId === oldId) association.parentId = id;
+              if (association.childId === oldId) association.childId = id;
+            }
+          }
+          tidied.push(oldId);
+          made.push(id);
+        }
+        entry.changed = made;
+        report.deleted.push(...tidied);
+        report.created.push(...made);
+        if (notes.length && !made.length) report.warnings.push(`${prefix} found no stroke that looks like a shape or a straight line.`);
+        if (made.length) materialized.push({ kind: "tidy_ink", target: { ids: tidied }, ids: made });
         return;
       }
 

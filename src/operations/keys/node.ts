@@ -53,6 +53,8 @@ export const NODE_KEYS: Record<string, NodeKey> = {
     spec: (lists) => ({ type: "shape", values: lists.shapes }),
     description: "A shape registered with the engine (custom shapes read back as custom:<name>).",
     store: (options, value, lists) => {
+      // A new shape makes an ink stroke a plain note: its points no longer describe it.
+      delete options.ink;
       if (value && typeof value === "object") {
         const prepared = prepareShape(value);
         if (prepared.ok) storeCustomShape(options, prepared.shape);

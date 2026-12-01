@@ -234,6 +234,10 @@
 [data-line-tool="on"] svg {
   cursor: crosshair;
 }
+/* The ink tool: the canvas takes every press (the browser neither scrolls nor zooms the page under a pen or finger). */
+[data-ink-tool] { touch-action: none; }
+[data-ink-tool] svg { cursor: crosshair; }
+[data-ink-tool="eraser"] svg { cursor: cell; }
 
 /* Past 40 shadowed shapes, shadows rest while the view pans or zooms (PanZoom.viewMoving): each frame of a pan would
    otherwise repaint every one. They come back 180ms after the view rests. */

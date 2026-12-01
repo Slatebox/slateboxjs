@@ -3374,6 +3374,8 @@ export class Node {
       !!this.svgGroup &&
       !this.options.isComment &&
       !this.media?.hasMedia() &&
+      // A freehand stroke (operations/ink.ts) is drawing, not a note to type in.
+      !(this.options as any).ink &&
       !this.nestedSvg &&
       !this.options.isLocked &&
       slate?.options?.enabled !== false &&

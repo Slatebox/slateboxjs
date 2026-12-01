@@ -24,6 +24,7 @@ import { checkSelector } from "./keys/selector";
 import { checkValue, isObject, type Lists } from "./keys/values";
 import { readMediaValue } from "./media";
 import { readPhotoValue } from "./photo";
+import { readInkValue } from "./ink";
 
 // Two guards on words in the person's request. They stay until the action
 // registry offers a preview mode (P02), which replaces them.
@@ -147,7 +148,17 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
           }
           if (connects) errors.push(`${prefix} is a photo note, so it cannot copy and connect from another note.`);
         }
-        if (!media && !photo && (operation.shape !== undefined || (operation.preset === undefined && !connects))) {
+        // An ink note: one pen or highlighter stroke, placed and sized by its points.
+        const ink = operation.ink !== undefined;
+        if (ink) {
+          const read = readInkValue(operation.ink);
+          if (!read.ok) errors.push(`${prefix} ink ${read.message}`);
+          if (operation.count !== 1) errors.push(`${prefix} adds one ink stroke at a time (count 1).`);
+          for (const key of ["shape", "preset", "text", "media", "photo", "x", "y", "width", "height", "placement", "style"]) {
+            if (operation[key] !== undefined) errors.push(`${prefix} is an ink stroke, so it takes no ${key}.`);
+          }
+        }
+        if (!media && !photo && !ink && (operation.shape !== undefined || (operation.preset === undefined && !connects))) {
           const shape = checkValue(NODE_KEYS.shape.spec(lists), operation.shape, `${prefix} shape`);
           if (shape) errors.push(shape);
         }
@@ -241,6 +252,21 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
           if (operation.gap !== undefined) {
             const gap = checkValue({ type: "number", min: 0, max: 2000 }, operation.gap, `${prefix} gap`);
             if (gap) errors.push(gap);
+          }
+        }
+        return;
+      }
+      case "tidy_ink": {
+        const selector = checkSelector(operation.target, `${prefix} target`);
+        errors.push(...selector);
+        if (!selector.length) referencesKnown(operation.target, prefix);
+        if (operation.ids !== undefined) {
+          if (!stringList(operation.ids) || new Set(operation.ids).size !== operation.ids.length) {
+            errors.push(`${prefix} ids must be a list of different note ids.`);
+          } else if (operation.ids.some((id: string) => !NOTE_ID_PATTERN.test(id))) {
+            errors.push(`${prefix} ids must be 1 to 64 letters, digits, _ or -, and must not start with __free_.`);
+          } else {
+            operation.ids.forEach((id: string) => knownIds.add(id));
           }
         }
         return;

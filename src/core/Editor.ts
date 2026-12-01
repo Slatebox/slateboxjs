@@ -124,6 +124,8 @@ export class Editor {
   public startInline(options: InlineEditOptions = {}): boolean {
     const node = this.node;
     if (this._inlineEditing || !node || node.nestedSvg) return false;
+    // A freehand stroke is drawing, not a note to type in.
+    if ((node.options as any).ink) return false;
     // A governed note is edited only when its host's policy allows it.
     if ((node.slate as any)?.capabilitiesOf?.(node).canEditText === false) return false;
     const group = (node.svgGroup as any)?.node as SVGGElement | undefined;

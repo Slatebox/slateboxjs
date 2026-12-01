@@ -68,6 +68,8 @@ export {
 export type { MediaValue, MediaProvider } from "./media";
 export { PHOTO_LIMITS, PHOTO_NOTE_LONG_SIDE, readPhotoValue, photoNoteSize, storePhoto, readPhoto } from "./photo";
 export type { PhotoValue } from "./photo";
+export { INK_TOOLS, INK_LIMITS, INK_DEFAULTS, readInkValue, inkOutline, inkNote, storeInk, isInkNote, readInk, recognizeInk, tidyInkOptions } from "./ink";
+export type { InkTool, InkPoint, InkValue, StoredInk, InkShape } from "./ink";
 export { normalizePlan } from "./normalize";
 export type { NormalizedPlan } from "./normalize";
 export { groupPlanErrors, planErrorHints, planErrorsOf, operationRanges } from "./errors";

@@ -3,10 +3,11 @@
  * a live one. It is readSlate's note and connector reader cut to the keys a
  * prompt needs: ids and geometry for every note (first 150), every connector
  * (first 250). A locked or rotated note says so; a connector whose far end is
- * not on a note reads as a point. Comment markers are left out, as in readSlate.
+ * not on a note reads as a point; a freehand stroke says it is ink. Comment markers are left out, as in readSlate.
  */
 import { isCommentMarker, readConnector, readNote } from "./read";
 import { allConnectors, toStoredSlate } from "./stored";
+import { isInkNote } from "./ink";
 
 export interface SlateSummary {
   name: string;
@@ -26,6 +27,8 @@ export interface SlateSummary {
     templateCategory?: string;
     /** The style-bar controls the note leaves off, when any. */
     hiddenControls?: string[];
+    /** A freehand stroke: drawn with the pen or the highlighter (readSlate gives its points). */
+    ink?: "pen" | "highlighter";
   }>;
   connections: Array<Record<string, any>>;
 }
@@ -53,6 +56,7 @@ export function summarizeSlate(input: any): SlateSummary {
       ...(read.locked === true ? { locked: true as const } : {}),
       ...(read.templateCategory ? { templateCategory: read.templateCategory as string } : {}),
       ...(read.hiddenControls?.length ? { hiddenControls: read.hiddenControls as string[] } : {}),
+      ...(isInkNote(node.options) ? { ink: node.options.ink.tool as "pen" | "highlighter" } : {}),
     };
   });
   const connections = allConnectors(slate)
