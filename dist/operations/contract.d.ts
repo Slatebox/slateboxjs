@@ -1,7 +1,7 @@
 import type { Lists } from "./keys/values";
 import type { NodeSelector } from "./keys/selector";
 import type { Background } from "./keys/slate";
-export declare const SLATE_OPERATION_KINDS: readonly ["add_nodes", "update_nodes", "delete_nodes", "duplicate_nodes", "connect_nodes", "disconnect_nodes", "update_connections", "arrange_nodes", "update_slate"];
+export declare const SLATE_OPERATION_KINDS: readonly ["add_nodes", "update_nodes", "delete_nodes", "duplicate_nodes", "connect_nodes", "disconnect_nodes", "update_connections", "arrange_nodes", "update_slate", "tidy_ink"];
 export type SlateOperationKind = (typeof SLATE_OPERATION_KINDS)[number];
 /** Fields each kind accepts. Anything else in an operation is refused. */
 export declare const OPERATION_FIELDS: Record<SlateOperationKind, readonly string[]>;
@@ -96,6 +96,13 @@ export interface SlateOperation {
         width: number;
         height: number;
         alt?: string;
+    };
+    /** add_nodes: a pen or highlighter stroke (operations/ink.ts readInkValue). */
+    ink?: {
+        points: number[][];
+        tool?: "pen" | "highlighter";
+        color?: string;
+        size?: number;
     };
     target?: NodeSelector;
     from?: NodeSelector;

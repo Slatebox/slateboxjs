@@ -1,4 +1,4 @@
-import { g as f, v as u } from "./canvas-canvas-B7H6WNfb.mjs";
+import { g as f, v as u } from "./canvas-canvas-D4BoLB_t.mjs";
 const c = class c {
   constructor(e, t = {}) {
     this.boundHandler = null, this.clipboard = [], this.clipboardEdges = [], this.pasteCount = 0, this.nudgeFrom = null, this.nudgeTimer = null, this.slate = e, this.options = {

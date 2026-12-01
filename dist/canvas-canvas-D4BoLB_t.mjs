@@ -7173,7 +7173,7 @@ class Ah {
       }
   }
 }
-const Y = {}, Mh = () => Y.lineTool ?? null, Th = async () => Y.lineTool ?? (Y.lineTool = await import("./canvas-LineTool-DGBrmHr_.mjs")), Rh = () => Y.birdsEye ?? null, kh = async () => Y.birdsEye ?? (Y.birdsEye = await import("./canvas-BirdsEye-m24k2tXP.mjs")), Nh = () => Y.undoRedo ?? null, Ph = async () => Y.undoRedo ?? (Y.undoRedo = await import("./canvas-UndoRedo-CN2DzOua.mjs")), Oh = () => Y.mediaInput ?? null, Dh = async () => Y.mediaInput ?? (Y.mediaInput = await import("./canvas-MediaInput-CXrTI38u.mjs")), Ih = () => Y.contextMenu ?? null, Lh = async () => Y.contextMenu ?? (Y.contextMenu = await import("./canvas-ContextMenu-D27dZOcd.mjs")), zh = () => Y.keyboard ?? null, Gh = async () => Y.keyboard ?? (Y.keyboard = await import("./canvas-Keyboard-CPxZjRyA.mjs")), Bh = () => Y.presentation ?? null, Hh = async () => Y.presentation ?? (Y.presentation = await import("./canvas-Presentation-ydUBNUZh.mjs")), Fh = () => Y.mediaNote ?? null, Uh = async () => Y.mediaNote ?? (Y.mediaNote = await import("./canvas-MediaNote-afRCQoQe.mjs")), Ze = /* @__PURE__ */ new Set(), Jt = /* @__PURE__ */ new Map(), $h = /* @__PURE__ */ new Set([
+const Y = {}, Mh = () => Y.lineTool ?? null, Th = async () => Y.lineTool ?? (Y.lineTool = await import("./canvas-LineTool-y9eWNFR0.mjs")), Rh = () => Y.birdsEye ?? null, kh = async () => Y.birdsEye ?? (Y.birdsEye = await import("./canvas-BirdsEye-DBCxVwZP.mjs")), Nh = () => Y.undoRedo ?? null, Ph = async () => Y.undoRedo ?? (Y.undoRedo = await import("./canvas-UndoRedo-CmegbwhE.mjs")), Oh = () => Y.mediaInput ?? null, Dh = async () => Y.mediaInput ?? (Y.mediaInput = await import("./canvas-MediaInput-BpJHypTm.mjs")), Ih = () => Y.contextMenu ?? null, Lh = async () => Y.contextMenu ?? (Y.contextMenu = await import("./canvas-ContextMenu-Bn_mn8xD.mjs")), zh = () => Y.keyboard ?? null, Gh = async () => Y.keyboard ?? (Y.keyboard = await import("./canvas-Keyboard-DUH6TK7f.mjs")), Bh = () => Y.presentation ?? null, Hh = async () => Y.presentation ?? (Y.presentation = await import("./canvas-Presentation-ydUBNUZh.mjs")), Fh = () => Y.mediaNote ?? null, Uh = async () => Y.mediaNote ?? (Y.mediaNote = await import("./canvas-MediaNote-afRCQoQe.mjs")), Ze = /* @__PURE__ */ new Set(), Jt = /* @__PURE__ */ new Map(), $h = /* @__PURE__ */ new Set([
   "arial",
   "arial, sans-serif",
   "helvetica",
@@ -7308,7 +7308,7 @@ class qh {
    */
   startInline(t = {}) {
     const e = this.node;
-    if (this._inlineEditing || !e || e.nestedSvg || e.slate?.capabilitiesOf?.(e).canEditText === !1) return !1;
+    if (this._inlineEditing || !e || e.nestedSvg || e.options.ink || e.slate?.capabilitiesOf?.(e).canEditText === !1) return !1;
     const i = e.svgGroup?.node;
     if (!i) return !1;
     const s = t.returnFocus ?? document.activeElement === i, o = e.options.width || 100, r = e.options.height || 60, l = document.createElementNS(
@@ -10479,7 +10479,8 @@ class ji {
    */
   canEditTextInline() {
     const t = this.slate;
-    return !this._destroyed && !!this.svgGroup && !this.options.isComment && !this.media?.hasMedia() && !this.nestedSvg && !this.options.isLocked && t?.options?.enabled !== !1 && !t?.isReadOnly?.() && !t?.isCommentOnly?.() && t?.capabilitiesOf?.(this).canEditText !== !1 && typeof this.editor?.startInline == "function";
+    return !this._destroyed && !!this.svgGroup && !this.options.isComment && !this.media?.hasMedia() && // A freehand stroke (operations/ink.ts) is drawing, not a note to type in.
+    !this.options.ink && !this.nestedSvg && !this.options.isLocked && t?.options?.enabled !== !1 && !t?.isReadOnly?.() && !t?.isCommentOnly?.() && t?.capabilitiesOf?.(this).canEditText !== !1 && typeof this.editor?.startInline == "function";
   }
   /**
    * The person just created `newNode` from one of this note's connectors. Select it
@@ -11673,7 +11674,7 @@ const mt = (n) => ({
     spec: (n) => ({ type: "shape", values: n.shapes }),
     description: "A shape registered with the engine (custom shapes read back as custom:<name>).",
     store: (n, t, e) => {
-      if (t && typeof t == "object") {
+      if (delete n.ink, t && typeof t == "object") {
         const s = Nd(t);
         s.ok && Pd(n, s.shape);
         return;

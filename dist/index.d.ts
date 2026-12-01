@@ -42,6 +42,10 @@ export { parseMediaUrl, isMediaUrl, mediaEmbedUrl, mediaLabel, MEDIA_PROVIDERS, 
 export type { MediaValue, MediaProvider } from './operations/media';
 export { PHOTO_LIMITS, readPhotoValue, photoNoteSize, readPhoto } from './operations/photo';
 export type { PhotoValue } from './operations/photo';
+export { INK_TOOLS, INK_DEFAULTS, readInkValue, inkNote, isInkNote, readInk, recognizeInk, tidyInkOptions } from './operations/ink';
+export type { InkTool, InkPoint, InkValue, StoredInk, InkShape } from './operations/ink';
+export { startInkTool, tidyInk } from './core/InkTool';
+export type { InkToolOptions, InkToolHandle } from './core/InkTool';
 export type { MediaRequest } from './core/MediaInput';
 export { AGENT_PALETTE, AGENT_SAY_MS, agentStepText, agentChecklist, agentName, agentOrigin, agentSaying, safeIconUrl, visibleAgents, type AgentPresenceRecord, type AgentStepStatus } from './core/agentPresenceText';
 export type { DragPolicy, DragVerdict, DragGesture, DragCancelReason, NodeCapabilities, NodeGovernance, WorldPoint, } from './core/DragPolicy';

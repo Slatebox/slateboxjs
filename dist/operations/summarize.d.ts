@@ -16,6 +16,8 @@ export interface SlateSummary {
         templateCategory?: string;
         /** The style-bar controls the note leaves off, when any. */
         hiddenControls?: string[];
+        /** A freehand stroke: drawn with the pen or the highlighter (readSlate gives its points). */
+        ink?: "pen" | "highlighter";
     }>;
     connections: Array<Record<string, any>>;
 }
