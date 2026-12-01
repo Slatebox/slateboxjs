@@ -22,40 +22,28 @@ import { applyAnimation, removeAnimations } from "./Animations";
 
 const filterDefs: Map<string, FilterDef> = new Map();
 
-filterDefs.set("dropShadow", {
-  name: "dropShadow",
+/** Take a filter off an element. */
+const clearFilter = (element: any) => {
+  try {
+    element.attr("filter", null);
+  } catch {}
+};
+/** An effect that is one CSS filter function on the element's filter attribute. */
+const cssFilter = (name: string, value: string): FilterDef => ({
+  name,
   types: ["text", "vect", "image", "line"],
   apply: (element: any) => {
     try {
-      element.attr(
-        "filter",
-        "drop-shadow(3px 3px 4px rgba(0,0,0,0.3))"
-      );
+      element.attr("filter", value);
     } catch {
       // SVG filter fallback if CSS filter not supported
     }
   },
-  remove: (element: any) => {
-    try {
-      element.attr("filter", null);
-    } catch {}
-  },
+  remove: clearFilter,
 });
 
-filterDefs.set("blur", {
-  name: "blur",
-  types: ["text", "vect", "image", "line"],
-  apply: (element: any) => {
-    try {
-      element.attr("filter", "blur(2px)");
-    } catch {}
-  },
-  remove: (element: any) => {
-    try {
-      element.attr("filter", null);
-    } catch {}
-  },
-});
+filterDefs.set("dropShadow", cssFilter("dropShadow", "drop-shadow(3px 3px 4px rgba(0,0,0,0.3))"));
+filterDefs.set("blur", cssFilter("blur", "blur(2px)"));
 
 filterDefs.set("outline", {
   name: "outline",
@@ -100,20 +88,7 @@ filterDefs.set("outline", {
 
 // v1 parity: "post-it note" is a soft drop shadow (v1 built it from
 // feGaussianBlur + feOffset + feMerge); a CSS drop-shadow reproduces it.
-filterDefs.set("postItNote", {
-  name: "postItNote",
-  types: ["text", "vect", "image", "line"],
-  apply: (element: any) => {
-    try {
-      element.attr("filter", "drop-shadow(0 4px 2px rgba(0,0,0,0.5))");
-    } catch {}
-  },
-  remove: (element: any) => {
-    try {
-      element.attr("filter", null);
-    } catch {}
-  },
-});
+filterDefs.set("postItNote", cssFilter("postItNote", "drop-shadow(0 4px 2px rgba(0,0,0,0.5))"));
 
 // v1 parity: "pencil" is a hand-drawn/sketch look — feTurbulence +
 // feDisplacementMap jitter the edges. CSS can't express this, so we register a
@@ -140,11 +115,7 @@ filterDefs.set("pencil", {
       element.attr("filter", "url(#sb-pencil-filter)");
     } catch {}
   },
-  remove: (element: any) => {
-    try {
-      element.attr("filter", null);
-    } catch {}
-  },
+  remove: clearFilter,
 });
 
 // ─── Filters class (isolated class pattern) ─────────────────────────

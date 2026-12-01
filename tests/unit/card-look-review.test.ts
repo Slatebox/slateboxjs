@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { validateWorkshop, workshopToSlate } from '../../src/workshops/model'
-import { DEFAULT_CARD_LOOK, cardEdge } from '../../src/core/NoteDefaults'
+import { DEFAULT_CARD_LOOK, cardEdge } from '../../src/core/CardLook'
 import { impactEffortSample } from '../../src/workshops/samples'
 import '../../src/workshops/rules'
 import '../../src/workshops/behaviour'
@@ -128,7 +130,8 @@ describe('shadows rest while the view moves', () => {
       const pz = panZoomOn(canvas)
       pz.viewMoving()
       expect(canvas.node.hasAttribute('data-sb-moving')).toBe(true)
-      expect(document.getElementById('sb-shadows-rest')!.textContent).toContain('filter: none')
+      // The rule that sets them aside is the engine's stylesheet's.
+      expect(readFileSync(resolve(__dirname, '../../src/styles/slateboxjs.css'), 'utf8')).toMatch(/svg\[data-sb-moving\] \[filter\*="drop-shadow"\] \{ filter: none !important; \}/)
       vi.advanceTimersByTime(100)
       pz.viewMoving()
       vi.advanceTimersByTime(100)

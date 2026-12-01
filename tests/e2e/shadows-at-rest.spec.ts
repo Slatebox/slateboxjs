@@ -41,8 +41,8 @@ test("40 shadowed notes: the shadows rest while a wheel pans the view, and come 
     return ex?.exportSVG ? ex.exportSVG(s) : s.exportSVG();
   });
   expect(typeof svg).toBe("string");
+  // (Its rule lives in the page, not in the picture, so the shadows show in it.)
   expect(svg).toContain("drop-shadow");
-  expect(svg).not.toContain("data-sb-moving");
 });
 
 test("a few shadowed notes keep their shadows while the view moves", async ({ page }) => {

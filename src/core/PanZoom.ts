@@ -30,20 +30,7 @@ export interface PanZoomOptions {
  * against 9ms without; a shared SVG <filter> by url was slower still, 25ms). A slate with fewer keeps them throughout.
  */
 export const SHADOWS_REST_FROM = 40
-/** How long after the last move the shadows come back. */
-const SHADOWS_BACK_AFTER = 180
 const MOVING = 'data-sb-moving'
-const SHADOWED = '[filter*="drop-shadow"]'
-
-/** The page's one rule that sets shadows aside on a moving view (added once, with the first slate that needs it). */
-function ensureShadowRestStyle(): void {
-  if (typeof document === 'undefined' || document.getElementById('sb-shadows-rest')) return
-  const style = document.createElement('style')
-  style.id = 'sb-shadows-rest'
-  // A CSS rule outranks the filter attribute the shapes carry.
-  style.textContent = `svg[${MOVING}] ${SHADOWED} { filter: none !important; }`
-  document.head?.appendChild(style)
-}
 
 export class PanZoom {
   private _shadowsBack: ReturnType<typeof setTimeout> | null = null
@@ -116,8 +103,7 @@ export class PanZoom {
       // A pan or a pinch zoom by the plugin (and the touch pan, which sends 'panning' too) sets the shadows aside. Listened
       // to on the element itself, so the canvas's own handlers stay the host's callbacks alone.
       this._moved = () => this.viewMoving()
-      this.canvas.node?.addEventListener?.('panning', this._moved)
-      this.canvas.node?.addEventListener?.('zoom', this._moved)
+      for (const name of ['panning', 'zoom']) this.canvas.node?.addEventListener?.(name, this._moved)
 
       this.isEnabled = true
 
@@ -149,22 +135,16 @@ export class PanZoom {
   private _moved: (() => void) | null = null
 
   /**
-   * The view is moving: on a slate with many shadowed shapes (SHADOWS_REST_FROM), set their shadows aside until it has
-   * rested for a moment.
+   * The view is moving: on a slate with many shadowed shapes (SHADOWS_REST_FROM), mark the canvas as moving until it has
+   * rested for 180ms; slateboxjs.css sets the shadows aside on a moving canvas (a CSS rule outranks the shapes' filter
+   * attribute). A host without slateboxjs.css keeps them.
    */
   viewMoving(): void {
     const node = this.canvas?.node as SVGSVGElement | undefined
-    if (!node?.setAttribute) return
-    if (!node.hasAttribute(MOVING)) {
-      if (node.querySelectorAll(SHADOWED).length < SHADOWS_REST_FROM) return
-      ensureShadowRestStyle()
-      node.setAttribute(MOVING, '')
-    }
-    if (this._shadowsBack) clearTimeout(this._shadowsBack)
-    this._shadowsBack = setTimeout(() => {
-      this._shadowsBack = null
-      node.removeAttribute(MOVING)
-    }, SHADOWS_BACK_AFTER)
+    if (!node?.setAttribute || (!node.hasAttribute(MOVING) && node.querySelectorAll('[filter*="drop-shadow"]').length < SHADOWS_REST_FROM)) return
+    node.setAttribute(MOVING, '')
+    clearTimeout(this._shadowsBack as any)
+    this._shadowsBack = setTimeout(() => node.removeAttribute(MOVING), 180)
   }
 
   private _wheelHandler: ((e: WheelEvent) => void) | null = null
@@ -714,13 +694,8 @@ export class PanZoom {
       this.canvas.off('panning')
       this.canvas.off('panEnd')
       this.canvas.off('zoom')
-      if (this._moved) {
-        this.canvas.node?.removeEventListener?.('panning', this._moved)
-        this.canvas.node?.removeEventListener?.('zoom', this._moved)
-      }
-      this._moved = null
-      if (this._shadowsBack) clearTimeout(this._shadowsBack)
-      this._shadowsBack = null
+      for (const name of ['panning', 'zoom']) this.canvas.node?.removeEventListener?.(name, this._moved as any)
+      clearTimeout(this._shadowsBack as any)
       this.canvas.node?.removeAttribute?.(MOVING)
 
       // Remove zoom controls

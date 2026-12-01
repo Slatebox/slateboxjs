@@ -5,7 +5,8 @@ import {
   planStartupMove, releasePlan, validateWorkshop, workshopBudgetResult, workshopCandidate, workshopDestinations,
   workshopLaneCaption, workshopLanePlaces, workshopPresentationScenes, workshopRefusal, workshopToSlate, type Workshop,
 } from '../../src/workshops/model'
-import { DEFAULT_NOTE_STYLE, DEFAULT_CARD_LOOK } from '../../src/core/NoteDefaults'
+import { DEFAULT_NOTE_STYLE } from '../../src/core/NoteDefaults'
+import { DEFAULT_CARD_LOOK } from '../../src/core/CardLook'
 import { planReleaseMove } from '../../src/workshops/release'
 
 /** Lane rules as the lane board has always applied them. */

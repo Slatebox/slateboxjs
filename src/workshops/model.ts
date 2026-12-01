@@ -14,7 +14,8 @@ import { workshopNewCardName, workshopRules } from './kinds'
 export { registerRulebook, rulebook, rulebookLoaded, registerWorkshopRules, workshopRulesLoaded, workshopRules, workshopNewCardName, type RulebookHooks, type BusinessBoardRules, type BusinessEditStep, type BusinessEditTools,
   type WorkshopFieldReader, type WorkshopLimits } from './kinds'
 import type { NodeJSON, SlateJSON } from '../core/Serialization'
-import { DEFAULT_NOTE_STYLE, DEFAULT_CARD_LOOK, PLAIN_CARD_FILL, cardEdge } from '../core/NoteDefaults'
+import { DEFAULT_NOTE_STYLE } from '../core/NoteDefaults'
+import { DEFAULT_CARD_LOOK, PLAIN_CARD_FILL, cardEdge } from '../core/CardLook'
 import { fitName, laneCounterHeight, laneHeaderBoxes, laneHeaderHasControls, type HeaderBox } from './laneHeader'
 /** How the engine draws an ordinary note when nothing says otherwise: what a card looks like with no style. */
 export { DEFAULT_NOTE_STYLE }

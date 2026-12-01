@@ -3,7 +3,8 @@ import {
   createBudgetWorkshop, nightTransfer, releasePlan, validateWorkshop, workshopCardAsNote, workshopCardAsNoteRefusal,
   workshopNoteCandidate, workshopNoteRefusal, workshopTakesNotes, workshopToSlate, type Workshop,
 } from '../../src/workshops/model'
-import { DEFAULT_NOTE_STYLE, DEFAULT_CARD_LOOK } from '../../src/core/NoteDefaults'
+import { DEFAULT_NOTE_STYLE } from '../../src/core/NoteDefaults'
+import { DEFAULT_CARD_LOOK } from '../../src/core/CardLook'
 
 /** Two lanes: Later holds one card, Gamma may only be in Now, and an outcome hangs on Beta. */
 const board: Workshop = validateWorkshop({

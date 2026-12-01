@@ -234,3 +234,7 @@
 [data-line-tool="on"] svg {
   cursor: crosshair;
 }
+
+/* Past 40 shadowed shapes, shadows rest while the view pans or zooms (PanZoom.viewMoving): each frame of a pan would
+   otherwise repaint every one. They come back 180ms after the view rests. */
+svg[data-sb-moving] [filter*="drop-shadow"] { filter: none !important; }
