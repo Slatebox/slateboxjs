@@ -546,6 +546,12 @@ export declare class Slate {
     getNode(id: string): Node | undefined;
     /** @returns All nodes currently on the slate. */
     getAllNodes(): Node[];
+    /**
+     * Keep the lines under the notes (core/lineLayer.ts): the lines group goes after the frames at the
+     * back and before every other note, whatever order the notes and lines were drawn in. Cheap when
+     * nothing moved; called after anything that draws a line, adds a note or changes the notes' order.
+     */
+    keepLinesUnderNotes(): void;
     /** @returns The SVG root canvas (used as the viewport for pan/zoom). */
     getViewport(): Svg;
     /** @returns Promise resolving to the SVG root canvas. */
