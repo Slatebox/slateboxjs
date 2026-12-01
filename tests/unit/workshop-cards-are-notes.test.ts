@@ -103,11 +103,22 @@ describe('a card looks like an ordinary note', () => {
     const card = cardOf(board, 'alpha')
     expect(card.backgroundColor).toBe(DEFAULT_CARD_LOOK.backgroundColor)
     expect(DEFAULT_CARD_LOOK.backgroundColor).toBe('#fdeea6')
-    expect([card.borderColor, card.borderWidth, card.foregroundColor, card.fontSize]).toEqual(['#9d9467', 2, '#1b1f1d', DEFAULT_NOTE_STYLE.fontSize])
+    expect([card.borderColor, card.borderWidth, card.foregroundColor, card.fontSize]).toEqual(['#90885f', 2, '#1b1f1d', DEFAULT_NOTE_STYLE.fontSize])
     // The type is the slate's: no family of its own.
     expect(card.fontFamily).toBeUndefined()
     expect(card.filters).toEqual({ vect: 'dropShadow' })
     expect(card.vectorPath).toContain('Q')
+  })
+
+  // The look a board made before the card look keeps (style.plainCards): the original assertion, unchanged.
+  it('a board made before the card look (plainCards), with no style: the fill, border, type and square corners of an engine note', () => {
+    const card = cardOf(board, 'alpha', { plainCards: true })
+    expect(card.backgroundColor).toBe(DEFAULT_NOTE_STYLE.backgroundColor)
+    expect(DEFAULT_NOTE_STYLE.backgroundColor).toBe('#f0f0f0')
+    expect([card.borderColor, card.borderWidth, card.foregroundColor, card.fontSize]).toEqual(
+      [DEFAULT_NOTE_STYLE.borderColor, DEFAULT_NOTE_STYLE.borderWidth, DEFAULT_NOTE_STYLE.fontColor, DEFAULT_NOTE_STYLE.fontSize])
+    expect(card.vectorPath).not.toContain('Q')
+    expect(card.filters).toBeUndefined()
   })
 
   it('with a host style: the host\'s note fill as well as its type and border', () => {

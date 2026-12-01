@@ -180,6 +180,8 @@ export function exportSVG(
     let svgNode: SVGElement;
     try {
       svgNode = canvas.node.cloneNode(true) as SVGElement;
+      // A picture taken mid-pan keeps its shadows (PanZoom sets them aside only while the view moves).
+      svgNode.removeAttribute("data-sb-moving");
     } finally {
       for (const el of omitted) el.removeAttribute(OMIT);
     }

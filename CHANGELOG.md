@@ -12,6 +12,23 @@
   kept: a card made from a note, a slate's own first note, a host's named fill, words, type, border and corners, a
   board's appearance, and a kit's own fills (a role, a red lane, a launch plan's bars, a grid sheet's tiles). Lanes,
   captions and the type are unchanged.
+- A kit board's plain cards (a pipeline's deals, a budget's lines, a 2 by 2's ideas) follow the slate's own notes as a
+  board of columns does (`style.card`: their fill, words, type, edge and shadow), then the host's colors, then the
+  card look. A slate of blue notes gets blue deals, not Lemon ones.
+- A board made before the card look keeps its look: a host passes `plainCards: true` in the board's style (or to
+  `workshopStyle`, `workshopCardLook`, `drawSlateBoards` and `renderStill` in `slateboxjs/boards/still`) and its cards
+  are drawn exactly as before (no card edge, no shadow). The app passes it for slates made before 2026-12-01.
+- `cardEdge` is the lightest shade of a light fill, from 62% down, that stands at least 3:1 off the fill (WCAG's
+  non-text contrast): Lemon's edge is `#90885f` (3.06:1 on the paper, 3.58:1 on white; was `#9d9467`, 2.6:1 on the
+  paper). A dark fill's edge is 62% of it, as before.
+- A card takes the shadow of the slate's note it follows (`postItNote`, `dropShadow`).
+
+### Performance
+
+- Past 40 shadowed shapes (`SHADOWS_REST_FROM`), the shadows are set aside while the view pans or zooms (wheel, drag,
+  pinch) and come back 180ms after it rests. A CSS drop-shadow on every card made each frame of a pan repaint them
+  all: with 400 shadowed cards in Chromium, the 95th-percentile frame was 17ms against 9ms without. (A shared SVG
+  `<filter>` referenced by url was slower still, 25ms, so the shadows stay CSS.) An export taken mid-pan keeps them.
 
 ### Fixed
 

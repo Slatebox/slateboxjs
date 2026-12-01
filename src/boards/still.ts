@@ -94,16 +94,18 @@ export interface StillModules {
 /**
  * What a card looks like on this slate: the slate's own first note with words on it, so a card and a note side by side
  * are the same kind of thing. A slate with no notes yet draws its cards in the card look (DEFAULT_CARD_LOOK: the sticky
- * paper, a deeper edge, rounded corners, a soft shadow). Accepts stored notes (xPos, foregroundColor, vectorPath) and
- * live ones (x, fontColor, shape).
+ * paper, a deeper edge, rounded corners, a soft shadow), unless `plainCards` (a board made before the card look) says to
+ * draw them as the plain engine note it drew then. A note's shadow (its shape effect) is the cards' too. Accepts stored
+ * notes (xPos, foregroundColor, vectorPath, filters) and live ones (x, fontColor, shape, filters).
  */
-export function workshopCardLook(nodes: any[] | undefined, model: Pick<ModelModule, 'DEFAULT_NOTE_STYLE' | 'workshopCardLookOf'> & Partial<Pick<ModelModule, 'DEFAULT_CARD_LOOK'>>, base: typeof workshopNoteStyle = workshopNoteStyle) {
+export function workshopCardLook(nodes: any[] | undefined, model: Pick<ModelModule, 'DEFAULT_NOTE_STYLE' | 'workshopCardLookOf'> & Partial<Pick<ModelModule, 'DEFAULT_CARD_LOOK'>>, base: typeof workshopNoteStyle = workshopNoteStyle,
+  { plainCards = false }: { plainCards?: boolean } = {}) {
   const note = (nodes ?? []).map(node => node?.options ?? {}).find(o => String(o.text ?? '').trim() && !o.isComment && !o.image)
   if (!note) {
     // At the app's reading size, so a card on a phone stays readable at 100%. A model from before the card look
     // (no DEFAULT_CARD_LOOK) draws the plain engine note it drew then.
     const card: any = model.DEFAULT_CARD_LOOK
-    if (card) return { ...card, fontFamily: base.fontFamily, fontSize: base.fontSize }
+    if (card && !plainCards) return { ...card, fontFamily: base.fontFamily, fontSize: base.fontSize }
     const plain: any = model.DEFAULT_NOTE_STYLE
     return { backgroundColor: plain.backgroundColor, textColor: plain.fontColor, fontFamily: plain.fontFamily, fontSize: base.fontSize,
       borderColor: plain.borderColor, borderWidth: plain.borderWidth, cornerRadius: 0 }
@@ -113,13 +115,21 @@ export function workshopCardLook(nodes: any[] | undefined, model: Pick<ModelModu
     backgroundColor: note.backgroundColor, textColor: note.fontColor ?? note.foregroundColor, fontFamily: note.fontFamily,
     fontSize: pixels(note.fontSize), borderColor: note.borderColor, borderWidth: note.borderWidth,
   } as any)
-  return look || rounded ? { ...look, cornerRadius: rounded ? base.cornerRadius : 0 } : undefined
+  const effect = CARD_EFFECTS.includes(note.filters?.vect) ? note.filters.vect : undefined
+  return look || rounded ? { ...look, cornerRadius: rounded ? base.cornerRadius : 0, ...(effect && !plainCards && { effect }) } : undefined
 }
 
-/** The style a board is drawn in on a slate holding `nodes`: the lanes in the lane style, the cards as the slate's own notes. */
-export function workshopStyle(nodes: any[] | undefined, model: Pick<ModelModule, 'DEFAULT_NOTE_STYLE' | 'workshopCardLookOf'> & Partial<Pick<ModelModule, 'DEFAULT_CARD_LOOK'>>, base: typeof workshopNoteStyle = workshopNoteStyle): WorkshopNoteStyle {
-  const card = workshopCardLook(nodes, model, base)
-  return (card ? { ...base, card } : base) as WorkshopNoteStyle
+/** The shape effects a card takes from the slate's note: its shadows. */
+const CARD_EFFECTS = ['postItNote', 'dropShadow']
+
+/**
+ * The style a board is drawn in on a slate holding `nodes`: the lanes in the lane style, the cards as the slate's own
+ * notes. `plainCards`: the board was made before the card look, and its cards are drawn as they were.
+ */
+export function workshopStyle(nodes: any[] | undefined, model: Pick<ModelModule, 'DEFAULT_NOTE_STYLE' | 'workshopCardLookOf'> & Partial<Pick<ModelModule, 'DEFAULT_CARD_LOOK'>>, base: typeof workshopNoteStyle = workshopNoteStyle,
+  { plainCards = false }: { plainCards?: boolean } = {}): WorkshopNoteStyle {
+  const card = workshopCardLook(nodes, model, base, { plainCards })
+  return { ...base, ...(card && { card }), ...(plainCards && { plainCards: true }) } as WorkshopNoteStyle
 }
 
 const boardIdPattern = /^[a-z0-9]{1,12}$/
@@ -215,6 +225,8 @@ export interface StillOptions {
   frame?: Box
   /** The screen width the boards are laid out for (1440: as a desktop canvas shows them). */
   width?: number
+  /** The slate's boards were made before the card look: their cards are drawn as they were (WorkshopNoteStyle.plainCards). */
+  plainCards?: boolean
 }
 
 export interface Still {
@@ -233,7 +245,7 @@ export interface Still {
 export interface StillRenderer {
   loadBoardKit(workshop: any): Promise<BoardKit>
   drawBoard(engine: any, workshop: Workshop, options?: DrawBoardOptions): Promise<AttachedWorkshop>
-  drawSlateBoards(engine: any, slate: any, options?: { width?: number }): Promise<AttachedWorkshop[]>
+  drawSlateBoards(engine: any, slate: any, options?: { width?: number; plainCards?: boolean }): Promise<AttachedWorkshop[]>
   renderStill(host: HTMLElement, slateJson: any, options?: StillOptions): Promise<Still>
 }
 
@@ -292,9 +304,9 @@ export function createStillRenderer(modules: StillModules): StillRenderer {
    * at the slate's workshop origin, a further board at its own origin and in its scope (b2:…). A board this build cannot
    * draw is left off the picture rather than failing the list. → the attached boards (destroy each to take them away).
    */
-  async function drawSlateBoards(engine: any, slate: any, { width = 1440 }: { width?: number } = {}): Promise<AttachedWorkshop[]> {
+  async function drawSlateBoards(engine: any, slate: any, { width = 1440, plainCards = false }: { width?: number; plainCards?: boolean } = {}): Promise<AttachedWorkshop[]> {
     const own = Array.isArray(slate?.nodes) ? slate.nodes : []
-    const style = workshopStyle(own, await loadModel(), base)
+    const style = workshopStyle(own, await loadModel(), base, { plainCards })
     const drawn: AttachedWorkshop[] = []
     for (const board of slateBoards(slate)) {
       if (!board.origin) continue
@@ -315,7 +327,7 @@ export function createStillRenderer(modules: StillModules): StillRenderer {
    * drawn by its kit (drawSlateBoards), the whole fitted to the host and kept fitted when it resizes. A smart component
    * is drawn by passing componentSlate(workshop). → the still, to destroy when the host goes.
    */
-  async function renderStill(host: HTMLElement, slateJson: any, { frame, width = 1440 }: StillOptions = {}): Promise<Still> {
+  async function renderStill(host: HTMLElement, slateJson: any, { frame, width = 1440, plainCards = false }: StillOptions = {}): Promise<Still> {
     if (!modules.Slate) throw new Error('renderStill needs the canvas: pass a Slate loader to createStillRenderer.')
     const Canvas = await modules.Slate()
     const slate = new Canvas(host, {
@@ -324,7 +336,7 @@ export function createStillRenderer(modules: StillModules): StillRenderer {
     })
     const { creative: _creative, boards: _boards, ...notesOnly } = slateJson ?? {}
     await slate.loadJSON({ ...notesOnly, nodes: Array.isArray(slateJson?.nodes) ? slateJson.nodes : [] }, false, true)
-    const boards = await drawSlateBoards(slate, slateJson, { width })
+    const boards = await drawSlateBoards(slate, slateJson, { width, plainCards })
     // What was drawn, measured on the canvas itself where the browser can: a still's chrome (its title, and the "How this
     // board behaves" legend under it) is drawn at the board's scale, larger than the full-size chrome a board's frame
     // reports, so the reported boxes alone would leave space above and cut the legend off below.

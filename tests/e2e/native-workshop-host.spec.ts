@@ -90,7 +90,7 @@ test.describe('workshop notes in the family of the host\'s notes', () => {
         // Square corners, as an ordinary note has.
         expect(note.path, id).not.toContain('Q')
       } else {
-        expect([note.color, note.stroke, note.strokeWidth], id).toEqual(['rgb(27, 31, 29)', '#9d9467', 2])
+        expect([note.color, note.stroke, note.strokeWidth], id).toEqual(['rgb(27, 31, 29)', '#90885f', 2])
         expect(note.path, id).toContain('Q')
       }
     }

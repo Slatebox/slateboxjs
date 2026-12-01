@@ -232,9 +232,9 @@ describe('native artwork: note style', () => {
     expect(lane.vectorPath).toBe(`M 0 0 H ${lane.width} V ${lane.height} H 0 Z`)
     for (const id of ['card-alpha', 'card-gamma']) {
       const note = byId.get(id)!
-      expect(note).toMatchObject({ backgroundColor: '#fdeea6', foregroundColor: '#1b1f1d', borderColor: '#9d9467', borderWidth: 2,
+      expect(note).toMatchObject({ backgroundColor: '#fdeea6', foregroundColor: '#1b1f1d', borderColor: '#90885f', borderWidth: 2,
         filters: { vect: 'dropShadow' } })
-      expect(DEFAULT_CARD_LOOK).toMatchObject({ backgroundColor: '#fdeea6', borderColor: '#9d9467', cornerRadius: 10 })
+      expect(DEFAULT_CARD_LOOK).toMatchObject({ backgroundColor: '#fdeea6', borderColor: '#90885f', cornerRadius: 10 })
       // Rounded at the card look's 10.
       expect(note.vectorPath).toBe(roundedBox(note.width as number, note.height as number, 10))
     }
@@ -242,6 +242,22 @@ describe('native artwork: note style', () => {
     expect(byId.get('lane-now')!.fontSize).toBe(DEFAULT_NOTE_STYLE.fontSize + 2)
     expect(byId.get('caption-now')!.fontSize).toBe(DEFAULT_NOTE_STYLE.fontSize - 1)
     expect(byId.get('caption-now')!.borderWidth).toBe(0)
+  })
+
+  // A board made before the card look (style.plainCards) keeps it: the original assertion, unchanged.
+  it('a board made before the card look draws lanes and cards as an ordinary engine note is drawn when the host passes no style', () => {
+    const byId = notes(twoLanes, { style: { plainCards: true } })
+    for (const id of ['lane-now', 'card-alpha', 'card-gamma']) {
+      const note = byId.get(id)!
+      expect(note.foregroundColor).toBe(DEFAULT_NOTE_STYLE.fontColor)
+      expect(note.borderColor).toBe(DEFAULT_NOTE_STYLE.borderColor)
+      expect(note.borderWidth).toBe(DEFAULT_NOTE_STYLE.borderWidth)
+      // No family of its own: the note falls back to the engine's.
+      expect(note.fontFamily).toBeUndefined()
+      // A plain rectangle at the note's own size.
+      expect(note.vectorPath).toBe(`M 0 0 H ${note.width} V ${note.height} H 0 Z`)
+      expect(note.filters).toBeUndefined()
+    }
   })
 
   it('takes the host\'s family, sizes, colours, border and corner', () => {

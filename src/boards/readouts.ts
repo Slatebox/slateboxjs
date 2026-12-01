@@ -117,15 +117,26 @@ export function partNotes(parts: PartPlace[], board: Workshop, origin: { x: numb
     const look = appearanceLook(board.appearance, drawn.name, drawn)
     const part = { ...drawn, ...look, height: look.height ?? drawn.height }
     const handle = part.name.startsWith('handle-')
-    // A card the kit leaves plain (no edge of its own, no picture) wears the card look (DEFAULT_CARD_LOOK): the
-    // sticky paper for the kit's plain fill, a 2px edge in a deeper shade of its fill, rounded corners and a soft
-    // shadow. A kit's own fills (a role, a quadrant's pick) keep their color and gain the edge; a kit that draws its
-    // own edge (a launch plan's bars, a grid sheet's tiles) is drawn as it says.
-    const card = part.name.startsWith('card-') && drawn.line === undefined && !part.image
+    // A card the kit leaves plain (no edge of its own, no picture) is drawn as the slate's own notes are (style.card),
+    // else in the host's colors, else in the card look (DEFAULT_CARD_LOOK: the sticky paper, dark words, rounded
+    // corners, a soft shadow); always with an edge, a deeper shade of its fill unless the slate's notes name one. A kit's
+    // own fills (a role, a quadrant's pick) keep their color and gain the edge; a kit that draws its own edge (a launch
+    // plan's bars, a grid sheet's tiles) is drawn as it says. A board made before the card look (style.plainCards) is
+    // drawn as it was.
+    const card = !style.plainCards && part.name.startsWith('card-') && drawn.line === undefined && !part.image
+    let effect: string | undefined
     if (card) {
-      const fill = !part.fill || part.fill === PLAIN_CARD_FILL ? DEFAULT_CARD_LOOK.backgroundColor : part.fill
-      Object.assign(part, { fill, line: part.line ?? cardEdge(fill) ?? DEFAULT_CARD_LOOK.borderColor, lineWidth: part.lineWidth ?? DEFAULT_CARD_LOOK.borderWidth,
-        ink: part.ink ?? DEFAULT_CARD_LOOK.textColor, vectorPath: part.vectorPath ?? roundedBox(part.width, part.height, DEFAULT_CARD_LOOK.cornerRadius) })
+      const host = style.card
+      const own = part.fill && part.fill !== PLAIN_CARD_FILL ? part.fill : undefined
+      const fill = own ?? host?.backgroundColor ?? style.backgroundColor ?? DEFAULT_CARD_LOOK.backgroundColor
+      const edge = own ? cardEdge(fill) : host ? host.borderColor ?? cardEdge(fill) : style.borderColor ?? cardEdge(fill)
+      const corner = host?.cornerRadius ?? style.cornerRadius ?? DEFAULT_CARD_LOOK.cornerRadius
+      Object.assign(part, { fill, line: part.line ?? edge ?? DEFAULT_CARD_LOOK.borderColor,
+        lineWidth: part.lineWidth ?? host?.borderWidth ?? style.borderWidth ?? DEFAULT_CARD_LOOK.borderWidth,
+        ink: part.ink ?? (own ? undefined : host?.textColor) ?? style.textColor ?? DEFAULT_CARD_LOOK.textColor,
+        vectorPath: part.vectorPath ?? (corner > 0 ? roundedBox(part.width, part.height, corner) : undefined) })
+      // The slate's notes' effect (none when they have none); with no notes to follow, the card look's shadow.
+      effect = host ? host.effect : DEFAULT_CARD_LOOK.effect
     }
     const words = part.text ?? ''
     // A lane's name never runs out of its box (a control stands beside it): a long one ends in an ellipsis, and the note's
@@ -140,8 +151,8 @@ export function partNotes(parts: PartPlace[], board: Workshop, origin: { x: numb
       ...(part.borderStyle && { borderStyle: part.borderStyle }), ...(part.textXAlign && { textXAlign: part.textXAlign }), ...(part.textYAlign && { textYAlign: part.textYAlign }),
       backgroundColor: handle ? 'transparent' : part.fill ?? style.backgroundColor ?? '#fffdf6', foregroundColor: part.ink ?? ink,
       borderColor: part.line ?? line, borderWidth: handle ? 0 : part.lineWidth ?? 1,
-      ...(style.fontFamily ? { fontFamily: style.fontFamily } : {}), ...(part.weight && { fontWeight: part.weight }),
-      ...(card && { filters: { vect: DEFAULT_CARD_LOOK.effect } }),
+      ...((card && style.card?.fontFamily) || style.fontFamily ? { fontFamily: (card && style.card?.fontFamily) || style.fontFamily } : {}),
+      ...(part.weight && { fontWeight: part.weight }), ...(effect && { filters: { vect: effect } }),
       fontSize: fitted?.fontSize ?? fitText(text, part.fontSize ?? size, part.width - 12, part.height - 6) }, relationships: { associations: [] } }
   })
 }

@@ -275,7 +275,7 @@ test.describe('cards look like cards', () => {
       return { stroke: path.getAttribute('stroke'), width: Number(path.getAttribute('stroke-width')),
         filters: [...group.querySelectorAll('[filter]')].map(el => el.getAttribute('filter')) }
     })
-    expect(outline.stroke).toBe('#9d9467')
+    expect(outline.stroke).toBe('#90885f')
     expect(outline.width).toBe(2)
     expect(outline.filters.some(filter => /drop-shadow/.test(filter ?? '')), JSON.stringify(outline.filters)).toBe(true)
   })

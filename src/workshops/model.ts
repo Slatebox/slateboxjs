@@ -1714,6 +1714,12 @@ export interface WorkshopNoteStyle {
    * lanes: fill, text, type, border and corners. Overrides the fields above for cards only.
    */
   card?: WorkshopCardLook & { cornerRadius?: number; effect?: string }
+  /**
+   * Cards drawn as they were before the card look (DEFAULT_CARD_LOOK): the host says so for a board that was made
+   * before it (the app: a slate made before 2026-12-01), so a board people already made keeps its look. A card then
+   * takes `card` or the fields above, and a kit board's card its kit's own fill, with no card edge and no shadow.
+   */
+  plainCards?: boolean
 }
 
 export interface WorkshopArtworkOptions {
@@ -1982,8 +1988,9 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
       // its own). A card made from a note keeps that note's look.
       const token = map && !card.free
       // A card with no look of its own, on a slate that names none (style.card), wears the card look (DEFAULT_CARD_LOOK)
-      // under whatever the host's style does name: its fill, words, type, border and corners win.
-      const plain = !token && !card.look && !style.card
+      // under whatever the host's style does name: its fill, words, type, border and corners win. A board made before
+      // the card look (style.plainCards) draws its cards as it did.
+      const plain = !token && !card.look && !style.card && !style.plainCards
       const host = plain ? { ...DEFAULT_CARD_LOOK, ...hostNamed } : style.card
       const look: WorkshopCardLook & { effect?: string } = token ? {} : { ...host, ...card.look }
       const corner = token ? radius : host?.cornerRadius ?? radius
