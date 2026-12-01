@@ -336,6 +336,10 @@ export class Connector {
       // Store the connection
       this.connections.set(connectionId, connection);
 
+      // The line paints under the notes (core/lineLayer.ts): the lines group is made lazily, after
+      // the notes a slate loads first, so it is put back in its place for every line drawn.
+      (this.slate as any).keepLinesUnderNotes?.();
+
       // Keep arrowheads above the nodes (M4): the markers container is a lazy
       // canvas group whose z-order otherwise depends on creation order, so a
       // node created later would cover the arrowhead pointing into it.

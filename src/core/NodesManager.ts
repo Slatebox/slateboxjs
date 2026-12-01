@@ -137,6 +137,7 @@ export class NodesManager {
     const ids = current.map((id) => (wanted.has(id) ? named[next++] : id))
     this.nodes = new Map(ids.map((id) => [id, this.nodes.get(id)!]))
     this.nodes.forEach((node) => (node as any).svgGroup?.front?.())
+    ;(this.slate as any)?.keepLinesUnderNotes?.()
   }
 
   /**

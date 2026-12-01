@@ -38,6 +38,7 @@ import { birdsEyeNow, contextMenuNow, keyboardNow, lineToolNow, loadBirdsEye, lo
 import { alignPositions, distributePositions, type AlignMode, type LayoutBox, type Position } from "../operations/layout";
 import { ZoomSlider } from "./ZoomSlider";
 import { containerBackground } from "./containerBackground";
+import { settleLineLayer } from "./lineLayer";
 import type { Presentation } from "./Presentation";
 import { Camera } from "./Camera";
 import { getAvailableFilters } from "./Filters";
@@ -1547,6 +1548,29 @@ export class Slate {
     return this.nodes.allNodes;
   }
 
+  /**
+   * Keep the lines under the notes (core/lineLayer.ts): the lines group goes after the frames at the
+   * back and before every other note, whatever order the notes and lines were drawn in. Cheap when
+   * nothing moved; called after anything that draws a line, adds a note or changes the notes' order.
+   */
+  public keepLinesUnderNotes(): void {
+    const root = this.canvas?.node as Element | undefined;
+    const lines = this.linesContainer?.node as Element | undefined;
+    if (!root || !lines || this._destroyed) return;
+    const notes = [];
+    for (const node of this.nodes?.allNodes ?? []) {
+      const element = (node as any).svgGroup?.node as Element | undefined;
+      if (!element) continue;
+      const o = node.options;
+      notes.push({ element, x: o.x ?? 0, y: o.y ?? 0, width: o.width ?? 0, height: o.height ?? 0 });
+    }
+    try {
+      settleLineLayer(root, lines, notes);
+    } catch (e) {
+      /* the order is cosmetic: never break the change that asked for it */
+    }
+  }
+
   // Get the pan/zoom viewport for adding content that should pan/zoom
   /** @returns The SVG root canvas (used as the viewport for pan/zoom). */
   public getViewport(): Svg {
@@ -2714,6 +2738,8 @@ export class Slate {
   /** That gesture ended: once nothing else is moving, the frame is sent again, still. */
   public frameGestureEnd(key: string): void {
     if (!this._frameGestures.delete(key)) return;
+    // A note dragged, resized or turned into or out of a frame changes what the lines sit under.
+    this.keepLinesUnderNotes();
     this.settleFrameSoon();
   }
 
@@ -2736,6 +2762,8 @@ export class Slate {
   /** A note's place or size changed outside a gesture: the frame may have moved. */
   public nodeGeometryChanged(node: Node): void {
     if (this._frameGestures.size || this._frameViewTimer) return;
+    // Moved or resized from elsewhere (the room, an agent, a glide): it may now frame notes, or no longer.
+    this.keepLinesUnderNotes();
     const line = this._selectedLine;
     if (
       this.selectedNodes.includes(node) ||

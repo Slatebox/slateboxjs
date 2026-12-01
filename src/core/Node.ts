@@ -733,6 +733,9 @@ export class Node {
     // A host policy may already claim this note (cursor, focus, pointer input).
     this.applyGovernance();
 
+    // The lines stay under the notes; a new note may make one under it a frame (core/lineLayer.ts).
+    (this.slate as any).keepLinesUnderNotes?.();
+
     // Signal that the node is fully created
     this._resolveReady();
   }
@@ -2278,6 +2281,8 @@ export class Node {
   /** Send the node to the back of the SVG z-order. */
   public toBack(persist = true) {
     this.svgGroup.back();
+    // A note at the back is under the lines only while it frames a note above it (core/lineLayer.ts).
+    (this.slate as any).keepLinesUnderNotes?.();
     if (!persist) return;
     (this.slate.nodes as any)?.reorder?.(this.id, "back");
     this.slate.broadcast?.("onNodeToBack", { id: this.id });

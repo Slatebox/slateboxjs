@@ -262,6 +262,9 @@ async function deserializeInner(
     }
   }
 
+  // The lines drawn above paint under the notes and over the frames (core/lineLayer.ts).
+  (slate as any).keepLinesUnderNotes?.();
+
   // Adjust zoom/pan to fit content unless skipped.
   //
   // A single fixed-delay fit is unreliable: on a full page load the host may
