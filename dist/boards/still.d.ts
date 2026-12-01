@@ -59,12 +59,20 @@ export interface StillModules {
 /**
  * What a card looks like on this slate: the slate's own first note with words on it, so a card and a note side by side
  * are the same kind of thing. A slate with no notes yet draws its cards in the card look (DEFAULT_CARD_LOOK: the sticky
- * paper, a deeper edge, rounded corners, a soft shadow). Accepts stored notes (xPos, foregroundColor, vectorPath) and
- * live ones (x, fontColor, shape).
+ * paper, a deeper edge, rounded corners, a soft shadow), unless `plainCards` (a board made before the card look) says to
+ * draw them as the plain engine note it drew then. A note's shadow (its shape effect) is the cards' too. Accepts stored
+ * notes (xPos, foregroundColor, vectorPath, filters) and live ones (x, fontColor, shape, filters).
  */
-export declare function workshopCardLook(nodes: any[] | undefined, model: Pick<ModelModule, 'DEFAULT_NOTE_STYLE' | 'workshopCardLookOf'> & Partial<Pick<ModelModule, 'DEFAULT_CARD_LOOK'>>, base?: typeof workshopNoteStyle): any;
-/** The style a board is drawn in on a slate holding `nodes`: the lanes in the lane style, the cards as the slate's own notes. */
-export declare function workshopStyle(nodes: any[] | undefined, model: Pick<ModelModule, 'DEFAULT_NOTE_STYLE' | 'workshopCardLookOf'> & Partial<Pick<ModelModule, 'DEFAULT_CARD_LOOK'>>, base?: typeof workshopNoteStyle): WorkshopNoteStyle;
+export declare function workshopCardLook(nodes: any[] | undefined, model: Pick<ModelModule, 'DEFAULT_NOTE_STYLE' | 'workshopCardLookOf'> & Partial<Pick<ModelModule, 'DEFAULT_CARD_LOOK'>>, base?: typeof workshopNoteStyle, { plainCards }?: {
+    plainCards?: boolean;
+}): any;
+/**
+ * The style a board is drawn in on a slate holding `nodes`: the lanes in the lane style, the cards as the slate's own
+ * notes. `plainCards`: the board was made before the card look, and its cards are drawn as they were.
+ */
+export declare function workshopStyle(nodes: any[] | undefined, model: Pick<ModelModule, 'DEFAULT_NOTE_STYLE' | 'workshopCardLookOf'> & Partial<Pick<ModelModule, 'DEFAULT_CARD_LOOK'>>, base?: typeof workshopNoteStyle, { plainCards }?: {
+    plainCards?: boolean;
+}): WorkshopNoteStyle;
 export interface StillBoard {
     id: string;
     workshop: Workshop;
@@ -107,6 +115,8 @@ export interface StillOptions {
     frame?: Box;
     /** The screen width the boards are laid out for (1440: as a desktop canvas shows them). */
     width?: number;
+    /** The slate's boards were made before the card look: their cards are drawn as they were (WorkshopNoteStyle.plainCards). */
+    plainCards?: boolean;
 }
 export interface Still {
     /** The read-only canvas. */
@@ -125,6 +135,7 @@ export interface StillRenderer {
     drawBoard(engine: any, workshop: Workshop, options?: DrawBoardOptions): Promise<AttachedWorkshop>;
     drawSlateBoards(engine: any, slate: any, options?: {
         width?: number;
+        plainCards?: boolean;
     }): Promise<AttachedWorkshop[]>;
     renderStill(host: HTMLElement, slateJson: any, options?: StillOptions): Promise<Still>;
 }

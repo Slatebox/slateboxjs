@@ -1,5 +1,5 @@
 import { workshopEditKinds as Q, workshopRuleSchema as Z, workshopHasMarks as An, workshopFreshOverride as Mn, workshopOverrideUndone as Yn, registerWorkshopRules as On, said as w, workshopShedMark as Jn, workshopOverrideMark as Kn } from "./workshop-model.mjs";
-import "./NoteDefaults-Cyhmg7qk.mjs";
+import "./NoteDefaults-5akIqTtM.mjs";
 const qn = /(?:^|\s)(\d{1,3}(?:[.,]\d+)?)\s*(d|days?|w|wks?|weeks?)\b\.?/i, Vn = /(?:^|\s)([$€£¥])?\s?(\d+(?:[.,]\d+)?)\s*([kKmM])?(?=\s|$|[.,;])/g;
 function Tn(n) {
   let e = String(n ?? "").replace(/\s+/g, " ").trim();

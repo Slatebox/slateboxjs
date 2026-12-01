@@ -1,5 +1,5 @@
-import { D as bn, a as gr, c as ds } from "./NoteDefaults-Cyhmg7qk.mjs";
-import { P as Nl } from "./NoteDefaults-Cyhmg7qk.mjs";
+import { D as bn, a as gr, c as ds } from "./NoteDefaults-5akIqTtM.mjs";
+import { P as Nl } from "./NoteDefaults-5akIqTtM.mjs";
 const Ua = {
   kind: "offline-handoff",
   version: 1,
@@ -4618,7 +4618,7 @@ function ja(e, n) {
       image: ce.src,
       borderWidth: 0
     }, relationships: { associations: [] } }), e.cards.filter((te) => te.laneId === $.id).forEach((te, Nn) => {
-      const Le = Si(e, te), Ge = f ? r - 20 : r, re = f ? i - 6 : i, pe = f && !te.free, be = !pe && !te.look && !b.card ? { ...gr, ...A } : b.card, ve = pe ? {} : { ...be, ...te.look }, fn = pe ? v : be?.cornerRadius ?? v, xe = pe || te.look ? void 0 : be?.effect;
+      const Le = Si(e, te), Ge = f ? r - 20 : r, re = f ? i - 6 : i, pe = f && !te.free, be = !pe && !te.look && !b.card && !b.plainCards ? { ...gr, ...A } : b.card, ve = pe ? {} : { ...be, ...te.look }, fn = pe ? v : be?.cornerRadius ?? v, xe = pe || te.look ? void 0 : be?.effect;
       I.set(He(te.id), fn), L({
         id: He(te.id),
         text: Le,

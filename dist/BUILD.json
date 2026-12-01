@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.0.1",
-  "commit": "88d8e57ff38e30e00112a442b5d5b1b561d755dc",
-  "branch": "fix/picker-rounded-corners",
+  "commit": "5f6fb33a392d783d353d4e69c2233ac5b0a1c830",
+  "branch": "feat/sticky-review",
   "dirty": false,
-  "builtAt": "2026-12-01T01:03:52.863Z"
+  "builtAt": "2026-12-01T02:01:52.235Z"
 }

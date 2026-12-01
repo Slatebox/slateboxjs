@@ -1,5 +1,5 @@
 import { validateWorkshop as N, workshopReferences as z, workshopCandidate as O, workshopRefusal as F, workshopHardLimit as D, said as B, workshopRulesLoaded as H, workshopRules as P, workshopLaneHeld as M, registerRulebook as U, roundedBox as W } from "./workshop-model.mjs";
-import { D as C } from "./NoteDefaults-Cyhmg7qk.mjs";
+import { D as C } from "./NoteDefaults-5akIqTtM.mjs";
 const de = ["capacity", "path", "gate", "bin"], K = 12, L = { pipeline: [{ id: "amount", noun: "an amount" }] }, A = (n) => Object.values(L).flat().find((e) => e.id === n)?.noun ?? n, Z = /* @__PURE__ */ new Set(["label", "text", "title", "name", "words"]), g = (n) => H(n.kind) ? P(n.kind).rulebook : void 0;
 function I(n) {
   return n.kind === "pipeline" ? "pipeline" : g(n) ? "time" : n.kind || n.experience || n.lanes.some((e) => e.station) ? null : "lanes";

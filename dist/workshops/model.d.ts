@@ -600,6 +600,12 @@ export interface WorkshopNoteStyle {
         cornerRadius?: number;
         effect?: string;
     };
+    /**
+     * Cards drawn as they were before the card look (DEFAULT_CARD_LOOK): the host says so for a board that was made
+     * before it (the app: a slate made before 2026-12-01), so a board people already made keeps its look. A card then
+     * takes `card` or the fields above, and a kit board's card its kit's own fill, with no card edge and no shadow.
+     */
+    plainCards?: boolean;
 }
 export interface WorkshopArtworkOptions {
     /**

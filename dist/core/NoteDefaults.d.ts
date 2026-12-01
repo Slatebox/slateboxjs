@@ -50,7 +50,12 @@ export declare const NOTE_PRESETS: Readonly<{
     }>;
 }>;
 export type NotePreset = keyof typeof NOTE_PRESETS;
-/** The edge a card wears: a deeper shade of its own fill (a #rrggbb fill; anything else has no edge of its own). */
+/**
+ * The edge a card wears: a deeper shade of its own fill (a #rrggbb fill; anything else has no edge of its own), the
+ * lightest one from 62% of a light fill down that stands at least 3:1 off the fill (WCAG's non-text contrast), so the
+ * edge reads on any paper; on the light canvas it stands further off still (the sticky paper's: about 3.6:1 on white).
+ * A dark fill's edge is 62% of it, as before.
+ */
 export declare function cardEdge(fill: string | undefined): string | undefined;
 /**
  * The card look (owner, 2026-11-30: "sticky notes across all of the homepage", and the product matches it): how a

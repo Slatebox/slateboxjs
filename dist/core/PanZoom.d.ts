@@ -25,7 +25,15 @@ export interface PanZoomOptions {
     onPanStart?: (event: any) => void;
     onPanEnd?: (event: any) => void;
 }
+/**
+ * Past this many shadowed shapes (a large board's cards, a slate of sticky notes), the shadows are set aside while the
+ * view moves (a pan, a wheel or pinch zoom) and come back once it rests: a CSS drop-shadow on every shape makes each
+ * frame of a pan repaint them all (measured 2026-11-30 in Chromium, 400 shadowed cards: 95th-percentile frame 17ms
+ * against 9ms without; a shared SVG <filter> by url was slower still, 25ms). A slate with fewer keeps them throughout.
+ */
+export declare const SHADOWS_REST_FROM = 40;
 export declare class PanZoom {
+    private _shadowsBack;
     private canvas;
     private slate;
     private options;
@@ -39,6 +47,12 @@ export declare class PanZoom {
      */
     constructor(slate: any, options?: PanZoomOptions);
     private init;
+    private _moved;
+    /**
+     * The view is moving: on a slate with many shadowed shapes (SHADOWS_REST_FROM), set their shadows aside until it has
+     * rested for a moment.
+     */
+    viewMoving(): void;
     private _wheelHandler;
     private _touchPan;
     private _viewOnlyMouse;

@@ -3,7 +3,7 @@ var wt = (n, e, t) => e in n ? gt(n, e, { enumerable: !0, configurable: !0, writ
 var P = (n, e, t) => wt(n, typeof e != "symbol" ? e + "" : e, t);
 import { partNotes as mt, tint as K, w as pt, inside as J, registerBoardKit as yt } from "./boards.mjs";
 import { applyWorkshopEdits as S, appearanceEditsBetween as Mt, createBoardLayer as bt, layerInk as X, H as xt } from "./workshop-model.mjs";
-import "./NoteDefaults-Cyhmg7qk.mjs";
+import "./NoteDefaults-5akIqTtM.mjs";
 import { GRID_TRAY as b, pageSize as O, gridPages as At, cellSize as H, defaultSpan as Q, spanOf as W, tileName as kt, cellAt as tt, printSize as zt, gridCardText as Et, cellBox as et, gridCaption as $t } from "./workshop-grid.mjs";
 import { gridNeeds as me, gridPrintProblems as pe } from "./workshop-grid.mjs";
 var E = /* @__PURE__ */ ((n) => (n[n.Border = -1] = "Border", n[n.Data = 0] = "Data", n[n.Function = 1] = "Function", n[n.Position = 2] = "Position", n[n.Timing = 3] = "Timing", n[n.Alignment = 4] = "Alignment", n))(E || {});

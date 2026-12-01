@@ -1,6 +1,6 @@
 import { headlessDrag as le, inside as T, partNotes as ce, tint as R, o as ae, w as fe, partsGeometry as ue, registerBoardKit as he } from "./boards.mjs";
 import { applyWorkshopEdits as F, appearanceEditsBetween as pe, createBoardLayer as me, H as Z, layerInk as we } from "./workshop-model.mjs";
-import "./NoteDefaults-Cyhmg7qk.mjs";
+import "./NoteDefaults-5akIqTtM.mjs";
 import { nestSubtree as J, nestKids as D, nestAreas as q, nestPlace as V, checkNest as xe, nestLegal as ye, nestEmptyDrop as ge, nestRoots as ne, nestCardText as ke, nestRules as Ie } from "./workshop-nest.mjs";
 import { nestAxes as te, nestScores as K, nestQuadrants as ze, quadrantOf as Me } from "./workshop-nest-plus.mjs";
 const _e = {
