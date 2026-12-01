@@ -1,5 +1,4 @@
 import { workshopEditKinds as Q, workshopRuleSchema as Z, workshopHasMarks as An, workshopFreshOverride as Mn, workshopOverrideUndone as Yn, registerWorkshopRules as On, said as w, workshopShedMark as Jn, workshopOverrideMark as Kn } from "./workshop-model.mjs";
-import "./NoteDefaults-5akIqTtM.mjs";
 const qn = /(?:^|\s)(\d{1,3}(?:[.,]\d+)?)\s*(d|days?|w|wks?|weeks?)\b\.?/i, Vn = /(?:^|\s)([$€£¥])?\s?(\d+(?:[.,]\d+)?)\s*([kKmM])?(?=\s|$|[.,;])/g;
 function Tn(n) {
   let e = String(n ?? "").replace(/\s+/g, " ").trim();
@@ -19,11 +18,11 @@ function Gn(n, e = "$") {
   const t = n < 0 ? "-" : "", a = Math.abs(n), s = (r, o) => (Math.round(r * 10) / 10).toString() + o, i = a >= 1e6 ? s(a / 1e6, "M") : a >= 1e3 ? s(a / 1e3, "k") : String(Math.round(a));
   return t + e + i;
 }
-function Le(n, e = "$") {
+function De(n, e = "$") {
   const t = n < 0 ? "-" : "", a = Math.abs(n), s = a >= 1e6 ? +(a / 1e6).toFixed(6) + "M" : a >= 1e3 ? +(a / 1e3).toFixed(3) + "k" : String(Math.round(a));
   return t + e + s;
 }
-const Y = (n) => n + (n === 1 ? " day" : " days"), Ne = { field: "amount", min: 0, max: 1e9, reasons: { min: "An amount is not below zero.", max: "An amount is at most 1,000,000,000." } };
+const Y = (n) => n + (n === 1 ? " day" : " days"), Le = { field: "amount", min: 0, max: 1e9, reasons: { min: "An amount is not below zero.", max: "An amount is at most 1,000,000,000." } };
 function Qn(n, e) {
   const t = Tn(n);
   return t.label ? t : { ...t, label: e };
@@ -42,7 +41,7 @@ function b(n, e, t, a, s = !1) {
   if (typeof n != "number" || !Number.isFinite(n) || n < e || n > t || !s && !Number.isInteger(n)) throw new Error(a);
   return n;
 }
-function $e(n) {
+function Ne(n) {
   if (typeof n != "string" || !/^(?:[$€£¥₹]|[A-Z]{3} )$/.test(n)) throw new Error("Use a currency sign such as $ or €.");
   return n;
 }
@@ -142,8 +141,8 @@ function k(n) {
     if (a.has(d.id)) throw new Error("Tasks can't wait on each other in a circle.");
     a.add(d.id);
     let g = 0;
-    for (const m of d.dependsOn ?? []) {
-      const f = e.get(m);
+    for (const y of d.dependsOn ?? []) {
+      const f = e.get(y);
       if (!f) throw new Error("A task waits on a task that is not on the plan.");
       g = Math.max(g, s(f).end);
     }
@@ -166,7 +165,7 @@ function k(n) {
   }
   return t;
 }
-function Pe(n) {
+function $e(n) {
   const e = k(n), t = [];
   for (const a of n.cards) for (const s of a.dependsOn ?? [])
     e.get(a.id).start < (e.get(s)?.end ?? 0) && t.push({ from: s, to: a.id });
@@ -193,8 +192,8 @@ function ae(n, e, t, a) {
     return f > x ? { lag: l, duration: Math.floor(x / o) * o, held: "longest" } : f < o ? { lag: l, duration: o, held: "length" } : { lag: l, duration: f };
   }
   const g = Math.round(i.from + a);
-  let p = c((g < 0 ? g : r.idx(g)) - i.start), m;
-  return l + p < 0 && (p = -Math.floor(l / o) * o, m = "ready"), d - p < o && (p = Math.floor((d - o) / o) * o, m = "length"), { lag: l + p, duration: d - p, ...m && { held: m } };
+  let p = c((g < 0 ? g : r.idx(g)) - i.start), y;
+  return l + p < 0 && (p = -Math.floor(l / o) * o, y = "ready"), d - p < o && (p = Math.floor((d - o) / o) * o, y = "length"), { lag: l + p, duration: d - p, ...y && { held: y } };
 }
 function se(n, e) {
   const t = /* @__PURE__ */ new Set(), a = (s) => {
@@ -233,8 +232,8 @@ function rn(n, e, t) {
       const f = p.start - c;
       f < -1e-9 && !r && (r = g.label + " would end after " + l.label + " starts on " + M(n, p.from) + ". " + l.label + " waits on it, and a slip stops at the tasks that wait on it."), f > 1e-9 ? l.lag = f : delete l.lag;
     }
-    const m = c + (l.lag ?? 0) + (l.duration ?? 1);
-    return i.set(l.id, m), m;
+    const y = c + (l.lag ?? 0) + (l.duration ?? 1);
+    return i.set(l.id, y), y;
   };
   for (const l of s.values()) o(l);
   return r ?? { ...e, cards: e.cards.map((l) => s.get(l.id)) };
@@ -281,7 +280,7 @@ function U(n, e) {
   }
   return "";
 }
-const Ue = ["deadline", "overlap", "snap", "workdays", "blackout", "cascade", "locked"], pn = ["locked", "cascade", "blackout", "overlap", "snap", "deadline"], re = (n, e) => (n.dependsOn ?? []).join() === (e.dependsOn ?? []).join();
+const Pe = ["deadline", "overlap", "snap", "workdays", "blackout", "cascade", "locked"], pn = ["locked", "cascade", "blackout", "overlap", "snap", "deadline"], re = (n, e) => (n.dependsOn ?? []).join() === (e.dependsOn ?? []).join();
 function _n(n, e) {
   return An(n, e) && e.cards.some((t) => Mn(n, t)) ? { ok: !0, warnings: [] } : Dn(n, e, !1).verdict;
 }
@@ -294,34 +293,34 @@ function Dn(n, e, t) {
   const r = An(n, e), o = n.clock && e.clock ? E(n.clock.origin, e.clock.origin) : 0, l = k(n), d = o ? new Map([...k(e)].map(([u, h]) => [u, { ...h, from: h.from + o, to: h.to + o }])) : k(e), c = new Map(n.cards.map((u) => [u.id, u])), g = new Set(r ? e.cards.filter((u) => c.has(u.id) && Yn(n, u)).map((u) => u.id) : []), p = e.cards.filter((u) => {
     const h = c.get(u.id);
     return !h || (h.lag ?? 0) !== (u.lag ?? 0) || h.duration !== u.duration || h.laneId !== u.laneId || !re(h, u);
-  }), m = e.cards.filter((u) => {
-    const h = d.get(u.id), y = l.get(u.id);
-    return !y || h.from !== y.from || h.to !== y.to || c.get(u.id).laneId !== u.laneId;
-  }), f = p[0] ?? m[0], x = (u) => {
+  }), y = e.cards.filter((u) => {
+    const h = d.get(u.id), m = l.get(u.id);
+    return !m || h.from !== m.from || h.to !== m.to || c.get(u.id).laneId !== u.laneId;
+  }), f = p[0] ?? y[0], x = (u) => {
     switch (u.kind) {
       case "locked":
-        for (const h of m) if (u.cards.includes(h.id) && l.has(h.id) && !g.has(h.id)) return h.label + " is locked: it stays on " + M(n, l.get(h.id).from) + ".";
+        for (const h of y) if (u.cards.includes(h.id) && l.has(h.id) && !g.has(h.id)) return h.label + " is locked: it stays on " + M(n, l.get(h.id).from) + ".";
         return null;
       case "cascade": {
         if (u.onConflict !== "stop" || g.size) return null;
-        const h = m.find((y) => l.has(y.id) && !p.includes(y));
+        const h = y.find((m) => l.has(m.id) && !p.includes(m));
         return h ? "That would push " + h.label + ", which waits on it. " + U(u, n) : null;
       }
       case "blackout": {
         const h = T(n);
         if (!h) return null;
-        const y = E(h.origin, u.start), A = E(h.origin, u.end), O = m.find((j) => {
+        const m = E(h.origin, u.start), A = E(h.origin, u.end), O = y.find((j) => {
           const $ = d.get(j.id);
-          for (let G = Math.max(Math.floor($.from), y); G < Math.min(Math.ceil($.to), A + 1); G++) if (!h.workdays || !q(h.origin, G)) return !0;
+          for (let G = Math.max(Math.floor($.from), m); G < Math.min(Math.ceil($.to), A + 1); G++) if (!h.workdays || !q(h.origin, G)) return !0;
           return !1;
         });
         return O ? O.label + " would run into " + u.label + " (" + J(u.start) + " – " + J(u.end) + ")." : null;
       }
       case "overlap": {
-        const h = (y, A) => y.from < A.to && A.from < y.to;
-        for (const y of m) for (const A of e.cards)
-          if (!(y === A || y.laneId !== A.laneId || u.lane && y.laneId !== u.lane || !h(d.get(y.id), d.get(A.id))))
-            return y.label + " and " + A.label + " would overlap in " + on(e, y.laneId) + ". " + U(u, n);
+        const h = (m, A) => m.from < A.to && A.from < m.to;
+        for (const m of y) for (const A of e.cards)
+          if (!(m === A || m.laneId !== A.laneId || u.lane && m.laneId !== u.lane || !h(d.get(m.id), d.get(A.id))))
+            return m.label + " and " + A.label + " would overlap in " + on(e, m.laneId) + ". " + U(u, n);
         return null;
       }
       case "snap": {
@@ -337,10 +336,10 @@ function Dn(n, e, t) {
           const O = en(e);
           return O < u.floor && O < en(n) ? "That takes runway to " + En(O) + ". " + U(u, n) : null;
         }
-        const h = D(e), y = D(n);
+        const h = D(e), m = D(n);
         return e.cards.some((O) => {
           const j = d.get(O.id), $ = l.get(O.id);
-          return j.end > h && (!$ || $.end <= y || j.end > $.end || h < y);
+          return j.end > h && (!$ || $.end <= m || j.end > $.end || h < m);
         }) ? C(e, t ? void 0 : f?.id) : null;
       }
     }
@@ -422,7 +421,7 @@ function Ln(n) {
     builtIn: (e) => e.kind === "launch-plan" && !e.behaviour ? ["Every task ends by " + S(e) + ".", "A slip pushes the tasks that wait on it."] : []
   };
 }
-function Re(n) {
+function Ue(n) {
   if (n.kind !== "launch-plan") return /* @__PURE__ */ new Set();
   const e = D(n);
   return new Set([...k(n)].filter(([, t]) => t.end > e).map(([t]) => t));
@@ -533,8 +532,8 @@ function Pn(n, e, t) {
   }
   return n;
 }
-const he = (n) => "handle-_start-" + n, mn = he(""), Fe = (n) => n.startsWith(mn) ? n.slice(mn.length) : null;
-function ze(n, e, t, a) {
+const he = (n) => "handle-_start-" + n, yn = he(""), Re = (n) => n.startsWith(yn) ? n.slice(yn.length) : null;
+function Fe(n, e, t, a) {
   const s = ae(n, e, t, a), i = n.cards.find((g) => g.id === e), r = { kind: "set_task", card: { id: e }, duration: s.duration, lag: s.lag }, o = F(n, e, { lag: s.lag, duration: s.duration }), l = n.kind === "hiring-plan", d = i.dependsOn?.map((g) => n.cards.find((p) => p.id === g)?.label).filter(Boolean) ?? [], c = s.held === "length" ? l ? "Recruiting takes at least 1 week." : N(n) > 1 ? "A task takes at least a week." : "A task takes at least 1 day." : s.held === "longest" ? l ? "Recruiting takes at most 20 weeks." : "A task takes at most 60 days." : s.held === "ready" ? d.length ? i.label + " starts as early as it can: it waits on " + d.join(" and ") + "." : i.label + " starts on the plan’s first day." : void 0;
   return typeof o == "string" ? { values: s, edit: r, next: null, refusal: o, reason: c } : { values: s, edit: r, next: o, refusal: null, reason: c };
 }
@@ -550,8 +549,8 @@ const Un = {
     const a = n.cards.find((s) => s.id === e);
     return _(T(n)).idx(t) - (k(n).get(e).start - (a.lag ?? 0));
   }
-}, Rn = (n) => JSON.stringify(n.cards.map((e) => [yn(n, e.id, "lag"), yn(n, e.id, "duration")]));
-function yn(n, e, t, a) {
+}, Rn = (n) => JSON.stringify(n.cards.map((e) => [mn(n, e.id, "lag"), mn(n, e.id, "duration")]));
+function mn(n, e, t, a) {
   const s = N(n), i = n.kind === "hiring-plan", r = t === "duration" ? i ? 140 : 60 : i ? 728 : R(n) ? n.launch.day : 120, o = [];
   for (let l = t === "duration" ? s : 0; l <= r; l += s) {
     if (typeof F(n, e, { [t]: l, ...a && { laneId: a } }) == "string") continue;
@@ -591,7 +590,7 @@ function Fn(n, e, t) {
   const a = n.cards.find((s) => s.id === e);
   return !a || !n.lanes.some((s) => s.id === t) ? null : a.laneId === t ? n : { ...n, cards: n.cards.map((s) => s === a ? { ...a, laneId: t } : s) };
 }
-function je(n, e, t) {
+function ze(n, e, t) {
   return Fn(n, e, t) ? "" : "That move is not available.";
 }
 function ge(n, e, t) {
@@ -605,12 +604,12 @@ function pe(n, e) {
 function dn(n, e) {
   const t = n.launch.day;
   if (e.field === "day") {
-    const c = k(n), g = Sn(n), p = n.cards.find((f) => c.get(f.id).end === g), m = p ? c.get(p.id).to : 0;
+    const c = k(n), g = Sn(n), p = n.cards.find((f) => c.get(f.id).end === g), y = p ? c.get(p.id).to : 0;
     return R(n) ? {
       field: "day",
-      min: Math.max(5, m),
+      min: Math.max(5, y),
       max: 120,
-      reasons: { min: p ? n.clock ? `${p.label} ends ${M(n, m - 1)}.` : `${p.label} ends on day ${g}.` : void 0, max: "Launch day is at most day 120." }
+      reasons: { min: p ? n.clock ? `${p.label} ends ${M(n, y - 1)}.` : `${p.label} ends on day ${g}.` : void 0, max: "Launch day is at most day 120." }
     } : { field: "day", min: 5, max: 120, reasons: { min: "Launch day is day 5 at the earliest.", max: "Launch day is at most day 120." } };
   }
   const a = n.cards.find((c) => c.id === e.cardId), s = N(n), i = e.field, r = i === "duration" ? s : 0, o = i === "duration" ? 60 : R(n) ? t : 120;
@@ -646,7 +645,7 @@ function zn(n, e) {
   const t = C(P(n, { field: "day" }, e));
   return t && t + " The earliest " + S(n) + " that fits is " + M(n, ke(n)) + ".";
 }
-function We(n, e) {
+function je(n, e) {
   const t = n.launch.day, a = cn(n, e, t), s = e > 120 ? "Launch day is at most day 120." : e < 5 ? "Launch day is day 5 at the earliest." : void 0, i = zn(n, a);
   if (i) return { day: a, next: null, refusal: i };
   const r = P(n, { field: "day" }, a), o = n.behaviour ? V(n, r) : null;
@@ -686,7 +685,7 @@ function vn(n, e) {
   }
   return n.behaviour ? V(n, t) : C(t);
 }
-function me(n, e) {
+function ye(n, e) {
   if (!n.clock) return { by: 0, next: null, refusal: "A plan in day numbers starts on day 0. Give it dates to move its first day." };
   const t = wn(n, e);
   if (!t) return { by: t, next: n, refusal: null };
@@ -698,7 +697,7 @@ function me(n, e) {
       return { by: t, next: null, refusal: a + " The " + (t > 0 ? "latest" : "earliest") + " first day that fits is " + I(n.clock.origin, i) + "." };
   return { by: t, next: null, refusal: a };
 }
-function ye(n, e) {
+function me(n, e) {
   if (!Number.isInteger(e) || e < 13 || e > 104) return "A hiring plan runs 13 to 104 weeks.";
   const t = e * 7, a = k(n), s = n.cards.map((r) => ({ card: r, day: a.get(r.id).to })).filter((r) => r.day > t).sort((r, o) => o.day - r.day)[0];
   if (s) return s.card.label + " starts " + I(n.clock.origin, s.day) + ", after the plan’s last week.";
@@ -708,7 +707,7 @@ function ye(n, e) {
 function we(n) {
   return n.label + " · " + Y(n.duration ?? 1);
 }
-function He() {
+function We() {
   return {
     version: 1,
     kind: "launch-plan",
@@ -727,7 +726,7 @@ const ve = (n = "Slatebox") => ({ by: n, at: "2026-11-21T00:00:00.000Z", via: "p
 function hn(n) {
   return { version: 1, rev: 0, rules: n.map((e, t) => ({ id: "rule-" + (t + 1), on: !0, severity: "refuse", set: ve(), ...e })) };
 }
-function Be(n) {
+function He(n) {
   return {
     version: 1,
     kind: "launch-plan",
@@ -745,7 +744,7 @@ function Be(n) {
     behaviour: hn([{ kind: "workdays" }, { kind: "deadline", at: "launch" }, { kind: "cascade", onConflict: "push" }])
   };
 }
-function Ye(n) {
+function Be(n) {
   return {
     version: 1,
     kind: "launch-plan",
@@ -779,8 +778,8 @@ function jn(n, e, t, a) {
         const c = e[d];
         if (c === void 0) continue;
         if (Number.isInteger(c) || t.refuse("A task's days are whole days.", i), d === "lag" && c < 0 && t.refuse(Nn(o, s.id, c), i), !n.behaviour && !r) {
-          const m = dn(o, { cardId: s.id, field: d }), f = P(o, { cardId: s.id, field: d }, c), x = c > m.max && C(o) !== null && ln(o, f, s.id) === null;
-          (c < m.min || c > m.max) && !x && t.refuse(c < m.min ? m.reasons.min : C(f, s.id) ?? m.reasons.max, { ...i, limits: m }), o = f;
+          const y = dn(o, { cardId: s.id, field: d }), f = P(o, { cardId: s.id, field: d }, c), x = c > y.max && C(o) !== null && ln(o, f, s.id) === null;
+          (c < y.min || c > y.max) && !x && t.refuse(c < y.min ? y.reasons.min : C(f, s.id) ?? y.reasons.max, { ...i, limits: y }), o = f;
           continue;
         }
         const [g, p] = d === "duration" ? r ? [7, 140] : [1, 60] : [0, r ? 728 : 120];
@@ -796,14 +795,14 @@ function jn(n, e, t, a) {
     }
     case "set_plan_start": {
       n.clock || t.refuse("A plan in day numbers starts on day 0. Give it dates to move its first day."), v(e.start) || t.refuse("Say the first day as a date, such as " + K(n.clock.origin, 7) + ".");
-      const s = me(n, E(n.clock.origin, e.start));
+      const s = ye(n, E(n.clock.origin, e.start));
       s.refusal && t.refuse(s.refusal);
       const i = t.settle(s.next), r = s.by !== E(n.clock.origin, e.start) ? " (" + I(n.clock.origin, E(n.clock.origin, e.start)) + (n.kind === "hiring-plan" ? " is not a whole week away" : " is a weekend") + ")." : ".";
       return t.done(i, "The plan now starts " + I(i.clock.origin, 0) + r);
     }
     case "set_plan_weeks": {
       n.kind !== "hiring-plan" && t.refuse("Only a hiring plan runs a number of weeks; move " + S(n) + " instead.");
-      const s = ye(n, e.weeks);
+      const s = me(n, e.weeks);
       s && t.refuse(s);
       const i = t.settle({ ...n, hiring: { ...n.hiring, weeks: e.weeks } });
       return t.done(i, "The plan now runs " + e.weeks + " weeks, to " + I(n.clock.origin, e.weeks * 7 - 1) + ".");
@@ -842,8 +841,8 @@ function Ae(n, e, t, a) {
   sn(n) && (l = rn(n, r, /* @__PURE__ */ new Set([e.id])));
   const d = [...o ? [o] : [], ...typeof l == "string" ? [l] : ue(n, l, e.id)];
   if (o = [...new Set(d)].join(" ") || null, typeof l != "string" && (r = l), !o) return null;
-  const c = Kn(e, o, a.who ?? { by: "an agent", at: (/* @__PURE__ */ new Date()).toISOString() }, { lag: e.lag ?? 0, duration: e.duration ?? 1 }), g = a.settle({ ...r, cards: r.cards.map((f) => f.id === e.id ? { ...xe(f), override: c } : f) }, e.laneId, e.id), p = g.cards.find((f) => f.id === e.id), m = k(g).get(e.id);
-  return a.done(g, "Moved " + w(e.label) + " anyway: it " + (i ? "starts " + M(g, m.to) : "runs " + M(g, m.from) + " to " + M(g, m.to - 1)) + (p.duration !== e.duration ? ", " + Y(p.duration) : "") + ". " + o, s);
+  const c = Kn(e, o, a.who ?? { by: "an agent", at: (/* @__PURE__ */ new Date()).toISOString() }, { lag: e.lag ?? 0, duration: e.duration ?? 1 }), g = a.settle({ ...r, cards: r.cards.map((f) => f.id === e.id ? { ...xe(f), override: c } : f) }, e.laneId, e.id), p = g.cards.find((f) => f.id === e.id), y = k(g).get(e.id);
+  return a.done(g, "Moved " + w(e.label) + " anyway: it " + (i ? "starts " + M(g, y.to) : "runs " + M(g, y.from) + " to " + M(g, y.to - 1)) + (p.duration !== e.duration ? ", " + Y(p.duration) : "") + ". " + o, s);
 }
 const Me = {
   kind: "launch-plan",
@@ -965,7 +964,7 @@ function Ce(n) {
   return null;
 }
 const B = (n) => "Runway with these hires: " + En(en(n));
-function Je(n) {
+function Ye(n) {
   return {
     version: 1,
     kind: "hiring-plan",
@@ -1074,11 +1073,11 @@ const Se = (n, e) => w(e.label) + " now starts " + I(n.clock.origin, Bn(n, e.id)
 };
 On(Ee);
 export {
-  Ne as a,
+  Le as a,
   Qn as b,
   W as bandOf,
-  Pe as brokenWaits,
-  $e as c,
+  $e as brokenWaits,
+  Ne as c,
   sn as cascadeStops,
   _n as checkTime,
   T as clockOf,
@@ -1088,18 +1087,18 @@ export {
   _ as dayMap,
   M as dayWords,
   se as downstreamTasks,
-  ze as dragTaskEdge,
-  Le as e,
+  Fe as dragTaskEdge,
+  De as e,
   ke as earliestLaunch,
   ae as edgeValues,
   Cn as extendWorkshopEdits,
   Y as f,
   Tn as g,
-  Ye as goLiveSample,
+  Be as goLiveSample,
   be as hireLagFor,
   Bn as hireStarts,
   Ee as hiringPlanRules,
-  Je as hiringPlanSample,
+  Ye as hiringPlanSample,
   rn as holdOthers,
   K as isoAt,
   v as isoTime,
@@ -1112,22 +1111,22 @@ export {
   C as launchOverrun,
   pe as launchPlanCaption,
   dn as launchPlanLimits,
-  je as launchPlanRefusal,
+  ze as launchPlanRefusal,
   Me as launchPlanRules,
-  Be as launchPlanSample,
+  He as launchPlanSample,
   we as launchTaskText,
   zn as launchTooEarly,
-  yn as legalRuns,
+  mn as legalRuns,
   S as lineWord,
   Gn as m,
   tn as monthNames,
-  We as moveLaunch,
-  me as movePlanStart,
+  je as moveLaunch,
+  ye as movePlanStart,
   bn as n,
   an as nextMonday,
   In as o,
   E as offsetOf,
-  Re as pastTheLine,
+  Ue as pastTheLine,
   Rn as planDrags,
   jn as planEdit,
   $n as planFixed,
@@ -1136,7 +1135,7 @@ export {
   V as planProblem,
   ue as planProblems,
   wn as planStartBy,
-  ye as planWeeksProblem,
+  me as planWeeksProblem,
   Un as planWords,
   hn as presetRules,
   Zn as r,
@@ -1145,15 +1144,15 @@ export {
   B as runwayHeader,
   en as runwayMonths,
   En as runwayWords,
-  He as sampleLaunchPlan,
+  We as sampleLaunchPlan,
   k as scheduleLaunch,
   J as shortDate,
   N as snapStep,
   he as startHandle,
-  Fe as startHandleCard,
+  Re as startHandleCard,
   Ln as timeFamily,
   oe as timeProblems,
-  Ue as timeRuleKindIds,
+  Pe as timeRuleKindIds,
   U as timeSentence,
   F as tryTask,
   Ce as validateHiringPlan,

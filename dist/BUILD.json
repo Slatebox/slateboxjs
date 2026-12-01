@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.0.1",
-  "commit": "5f6fb33a392d783d353d4e69c2233ac5b0a1c830",
+  "commit": "e3cfc02b0a618f565aaaf5dba6c1ea8c3c365f68",
   "branch": "feat/sticky-review",
-  "dirty": false,
-  "builtAt": "2026-12-01T02:01:52.235Z"
+  "dirty": true,
+  "builtAt": "2026-12-01T03:40:22.189Z"
 }

@@ -1,5 +1,5 @@
 import { SHAPE_LIMITS as sn, prepareShape as zn, storeCustomShape as di } from "./shapes.mjs";
-import { N as fi } from "./NoteDefaults-5akIqTtM.mjs";
+import { N as fi } from "./NoteDefaults-BjVBa8YH.mjs";
 var pi = Object.create, De = Object.defineProperty, mi = Object.getOwnPropertyDescriptor, gi = Object.getOwnPropertyNames, yi = Object.getPrototypeOf, bi = Object.prototype.hasOwnProperty, k = (t, e) => () => (e || (t((e = { exports: {} }).exports, e), t = null), e.exports), oe = (t, e) => {
   let n = {};
   for (var r in t)

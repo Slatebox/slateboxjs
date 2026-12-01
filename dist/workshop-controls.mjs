@@ -1,6 +1,5 @@
 import { appearanceChips as Me, H as we, a as Y, b as ne, l as Le, workshopLaneHeader as Ce, L as Ae, c as _e, registerRuleControls as $e } from "./workshop-model.mjs";
-import { r as je } from "./workshop-model.mjs";
-import "./NoteDefaults-5akIqTtM.mjs";
+import { r as Ye } from "./workshop-model.mjs";
 const oe = 98, z = 88, ce = 228, re = 24, ke = 5, de = 6, he = 40, Ee = 30;
 function Be(i) {
   return i.kind === "pipeline" ? "pipeline" : i.kind === "launch-plan" || i.kind === "hiring-plan" ? "time" : i.kind === "nest" ? "nest" : Le(i) ? "lanes" : null;
@@ -322,7 +321,7 @@ function Pe(i, h, p = {}) {
   }
   return L;
 }
-const We = ["add_rule", "set_rule", "remove_rule", "set_lane_capacity", "add_lane", "set_appearance"], fe = "http://www.w3.org/2000/svg", De = 400, w = {
+const Ge = ["add_rule", "set_rule", "remove_rule", "set_lane_capacity", "add_lane", "set_appearance"], fe = "http://www.w3.org/2000/svg", De = 400, w = {
   on: "var(--slatebox-board-focus, #1f4a3a)",
   onInk: "var(--slatebox-board-focus-ink, #ffffff)",
   off: "var(--slatebox-board-badge, #ffffff)",
@@ -644,12 +643,12 @@ function Ne(i, h, p, k = {}) {
 $e({ controls: Pe, draw: Ne });
 export {
   De as HINT_DELAY,
-  We as RULE_CONTROL_EDITS,
+  Ge as RULE_CONTROL_EDITS,
   w as controlInk,
   Ne as drawRuleControls,
   Oe as hintLines,
   He as hintOf,
   Pe as ruleControls,
   Be as ruleControlsFamily,
-  je as ruleControlsLayoutOf
+  Ye as ruleControlsLayoutOf
 };

@@ -49,8 +49,9 @@ export declare class PanZoom {
     private init;
     private _moved;
     /**
-     * The view is moving: on a slate with many shadowed shapes (SHADOWS_REST_FROM), set their shadows aside until it has
-     * rested for a moment.
+     * The view is moving: on a slate with many shadowed shapes (SHADOWS_REST_FROM), mark the canvas as moving until it has
+     * rested for 180ms; slateboxjs.css sets the shadows aside on a moving canvas (a CSS rule outranks the shapes' filter
+     * attribute). A host without slateboxjs.css keeps them.
      */
     viewMoving(): void;
     private _wheelHandler;
