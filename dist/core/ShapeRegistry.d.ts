@@ -40,6 +40,8 @@ export declare function shapePathAt(def: ShapeDefinition | undefined, width: num
     path: string;
     viewBox: string;
 } | null;
+/** Whether `path` is the app pickers' rounded rectangle outline (see PICKER_CORNER). */
+export declare function isPickerRoundedRect(path: string): boolean;
 /** Get a shape definition by name */
 export declare function getShape(name: string): ShapeDefinition | undefined;
 /** Check if a named shape exists */
