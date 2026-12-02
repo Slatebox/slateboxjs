@@ -90,9 +90,23 @@ export class Links {
     return this.linkData?.type;
   }
 
-  /** Navigate to the link (opens URL or fires slate event) */
-  public navigate(): void {
+  /**
+   * Follow the link. The host goes first (`events.onFollowLink`): when it returns true it has
+   * followed the link itself (a slate of the same app opened in place, say) and nothing else
+   * happens. Otherwise a web address opens in a new tab.
+   *
+   * @param event - The click, tap or key press that asked for it, when there is one.
+   */
+  public navigate(event?: unknown): void {
     if (!this.linkData) return;
+    const follow = (this.node.slate as any)?.options?.events?.onFollowLink;
+    if (typeof follow === "function") {
+      try {
+        if (follow({ ...this.linkData }, event, this.node) === true) return;
+      } catch (e) {
+        console.warn("LINKS: the host could not follow the link", e);
+      }
+    }
 
     switch (this.linkData.type) {
       case "url":

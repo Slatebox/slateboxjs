@@ -754,7 +754,7 @@ export class Node {
       if (!link?.show || !link.data) return;
       const w = this.options.width || 0;
       const h = this.options.height || 0;
-      const R = 11;
+      const R = 12;
       // Match the comment badge: hug the shape for non-rect shapes instead of
       // floating in the empty bbox corner.
       let cx = w - R - 3;
@@ -767,9 +767,32 @@ export class Node {
         cx = w * 0.85;
         cy = h * 0.15;
       }
+      const events: any = (this.slate as any)?.options?.events ?? {};
+      const ask = (fn: any): string => {
+        try {
+          const v = typeof fn === "function" ? fn({ ...link }) : null;
+          return typeof v === "string" ? v.trim() : "";
+        } catch (e) {
+          return "";
+        }
+      };
       const badge = this.svgGroup.group();
       badge.node.setAttribute("class", "node-link-badge");
       badge.node.setAttribute("style", "cursor:pointer");
+      // A link a keyboard reaches and a screen reader names; Enter follows it.
+      badge.node.setAttribute("role", "link");
+      badge.node.setAttribute("tabindex", "0");
+      badge.node.setAttribute("aria-label", ask(events.linkLabel) || "Open link");
+      // The target is bigger than the dot when the host asks (a finger on a phone).
+      let hit = R;
+      try {
+        hit = Math.max(R, Number(events.linkHitRadius?.()) || R);
+      } catch (e) {
+        hit = R;
+      }
+      if (hit > R) {
+        badge.circle(hit * 2).move(cx - hit, cy - hit).fill("transparent").attr({ "pointer-events": "all", class: "node-link-badge-hit" });
+      }
       badge
         .circle(R * 2)
         .move(cx - R, cy - R)
@@ -788,7 +811,7 @@ export class Node {
       glyph.setAttribute("font-weight", "bold");
       glyph.setAttribute("fill", "#fff");
       glyph.setAttribute("pointer-events", "none");
-      glyph.textContent = "↗";
+      glyph.textContent = ask(events.linkGlyph).slice(0, 2) || "↗";
       badge.node.appendChild(glyph);
       // Activate the badge on real user clicks. We CANNOT rely on the native
       // `click` event: the node's drag machinery captures the pointer on
@@ -805,13 +828,16 @@ export class Node {
           typeof performance !== "undefined" ? performance.now() : Date.now();
         if (now - lastNav < 350) return;
         lastNav = now;
-        this.links?.navigate();
+        this.links?.navigate(e);
       };
       badge.on("pointerdown", (e: any) => {
         e.stopPropagation();
       });
       badge.on("pointerup", activate);
       badge.on("click", activate);
+      badge.on("keydown", (e: any) => {
+        if (e.key === "Enter" || e.key === " ") activate(e);
+      });
       this._linkBadge = badge;
     } catch (e) {
       /* noop — badge is non-critical decoration */
@@ -3263,7 +3289,7 @@ export class Node {
           if (this.media?.hasMedia() && this.slate.isReadOnly?.()) {
             this.media.play();
           } else if (this.links?.hasLink?.() && this.slate.isReadOnly?.()) {
-            this.links.navigate();
+            this.links.navigate(event);
           } else {
             // Check for multi-select modifier keys (shift included for Miro parity)
             const isMultiSelect =
