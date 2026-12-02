@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.0.1",
-  "commit": "0e4d0ba2f0bc0756e8af0d73b5c0c92788a9c0af",
-  "branch": "gap/ink-engine",
+  "commit": "9a7af70ca59e3e5e72c6341d9f9677c5a4f6f141",
+  "branch": "fix/touch-pan-detached-target",
   "dirty": false,
-  "builtAt": "2026-12-01T14:51:21.378Z"
+  "builtAt": "2026-12-02T10:03:45.280Z"
 }

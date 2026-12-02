@@ -1,4 +1,4 @@
-import { canvasZoom as Mt, boxOf as X, plainLine as ot, agentColor as Et, clip as F, agentName as Pt, overlap as Dt, hexPoints as Nt } from "./presence.mjs";
+import { agentName as Mt, plainLine as ot, canvasZoom as Et, boxOf as X, agentColor as Pt, clip as F, overlap as Dt, hexPoints as Nt } from "./presence.mjs";
 function Ot(d) {
   const { xPos: a, yPos: u, ...A } = d;
   return { ...A, x: Number(a ?? d.x) || 0, y: Number(u ?? d.y) || 0 };
@@ -61,7 +61,7 @@ function jt(d, a = {}) {
   function vt() {
     return I && I.node?.isConnected !== !1 && I.node?.parentNode || (I = u.canvas.group(), I.attr({ "data-agent-suggestions": "", "data-export-never": "" })), I;
   }
-  const j = (t) => t ? u.nodes?.one?.(t) : void 0, q = (t) => t ? X(j(t)) ?? X(j(z(t))) : null, Q = (t) => Pt(t);
+  const j = (t) => t ? u.nodes?.one?.(t) : void 0, q = (t) => t ? X(j(t)) ?? X(j(z(t))) : null, Q = (t) => Mt(t);
   function wt() {
     const t = /* @__PURE__ */ new Map();
     for (const { action: e, item: n } of J(x))
@@ -154,7 +154,7 @@ function jt(d, a = {}) {
   }
   function et(t = !1) {
     if (R) return;
-    const e = Mt(u), n = J(x), l = JSON.stringify([e.toFixed(4), k(), At(n), n.map(({ action: r, item: f }) => [r.actionId, r.label, r.colorIndex, r.origin, r.via, r.invitedBy, f])]), h = !!I?.node?.isConnected;
+    const e = Et(u), n = J(x), l = JSON.stringify([e.toFixed(4), k(), At(n), n.map(({ action: r, item: f }) => [r.actionId, r.label, r.colorIndex, r.origin, r.via, r.invitedBy, f])]), h = !!I?.node?.isConnected;
     if (!t && l === G && (h || !n.length)) return;
     G = l, T && !n.some(({ item: r }) => r.id === T) && (T = null);
     const s = vt();
@@ -183,7 +183,7 @@ function jt(d, a = {}) {
       return P || (P = [...i, ...[1, 2, 3, 4].map((o) => ({ ...i[0], y: i[0].y - o * v })), ...[1, 2, 3, 4].map((o) => ({ ...i[1] ?? i[0], y: (i[1] ?? i[0]).y + o * v }))].reduce((o, w) => D(w) < D(o) ? w : o)), L.push(P), P;
     };
     for (const { action: i, items: m, frame: c } of r.values()) {
-      const D = Et(i.colorIndex), P = Q(i), N = t.group().attr({ "data-suggestion-group": i.actionId });
+      const D = Pt(i.colorIndex), P = Q(i), N = t.group().attr({ "data-suggestion-group": i.actionId });
       if (c) {
         const o = Tt(m);
         N.rect(c.w, c.h).move(c.x, c.y).radius(10 / e).fill("none").stroke({ color: D, width: 1.5 / e, dasharray: `${10 / e} ${6 / e}` }).attr({ "pointer-events": "none", "data-suggestion-frame": i.actionId });
