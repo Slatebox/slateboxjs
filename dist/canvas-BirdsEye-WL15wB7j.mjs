@@ -1,4 +1,4 @@
-import { r as g, s as f, p as y, t as w, S as C } from "./canvas-canvas-mZUJRNjJ.mjs";
+import { r as f, s as g, p as y, t as w, S as C } from "./canvas-canvas-DsDGmCID.mjs";
 class I {
   constructor(t, e = {}) {
     this.container = null, this.miniCanvas = null, this.viewportIndicator = null, this.nodeLayer = null, this.nodeShapes = /* @__PURE__ */ new Map(), this._enabled = !1, this.isDragging = !1, this.scale = 0.1, this.dragStartX = 0, this.dragStartY = 0, this.viewportStartX = 0, this.viewportStartY = 0, this.zoomControlsContainer = null, this.boundMouseMove = null, this.boundMouseUp = null, this.boundTouchMove = null, this.boundTouchEnd = null, this.refreshTimeoutId = null, this.pollIntervalId = null, this.zoomDisplayIntervalId = null, this.slate = t, this.options = {
@@ -21,10 +21,10 @@ class I {
     };
   }
   enable() {
-    this._enabled || (this._enabled = !0, this.createContainer(), this.createMiniCanvas(), this.renderNodes(), this.createViewportIndicator(), this.setupEventListeners(), this.updateViewport(), this.options.showZoomControls && this.createZoomControls(), console.log("BIRDSEYE_DEBUG: BirdsEye enabled"));
+    this._enabled || (this._enabled = !0, this.createContainer(), this.createMiniCanvas(), this.renderNodes(), this.createViewportIndicator(), this.setupEventListeners(), this.updateViewport(), this.options.showZoomControls && this.createZoomControls());
   }
   disable() {
-    this._enabled && (this._enabled = !1, this.removeEventListeners(), this.removeZoomControls(), this.container && this.container.parentNode && this.container.parentNode.removeChild(this.container), this.container = null, this.miniCanvas = null, this.nodeLayer = null, this.viewportIndicator = null, this.nodeShapes.clear(), console.log("BIRDSEYE_DEBUG: BirdsEye disabled"));
+    this._enabled && (this._enabled = !1, this.removeEventListeners(), this.removeZoomControls(), this.container && this.container.parentNode && this.container.parentNode.removeChild(this.container), this.container = null, this.miniCanvas = null, this.nodeLayer = null, this.viewportIndicator = null, this.nodeShapes.clear());
   }
   isEnabled() {
     return this._enabled;
@@ -110,10 +110,10 @@ class I {
       const s = Math.min(n, i) / 2;
       return t.circle(s * 2).move(o, a);
     }
-    const h = String(e.options.vectorPath || e.options.shape || "rectangle").toLowerCase() === "rectangle" || e.options.svgContent ? void 0 : g(e.options.shape, e.options.vectorPath);
+    const h = String(e.options.vectorPath || e.options.shape || "rectangle").toLowerCase() === "rectangle" || e.options.svgContent ? void 0 : f(e.options.shape, e.options.vectorPath);
     if (h)
       try {
-        const s = f(h, e.options.width || n, e.options.height || i), l = s ? s.path : h.path, c = y(l);
+        const s = g(h, e.options.width || n, e.options.height || i), l = s ? s.path : h.path, c = y(l);
         if (c.width > 0 && c.height > 0 && [c.x, c.y].every(Number.isFinite)) {
           const d = w(l, `m${n / c.width},0,0,${i / c.height},${o - c.x * n / c.width},${a - c.y * i / c.height}`);
           if (d) return t.path(d).attr("data-birdseye-outline", "1");

@@ -1,4 +1,4 @@
-import { v as f, g as u } from "./canvas-canvas-mZUJRNjJ.mjs";
+import { v as f, g as u } from "./canvas-canvas-DsDGmCID.mjs";
 const c = class c {
   constructor(e, t = {}) {
     this.boundHandler = null, this.clipboard = [], this.clipboardEdges = [], this.pasteCount = 0, this.nudgeFrom = null, this.nudgeTimer = null, this.slate = e, this.options = {
@@ -9,11 +9,11 @@ const c = class c {
   }
   /** Bind global keyboard shortcuts */
   bindGlobal() {
-    this.boundHandler || (this.boundHandler = (e) => this.handleKeyDown(e), document.addEventListener("keydown", this.boundHandler), console.log("KEYBOARD_DEBUG: Global bindings active"));
+    this.boundHandler || (this.boundHandler = (e) => this.handleKeyDown(e), document.addEventListener("keydown", this.boundHandler));
   }
   /** Unbind global keyboard shortcuts */
   unbindGlobal() {
-    this.boundHandler && (document.removeEventListener("keydown", this.boundHandler), this.boundHandler = null, console.log("KEYBOARD_DEBUG: Global bindings removed"));
+    this.boundHandler && (document.removeEventListener("keydown", this.boundHandler), this.boundHandler = null);
   }
   /** Enable keyboard shortcuts */
   enable() {
@@ -32,12 +32,12 @@ const c = class c {
     const s = c.isTypingKey(e), n = e.ctrlKey || e.metaKey;
     if (!(t instanceof Element && t !== document.body && t !== document.documentElement && !this.slate.element.contains(t) && (!n || t.closest(c.MODAL_SURFACES))) && !this.offerKeyToPolicy(e) && !(s && e.key !== "?" && this.typeIntoSelected(e))) {
       if (n && !e.altKey) {
-        const l = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : e.code === "KeyZ" ? "z" : e.code === "KeyY" ? "y" : "";
-        if (l === "z") {
+        const a = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : e.code === "KeyZ" ? "z" : e.code === "KeyY" ? "y" : "";
+        if (a === "z") {
           e.shiftKey ? this.redo(e) : this.undo(e);
           return;
         }
-        if (l === "y" && !e.shiftKey) {
+        if (a === "y" && !e.shiftKey) {
           this.redo(e);
           return;
         }
@@ -77,21 +77,7 @@ const c = class c {
           this.deselect(e);
           break;
         case "?":
-          console.log(
-            `SlateboxJS Keyboard Shortcuts:
-  Delete/Backspace — remove selected
-  Ctrl+Z — undo
-  Ctrl+Shift+Z or Ctrl+Y — redo
-  Ctrl+A — select all
-  Ctrl+C / Ctrl+V — copy / paste
-  Ctrl+D — duplicate
-  Ctrl+] / Ctrl+[ — bring to front / send to back
-  Escape — deselect
-  Arrow keys — nudge selected (Shift = larger step)
-  Tab — focus next node
-  Enter/Space — select focused node
-  ? — show this help`
-          ), this.slate.announce?.("Keyboard shortcuts reference logged to console");
+          this.slate.announce?.("Keyboard shortcuts reference logged to console");
           break;
         case "F2":
           this.startInlineEditSelected(e);
@@ -105,8 +91,8 @@ const c = class c {
           break;
         case "Tab":
           if (!e.shiftKey) {
-            const l = this.slate.getSelectedNodes()[0];
-            l?.svgGroup.node === t && l.focusFirstConnectionHandle() && e.preventDefault();
+            const a = this.slate.getSelectedNodes()[0];
+            a?.svgGroup.node === t && a.focusFirstConnectionHandle() && e.preventDefault();
           }
           break;
         case "ArrowUp":
@@ -143,12 +129,12 @@ const c = class c {
     if (t.length !== 1) return !1;
     const s = t[0], n = this.slate.governanceOf?.(s);
     if (!n?.policy?.onKeyDown || s.editor?.isInlineEditing?.()) return !1;
-    const o = this.slate;
-    if (o.options?.enabled === !1 || o.isReadOnly?.() || o.isCommentOnly?.()) return !1;
+    const i = this.slate;
+    if (i.options?.enabled === !1 || i.isReadOnly?.() || i.isCommentOnly?.()) return !1;
     try {
       return n.policy.onKeyDown(s, e) === !0;
-    } catch (l) {
-      return console.warn("DRAG_POLICY: onKeyDown threw", l), !1;
+    } catch (a) {
+      return console.warn("DRAG_POLICY: onKeyDown threw", a), !1;
     }
   }
   undo(e) {
@@ -199,17 +185,17 @@ const c = class c {
   internalEdges(e) {
     const t = new Set(e.map((n) => n.id)), s = [];
     for (const n of e) {
-      const o = n.relationships?.assocMap;
-      if (o) {
-        for (const l of o.values())
-          if (t.has(l.childId)) {
-            let i = {};
+      const i = n.relationships?.assocMap;
+      if (i) {
+        for (const a of i.values())
+          if (t.has(a.childId)) {
+            let o = {};
             try {
-              i = JSON.parse(JSON.stringify(l));
+              o = JSON.parse(JSON.stringify(a));
             } catch {
-              i = { ...l };
+              o = { ...a };
             }
-            delete i.id, delete i.childId, delete i.parentId, s.push({ parentSrcId: n.id, childSrcId: l.childId, data: i });
+            delete o.id, delete o.childId, delete o.parentId, s.push({ parentSrcId: n.id, childSrcId: a.childId, data: o });
           }
       }
     }
@@ -259,53 +245,53 @@ const c = class c {
    */
   createCopies(e, t, s = []) {
     if (this.slate.isReadOnly?.() || this.slate.isCommentOnly?.()) return;
-    const n = [], o = /* @__PURE__ */ new Map();
-    for (const l of e) {
-      const i = { ...l }, r = i.__srcId;
-      delete i.__srcId, i.id = u(), i.x = (i.x || 0) + t, i.y = (i.y || 0) + t;
+    const n = [], i = /* @__PURE__ */ new Map();
+    for (const a of e) {
+      const o = { ...a }, r = o.__srcId;
+      delete o.__srcId, o.id = u(), o.x = (o.x || 0) + t, o.y = (o.y || 0) + t;
       try {
-        const a = this.slate.addNode(i);
-        a && (n.push(a), r && o.set(r, a));
+        const l = this.slate.addNode(o);
+        l && (n.push(l), r && i.set(r, l));
       } catch {
       }
     }
     if (n.length > 0) {
-      const l = () => {
+      const a = () => {
         this.slate.selectNodes?.(n, !1);
         for (const r of s) {
-          const a = o.get(r.parentSrcId), d = o.get(r.childSrcId);
-          if (a && d)
+          const l = i.get(r.parentSrcId), d = i.get(r.childSrcId);
+          if (l && d)
             try {
-              a.relationships?.addAssociation?.(d, r.data);
+              l.relationships?.addAssociation?.(d, r.data);
             } catch {
             }
         }
-      }, i = n.map((r) => r?.ready).filter(Boolean);
-      i.length ? Promise.all(i).then(l).catch(l) : setTimeout(l, 120), this.slate.announce?.(`Pasted ${n.length} node(s)`);
+      }, o = n.map((r) => r?.ready).filter(Boolean);
+      o.length ? Promise.all(o).then(a).catch(a) : setTimeout(a, 120), this.slate.announce?.(`Pasted ${n.length} node(s)`);
     }
   }
   nudge(e, t, s) {
-    const n = this.slate.getSelectedNodes().filter((o) => !this.governed(o));
+    const n = this.slate.getSelectedNodes().filter((i) => !this.governed(i));
     if (n.length === 0) {
       s.preventDefault();
       return;
     }
-    s.preventDefault(), this.nudgeTimer || (this.nudgeFrom = new Map(n.map((o) => [o, { x: o.options.x || 0, y: o.options.y || 0 }])));
-    for (const o of n) {
-      const l = (o.options.x || 0) + e, i = (o.options.y || 0) + t;
-      o.position(l, i);
+    s.preventDefault(), this.nudgeTimer || (this.nudgeFrom = new Map(n.map((i) => [i, { x: i.options.x || 0, y: i.options.y || 0 }])));
+    for (const i of n) {
+      const a = (i.options.x || 0) + e, o = (i.options.y || 0) + t;
+      i.position(a, o);
     }
     this.nudgeTimer && clearTimeout(this.nudgeTimer), this.nudgeTimer = setTimeout(() => {
       this.nudgeTimer = null;
-      const o = (this.slate.getSelectedNodes?.() || []).filter((r) => !this.governed(r)), l = this.nudgeFrom;
+      const i = (this.slate.getSelectedNodes?.() || []).filter((r) => !this.governed(r)), a = this.nudgeFrom;
       this.nudgeFrom = null;
-      const i = o.length === 1 ? l?.get(o[0]) : void 0;
-      if (i) {
-        const r = o[0], a = { x: (r.options.x || 0) + (r.options.width || 0) / 2, y: (r.options.y || 0) + (r.options.height || 0) / 2 }, d = this.slate.offerFreeDrop?.(r, a, i);
-        if (d === "refused" && r.position(i.x, i.y, () => this.slate.updateSelectionResizeRotate?.()), d) return;
+      const o = i.length === 1 ? a?.get(i[0]) : void 0;
+      if (o) {
+        const r = i[0], l = { x: (r.options.x || 0) + (r.options.width || 0) / 2, y: (r.options.y || 0) + (r.options.height || 0) / 2 }, d = this.slate.offerFreeDrop?.(r, l, o);
+        if (d === "refused" && r.position(o.x, o.y, () => this.slate.updateSelectionResizeRotate?.()), d) return;
       }
-      o.length > 0 && this.slate.broadcast?.("onNodesMove", {
-        nodeOptions: o.map((r) => f(r.options))
+      i.length > 0 && this.slate.broadcast?.("onNodesMove", {
+        nodeOptions: i.map((r) => f(r.options))
       });
     }, 250);
   }
@@ -327,15 +313,15 @@ const c = class c {
           break;
       }
     } else {
-      const s = this.slate.getAllNodes().filter((i) => this.caps(i).canSelect !== !1);
+      const s = this.slate.getAllNodes().filter((o) => this.caps(o).canSelect !== !1);
       if (s.length === 0) return;
-      const n = document.activeElement, o = s.findIndex((i) => i.svgGroup?.node === n);
-      let l = o;
-      e.key === "ArrowRight" || e.key === "ArrowDown" ? l = o < 0 ? 0 : Math.min(o + 1, s.length - 1) : l = o < 0 ? s.length - 1 : Math.max(o - 1, 0), l >= 0 && l < s.length && (e.preventDefault(), s[l].svgGroup?.node?.focus());
+      const n = document.activeElement, i = s.findIndex((o) => o.svgGroup?.node === n);
+      let a = i;
+      e.key === "ArrowRight" || e.key === "ArrowDown" ? a = i < 0 ? 0 : Math.min(i + 1, s.length - 1) : a = i < 0 ? s.length - 1 : Math.max(i - 1, 0), a >= 0 && a < s.length && (e.preventDefault(), s[a].svgGroup?.node?.focus());
     }
   }
   selectFocused(e) {
-    const t = document.activeElement, n = this.slate.getAllNodes().find((o) => o.svgGroup?.node === t);
+    const t = document.activeElement, n = this.slate.getAllNodes().find((i) => i.svgGroup?.node === t);
     n && (e.preventDefault(), this.slate.selectNodes([n], !1));
   }
   /** A key press that produces one character of text, with no Ctrl/Cmd/Alt chord. */
@@ -357,8 +343,8 @@ const c = class c {
     if (t.length !== 1) return !1;
     const s = t[0];
     if (!s?.canEditTextInline?.() || s.editor?.isInlineEditing?.()) return !1;
-    const n = e.target, o = s.svgGroup?.node, l = !!o && o.contains(n), i = n === document.body || n === document.documentElement || n === this.slate.element || n === this.slate.canvas?.node;
-    return !l && !i || e.key === " " && !i ? !1 : (e.preventDefault(), s.editor.startInline({ caret: "end", insert: e.key, heldKey: e.key }) === !0);
+    const n = e.target, i = s.svgGroup?.node, a = !!i && i.contains(n), o = n === document.body || n === document.documentElement || n === this.slate.element || n === this.slate.canvas?.node;
+    return !a && !o || e.key === " " && !o ? !1 : (e.preventDefault(), s.editor.startInline({ caret: "end", insert: e.key, heldKey: e.key }) === !0);
   }
   /**
    * If exactly one node is selected, begin inline text editing on it.

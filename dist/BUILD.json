@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "abdc06f48eb620e9ea2a7061d84048cb67148495",
-  "branch": "HEAD",
+  "commit": "38cb1b0f744f2e62742f3aa303191dd136485e7b",
+  "branch": "perf/canvas-first-load-trim",
   "dirty": false,
-  "builtAt": "2026-12-02T13:13:30.489Z"
+  "builtAt": "2026-12-02T14:01:05.238Z"
 }
