@@ -82,6 +82,35 @@ describe("PanZoom on a view-only slate", () => {
     expect(t.dispatched).toEqual(["panStart", "panning", "panEnd"]);
   });
 
+  it("a finger keeps panning when the note's text under it is redrawn mid-gesture", () => {
+    // The room's sync after a reload replays a note's label and redraws its text: the touch's
+    // later events reach only the detached text (they never bubble to the document).
+    const t = makeSlate(() => true);
+    panZoom(t.slate);
+    const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    t.note.appendChild(text);
+    touch("touchstart", text, [[100, 100]]);
+    text.remove();
+    const move = touch("touchmove", text, [[60, 70]]);
+    expect(move.defaultPrevented).toBe(true);
+    expect(t.box()).toMatchObject({ x: 40, y: 30 });
+    touch("touchend", text, []);
+    expect(t.dispatched).toEqual(["panStart", "panning", "panEnd"]);
+    // The detached text is let go: a later stray event on it moves nothing.
+    touch("touchmove", text, [[0, 0]]);
+    expect(t.box()).toMatchObject({ x: 40, y: 30 });
+  });
+
+  it("a move that reaches the start element and the document pans once", () => {
+    const t = makeSlate(() => true);
+    panZoom(t.slate);
+    touch("touchstart", t.note, [[100, 100]]);
+    touch("touchmove", t.note, [[60, 70]]);
+    expect(t.box()).toMatchObject({ x: 40, y: 30 });
+    touch("touchend", t.note, []);
+    expect(t.dispatched).toEqual(["panStart", "panning", "panEnd"]);
+  });
+
   it("on an editable slate a finger on a note leaves the canvas still (the note moves instead)", () => {
     const t = makeSlate(() => false);
     panZoom(t.slate);

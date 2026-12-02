@@ -148,7 +148,7 @@ export class PanZoom {
   }
 
   private _wheelHandler: ((e: WheelEvent) => void) | null = null
-  private _touchPan: { start: (e: TouchEvent) => void; move: (e: TouchEvent) => void; end: (e: TouchEvent) => void } | null = null
+  private _touchPan: { start: (e: TouchEvent) => void; move: (e: TouchEvent) => void; end: (e: TouchEvent) => void; unfollow: () => void } | null = null
 
   private _viewOnlyMouse: ((e: MouseEvent) => void) | null = null
 
@@ -170,7 +170,24 @@ export class PanZoom {
     if (!node || typeof node.addEventListener !== "function" || this._touchPan) return
     let finger: { id: number; x: number; y: number } | null = null
     let panning = false
+    // A touch's events go to the element it started on for as long as it lasts, even
+    // after that element leaves the page. A note redrawn under the finger (its label
+    // replayed when the room syncs after a reload, or a collaborator's edit) takes its
+    // old text out of the page: the moves then reach only that detached text and
+    // never the document, nothing stops the browser's own scrolling, and the pan dies
+    // (a pointercancel). So the finger is followed on its start element as well; an
+    // event that reaches both listeners is handled once.
+    let followed: EventTarget | null = null
+    let last: Event | null = null
+    const unfollow = () => {
+      if (!followed) return
+      followed.removeEventListener("touchmove", onMove as EventListener)
+      followed.removeEventListener("touchend", onEnd as EventListener)
+      followed.removeEventListener("touchcancel", onEnd as EventListener)
+      followed = null
+    }
     const stop = (e: TouchEvent) => {
+      unfollow()
       if (!finger) return
       finger = null
       if (panning) {
@@ -189,6 +206,13 @@ export class PanZoom {
       const touch = e.touches[0]
       finger = { id: touch.identifier, x: touch.clientX, y: touch.clientY }
       panning = false
+      unfollow()
+      if (e.target && e.target !== document) {
+        followed = e.target
+        followed.addEventListener("touchmove", onMove as EventListener, { passive: false })
+        followed.addEventListener("touchend", onEnd as EventListener)
+        followed.addEventListener("touchcancel", onEnd as EventListener)
+      }
     }
     const move = (e: TouchEvent) => {
       if (!finger) return
@@ -216,11 +240,21 @@ export class PanZoom {
         this.canvas.viewbox(box.x, box.y, box.width, box.height)
       }
     }
+    const onMove = (e: TouchEvent) => {
+      if (e === last) return
+      last = e
+      move(e)
+    }
+    const onEnd = (e: TouchEvent) => {
+      if (e === last) return
+      last = e
+      stop(e)
+    }
     node.addEventListener("touchstart", start, { passive: true })
-    document.addEventListener("touchmove", move, { passive: false })
-    document.addEventListener("touchend", stop)
-    document.addEventListener("touchcancel", stop)
-    this._touchPan = { start, move, end: stop }
+    document.addEventListener("touchmove", onMove, { passive: false })
+    document.addEventListener("touchend", onEnd)
+    document.addEventListener("touchcancel", onEnd)
+    this._touchPan = { start, move: onMove, end: onEnd, unfollow }
     this.attachViewOnlyMousePan(node)
   }
 
@@ -270,6 +304,7 @@ export class PanZoom {
       this._viewOnlyMouse = null
     }
     if (!this._touchPan) return
+    this._touchPan.unfollow()
     this.canvas.node?.removeEventListener?.("touchstart", this._touchPan.start)
     document.removeEventListener("touchmove", this._touchPan.move)
     document.removeEventListener("touchend", this._touchPan.end)
