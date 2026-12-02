@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
-  "version": "4.0.1",
-  "commit": "9a7af70ca59e3e5e72c6341d9f9677c5a4f6f141",
-  "branch": "fix/touch-pan-detached-target",
+  "version": "4.1.0",
+  "commit": "abdc06f48eb620e9ea2a7061d84048cb67148495",
+  "branch": "HEAD",
   "dirty": false,
-  "builtAt": "2026-12-02T10:03:45.280Z"
+  "builtAt": "2026-12-02T13:13:30.489Z"
 }
