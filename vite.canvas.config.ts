@@ -30,5 +30,10 @@ export default defineConfig({
     },
     target: 'es2020',
   },
+  // The engine's trace lines (console.log and console.debug, e.g. NODE_DEBUG) are left out of this entry: a page that
+  // only draws slates has no one reading them, and they cost its first load (about 2 KB gzip). Their arguments only
+  // read values, so dropping a call changes nothing else; keep it that way. Warnings and errors stay.
+  // The main entry and the source keep every line.
+  esbuild: { pure: ['console.log', 'console.debug'] },
   define: { 'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'development') },
 })
