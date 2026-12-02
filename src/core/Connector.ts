@@ -591,27 +591,36 @@ export class Connector {
     }
   }
 
-  /** Apply v1 line opacity/effect fields to the visible connector path. */
   /**
    * The boxes of the notes other than this line's two ends (canvas units, which are the canvas's SVG
    * user units), for an orthogonal line to go around (vendor utils/orthoRoute.js decides which of them
-   * block it: not the ends' own parts, not the frames around notes; a note's group tells its own parts
-   * from notes it frames). Comments and hidden notes are left out.
+   * block it: not the ends' own parts, not the frames around notes). A note's group and whether a line
+   * reaches it tell its decorations (an icon on it) from the notes it frames (a grouped lane's linked
+   * cards), as core/lineLayer.ts reads them. Comments and hidden notes are left out.
    */
-  private otherNoteBoxes(targetNode: Node): Array<{ x: number; y: number; width: number; height: number; group?: string }> {
-    const out: Array<{ x: number; y: number; width: number; height: number; group?: string }> = [];
-    for (const n of (this.slate as any)?.nodes?.allNodes ?? []) {
+  private otherNoteBoxes(targetNode: Node): Array<{ x: number; y: number; width: number; height: number; group?: string; linked?: true }> {
+    const all: any[] = (this.slate as any)?.nodes?.allNodes ?? [];
+    const linked = new Set<string>();
+    for (const n of all) {
+      for (const a of n?.relationships?.getAssociations?.() ?? []) {
+        if (a?.parentId) linked.add(a.parentId);
+        if (a?.childId) linked.add(a.childId);
+      }
+    }
+    const out: Array<{ x: number; y: number; width: number; height: number; group?: string; linked?: true }> = [];
+    for (const n of all) {
       if (!n || n === this.node || n === targetNode) continue;
       const o: any = n.options || {};
       if (o.isComment || o.hidden) continue;
       const width = Number(o.width);
       const height = Number(o.height);
       if (!(width > 0) || !(height > 0)) continue;
-      out.push({ x: Number(o.x) || 0, y: Number(o.y) || 0, width, height, ...(o.groupId && { group: String(o.groupId) }) });
+      out.push({ x: Number(o.x) || 0, y: Number(o.y) || 0, width, height, ...(o.groupId && { group: String(o.groupId) }), ...(o.groupId && linked.has(o.id) && { linked: true as const }) });
     }
     return out;
   }
 
+  /** Apply v1 line opacity/effect fields to the visible connector path. */
   private applyLineAppearance(connectable: any, connection: Connection): void {
     const line = connectable?.connector;
     if (!line?.attr) return;

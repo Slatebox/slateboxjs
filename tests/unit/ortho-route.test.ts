@@ -91,6 +91,28 @@ describe("orthogonal lines go around the notes in their way", () => {
     expect(pathThrough(drawn.points, app)).toBe(false);
   });
 
+  it("a lane grouped with cards a line reaches stays a frame (crossed, as core/lineLayer.ts paints it under the lines)", () => {
+    const lane = { ...box(1000, 0, 300, 600), group: "lane" };
+    const card = { ...box(1020, 40, 200, 80), group: "lane", linked: true as const };
+    expect(blockingBoxes([lane, card], router, outside)).toEqual([card]);
+    // the same lane with an unlinked note in its group (an icon, a sticker) is a note in the way
+    expect(blockingBoxes([lane, { ...card, linked: undefined }], router, outside)).toContain(lane);
+  });
+
+  it("asking only the boxes the usual route runs through draws the same lines as filtering every box first", () => {
+    // orthogonalPoints skips the frame test (a pass over every box) for boxes the route never touches
+    let seed = 11;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    for (let t = 0; t < 300; t++) {
+      const boxes = Array.from({ length: 3 + Math.floor(rnd() * 60) }, () => ({ ...box(rnd() * 2000, rnd() * 1500, 40 + rnd() * 200, 30 + rnd() * 150), ...(rnd() < 0.3 ? { group: `g${Math.floor(rnd() * 4)}` } : {}) }));
+      if (rnd() < 0.3) boxes.push(box(0, 0, 1500, 1200));
+      const [a, b, ...rest] = boxes;
+      const drawn = line(a, b, rest);
+      const filtered = orthogonalPoints({ source: a, target: b, start: edge(a, center(b)), end: edge(b, center(a)), c1: center(a), c2: center(b), boxes: blockingBoxes(rest, a, b) });
+      expect(drawn).toEqual(filtered);
+    }
+  });
+
   it("a free end never leaves from a corner", () => {
     // the usual end toward a box diagonally away lands on the corner when the boxes line up just so
     const a = box(100, 260);

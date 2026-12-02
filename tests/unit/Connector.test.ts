@@ -1098,6 +1098,24 @@ describe("Connector", () => {
       expect(opts.obstacles()).toEqual([{ x: 300, y: 40, width: 160, height: 90 }]);
     });
 
+    it("names each obstacle's group, and whether a line reaches it, so a grouped lane's linked cards keep it a frame", () => {
+      const lane = { id: "lane", options: { id: "lane", x: 600, y: 0, width: 300, height: 400, groupId: "g" } };
+      const card = { id: "card", options: { id: "card", x: 620, y: 40, width: 200, height: 80, groupId: "g" } };
+      const icon = { id: "icon", options: { id: "icon", x: 640, y: 200, width: 30, height: 30, groupId: "g" } };
+      const linker = { id: "linker", options: { id: "linker", x: 0, y: 600, width: 10, height: 10 }, relationships: { getAssociations: () => [{ parentId: "linker", childId: "card" }] } };
+      mockNodeA.slate.nodes = { allNodes: [mockNodeA, mockNodeB, lane, card, icon, linker] };
+      const connector = new Connector(mockNodeA, { type: "orthogonal" });
+      enableConnector(connector);
+      connector.connectTo(mockNodeB);
+      const opts = mockNodeA.svgGroup.connectable.mock.calls[0][0];
+      expect(opts.obstacles()).toEqual([
+        { x: 600, y: 0, width: 300, height: 400, group: "g" },
+        { x: 620, y: 40, width: 200, height: 80, group: "g", linked: true },
+        { x: 640, y: 200, width: 30, height: 30, group: "g" },
+        { x: 0, y: 600, width: 10, height: 10 },
+      ]);
+    });
+
     it("should pass all required connectable options through to the plugin", () => {
       const connector = new Connector(mockNodeA, {
         type: "orthogonal",
