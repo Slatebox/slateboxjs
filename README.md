@@ -29,6 +29,9 @@ SlateboxJS has lived at this repo since 2012; the original Raphael-era engine is
   pipeline, budget, nest, snap grid and more) whose drag rules are data (`slateboxjs/workshops`)
 - **Collaboration and presentation**: live editing over Yjs, presence, comments and
   presentation decks
+- **Freehand ink**: a pen with stylus pressure, a highlighter and an eraser (`startInkTool`);
+  strokes are ordinary notes, and `tidyInk` turns drawn boxes, ovals, triangles, diamonds and
+  lines into real shapes
 - **Slate operations**: a validated plan format agents and apps use to edit a slate
   (`slateboxjs/operations`)
 - **Responsive Design**: SVG-based with responsive viewbox support
@@ -556,6 +559,25 @@ interface SlateOptions {
 - **Undo/Redo**: Ctrl+Z / Ctrl+Y
 - **Delete**: Delete or Backspace key on selected nodes
 - **Copy**: Ctrl+C on selected nodes (if multi-selection enabled)
+
+### Freehand ink
+
+```javascript
+import { startInkTool, tidyInk } from 'slateboxjs'
+
+// Pen, highlighter or eraser. A press on the drawing now draws; Escape stops.
+const ink = startInkTool(slate, { tool: 'pen', color: '#1f2937', size: 3 })
+ink?.update({ tool: 'highlighter' })
+ink?.stop()
+
+// Turn strokes that look like shapes into those shapes (one undo step).
+const { tidied } = tidyInk(slate)
+```
+
+A stroke is a note whose outline is the stroke, so saving, live collaboration, undo, export and
+delete work as for any note. With a stylus, the pen is wider where you press harder, and fingers
+pan and pinch once a pen has drawn. `events.onInkToolChanged` reports the tool (or `null` when off).
+
 ### Visual Feedback
 
 - **Hover Effects**: Nodes and controls highlight on hover

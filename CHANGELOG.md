@@ -2,6 +2,27 @@
 
 ## [Unreleased]
 
+## [4.1.0] — 2026-12-03
+
+A minor release: freehand ink, the board card look, connecting lines under the notes, and a phone touch-pan fix.
+
+### Added
+
+- Freehand ink: a pen, a highlighter and an eraser. A stroke is a note whose outline is the stroke, so it is saved,
+  shared live, undone (one step per stroke), grouped, exported and deleted like any note, with nothing new in the
+  slate format. The pen line is wider where a stylus presses harder; a highlighter is even and see-through.
+  - `startInkTool(slate, { tool, color?, size? })` (main entry only) turns the tool on and returns a handle
+    (`update`, `stop`). While it is on, a press on the drawing draws instead of selecting, dragging or panning; once a
+    pen has drawn, fingers pan and pinch; the eraser (or a pen's eraser end) rubs strokes out; Escape stops it.
+    `events.onInkToolChanged` tells the host (`null` when off).
+  - `tidyInk(slate, nodes?)` turns pen strokes that look like a box, oval, triangle or diamond into that shape, ready
+    to type in, and straightens a nearly straight line, as one undo step. Handwriting and squiggles are left alone.
+  - No-DOM helpers, also in `slateboxjs/operations`: `INK_TOOLS`, `INK_DEFAULTS`, `readInkValue`, `inkNote`,
+    `isInkNote`, `readInk`, `recognizeInk`, `tidyInkOptions` and their types.
+  - Operations: `add_nodes` takes `ink` (`{ points, tool?, color?, size? }`), and a new kind `tidy_ink
+    { target, ids? }` tidies strokes in place (connectors follow). `readNote` reads ink and the summary marks ink notes.
+  - `slateboxjs/canvas` is unchanged: it draws strokes, never authors them.
+
 ### Changed
 
 - Board cards wear the card look by default: the sticky note's paper (`#fdeea6`, the sticky preset's Lemon) with
@@ -23,21 +44,32 @@
   paper). A dark fill's edge is 62% of it, as before.
 - A card takes the shadow of the slate's note it follows (`postItNote`, `dropShadow`).
 
+### Fixed
+
+- Connecting lines paint under the notes. A fresh open drew a slate's lines over its notes, because the lines group
+  was created after the notes had loaded. The canvas now keeps one order, back to front: background, frames, lines,
+  notes and board cards, handles; it is restored after load, undo, redo, a sync from the room, a drag or a note sent
+  back. Presentation and SVG export keep it.
+- On a phone, a finger keeps panning when the note under it is redrawn mid-gesture (a late room sync after a reload,
+  or a collaborator's edit). The touch pan now also follows the finger on the element it started on.
+- A note whose shape is redrawn (a budget board widening a column) keeps its shape effect, such as a card's shadow.
+- A rounded rectangle picked in the app (the note toolbar, Add, the shape pane) has exact 10px corners too. Those
+  pickers store their icon's path scaled to the note ("M7 4a3 3 0 0 0-3 3v10…" at any scale, as arcs or as the cubics
+  Add converts them to), not `"roundedrectangle"`, so 4.0.1's fix never reached them and a wide note's corners still
+  stretched into long ellipses, live while resizing and on every reload. `resolveShapePath` now recognizes that outline
+  (`isPickerRoundedRect`) and draws it as `"roundedrectangle"`: on the canvas, while resizing, in the minimap, the
+  plug preview and the SVG export. Notes already saved this way are fixed when drawn; their stored shape is unchanged.
+
 ### Performance
 
+- The card look (`cardEdge`, `DEFAULT_CARD_LOOK`) leaves the first-load `slateboxjs/canvas` bundle; only the boards
+  and the workshop model import it. The rule that rests shadows while the view moves is one line of
+  `slateboxjs.css` (`svg[data-sb-moving]`), so a host without the stylesheet keeps its shadows and an export taken
+  mid-pan shows them.
 - Past 40 shadowed shapes (`SHADOWS_REST_FROM`), the shadows are set aside while the view pans or zooms (wheel, drag,
   pinch) and come back 180ms after it rests. A CSS drop-shadow on every card made each frame of a pan repaint them
   all: with 400 shadowed cards in Chromium, the 95th-percentile frame was 17ms against 9ms without. (A shared SVG
   `<filter>` referenced by url was slower still, 25ms, so the shadows stay CSS.) An export taken mid-pan keeps them.
-
-### Fixed
-
-- A rounded rectangle picked in the app (the note toolbar, Add, the shape pane) has exact 10px corners too. Those
-  pickers store their icon's path scaled to the note ("M7 4a3 3 0 0 0-3 3v10…" at any scale, as arcs or as the cubics
-  Add converts them to), not `"roundedrectangle"`, so 4.0.1's fix never reached them and a wide note's corners still
-  stretched into long ellipses, live while resizing and on every reload. `resolveShapePath` now recognises that outline
-  (`isPickerRoundedRect`) and draws it as `"roundedrectangle"`: on the canvas, while resizing, in the minimap, the
-  plug preview and the SVG export. Notes already saved this way are fixed when drawn; their stored shape is unchanged.
 
 ## [4.0.1] — 2026-11-30
 
