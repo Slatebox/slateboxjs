@@ -3,6 +3,8 @@
  * Handles coordinate calculations, edge detection, and path computation
  */
 
+import { defaultOrthogonal, orthogonalPoints } from "./orthoRoute.js";
+
 /**
  * Helper function to calculate angle between two points
  */
@@ -466,6 +468,28 @@ function edgeNormalAt(shape, portSvg) {
   }
 }
 
+/** A shape's box in SVG user coords (its corners through its transform; axis-aligned). */
+function svgBoxOf(shape) {
+  try {
+    const bb = shape.bbox();
+    if (!bb || !(bb.width > 0) || !(bb.height > 0)) return null;
+    const corners = [
+      localToSvgCoords(shape, bb.x, bb.y),
+      localToSvgCoords(shape, bb.x + bb.width, bb.y),
+      localToSvgCoords(shape, bb.x, bb.y + bb.height),
+      localToSvgCoords(shape, bb.x + bb.width, bb.y + bb.height),
+    ];
+    const xs = corners.map((c) => c[0]);
+    const ys = corners.map((c) => c[1]);
+    const x = Math.min(...xs);
+    const y = Math.min(...ys);
+    if (![x, y].every(isFinite)) return null;
+    return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+  } catch (e) {
+    return null;
+  }
+}
+
 function computeConnectorCoordinates(con) {
   const temp = {};
 
@@ -566,73 +590,52 @@ function computeConnectorCoordinates(con) {
       ];
     }
   } else if (con.type === "orthogonal") {
-    const dx = pp2[0] - pp1[0];
-    const dy = pp2[1] - pp1[1];
-
-    const sourceIsLeft = pp1[0] < sourceCenter[0];
-    const sourceIsTop = pp1[1] < sourceCenter[1];
-    const targetIsLeft = pp2[0] < targetCenter[0];
-    const targetIsTop = pp2[1] < targetCenter[1];
-
-    let midX, midY;
-
-    // Miro-clean routing: when the two anchors are nearly co-linear (small
-    // perpendicular offset), draw a straight run instead of a tiny ~22px jog.
-    // Source/target anchors carry a small inherent x/y offset even for
-    // center-aligned nodes, which otherwise reads as an ugly step. Snapping both
-    // ends to the shared mid-coordinate keeps each point on its node edge.
-    const ORTHO_SNAP = 32;
-    if (Math.abs(dx) <= ORTHO_SNAP && Math.abs(dy) > ORTHO_SNAP) {
-      const cx = (pp1[0] + pp2[0]) / 2;
-      points = [
-        ["M", cx, pp1[1]],
-        ["L", cx, pp2[1]],
-      ];
-    } else if (Math.abs(dy) <= ORTHO_SNAP && Math.abs(dx) > ORTHO_SNAP) {
-      const cy = (pp1[1] + pp2[1]) / 2;
-      points = [
-        ["M", pp1[0], cy],
-        ["L", pp2[0], cy],
-      ];
-    } else if (Math.abs(dx) > Math.abs(dy)) {
-      if ((sourceIsLeft && targetIsLeft) || (!sourceIsLeft && !targetIsLeft)) {
-        const offset = Math.max(con.curveRadius, Math.abs(dy) / 2);
-        midY = pp1[1] + (dy > 0 ? -offset : offset);
-        points = [
-          ["M", pp1[0], pp1[1]],
-          ["L", pp1[0], midY],
-          ["L", pp2[0], midY],
-          ["L", pp2[0], pp2[1]],
-        ];
-      } else {
-        midX = pp1[0] + dx / 2;
-        points = [
-          ["M", pp1[0], pp1[1]],
-          ["L", midX, pp1[1]],
-          ["L", midX, pp2[1]],
-          ["L", pp2[0], pp2[1]],
-        ];
-      }
-    } else {
-      if ((sourceIsTop && targetIsTop) || (!sourceIsTop && !targetIsTop)) {
-        const offset = Math.max(con.curveRadius, Math.abs(dx) / 2);
-        midX = pp1[0] + (dx > 0 ? -offset : offset);
-        points = [
-          ["M", pp1[0], pp1[1]],
-          ["L", midX, pp1[1]],
-          ["L", midX, pp2[1]],
-          ["L", pp2[0], pp2[1]],
-        ];
-      } else {
-        midY = pp1[1] + dy / 2;
-        points = [
-          ["M", pp1[0], pp1[1]],
-          ["L", pp1[0], midY],
-          ["L", pp2[0], midY],
-          ["L", pp2[0], pp2[1]],
-        ];
+    // The usual elbows, or a route around the notes they would run through (utils/orthoRoute.js).
+    // The host names the other notes' boxes (con.obstacles, SVG user coords); a host that names none
+    // (the bare plugin) keeps the usual elbows.
+    let boxes = null;
+    if (typeof con.obstacles === "function") {
+      try {
+        boxes = con.obstacles() || [];
+      } catch (e) {
+        boxes = [];
       }
     }
+    let route = { points: defaultOrthogonal(pp1, pp2, sourceCenter, targetCenter, con.curveRadius), routed: null };
+    if (boxes) {
+      const sourceBox = svgBoxOf(con.source);
+      const targetBox = svgBoxOf(con.target);
+      if (sourceBox && targetBox) {
+        route = orthogonalPoints({
+          source: sourceBox,
+          target: targetBox,
+          start: pp1,
+          end: pp2,
+          c1: sourceCenter,
+          c2: targetCenter,
+          curveRadius: con.curveRadius,
+          boxes,
+          startPinned: !!con.sourceAnchor || con.sourceAttach === "center",
+          endPinned: !!con.targetAnchor || con.targetAttach === "center",
+        });
+      }
+    }
+    const pts = route.points.map((p) => [p[0], p[1]]);
+    // An end that moved to another side touches the shape's real outline there (an octagon, a cylinder),
+    // straight out of that side's middle, so the first and last runs stay square.
+    if (route.routed) {
+      const toward = (side, c) =>
+        side === "left" ? [c[0] - 1e5, c[1]] : side === "right" ? [c[0] + 1e5, c[1]] : side === "top" ? [c[0], c[1] - 1e5] : [c[0], c[1] + 1e5];
+      const settle = (index, nextIndex, shape, side, c) => {
+        const edge = getClosestPointOnEdge(shape, toward(side, c));
+        if (!edge || !isFinite(edge[0]) || !isFinite(edge[1])) return;
+        const horizontal = side === "left" || side === "right";
+        pts[index] = horizontal ? [edge[0], pts[nextIndex][1]] : [pts[nextIndex][0], edge[1]];
+      };
+      if (route.routed.startMoved && pts.length > 1) settle(0, 1, con.source, route.routed.startSide, sourceCenter);
+      if (route.routed.endMoved && pts.length > 1) settle(pts.length - 1, pts.length - 2, con.target, route.routed.endSide, targetCenter);
+    }
+    points = pts.map((p, i) => [i === 0 ? "M" : "L", p[0], p[1]]);
   } else {
     // Straight line (default)
     points = [

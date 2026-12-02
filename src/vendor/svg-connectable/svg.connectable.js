@@ -216,6 +216,8 @@ function connectable(options, elmTarget) {
   con.sourceAnchor = options.sourceAnchor || null;
   con.targetAnchor = options.targetAnchor || null;
   con.curveRadius = options.curveRadius || 20;
+  // The other notes' boxes an orthogonal line goes around (utils/orthoRoute.js): a function the host gives.
+  con.obstacles = typeof options.obstacles === "function" ? options.obstacles : null;
   // Bezier bow amount as a 0..1 fraction of the connector length (the app's
   // "Line Curve" slider). Distinct from curveRadius (a pixel value used by the
   // orthogonal router). Defaults to a moderate curve.

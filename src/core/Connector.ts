@@ -277,6 +277,8 @@ export class Connector {
           // Edge-pin mode (optional): normalized local anchors {x,y} 0..1
           sourceAnchor: connectionOptions.sourceAnchor,
           targetAnchor: connectionOptions.targetAnchor,
+          // An orthogonal line goes around the other notes in its way (vendor utils/orthoRoute.js).
+          obstacles: () => this.otherNoteBoxes(targetNode),
         },
         targetNode.svgGroup
       );
@@ -590,6 +592,26 @@ export class Connector {
   }
 
   /** Apply v1 line opacity/effect fields to the visible connector path. */
+  /**
+   * The boxes of the notes other than this line's two ends (canvas units, which are the canvas's SVG
+   * user units), for an orthogonal line to go around (vendor utils/orthoRoute.js decides which of them
+   * block it: not the ends' own parts, not the frames around notes; a note's group tells its own parts
+   * from notes it frames). Comments and hidden notes are left out.
+   */
+  private otherNoteBoxes(targetNode: Node): Array<{ x: number; y: number; width: number; height: number; group?: string }> {
+    const out: Array<{ x: number; y: number; width: number; height: number; group?: string }> = [];
+    for (const n of (this.slate as any)?.nodes?.allNodes ?? []) {
+      if (!n || n === this.node || n === targetNode) continue;
+      const o: any = n.options || {};
+      if (o.isComment || o.hidden) continue;
+      const width = Number(o.width);
+      const height = Number(o.height);
+      if (!(width > 0) || !(height > 0)) continue;
+      out.push({ x: Number(o.x) || 0, y: Number(o.y) || 0, width, height, ...(o.groupId && { group: String(o.groupId) }) });
+    }
+    return out;
+  }
+
   private applyLineAppearance(connectable: any, connection: Connection): void {
     const line = connectable?.connector;
     if (!line?.attr) return;

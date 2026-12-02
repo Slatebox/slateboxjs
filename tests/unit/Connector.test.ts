@@ -1083,6 +1083,21 @@ describe("Connector", () => {
   // -----------------------------------------------------------------------
 
   describe("svg.connectable.js compatibility", () => {
+    it("gives the plugin the other notes' boxes for an orthogonal line to go around (not its ends, comments or hidden notes)", () => {
+      const others = [
+        { id: "C", options: { x: 300, y: 40, width: 160, height: 90 } },
+        { id: "comment", options: { x: 0, y: 0, width: 20, height: 20, isComment: true } },
+        { id: "hidden", options: { x: 0, y: 0, width: 50, height: 50, hidden: true } },
+        { id: "empty", options: { x: 0, y: 0, width: 0, height: 0 } },
+      ];
+      mockNodeA.slate.nodes = { allNodes: [mockNodeA, mockNodeB, ...others] };
+      const connector = new Connector(mockNodeA, { type: "orthogonal" });
+      enableConnector(connector);
+      connector.connectTo(mockNodeB);
+      const opts = mockNodeA.svgGroup.connectable.mock.calls[0][0];
+      expect(opts.obstacles()).toEqual([{ x: 300, y: 40, width: 160, height: 90 }]);
+    });
+
     it("should pass all required connectable options through to the plugin", () => {
       const connector = new Connector(mockNodeA, {
         type: "orthogonal",
@@ -1111,6 +1126,8 @@ describe("Connector", () => {
           markerTarget: "default",
           showHandles: false,
           curveRadius: 10,
+          // the other notes' boxes an orthogonal line goes around (vendor utils/orthoRoute.js)
+          obstacles: expect.any(Function),
         },
         mockNodeB.svgGroup
       );
