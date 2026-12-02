@@ -163,10 +163,14 @@ export function componentSlate(workshop: Workshop, name?: string): any {
   return { options: { name: name ?? (workshop as any)?.title ?? 'Board', workshopOrigin: { x: 40, y: 40 } }, nodes: [], creative: { model: { kind: 'workshop', workshop } } }
 }
 
-/** The box a slate's notes fill, in world units (stored notes: xPos, yPos, width, height). */
+/**
+ * The box a slate's notes fill, in world units (stored notes: xPos, yPos, width, height). A note with no size, or one
+ * drawn fully see-through (opacity 0), shows nothing, so it is left out: it cannot stretch the frame to an empty corner.
+ */
 export function notesBox(nodes: any[] | undefined): Box | null {
-  const boxes = (nodes ?? []).map(node => node?.options ?? {}).filter(o => finite(o.xPos) && finite(o.yPos))
-    .map(o => ({ x: o.xPos, y: o.yPos, width: Number(o.width) || 0, height: Number(o.height) || 0 }))
+  const boxes = (nodes ?? []).map(node => node?.options ?? {})
+    .filter(o => finite(o.xPos) && finite(o.yPos) && o.opacity !== 0 && Number(o.width) > 0 && Number(o.height) > 0)
+    .map(o => ({ x: o.xPos, y: o.yPos, width: Number(o.width), height: Number(o.height) }))
   return union(boxes)
 }
 
@@ -176,6 +180,9 @@ function union(boxes: Box[]): Box | null {
   const right = Math.max(...boxes.map(b => b.x + b.width)), bottom = Math.max(...boxes.map(b => b.y + b.height))
   return { x, y, width: right - x, height: bottom - y }
 }
+
+/** Containers whose shapes are definitions, not drawing: never part of what a still shows. */
+const NOT_DRAWN_HERE = 'defs, marker, clipPath, clippath, mask, pattern, symbol, linearGradient, radialGradient, filter'
 
 /**
  * The world box of everything drawn on the canvas in `host` (its first svg's user space), or null where the browser
@@ -187,6 +194,9 @@ export function drawnBox(host: Element): Box | null {
   if (!toWorld || typeof DOMPoint === 'undefined') return null
   let x = Infinity, y = Infinity, right = -Infinity, bottom = -Infinity
   for (const shape of svg.querySelectorAll('rect, text, path, image, circle, ellipse, line, polygon, polyline, foreignObject') as any) {
+    // What is only defined, never drawn where it stands: a line's arrowhead (a marker, measured at the canvas origin),
+    // gradients, patterns, clips and masks. Measured, a slate whose notes sit far from the origin shrank into a corner.
+    if (shape.closest(NOT_DRAWN_HERE)) continue
     let b: any, m: any
     try { b = shape.getBBox(); m = shape.getScreenCTM() } catch { continue }
     if (!m || (!b.width && !b.height) || shape.closest('[display="none"], [visibility="hidden"]')) continue

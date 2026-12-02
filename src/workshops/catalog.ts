@@ -5,7 +5,7 @@
 // no drawing, no DOM. An entry is listed only when its kind is built and every edit it lists has
 // a phrase that parses on its sample (the app's listing-gate test). Presets are data that ship
 // with the engine, not slates stored in a database.
-import type { Workshop, WorkshopLane } from './model'
+import type { Workshop, WorkshopLane, WorkshopWeigh } from './model'
 import type { WorkshopBoardKind, WorkshopEditKindName } from './edits'
 import type { BehaviourRule, RuleKindId } from './behaviour'
 
@@ -54,13 +54,15 @@ export interface CatalogEntry {
 }
 
 const preset = (by = 'Slatebox'): BehaviourRule['set'] => ({ by, at: '2026-11-21T00:00:00.000Z', via: 'preset' })
-type Lanes = { title: string; lanes: WorkshopLane[]; rules?: Array<Record<string, unknown>> }
+type Lanes = { title: string; lanes: WorkshopLane[]; rules?: Array<Record<string, unknown>>; weigh?: WorkshopWeigh }
 
 /** The lane presets: lanes and default rules, no cards (cards are notes a person brings). */
 const lanePresets: Record<string, Lanes> = {
   'now-next-later': { title: 'Now, next, later', lanes: [{ id: 'now', label: 'Now' }, { id: 'next', label: 'Next' }, { id: 'later', label: 'Later' }],
     rules: [{ kind: 'capacity', where: 'next', max: 3 }] },
-  'pros-cons': { title: 'Pros and cons', lanes: [{ id: 'pros', label: 'Pros' }, { id: 'cons', label: 'Cons' }, { id: 'questions', label: 'Questions' }], rules: [] },
+  // Pros weigh against cons (each card 1 to 5); the criteria the choice is judged by and what it costs sit beside them.
+  'pros-cons': { title: 'Pros and cons', lanes: [{ id: 'pros', label: 'Pros' }, { id: 'cons', label: 'Cons' }, { id: 'criteria', label: 'Criteria' }, { id: 'costs', label: 'Costs' }],
+    rules: [], weigh: { for: 'pros', against: 'cons' } },
   'must-should-could': { title: 'Must, should, could', lanes: [{ id: 'must', label: 'Must' }, { id: 'should', label: 'Should' }, { id: 'could', label: 'Could' },
     { id: 'wont', label: "Won't" }], rules: [{ kind: 'capacity', where: 'must', max: 3 }, { kind: 'capacity', where: 'could', max: 2 }, { kind: 'bin', lane: 'wont' }] },
   retro: { title: 'Retro', lanes: [{ id: 'well', label: 'Went well' }, { id: 'change', label: 'Change' }, { id: 'try', label: 'Try' }],
@@ -162,8 +164,10 @@ const article = (name: string) => /^pros/i.test(name) ? '' : /^[aeiou]/i.test(na
 export const catalog: readonly CatalogEntry[] = [
   lanesEntry('now-next-later', 'plan', 'Now / Next / Later', 'Order work loosely; Next holds 3', ['roadmap', 'plan work', 'priorities', 'order work', 'backlog'],
     'Next holds 3.', ['Drag a note into a column: it becomes a card.', 'A full column dims and says why.'], { addSay: ['Add a Now / Next / Later board', 'Add a Now / Next / Later board about {topic}'] }),
-  lanesEntry('pros-cons', 'decide', 'Pros and cons', 'Weigh one decision: pros, cons, questions', ['pro con', 'pros cons', 'weigh a decision', 'decide', 'tradeoffs', 'trade-offs'],
-    'No rules: any card goes in any column.', ['Drag a note in: it becomes a point.', 'Drag it out: it is a note again.'], { addSay: ['Add pros and cons', 'Add pros and cons for {topic}'] }),
+  lanesEntry('pros-cons', 'decide', 'Pros and cons', 'Weigh one decision: pros against cons, with criteria and costs', ['pro con', 'pros cons', 'pro/con analysis', 'weigh a decision', 'decide', 'tradeoffs', 'trade-offs', 'weighted', 'criteria', 'costs'],
+    'Weighs Pros against Cons.', ['Drag a note in: it becomes a point.', 'Give a point a weight: the lean follows.'], { addSay: ['Add pros and cons', 'Add pros and cons for {topic}'],
+      ...withMoves([move('set_card_points', 'Weigh a point', 'Weigh {card} 3'), move('set_weighing', 'Weigh other columns', 'Weigh {lane} against {other}'), ...laneMoves()]),
+      limits: [...laneLimits, 'A point weighs 1 to 5; one with no weight counts 1.'] }),
   lanesEntry('must-should-could', 'decide', 'Must / Should / Could', 'Prioritise with limits', ['moscow', 'prioritise', 'prioritize', 'priorities', 'features', 'scope'],
     'Could holds 2.', ['Drop a card in Must or Could.', 'A full column refuses, in its own words.'], { addSay: ['Add a Must / Should / Could board', 'Add a Must / Should / Could board about {topic}'] }),
   { id: 'decision-path', group: 'decide', name: 'Decision path', line: 'Walk through a choice step by step', synonyms: ['decision tree', 'walk through', 'flow', 'choice', 'path', 'decide'],
@@ -253,7 +257,7 @@ export function catalogPreset(id: string, topic?: string, samples: CatalogSample
   }
   if (entry.build.kind === 'map') return { ...decisionPath(), title: named('Decision path') }
   const lanes = lanePresets[id]
-  return { version: 1, title: named(lanes.title), lanes: lanes.lanes.map(lane => ({ ...lane })), cards: [],
+  return { version: 1, title: named(lanes.title), lanes: lanes.lanes.map(lane => ({ ...lane })), cards: [], ...(lanes.weigh && { weigh: { ...lanes.weigh } }),
     behaviour: { version: 1, rev: 0, rules: (lanes.rules ?? []).map((rule, index) => ({ id: 'rule-' + (index + 1), on: true, severity: 'refuse', set: preset(), ...rule }) as BehaviourRule) } }
 }
 

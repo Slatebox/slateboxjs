@@ -312,7 +312,14 @@ export function ruleSentence(rule: BehaviourRule, board: Workshop): string {
 
 /** What a board's built-in rules say (they are its kind's, not the rulebook's: D2 ports them). */
 function builtIn(board: Workshop): string[] {
-  return own(board)?.builtIn(board) ?? (board.kind === 'pipeline' ? ['Deals move one stage at a time.', 'A won deal needs an amount.'] : [])
+  return own(board)?.builtIn(board) ?? (board.kind === 'pipeline' ? ['Deals move one stage at a time.', 'A won deal needs an amount.'] : weighing(board))
+}
+
+/** A board that weighs two columns says so: "Weighs Pros against Cons." */
+function weighing(board: Workshop): string[] {
+  if (!board.weigh) return []
+  const label = (id: string) => board.lanes.find(lane => lane.id === id)?.label ?? id
+  return ['Weighs ' + label(board.weigh.for) + ' against ' + label(board.weigh.against) + '.']
 }
 
 /** The lines of the "How this board behaves" note: built-in rules, lane limits, then the rulebook's rules that are on. */

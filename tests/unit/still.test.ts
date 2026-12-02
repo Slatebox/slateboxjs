@@ -8,7 +8,7 @@ import { kitFor } from '../../src/boards'
 import '../../src/boards/nest'
 import '../../src/boards/grid'
 import '../../src/workshops/behaviour'
-import { componentSlate, createStillRenderer, drawnBox, fitViewbox, KIT_KINDS, lanesPerRow, slateBoards, workshopOrigin } from '../../src/boards/still'
+import { componentSlate, createStillRenderer, drawnBox, fitViewbox, KIT_KINDS, lanesPerRow, notesBox, slateBoards, workshopOrigin } from '../../src/boards/still'
 
 // The host's loaders, as the app passes them (import('slateboxjs/boards') and friends); here the engine's sources.
 const loaded: string[] = []
@@ -208,6 +208,36 @@ describe('drawnBox: the still is fitted to what was drawn', () => {
     const real = (globalThis as any).DOMPoint
     ;(globalThis as any).DOMPoint = class { constructor(public x: number, public y: number) {} matrixTransform(m: any) { return { x: this.x + m.dx, y: this.y + m.dy } } }
     try { expect(drawnBox(host)).toEqual({ x: 10, y: 20, width: 300, height: 300 }) } finally { (globalThis as any).DOMPoint = real }
+  })
+  it('leaves out what is only defined there: an arrowhead marker measures at the origin, far from notes at 5000', () => {
+    // The library's threat model, CRA and FDA slates (notes from x 5000) drew as a small picture in the bottom-right
+    // corner of an empty card: every line's arrowhead marker reported a box at 0,0 and stretched the frame to it.
+    const host = document.createElement('div')
+    host.innerHTML = '<svg><defs><marker id="m"><path id="tip"></path></marker><linearGradient><rect id="stop"></rect></linearGradient></defs>' +
+      '<g><rect id="note"></rect><path id="line"></path></g></svg>'
+    const svg: any = host.querySelector('svg')
+    svg.getScreenCTM = () => shift(0, 0)
+    const shape = (id: string, box: any) => { const el: any = host.querySelector('#' + id); el.getBBox = () => box; el.getScreenCTM = () => shift(0, 0) }
+    shape('tip', { x: 0, y: 0, width: 15, height: 12 })
+    shape('stop', { x: 0, y: 0, width: 4, height: 4 })
+    shape('note', { x: 5000, y: 5000, width: 400, height: 200 })
+    shape('line', { x: 5400, y: 5100, width: 300, height: 10 })
+    const real = (globalThis as any).DOMPoint
+    ;(globalThis as any).DOMPoint = class { constructor(public x: number, public y: number) {} matrixTransform(m: any) { return { x: this.x + m.dx, y: this.y + m.dy } } }
+    try { expect(drawnBox(host)).toEqual({ x: 5000, y: 5000, width: 700, height: 200 }) } finally { (globalThis as any).DOMPoint = real }
+  })
+})
+
+describe('notesBox: the notes a picture shows', () => {
+  const note = (xPos: number, yPos: number, width: number, height: number, more: Record<string, unknown> = {}) => ({ options: { xPos, yPos, width, height, ...more } })
+  it('spans the notes with a size', () => {
+    expect(notesBox([note(5000, 5000, 200, 100), note(5300, 5200, 100, 50)])).toEqual({ x: 5000, y: 5000, width: 400, height: 250 })
+  })
+  it('leaves out a note with no size or one drawn see-through, wherever it sits', () => {
+    const shown = [note(5000, 5000, 200, 100)]
+    expect(notesBox([...shown, note(0, 0, 0, 0), note(-40000, 90000, 0, 80), note(20000, 20000, 300, 300, { opacity: 0 })]))
+      .toEqual({ x: 5000, y: 5000, width: 200, height: 100 })
+    expect(notesBox([note(0, 0, 0, 0)])).toBeNull()
   })
 })
 

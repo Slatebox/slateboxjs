@@ -17,6 +17,8 @@ import type { NodeJSON, SlateJSON } from '../core/Serialization'
 import { DEFAULT_NOTE_STYLE } from '../core/NoteDefaults'
 import { DEFAULT_CARD_LOOK, PLAIN_CARD_FILL, cardEdge } from '../core/CardLook'
 import { fitName, laneCounterHeight, laneHeaderBoxes, laneHeaderHasControls, type HeaderBox } from './laneHeader'
+import { maxCardWeight, workshopLaneWeight, workshopWeightOf } from './weigh'
+export { maxCardWeight, workshopCardWeight, workshopLaneWeight, workshopLean, workshopWeightOf, type WorkshopLean } from './weigh'
 /** How the engine draws an ordinary note when nothing says otherwise: what a card looks like with no style. */
 export { DEFAULT_NOTE_STYLE }
 /** How a board's card is drawn when nothing says otherwise: the card look (paper, a deeper edge, a soft shadow). */
@@ -63,6 +65,7 @@ export interface WorkshopCard {
   label: string
   laneId: string
   allowedLaneIds?: string[]
+  /** Release plan: a feature's effort (1 to 24). A board that weighs (pros and cons): a card's weight (1 to 5). */
   points?: number
   dependsOn?: string[]
   /** Launch plan: whole days the task takes, and whole days it waits after what it depends on. */
@@ -228,7 +231,15 @@ export interface Workshop {
   behaviour?: Behaviour
   /** How the board looks, as data (appearance.ts): every kind of board. */
   appearance?: WorkshopAppearance
+  /**
+   * A board of plain lanes that weighs one column against another (pros and cons): each card there counts its weight
+   * (1 to 5, `points`; a card with none counts 1), and the board says which way it leans (workshopLean).
+   */
+  weigh?: WorkshopWeigh
 }
+
+/** The two columns a board weighs against each other, by lane id. */
+export interface WorkshopWeigh { for: string; against: string }
 
 /** The kinds of board with rules of their own. A board without a kind is a board of plain lanes. */
 export type WorkshopKind = 'release-plan' | BusinessBoardKind
@@ -661,6 +672,7 @@ export function validateWorkshop(input: unknown): Workshop {
   })
   const laneIds = lanes.map(lane => lane.id)
   unique(laneIds, 'lane ID')
+  const weigh = value.weigh === undefined ? undefined : readWeigh(value.weigh, laneIds, Boolean(release || business || value.experience !== undefined || lanes.some(lane => lane.station)))
   if (business && lanes.some(lane => lane.station)) throw new Error('A business board has no map stations.')
   if ((release || lanes.some(lane => lane.station)) && !value.cards.length) {
     throw new Error('Maps and release plans need at least one card.')
@@ -709,6 +721,7 @@ export function validateWorkshop(input: unknown): Workshop {
       card.free = true
     }
     rules?.readCard(raw, card, read)
+    if (weigh && raw.points !== undefined) card.points = cardWeight(raw.points)
     if (release) {
       if (typeof raw.points !== 'number' || !Number.isInteger(raw.points) || raw.points < 1 || raw.points > 24) {
         throw new Error('Give each feature 1 to 24 effort points.')
@@ -724,6 +737,7 @@ export function validateWorkshop(input: unknown): Workshop {
   })
   unique(cards.map(card => card.id), 'card ID')
   const board: Workshop = { version: 1, title, lanes, cards }
+  if (weigh) board.weigh = weigh
   if (value.experience !== undefined) {
     const experience = record(value.experience)
     if (experience.version !== 1 || (experience.kind !== 'customer-interviews' && experience.kind !== 'experiment-budget')) {
@@ -787,6 +801,24 @@ export function validateWorkshop(input: unknown): Workshop {
  */
 export function workshopLaneHeld(board: Pick<Workshop, 'cards'>, laneId: string): number {
   return board.cards.filter(card => card.laneId === laneId && !card.free).length
+}
+
+function readWeigh(input: unknown, laneIds: string[], other: boolean): WorkshopWeigh {
+  if (other) throw new Error('Only a board of plain columns weighs one column against another.')
+  const raw = record(input)
+  const pick = (value: unknown) => {
+    const key = id(value)
+    if (!laneIds.includes(key)) throw new Error('A board weighs two of its own columns.')
+    return key
+  }
+  const weigh = { for: pick(raw.for), against: pick(raw.against) }
+  if (weigh.for === weigh.against) throw new Error('A board weighs two different columns against each other.')
+  return weigh
+}
+
+function cardWeight(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > maxCardWeight) throw new Error('A card weighs from 1 to ' + maxCardWeight + '.')
+  return value
 }
 
 const maxWorkshopFragmentLength = 65536
@@ -1293,7 +1325,10 @@ export function workshopNoteCandidate(board: Workshop, laneId: string, note: Wor
   const noteId = cardId !== note.id && typeof note.id === 'string' && notePattern.test(note.id) ? note.id : undefined
   // On a map the card is free of the paths: the token stays the only piece they constrain.
   const free = board.lanes.some(item => item.station)
-  const card: WorkshopCard = { id: cardId, label: workshopCardLabelOf(words), laneId,
+  // On a board that weighs, a weight written at the end of the note ("· weight 3") becomes the card's weight.
+  const weighed = board.weigh && !asNote?.text ? workshopWeightOf(words) : undefined
+  const card: WorkshopCard = { id: cardId, label: workshopCardLabelOf(weighed?.weight ? weighed.label : words), laneId,
+    ...(weighed?.weight ? { points: weighed.weight } : {}),
     ...(look ? { look } : {}), ...(asNote ? { asNote } : {}), ...(noteId ? { noteId } : {}), ...(free ? { free: true as const } : {}) }
   const at = before === undefined ? -1 : board.cards.findIndex(item => item.id === before && item.laneId === laneId)
   const cards = at < 0 ? [...board.cards, card] : [...board.cards.slice(0, at), card, ...board.cards.slice(at)]
@@ -1375,6 +1410,11 @@ export function workshopCardNoteWords(board: Workshop, card: WorkshopCard): stri
 /** What a card says on the board: its name, with its points, days or amount. */
 export function workshopCardText(board: Workshop, card: WorkshopCard): string {
   if (board.kind === 'release-plan') return card.label + '\n' + card.points + ' points'
+  // On a board that weighs, a card with a weight says it under its words.
+  if (board.weigh && card.points !== undefined) {
+    const line = workshopOverrideLine(card)
+    return card.label + '\nweight ' + card.points + (line ? '\n' + line : '')
+  }
   const business = businessKind(board)
   // A card moved anyway says so, under its words: who and when (the rule it broke is in its label for assistive tools).
   const line = workshopOverrideLine(card)
@@ -1386,6 +1426,8 @@ export function workshopCardText(board: Workshop, card: WorkshopCard): string {
 export function workshopCardNoteText(board: Workshop, card: WorkshopCard): string {
   // A release plan's feature takes its points with it, so it comes back with them.
   if (board.kind === 'release-plan') return card.label + ' · ' + card.points + (card.points === 1 ? ' point' : ' points')
+  // A weighed card takes its weight with it, so it comes back with it (workshopWeightOf reads it).
+  if (board.weigh && card.points !== undefined) return card.label + ' · weight ' + card.points
   const business = businessKind(board)
   return business ? workshopRules(business).noteText(board, card) : card.label
 }
@@ -1532,12 +1574,18 @@ function laneCaption(board: Workshop, laneId: string, spoken: boolean): string {
   const counted = workshopLaneHeld(board, laneId)
   const cards = (n: number) => n + (n === 1 ? ' card' : ' cards')
   if (spoken) {
-    if (limit !== undefined && counted !== count) return counted + ' of ' + limit + ' · ' + cards(count - counted)
-    return limit !== undefined ? count + ' of ' + limit : cards(count)
+    const weight = weighed(board, laneId) ? ', weighing ' + workshopLaneWeight(board, laneId) : ''
+    if (limit !== undefined && counted !== count) return counted + ' of ' + limit + ' · ' + cards(count - counted) + weight
+    return (limit !== undefined ? count + ' of ' + limit : cards(count)) + weight
   }
-  if (limit !== undefined && counted !== count) return counted + ' / ' + limit + ' · +' + (count - counted)
-  return limit !== undefined ? count + ' / ' + limit : String(count)
+  const said = limit !== undefined && counted !== count ? counted + ' / ' + limit + ' · +' + (count - counted) : limit !== undefined ? count + ' / ' + limit : String(count)
+  if (!weighed(board, laneId)) return said
+  // A column the board weighs says its weight, for (+7) or against (−4), after its limit when it has one ("2 / 3 · +7").
+  const weight = (board.weigh!.for === laneId ? '+' : '−') + workshopLaneWeight(board, laneId)
+  return limit !== undefined ? said + ' · ' + weight : weight
 }
+
+const weighed = (board: Workshop, laneId: string) => Boolean(board.weigh && (board.weigh.for === laneId || board.weigh.against === laneId))
 
 /** Whether a column holds as many as its limit lets it (its counter pill takes the header's colour). */
 export function workshopLaneFull(board: Workshop, laneId: string): boolean {

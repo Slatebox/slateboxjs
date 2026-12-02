@@ -7,7 +7,7 @@
 // tool or CLI publishes for a board before anyone tries an edit.
 
 import {
-  addWorkshopBranch, addWorkshopCard, addWorkshopLane, businessKind, nextWorkshopId, startupExperienceKind, validateWorkshop, workshopCandidate, workshopOverrideCandidate, workshopFreshOverride, workshopCardLabelOf,
+  addWorkshopBranch, addWorkshopCard, addWorkshopLane, businessKind, maxCardWeight, nextWorkshopId, workshopCardWeight, startupExperienceKind, validateWorkshop, workshopCandidate, workshopOverrideCandidate, workshopFreshOverride, workshopCardLabelOf,
   workshopLaneHeld, workshopLineRefusal, workshopNewLine, workshopPresentationLanes, workshopRefusal, workshopWithLine, workshopWithoutCardLines,
   type GridTileType, type StationImage, type Workshop, type WorkshopCard, type WorkshopLane, type WorkshopSignal,
 } from './model'
@@ -52,6 +52,7 @@ export type WorkshopEdit =
   | { kind: 'set_lane_capacity'; lane: WorkshopRef; capacity: number | null }
   | { kind: 'set_card_lanes'; card: WorkshopRef; lanes: WorkshopRef[] | null }
   | { kind: 'set_card_points'; card: WorkshopRef; points: number }
+  | { kind: 'set_weighing'; for?: WorkshopRef; against?: WorkshopRef; off?: boolean }
   | { kind: 'set_card_dependencies'; card: WorkshopRef; dependsOn: WorkshopRef[]; mode?: 'replace' | 'add' | 'remove' }
   | { kind: 'set_outcome'; card: WorkshopRef; lane: WorkshopRef; whenPresent: string; whenAbsent: string; label?: string }
   | { kind: 'remove_outcome'; card: WorkshopRef; outcome?: WorkshopRef }
@@ -197,6 +198,7 @@ const sentences = {
   keepsOrder: 'This workshop keeps its lanes in the order they came in. You can rename them, and rename and move its cards.',
   keepsCards: 'This workshop keeps the cards it came with. You can rename them and move them between its lanes.',
   notPoints: 'This workshop counts cards, not points. You can set how many cards a lane holds.',
+  notWeighing: 'Only a board of plain columns weighs one column against another.',
   mapPoints: 'A map counts tokens, not points. You can set how many tokens a step holds.',
   notDepends: 'Only a release plan keeps track of what depends on what.',
   notMap: 'Choose an interactive map to edit its stations.',
@@ -292,9 +294,13 @@ export const workshopEditKinds: WorkshopEditKind[] = [
   { kind: 'set_card_lanes', summary: 'Say which lanes a card may go in (including the one it is in), or null for any lane.', intent: false,
     fields: { card: card('The card.'), lanes: { type: 'refs', of: 'lane', min: 1, max: 5, nullable: true, about: 'The lanes, or null for any lane.' } },
     boards: laneBoards, refusals: { ...notOnMaps(sentences.mapCardLanes), ...others([...laneBoards, 'map'], sentences.businessCards) } },
-  { kind: 'set_card_points', summary: 'On a release plan, set a feature’s effort, 1 to 24 points.', intent: false,
-    fields: { card: card('The feature.'), points: { type: 'integer', min: 1, max: 24, about: 'Its points.' } },
-    boards: ['release-plan'], refusals: { ...others(['release-plan'], sentences.notPoints), map: sentences.mapPoints } },
+  { kind: 'set_card_points', summary: 'On a release plan, set a feature’s effort, 1 to 24 points. On a board that weighs two columns (pros and cons), set a card’s weight, 1 to 5.', intent: false,
+    fields: { card: card('The feature or card.'), points: { type: 'integer', min: 1, max: { default: 24, lanes: 5 }, about: 'Its points (a release plan) or its weight (a board that weighs).' } },
+    boards: ['release-plan', 'lanes'], refusals: { ...others(['release-plan', 'lanes'], sentences.notPoints), map: sentences.mapPoints } },
+  { kind: 'set_weighing', summary: 'On a board of columns, weigh one column against another (pros against cons): each card there counts its weight (1 to 5; a card with none counts 1) and the board says which way it leans. off: true stops weighing.', intent: false,
+    fields: { for: lane('The column that counts for (Pros).', true), against: lane('The column that counts against (Cons).', true),
+      off: { type: 'flag', optional: true, about: 'True to stop weighing (the cards keep their words; their weights are dropped).' } },
+    boards: ['lanes'], refusals: others(['lanes'], sentences.notWeighing) },
   { kind: 'set_card_dependencies', summary: 'On a release plan, set (or add to, or remove from) the features a feature depends on. Each must be planned in the same release or an earlier one.', intent: false,
     fields: { card: card('The feature.'), dependsOn: { type: 'refs', of: 'card', min: 0, max: 23, about: 'The features it depends on. An empty list with mode replace removes them all.' },
       mode: { type: 'choice', values: ['replace', 'add', 'remove'], optional: true, about: 'replace (the default), add or remove.' } },
@@ -442,8 +448,10 @@ export function describeWorkshopEdits(board?: Workshop): WorkshopEditDescription
       properties: { kind: { const: entry.kind }, ...Object.fromEntries(fields.map(([name, field]) => [name, fieldSchema(field, family)])) } }
     const description: WorkshopEditDescription = { kind: entry.kind, summary: entry.summary, intent: entry.intent, boards: [...entry.boards], schema }
     if (family) {
-      description.accepted = entry.boards.includes(family)
-      if (!description.accepted) description.refusal = entry.refusals[family]
+      // A card's weight is for a board that weighs two columns; any other board of columns counts cards.
+      const unweighed = entry.kind === 'set_card_points' && family === 'lanes' && !board!.weigh
+      description.accepted = entry.boards.includes(family) && !unweighed
+      if (!description.accepted) description.refusal = unweighed ? sentences.notPoints : entry.refusals[family]
     }
     return description
   })
@@ -498,6 +506,12 @@ function ruleSentence(message: string, family: WorkshopBoardKind) {
   if (/2 to 5 lanes/.test(message)) return 'A workshop has from two to five lanes.'
   if (/effort points/.test(message)) return 'A feature takes from 1 to 24 points.'
   return message
+}
+
+/** Stop weighing: the board counts cards again, and its cards' weights go with the weighing. */
+function dropWeighing(board: Workshop) {
+  delete board.weigh
+  for (const item of board.cards) delete item.points
 }
 
 function settle(board: Workshop, family: WorkshopBoardKind, laneId: string | null = null, cardId?: string): Workshop {
@@ -658,6 +672,8 @@ function makeEdit(input: Workshop, edit: WorkshopEdit, family: WorkshopBoardKind
       for (const item of board.cards) if (item.allowedLaneIds) item.allowedLaneIds = item.allowedLaneIds.filter(id => id !== gone.id)
       dropSignals(board, signal => signal.laneId === gone.id)
       if (board.behaviour) board.behaviour = rulebook().dropLane(board.behaviour, gone.id)
+      // A column the board weighed takes the weighing with it: the board counts cards again.
+      if (board.weigh && (board.weigh.for === gone.id || board.weigh.against === gone.id)) dropWeighing(board)
       return done(settle(board, family), 'Removed the ' + what.lane + ' ' + said(gone.label) + '.', { laneId: gone.id })
     }
     case 'add_card': {
@@ -766,8 +782,29 @@ function makeEdit(input: Workshop, edit: WorkshopEdit, family: WorkshopBoardKind
       target.allowedLaneIds = allowed.map(item => item.id)
       return done(settle(board, family, target.laneId, target.id), said(target.label) + ' can now go only in ' + listed(allowed.map(item => said(item.label))) + '.', { laneId: target.laneId, cardId: target.id })
     }
+    case 'set_weighing': {
+      if (edit.off) {
+        if (edit.for !== undefined || edit.against !== undefined) throw new Refusal('Either name the two columns to weigh, or stop weighing: not both.', 'invalid_edit')
+        if (!board.weigh) return done(board, 'This board does not weigh its columns.', {}, false)
+        dropWeighing(board)
+        return done(settle(board, family), 'The board counts cards again: it no longer weighs one column against another.')
+      }
+      if (edit.for === undefined || edit.against === undefined) throw new Refusal('Name the two columns to weigh, for example “Weigh Pros against Cons”.', 'invalid_edit')
+      const pro = laneOf(edit.for), con = laneOf(edit.against)
+      if (pro === con) throw new Refusal('Weigh two different columns against each other.', 'refused', pro.id)
+      if (board.weigh?.for === pro.id && board.weigh.against === con.id) return done(board, said(pro.label) + ' is already weighed against ' + said(con.label) + '.', { laneId: pro.id }, false)
+      board.weigh = { for: pro.id, against: con.id }
+      return done(settle(board, family, pro.id), 'Weighing ' + said(pro.label) + ' against ' + said(con.label) + ': each card counts its weight (1 if it has none).', { laneId: pro.id })
+    }
     case 'set_card_points': {
       const feature = cardOf(edit.card)
+      if (family === 'lanes') {
+        if (!board.weigh) throw new Refusal(sentences.notPoints, 'not_on_this_board', feature.laneId, feature.id)
+        if (!Number.isInteger(edit.points) || edit.points < 1 || edit.points > maxCardWeight) throw new Refusal('A card weighs from 1 to ' + maxCardWeight + '.', 'refused', feature.laneId, feature.id)
+        const unchanged = workshopCardWeight(feature) === edit.points && feature.points !== undefined
+        feature.points = edit.points
+        return done(settle(board, family, feature.laneId, feature.id), said(feature.label) + ' now weighs ' + edit.points + '.', { laneId: feature.laneId, cardId: feature.id }, !unchanged)
+      }
       if (!Number.isInteger(edit.points) || edit.points < 1 || edit.points > 24) throw new Refusal('A feature takes from 1 to 24 points.', 'refused', feature.laneId, feature.id)
       feature.points = edit.points
       return done(settle(board, family, feature.laneId, feature.id), said(feature.label) + ' now takes ' + edit.points + (edit.points === 1 ? ' point.' : ' points.'), { laneId: feature.laneId, cardId: feature.id })

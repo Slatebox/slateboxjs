@@ -6,6 +6,7 @@
 // shows ("2 / 3") is not said again. Nothing here is a note: it is never saved, exported as a note, or a card.
 import type { Workshop, WorkshopBoardLayout } from './model'
 import { rulebook, rulebookLoaded } from './kinds'
+import { workshopLean } from './weigh'
 import { renderLayerShapes, type LayerShape } from './boardLayer'
 import { HEADER_TARGET, LANE_ROW, LANE_TOP, laneHeaderBoxes } from './laneHeader'
 
@@ -49,7 +50,7 @@ const fieldWords: Record<string, string> = { amount: 'an amount', owner: 'an own
 
 /**
  * What a board's legend says, from its rules (as data). A column's limit is left out: its counter says it.
- * - A board of columns: its rulebook's rules that are on (a bin, a gate, a path).
+ * - A board of columns: which way it leans when it weighs two columns, then its rulebook's rules that are on (a bin, a gate, a path).
  * - A launch plan, hiring plan or pipeline: its own sentences, a few words each (the rulebook must have loaded;
  *   until it has, the legend is empty).
  * - A map: nothing (its stations say what they hold).
@@ -58,6 +59,9 @@ export function boardLegend(board: Workshop): LegendItem[] {
   if (board.lanes[0]?.station) return []
   if (board.kind) return kitLegend(board)
   const items: LegendItem[] = []
+  // A board that weighs says first which way it leans ("Leans Pros, 7 to 4"); its columns' counters say their weights.
+  const lean = workshopLean(board)
+  if (lean) items.push({ icon: 'flag', text: lean.words })
   const lanes = board.lanes.map(lane => lane.id)
   const rules = ((board.behaviour as { rules?: RuleData[] } | undefined)?.rules ?? []).filter(rule => rule.on !== false)
   for (const rule of rules) {
