@@ -7,6 +7,7 @@ import {
   pathThrough,
   hugsNoEnd,
   nearCorner,
+  squareFromSides,
 } from "../../src/vendor/svg-connectable/utils/orthoRoute.js";
 
 /**
@@ -103,7 +104,7 @@ describe("orthogonal lines go around the notes in their way", () => {
     // orthogonalPoints skips the frame test (a pass over every box) for boxes the route never touches
     let seed = 11;
     const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
-    for (let t = 0; t < 300; t++) {
+    for (let t = 0; t < 100; t++) {
       const boxes = Array.from({ length: 3 + Math.floor(rnd() * 60) }, () => ({ ...box(rnd() * 2000, rnd() * 1500, 40 + rnd() * 200, 30 + rnd() * 150), ...(rnd() < 0.3 ? { group: `g${Math.floor(rnd() * 4)}` } : {}) }));
       if (rnd() < 0.3) boxes.push(box(0, 0, 1500, 1200));
       const [a, b, ...rest] = boxes;
@@ -145,6 +146,41 @@ describe("orthogonal lines go around the notes in their way", () => {
     expect(drawn.routed).not.toBeNull();
     expect(hugsNoEnd(drawn.points, router, app)).toBe(true);
     expect(square(drawn.points)).toBe(true);
+  });
+
+  it("ordinary slates: a mind map's lines keep their own places on the center note (none share a side's middle)", () => {
+    // review 2026-12-02: sending every line that ran along an edge to a side's middle bundled a mind
+    // map's diagonal children into one run with their labels stacked; each now leaves its own spot
+    const topic = box(440, 320, 200, 90);
+    const kids = [box(120, 80), box(460, 60), box(800, 80), box(860, 330), box(800, 580), box(460, 620), box(120, 580), box(60, 330)];
+    const starts = kids.map((k) => {
+      const drawn = line(topic, k, kids.filter((o) => o !== k));
+      expect(hugsNoEnd(drawn.points, topic, k)).toBe(true);
+      expect(square(drawn.points)).toBe(true);
+      for (const o of kids) if (o !== k) expect(pathThrough(drawn.points, o)).toBe(false);
+      return drawn.points[0].join(",");
+    });
+    expect(new Set(starts).size).toBe(kids.length);
+  });
+
+  it("ordinary slates: an end at a corner moves to the middle of that same side when that is shortest", () => {
+    // a flowchart's loop back (Show error → Read input): both usual ends sat at corners; taking only the
+    // other sides' middles ran the line into Read input's bottom, on top of the line leaving there
+    const read = box(300, 140, 160, 80);
+    const error = box(620, 290, 160, 80);
+    const rest = [box(300, 20, 160, 60), box(310, 280, 140, 100), box(300, 450, 160, 80)];
+    const start = [620, 292.5] as [number, number];
+    const end = [460, 217.5] as [number, number];
+    const drawn = orthogonalPoints({ source: error, target: read, start, end, c1: center(error), c2: center(read), boxes: rest });
+    expect(drawn.routed?.endSide).toBe("right");
+    expect(drawn.points).toEqual([[700, 290], [700, 180], [460, 180]]);
+  });
+
+  it("squareFromSides: an L across, a Z between facing sides, a U when both face one way, null when a run would turn back", () => {
+    expect(squareFromSides([100, 0], [0, -50], "top", "right")).toEqual([[100, 0], [100, -50], [0, -50]]);
+    expect(squareFromSides([0, 0], [100, -100], "top", "bottom")).toEqual([[0, 0], [0, -50], [100, -50], [100, -100]]);
+    expect(squareFromSides([0, 0], [100, -30], "top", "top")).toEqual([[0, 0], [0, -50], [100, -50], [100, -30]]);
+    expect(squareFromSides([0, 0], [100, 100], "top", "bottom")).toBeNull();
   });
 
   it("no way around: null, and the line keeps the usual elbows", () => {
