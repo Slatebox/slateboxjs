@@ -88,7 +88,10 @@ export declare function slateBoards(slate: any): StillBoard[];
 export declare const holdsBoards: (slate: any) => boolean;
 /** A slate holding one board and nothing else: how a smart component (a library item's board) is drawn as a still. */
 export declare function componentSlate(workshop: Workshop, name?: string): any;
-/** The box a slate's notes fill, in world units (stored notes: xPos, yPos, width, height). */
+/**
+ * The box a slate's notes fill, in world units (stored notes: xPos, yPos, width, height). A note with no size, or one
+ * drawn fully see-through (opacity 0), shows nothing, so it is left out: it cannot stretch the frame to an empty corner.
+ */
 export declare function notesBox(nodes: any[] | undefined): Box | null;
 /**
  * The world box of everything drawn on the canvas in `host` (its first svg's user space), or null where the browser

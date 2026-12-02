@@ -12,6 +12,7 @@ import type { NodeJSON, SlateJSON } from '../core/Serialization';
 import { DEFAULT_NOTE_STYLE } from '../core/NoteDefaults';
 import { DEFAULT_CARD_LOOK, PLAIN_CARD_FILL, cardEdge } from '../core/CardLook';
 import { type HeaderBox } from './laneHeader';
+export { maxCardWeight, workshopCardWeight, workshopLaneWeight, workshopLean, workshopWeightOf, type WorkshopLean } from './weigh';
 /** How the engine draws an ordinary note when nothing says otherwise: what a card looks like with no style. */
 export { DEFAULT_NOTE_STYLE };
 /** How a board's card is drawn when nothing says otherwise: the card look (paper, a deeper edge, a soft shadow). */
@@ -63,6 +64,7 @@ export interface WorkshopCard {
     label: string;
     laneId: string;
     allowedLaneIds?: string[];
+    /** Release plan: a feature's effort (1 to 24). A board that weighs (pros and cons): a card's weight (1 to 5). */
     points?: number;
     dependsOn?: string[];
     /** Launch plan: whole days the task takes, and whole days it waits after what it depends on. */
@@ -249,6 +251,16 @@ export interface Workshop {
     behaviour?: Behaviour;
     /** How the board looks, as data (appearance.ts): every kind of board. */
     appearance?: WorkshopAppearance;
+    /**
+     * A board of plain lanes that weighs one column against another (pros and cons): each card there counts its weight
+     * (1 to 5, `points`; a card with none counts 1), and the board says which way it leans (workshopLean).
+     */
+    weigh?: WorkshopWeigh;
+}
+/** The two columns a board weighs against each other, by lane id. */
+export interface WorkshopWeigh {
+    for: string;
+    against: string;
 }
 /** The kinds of board with rules of their own. A board without a kind is a board of plain lanes. */
 export type WorkshopKind = 'release-plan' | BusinessBoardKind;

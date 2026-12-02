@@ -74,6 +74,11 @@ export type WorkshopEdit = {
     card: WorkshopRef;
     points: number;
 } | {
+    kind: 'set_weighing';
+    for?: WorkshopRef;
+    against?: WorkshopRef;
+    off?: boolean;
+} | {
     kind: 'set_card_dependencies';
     card: WorkshopRef;
     dependsOn: WorkshopRef[];

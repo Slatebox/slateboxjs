@@ -31,7 +31,7 @@ export interface LegendItem {
 }
 /**
  * What a board's legend says, from its rules (as data). A column's limit is left out: its counter says it.
- * - A board of columns: its rulebook's rules that are on (a bin, a gate, a path).
+ * - A board of columns: which way it leans when it weighs two columns, then its rulebook's rules that are on (a bin, a gate, a path).
  * - A launch plan, hiring plan or pipeline: its own sentences, a few words each (the rulebook must have loaded;
  *   until it has, the legend is empty).
  * - A map: nothing (its stations say what they hold).
