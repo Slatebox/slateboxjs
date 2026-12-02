@@ -1,5 +1,6 @@
 import { Svg } from "@svgdotjs/svg.js";
 import { Node, NodeOptions } from "./Node";
+import type { NodeLinkOptions } from "./Node";
 import { NodesManager } from "./NodesManager";
 import { Invoker } from "./Invoker";
 import { PanZoom, PanZoomOptions } from "./PanZoom";
@@ -71,6 +72,19 @@ export interface SlateEvents {
     isReadOnly?: () => boolean;
     isCommentOnly?: () => boolean;
     canRemoveComments?: () => boolean;
+    /**
+     * A note's link is being followed (its badge clicked or pressed with Enter, or the note
+     * clicked in view mode). Return true when the host followed it itself (for example a link to
+     * another slate of the same app opened in place); otherwise the engine opens a web address in
+     * a new tab. `event` is the gesture, when there is one (modifier keys: open in a new tab).
+     */
+    onFollowLink?: (link: NodeLinkOptions, event: unknown, node: Node) => boolean | void;
+    /** The glyph on a linked note's badge (one character or two); "↗" when unset or empty. */
+    linkGlyph?: (link: NodeLinkOptions) => string | null | undefined;
+    /** The badge's accessible name ("Open slate: Containers"); "Open link" when unset or empty. */
+    linkLabel?: (link: NodeLinkOptions) => string | null | undefined;
+    /** The badge's hit radius in canvas px (at least 12: a 24 px target; a host on a phone asks for 22). */
+    linkHitRadius?: () => number;
 }
 /** A box on screen, in client (viewport) pixels. */
 export interface ScreenRect {

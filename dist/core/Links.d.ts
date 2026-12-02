@@ -28,8 +28,14 @@ export declare class Links {
     hasLink(): boolean;
     /** Get link type */
     getType(): string | undefined;
-    /** Navigate to the link (opens URL or fires slate event) */
-    navigate(): void;
+    /**
+     * Follow the link. The host goes first (`events.onFollowLink`): when it returns true it has
+     * followed the link itself (a slate of the same app opened in place, say) and nothing else
+     * happens. Otherwise a web address opens in a new tab.
+     *
+     * @param event - The click, tap or key press that asked for it, when there is one.
+     */
+    navigate(event?: unknown): void;
     /** Destroy the links instance, unsetting any active link */
     destroy(): void;
 }

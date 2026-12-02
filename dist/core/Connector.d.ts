@@ -84,6 +84,14 @@ export declare class Connector {
     getConnections(): Connection[];
     getConnection(targetNodeId: string): Connection | null;
     updateConnection(connectionId: string, updates: Partial<Connection>): boolean;
+    /**
+     * The boxes of the notes other than this line's two ends (canvas units, which are the canvas's SVG
+     * user units), for an orthogonal line to go around (vendor utils/orthoRoute.js decides which of them
+     * block it: not the ends' own parts, not the frames around notes). A note's group and whether a line
+     * reaches it tell its decorations (an icon on it) from the notes it frames (a grouped lane's linked
+     * cards), as core/lineLayer.ts reads them. Comments and hidden notes are left out.
+     */
+    private otherNoteBoxes;
     /** Apply v1 line opacity/effect fields to the visible connector path. */
     private applyLineAppearance;
     /**

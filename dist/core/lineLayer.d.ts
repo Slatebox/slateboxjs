@@ -18,6 +18,13 @@
  * the run of notes before the first note that holds nothing above it; a note that frames others but
  * sits higher than that note paints over the lines like any other note.
  *
+ * A note's own decorations do not make it a frame (owner bug 2026-12-02: Living architecture drew its
+ * lines through the App server box and the Keycloak octagon). A decoration is a note in the same group
+ * that no line reaches: a part's icon, the rows of a legend card. A part drawn with its icon after it
+ * held that icon, so every part counted as a frame and the lines painted over all of them. A note in
+ * the same group that a line reaches (a card in a grouped lane) still makes its holder a frame, so that
+ * line stays visible.
+ *
  * The handles (a line's end handles, the plug dots, the selection's outline) live in their own groups
  * after the notes and stay on top.
  */
@@ -29,10 +36,14 @@ export interface LineLayerNote {
     y: number;
     width: number;
     height: number;
+    /** The note's group, if any (options.groupId). */
+    groupId?: string;
+    /** Whether a line starts or ends at the note. */
+    linked?: boolean;
 }
 /**
  * The note the lines must sit just under: the first note in paint order that is not a frame (holds
- * no note drawn after it). Null when there is none (no notes, or only frames): the lines then go
+ * no note drawn after it, its own decorations aside). Null when there is none (no notes, or only frames): the lines then go
  * after the last note.
  */
 export declare function firstNoteOverLines(notes: LineLayerNote[]): LineLayerNote | null;
