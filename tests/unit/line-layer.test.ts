@@ -31,6 +31,7 @@ function makeCanvas() {
   grid.setAttribute("data-grid", "");
   root.appendChild(grid);
   const nodes = new Map<string, any>();
+  const lines: Array<{ parentId: string; childId: string }> = [];
   const slate: any = {
     canvas: { node: root },
     linesContainer: undefined as any,
@@ -50,11 +51,12 @@ function makeCanvas() {
     slate,
     nodes,
     /** A note is drawn: its group is appended to the canvas, then its ready hook runs. */
-    addNote(id: string, box: Box) {
+    addNote(id: string, box: Box, extra: { groupId?: string } = {}) {
       const element = group("data-node-id");
       element.setAttribute("data-node-id", id);
       root.appendChild(element);
-      const node = { id, options: { id, ...box }, svgGroup: { node: element, front: () => root.appendChild(element), back: () => root.insertBefore(element, root.firstChild) } };
+      const relationships = { getAssociations: () => lines.filter((l) => l.parentId === id) };
+      const node = { id, relationships, options: { id, ...box, ...extra }, svgGroup: { node: element, front: () => root.appendChild(element), back: () => root.insertBefore(element, root.firstChild) } };
       nodes.set(id, node);
       slate.markersContainer?.front(); // Node.finishCreate keeps the handles on top
       slate.keepLinesUnderNotes();
@@ -70,6 +72,7 @@ function makeCanvas() {
         root.appendChild(m);
         slate.markersContainer = { node: m, front: () => root.appendChild(m) };
       }
+      lines.push({ parentId: from, childId: to });
       const path = document.createElementNS(SVG_NS, "path");
       path.setAttribute("connectortype", "default");
       path.setAttribute("data-connection-id", `${from}->${to}`);
@@ -276,5 +279,103 @@ describe("firstNoteOverLines", () => {
     // A big note above the note it covers is not a frame (it is drawn over it).
     expect(firstNoteOverLines([inner, frame])).toBe(inner);
     expect(firstNoteOverLines([])).toBeNull();
+  });
+
+  it("a box with its own icon drawn after it is not a frame (owner bug 2026-12-02)", () => {
+    const part = { ...n("App server", box(0, 0, 220, 174)), groupId: "g1", linked: true };
+    const icon = { ...n("icon", box(90, 20, 40, 36)), groupId: "g1" };
+    const other = { ...n("Keycloak", box(400, 0, 190, 184)), groupId: "g2", linked: true };
+    const otherIcon = { ...n("icon2", box(480, 30, 36, 38)), groupId: "g2" };
+    expect(firstNoteOverLines([part, other, icon, otherIcon])).toBe(part);
+    // Without groups the same layout makes both parts frames (the old reading).
+    const ungrouped = [part, other, icon, otherIcon].map(({ groupId, ...rest }) => rest);
+    expect(firstNoteOverLines(ungrouped)).toBe(ungrouped[2]);
+  });
+
+  it("a real frame with boxes in it is still a frame, grouped with them or not", () => {
+    const lane = n("lane", box(0, 0, 600, 300));
+    const a = { ...n("a", box(20, 20)), linked: true };
+    const b = { ...n("b", box(300, 20)), linked: true };
+    expect(firstNoteOverLines([lane, a, b])).toBe(a);
+    // A lane grouped with its cards: a card a line reaches is framed, not a decoration.
+    const gl = { ...lane, groupId: "lane" };
+    const ga = { ...a, groupId: "lane" };
+    const gb = { ...b, groupId: "lane" };
+    expect(firstNoteOverLines([gl, ga, gb])).toBe(ga);
+    // A grouped card no line reaches (a legend card's rows): the card is not a frame.
+    const row = { ...n("row", box(20, 20)), groupId: "lane" };
+    expect(firstNoteOverLines([gl, row])).toBe(gl);
+    // A boundary around grouped parts with icons is still a frame; the first part is over the lines.
+    const boundary = n("boundary", box(-50, -50, 1000, 600));
+    const part = { ...n("part", box(0, 0, 220, 174)), groupId: "p", linked: true };
+    const icon = { ...n("icon", box(90, 20, 40, 36)), groupId: "p" };
+    expect(firstNoteOverLines([boundary, part, icon])).toBe(part);
+  });
+
+  it("the owner's Containers slate (04a0a3993e, 2026-12-02): only the two boundaries sit under the lines", () => {
+    // Paint order as stored: two boundaries, 14 parts (each its own group), their 14 icons, the legend
+    // card (one group), the synced note. Boxes [x, y, w, h], group, linked.
+    type Row = [string, number, number, number, number, string, boolean];
+    const rows: Row[] = [
+      ["Slatebox", 64, 375, 751, 835, "", false],
+      ["Shipped to developers", 895, 372, 957, 268, "", false],
+      ["Users", 653, 154, 150, 110, "p2", true],
+      ["Outside agents", 883, 136, 150, 146, "p3", true],
+      ["Admins", 1113, 154, 150, 110, "p4", true],
+      ["Request router", 200, 427, 200, 186, "p5", true],
+      ["Browser app", 480, 433, 200, 174, "p6", true],
+      ["App server", 495, 730, 220, 174, "p7", true],
+      ["Live collaboration service", 165, 752, 250, 130, "p8", true],
+      ["MongoDB", 338, 994, 180, 192, "p9", true],
+      ["Database startup job", 88, 1027, 170, 126, "p10", true],
+      ["Keycloak SSO", 598, 998, 193, 184, "p11", true],
+      ["Automation connectors", 919, 424, 299, 192, "p12", true],
+      ["Command-line tools", 1578, 424, 250, 192, "p13", true],
+      ["Outside agent server", 1298, 457, 200, 126, "p14", true],
+      ["Outside services", 803, 1300, 310, 196, "p15", true],
+      ["icon Users", 708, 188, 40, 27, "p2", false],
+      ["icon Outside agents", 939, 175, 39, 26, "p3", false],
+      ["icon Admins", 1168, 188, 40, 27, "p4", false],
+      ["icon Request router", 262, 462, 38, 38, "p5", false],
+      ["icon Browser app", 560, 460, 40, 32, "p6", false],
+      ["icon App server", 585, 753, 40, 36, "p7", false],
+      ["icon Live collaboration", 270, 784, 40, 36, "p8", false],
+      ["icon MongoDB", 408, 1018, 40, 40, "p9", false],
+      ["icon Database startup job", 154, 1033, 38, 38, "p10", false],
+      ["icon Keycloak SSO", 677, 1031, 36, 38, "p11", false],
+      ["icon Automation connectors", 1050, 472, 38, 36, "p12", false],
+      ["icon Command-line tools", 1684, 472, 38, 36, "p13", false],
+      ["icon Outside agent server", 1379, 476, 38, 25, "p14", false],
+      ["icon Outside services", 939, 1353, 38, 24, "p15", false],
+      ["legend", -486, 136, 460, 437, "legend", false],
+      ["legend title", -475, 152, 433, 45, "legend", false],
+      ["legend up", -475, 201, 433, 33, "legend", false],
+      ["legend as of", -475, 238, 433, 30, "legend", false],
+      ["legend outside", -475, 272, 433, 93, "legend", false],
+      ["legend not drawn", -475, 369, 433, 68, "legend", false],
+      ["legend icons", -475, 441, 433, 116, "legend", false],
+      ["synced", 1992, 136, 320, 162, "", false],
+    ];
+    const notes = rows.map(([id, x, y, width, height, groupId, linked]) => ({ ...n(id, box(x, y, width, height)), groupId: groupId || undefined, linked }));
+    const over = firstNoteOverLines(notes)!;
+    expect(over.element.id).toBe("Users");
+    expect(notes.indexOf(over)).toBe(2);
+    // The old reading put every part under the lines: the first note over them was the first icon.
+    const old = notes.map(({ groupId, ...rest }) => rest);
+    expect((firstNoteOverLines(old) as any).element.id).toBe("icon Users");
+  });
+});
+
+describe("lines paint under parts drawn with their icons", () => {
+  it("on load: a boundary, two grouped parts with icons, a line between the parts", () => {
+    const canvas = makeCanvas();
+    canvas.addNote("Boundary", box(0, 0, 900, 500));
+    canvas.addNote("App", box(50, 50, 220, 174), { groupId: "app" });
+    canvas.addNote("Keycloak", box(500, 50, 190, 184), { groupId: "kc" });
+    canvas.addNote("AppIcon", box(140, 70, 40, 36), { groupId: "app" });
+    canvas.addNote("KeycloakIcon", box(580, 80, 36, 38), { groupId: "kc" });
+    canvas.addLine("App", "Keycloak");
+    expectLinesUnderNotes(canvas, ["Boundary"]);
+    expect(order(canvas)).toEqual(["GRID", "Boundary", "LINES", "App", "Keycloak", "AppIcon", "KeycloakIcon", "HANDLES"]);
   });
 });

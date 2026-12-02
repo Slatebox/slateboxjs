@@ -1557,12 +1557,30 @@ export class Slate {
     const root = this.canvas?.node as Element | undefined;
     const lines = this.linesContainer?.node as Element | undefined;
     if (!root || !lines || this._destroyed) return;
+    const all = this.nodes?.allNodes ?? [];
+    // The notes a line starts or ends at: a note in a frame's own group that no line reaches is its
+    // decoration (a part's icon), not a note it frames (lineLayer.ts).
+    const linked = new Set<string>();
+    for (const node of all) {
+      for (const a of (node as any).relationships?.getAssociations?.() ?? []) {
+        if (a?.parentId) linked.add(a.parentId);
+        if (a?.childId) linked.add(a.childId);
+      }
+    }
     const notes = [];
-    for (const node of this.nodes?.allNodes ?? []) {
+    for (const node of all) {
       const element = (node as any).svgGroup?.node as Element | undefined;
       if (!element) continue;
       const o = node.options;
-      notes.push({ element, x: o.x ?? 0, y: o.y ?? 0, width: o.width ?? 0, height: o.height ?? 0 });
+      notes.push({
+        element,
+        x: o.x ?? 0,
+        y: o.y ?? 0,
+        width: o.width ?? 0,
+        height: o.height ?? 0,
+        groupId: o.groupId || undefined,
+        linked: linked.has(o.id),
+      });
     }
     try {
       settleLineLayer(root, lines, notes);
