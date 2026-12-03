@@ -171,12 +171,19 @@ export class Camera {
     return size ? { w: size.w, h: size.h } : { w: 800, h: 600 };
   }
 
-  /** The camera now: the last one set, else read from the viewbox. */
+  /**
+   * The camera now: the last one set while the view still shows it, else read from the viewbox (a pan, a zoom
+   * or a fit since then moved the view without the camera: a flight must start where the view is).
+   */
   public current(): CameraState | null {
-    if (this.state) return { ...this.state };
     const vb = this.slate?.canvas?.viewbox?.();
-    if (!vb?.width) return null;
     const view = this.viewport();
+    if (this.state) {
+      const want = viewboxFor(this.state, view, this.hostSide);
+      const tol = Math.max(1e-6, Math.abs(want.width) * 1e-3);
+      if (!vb?.width || (Math.abs(vb.x - want.x) <= tol && Math.abs(vb.y - want.y) <= tol && Math.abs(vb.width - want.width) <= tol)) return { ...this.state };
+    }
+    if (!vb?.width) return null;
     return { cx: vb.x + vb.width / 2, cy: vb.y + vb.height / 2, scale: (this.hostSide ?? view.w) / vb.width, roll: 0, dy: 0 };
   }
 

@@ -141,6 +141,16 @@ describe("Camera.drill", () => {
     expect(queue.length).toBe(0);
   });
 
+  it("a view panned or fitted since the last flight: the camera starts from the view, not the old flight", () => {
+    const slate = fakeSlate();
+    const camera = new Camera(slate);
+    camera.apply({ cx: 500, cy: 300, scale: 2, roll: 0, dy: 0 });
+    expect(camera.current()).toMatchObject({ cx: 500, cy: 300, scale: 2 });
+    // someone pans and zooms: the engine writes the viewbox itself
+    slate.canvas.viewbox(1000, 1000, 500, 300);
+    expect(camera.current()).toMatchObject({ cx: 1250, cy: 1150, scale: 2 });
+  });
+
   it("an aborted drill rejects and moves nothing", async () => {
     const slate = fakeSlate();
     const camera = new Camera(slate);

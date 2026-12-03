@@ -54,9 +54,11 @@ export function drawLinkStack(group: any, o: StackLook, depth: number): void {
   const stroke = o.borderColor && o.borderColor !== "none" ? o.borderColor : "#9aa4b2";
   const width = Math.max(1, Math.min(2, Number(o.borderWidth) || 1));
   const cards = linkStackRects(w, h, depth);
+  // The cards' corners follow the note's: rounded for a rounded note, square for a square one.
+  const corner = /round|sticky/i.test(String(o.shape || "")) ? Math.min(8, w / 8, h / 8) : 0;
   // Farthest first, so the nearest card is drawn over the others.
   for (const c of cards.slice().reverse()) {
-    const card = round ? group.ellipse(c.width, c.height) : group.rect(c.width, c.height).radius(Math.min(8, c.width / 8, c.height / 8));
+    const card = round ? group.ellipse(c.width, c.height) : group.rect(c.width, c.height).radius(corner);
     card.move(c.x, c.y).fill(fill).stroke({ color: stroke, width }).attr({ opacity: c.opacity, class: "node-link-stack-card" });
   }
   group.node.setAttribute("data-link-stack", String(cards.length));
