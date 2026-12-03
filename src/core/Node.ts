@@ -25,6 +25,7 @@ import { loadMediaNote, mediaNoteNow, partsBuiltIn } from "./slateParts";
 import { Editor } from "./Editor";
 import { Links } from "./Links";
 import { Filters } from "./Filters";
+import { refreshNotePaint, removeNotePaint, resizeNotePaint, paintGradientFill, contrastColorOf } from "./Paint";
 import { Menu } from "./Menu";
 import { resolveShapePath, shapePathAt } from "./ShapeRegistry";
 import { normalizeShapeOptions } from "./vectorPath";
@@ -1066,6 +1067,8 @@ export class Node {
     if (backgroundColor && String(backgroundColor).includes("-")) {
       this.applyShapeFill(this.contentPath ?? this.backgroundRect, backgroundColor);
     }
+    // A note gradient, elevation or glow (keys/paint.ts) is drawn on the new shape.
+    refreshNotePaint(this);
 
     console.log(
       "NODE_DEBUG: createBackground completed for",
@@ -2566,6 +2569,8 @@ export class Node {
     if ((this.slate as any)?._connHoverOwner === this) (this.slate as any)._connHoverOwner = null;
     // Remove the main SVG group (cleans up all child elements and sub-system references)
     this.svgGroup?.remove();
+    // Its gradient and glow defs go with it.
+    removeNotePaint(this);
   }
 
   /**
@@ -2618,6 +2623,8 @@ export class Node {
 
     // Remove the main SVG group (cleans up all child elements)
     this.svgGroup.remove();
+    // Its gradient and glow defs go with it.
+    removeNotePaint(this);
     this.isDragging = false;
   }
 
@@ -2733,6 +2740,9 @@ export class Node {
       this.nestedSvg.size(width, height).move(bgX, bgY);
     }
 
+    // A glow's filter region follows the note's size.
+    resizeNotePaint(this);
+
     // Keep the custom-shape resize proxy in lockstep with the shape so the
     // select/resize handles stay on the shape's bounding box after a resize.
     if (this.resizeTarget) {
@@ -2775,6 +2785,8 @@ export class Node {
    * gradient string was passed straight to SVG fill and rendered black.
    */
   private applyShapeFill(el: any, color?: string): void {
+    // A note gradient (fillGradient) wins over the plain color and a legacy "a-b" fill.
+    if (this.options.fillGradient && paintGradientFill(this, el)) return;
     if (!el?.fill || !color) return;
     const parts = String(color).split("-").filter(Boolean);
     if (parts.length >= 2) {
@@ -2816,13 +2828,15 @@ export class Node {
       // (contrast < 3:1) — so white-on-#fafafa (~1:1) flips, but a deliberate
       // white-on-red (~4:1, e.g. from a theme) is left alone.
       const currentFont = this.options.fontColor || "#000000";
+      // On a gradient the text reads against the gradient's mean color.
+      const behindText = String(contrastColorOf(this.options) ?? backgroundColor);
       if (
         isAutoFont &&
         this.textElement &&
-        backgroundColor.startsWith("#") &&
-        contrastRatio(currentFont, backgroundColor) < 3
+        behindText.startsWith("#") &&
+        contrastRatio(currentFont, behindText) < 3
       ) {
-        const ideal = whiteOrBlack(backgroundColor);
+        const ideal = whiteOrBlack(behindText);
         this.options.fontColor = ideal;
         try {
           this.textElement.font({ fill: ideal });
