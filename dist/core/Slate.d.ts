@@ -84,6 +84,16 @@ export interface SlateEvents {
     linkGlyph?: (link: NodeLinkOptions) => string | null | undefined;
     /** The badge's accessible name ("Open slate: Containers"); "Open link" when unset or empty. */
     linkLabel?: (link: NodeLinkOptions) => string | null | undefined;
+    /**
+     * Draw a note whose link opens another slate as the top card of a pile, `depth` cards (1-3) showing behind it,
+     * in place of the round badge: return the depth, or null for the badge. The pile is the link (its name, keys
+     * and clicks, the `node-link-badge` class); its drawing is fetched on first use (core/drillNav.ts).
+     */
+    linkStack?: (link: NodeLinkOptions, node: Node) => number | {
+        depth: number;
+    } | null | undefined;
+    /** The badge's look: "solid" (the blue dot, the default) or "outline" (smaller, white with a blue ring). */
+    linkBadgeLook?: (link: NodeLinkOptions) => "solid" | "outline" | null | undefined;
     /** The badge's hit radius in canvas px (at least 12: a 24 px target; a host on a phone asks for 22). */
     linkHitRadius?: () => number;
     /**
@@ -97,7 +107,9 @@ export interface SlateEvents {
      * return the capabilities to take away (`{ canEditText: false }`), or null for none. Only false
      * values count, and only canMove, canResize, canRotate, canDuplicate, canConnect and
      * canEditText: removal, selection, saving and export stay the engine's and the host's own
-     * (a host must still be able to remove its notes through the slate).
+     * (a host must still be able to remove its notes through the slate). `canDelete: false` keeps
+     * people from deleting the note (the Delete key, the menus, the toolbar: Slate.mayDelete) and
+     * nothing else.
      */
     nodeCapabilities?: (node: Node) => Partial<NodeCapabilities> | null | undefined;
 }
@@ -587,6 +599,23 @@ export declare class Slate {
      * nothing moved; called after anything that draws a line, adds a note or changes the notes' order.
      */
     keepLinesUnderNotes(): void;
+    /**
+     * Keep every frame behind the notes it holds (core/frameLayer.ts): a note that wholly holds a
+     * smaller note paints before it, whatever was moved, resized, raised or loaded last. The saved
+     * order (the note list) is put right first, then the drawing; the lines follow (keepLinesUnderNotes).
+     *
+     * `persist` sends a changed list order to the room and the host's save, as one more step of the
+     * change that asked for it (a drop, a resize, a raise). Without it the list changes on this screen
+     * only, and the next save keeps it (a load). `list: false` puts the drawing right and leaves the
+     * list alone (the drawing-only raise of a note being pressed or dragged). Returns whether anything
+     * moved.
+     */
+    /** Whether `node` wholly holds another note on the slate: it is a frame (core/frameLayer.ts). */
+    holdsNotes(node: Node): boolean;
+    keepFramesBehind({ persist, list }?: {
+        persist?: boolean;
+        list?: boolean;
+    }): boolean;
     /** @returns The SVG root canvas (used as the viewport for pan/zoom). */
     getViewport(): Svg;
     /** @returns Promise resolving to the SVG root canvas. */
@@ -966,6 +995,18 @@ export declare class Slate {
      * governed notes while their host is changing them (withPolicyAuthority).
      */
     capabilitiesOf(node: Node | null | undefined): Readonly<NodeCapabilities>;
+    /**
+     * Whether a person may delete `node` (the Delete key, the menus, the toolbar): not a locked note,
+     * nor one a policy keeps, nor one its host answers canDelete false for (events.nodeCapabilities).
+     * The host's answer stops a person only: capabilitiesOf leaves removal alone, so the host's own
+     * code (and slate.removeNode) can still take the note away.
+     */
+    mayDelete(node: Node | null | undefined): boolean;
+    /**
+     * Whether a person may move `node` by hand (a drag, a group drag, a nudge, tidy): not a locked
+     * note, nor one its host or a policy holds still (canMove false).
+     */
+    mayMove(node: Node | null | undefined): boolean;
     /** True when the host's events.nodeCapabilities takes something away from `node`. */
     isHostNarrowed(node: Node | null | undefined): boolean;
     /** What the host's events.nodeCapabilities takes away from `node` (only false values), or null. */

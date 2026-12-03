@@ -278,7 +278,10 @@ export declare class Node {
     private finishCreate;
     /** Small "↗" badge shown on a node that has a link; clicking it follows the
      * link (Links.navigate). Rebuilt whenever the link changes (Links.set/unset).
-     * Lives inside svgGroup so it tracks the node's position/size automatically. */
+     * Lives inside svgGroup so it tracks the node's position/size automatically.
+     * A host may draw a note that opens another slate as a pile of cards instead
+     * (events.linkStack, drillNav.ts), or a web link's badge outlined
+     * (events.linkBadgeLook). */
     private _linkBadge?;
     updateLinkIndicator(): void;
     private createBackground;

@@ -1,4 +1,4 @@
-import { i as c } from "./canvas-canvas-BIY6mWY9.mjs";
+import { i as c } from "./canvas-canvas-D8NRLFpv.mjs";
 class g {
   constructor(i) {
     this.el = null, this.targetNodes = [], this.boundContext = null, this.boundDismiss = null, this.boundEsc = null, this.slate = i;
@@ -13,17 +13,17 @@ class g {
   }
   // ─── Private ─────────────────────────────────────────────────────
   onContextMenu(i) {
-    const d = i.target;
-    if (d?.closest?.(".sb-inline-editor")) {
+    const a = i.target;
+    if (a?.closest?.(".sb-inline-editor")) {
       this.close();
       return;
     }
-    const a = d?.closest?.("[data-node-id]")?.getAttribute?.("data-node-id");
-    if (!a) {
+    const d = a?.closest?.("[data-node-id]")?.getAttribute?.("data-node-id");
+    if (!d) {
       this.close();
       return;
     }
-    const n = this.slate.nodes?.one?.(a);
+    const n = this.slate.nodes?.one?.(d);
     if (!n) return;
     if (i.preventDefault(), this.slate.governanceOf?.(n)) {
       this.close(), this.slate.selectNodes?.([n], !1);
@@ -31,19 +31,19 @@ class g {
     }
     (this.slate.getSelectedNodes?.() || []).includes(n) || this.slate.selectNodes?.([n], !1), this.open(i.clientX, i.clientY);
   }
-  open(i, d) {
+  open(i, a) {
     this.close();
     const o = document.createElement("div");
-    o.className = "sb-context-menu", o.style.cssText = "position:fixed;z-index:100000;background:#fff;border:1px solid #e3e5ea;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,0.18);padding:4px 0;min-width:180px;font:13px/1.4 system-ui,-apple-system,sans-serif;color:#222;user-select:none;", o.style.left = `${i}px`, o.style.top = `${d}px`, this.targetNodes = [...this.slate.getSelectedNodes?.() || []].filter(
+    o.className = "sb-context-menu", o.style.cssText = "position:fixed;z-index:100000;background:#fff;border:1px solid #e3e5ea;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,0.18);padding:4px 0;min-width:180px;font:13px/1.4 system-ui,-apple-system,sans-serif;color:#222;user-select:none;", o.style.left = `${i}px`, o.style.top = `${a}px`, this.targetNodes = [...this.slate.getSelectedNodes?.() || []].filter(
       (t) => !this.slate.governanceOf?.(t)
     );
-    const a = this.targetNodes.length, n = [
+    const d = this.targetNodes.length, n = [
       { label: "Bring to front", act: () => this.forEachTarget((t) => t.toFront?.()) },
       { label: "Send to back", act: () => this.forEachTarget((t) => t.toBack?.()) },
       { label: "Duplicate", act: () => this.duplicateTargets() },
       { label: "Delete", act: () => this.deleteTargets(), danger: !0 }
     ];
-    a >= 2 && n.push(
+    d >= 2 && n.push(
       { divider: !0 },
       { label: "Align left", act: () => this.slate.alignNodes?.("left", this.targetNodes) },
       { label: "Align center", act: () => this.slate.alignNodes?.("centerH", this.targetNodes) },
@@ -51,7 +51,7 @@ class g {
       { label: "Align top", act: () => this.slate.alignNodes?.("top", this.targetNodes) },
       { label: "Align middle", act: () => this.slate.alignNodes?.("middle", this.targetNodes) },
       { label: "Align bottom", act: () => this.slate.alignNodes?.("bottom", this.targetNodes) }
-    ), a >= 3 && n.push(
+    ), d >= 3 && n.push(
       { label: "Distribute horizontally", act: () => this.slate.distributeNodes?.("horizontal", this.targetNodes) },
       { label: "Distribute vertically", act: () => this.slate.distributeNodes?.("vertical", this.targetNodes) }
     );
@@ -89,12 +89,12 @@ class g {
     this.el && (this.el.remove(), this.el = null), this.boundDismiss && (document.removeEventListener("pointerdown", this.boundDismiss, !0), this.boundDismiss = null), this.boundEsc && (document.removeEventListener("keydown", this.boundEsc, !0), this.boundEsc = null);
   }
   forEachTarget(i) {
-    for (const d of this.targetNodes) i(d);
+    for (const a of this.targetNodes) i(a);
   }
   /** Delete the target nodes (removeNode broadcasts onNodeDeleted → persists). */
   deleteTargets() {
     if (!(this.slate.isReadOnly?.() || this.slate.isCommentOnly?.())) {
-      for (const i of [...this.targetNodes]) this.slate.removeNode?.(i.id);
+      for (const i of [...this.targetNodes]) this.slate.mayDelete?.(i) !== !1 && this.slate.removeNode?.(i.id);
       this.slate.clearSelection?.();
     }
   }
@@ -105,7 +105,7 @@ class g {
   /** Duplicate the target nodes offset (+20,+20); addNode broadcasts → persists. */
   duplicateTargets() {
     if (this.slate.isReadOnly?.() || this.slate.isCommentOnly?.()) return;
-    const i = [], d = /* @__PURE__ */ new Map(), o = new Set(this.targetNodes.map((n) => n.id));
+    const i = [], a = /* @__PURE__ */ new Map(), o = new Set(this.targetNodes.map((n) => n.id));
     for (const n of this.targetNodes) {
       let e;
       try {
@@ -117,11 +117,11 @@ class g {
       e.id = c(), e.x = (e.x || 0) + 20, e.y = (e.y || 0) + 20, delete e.parentArrowForChildren, delete e.noChildArrowForChildren, delete e.associations;
       try {
         const s = this.slate.addNode?.(e);
-        s && (i.push(s), t && d.set(t, s));
+        s && (i.push(s), t && a.set(t, s));
       } catch {
       }
     }
-    const a = [];
+    const d = [];
     for (const n of this.targetNodes) {
       const e = n.relationships?.assocMap;
       if (e) {
@@ -133,7 +133,7 @@ class g {
             } catch {
               s = { ...t };
             }
-            delete s.id, delete s.childId, delete s.parentId, a.push({
+            delete s.id, delete s.childId, delete s.parentId, d.push({
               parentSrcId: n.id,
               childSrcId: t.childId,
               data: s
@@ -144,8 +144,8 @@ class g {
     if (i.length > 0) {
       const n = () => {
         this.slate.selectNodes?.(i, !1);
-        for (const t of a) {
-          const s = d.get(t.parentSrcId), l = d.get(t.childSrcId);
+        for (const t of d) {
+          const s = a.get(t.parentSrcId), l = a.get(t.childSrcId);
           if (s && l)
             try {
               s.relationships?.addAssociation?.(l, t.data);

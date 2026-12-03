@@ -1,4 +1,4 @@
-import { c as E, s as L, a as X } from "./canvas-canvas-BIY6mWY9.mjs";
+import { c as E, s as L, a as X } from "./canvas-canvas-D8NRLFpv.mjs";
 function F(t, e) {
   try {
     const [r, s] = L(t, e[0], e[1]), o = t.bbox();

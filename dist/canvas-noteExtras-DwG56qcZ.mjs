@@ -1,11 +1,11 @@
 import { N as u, e as d, T as b, F as g } from "./canvas-infographic-BgDgqfZ0.mjs";
-import { k as f, l as S, m as w, o as l, F as y, T as c } from "./canvas-canvas-BIY6mWY9.mjs";
-const k = ["section", "slot", "index", "manual"], T = /^[A-Za-z0-9_-]{1,64}$/, m = /^[a-z0-9-]{1,40}$/, A = (t) => !!t && typeof t == "object" && !Array.isArray(t);
+import { l as f, m as S, o as w, q as l, F as y, T as c } from "./canvas-canvas-D8NRLFpv.mjs";
+const T = ["section", "slot", "index", "manual"], k = /^[A-Za-z0-9_-]{1,64}$/, m = /^[a-z0-9-]{1,40}$/, A = (t) => !!t && typeof t == "object" && !Array.isArray(t);
 function O(t, n) {
   if (t === null) return null;
   if (!A(t)) return `${n} must be an object {section, slot, index?, manual?}, or null.`;
-  const o = Object.keys(t).filter((e) => !k.includes(e));
-  return o.length ? `${n} has an unknown field: ${o.join(", ")}.` : typeof t.section != "string" || !T.test(t.section) ? `${n}.section must be 1 to 64 letters, digits, _ or -.` : typeof t.slot != "string" || !m.test(t.slot) ? `${n}.slot must be 1 to 40 of a-z, 0-9 and -.` : t.index !== void 0 && !(Number.isInteger(t.index) && t.index >= 0 && t.index <= 999) ? `${n}.index must be a whole number from 0 to 999.` : t.manual !== void 0 && typeof t.manual != "boolean" ? `${n}.manual must be true or false.` : null;
+  const o = Object.keys(t).filter((e) => !T.includes(e));
+  return o.length ? `${n} has an unknown field: ${o.join(", ")}.` : typeof t.section != "string" || !k.test(t.section) ? `${n}.section must be 1 to 64 letters, digits, _ or -.` : typeof t.slot != "string" || !m.test(t.slot) ? `${n}.slot must be 1 to 40 of a-z, 0-9 and -.` : t.index !== void 0 && !(Number.isInteger(t.index) && t.index >= 0 && t.index <= 999) ? `${n}.index must be a whole number from 0 to 999.` : t.manual !== void 0 && typeof t.manual != "boolean" ? `${n}.manual must be true or false.` : null;
 }
 const E = (t) => t !== null && O(t, "part") === null, x = /^[a-z][a-z0-9-]{0,23}$/, N = /^[A-Za-z0-9_-]{1,64}$/, R = /^[a-z0-9-]{1,40}$/;
 function p(t) {

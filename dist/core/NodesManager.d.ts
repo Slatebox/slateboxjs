@@ -21,6 +21,12 @@ export declare class NodesManager {
      */
     reorder(id: string, place: "front" | "back"): void;
     /**
+     * Put the list in `order` (note ids, back first) without touching the drawing; a note it does not
+     * name keeps its place after the ones it names. Used to keep frames behind what they hold
+     * (Slate.keepFramesBehind), which puts the drawing right itself.
+     */
+    setOrder(order: string[]): void;
+    /**
      * Take a z-order result from the room: the notes `order` names go, in that
      * order, into the places those notes hold now; a note it does not name (one
      * added after the order was sent) keeps its place. Then the drawing follows

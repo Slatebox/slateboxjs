@@ -1,5 +1,5 @@
 import { E as x } from "./canvas-infographic-BgDgqfZ0.mjs";
-import { F } from "./canvas-canvas-BIY6mWY9.mjs";
+import { F } from "./canvas-canvas-D8NRLFpv.mjs";
 function j(e) {
   if (typeof e == "number" && F.includes(e)) return e;
   if (typeof e == "string") {

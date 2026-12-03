@@ -14,6 +14,7 @@
  * Every write goes through `canvas.viewbox(...)`: nothing is saved, no event is
  * sent, nothing enters undo.
  */
+import type { DrillInput } from "./drillNav";
 export interface CameraBox {
     x: number;
     y: number;
@@ -104,7 +105,10 @@ export declare class Camera {
         };
     } | null, side?: number): void;
     viewport(): CameraViewport;
-    /** The camera now: the last one set, else read from the viewbox. */
+    /**
+     * The camera now: the last one set while the view still shows it, else read from the viewbox (a pan, a zoom
+     * or a fit since then moved the view without the camera: a flight must start where the view is).
+     */
     current(): CameraState | null;
     /** The box the given notes cover, from their options. */
     boxOf(nodeIds: string[]): CameraBox | null;
@@ -119,5 +123,14 @@ export declare class Camera {
      * when `signal` aborts or a newer flight starts.
      */
     flyTo(target: CameraTarget, opts?: FlyOptions): Promise<CameraState>;
+    /**
+     * One step of a drill between a note and the slate it opens (core/drillNav.ts, fetched on first use): show
+     * the step's first frame at once, then fly to its last. `input` as drillNav's DrillInput, in this camera's
+     * viewport. Resolves with the camera it lands on; rejects with an AbortError as flyTo does.
+     */
+    drill(input: Omit<DrillInput, "view">, opts?: {
+        signal?: AbortSignal;
+        onFrame?: FlyOptions["onFrame"];
+    }): Promise<CameraState>;
     destroy(): void;
 }

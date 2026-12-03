@@ -20,6 +20,8 @@ export interface RuleControlsLayer {
 }
 /** How long a pointer rests on a control before its hint shows (ms). */
 export declare const HINT_DELAY = 400;
+/** How far a press on a control that only taps may wander (screen pixels) and still be a tap. */
+export declare const STRAY_PX = 10;
 /** The controls' colours: the chrome's tokens (light and dark), with these defaults behind them. */
 export declare const controlInk: {
     on: string;
