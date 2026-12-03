@@ -11,10 +11,13 @@ test.skip(!/localhost|127\.0\.0\.1|test\.slatebox\.com/.test(origin), 'Creates d
 const at = (path: string) => new URL(path, origin).href
 const AGENT_METHODS = /"method":"(?:workshops\.(?:laneChat|mapChat|draft)|canvasConversation\.draft|aiChatCompletion)"/
 
-/** A virgin browser: no cookies, no storage, no Meteor login token. Records every DDP method it calls. */
-async function virgin(browser: Browser, viewport = { width: 1440, height: 900 }) {
-  const phone = viewport.width < 600
-  const context = await browser.newContext({ viewport, hasTouch: phone, isMobile: phone })
+/**
+ * A virgin browser: no cookies, no storage, no Meteor login token. Records every DDP method it calls. A touch phone
+ * (`touch`) makes no slates (phoneView.mjs: /new shows the bigger-screen note), so the narrow-layout checks run in a
+ * narrow window with a mouse, as the app's own specs do since 0b33221d.
+ */
+async function virgin(browser: Browser, viewport = { width: 1440, height: 900 }, { touch = false } = {}) {
+  const context = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch })
   const page = await context.newPage()
   const sent: string[] = []
   watchGuests(page) // the guest is made later, by a click on this page (newGuest)
@@ -22,6 +25,17 @@ async function virgin(browser: Browser, viewport = { width: 1440, height: 900 })
   await page.goto(at('/new'))
   expect(await page.evaluate(() => localStorage.getItem('Meteor.loginToken') ?? localStorage.getItem('meteor_token'))).toBeNull()
   return { context, page, sent }
+}
+// With the start conversation on (SLATEBOX_START_TEXT_TALK, test only for now), a job tile opens a talk instead of
+// building: the instant boards these tests check are then reached by the job's deep link, which stays instant.
+// Meteor's settings are read once Meteor is on the page: page.goto resolves on load, before the client bundle has run.
+async function talkOn(page: Page) {
+  await page.waitForFunction(() => Boolean((window as any).Meteor?.settings?.public), undefined, { timeout: 30000 })
+  return page.evaluate(() => (window as any).Meteor.settings.public.start?.textTalk === true)
+}
+async function pickJob(page: Page, id: string, name: RegExp) {
+  if (await talkOn(page)) await page.goto(at('/new?job=' + id))
+  else await page.getByRole('button', { name }).click()
 }
 const heading = (page: Page) => page.getByRole('heading', { name: 'What should your first slate do?', level: 1 })
 const jobs = (page: Page) => page.getByRole('group', { name: 'Start from a job', exact: true }).getByRole('button')
@@ -39,7 +53,7 @@ test('(a)(b)(c) a virgin visitor picks ship → My team and gets a working launc
     await expect(heading(page)).toBeVisible()
     await expect(jobs(page)).toHaveCount(8)
     await expect(page.getByRole('button', { name: /^Ship something by a date\. Tasks on real workdays/ })).toBeVisible()
-    await page.getByRole('button', { name: /^Ship something by a date/ }).click()
+    await pickJob(page, 'ship', /^Ship something by a date/)
     await expect(page).toHaveURL(/\?job=ship$/)
     await expect(page.getByRole('heading', { name: 'Who’s it with?', level: 2 })).toBeFocused()
     await newGuest(page, () => page.getByRole('button', { name: 'My team', exact: true }).click())
@@ -114,7 +128,13 @@ test('(f) a retired Friday link lands on the first run', async ({ browser }) => 
   } finally { await context.close() }
 })
 
-test('(g) on a phone the jobs are one column with no sideways scroll', async ({ browser }) => {
+test('(g) in a phone-wide window the jobs are one column with no sideways scroll; a touch phone makes no slate', async ({ browser }) => {
+  const phone = await virgin(browser, { width: 390, height: 844 }, { touch: true })
+  try {
+    await expect(phone.page.getByText('Creating slates needs a bigger screen.')).toBeVisible()
+    await expect(jobs(phone.page)).toHaveCount(0)
+    expect(await phone.page.evaluate(() => localStorage.getItem('Meteor.loginToken') ?? localStorage.getItem('meteor_token'))).toBeNull()
+  } finally { await phone.context.close() }
   const { context, page } = await virgin(browser, { width: 390, height: 844 })
   try {
     await expect(jobs(page)).toHaveCount(8)
@@ -129,7 +149,7 @@ test('(h) once answered, a reload and Create slate open a blank slate', async ({
   const { context, page } = await virgin(browser)
   let id: string | null = null
   try {
-    await newGuest(page, () => page.getByRole('button', { name: /^Track deals to a target/ }).click())
+    await newGuest(page, () => pickJob(page, 'deals', /^Track deals to a target/))
     id = await onCanvas(page)
     await workshopReady(page)
     expect((await storedWorkshop(page, slateKey(page))).kind).toBe('pipeline')
@@ -178,9 +198,11 @@ test('Back from a board made through a second answer leaves /new: no second, emp
   const { context, page } = await virgin(browser)
   let id: string | null = null
   try {
+    const talking = await talkOn(page)
     await page.goto('about:blank')
-    await page.goto(at('/new'))
-    await page.getByRole('button', { name: /^Run our week/ }).click()
+    // the talk on: the job's deep link stands in for the tile (it replaces /new the same way)
+    await page.goto(at(talking ? '/new?job=week' : '/new'))
+    if (!talking) await page.getByRole('button', { name: /^Run our week/ }).click()
     await newGuest(page, () => page.getByRole('button', { name: 'My team', exact: true }).click())
     id = await onCanvas(page)
     const board = page.url()
@@ -190,8 +212,8 @@ test('Back from a board made through a second answer leaves /new: no second, emp
     expect(page.url()).not.toMatch(/\/canvas\/|\/new/)
     await page.goForward()
     await page.waitForURL(board)
-    // The same guest, on the same board: the Back made no other slate.
-    await expect.poll(() => page.evaluate(() => (window as any).Meteor.user()?._id)).toBe(made)
+    // The same guest, on the same board: the Back made no other slate. (The forward load resolves before Meteor is on the page.)
+    await expect.poll(() => page.evaluate(() => (window as any).Meteor?.user()?._id), { timeout: 20000 }).toBe(made)
   } finally { await removeTestGuest(page, id); await context.close() }
 })
 
@@ -208,7 +230,7 @@ test('a typed list is their own cards, even with job words in it', async ({ brow
   } finally { await removeTestGuest(page, id); await context.close() }
 })
 
-test('on a phone the one-time Share label stays short, and the title keeps its room', async ({ browser }) => {
+test('in a phone-wide window the one-time Share label stays short, and the title keeps its room', async ({ browser }) => {
   const { context, page } = await virgin(browser, { width: 390, height: 844 })
   let id: string | null = null
   try {
@@ -236,7 +258,7 @@ test('firstSlate.create: every job builds for a guest, a retry with the same req
   const { context, page } = await virgin(browser)
   let id: string | null = null
   try {
-    await newGuest(page, () => page.getByRole('button', { name: /^Get a customer live/ }).click())
+    await newGuest(page, () => pickJob(page, 'golive', /^Get a customer live/))
     id = await onCanvas(page)
     const call = (answer: Record<string, unknown>) => page.evaluate(async answer => {
       try { return { shareId: await (window as any).Meteor.callAsync('firstSlate.create', answer) } } catch (error: any) { return { error: error.error } }
@@ -253,5 +275,26 @@ test('firstSlate.create: every job builds for a guest, a retry with the same req
     const results = []
     for (let i = 0; i < 4; i++) results.push(await call({ via: 'skip', requestId: 'rate' + 'x'.repeat(12) + i }))
     expect(results.some(result => result.error === 'too-many-requests')).toBe(true)
+  } finally { await removeTestGuest(page, id); await context.close() }
+})
+
+test('(t) with the start conversation on, a job tile opens a slate with the job as its first note and the agent asks first', async ({ browser }) => {
+  const { context, page } = await virgin(browser)
+  let id: string | null = null
+  try {
+    test.skip(!(await talkOn(page)), 'The start conversation is off on this server (SLATEBOX_START_TEXT_TALK).')
+    await newGuest(page, () => page.getByRole('button', { name: /^Run our week/ }).click())
+    id = await onCanvas(page)
+    const panel = page.locator('[data-start-talk-panel]')
+    await expect(panel).toBeVisible({ timeout: 20000 })
+    // the job's title is the first note and the first thing said; nothing is built before the talk
+    await expect(page.locator('g[data-node-id]')).toHaveCount(1, { timeout: 20000 })
+    await expect(panel.locator('[data-chat-turn="you"]').first()).toContainText('Run our week')
+    await expect(panel.locator('[data-chat-turn="slatebox"]').last()).toContainText('?', { timeout: 45000 })
+    expect(await panel.locator('[data-start-talk-chip]').count()).toBeGreaterThanOrEqual(2)
+    const stored = await getSlate(page, slateKey(page))
+    expect(stored.options.startTalk).toMatchObject({ brief: 'Run our week', state: 'talk', v: 1 })
+    expect(stored.creative?.model?.workshop).toBeFalsy()
+    expect(await page.evaluate(() => (window as any).Meteor.user()?.profile?.start)).toMatchObject({ job: 'week', via: 'talk', resolved: 'talk.week' })
   } finally { await removeTestGuest(page, id); await context.close() }
 })
