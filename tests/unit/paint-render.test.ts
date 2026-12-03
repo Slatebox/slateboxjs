@@ -5,10 +5,10 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { SVG } from "@svgdotjs/svg.js";
 import {
   applyPaintPackage,
-  elevationFilterId,
   paintBackdrop,
   refreshNotePaint,
   removeNotePaint,
+  resizeNotePaint,
   writeGradient,
 } from "../../src/core/Paint";
 import { Filters } from "../../src/core/Filters";
@@ -108,41 +108,60 @@ describe("note gradients", () => {
 });
 
 describe("elevation and glow", () => {
-  it("e1..e4 share one filter per level with the two layers of ELEVATION_LAYERS", () => {
+  it("each elevated note has its own filter: the two layers of ELEVATION_LAYERS, measured in its box", () => {
     const c = canvas();
     const a = fakeNote(c, "a", { elevation: "e2" });
-    const b = fakeNote(c, "b", { elevation: "e2" });
+    const b = fakeNote(c, "b", { elevation: "e2", width: 400, height: 60 });
     refreshNotePaint(a);
     refreshNotePaint(b);
-    const filters = c.node.querySelectorAll('filter[id^="sb-elev-"]');
-    expect(filters.length).toBe(1);
-    const filter = filters[0];
-    expect(filter.id).toBe("sb-elev-e2");
-    const blurs = Array.from(filter.querySelectorAll("feGaussianBlur")).map((n) => Number(n.getAttribute("stdDeviation"))).sort((x, y) => x - y);
-    expect(blurs).toEqual(ELEVATION_LAYERS.e2.map((l) => l.blur).sort((x, y) => x - y));
-    const floods = Array.from(filter.querySelectorAll("feFlood")).map((n) => [n.getAttribute("flood-color"), Number(n.getAttribute("flood-opacity"))]);
-    expect(floods.every(([color]) => color === "#0b1220")).toBe(true);
+    expect(Array.from(c.node.querySelectorAll('filter[id^="sb-elev-"]')).map((f) => f.id).sort()).toEqual(["sb-elev-a", "sb-elev-b"]);
+    const filter = c.node.querySelector("#sb-elev-a")!;
+    expect(filter.getAttribute("primitiveUnits")).toBe("objectBoundingBox");
+    // Shares of a 200 x 120 box: blur and offset in canvas units come out as ELEVATION_LAYERS says.
+    const blurs = Array.from(filter.querySelectorAll("feGaussianBlur")).map((n) => n.getAttribute("stdDeviation")!.split(" ").map(Number));
+    const expected = ELEVATION_LAYERS.e2.map((l) => [l.blur / 200, l.blur / 120]);
+    blurs.forEach(([x, y], i) => {
+      expect(x).toBeCloseTo(expected[i][0], 4);
+      expect(y).toBeCloseTo(expected[i][1], 4);
+    });
+    const offsets = Array.from(filter.querySelectorAll("feOffset")).map((n) => Number(n.getAttribute("dy")) * 120).sort((x, y) => x - y);
+    expect(offsets.map((n) => Math.round(n))).toEqual(ELEVATION_LAYERS.e2.map((l) => l.dy).sort((x, y) => x - y));
+    const floods = Array.from(filter.querySelectorAll("feFlood")).map((n) => n.getAttribute("flood-color"));
+    expect(floods.every((color) => color === "#0b1220")).toBe(true);
     // The source is drawn once, over the shadows.
     const merge = Array.from(filter.querySelectorAll("feMergeNode")).map((n) => n.getAttribute("in"));
     expect(merge[merge.length - 1]).toBe("SourceGraphic");
     expect(merge.filter((i) => i === "SourceGraphic").length).toBe(1);
-    expect(a.backgroundRect.attr("filter")).toBe("url(#sb-elev-e2)");
-    // The region leaves room for the wide layer below the box.
-    expect(parseFloat(filter.getAttribute("height")!)).toBeGreaterThan(130);
+    expect(a.backgroundRect.attr("filter")).toBe("url(#sb-elev-a)");
+    // The region leaves room for the wide layer: 2.5 x 12 + 8 = 38 units below a 120-tall box.
+    expect(Number(filter.getAttribute("y")) + Number(filter.getAttribute("height"))).toBeGreaterThanOrEqual(1 + 38 / 120);
+    // A thin note's region is measured in its own box.
+    const thin = c.node.querySelector("#sb-elev-b")!;
+    expect(Number(thin.getAttribute("y")) + Number(thin.getAttribute("height"))).toBeGreaterThanOrEqual(1 + 38 / 60);
   });
 
-  it("a shadow color gets its own filter; e0 is flat", () => {
+  it("a resize rewrites the shadow for the new box", () => {
+    const c = canvas();
+    const n = fakeNote(c, "r", { elevation: "e4" });
+    refreshNotePaint(n);
+    const before = c.node.querySelector("#sb-elev-r feGaussianBlur")!.getAttribute("stdDeviation");
+    n.options.width = 400;
+    resizeNotePaint(n);
+    const after = c.node.querySelector("#sb-elev-r feGaussianBlur")!.getAttribute("stdDeviation");
+    expect(after).not.toBe(before);
+    expect(Number(after!.split(" ")[0])).toBeCloseTo(ELEVATION_LAYERS.e4[0].blur / 400, 4);
+  });
+
+  it("a shadow color is drawn; e0 is flat and leaves no filter", () => {
     const c = canvas();
     const n = fakeNote(c, "a", { elevation: "e3", shadowColor: "#7c3aed" });
     refreshNotePaint(n);
-    expect(elevationFilterId("e3", "#7c3aed")).toBe("sb-elev-e3-7c3aed");
-    expect(n.backgroundRect.attr("filter")).toBe("url(#sb-elev-e3-7c3aed)");
-    expect(c.node.querySelector("#sb-elev-e3-7c3aed feFlood")!.getAttribute("flood-color")).toBe("#7c3aed");
+    expect(n.backgroundRect.attr("filter")).toBe("url(#sb-elev-a)");
+    expect(c.node.querySelector("#sb-elev-a feFlood")!.getAttribute("flood-color")).toBe("#7c3aed");
     n.options.elevation = "e0";
     refreshNotePaint(n);
     expect(n.backgroundRect.attr("filter")).toBeUndefined();
-    // Nothing wears it now: the shared filter is collected.
-    expect(c.node.querySelector("#sb-elev-e3-7c3aed")).toBeNull();
+    expect(c.node.querySelector("#sb-elev-a")).toBeNull();
   });
 
   it("a glow is the note's own filter, with its elevation layers under it", () => {
@@ -155,8 +174,9 @@ describe("elevation and glow", () => {
     expect(floods).toContain("#38bdf8");
     expect(floods.filter((f) => f === "#0b1220").length).toBe(2);
     // Region: 2.5 x 20 units on each side of a 200 x 120 note.
-    expect(filter.getAttribute("x")).toBe("-25%");
-    expect(filter.getAttribute("y")).toBe("-42%");
+    expect(filter.getAttribute("x")).toBe("-0.25");
+    expect(filter.getAttribute("y")).toBe("-0.417");
+    expect(c.node.querySelector("#sb-elev-g1")).toBeNull();
   });
 
   it("paint wins over the note's effect on the shape, and the effect comes back when it goes", () => {
@@ -164,16 +184,16 @@ describe("elevation and glow", () => {
     const n = fakeNote(c, "e1", { elevation: "e2", filters: { vect: "dropShadow" } });
     n.filters.apply("dropShadow", "vect");
     refreshNotePaint(n);
-    expect(n.backgroundRect.attr("filter")).toBe("url(#sb-elev-e2)");
+    expect(n.backgroundRect.attr("filter")).toBe("url(#sb-elev-e1)");
     // Setting the effect again keeps the elevation.
     n.filters.apply("dropShadow", "vect");
-    expect(n.backgroundRect.attr("filter")).toBe("url(#sb-elev-e2)");
+    expect(n.backgroundRect.attr("filter")).toBe("url(#sb-elev-e1)");
     applyPaintPackage({ nodes: { one: () => n } } as any, { type: "onNodePaintChanged", data: { id: "e1", fillGradient: null, elevation: null, shadowColor: null, glow: null } } as any);
     expect(n.options.elevation).toBeUndefined();
     expect(n.backgroundRect.attr("filter")).toBe("url(#sb-drop-shadow)");
   });
 
-  it("a removed note takes its gradient and glow defs with it (no leaks)", () => {
+  it("a removed note takes its gradient, elevation and glow defs with it (no leaks)", () => {
     const c = canvas();
     const n = fakeNote(c, "gone", { fillGradient: gradient, glow: { color: "#f00", radius: 5, opacity: 1 } });
     const other = fakeNote(c, "stay", { elevation: "e4" });
@@ -186,8 +206,8 @@ describe("elevation and glow", () => {
     removeNotePaint(lone);
     expect(c.node.querySelector("#sb-g-gone")).toBeNull();
     expect(c.node.querySelector("#sb-glow-gone")).toBeNull();
-    expect(c.node.querySelector("#sb-elev-e1")).toBeNull();
-    expect(c.node.querySelector("#sb-elev-e4")).not.toBeNull();
+    expect(c.node.querySelector("#sb-elev-lone")).toBeNull();
+    expect(c.node.querySelector("#sb-elev-stay")).not.toBeNull();
   });
 
   it("the live package stores the options and redraws (Invoker.onNodePaintChanged)", () => {
@@ -199,7 +219,7 @@ describe("elevation and glow", () => {
     expect(n.options.elevation).toBe("e3");
     expect("shadowColor" in n.options).toBe(false);
     expect(n.backgroundRect.attr("fill")).toBe("url(#sb-g-p1)");
-    expect(n.backgroundRect.attr("filter")).toBe("url(#sb-elev-e3)");
+    expect(n.backgroundRect.attr("filter")).toBe("url(#sb-elev-p1)");
   });
 });
 
@@ -342,7 +362,7 @@ describe("slate background: stops, grain, glows", () => {
     expect(order.indexOf("bg")).toBeLessThan(order.indexOf("grain"));
     expect(svg).not.toMatch(/mix-blend-mode/);
     expect(doc.querySelector('[id="sb-g-x1"]')).not.toBeNull();
-    expect(doc.querySelector('[id="sb-elev-e2"]')).not.toBeNull();
+    expect(doc.querySelector('[id="sb-elev-x1"]')).not.toBeNull();
     expect(doc.querySelector("g[data-sb-backdrop] circle")).not.toBeNull();
     // Without its background, the picture leaves the glows out too.
     const bare = exportSVG(slate, { noBackground: true });
