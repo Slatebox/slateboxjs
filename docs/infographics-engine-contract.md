@@ -405,3 +405,19 @@ ship consumes it. `scripts/engine-imports.test.mjs` fails otherwise.
     `noBackground`; Invoker `onSlateBackgroundColorChanged` stores the three new fields;
     Node.ts `remove`, `destroy` and `setSize` call the paint cleanup and resize; read.test.ts
     gains the four paint test values.
+- 2026-12-02 builder Y (E3 to E5), additions only; no shared type or key name changed:
+  - `textTransform` is drawn as transformed characters on the canvas too (not the CSS property),
+    so canvas, measuring and every export show the same letters. Stored text is unchanged.
+  - Tabular figures are `font-variant-numeric` on the text's own style (CSS only). designTools
+    drops it with a warning.
+  - A drawn artwork has no `<defs>`: its definitions sit in a plain group. SVG.js takes the first
+    `<defs>` in the page for the canvas's, and an artwork's would swallow the line markers.
+  - Role attributes also write `data-sb-index` from `part.index` on the canvas. Exports keep only
+    the four listed attributes.
+  - Extra exports from `slateboxjs/operations`: `parseArtwork`, `readFontWeight`, `checkArtwork`,
+    `checkPart`, `SanitizeResult`, `ArtworkViewBox`. From `slateboxjs`: `exportSVG` and
+    `exportPNG` by name, besides `fontsUsed`, `exportSVGReport` and `exportSVGFile`.
+  - Serialization keeps `slate.options.infographic` through save and load (a document without
+    one drops it), a two-line touch outside the ownership table.
+  - Mode exports (portable, designTools) copy every definition the picture points at from the
+    page into the file, so markers kept in the outer `<svg>` travel. canvas mode is unchanged.
