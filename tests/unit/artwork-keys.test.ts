@@ -4,7 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 import { applyPlanToJSON, describeOperations, NODE_KEYS, readSlate, SLATE_OPERATION_TOOL, summarizeSlate, validatePlan } from "../../src/operations";
 import { applySlateOperations } from "../../src/core/SlateOperations";
 import { artworkPackages } from "../../src/operations/keys/artwork";
-import { applyArtworkPackage, applyRoleAttributes, artworkMarkup, aspectFor } from "../../src/core/Artwork";
+import { applyArtworkPackage, applyRoleAttributes } from "../../src/core/Artwork";
+import { artworkMarkup, aspectFor } from "../../src/core/ArtworkDraw";
+import "../../src/core/mainParts";
 import { Invoker } from "../../src/core/Invoker";
 import { v1NodeToV2, v2NodeToV1 } from "../../src/core/compat";
 

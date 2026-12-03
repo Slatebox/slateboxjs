@@ -15,6 +15,8 @@ import type * as ContextMenuModule from './ContextMenu'
 import type * as KeyboardModule from './Keyboard'
 import type * as PresentationModule from './Presentation'
 import type * as MediaNoteModule from './MediaNote'
+import type * as ArtworkDrawModule from './ArtworkDraw'
+import type * as ExportModesModule from './exportModes'
 
 export interface SlateParts {
   lineTool?: Pick<typeof LineToolModule, 'startLineTool'>
@@ -25,6 +27,8 @@ export interface SlateParts {
   keyboard?: Pick<typeof KeyboardModule, 'Keyboard'>
   presentation?: Pick<typeof PresentationModule, 'Presentation'>
   mediaNote?: Pick<typeof MediaNoteModule, 'MediaNote'>
+  artworkDraw?: Pick<typeof ArtworkDrawModule, 'drawArtwork' | 'applyArtworkData'>
+  exportModes?: Pick<typeof ExportModesModule, 'finishForMode'>
 }
 const parts: SlateParts = {}
 
@@ -68,3 +72,11 @@ export const loadPresentation = async () => parts.presentation ?? (parts.present
 export const mediaNoteNow = () => parts.mediaNote ?? null
 /** A video note's poster, play button and player, fetched the first time a note with a video is drawn. */
 export const loadMediaNote = async () => parts.mediaNote ?? (parts.mediaNote = await import('./MediaNote'))
+/** Drawing an artwork note (the markup parser), when it is here already. */
+export const artworkDrawNow = () => parts.artworkDraw ?? null
+/** Drawing an artwork note, fetched the first time a note with artwork is drawn. */
+export const loadArtworkDraw = async () => parts.artworkDraw ?? (parts.artworkDraw = await import('./ArtworkDraw'))
+/** The portable and designTools export modes, when they are here already. */
+export const exportModesNow = () => parts.exportModes ?? null
+/** The export modes, fetched the first time a picture is exported in one (exportSVGFile, exportPNG, loadExportModes). */
+export const loadExportModes = async () => parts.exportModes ?? (parts.exportModes = await import('./exportModes'))

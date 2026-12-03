@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { exportSVG, exportSVGReport, exportSVGFile, fontsUsed, exportPNG } from "../../src/core/Export";
 import { pathEnds } from "../../src/core/exportModes";
+import "../../src/core/mainParts";
 import { DESIGN_TOOLS_MAX_BYTES } from "../../src/operations/infographic";
 
 const CANVAS = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:svgjs="http://svgjs.dev/svgjs" width="800" height="600" viewBox="0 0 800 600">
@@ -206,9 +207,8 @@ describe("exportSVGFile and exportPNG", () => {
     s.canvas.node.querySelector("image")?.remove();
     (s as any).canvas.viewbox = () => ({ width: 800, height: 600 });
     try {
-      const done = exportPNG(s, { embedFonts: [FONT] });
-      expect(blobs[0]).toContain("@font-face");
-      void done;
+      void exportPNG(s, { embedFonts: [FONT] });
+      await vi.waitFor(() => expect(blobs[0]).toContain("@font-face"));
     } finally {
       vi.unstubAllGlobals();
       vi.restoreAllMocks();
