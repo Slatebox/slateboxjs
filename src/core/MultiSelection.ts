@@ -232,6 +232,7 @@ export class MultiSelection {
   public deleteSelected(): void {
     const selected = this.slate.getSelectedNodes();
     for (const node of selected) {
+      if ((this.slate as any).mayDelete?.(node) === false) continue;
       this.slate.removeNode(node.id);
     }
     this.slate.clearSelection();

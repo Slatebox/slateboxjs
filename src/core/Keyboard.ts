@@ -252,7 +252,8 @@ export class Keyboard {
 
     e.preventDefault();
     // A governed note leaves only when its host removes it; the selection stays.
-    const deletable = [...selected].filter((node: any) => this.caps(node).canDelete !== false);
+    // A locked note, or one its host keeps, stays (Slate.mayDelete).
+    const deletable = [...selected].filter((node: any) => this.slate.mayDelete?.(node) ?? this.caps(node).canDelete !== false);
     if (deletable.length === 0) return;
     for (const node of deletable) {
       if (node.options?.isComment && !this.slate.canRemoveComments?.()) {
@@ -498,7 +499,8 @@ export class Keyboard {
 
   private nudge(dx: number, dy: number, e: KeyboardEvent): void {
     // A governed note moves only through its host's policy, never by nudging.
-    const selected = this.slate.getSelectedNodes().filter((n: any) => !this.governed(n));
+    // A locked note, or one its host holds still, is not nudged either (Slate.mayMove).
+    const selected = this.slate.getSelectedNodes().filter((n: any) => !this.governed(n) && this.slate.mayMove?.(n) !== false);
     if (selected.length === 0) {
       e.preventDefault();
       return;

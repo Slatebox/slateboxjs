@@ -213,7 +213,7 @@ export class ContextMenu {
   /** Delete the target nodes (removeNode broadcasts onNodeDeleted → persists). */
   private deleteTargets(): void {
     if (this.slate.isReadOnly?.() || this.slate.isCommentOnly?.()) return;
-    for (const n of [...this.targetNodes]) this.slate.removeNode?.(n.id);
+    for (const n of [...this.targetNodes]) if (this.slate.mayDelete?.(n) !== false) this.slate.removeNode?.(n.id);
     this.slate.clearSelection?.();
   }
 

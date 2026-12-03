@@ -611,6 +611,8 @@ export class ResizeRotate {
         y: options.y,
         ...(!this._didRotate && { vectorPath: options.vectorPath }),
       });
+      // A frame grown round notes goes behind them (core/frameLayer.ts).
+      (slate as any)?.keepFramesBehind?.({ persist: true });
     }
     if (slate?.getSelectedNodes().includes(this.node))
       this.node.enableConnectionHandles();

@@ -1729,6 +1729,8 @@ export class Node {
         if (selected.length > 1 && selected.includes(this)) {
           for (const other of selected) {
             if (other === this) continue;
+            // A locked note, or one its host holds still, stays where it is (Slate.mayMove).
+            if ((this.slate as any).mayMove?.(other) === false) continue;
             this._groupDragSiblings.push({
               node: other,
               x: other.options.x ?? 0,
@@ -1889,6 +1891,9 @@ export class Node {
             ...movedSiblings.map((s) => v2NodeToV1(s.node.options)),
           ],
         });
+        // Where the notes came to rest decides what frames what: a frame dropped round notes goes
+        // behind them, a note dropped on a frame comes in front of it (core/frameLayer.ts).
+        (this.slate as any).keepFramesBehind?.({ persist: true });
       }
 
       this.settleAfterDrag();
@@ -2456,20 +2461,30 @@ export class Node {
    * doesn't persist a z-order change or pollute the undo stack.
    */
   public toFront(persist = true) {
+    const slate: any = this.slate;
+    // The raise of a note being pressed or dragged: a frame is not raised over the notes it holds
+    // (core/frameLayer.ts); any other note comes to the top of the drawing.
+    if (!persist) {
+      if (!slate.holdsNotes?.(this)) this.svgGroup.front();
+      return;
+    }
     this.svgGroup.front();
-    if (!persist) return;
     // The slate saves notes in list order, so the list carries the z-order.
     (this.slate.nodes as any)?.reorder?.(this.id, "front");
+    slate.keepFramesBehind?.();
     this.slate.broadcast?.("onNodeToFront", { id: this.id });
   }
 
   /** Send the node to the back of the SVG z-order. */
   public toBack(persist = true) {
     this.svgGroup.back();
+    const slate: any = this.slate;
+    // A note sent back stays in front of any frame that holds it (core/frameLayer.ts).
+    if (persist) (this.slate.nodes as any)?.reorder?.(this.id, "back");
+    slate.keepFramesBehind?.({ list: persist });
     // A note at the back is under the lines only while it frames a note above it (core/lineLayer.ts).
-    (this.slate as any).keepLinesUnderNotes?.();
+    slate.keepLinesUnderNotes?.();
     if (!persist) return;
-    (this.slate.nodes as any)?.reorder?.(this.id, "back");
     this.slate.broadcast?.("onNodeToBack", { id: this.id });
   }
 
@@ -3764,7 +3779,8 @@ export class Node {
       onClick?: () => void;
       onPress?: (e: any) => void;
     }> = [];
-    if (caps?.canDelete !== false) {
+    // Not a locked note, nor one its host keeps from people (Slate.mayDelete).
+    if (caps?.canDelete !== false && slate.mayDelete?.(this) !== false) {
       tools.push({ key: "delete", color: "#e5484d", onClick: () => this.slate.removeNode(this.id) });
     }
     if (caps?.canConnect !== false) {

@@ -24,7 +24,8 @@ export interface LayoutMove {
 export function removeLayoutOverlaps(slate: any, gap: number = 20): void {
   const all: any[] = slate.nodes.allNodes;
   const free: any[] = slate.freeNodes?.() ?? all;
-  const movable = free.filter((node) => !node.options.isLocked);
+  // A locked note, or one its host holds still (events.nodeCapabilities canMove false), stays put.
+  const movable = free.filter((node) => !node.options.isLocked && slate.capabilitiesOf?.(node)?.canMove !== false);
   if (movable.length < 1 || all.length < 2) return;
   const toBox = (node: any): LayoutBox => ({
     id: node.id ?? node.options.id,

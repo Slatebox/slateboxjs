@@ -124,6 +124,17 @@ export class NodesManager {
   }
 
   /**
+   * Put the list in `order` (note ids, back first) without touching the drawing; a note it does not
+   * name keeps its place after the ones it names. Used to keep frames behind what they hold
+   * (Slate.keepFramesBehind), which puts the drawing right itself.
+   */
+  public setOrder(order: string[]): void {
+    const named = order.filter((id, index) => this.nodes.has(id) && order.indexOf(id) === index)
+    const rest = Array.from(this.nodes.keys()).filter((id) => !named.includes(id))
+    this.nodes = new Map([...named, ...rest].map((id) => [id, this.nodes.get(id)!]))
+  }
+
+  /**
    * Take a z-order result from the room: the notes `order` names go, in that
    * order, into the places those notes hold now; a note it does not name (one
    * added after the order was sent) keeps its place. Then the drawing follows
@@ -137,6 +148,9 @@ export class NodesManager {
     const ids = current.map((id) => (wanted.has(id) ? named[next++] : id))
     this.nodes = new Map(ids.map((id) => [id, this.nodes.get(id)!]))
     this.nodes.forEach((node) => (node as any).svgGroup?.front?.())
+    // An order from the room may lift a frame over what it holds (a client from before the rule):
+    // this screen puts it back, without sending anything (the room's order is the room's).
+    ;(this.slate as any)?.keepFramesBehind?.()
     ;(this.slate as any)?.keepLinesUnderNotes?.()
   }
 

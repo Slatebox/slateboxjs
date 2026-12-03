@@ -42,6 +42,7 @@ import { ZoomSlider } from "./ZoomSlider";
 import { plainContainerBackground } from "./containerBackground";
 import { paintBackdrop, withBackgroundGrain } from "./Paint";
 import { settleLineLayer } from "./lineLayer";
+import { framesBehind, holdsBox, settleFrameLayer } from "./frameLayer";
 import type { Presentation } from "./Presentation";
 import { Camera } from "./Camera";
 import { getAvailableFilters } from "./Filters";
@@ -135,7 +136,9 @@ export interface SlateEvents {
    * return the capabilities to take away (`{ canEditText: false }`), or null for none. Only false
    * values count, and only canMove, canResize, canRotate, canDuplicate, canConnect and
    * canEditText: removal, selection, saving and export stay the engine's and the host's own
-   * (a host must still be able to remove its notes through the slate).
+   * (a host must still be able to remove its notes through the slate). `canDelete: false` keeps
+   * people from deleting the note (the Delete key, the menus, the toolbar: Slate.mayDelete) and
+   * nothing else.
    */
   nodeCapabilities?: (node: Node) => Partial<NodeCapabilities> | null | undefined;
 }
@@ -1632,6 +1635,69 @@ export class Slate {
     }
   }
 
+  /**
+   * Keep every frame behind the notes it holds (core/frameLayer.ts): a note that wholly holds a
+   * smaller note paints before it, whatever was moved, resized, raised or loaded last. The saved
+   * order (the note list) is put right first, then the drawing; the lines follow (keepLinesUnderNotes).
+   *
+   * `persist` sends a changed list order to the room and the host's save, as one more step of the
+   * change that asked for it (a drop, a resize, a raise). Without it the list changes on this screen
+   * only, and the next save keeps it (a load). `list: false` puts the drawing right and leaves the
+   * list alone (the drawing-only raise of a note being pressed or dragged). Returns whether anything
+   * moved.
+   */
+  /** Whether `node` wholly holds another note on the slate: it is a frame (core/frameLayer.ts). */
+  public holdsNotes(node: Node): boolean {
+    const o = node?.options;
+    if (!o) return false;
+    const outer = { x: o.x ?? 0, y: o.y ?? 0, width: o.width ?? 0, height: o.height ?? 0 };
+    for (const other of this.nodes?.allNodes ?? []) {
+      if (other === node) continue;
+      const i = other.options;
+      if (holdsBox(outer, { x: i.x ?? 0, y: i.y ?? 0, width: i.width ?? 0, height: i.height ?? 0 })) return true;
+    }
+    return false;
+  }
+
+  public keepFramesBehind({ persist = false, list = true }: { persist?: boolean; list?: boolean } = {}): boolean {
+    if (this._destroyed) return false;
+    const all: Node[] = this.nodes?.allNodes ?? [];
+    if (all.length < 2) return false;
+    const boxOf = (node: Node) => {
+      const o = node.options;
+      return { node, x: o.x ?? 0, y: o.y ?? 0, width: o.width ?? 0, height: o.height ?? 0 };
+    };
+    let changed = false;
+    try {
+      if (list) {
+        const boxes = all.map(boxOf);
+        const wanted = framesBehind(boxes);
+        if (wanted !== boxes) {
+          const order = wanted.map((b) => b.node.options.id);
+          (this.nodes as any).setOrder?.(order);
+          changed = true;
+          // The first note that moved: a frame put back behind what it holds.
+          const first = wanted.find((b, i) => b !== boxes[i]);
+          if (persist && first) this.broadcast("onNodeToBack", { id: first.node.options.id, order });
+        }
+      }
+      const root = this.canvas?.node as Element | undefined;
+      if (root) {
+        const notes = [];
+        for (const node of all) {
+          const element = (node as any).svgGroup?.node as Element | undefined;
+          if (element) notes.push({ element, ...boxOf(node) });
+        }
+        if (settleFrameLayer(root, notes)) changed = true;
+      }
+    } catch (e) {
+      /* the order is cosmetic: never break the change that asked for it */
+      return changed;
+    }
+    if (changed) this.keepLinesUnderNotes();
+    return changed;
+  }
+
   // Get the pan/zoom viewport for adding content that should pan/zoom
   /** @returns The SVG root canvas (used as the viewport for pan/zoom). */
   public getViewport(): Svg {
@@ -2626,7 +2692,7 @@ export class Slate {
     const selected = this.getSelectedNodes().slice();
     if (!selected.length || this.isReadOnly() || this.isCommentOnly()) return;
     for (const node of selected) {
-      if (this.capabilitiesOf(node).canDelete === false) continue;
+      if (!this.mayDelete(node)) continue;
       if (node.options?.isComment && !this.canRemoveComments()) continue;
       this.removeNode(node.id);
     }
@@ -3370,6 +3436,34 @@ export class Slate {
     const base = this._dragPolicies.length === 0 ? FREE_NODE : this.governanceOf(node)?.capabilities ?? FREE_NODE;
     const narrowed = this.hostCapabilities(node);
     return narrowed ? Object.freeze({ ...base, ...narrowed }) : base;
+  }
+
+  /**
+   * Whether a person may delete `node` (the Delete key, the menus, the toolbar): not a locked note,
+   * nor one a policy keeps, nor one its host answers canDelete false for (events.nodeCapabilities).
+   * The host's answer stops a person only: capabilitiesOf leaves removal alone, so the host's own
+   * code (and slate.removeNode) can still take the note away.
+   */
+  public mayDelete(node: Node | null | undefined): boolean {
+    if (!node || node.options?.isLocked) return false;
+    if (this.capabilitiesOf(node).canDelete === false) return false;
+    if (this._policyAuthority > 0) return true;
+    const hook = (this.options as any)?.events?.nodeCapabilities;
+    if (typeof hook !== "function") return true;
+    try {
+      return hook(node)?.canDelete !== false;
+    } catch (e) {
+      return true;
+    }
+  }
+
+  /**
+   * Whether a person may move `node` by hand (a drag, a group drag, a nudge, tidy): not a locked
+   * note, nor one its host or a policy holds still (canMove false).
+   */
+  public mayMove(node: Node | null | undefined): boolean {
+    if (!node) return false;
+    return !node.options?.isLocked && this.capabilitiesOf(node).canMove !== false;
   }
 
   /** True when the host's events.nodeCapabilities takes something away from `node`. */

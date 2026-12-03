@@ -264,6 +264,9 @@ async function deserializeInner(
     }
   }
 
+  // A frame saved over the notes it holds is put behind them (core/frameLayer.ts); the next save
+  // keeps the order, nothing is sent for it.
+  (slate as any).keepFramesBehind?.();
   // The lines drawn above paint under the notes and over the frames (core/lineLayer.ts).
   (slate as any).keepLinesUnderNotes?.();
 
