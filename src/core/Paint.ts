@@ -23,6 +23,8 @@ import type { Slate } from "./Slate";
 import type { SlatePackage } from "./SlatePackage";
 import { contrastRatio, whiteOrBlack } from "../utils";
 import { ELEVATIONS, ELEVATION_LAYERS, type BackgroundGlow, type Elevation, type NoteGradient, type NoteGlow } from "../operations/infographic";
+import { withGrain } from "./backgroundGrain";
+import type { ContainerBackground } from "./containerBackground";
 import { colorToRgb, DEFAULT_SHADOW_COLOR, linearGradientLine, meanGradientColor, rgbToHex } from "../operations/keys/paint";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -366,4 +368,12 @@ export function paintBackdrop(canvas: any, glows: BackgroundGlow[] | undefined |
   // Behind everything but the defs: the first painted content.
   const firstContent = Array.from(root.childNodes).find((n) => (n as Element).tagName?.toLowerCase?.() !== "defs") ?? null;
   root.insertBefore(group, firstContent);
+}
+
+/**
+ * A slate background's layers with its paper grain laid over them (backgroundGrain.ts). `reapply` is for the canvas
+ * entry's stand-in (paintLazy.ts), which paints the background again once this code is here; here it is never needed.
+ */
+export function withBackgroundGrain(base: ContainerBackground, grain: unknown, _reapply?: () => void): ContainerBackground {
+  return withGrain(base, grain);
 }

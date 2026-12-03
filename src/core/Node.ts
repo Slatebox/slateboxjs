@@ -40,7 +40,8 @@ import { prefersReducedMotion } from "./DragPolicy";
 import { DEFAULT_NOTE_STYLE } from "./NoteDefaults";
 import { wrapWords } from "./wrapText";
 import { applyTypeAttributes, canvasFont, displayText, letterSpacingOf, lineHeightOf, svgFontWeight } from "./Typography";
-import { drawArtwork, applyRoleAttributes, legacySvgDrawable, previewMarkup } from "./Artwork";
+import { drawArtwork, applyRoleAttributes, previewMarkup } from "./noteExtras";
+import { legacySvgDrawable } from "./legacySvg";
 import { anchorForDrop, normalizedOn } from "./LineEnds";
 import type {
   DragCancelReason,

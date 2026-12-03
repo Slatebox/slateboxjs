@@ -39,4 +39,14 @@ describe('slateboxjs/canvas first load', () => {
     expect(shared).toMatch(/import\(["']\.\/canvas-orthoRoute-[^"']+\.mjs["']\)/)
     expect(shared).toMatch(/import\(["']\.\/canvas-handles-[^"']+\.mjs["']\)/)
   })
+  it('fetches the infographic note code, the note paint and the paper grain on first use, not first', () => {
+    const shared = files().map(name => readFileSync(join(dist, name), 'utf8')).join('\n')
+    for (const part of ['noteExtras', 'Paint']) {
+      expect(readdirSync(dist).some(name => new RegExp(`^canvas-${part}-.*\\.mjs$`).test(name))).toBe(true)
+      expect(shared).toMatch(new RegExp(`import\\(["']\\./canvas-${part}-[^"']+\\.mjs["']\\)`))
+    }
+    // The paper grain's CSS tile (backgroundGrain.ts) and the role attributes (Artwork.ts) arrive with those chunks.
+    expect(shared).not.toContain('stitchTiles="stitch"')
+    expect(shared).not.toContain('data-sb-role')
+  })
 })

@@ -38,8 +38,8 @@ import type { LineToolResult } from "./LineTool";
 import { birdsEyeNow, contextMenuNow, keyboardNow, lineToolNow, loadBirdsEye, loadContextMenu, loadKeyboard, loadLineTool, loadMediaInput, loadPresentation, loadUndoRedo, mediaInputNow, partsBuiltIn, presentationNow, undoRedoNow } from "./slateParts";
 import { alignPositions, distributePositions, type AlignMode, type LayoutBox, type Position } from "../operations/layout";
 import { ZoomSlider } from "./ZoomSlider";
-import { containerBackground } from "./containerBackground";
-import { paintBackdrop } from "./Paint";
+import { plainContainerBackground } from "./containerBackground";
+import { paintBackdrop, withBackgroundGrain } from "./Paint";
 import { settleLineLayer } from "./lineLayer";
 import type { Presentation } from "./Presentation";
 import { Camera } from "./Camera";
@@ -1242,7 +1242,8 @@ export class Slate {
   public applyContainerStyle(): void {
     const cs = this.options.containerStyle;
     if (!cs || !this.element) return;
-    const paint = containerBackground(cs);
+    // The grain comes with the paint code (in the canvas entry, once it is here: then this runs again).
+    const paint = withBackgroundGrain(plainContainerBackground(cs), cs.backgroundGrain, () => this.applyContainerStyle());
     const el = this.element;
     el.style.backgroundImage = paint.image;
     el.style.backgroundSize = paint.size;

@@ -7,7 +7,8 @@ import {
 } from "../../src/operations";
 import { applySlateOperations } from "../../src/core/SlateOperations";
 import { readFontWeight, typePackages, TYPE_KEYS } from "../../src/operations/keys/type";
-import { applyTypePackage, canvasFont, displayText, lineHeightOf, svgFontWeight } from "../../src/core/Typography";
+import { canvasFont, displayText, lineHeightOf, svgFontWeight } from "../../src/core/Typography";
+import { applyTypePackage } from "../../src/core/typePackage";
 import { v1NodeToV2, v2NodeToV1 } from "../../src/core/compat";
 
 const plan = (...operations: any[]) => ({ message: "Done.", operations });

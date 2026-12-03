@@ -3,7 +3,8 @@
  *
  * Provides methods to export the slate canvas as SVG or PNG.
  */
-import { DESIGN_TOOLS_MAX_BYTES, EXPORT_MODES, type EmbeddedFont, type ExportA11y, type ExportMode, type ExportReport, type UsedFont } from "../operations/infographic";
+import type { EmbeddedFont, ExportA11y, ExportMode, ExportReport, UsedFont } from "../operations/infographic";
+import { DESIGN_TOOLS_MAX_BYTES, EXPORT_MODES } from "../operations/infographicBasics";
 import { facesIn } from "./exportFonts";
 import { exportModesNow, loadExportModes } from "./slateParts";
 

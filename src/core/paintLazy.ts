@@ -9,7 +9,7 @@
 import type { Slate } from "./Slate";
 import type { SlatePackage } from "./SlatePackage";
 import type { BackgroundGlow } from "../operations/infographic";
-import { meanGradientColor } from "../operations/keys/paint";
+import type { ContainerBackground } from "./containerBackground";
 
 type PaintModule = typeof import("./Paint");
 let paint: PaintModule | null = null;
@@ -30,9 +30,16 @@ const later = (fn: (m: PaintModule) => void) => void load().then(fn, () => {});
 /** Whether a note asks for paint the plain drawing does not do (a gradient, an elevation above e0, a glow). */
 export const asksForPaint = (o: Record<string, any> | null | undefined) => Boolean(o && (o.fillGradient || o.glow || (o.elevation && o.elevation !== "e0")));
 
-/** The color text contrast reads on a note: its gradient's mean color, else its plain fill (Paint.ts's rule). */
+/**
+ * The color text contrast reads on a note: its gradient's mean color, else its plain fill (Paint.ts's rule). Until the
+ * paint code is here a gradient note reads its plain fill (it is drawn in that fill until then), and the gradient's own
+ * contrast follows when the code lands (refreshNotePaint keeps its text readable). So the color table that reads a
+ * gradient's stops (operations/keys/paint) comes with the paint code, not in the first load.
+ */
 export function contrastColorOf(options: Record<string, any>): string | undefined {
-  return meanGradientColor(options?.fillGradient) ?? options?.backgroundColor;
+  if (paint) return paint.contrastColorOf(options);
+  if (options?.fillGradient) later(() => {});
+  return options?.backgroundColor;
 }
 export function refreshNotePaint(node: any): void {
   if (paint) return paint.refreshNotePaint(node);
@@ -63,4 +70,10 @@ export function applyPaintPackage(slate: Slate, pkg: SlatePackage): void {
 export function paintBackdrop(canvas: any, glows: BackgroundGlow[] | undefined | null): void {
   if (paint) return paint.paintBackdrop(canvas, glows);
   if (Array.isArray(glows) && glows.length) later((m) => m.paintBackdrop(canvas, glows));
+}
+/** The background without its grain until the code is here; then `reapply` paints it again, grain and all. */
+export function withBackgroundGrain(base: ContainerBackground, grain: unknown, reapply?: () => void): ContainerBackground {
+  if (paint) return paint.withBackgroundGrain(base, grain);
+  if (Number((grain as { opacity?: unknown } | null)?.opacity) > 0 && reapply) later(() => reapply());
+  return base;
 }

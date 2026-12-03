@@ -94,9 +94,10 @@ export const BACKGROUND_GLOWS_MAX = 4;
 
 // ─── E3 typography ───────────────────────────────────────────────────
 
-/** fontWeight: 100 to 900 in steps of 100. Stored legacy "normal" reads as 400 and "bold" as 700. */
-export const FONT_WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900] as const;
-export type FontWeight = (typeof FONT_WEIGHTS)[number];
+// fontWeight, the type limits, the export modes and the design-tools size live in infographicBasics.ts: the canvas
+// reads them as it draws plain notes and exports, and this module waits for the first infographic note.
+export { FONT_WEIGHTS, TYPE_LIMITS, EXPORT_MODES, DESIGN_TOOLS_MAX_BYTES } from "./infographicBasics";
+export type { FontWeight, ExportMode } from "./infographicBasics";
 
 export const FONT_STYLES = ["normal", "italic"] as const;
 export type FontStyle = (typeof FONT_STYLES)[number];
@@ -111,15 +112,6 @@ export type TextTransform = (typeof TEXT_TRANSFORMS)[number];
 /** numeric: "tabular" draws figures of equal width (font-variant-numeric: tabular-nums / 'tnum'). */
 export const NUMERIC_STYLES = ["proportional", "tabular"] as const;
 export type NumericStyle = (typeof NUMERIC_STYLES)[number];
-
-export const TYPE_LIMITS = Object.freeze({
-  /** letterSpacing in em: -0.1 (tight display titles) to 1 (tracked kickers). */
-  letterSpacingMin: -0.1,
-  letterSpacingMax: 1,
-  /** lineHeight as a multiple of the font size (the engine's default is 1.3). */
-  lineHeightMin: 0.8,
-  lineHeightMax: 3,
-});
 
 // ─── E4 artwork ──────────────────────────────────────────────────────
 
@@ -223,11 +215,8 @@ export interface NotePart {
  * portable: fonts embedded, real filters, a11y title/desc, role groups kept, editor cruft gone.
  * designTools: no <style>, no CSS, filters flattened to plain shapes, markers drawn as paths, no
  *   mix-blend-mode, text transforms written as characters, under DESIGN_TOOLS_MAX_BYTES.
+ * (EXPORT_MODES and DESIGN_TOOLS_MAX_BYTES are in infographicBasics.ts, re-exported above.)
  */
-export const EXPORT_MODES = ["canvas", "portable", "designTools"] as const;
-export type ExportMode = (typeof EXPORT_MODES)[number];
-
-export const DESIGN_TOOLS_MAX_BYTES = 3 * 1024 * 1024;
 
 /** One embedded font face: the app's server makes the subset; the engine only writes it. */
 export interface EmbeddedFont {

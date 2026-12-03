@@ -10,6 +10,7 @@ import type { Slate } from "./Slate";
 import type { SlatePackage } from "./SlatePackage";
 import { NOTE_ROLES } from "../operations/infographic";
 import { artworkDrawNow, loadArtworkDraw } from "./slateParts";
+import { legacySvgDrawable } from "./legacySvg";
 
 const ACCENT = /^[a-z][a-z0-9-]{0,23}$/;
 const SECTION = /^[A-Za-z0-9_-]{1,64}$/;
@@ -50,12 +51,7 @@ export function previewMarkup(node: any): string | null {
 }
 
 // Legacy svgContent (icons and shapes from before artwork notes) is drawn as markup: one that could run is not drawn.
-const LEGACY_UNSAFE = /<\s*(?:[\w-]+:)?(?:script|foreignObject|iframe|object|embed|handler|set|animate\w*|feImage)\b|\son[a-z]+\s*=|javascript\s*:|&#|<!ENTITY|<!DOCTYPE/i;
-
-/** Whether a legacy shape's markup holds nothing that could run (it is drawn as it is; an unsafe one is not drawn). */
-export function legacySvgDrawable(svg: string): boolean {
-  return typeof svg === "string" && !LEGACY_UNSAFE.test(svg);
-}
+export { legacySvgDrawable };
 
 /** Write a note's role, part and accent as attributes on its group (data-sb-role, -section, -slot, -accent). */
 export function applyRoleAttributes(node: any): void {
