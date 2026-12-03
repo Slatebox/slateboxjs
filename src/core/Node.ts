@@ -804,7 +804,10 @@ export class Node {
 
   /** Small "↗" badge shown on a node that has a link; clicking it follows the
    * link (Links.navigate). Rebuilt whenever the link changes (Links.set/unset).
-   * Lives inside svgGroup so it tracks the node's position/size automatically. */
+   * Lives inside svgGroup so it tracks the node's position/size automatically.
+   * A host may draw a note that opens another slate as a pile of cards instead
+   * (events.linkStack, drillNav.ts), or a web link's badge outlined
+   * (events.linkBadgeLook). */
   private _linkBadge?: any;
   public updateLinkIndicator(): void {
     try {
@@ -838,6 +841,21 @@ export class Node {
           return "";
         }
       };
+      // A note that opens another slate may be drawn as the top card of a pile (events.linkStack), in place of
+      // the dot; the pile is the link then (same name, keys and clicks). Its drawing waits for its first use.
+      let stack = 0;
+      try {
+        const s: any = events.linkStack?.({ ...link }, this);
+        stack = Math.max(0, Math.min(3, Math.round(Number(typeof s === "number" ? s : s?.depth) || 0)));
+      } catch (e) {
+        stack = 0;
+      }
+      let outline = false;
+      try {
+        outline = !stack && events.linkBadgeLook?.({ ...link }) === "outline";
+      } catch (e) {
+        outline = false;
+      }
       const badge = this.svgGroup.group();
       badge.node.setAttribute("class", "node-link-badge");
       badge.node.setAttribute("style", "cursor:pointer");
@@ -845,36 +863,47 @@ export class Node {
       badge.node.setAttribute("role", "link");
       badge.node.setAttribute("tabindex", "0");
       badge.node.setAttribute("aria-label", ask(events.linkLabel) || "Open link");
-      // The target is bigger than the dot when the host asks (a finger on a phone).
-      let hit = R;
-      try {
-        hit = Math.max(R, Number(events.linkHitRadius?.()) || R);
-      } catch (e) {
-        hit = R;
+      if (stack) {
+        import("./drillNav")
+          .then((m) => {
+            if (this._linkBadge === badge) m.drawLinkStack(badge, this.options as any, stack);
+          })
+          .catch(() => {});
+      } else {
+        // An outlined badge (a web link, when the host asks) is smaller and quieter than the solid one.
+        const D = outline ? 9 : R;
+        // The target is bigger than the dot when the host asks (a finger on a phone), and never under 24 px.
+        let hit = R;
+        try {
+          hit = Math.max(R, Number(events.linkHitRadius?.()) || R);
+        } catch (e) {
+          hit = R;
+        }
+        if (hit > D) {
+          badge.circle(hit * 2).move(cx - hit, cy - hit).fill("transparent").attr({ "pointer-events": "all", class: "node-link-badge-hit" });
+        }
+        badge
+          .circle(D * 2)
+          .move(cx - D, cy - D)
+          .fill(outline ? "#fff" : "#2d6cdf")
+          .stroke({ color: outline ? "#2d6cdf" : "#fff", width: 1.5 });
+        // Raw <text> so x/y/anchor apply directly (SVG.js text() wraps a tspan
+        // that ignores them, mispositioning the glyph).
+        const NS = "http://www.w3.org/2000/svg";
+        const glyph = document.createElementNS(NS, "text");
+        glyph.setAttribute("x", String(cx));
+        glyph.setAttribute("y", String(cy));
+        glyph.setAttribute("text-anchor", "middle");
+        glyph.setAttribute("dominant-baseline", "central");
+        glyph.setAttribute("font-family", "sans-serif");
+        glyph.setAttribute("font-size", outline ? "11" : "15");
+        glyph.setAttribute("font-weight", "bold");
+        glyph.setAttribute("fill", outline ? "#2d6cdf" : "#fff");
+        glyph.setAttribute("pointer-events", "none");
+        glyph.textContent = ask(events.linkGlyph).slice(0, 2) || "↗";
+        badge.node.appendChild(glyph);
+        if (outline) badge.node.setAttribute("data-link-look", "outline");
       }
-      if (hit > R) {
-        badge.circle(hit * 2).move(cx - hit, cy - hit).fill("transparent").attr({ "pointer-events": "all", class: "node-link-badge-hit" });
-      }
-      badge
-        .circle(R * 2)
-        .move(cx - R, cy - R)
-        .fill("#2d6cdf")
-        .stroke({ color: "#fff", width: 1.5 });
-      // Raw <text> so x/y/anchor apply directly (SVG.js text() wraps a tspan
-      // that ignores them, mispositioning the glyph).
-      const NS = "http://www.w3.org/2000/svg";
-      const glyph = document.createElementNS(NS, "text");
-      glyph.setAttribute("x", String(cx));
-      glyph.setAttribute("y", String(cy));
-      glyph.setAttribute("text-anchor", "middle");
-      glyph.setAttribute("dominant-baseline", "central");
-      glyph.setAttribute("font-family", "sans-serif");
-      glyph.setAttribute("font-size", "15");
-      glyph.setAttribute("font-weight", "bold");
-      glyph.setAttribute("fill", "#fff");
-      glyph.setAttribute("pointer-events", "none");
-      glyph.textContent = ask(events.linkGlyph).slice(0, 2) || "↗";
-      badge.node.appendChild(glyph);
       // Activate the badge on real user clicks. We CANNOT rely on the native
       // `click` event: the node's drag machinery captures the pointer on
       // pointerdown, so the browser never synthesizes a `click` on the badge — a
@@ -2890,6 +2919,8 @@ export class Node {
     }
 
     if (backgroundColor || borderColor) {
+      // A note drawn as the top card of a pile: the cards behind it take its new colors.
+      if ((this._linkBadge as any)?.node?.hasAttribute?.("data-link-stack")) this.updateLinkIndicator();
       // v1 package shape: data.color carries the background color
       this.slate.broadcast?.("onNodeColorChanged", {
         id: this.id,

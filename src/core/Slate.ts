@@ -123,6 +123,14 @@ export interface SlateEvents {
   linkGlyph?: (link: NodeLinkOptions) => string | null | undefined;
   /** The badge's accessible name ("Open slate: Containers"); "Open link" when unset or empty. */
   linkLabel?: (link: NodeLinkOptions) => string | null | undefined;
+  /**
+   * Draw a note whose link opens another slate as the top card of a pile, `depth` cards (1-3) showing behind it,
+   * in place of the round badge: return the depth, or null for the badge. The pile is the link (its name, keys
+   * and clicks, the `node-link-badge` class); its drawing is fetched on first use (core/drillNav.ts).
+   */
+  linkStack?: (link: NodeLinkOptions, node: Node) => number | { depth: number } | null | undefined;
+  /** The badge's look: "solid" (the blue dot, the default) or "outline" (smaller, white with a blue ring). */
+  linkBadgeLook?: (link: NodeLinkOptions) => "solid" | "outline" | null | undefined;
   /** The badge's hit radius in canvas px (at least 12: a 24 px target; a host on a phone asks for 22). */
   linkHitRadius?: () => number;
   /**

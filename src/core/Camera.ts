@@ -15,6 +15,8 @@
  * sent, nothing enters undo.
  */
 
+import type { DrillInput } from "./drillNav";
+
 export interface CameraBox { x: number; y: number; width: number; height: number }
 export interface CameraState { cx: number; cy: number; scale: number; roll: number; dy: number }
 export interface CameraViewport { w: number; h: number }
@@ -275,6 +277,22 @@ export class Camera {
     // A flight nobody waits for may be cut short: that is not an error to report.
     flight.catch(() => {});
     return flight;
+  }
+
+  /**
+   * One step of a drill between a note and the slate it opens (core/drillNav.ts, fetched on first use): show
+   * the step's first frame at once, then fly to its last. `input` as drillNav's DrillInput, in this camera's
+   * viewport. Resolves with the camera it lands on; rejects with an AbortError as flyTo does.
+   */
+  public async drill(input: Omit<DrillInput, "view">, opts: { signal?: AbortSignal; onFrame?: FlyOptions["onFrame"] } = {}): Promise<CameraState> {
+    const { drillPlan } = await import("./drillNav");
+    const plan = drillPlan({ ...input, view: this.viewport() });
+    // Destroyed (the slate left) while the drill's code arrived: nothing to show.
+    if (!this.slate) return plan.to;
+    this.stop();
+    if (opts.signal?.aborted) throw abortError();
+    this.apply(plan.from);
+    return this.flyTo({ state: plan.to }, { arc: plan.arc, duration: plan.duration, reduced: plan.arc === "cut", signal: opts.signal, onFrame: opts.onFrame });
   }
 
   public destroy(): void {
