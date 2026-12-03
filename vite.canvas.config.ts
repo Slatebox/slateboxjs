@@ -4,7 +4,22 @@
 import { defineConfig } from 'vite'
 import { resolve } from 'path'
 
+// The parts of a line a page that only draws slates never uses wait for their first use: the routing around notes
+// (utils/orthoRoute.js) waits for an orthogonal line that has notes in its way: this entry's
+// connectorPath.js takes utils/orthoRouteLazy.js, which draws the usual elbows until the routing's chunk arrives.
+const lazyOrthoRoute = {
+  name: 'slatebox-lazy-ortho-route',
+  enforce: 'pre' as const,
+  resolveId(source: string, importer?: string) {
+    if (source === './orthoRoute.js' && importer?.endsWith('/utils/connectorPath.js')) return resolve(__dirname, 'src/vendor/svg-connectable/utils/orthoRouteLazy.js')
+    // A selected line's end handles likewise wait for the first line that shows them (utils/handlesLazy.js).
+    if (source === './utils/handles.js' && importer?.endsWith('/svg-connectable/svg.connectable.js')) return resolve(__dirname, 'src/vendor/svg-connectable/utils/handlesLazy.js')
+    return null
+  },
+}
+
 export default defineConfig({
+  plugins: [lazyOrthoRoute],
   resolve: {
     dedupe: ['@svgdotjs/svg.js'],
     preserveSymlinks: false,

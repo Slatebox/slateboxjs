@@ -22,6 +22,7 @@
  *   markerSourceSize, markerTargetSize   arrowheads' lengths: the line stops at their base
  */
 import { defaultOrthogonal, orthogonalPoints } from "./orthoRoute.js";
+export { onOrthoRouteReady } from "./orthoRoute.js";
 
 export function connectorPath(end) {
   const pp1 = end.p1;

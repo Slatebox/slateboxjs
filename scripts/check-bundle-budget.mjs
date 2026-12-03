@@ -72,6 +72,11 @@ const ceilings = {
   // The video addresses and their checks (operations/media.ts), shared by the video note and the video-address paste
   // and so a chunk of their own, fetched with whichever comes first (4,653 / 1,763 at its first build, plus a little).
   'canvas-media-*.mjs': { raw: 5000, gzip: 2000 },
+  // The routing of an orthogonal line around the notes in its way, and a selected line's end handles: out of the canvas
+  // chunk so a page that only draws slates keeps within the homepage budget (132,000 gzip, tests/unit/canvas-first-load
+  // .test.ts); fetched the first time a line routes or shows its handles. Measured at their first build, plus a little.
+  'canvas-orthoRoute-*.mjs': { raw: 12000, gzip: 4500 },
+  'canvas-handles-*.mjs': { raw: 19000, gzip: 6000 },
   // The rule controls a board draws for its editors (library spec §4.3): loaded only when a board shows them.
   // First build 30927 / 9276, plus a little.
   'workshop-controls.mjs': { raw: 33000, gzip: 10000 },

@@ -17,42 +17,11 @@
  */
 
 /** The router's numbers: a run this close to straight is drawn straight; the margin kept around a note; an elbow's cost; the most notes considered. */
-export const ORTHO = Object.freeze({ snap: 32, margin: 20, bend: 48, maxObstacles: 48 });
+import { ORTHO, defaultOrthogonal } from "./orthoElbows.js";
+export { ORTHO, defaultOrthogonal };
 
-/** The usual elbows from p1 (on the source, centered at c1) to p2 (on the target, centered at c2). */
-export function defaultOrthogonal(p1, p2, c1, c2, curveRadius = 20) {
-  const dx = p2[0] - p1[0];
-  const dy = p2[1] - p1[1];
-  const sourceIsLeft = p1[0] < c1[0];
-  const sourceIsTop = p1[1] < c1[1];
-  const targetIsLeft = p2[0] < c2[0];
-  const targetIsTop = p2[1] < c2[1];
-  // Nearly co-linear anchors: one straight run on the shared middle, each end still on its note's edge.
-  if (Math.abs(dx) <= ORTHO.snap && Math.abs(dy) > ORTHO.snap) {
-    const x = (p1[0] + p2[0]) / 2;
-    return [[x, p1[1]], [x, p2[1]]];
-  }
-  if (Math.abs(dy) <= ORTHO.snap && Math.abs(dx) > ORTHO.snap) {
-    const y = (p1[1] + p2[1]) / 2;
-    return [[p1[0], y], [p2[0], y]];
-  }
-  if (Math.abs(dx) > Math.abs(dy)) {
-    if (sourceIsLeft === targetIsLeft) {
-      const offset = Math.max(curveRadius, Math.abs(dy) / 2);
-      const y = p1[1] + (dy > 0 ? -offset : offset);
-      return [[p1[0], p1[1]], [p1[0], y], [p2[0], y], [p2[0], p2[1]]];
-    }
-    const x = p1[0] + dx / 2;
-    return [[p1[0], p1[1]], [x, p1[1]], [x, p2[1]], [p2[0], p2[1]]];
-  }
-  if (sourceIsTop === targetIsTop) {
-    const offset = Math.max(curveRadius, Math.abs(dx) / 2);
-    const x = p1[0] + (dx > 0 ? -offset : offset);
-    return [[p1[0], p1[1]], [x, p1[1]], [x, p2[1]], [p2[0], p2[1]]];
-  }
-  const y = p1[1] + dy / 2;
-  return [[p1[0], p1[1]], [p1[0], y], [p2[0], y], [p2[0], p2[1]]];
-}
+/** Call fn once the routing around notes is here: it always is when this module is (orthoRouteLazy.js waits). */
+export function onOrthoRouteReady(fn) {}
 
 const grow = (b, by) => ({ x: b.x - by, y: b.y - by, width: b.width + 2 * by, height: b.height + 2 * by });
 const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;

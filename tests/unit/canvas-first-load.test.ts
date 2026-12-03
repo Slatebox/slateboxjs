@@ -1,0 +1,42 @@
+// What a page that only draws slates fetches first from slateboxjs/canvas (dist/canvas.mjs and the chunk it shares
+// with its parts), measured as slatebox.com measures it (the site's scripts/build-engine.sh takes the whitespace
+// out with esbuild, tests/smoke.sh gzips each file at level 9): the homepage's first seconds may cost at most
+// 132,000 bytes of engine JavaScript (assets/engine/MANIFEST.json firstSeconds). Run against the committed dist.
+import { execFileSync } from 'node:child_process'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const HOMEPAGE_FIRST_SECONDS = 132_000
+// vitest runs from the package root (vitest.config.ts), where dist/ is.
+const root = process.cwd()
+const dist = join(root, 'dist')
+const files = () => ['canvas.mjs', ...readdirSync(dist).filter(name => /^canvas-canvas-.*\.mjs$/.test(name))]
+// esbuild runs in a plain Node process (the unit tests' jsdom breaks its TextEncoder check).
+const MEASURE = `
+const fs = require('node:fs'), zlib = require('node:zlib'), esbuild = require('esbuild')
+let total = 0
+for (const file of process.argv.slice(1)) {
+  const code = esbuild.transformSync(fs.readFileSync(file, 'utf8'), { minifyWhitespace: true, format: 'esm', target: 'es2020', legalComments: 'none' }).code
+  total += zlib.gzipSync(code, { level: 9 }).length
+}
+process.stdout.write(String(total))`
+const firstLoad = (names: string[]) =>
+  Number(execFileSync(process.execPath, ['-e', MEASURE, ...names.map(name => join(dist, name))], { cwd: root, encoding: 'utf8' }))
+
+describe('slateboxjs/canvas first load', () => {
+  it('is one entry and one shared chunk', () => {
+    expect(files()).toHaveLength(2)
+  })
+  it('stays within the homepage budget (gzip -9 of the whitespace-stripped files)', () => {
+    const total = firstLoad(files())
+    expect(total).toBeLessThanOrEqual(HOMEPAGE_FIRST_SECONDS)
+  })
+  it('fetches the routing around notes and the end handles on first use, not first', () => {
+    const shared = files().map(name => readFileSync(join(dist, name), 'utf8')).join('\n')
+    expect(readdirSync(dist).some(name => /^canvas-orthoRoute-.*\.mjs$/.test(name))).toBe(true)
+    expect(readdirSync(dist).some(name => /^canvas-handles-.*\.mjs$/.test(name))).toBe(true)
+    expect(shared).toMatch(/import\(["']\.\/canvas-orthoRoute-[^"']+\.mjs["']\)/)
+    expect(shared).toMatch(/import\(["']\.\/canvas-handles-[^"']+\.mjs["']\)/)
+  })
+})

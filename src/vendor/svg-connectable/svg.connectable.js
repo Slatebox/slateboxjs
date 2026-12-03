@@ -29,6 +29,7 @@ import {
   setConnectorColor,
 } from "./utils/markers.js";
 import { updateHandles } from "./utils/handles.js";
+import { onOrthoRouteReady } from "./utils/connectorPath.js";
 import {
   selectConnector,
   deselectConnector,
@@ -510,6 +511,13 @@ function connectable(options, elmTarget) {
   setupClickHandlers(con, globalActiveConnectorRef);
 
   con.update();
+  // The canvas entry fetches the routing around notes on first use (utils/orthoRouteLazy.js): an orthogonal line
+  // drawn before it arrived took the usual elbows, so it draws again once the routing is here.
+  if (con.obstacles) {
+    onOrthoRouteReady(() => {
+      if (con.connector?.node?.isConnected) con.update();
+    });
+  }
 
   // Generic update function for backward compatibility
   function updateConnector(event) {
