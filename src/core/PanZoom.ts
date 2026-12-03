@@ -141,7 +141,7 @@ export class PanZoom {
    */
   viewMoving(): void {
     const node = this.canvas?.node as SVGSVGElement | undefined
-    if (!node?.setAttribute || (!node.hasAttribute(MOVING) && node.querySelectorAll('[filter*="drop-shadow"]').length < SHADOWS_REST_FROM)) return
+    if (!node?.setAttribute || (!node.hasAttribute(MOVING) && node.querySelectorAll('[filter*="drop-shadow"], [filter^="url(#sb-elev-"], [filter^="url(#sb-glow-"]').length < SHADOWS_REST_FROM)) return
     node.setAttribute(MOVING, '')
     clearTimeout(this._shadowsBack as any)
     this._shadowsBack = setTimeout(() => node.removeAttribute(MOVING), 180)
