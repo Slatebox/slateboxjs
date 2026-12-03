@@ -28,9 +28,8 @@
  * The handles (a line's end handles, the plug dots, the selection's outline) live in their own groups
  * after the notes and stay on top.
  */
-export interface LineLayerNote {
-    /** The note's group on the canvas root. */
-    element: Element;
+/** A note as the paint order reads it: its box, its group and whether a line reaches it. */
+export interface LineLayerBox {
     /** Its box in canvas units (rotation aside). */
     x: number;
     y: number;
@@ -41,12 +40,17 @@ export interface LineLayerNote {
     /** Whether a line starts or ends at the note. */
     linked?: boolean;
 }
+export interface LineLayerNote extends LineLayerBox {
+    /** The note's group on the canvas root. */
+    element: Element;
+}
 /**
  * The note the lines must sit just under: the first note in paint order that is not a frame (holds
  * no note drawn after it, its own decorations aside). Null when there is none (no notes, or only frames): the lines then go
- * after the last note.
+ * after the last note. Pure (boxes in, a note out): a picture drawn without a canvas (core/slateLines.ts)
+ * paints its lines in the same place.
  */
-export declare function firstNoteOverLines(notes: LineLayerNote[]): LineLayerNote | null;
+export declare function firstNoteOverLines<T extends LineLayerBox>(notes: T[]): T | null;
 /**
  * Put the lines group in its place among the canvas root's children. `notes` are the notes on the
  * root, in any order (they are read in paint order here). Moves nothing when it is already in place
