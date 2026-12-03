@@ -242,3 +242,5 @@
 /* Past 40 shadowed shapes, shadows rest while the view pans or zooms (PanZoom.viewMoving): each frame of a pan would
    otherwise repaint every one. They come back 180ms after the view rests. */
 svg[data-sb-moving] [filter*="drop-shadow"] { filter: none !important; }
+/* The real <filter> shadows (elevation, glow, the effects) rest the same way. */
+svg[data-sb-moving] [filter^="url(#sb-"] { filter: none !important; }

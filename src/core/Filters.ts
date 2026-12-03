@@ -17,6 +17,10 @@ export interface FilterDef {
 import type { Node } from "./Node";
 import { whiteOrBlack } from "../utils";
 import { applyAnimation, removeAnimations } from "./Animations";
+import { paintShapeFilter } from "./Paint";
+
+/** A note whose paint (an elevation or a glow) draws its shape's filter: that wins over its effect. */
+const paintOwnsShape = (node: any) => Boolean(node?.options?.glow || (node?.options?.elevation && node.options.elevation !== "e0"));
 
 // ─── Built-in filter definitions ─────────────────────────────────────
 
@@ -42,7 +46,67 @@ const cssFilter = (name: string, value: string): FilterDef => ({
   remove: clearFilter,
 });
 
-filterDefs.set("dropShadow", cssFilter("dropShadow", "drop-shadow(3px 3px 4px rgba(0,0,0,0.3))"));
+/**
+ * An effect drawn by a real SVG <filter> in the canvas <defs> (so it survives export and design
+ * tools read it), with the CSS filter it replaced as the fallback when the element has no canvas.
+ * The ids keep "drop-shadow" in them, so `[filter*="drop-shadow"]` (the moving-canvas rule in
+ * slateboxjs.css and PanZoom's shadow count) still finds them.
+ */
+const shadowFilter = (name: string, id: string, shadow: { dx: number; dy: number; blur: number; opacity: number }, fallback: string): FilterDef => ({
+  name,
+  types: ["text", "vect", "image", "line"],
+  apply: (element: any) => {
+    try {
+      const defs = element.root?.()?.defs?.()?.node as Element | undefined;
+      if (!defs) {
+        element.attr("filter", fallback);
+        return;
+      }
+      if (!defs.querySelector(`[id="${id}"]`)) defs.appendChild(shadowFilterElement(defs.ownerDocument!, id, shadow));
+      element.attr("filter", `url(#${id})`);
+    } catch {
+      try {
+        element.attr("filter", fallback);
+      } catch {}
+    }
+  },
+  remove: clearFilter,
+});
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/**
+ * One soft shadow as a <filter>: the CSS drop-shadow(dx dy blur color) it replaces, where the CSS
+ * blur radius is twice the SVG standard deviation. Exported for the canvas tests.
+ */
+export function shadowFilterElement(doc: Document, id: string, shadow: { dx: number; dy: number; blur: number; opacity: number }): Element {
+  const filter = doc.createElementNS(SVG_NS, "filter");
+  filter.setAttribute("id", id);
+  filter.setAttribute("x", "-25%");
+  filter.setAttribute("y", "-25%");
+  filter.setAttribute("width", "160%");
+  filter.setAttribute("height", "170%");
+  filter.setAttribute("color-interpolation-filters", "sRGB");
+  const add = (tag: string, attrs: Record<string, string | number>) => {
+    const el = doc.createElementNS(SVG_NS, tag);
+    for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, String(value));
+    filter.appendChild(el);
+    return el;
+  };
+  add("feGaussianBlur", { in: "SourceAlpha", stdDeviation: shadow.blur / 2, result: "b" });
+  add("feOffset", { in: "b", dx: shadow.dx, dy: shadow.dy, result: "o" });
+  add("feFlood", { "flood-color": "#000000", "flood-opacity": shadow.opacity, result: "c" });
+  add("feComposite", { in: "c", in2: "o", operator: "in", result: "s" });
+  const merge = add("feMerge", {});
+  for (const input of ["s", "SourceGraphic"]) {
+    const node = doc.createElementNS(SVG_NS, "feMergeNode");
+    node.setAttribute("in", input);
+    merge.appendChild(node);
+  }
+  return filter;
+}
+
+filterDefs.set("dropShadow", shadowFilter("dropShadow", "sb-drop-shadow", { dx: 3, dy: 3, blur: 4, opacity: 0.3 }, "drop-shadow(3px 3px 4px rgba(0,0,0,0.3))"));
 filterDefs.set("blur", cssFilter("blur", "blur(2px)"));
 
 filterDefs.set("outline", {
@@ -87,8 +151,8 @@ filterDefs.set("outline", {
 });
 
 // v1 parity: "post-it note" is a soft drop shadow (v1 built it from
-// feGaussianBlur + feOffset + feMerge); a CSS drop-shadow reproduces it.
-filterDefs.set("postItNote", cssFilter("postItNote", "drop-shadow(0 4px 2px rgba(0,0,0,0.5))"));
+// feGaussianBlur + feOffset + feMerge); a real <filter> draws it the same way.
+filterDefs.set("postItNote", shadowFilter("postItNote", "sb-postit-drop-shadow", { dx: 0, dy: 4, blur: 2, opacity: 0.5 }, "drop-shadow(0 4px 2px rgba(0,0,0,0.5))"));
 
 // v1 parity: "pencil" is a hand-drawn/sketch look — feTurbulence +
 // feDisplacementMap jitter the edges. CSS can't express this, so we register a
@@ -148,6 +212,8 @@ export class Filters {
     if (target === "vect" || target === "both") {
       if (this.node.backgroundRect) {
         def.apply(this.node.backgroundRect);
+        // The note's elevation or glow keeps the shape: the effect is stored and comes back when it goes.
+        if (paintOwnsShape(this.node)) paintShapeFilter(this.node);
       }
     }
 
