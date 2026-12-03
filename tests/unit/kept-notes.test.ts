@@ -105,3 +105,39 @@ describe("tidy leaves a note its host holds still where it is", () => {
     expect(moved).toEqual(["a"]);
   });
 });
+
+describe("align and distribute leave a note its host holds still, and a locked one, where they are", () => {
+  const arrange = () => {
+    const a = note("a", { x: 0, y: 0 });
+    const b = note("b", { x: 200, y: 40 });
+    const c = note("c", { x: 500, y: 90 });
+    const kept = note("kept", { x: 300, y: 300 });
+    const locked = note("locked", { x: 900, y: 500, isLocked: true });
+    const all = [a, b, c, kept, locked];
+    const slate: any = slateWith((n: any) => (n.id === "kept" ? { canMove: false, canDelete: false } : null), {
+      nodes: { allNodes: all },
+      getSelectedNodes: () => all,
+      broadcast: vi.fn(),
+      updateSelectionResizeRotate: vi.fn(),
+    });
+    return { slate, all, kept, locked };
+  };
+
+  it("align moves only the free notes", () => {
+    const { slate, all, kept, locked } = arrange();
+    slate.alignNodes("left");
+    const moved = all.filter((n: any) => n.position.mock.calls.length > 0).map((n: any) => n.id);
+    expect(moved).toEqual(["a", "b", "c"]);
+    expect(kept.position).not.toHaveBeenCalled();
+    expect(locked.position).not.toHaveBeenCalled();
+  });
+
+  it("distribute moves only the free notes", () => {
+    const { slate, kept, locked } = arrange();
+    slate.distributeNodes("horizontal");
+    expect(kept.position).not.toHaveBeenCalled();
+    expect(locked.position).not.toHaveBeenCalled();
+    const sent = slate.broadcast.mock.calls.find((c: any[]) => c[0] === "onNodesMove");
+    expect(sent[1].nodeOptions.map((o: any) => o.id)).toEqual(["a", "b", "c"]);
+  });
+});

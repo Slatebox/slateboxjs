@@ -2383,8 +2383,9 @@ export class Slate {
 
     // Rotate-as-one: an interactive knob above the box rotates every selected node
     // about the group centre (position + own angle), so a group turns as a unit.
-    // Skipped when any member is locked. (Group RESIZE remains out of scope.)
-    const anyLocked = this.selectedNodes.some((n) => n.options.isLocked);
+    // Skipped when any member is locked, or held still or unturnable by its host (Slate.mayMove).
+    // (Group RESIZE remains out of scope.)
+    const anyLocked = this.selectedNodes.some((n) => !this.mayMove(n) || this.capabilitiesOf(n).canRotate === false);
     if (!anyLocked) this.addGroupRotateHandle(groupBBox);
   }
 
@@ -3176,7 +3177,8 @@ export class Slate {
   }
 
   public alignNodes(mode: string, nodes?: Node[]): void {
-    const sel = this.freeNodes(nodes || this.getSelectedNodes());
+    // A locked note, or one its host holds still, stays where it is (Slate.mayMove).
+    const sel = this.freeNodes(nodes || this.getSelectedNodes()).filter((n) => this.mayMove(n));
     if (!sel || sel.length < 2) return;
     if (!["left", "right", "centerH", "top", "bottom", "middle"].includes(mode)) return;
     // The shared rule (operations/layout), the one arrange_nodes align-* uses:
@@ -3191,7 +3193,8 @@ export class Slate {
    * vertical. Broadcasts onNodesMove. No-op for < 3 nodes.
    */
   public distributeNodes(axis: string, nodes?: Node[]): void {
-    const sel = this.freeNodes(nodes || this.getSelectedNodes());
+    // A locked note, or one its host holds still, stays where it is (Slate.mayMove).
+    const sel = this.freeNodes(nodes || this.getSelectedNodes()).filter((n) => this.mayMove(n));
     if (!sel || sel.length < 3) return;
     if (axis !== "horizontal" && axis !== "vertical") return;
     // The shared rule, the one arrange_nodes distribute-* uses: by each node's
