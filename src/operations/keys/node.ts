@@ -37,20 +37,9 @@ export const TEXT_Y_ALIGN = ["top", "middle", "bottom"] as const;
 /** The most paragraphs a note's textLines styles. */
 export const TEXT_LINES_MAX = 50;
 
-/**
- * The style-bar controls a note can leave off, each stored as the flag the bar
- * reads (note-style barControls): false hides it, true (or no flag) shows it.
- * Templates use them, e.g. the theme generator's instruction notes.
- */
-export const NOTE_CONTROLS = Object.freeze({
-  color: "showColorTab",
-  text: "showTextTab",
-  shape: "showShapeTab",
-  picture: "showImageTab",
-  effects: "showEffectTab",
-  ask: "showAITab",
-} as const);
-export const NOTE_CONTROL_NAMES = Object.keys(NOTE_CONTROLS) as Array<keyof typeof NOTE_CONTROLS>;
+// The style-bar controls (in keys/controls.ts, so the canvas reads them without this table).
+import { NOTE_CONTROLS, NOTE_CONTROL_NAMES } from "./controls";
+export { NOTE_CONTROLS, NOTE_CONTROL_NAMES };
 
 export const NODE_KEYS: Record<string, NodeKey> = {
   text: { spec: () => ({ type: "string", maxLength: 10000 }), description: "The note's text.", ...plain("text") },

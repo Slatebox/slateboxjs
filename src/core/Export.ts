@@ -3,8 +3,24 @@
  *
  * Provides methods to export the slate canvas as SVG or PNG.
  */
-import { EXPORT_MODES, type EmbeddedFont, type ExportA11y, type ExportMode, type ExportReport, type UsedFont } from "../operations/infographic";
-import { facesIn, finishForMode, sizeWarning } from "./exportModes";
+import { DESIGN_TOOLS_MAX_BYTES, EXPORT_MODES, type EmbeddedFont, type ExportA11y, type ExportMode, type ExportReport, type UsedFont } from "../operations/infographic";
+import { facesIn } from "./exportFonts";
+import { exportModesNow, loadExportModes } from "./slateParts";
+
+/**
+ * The portable and designTools modes (and a11y) live in exportModes.ts. The main entry has them
+ * from the start; the canvas entry fetches them with this (exportSVGFile and exportPNG do it first).
+ */
+export { loadExportModes };
+
+/** The size warning for a designTools file over the limit (never a silent cut). */
+function sizeWarning(mode: ExportMode, bytes: number): string | null {
+  if (mode !== "designTools" || bytes <= DESIGN_TOOLS_MAX_BYTES) return null;
+  return `The file is ${(bytes / 1048576).toFixed(1)} MB, over the ${DESIGN_TOOLS_MAX_BYTES / 1048576} MB design tools take; it may not import.`;
+}
+
+/** Whether an export needs the modes part (a mode other than canvas, or a11y). */
+const needsModes = (opts: ExportOptions) => modeOf(opts) !== "canvas" || Boolean(opts.a11y) || Boolean(opts.embedFonts?.length);
 
 export interface ExportOptions {
   /** Exclude the background from export */
@@ -440,7 +456,9 @@ function drawExport(
     // The infographic modes (portable, designTools) and the a11y title and description.
     const mode = modeOf(opts);
     if (mode !== "canvas" || opts.a11y) {
-      finishForMode(slate, svgNode, { mode, embedFonts: opts.embedFonts, a11y: opts.a11y, keepRoles: opts.keepRoles }, warnings);
+      const modes = exportModesNow();
+      if (modes) modes.finishForMode(slate, svgNode, { mode, embedFonts: opts.embedFonts, a11y: opts.a11y, keepRoles: opts.keepRoles }, warnings);
+      else warnings.push(`The ${mode} export is not loaded yet, so this is the canvas as drawn: call loadExportModes() first, or use exportSVGFile.`);
     }
     inspect?.(svgNode);
 
@@ -493,6 +511,7 @@ export function exportSVGReport(slate: any, opts: ExportOptions = {}): ExportRep
  */
 export async function exportSVGFile(slate: any, opts: ExportOptions & { inlineImages?: boolean } = {}): Promise<ExportReport> {
   const { inlineImages, ...rest } = opts;
+  if (needsModes(rest)) await loadExportModes();
   const report = exportSVGReport(slate, rest);
   if (!inlineImages || !report.svg || !hasOutsidePictures(report.svg)) return report;
   const svg = await inlinePictures(report.svg);
@@ -580,6 +599,7 @@ export async function exportPNG(
   // A PNG is sized by its viewBox and scale, never by a printed size. Fonts the host passes are
   // embedded (the portable mode), so the PNG is drawn in them and not in a stand-in.
   const mode = opts.mode ?? (opts.embedFonts?.length ? "portable" : undefined);
+  if (needsModes({ ...opts, mode })) await loadExportModes();
   const drawn = exportSVG(slate, { ...opts, mode, size: undefined });
   // Pictures are written into the SVG, so the PNG shows them (a video note's poster included).
   // (A slate with no picture is drawn at once, as before.)

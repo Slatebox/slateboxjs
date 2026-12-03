@@ -2,11 +2,11 @@ import type { Slate } from "./Slate";
 import type { SlatePackage } from "./SlatePackage";
 import { v1NodeToV2 } from "./compat";
 import { deserialize } from "./Serialization";
-import { NOTE_CONTROLS } from "../operations/keys/node";
+import { NOTE_CONTROLS } from "../operations/keys/controls";
 import { applyPaintPackage } from "./Paint";
 import { applyTypePackage } from "./Typography";
 import { applyArtworkPackage, applyRoleAttributes } from "./Artwork";
-import { isNotePart } from "../operations/keys/artwork";
+import { isNotePart } from "../operations/keys/part";
 import { NOTE_ROLES } from "../operations/infographic";
 
 /**

@@ -77,6 +77,11 @@ const ceilings = {
   // .test.ts); fetched the first time a line routes or shows its handles. Measured at their first build, plus a little.
   'canvas-orthoRoute-*.mjs': { raw: 12000, gzip: 4500 },
   'canvas-handles-*.mjs': { raw: 19000, gzip: 6000 },
+  // An artwork note's drawing (the markup parser and sanitizer, fetched the first time an artwork note is drawn) and the
+  // portable and designTools export modes (fetched for the first export in a mode): 13,438 / 5,122 and 17,100 / 5,880 at
+  // their first build, plus a little.
+  'canvas-ArtworkDraw-*.mjs': { raw: 14200, gzip: 5500 },
+  'canvas-exportModes-*.mjs': { raw: 18000, gzip: 6300 },
   // The rule controls a board draws for its editors (library spec §4.3): loaded only when a board shows them.
   // First build 30927 / 9276, plus a little.
   'workshop-controls.mjs': { raw: 33000, gzip: 10000 },
