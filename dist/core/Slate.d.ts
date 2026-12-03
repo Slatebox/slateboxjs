@@ -211,6 +211,12 @@ export interface SlateOptions {
         backgroundDim?: number;
         backgroundEffect?: string;
         prevBackgroundColor?: string;
+        /** Gradient stops with their own offsets (win over backgroundGradientColors when set). */
+        backgroundGradientStops?: import("../operations/infographic").GradientStop[];
+        /** Paper grain over the background. */
+        backgroundGrain?: import("../operations/infographic").BackgroundGrain;
+        /** Radial glows in canvas units, drawn behind the notes. */
+        backgroundGlows?: import("../operations/infographic").BackgroundGlow[];
     };
     defaultLineColor?: string;
     /**

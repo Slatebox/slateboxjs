@@ -1,4 +1,4 @@
-import { A as s, f as t, i, h as A, j as T } from "./canvas-canvas-DLOgYyBW.mjs";
+import { A as s, f as t, i, h as A, j as T } from "./canvas-canvas-i5WAdPGT.mjs";
 export {
   s as AGENT_PALETTE,
   t as Slate,

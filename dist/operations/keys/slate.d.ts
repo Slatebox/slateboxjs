@@ -8,6 +8,7 @@
  * original" and a style worn again keep or restore it.
  */
 import { type ValueSpec } from "./values";
+import { type BackgroundGlow, type BackgroundGrain, type GradientStop } from "../infographic";
 export declare const GRADIENT_TYPES: readonly ["linear", "radial"];
 export declare const GRADIENT_DIRECTIONS: readonly ["horizontal", "vertical", "diagonal"];
 /** How a background picture fills the canvas: cover (fills, cropped), contain (whole, centred), repeat (tiled). */
@@ -16,9 +17,11 @@ export declare const PICTURE_FITS: readonly ["cover", "contain", "repeat"];
 export declare const PICTURE_DIM_MAX = 0.8;
 export interface Background {
     color: string;
+    /** colors spaced evenly, or stops with their own offsets (stops win when both are given). */
     gradient?: {
         type: (typeof GRADIENT_TYPES)[number];
-        colors: string[];
+        colors?: string[];
+        stops?: GradientStop[];
         direction?: (typeof GRADIENT_DIRECTIONS)[number];
         angle?: number;
     };
@@ -27,7 +30,23 @@ export interface Background {
         fit?: (typeof PICTURE_FITS)[number];
         dim?: number;
     };
+    /** Paper grain over the background (feTurbulence noise, no blend mode). */
+    grain?: BackgroundGrain;
+    /** Up to BACKGROUND_GLOWS_MAX soft radial glows, in canvas units, behind the notes. */
+    glows?: BackgroundGlow[];
 }
+/** Grain limits: opacity 0 to 0.3, frequency 0.2 to 2, seed a whole number 0 to 9999. */
+export declare const GRAIN_LIMITS: Readonly<{
+    maxOpacity: 0.3;
+    minFrequency: 0.2;
+    maxFrequency: 2;
+    maxSeed: 9999;
+}>;
+export declare const BACKGROUND_GLOW_LIMITS: Readonly<{
+    minRadius: 20;
+    maxRadius: 5000;
+    maxCoordinate: 1000000;
+}>;
 /**
  * A picture a background may show: an https address, or a path on this app (a file it stored,
  * /files/... or /sbimages/...). Never http, data:, javascript: or another scheme, never a path
@@ -57,6 +76,10 @@ export interface SlateKey {
  */
 export declare const SLATE_KEYS: Record<string, SlateKey>;
 export declare function checkBackground(value: any, label: string): string[];
+/** Paper grain: {opacity, frequency?, seed?}. */
+export declare function checkGrain(grain: any, label: string): string[];
+/** Background glows: a list of up to BACKGROUND_GLOWS_MAX {x, y, radius, color, opacity}. */
+export declare function checkGlows(glows: any, label: string): string[];
 /** A background picture: {url, fit?, dim?}. */
 export declare function checkPicture(picture: any, label: string): string[];
 /**
