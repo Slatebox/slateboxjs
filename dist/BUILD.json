@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "9002f3cf93868e3eb94f3e0646e11680ab3bb8de",
-  "branch": "train/infographics-engine4",
+  "commit": "4360f18235254d7b5e4d8007db13d1687b277db1",
+  "branch": "fix/textxalign-center",
   "dirty": false,
-  "builtAt": "2026-12-03T07:00:49.808Z"
+  "builtAt": "2026-12-03T11:00:27.200Z"
 }

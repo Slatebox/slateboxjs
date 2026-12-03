@@ -4707,7 +4707,7 @@ function Yo(n, t, e, i, s = 20) {
 }
 let ci = null, Mn = null;
 function jo() {
-  return Mn || (Mn = import("./canvas-handles-dN9D4PFU.mjs").then((n) => ci = n)), Mn;
+  return Mn || (Mn = import("./canvas-handles-DzF18T3w.mjs").then((n) => ci = n)), Mn;
 }
 function ls(n, t) {
   if (ci) return ci.updateHandles(n, t);
@@ -4738,7 +4738,7 @@ function Bc(n, t, { idleTimeout: e = 3e3, fallbackDelay: i = 200 } = {}) {
 let rn = null, Tn = null;
 const hi = /* @__PURE__ */ new Set();
 function Xo() {
-  return Tn || (Tn = import("./canvas-orthoRoute-yINyJuns.mjs").then((n) => {
+  return Tn || (Tn = import("./canvas-orthoRoute-Do6kqGR_.mjs").then((n) => {
     rn = n;
     const t = [...hi];
     hi.clear();
@@ -6750,7 +6750,7 @@ class Rh {
       }
   }
 }
-const F = {}, kh = () => F.lineTool ?? null, Nh = async () => F.lineTool ?? (F.lineTool = await import("./canvas-LineTool-8EzmXYGb.mjs")), Ph = () => F.birdsEye ?? null, Oh = async () => F.birdsEye ?? (F.birdsEye = await import("./canvas-BirdsEye-CoPsi_xP.mjs")), Dh = () => F.undoRedo ?? null, Ih = async () => F.undoRedo ?? (F.undoRedo = await import("./canvas-UndoRedo-DZ2RD92B.mjs")), Lh = () => F.mediaInput ?? null, zh = async () => F.mediaInput ?? (F.mediaInput = await import("./canvas-MediaInput-C_ZKKNYy.mjs")), Gh = () => F.contextMenu ?? null, Bh = async () => F.contextMenu ?? (F.contextMenu = await import("./canvas-ContextMenu-C4L1L63a.mjs")), Hh = () => F.keyboard ?? null, Fh = async () => F.keyboard ?? (F.keyboard = await import("./canvas-Keyboard-HKTTQiVi.mjs")), Uh = () => F.presentation ?? null, $h = async () => F.presentation ?? (F.presentation = await import("./canvas-Presentation-ydUBNUZh.mjs")), Yh = () => F.mediaNote ?? null, jh = async () => F.mediaNote ?? (F.mediaNote = await import("./canvas-MediaNote-BXoPZVeT.mjs")), Lf = () => F.artworkDraw ?? null, zf = async () => F.artworkDraw ?? (F.artworkDraw = await import("./canvas-ArtworkDraw-DE-lq-U7.mjs")), Xh = () => F.exportModes ?? null, Wh = async () => F.exportModes ?? (F.exportModes = await import("./canvas-exportModes-BtFSBQQE.mjs")), We = /* @__PURE__ */ new Set(), ee = /* @__PURE__ */ new Map(), qh = /* @__PURE__ */ new Set([
+const F = {}, kh = () => F.lineTool ?? null, Nh = async () => F.lineTool ?? (F.lineTool = await import("./canvas-LineTool-D8Tn_zFl.mjs")), Ph = () => F.birdsEye ?? null, Oh = async () => F.birdsEye ?? (F.birdsEye = await import("./canvas-BirdsEye-DR24dA30.mjs")), Dh = () => F.undoRedo ?? null, Ih = async () => F.undoRedo ?? (F.undoRedo = await import("./canvas-UndoRedo-Dku2JWgd.mjs")), Lh = () => F.mediaInput ?? null, zh = async () => F.mediaInput ?? (F.mediaInput = await import("./canvas-MediaInput-Voymdauy.mjs")), Gh = () => F.contextMenu ?? null, Bh = async () => F.contextMenu ?? (F.contextMenu = await import("./canvas-ContextMenu-q6Y1cWvv.mjs")), Hh = () => F.keyboard ?? null, Fh = async () => F.keyboard ?? (F.keyboard = await import("./canvas-Keyboard-D9BHz0NQ.mjs")), Uh = () => F.presentation ?? null, $h = async () => F.presentation ?? (F.presentation = await import("./canvas-Presentation-ydUBNUZh.mjs")), Yh = () => F.mediaNote ?? null, jh = async () => F.mediaNote ?? (F.mediaNote = await import("./canvas-MediaNote-BXoPZVeT.mjs")), Lf = () => F.artworkDraw ?? null, zf = async () => F.artworkDraw ?? (F.artworkDraw = await import("./canvas-ArtworkDraw-DE-lq-U7.mjs")), Xh = () => F.exportModes ?? null, Wh = async () => F.exportModes ?? (F.exportModes = await import("./canvas-exportModes-BGm8cjal.mjs")), We = /* @__PURE__ */ new Set(), ee = /* @__PURE__ */ new Map(), qh = /* @__PURE__ */ new Set([
   "arial",
   "arial, sans-serif",
   "helvetica",
@@ -7535,7 +7535,7 @@ function dr(n) {
 }
 let K = null, Nn = null;
 function bd() {
-  return Nn ?? (Nn = import("./canvas-Paint-QhEA7hI3.mjs").then(
+  return Nn ?? (Nn = import("./canvas-Paint-UhfyKSbV.mjs").then(
     (n) => K = n,
     (n) => {
       throw Nn = null, console.warn("[slatebox] could not load note paint", n), n;
@@ -8552,7 +8552,7 @@ function br(n) {
 }
 let dt = null, Bn = null;
 function vr() {
-  return Bn ?? (Bn = import("./canvas-noteExtras-B3wfP4C_.mjs").then(
+  return Bn ?? (Bn = import("./canvas-noteExtras-tSAFrtFt.mjs").then(
     (n) => dt = n,
     (n) => {
       throw Bn = null, console.warn("[slatebox] could not load the infographic note code", n), n;
@@ -16106,9 +16106,9 @@ export {
   xr as h,
   rd as i,
   ad as j,
-  zf as k,
+  Lf as k,
   br as l,
-  Lf as m,
+  zf as m,
   cn as n,
   gr as o,
   lr as p,
@@ -16116,9 +16116,9 @@ export {
   Ln as r,
   Bi as s,
   sd as t,
-  Ff as u,
+  Hf as u,
   ct as v,
   cr as w,
-  Hf as x,
+  Ff as x,
   Uf as y
 };
