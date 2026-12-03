@@ -3,6 +3,7 @@ import { dismissWelcome, getSlate, removeTestGuest, shareAs, userId } from './wo
 import { exitWithEscape, expectLane, nextView, openPresenter } from './app-presenter.shared'
 import type { Workshop } from '../../src/workshops/model'
 import { conversation, dragCardNamed, messageBox, note, starter, workshopReady } from './app-native-workshop.shared'
+import { askBox } from './ask-box.shared'
 
 const origin = new URL(process.env.SLATEBOX_APP_URL || 'http://localhost:3000')
 const destination = 'Listening buoy'
@@ -45,7 +46,7 @@ test('create a private interactive map from Start, author a branch and share the
     const ownerUrl = owner.url()
     const key = new URL(ownerUrl).pathname.split('/').pop()!
     const drawingChat = owner.getByRole('complementary', {name:'Ask Slatebox'})
-    await drawingChat.getByRole('textbox', {name:'Message Slatebox'}).fill('Make this interactive: Start → Next step')
+    await askBox(drawingChat).fill('Make this interactive: Start → Next step')
     await drawingChat.getByRole('button', {name:'Preview changes'}).click()
     await drawingChat.getByRole('button', {name:'Keep changes'}).click()
     // The same slate, on the same canvas, now carries the playable route beside its drawing.
@@ -69,7 +70,7 @@ test('create a private interactive map from Start, author a branch and share the
     for (const kept of initial.nodes) await expect(note(owner, kept.options.id)).toBeVisible()
     expect(initial.nodes.some((kept: any) => /^(lane|card|column|caption)-/.test(kept.options.id))).toBe(false)
     const chat = conversation(owner)
-    const message = chat.getByRole('textbox', {name:'Message Slatebox'})
+    const message = askBox(chat)
     await message.fill('Add Discard this branch after Next step')
     await message.press('Enter')
     await chat.getByRole('button', {name:'Discard preview',exact:true}).click()

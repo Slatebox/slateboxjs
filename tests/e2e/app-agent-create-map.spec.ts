@@ -8,6 +8,7 @@ import { exitWithEscape, nextView, openPresenter } from './app-presenter.shared'
 import { cliResult, derivedKey, installedTools, lit, mcpExec } from './agent-exec.shared'
 import { dismissWelcome, getSlate, removeTestGuest, shareAs, userId } from './workshop-guests.shared'
 import { conversation, workshopReady } from './app-native-workshop.shared'
+import { askBox } from './ask-box.shared'
 
 const origin = new URL(process.env.SLATEBOX_APP_URL || 'http://localhost:3000')
 const installed = process.env.SLATEBOX_AGENT_TOOLS_DIR
@@ -102,7 +103,7 @@ test('packaged tools create private maps and source diagrams through the same op
 
     await workshopReady(owner)
     const chat = conversation(owner)
-    const message = chat.getByRole('textbox', { name: 'Message Slatebox' })
+    const message = askBox(chat)
     await message.fill('Ask the shop or ask the courier')
     await message.press('Enter')
     const keep = chat.getByRole('button', { name: 'Keep changes' })

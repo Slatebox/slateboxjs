@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { openGuestCanvas } from './app-host.shared'
 import { removeTestGuest, userId, dismissWelcome } from './workshop-guests.shared'
+import { askBox } from './ask-box.shared'
 
 /**
  * Editing lines already drawn, in the running Meteor app (owner, 2026-11-21): a selected line
@@ -223,7 +224,7 @@ test.describe('editing a line already drawn', () => {
         const panel = page.getByRole('complementary', { name: 'Ask Slatebox' })
         if (!(await panel.isVisible().catch(() => false))) await page.getByRole('banner').getByRole('button', { name: 'Ask Slatebox', exact: true }).click()
         await expect(panel).toBeVisible()
-        await panel.getByRole('textbox', { name: 'Message Slatebox' }).fill(words)
+        await askBox(panel).fill(words)
         await panel.getByRole('button', { name: 'Preview changes' }).click()
         const keep = panel.getByRole('button', { name: 'Keep changes' })
         await expect(keep).toBeEnabled({ timeout: 30_000 })

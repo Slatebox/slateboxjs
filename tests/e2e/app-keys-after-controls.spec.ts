@@ -3,6 +3,7 @@ import { slateMenuButton } from './app-header.shared'
 import { openGuestCanvas } from './app-host.shared'
 import { removeTestGuest, userId } from './workshop-guests.shared'
 import { conversation } from './app-native-workshop.shared'
+import { askBox } from './ask-box.shared'
 
 /**
  * Keys after a control beside the canvas has been used, in the running Meteor app.
@@ -187,7 +188,7 @@ test('typing in the Share dialog or in the conversation box never deletes the se
     await expect(dialog).toHaveCount(0)
 
     // The conversation box: Backspace and Delete edit the message.
-    const box = conversation(page).getByRole('textbox', { name: 'Message Slatebox' })
+    const box = askBox(conversation(page))
     await box.click()
     await page.keyboard.type('Intake then Review')
     await page.keyboard.press('Backspace')

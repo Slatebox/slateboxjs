@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { removeTestGuest, userId } from './workshop-guests.shared'
+import { askBox } from './ask-box.shared'
 
 // The first minute (the app's polish slice 3): a new slate opens on a welcome, not a lone
 // "Welcome!" note; "Add a note" puts a note in the middle, ready to write in, and the welcome goes
@@ -184,7 +185,7 @@ test('a request sent while the board conversation checks editing access is sent 
   try {
     id = await newSlate(page)
     await expect(panel(page)).toBeVisible()
-    const box = panel(page).getByRole('textbox', { name: 'Message Slatebox', exact: true })
+    const box = askBox(panel(page))
     await box.fill('Add a retro')
     await box.press('Enter')
     slow = true

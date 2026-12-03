@@ -2,6 +2,7 @@ import {expect, test} from '@playwright/test'
 import {dismissWelcome, getSlate, removeTestGuest, shareAs, userId} from './workshop-guests.shared'
 import {card, conversation, dragCardNamed, standing, workshopReady} from './app-native-workshop.shared'
 import {exitWithEscape, nextView, openPresenter} from './app-presenter.shared'
+import { askBox } from './ask-box.shared'
 
 const origin = new URL(process.env.SLATEBOX_APP_URL || 'http://localhost:3000')
 
@@ -40,7 +41,7 @@ test('the team’s brief becomes a private map with real playable choices that s
     await expect(standing(owner)).toContainText(brief)
     const chat = conversation(owner)
     await expect(chat.getByRole('log')).toContainText(brief)
-    const input = chat.getByRole('textbox',{name: 'Message Slatebox'})
+    const input = askBox(chat)
     await input.fill('Borrow work lights or bring battery lanterns')
     await input.press('Enter')
     // The proposal's two destinations are drawn on the canvas before anything is kept.

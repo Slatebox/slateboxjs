@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { askBox } from './ask-box.shared'
 
 const origin = process.env.SLATEBOX_APP_URL || 'http://localhost:3000'
 
@@ -18,7 +19,7 @@ test('the saved field handoff supports safe undo and keeps another editor tab’
   await expect(other).toHaveAttribute('data-stage','review')
   const undo = page.getByRole('button',{name:'Undo last change'})
   const changed = 'The reader missed the service badge.'
-  await page.getByRole('textbox',{name:'Message Slatebox'}).fill('Set Field test to '+changed)
+  await askBox(page).fill('Set Field test to '+changed)
   await page.getByRole('button',{name:'Preview change'}).click()
   await expect(scene).toContainText(changed)
   await expect(other).not.toContainText(changed)

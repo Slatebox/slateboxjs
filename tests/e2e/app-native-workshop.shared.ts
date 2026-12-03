@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { getSlate } from './workshop-guests.shared'
+import { askBox } from './ask-box.shared'
 
 /**
  * A workshop slate in the app is an ordinary slate with the workshop drawn on its canvas:
@@ -168,7 +169,7 @@ export async function renameInPlace(page: Page, id: string, text: string) {
 }
 
 /** The conversation's message box: the same one on a drawing, a workshop and a map. */
-export const messageBox = (page: Page) => conversation(page).getByRole('textbox', { name: 'Message Slatebox', exact: true })
+export const messageBox = (page: Page) => askBox(conversation(page))
 /** A starter the conversation offers. What it offers says what the slate holds: steps on a map, lanes and cards on a workshop. */
 export const starter = (page: Page, name: string | RegExp) =>
   conversation(page).getByLabel('Starter messages').getByRole('button', { name, exact: typeof name === 'string' })

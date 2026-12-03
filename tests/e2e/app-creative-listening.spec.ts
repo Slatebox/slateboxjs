@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { randomBytes } from 'node:crypto'
+import { askBox } from './ask-box.shared'
 
 const origin = process.env.SLATEBOX_APP_URL || 'http://localhost:3000'
 const local = ['localhost', '127.0.0.1'].includes(new URL(origin).hostname)
@@ -41,7 +42,7 @@ test('an owned listening slate persists a gesture and label and presents the sha
     await horn.focus()
     await horn.press('Home')
     await expect(peer.getByRole('slider')).toHaveAttribute('aria-valuenow', '0')
-    await page.getByRole('textbox',{name:'Message Slatebox'}).fill('Set Left recording to Copper singing bowl')
+    await askBox(page).fill('Set Left recording to Copper singing bowl')
     await page.getByRole('button',{name:'Preview change'}).click()
     await expect(peer.getByRole('button',{name:'Listen to rain',exact:true})).toBeVisible()
     await page.getByRole('button',{name:'Keep change'}).click()
@@ -62,7 +63,7 @@ test('an owned listening slate persists a gesture and label and presents the sha
     await call(page,'slateAccess.configureLink',{slateId:before._id,type:'unlisted',permission:'READ'})
     await reader.goto(url)
     await expect(reader.getByRole('slider')).toHaveAttribute('aria-readonly','true')
-    await expect(reader.getByRole('textbox',{name:'Message Slatebox'})).toHaveCount(0)
+    await expect(askBox(reader)).toHaveCount(0)
     await expect(call(reader,'creativeSlates.save',key,2,before.creative.model)).rejects.toThrow(/unavailable/)
     await peer.getByRole('button',{name:'Blend both'}).click()
     await expect(reader.getByRole('slider')).toHaveAttribute('aria-valuenow','50')

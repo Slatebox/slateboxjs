@@ -9,6 +9,7 @@ import { cliResult, derivedKey, installedTools, lit, mcpExec } from './agent-exe
 import { dismissWelcome, getSlate, shareAs, userId } from './workshop-guests.shared'
 import { conversation, standing, workshopReady } from './app-native-workshop.shared'
 import { expectLane, nextView, openPresenter } from './app-presenter.shared'
+import { askBox } from './ask-box.shared'
 
 const origin = new URL(process.env.SLATEBOX_APP_URL || 'http://localhost:3000')
 
@@ -44,7 +45,7 @@ test('a saved agent move follows the teamâ€™s map rules and reaches its readerâ€
     await dismissWelcome(owner)
     await workshopReady(owner)
     const chat = conversation(owner)
-    const input = chat.getByRole('textbox', { name: 'Message Slatebox' })
+    const input = askBox(chat)
     await input.fill('Ask finance or ask the account owner')
     await input.press('Enter')
     await chat.getByRole('button', { name: 'Keep changes' }).click()

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { dismissWelcome, getSlate, removeTestGuest, userId } from './workshop-guests.shared'
 import { card, conversation, dragCardNamed, lane, laneOfCard, openConversation, tryDragNamed, workshopReady, workshopStatus, canvasUndo } from './app-native-workshop.shared'
+import { askBox } from './ask-box.shared'
 
 const origin = new URL(process.env.SLATEBOX_APP_URL || 'http://localhost:3000')
 
@@ -21,7 +22,7 @@ test('a free creator previews a route, keeps a decision, follows up and undoes f
     const original = await saved()
     await workshopReady(page)
     const chat = conversation(page)
-    const box = chat.getByRole('textbox', {name: 'Message Slatebox'})
+    const box = askBox(chat)
     const propose = async (message: string) => { await box.fill(message); await box.press('Enter') }
     await expect(chat.getByRole('heading',{name:'Ask Slatebox',exact:true})).toBeVisible()
     await expect(box).toBeInViewport()

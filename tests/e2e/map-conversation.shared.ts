@@ -1,10 +1,11 @@
 import {expect,type Page} from '@playwright/test'
 import {dismissWelcome} from './workshop-guests.shared'
 import {lane,openConversation} from './app-native-workshop.shared'
+import { askBox } from './ask-box.shared'
 
 export async function sendMapEdit(page:Page,message:string,decision:'Keep changes'|'Discard preview'='Keep changes') {
   const chat = await openConversation(page)
-  const input = chat.getByRole('textbox',{name:'Message Slatebox'})
+  const input = askBox(chat)
   await input.fill(message)
   await chat.getByRole('button',{name:'Preview changes',exact:true}).click()
   await chat.getByRole('button',{name:decision,exact:true}).click()

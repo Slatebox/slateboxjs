@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { expect, test } from '@playwright/test'
 import { register, retire, type Actor } from './agent-principals.shared'
+import { askBox } from './ask-box.shared'
 
 const appUrl = process.env.SLATEBOX_APP_URL || 'http://localhost:3000'
 
@@ -25,7 +26,7 @@ test('the interview asks, proposes facts from the answer, and keeps only what th
     await expect(said).toContainText(/\?|off on this server|No agent model|credits|Pro/, { timeout: 90_000 })
     console.log('FIRST TURN >>>', (await talk.first().innerText()).slice(0, 1200))
 
-    const box = talk.first().getByRole('textbox', { name: 'Message Slatebox' })
+    const box = askBox(talk.first())
     await box.fill('I lead product at a small design studio. We plan releases in Linear and I write the weekly update for clients every Friday.')
     await box.press('Enter')
     const keep = talk.first().getByRole('button', { name: /^Keep/ })
