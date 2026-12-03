@@ -110,6 +110,38 @@ describe("normalizePlan repairs only what has one meaning", () => {
     expect(input).toEqual(copy);
   });
 
+  it("a note's alignment written \"center\" or \"centre\", or in other letter case, is the contract's word (Muse, 2026-12-03)", () => {
+    const input = {
+      message: "m",
+      operations: [
+        { kind: "add_nodes", count: 1, ids: ["a"], shape: "rectangle", text: "A", style: { textXAlign: "center", textYAlign: "Center" } },
+        { kind: "update_nodes", target: { ids: ["a"] }, changes: { textXAlign: " Centre ", textYAlign: "TOP" } },
+        { kind: "add_nodes", count: 1, ids: ["b"], shape: "rectangle", text: "B", style: { textXAlign: "middle", textYAlign: "bottom" } },
+      ],
+    };
+    const before = validatePlan(input);
+    expect(before.valid).toBe(false);
+    const { plan, changes } = normalizePlan(input);
+    expect(plan.operations[0].style).toMatchObject({ textXAlign: "middle", textYAlign: "middle" });
+    expect(plan.operations[1].changes).toEqual({ textXAlign: "middle", textYAlign: "top" });
+    expect(plan.operations[2]).toEqual(input.operations[2]);
+    expect(changes).toEqual([
+      'Operation 1 style.textXAlign "center" read as "middle".',
+      'Operation 1 style.textYAlign "Center" read as "middle".',
+      'Operation 2 changes.textXAlign " Centre " read as "middle".',
+      'Operation 2 changes.textYAlign "TOP" read as "top".',
+    ]);
+    expect(validatePlan(plan)).toEqual({ valid: true, errors: [] });
+  });
+
+  it("an alignment with another meaning is left for validatePlan to refuse", () => {
+    const input = { message: "m", operations: [{ kind: "add_nodes", count: 1, ids: ["a"], shape: "rectangle", style: { textXAlign: "justify", textYAlign: "center-ish" } }, { kind: "update_nodes", target: { ids: ["a"] }, changes: { textXAlign: 2 } }] };
+    const { plan, changes } = normalizePlan(input);
+    expect(changes).toEqual([]);
+    expect(plan).toBe(input);
+    expect(validatePlan(plan).valid).toBe(false);
+  });
+
   it("the logged plan: as written it fails on every add_nodes; normalized, only the connectors' field is left; corrected, it passes", () => {
     const logged = loggedPlan();
     const before = validatePlan(logged);
