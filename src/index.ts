@@ -119,6 +119,8 @@ export {
 
 // Host drag policies (governed notes)
 export { FREE_NODE, GOVERNED_NODE, hitTestNodeBoxes } from './core/DragPolicy'
+// Infographic exports (docs/infographics-engine-contract.md section 5): the modes, the report and the fonts to subset.
+export { exportSVG, exportPNG, fontsUsed, exportSVGReport, exportSVGFile } from './core/Export'
 export { DEFAULT_NOTE_STYLE } from './core/NoteDefaults'
 // Media notes: which video addresses play, and the player address (no DOM, also in slateboxjs/operations).
 export { parseMediaUrl, isMediaUrl, mediaEmbedUrl, mediaLabel, MEDIA_PROVIDERS, MEDIA_FRAME_ORIGINS, MEDIA_NOTE_SIZE } from './operations/media'
