@@ -61,6 +61,10 @@ try {
     'dist/shapes.cjs',
     'dist/shapes/index.d.ts',
     'shapes/index.js',
+    'dist/lines.mjs',
+    'dist/lines.cjs',
+    'dist/core/slateLines.d.ts',
+    'lines/index.js',
     'dist/boards.mjs',
     'dist/boards.cjs',
     'dist/boards/index.d.ts',
@@ -184,6 +188,10 @@ void saved
   const shapesCheck = "if (typeof document !== 'undefined' || !api.prepareShape({ name: 'box', d: 'M0 0H10V10H0Z' }).ok) throw Error('Shapes entry failed without a DOM')"
   run('node', ['--input-type=module', '--eval', "import * as api from 'slateboxjs/shapes';" + shapesCheck], sandbox)
   run('node', ['--eval', "const api = require('slateboxjs/shapes');" + shapesCheck], sandbox)
+  // slateboxjs/lines: a stored slate's lines without a DOM, in both module systems.
+  const linesCheck = "const slate = { nodes: [{ options: { id: 'a', xPos: 0, yPos: 0, width: 100, height: 60 }, relationships: { associations: [{ id: 'a->b', parentId: 'a', childId: 'b', lineType: 'orthogonal' }] } }, { options: { id: 'b', xPos: 300, yPos: 200, width: 100, height: 60 } }] }; const out = api.slateLineLayout(slate); if (typeof document !== 'undefined' || out.lines.length !== 1 || !out.lines[0].d.startsWith('M')) throw Error('Lines entry failed without a DOM')"
+  run('node', ['--input-type=module', '--eval', "import * as api from 'slateboxjs/lines';" + linesCheck], sandbox)
+  run('node', ['--eval', "const api = require('slateboxjs/lines');" + linesCheck], sandbox)
 
   const upstream = await import('dragology')
   const expectedExports = Object.keys(upstream).sort()

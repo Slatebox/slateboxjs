@@ -81,6 +81,11 @@
       "import": "./dist/boards-grid.mjs",
       "require": "./dist/boards-grid.cjs"
     },
+    "./lines": {
+      "types": "./dist/core/slateLines.d.ts",
+      "import": "./dist/lines.mjs",
+      "require": "./dist/lines.cjs"
+    },
     "./boards/still": {
       "types": "./dist/boards/still.d.ts",
       "import": "./dist/boards-still.mjs",
@@ -118,6 +123,7 @@
     "workshops",
     "operations",
     "shapes",
+    "lines",
     "boards",
     "dragology",
     "presence",

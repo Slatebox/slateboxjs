@@ -1,0 +1,130 @@
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { slateLineLayout, edgeToward, lineNotesOf } from "../../src/core/slateLines";
+// @ts-ignore: plain JS vendor module
+import { pathThrough, orthogonalPoints } from "../../src/vendor/svg-connectable/utils/orthoRoute.js";
+
+// A stored slate's lines without a canvas (core/slateLines.ts, slateboxjs/lines): the presenter, the server's
+// export and the agents' view drew their own lines over or through the notes (owner bug 2026-12-02).
+
+const containers = JSON.parse(readFileSync(join(__dirname, "../fixtures/containers-slate.json"), "utf8"));
+
+const note = (id: string, x: number, y: number, width: number, height: number, extra: any = {}, associations: any[] = []) => ({
+  options: { id, xPos: x, yPos: y, width, height, text: id, ...extra },
+  relationships: { associations },
+});
+const line = (parentId: string, childId: string, extra: any = {}) => ({ id: `${parentId}->${childId}`, parentId, childId, lineType: "orthogonal", lineWidth: 2, showChildArrow: true, ...extra });
+
+/** The polyline of an orthogonal line's commands. */
+const pointsOf = (commands: any[]) => commands.map((c) => [c[1], c[2]] as [number, number]);
+
+describe("slateLineLayout: paint order", () => {
+  it("paints the frames at the back under the lines and every other note over them", () => {
+    const slate = {
+      nodes: [
+        note("boundary", 0, 0, 800, 600),
+        note("app", 100, 100, 200, 120, { groupId: "g-app" }, [line("app", "db")]),
+        note("app-icon", 180, 110, 30, 30, { groupId: "g-app" }),
+        note("db", 100, 400, 200, 120),
+      ],
+    };
+    const { under } = slateLineLayout(slate);
+    // the boundary holds the parts: a frame. A part's own icon (its group, no line) does not make it a frame.
+    expect(under).toEqual(["boundary"]);
+  });
+
+  it("keeps a grouped lane under the lines when a line reaches a card in it", () => {
+    const slate = {
+      nodes: [
+        note("lane", 0, 0, 400, 400, { groupId: "g" }),
+        note("a", 20, 20, 100, 60, { groupId: "g" }, [line("a", "b")]),
+        note("b", 20, 200, 100, 60, { groupId: "g" }),
+      ],
+    };
+    expect(slateLineLayout(slate).under).toEqual(["lane"]);
+  });
+
+  it("puts every note over the lines when nothing frames another", () => {
+    const slate = { nodes: [note("a", 0, 0, 100, 60, {}, [line("a", "b")]), note("b", 300, 0, 100, 60)] };
+    expect(slateLineLayout(slate).under).toEqual([]);
+  });
+});
+
+describe("slateLineLayout: the canvas's paths", () => {
+  it("draws the router's elbows from where each end leaves its note", () => {
+    const slate = { nodes: [note("a", 0, 0, 100, 60, { vectorPath: "rectangle" }, [line("a", "b", { showChildArrow: false })]), note("b", 300, 100, 100, 60, { vectorPath: "rectangle" })] };
+    const [l] = slateLineLayout(slate).lines;
+    // the ray from a's middle (50, 30) to b's (350, 130) leaves a at x 100 and reaches b at x 300
+    const start: [number, number] = [100, 30 + 50 / 3], end: [number, number] = [300, 130 - 50 / 3];
+    const route = orthogonalPoints({ source: { x: 0, y: 0, width: 100, height: 60 }, target: { x: 300, y: 100, width: 100, height: 60 }, start, end, c1: [50, 30], c2: [350, 130], curveRadius: 30, boxes: [] });
+    const got = pointsOf(l.commands);
+    expect(got.length).toBe(route.points.length);
+    got.forEach((p, i) => { expect(p[0]).toBeCloseTo(route.points[i][0], 1); expect(p[1]).toBeCloseTo(route.points[i][1], 1); });
+  });
+
+  it("goes around a note in its way", () => {
+    const slate = {
+      nodes: [
+        note("a", 0, 0, 100, 60, {}, [line("a", "c")]),
+        note("b", 0, 150, 100, 60),
+        note("c", 0, 300, 100, 60),
+      ],
+    };
+    const [l] = slateLineLayout(slate).lines;
+    expect(pathThrough(pointsOf(l.commands), { x: 0, y: 150, width: 100, height: 60 })).toBe(false);
+  });
+
+  it("stops the line at the arrowhead's base and puts the tip on the note's edge", () => {
+    const slate = { nodes: [note("a", 0, 0, 100, 60, {}, [line("a", "b", { lineType: "straight", lineWidth: 2 })]), note("b", 300, 0, 100, 60)] };
+    const [l] = slateLineLayout(slate).lines;
+    expect(l.arrowEnd?.tip).toEqual([300, 30]);
+    expect(l.arrowEnd?.size).toBe(12);
+    const last = l.commands[l.commands.length - 1];
+    expect([last[1], last[2]]).toEqual([288, 30]);
+    expect(l.arrowEnd?.angle).toBeCloseTo(0);
+  });
+
+  it("meets an ellipse on its outline, not its box's corner", () => {
+    const [n] = lineNotesOf({ nodes: [note("e", 0, 0, 100, 100, { vectorPath: "ellipse" })] });
+    const p = edgeToward(n, [1000, 1000]);
+    // the circle's edge toward the corner is ~35 from each side of the box's corner, not on it
+    expect(Math.hypot(p[0] - 85.36, p[1] - 85.36)).toBeLessThan(4);
+  });
+
+  it("places the label where the line names (labelPosition), on the drawn path", () => {
+    const slate = { nodes: [note("a", 0, 0, 100, 60, {}, [line("a", "b", { lineType: "straight", showChildArrow: false, label: "calls", labelPosition: 0.25 })]), note("b", 500, 0, 100, 60)] };
+    const [l] = slateLineLayout(slate).lines;
+    expect(l.labelAt?.[0]).toBeCloseTo(200);
+    expect(l.labelAt?.[1]).toBeCloseTo(30);
+  });
+});
+
+describe("slateLineLayout: the Living architecture's Containers view (owner bug 2026-12-02)", () => {
+  const { under, lines } = slateLineLayout(containers);
+  const notes = lineNotesOf(containers);
+  const byId = new Map(notes.map((n) => [n.id, n]));
+  const linked = new Set(lines.flatMap((l) => [l.from, l.to]));
+  // a box a line must not cross: not a frame, not one of the line's ends, not an end's own icon
+  const iconOf = (n: any, end: any) => n.groupId && n.groupId === end.groupId;
+
+  it("paints only the two boundaries under the lines", () => {
+    const names = under.map((id) => String((containers.nodes.find((n: any) => n.options.id === id)?.options.text ?? "")).split("\n")[0]);
+    expect(names.slice(0, 2).sort()).toEqual(["Shipped to developers", "Slatebox"]);
+    // every box a line reaches paints over the lines
+    for (const id of linked) expect(under).not.toContain(id);
+  });
+
+  it("routes every line clear of every box but its own ends", () => {
+    expect(lines.length).toBe(12);
+    const through: string[] = [];
+    for (const l of lines) {
+      const a = byId.get(l.from)!, b = byId.get(l.to)!;
+      for (const n of notes) {
+        if (n === a || n === b || under.includes(n.id) || iconOf(n, a) || iconOf(n, b)) continue;
+        if (pathThrough(pointsOf(l.commands), n)) through.push(`${l.id} through ${n.id}`);
+      }
+    }
+    expect(through).toEqual([]);
+  });
+});

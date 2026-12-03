@@ -77,6 +77,12 @@ const ceilings = {
   'workshop-controls.mjs': { raw: 33000, gzip: 10000 },
   // The one still renderer for every read-only surface (library spec §7.2). First build 8501 / 3421, plus a little.
   'boards-still.mjs': { raw: 9500, gzip: 4000 },
+  // A stored slate's lines as the canvas draws them, for every picture drawn without a canvas (slateboxjs/lines: the
+  // server's export, the agents' view). First build 24,105 / 8,194, plus a little.
+  'lines.mjs': { raw: 26000, gzip: 9000 },
+  // The shape registry and its path geometry, shared by the whole-slate operations and slateboxjs/lines (it was inside
+  // operations.mjs until lines took it too). First build 134,610 / 36,155, plus a little.
+  'ShapeRegistry-*.mjs': { raw: 140000, gzip: 38000 },
 }
 
 const dist = readdirSync(new URL('../dist/', import.meta.url))

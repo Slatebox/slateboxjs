@@ -29,9 +29,8 @@
  * after the notes and stay on top.
  */
 
-export interface LineLayerNote {
-  /** The note's group on the canvas root. */
-  element: Element;
+/** A note as the paint order reads it: its box, its group and whether a line reaches it. */
+export interface LineLayerBox {
   /** Its box in canvas units (rotation aside). */
   x: number;
   y: number;
@@ -43,11 +42,16 @@ export interface LineLayerNote {
   linked?: boolean;
 }
 
+export interface LineLayerNote extends LineLayerBox {
+  /** The note's group on the canvas root. */
+  element: Element;
+}
+
 /** A note in the outer note's own group that no line reaches: drawn on it, not framed by it. */
-const decorates = (outer: LineLayerNote, inner: LineLayerNote): boolean =>
+const decorates = (outer: LineLayerBox, inner: LineLayerBox): boolean =>
   Boolean(outer.groupId) && inner.groupId === outer.groupId && !inner.linked;
 
-const holds = (outer: LineLayerNote, inner: LineLayerNote): boolean =>
+const holds = (outer: LineLayerBox, inner: LineLayerBox): boolean =>
   outer !== inner &&
   !decorates(outer, inner) &&
   outer.width * outer.height > inner.width * inner.height &&
@@ -59,9 +63,10 @@ const holds = (outer: LineLayerNote, inner: LineLayerNote): boolean =>
 /**
  * The note the lines must sit just under: the first note in paint order that is not a frame (holds
  * no note drawn after it, its own decorations aside). Null when there is none (no notes, or only frames): the lines then go
- * after the last note.
+ * after the last note. Pure (boxes in, a note out): a picture drawn without a canvas (core/slateLines.ts)
+ * paints its lines in the same place.
  */
-export function firstNoteOverLines(notes: LineLayerNote[]): LineLayerNote | null {
+export function firstNoteOverLines<T extends LineLayerBox>(notes: T[]): T | null {
   for (let i = 0; i < notes.length; i++) {
     let frame = false;
     for (let j = i + 1; j < notes.length && !frame; j++) frame = holds(notes[i], notes[j]);
