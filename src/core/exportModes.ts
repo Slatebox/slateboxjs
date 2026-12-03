@@ -12,8 +12,8 @@
  * Everything that had to be left out or changed is said in a warning sentence, never done
  * silently.
  */
-import { ELEVATION_LAYERS, DESIGN_TOOLS_MAX_BYTES, type EmbeddedFont, type ExportA11y, type ExportMode, type FontStyle, type UsedFont } from "../operations/infographic";
-import { readFontWeight } from "../operations/keys/type";
+import { ELEVATION_LAYERS, type EmbeddedFont, type ExportA11y, type ExportMode } from "../operations/infographic";
+import { facesIn } from "./exportFonts";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 /** The role attributes portable and designTools keep (keepRoles), and the app relies on. */
@@ -32,7 +32,6 @@ const VIEW_ONLY_CSS = new Set(["width", "height", "cursor", "pointer-events", "u
 
 const SAFE_FAMILY = /^[A-Za-z0-9 _.-]{1,80}$/;
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
-const GENERIC_FAMILIES = new Set(["serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui"]);
 
 export interface ModeOptions {
   mode: ExportMode;
@@ -42,45 +41,6 @@ export interface ModeOptions {
 }
 
 // ─── fonts ──────────────────────────────────────────────────────────
-
-/** The first family of a font-family list, without quotes. */
-function primaryFamily(value: string | null): string {
-  return String(value || "").split(",")[0].trim().replace(/^['"]|['"]$/g, "");
-}
-
-/** An attribute's value on the element or the nearest ancestor that sets it (as SVG inherits it). */
-function inherited(el: Element, name: string, stop: Element): string | null {
-  for (let at: Element | null = el; at; at = at.parentElement) {
-    const value = at.getAttribute(name) || (at as any).style?.getPropertyValue?.(name) || "";
-    if (value) return value;
-    if (at === stop) break;
-  }
-  return null;
-}
-
-/**
- * Every font face the picture draws, and the characters each needs (after text transforms, which
- * the canvas has already drawn as characters). Read from the picture itself, so line labels and
- * anything else a note draws are counted.
- */
-export function facesIn(svgNode: Element): UsedFont[] {
-  const faces = new Map<string, UsedFont & { set: Set<string> }>();
-  for (const text of Array.from(svgNode.querySelectorAll("text"))) {
-    const chars = (text.textContent || "").replace(/[\r\n\t]/g, "");
-    if (!chars.trim()) continue;
-    const family = primaryFamily(inherited(text, "font-family", svgNode));
-    if (!family || GENERIC_FAMILIES.has(family.toLowerCase())) continue;
-    const weight = readFontWeight(inherited(text, "font-weight", svgNode) ?? undefined);
-    const style: FontStyle = inherited(text, "font-style", svgNode) === "italic" ? "italic" : "normal";
-    const key = `${family.toLowerCase()}|${weight}|${style}`;
-    let face = faces.get(key);
-    if (!face) faces.set(key, (face = { family, weight, style, characters: "", set: new Set() }));
-    for (const ch of Array.from(chars)) face.set.add(ch);
-  }
-  return Array.from(faces.values())
-    .map(({ set, ...face }) => ({ ...face, characters: Array.from(set).sort().join("") }))
-    .sort((a, b) => a.family.localeCompare(b.family) || a.weight - b.weight || a.style.localeCompare(b.style));
-}
 
 function embedFontFaces(svgNode: Element, fonts: EmbeddedFont[], warnings: string[]): void {
   const usable = fonts.filter((font) => {
@@ -585,10 +545,4 @@ export function finishForMode(slate: any, svgNode: Element, opts: ModeOptions, w
     }
     if (opts.embedFonts?.length) warnings.push("embedFonts is for the portable export; design tools take fonts by name.");
   }
-}
-
-/** The size warning for a designTools file over the limit (never a silent cut). */
-export function sizeWarning(mode: ExportMode, bytes: number): string | null {
-  if (mode !== "designTools" || bytes <= DESIGN_TOOLS_MAX_BYTES) return null;
-  return `The file is ${(bytes / 1048576).toFixed(1)} MB, over the ${DESIGN_TOOLS_MAX_BYTES / 1048576} MB design tools take; it may not import.`;
 }
