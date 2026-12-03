@@ -1,5 +1,8 @@
 /**
- * MediaNote.ts - a note that is a video (options.media).
+ * MediaNote.ts - a note that is a video (options.media), or a Gamma deck, doc or
+ * page shown in place (provider "gamma"): the same poster, button and caption,
+ * and pressing it opens Gamma's own embed, scrollable and clickable where it
+ * sits, with an "Open in Gamma" button beside the close button.
  *
  * Following the isolated class pattern (constructor takes the node; enable,
  * disable, isEnabled, updateOptions).
@@ -26,6 +29,7 @@ export declare const MEDIA_CLASSES: Readonly<{
     play: "media-note-play";
     player: "media-note-player";
     close: "media-note-close";
+    open: "media-note-open";
 }>;
 /** The sandbox a player iframe runs in: the player's own scripts, nothing reaching the page. */
 export declare const MEDIA_IFRAME_SANDBOX = "allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox";
@@ -39,6 +43,7 @@ export declare class MediaNote {
     private playButton;
     private player;
     private closeButton;
+    private openButton;
     constructor(node: Node);
     enable(): void;
     /** Stops any playback; the poster stays drawn. */
@@ -70,6 +75,12 @@ export declare class MediaNote {
     /** Where the note's box starts inside its group (the background shape's corner). */
     private origin;
     private sizePlayer;
+    /**
+     * "Open in Gamma": a small button left of the close button, opening the gamma's own
+     * address (the stored canonical https://gamma.app/docs/... address, never one the
+     * page supplies) in a new tab with no opener.
+     */
+    private addOpenButton;
     private removeOverlay;
     /**
      * A button on the note: a press never starts a drag of the note, and the action

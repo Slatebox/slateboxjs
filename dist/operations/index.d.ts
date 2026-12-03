@@ -23,7 +23,7 @@ export { CONNECTOR_KEYS, CONNECTOR_STYLE_KEYS } from "./keys/connector";
 export { SLATE_KEYS, backgroundOf } from "./keys/slate";
 export type { Background } from "./keys/slate";
 export type { NodeSelector } from "./keys/selector";
-export { MEDIA_PROVIDERS, MEDIA_HOST_NAMES, MEDIA_FRAME_ORIGINS, MEDIA_NOTE_SIZE, MEDIA_LIMITS, parseMediaUrl, isMediaUrl, parseStart, mediaEmbedUrl, readMediaValue, readMedia, mediaLabel, } from "./media";
+export { MEDIA_PROVIDERS, MEDIA_HOST_NAMES, MEDIA_FRAME_ORIGINS, MEDIA_NOTE_SIZE, PAGE_NOTE_SIZE, VIDEO_PROVIDERS, isVideoProvider, mediaNoteSize, MEDIA_LIMITS, parseMediaUrl, isMediaUrl, parseStart, mediaEmbedUrl, readMediaValue, readMedia, mediaLabel, } from "./media";
 export type { MediaValue, MediaProvider } from "./media";
 export { PHOTO_LIMITS, PHOTO_NOTE_LONG_SIDE, readPhotoValue, photoNoteSize, storePhoto, readPhoto } from "./photo";
 export type { PhotoValue } from "./photo";

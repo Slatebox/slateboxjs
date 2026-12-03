@@ -7396,7 +7396,7 @@ class Jh {
       }
   }
 }
-const K = {}, td = () => K.lineTool ?? null, ed = async () => K.lineTool ?? (K.lineTool = await import("./canvas-LineTool-CSTGN-b7.mjs")), nd = () => K.birdsEye ?? null, id = async () => K.birdsEye ?? (K.birdsEye = await import("./canvas-BirdsEye-CCCVX7Sc.mjs")), sd = () => K.undoRedo ?? null, od = async () => K.undoRedo ?? (K.undoRedo = await import("./canvas-UndoRedo-C_Mgm0gf.mjs")), rd = () => K.mediaInput ?? null, ad = async () => K.mediaInput ?? (K.mediaInput = await import("./canvas-MediaInput-DDZhzsuR.mjs")), ld = () => K.contextMenu ?? null, cd = async () => K.contextMenu ?? (K.contextMenu = await import("./canvas-ContextMenu-BXiIQA6o.mjs")), hd = () => K.keyboard ?? null, dd = async () => K.keyboard ?? (K.keyboard = await import("./canvas-Keyboard-D1WxNSQl.mjs")), ud = () => K.presentation ?? null, fd = async () => K.presentation ?? (K.presentation = await import("./canvas-Presentation-ydUBNUZh.mjs")), pd = () => K.mediaNote ?? null, md = async () => K.mediaNote ?? (K.mediaNote = await import("./canvas-MediaNote-afRCQoQe.mjs")), tn = /* @__PURE__ */ new Set(), ie = /* @__PURE__ */ new Map(), gd = /* @__PURE__ */ new Set([
+const K = {}, td = () => K.lineTool ?? null, ed = async () => K.lineTool ?? (K.lineTool = await import("./canvas-LineTool-t5PP2Qbx.mjs")), nd = () => K.birdsEye ?? null, id = async () => K.birdsEye ?? (K.birdsEye = await import("./canvas-BirdsEye-CtcHuuc6.mjs")), sd = () => K.undoRedo ?? null, od = async () => K.undoRedo ?? (K.undoRedo = await import("./canvas-UndoRedo-D8BNWCRd.mjs")), rd = () => K.mediaInput ?? null, ad = async () => K.mediaInput ?? (K.mediaInput = await import("./canvas-MediaInput-eKI8__RC.mjs")), ld = () => K.contextMenu ?? null, cd = async () => K.contextMenu ?? (K.contextMenu = await import("./canvas-ContextMenu-pkylTB3u.mjs")), hd = () => K.keyboard ?? null, dd = async () => K.keyboard ?? (K.keyboard = await import("./canvas-Keyboard-bLMDgOVK.mjs")), ud = () => K.presentation ?? null, fd = async () => K.presentation ?? (K.presentation = await import("./canvas-Presentation-ydUBNUZh.mjs")), pd = () => K.mediaNote ?? null, md = async () => K.mediaNote ?? (K.mediaNote = await import("./canvas-MediaNote-BXoPZVeT.mjs")), tn = /* @__PURE__ */ new Set(), ie = /* @__PURE__ */ new Map(), gd = /* @__PURE__ */ new Set([
   "arial",
   "arial, sans-serif",
   "helvetica",
@@ -12870,6 +12870,8 @@ function Gr(n, t = {}, e) {
       // with its play button and caption (kept: they are the media note's look).
       ".media-note-player",
       ".media-note-close",
+      ".media-note-open",
+      // a shown gamma's "Open in Gamma" button (its caption names the address)
       ".node-cog",
       // selection toolbar (delete/connect/cog pill)
       ".node-toolbar",

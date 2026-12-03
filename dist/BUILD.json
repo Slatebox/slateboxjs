@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "1637cd1e8daf304fa74de52822f6c69dbce56624",
-  "branch": "fix/present-lines",
+  "commit": "90b5975d889c118f8f8db06b50217738fcc7f128",
+  "branch": "train/gamma-embed-engine",
   "dirty": false,
-  "builtAt": "2026-12-03T01:07:33.621Z"
+  "builtAt": "2026-12-03T02:02:48.413Z"
 }

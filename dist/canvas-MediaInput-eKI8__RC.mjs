@@ -1,13 +1,13 @@
-import { p as f, M as r, s as v } from "./canvas-media-D5MZ8APN.mjs";
-import { g as m } from "./canvas-canvas-IafcevCq.mjs";
-const g = ["text/uri-list", "text/plain"], l = /* @__PURE__ */ new Set();
+import { p as f, m as v, s as m } from "./canvas-media-DjBCNDzX.mjs";
+import { g } from "./canvas-canvas-2AHFA7s9.mjs";
+const y = ["text/uri-list", "text/plain"], l = /* @__PURE__ */ new Set();
 let i = null;
 function p(o) {
   if (!o) return null;
   const t = String(o).split(/\r?\n/).map((e) => e.trim()).filter((e) => e && !e.startsWith("#"));
   return t.length !== 1 ? null : f(t[0]) ? t[0] : null;
 }
-class P {
+class b {
   constructor(t, e = {}) {
     this.onPaste = null, this.onDragOver = null, this.onDrop = null, this.onPress = null, this.slate = t, this.options = { enabled: !0, ...e };
   }
@@ -45,14 +45,14 @@ class P {
     const d = e ?? this.viewCentre(), a = { url: t, media: n, x: Math.round(d.x), y: Math.round(d.y), via: s }, h = this.slate.options?.events?.onMediaRequested;
     if (typeof h == "function")
       return h(a), !0;
-    const u = {
-      id: m(),
+    const r = v(n.provider), u = {
+      id: g(),
       x: a.x - r.width / 2,
       y: a.y - r.height / 2,
       width: r.width,
       height: r.height
     };
-    v(u, n);
+    m(u, n);
     const c = this.slate.addNode(u);
     try {
       this.slate.selectNodes?.([c], !1);
@@ -87,7 +87,7 @@ class P {
   dropped(t) {
     const e = t.dataTransfer;
     if (!e) return null;
-    for (const s of g) {
+    for (const s of y) {
       const n = p(e.getData(s));
       if (n) return n;
     }
@@ -111,6 +111,6 @@ class P {
   }
 }
 export {
-  P as MediaInput,
+  b as MediaInput,
   p as videoAddressIn
 };

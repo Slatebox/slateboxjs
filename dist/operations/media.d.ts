@@ -1,6 +1,8 @@
 /**
  * Media notes: a video from an approved host, drawn as its poster picture with a
- * play button, that plays in place when someone presses play. This module is the
+ * play button, that plays in place when someone presses play. A Gamma deck, doc
+ * or page is a media note too: pressing play opens Gamma's own embed of it in
+ * place (scroll, click through its cards), and nothing from Gamma loads before. This module is the
  * one place a video address is read: which hosts are approved, the video's id,
  * the canonical address, and the privacy-respecting player address. It has no
  * DOM, so the app server, the live canvas and the agent package read an address
@@ -10,10 +12,13 @@
  * poster (oEmbed) and stores the poster in the app's own image store, so a
  * viewer's browser reaches the video host only when they press play.
  */
-export declare const MEDIA_PROVIDERS: readonly ["youtube", "vimeo", "loom"];
+export declare const MEDIA_PROVIDERS: readonly ["youtube", "vimeo", "loom", "gamma"];
 export type MediaProvider = (typeof MEDIA_PROVIDERS)[number];
 /** The host each provider is named by, as a person reads it under the poster. */
 export declare const MEDIA_HOST_NAMES: Readonly<Record<MediaProvider, string>>;
+/** The providers whose notes are videos; the others (Gamma) are pages shown in place. */
+export declare const VIDEO_PROVIDERS: readonly MediaProvider[];
+export declare const isVideoProvider: (provider: unknown) => boolean;
 /**
  * The origins the player iframe loads from: the only frames a media note opens.
  * A page that sets a Content-Security-Policy adds these to frame-src.
@@ -23,6 +28,16 @@ export declare const MEDIA_FRAME_ORIGINS: readonly string[];
 export declare const MEDIA_NOTE_SIZE: Readonly<{
     width: 320;
     height: 180;
+}>;
+/** A Gamma note starts larger (16:9): its cards are read in place. */
+export declare const PAGE_NOTE_SIZE: Readonly<{
+    width: 640;
+    height: 360;
+}>;
+/** The size a new note of this provider starts at. */
+export declare const mediaNoteSize: (provider: unknown) => Readonly<{
+    width: number;
+    height: number;
 }>;
 export declare const MEDIA_LIMITS: Readonly<{
     urlLength: 2000;
@@ -54,7 +69,7 @@ export interface MediaValue {
 /** "90", "90s", "1m30s", "1h2m3s" as whole seconds; undefined for anything else or 0. */
 export declare function parseStart(raw: string | null | undefined): number | undefined;
 /**
- * The video an address names, or null when it is not a video from an approved
+ * The video (or gamma) an address names, or null when it is not one from an approved
  * host. http is read as https; anything with credentials, a port or another
  * scheme is not a video address.
  */
