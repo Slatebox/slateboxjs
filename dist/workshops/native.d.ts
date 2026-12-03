@@ -333,6 +333,12 @@ export interface AttachWorkshopOptions {
     onPreview?: (candidate: Workshop | null) => void;
     /** Draw the same artwork with nothing draggable or editable. */
     readOnly?: boolean;
+    /**
+     * A learner taking a knowledge check (Workshop.quiz): only its answer chips move, and they move on a view-only
+     * slate too (the host keeps where they go for that person alone, never on the board). Nothing is renamed, no card
+     * becomes a note, no note becomes a card, no line is drawn and no rule control or "move anyway" is offered.
+     */
+    answering?: boolean;
     /** Top-left corner of the artwork in world units. Defaults to the right of what the slate already holds. */
     origin?: {
         x: number;

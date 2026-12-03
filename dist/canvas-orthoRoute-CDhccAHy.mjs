@@ -1,4 +1,4 @@
-import { O as T, d as lt } from "./canvas-canvas-Ce6FVspP.mjs";
+import { O as T, d as lt } from "./canvas-canvas-Ce0IoM_h.mjs";
 function wt(t) {
 }
 const _ = (t, n) => ({ x: t.x - n, y: t.y - n, width: t.width + 2 * n, height: t.height + 2 * n }), et = (t, n) => t.x < n.x + n.width && n.x < t.x + t.width && t.y < n.y + n.height && n.y < t.y + t.height, ut = (t, n) => t !== n && !(t.group && t.group === n.group && !n.linked) && t.width * t.height > n.width * n.height && t.x <= n.x && t.y <= n.y && t.x + t.width >= n.x + n.width && t.y + t.height >= n.y + n.height, Y = (t, n, e) => n > t.x + 1e-6 && n < t.x + t.width - 1e-6 && e > t.y + 1e-6 && e < t.y + t.height - 1e-6;

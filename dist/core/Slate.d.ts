@@ -945,6 +945,13 @@ export declare class Slate {
      * @returns a function that removes the policy and returns its notes to ordinary behaviour.
      */
     setDragPolicy(policy: DragPolicy): () => void;
+    /**
+     * Whether `node` may be dragged although the slate is view-only: a governed note whose policy says so
+     * (viewOnlyMove), such as a learner's answer chip on a knowledge check. Never an ordinary note.
+     */
+    movesWhileViewOnly(node: Node | null | undefined): boolean;
+    /** Whether the note an element of the canvas belongs to (its [data-node-id] group) may be dragged on a view-only slate. */
+    viewOnlyMoverAt(target: EventTarget | null | undefined): boolean;
     /** The policy governing `node` and the note's capabilities, or null for an ordinary note. */
     governanceOf(node: Node | null | undefined): NodeGovernance | null;
     /**

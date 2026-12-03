@@ -1,4 +1,4 @@
-import { b as z, e as j, n as q, a as B } from "./canvas-canvas-Ce6FVspP.mjs";
+import { b as z, e as j, n as q, a as B } from "./canvas-canvas-Ce0IoM_h.mjs";
 const U = 10, T = (e) => {
   const n = e?.options || {};
   return { x: n.x || 0, y: n.y || 0, width: n.width || 1, height: n.height || 1, rotation: n.rotate?.rotationAngle || 0 };
