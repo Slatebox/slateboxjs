@@ -124,7 +124,40 @@ export const SLATE_KEYS: Record<string, SlateKey> = {
       }
     },
   },
+  // The infographic record (docs/infographics-engine-contract.md 4.5, builder Y): the app owns
+  // its schema; the engine checks only that it is plain JSON of a bounded size, and never reads it.
+  infographic: {
+    spec: { type: "custom", check: checkInfographic, schema: { type: ["object", "null"], description: "The infographic record the app keeps for this slate (its own schema), or null." } },
+    description: "The infographic this slate is: the app's record of its sections, facts and theme, or null when it is an ordinary slate.",
+    store: (slate, value) => {
+      if (value === null) delete slate.options.infographic;
+      else slate.options.infographic = JSON.parse(JSON.stringify(value));
+    },
+  },
 };
+
+export const INFOGRAPHIC_MAX_CHARS = 200000;
+
+/** True for a value JSON writes and reads back unchanged: null, a boolean, a finite number, a string, a list or a plain object of them. */
+function isPlainJSON(value: unknown, depth = 0): boolean {
+  if (depth > 64) return false;
+  if (value === null || typeof value === "boolean" || typeof value === "string") return true;
+  if (typeof value === "number") return Number.isFinite(value);
+  if (Array.isArray(value)) return value.every((item) => isPlainJSON(item, depth + 1));
+  if (typeof value === "object") {
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) return false;
+    return Object.values(value as Record<string, unknown>).every((item) => isPlainJSON(item, depth + 1));
+  }
+  return false;
+}
+
+function checkInfographic(value: unknown, label: string): string | null {
+  if (value === null) return null;
+  if (!isObject(value) || !isPlainJSON(value)) return `${label} must be an object of plain JSON values, or null.`;
+  if (JSON.stringify(value).length > INFOGRAPHIC_MAX_CHARS) return `${label} must be at most ${INFOGRAPHIC_MAX_CHARS} characters as JSON.`;
+  return null;
+}
 
 export function checkBackground(value: any, label: string): string[] {
   if (!isObject(value)) return [`${label} must be an object {color, gradient?}.`];

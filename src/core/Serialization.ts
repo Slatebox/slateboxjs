@@ -145,6 +145,8 @@ async function deserializeInner(
     if (!preserve && !("style" in data.options)) delete slate.options.style;
     // So is the original it keeps from before its first style: a document without one keeps none.
     if (!preserve && !("styleOriginal" in data.options)) delete (slate.options as any).styleOriginal;
+    // And its infographic record: a document without one is an ordinary slate.
+    if (!preserve && !("infographic" in data.options)) delete (slate.options as any).infographic;
 
     // Apply shareId
     if (data.shareId) {
@@ -423,6 +425,8 @@ function serializeSlateOptions(options: SlateOptions): Record<string, any> {
     "isPublic", "isUnlisted", "isPrivate", "isTemplate",
     "basedOnTemplate", "allowCollaboration",
     "defaultLineColor", "style",
+    // The infographic record (operations slate key infographic): the app's, kept as sent.
+    "infographic",
     // The slate as it was before it first wore a style (the host's "Revert to original").
     "styleOriginal",
     "layoutType", "disableAutoLayoutOfManuallyPositionedNodes",

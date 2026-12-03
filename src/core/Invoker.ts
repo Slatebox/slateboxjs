@@ -5,7 +5,9 @@ import { deserialize } from "./Serialization";
 import { NOTE_CONTROLS } from "../operations/keys/node";
 import { applyPaintPackage } from "./Paint";
 import { applyTypePackage } from "./Typography";
-import { applyArtworkPackage } from "./Artwork";
+import { applyArtworkPackage, applyRoleAttributes } from "./Artwork";
+import { isNotePart } from "../operations/keys/artwork";
+import { NOTE_ROLES } from "../operations/infographic";
 
 /**
  * The note options onNodeOptionsChanged may set, each with the kind of value it takes: a
@@ -17,6 +19,9 @@ const NOTE_DATA_KEYS: Record<string, (value: unknown) => boolean> = {
   isCategory: isFlag,
   categoryName: (value) => typeof value === "string" && value.trim().length > 0 && value.length <= 200,
   ...Object.fromEntries(Object.values(NOTE_CONTROLS).map((flag) => [flag, isFlag])),
+  // Infographic role and part (keys/artwork.ts), drawn as data-sb-role, -section and -slot.
+  sbRole: (value) => typeof value === "string" && (NOTE_ROLES as readonly string[]).includes(value),
+  sbPart: isNotePart,
 };
 
 export class Invoker {
@@ -99,6 +104,8 @@ export class Invoker {
       if (value === null || value === undefined) delete (node.options as any)[key]
       else if (valid(value)) (node.options as any)[key] = value
     }
+    const data = pkg.data.options || {}
+    if ("sbRole" in data || "sbPart" in data) applyRoleAttributes(node)
   }
 
   onNodeToBack(pkg: SlatePackage) {

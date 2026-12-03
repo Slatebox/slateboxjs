@@ -39,6 +39,8 @@ import { whiteOrBlack, contrastRatio } from "../utils";
 import { prefersReducedMotion } from "./DragPolicy";
 import { DEFAULT_NOTE_STYLE } from "./NoteDefaults";
 import { wrapWords } from "./wrapText";
+import { applyTypeAttributes, canvasFont, displayText, letterSpacingOf, lineHeightOf, svgFontWeight } from "./Typography";
+import { drawArtwork, applyRoleAttributes } from "./Artwork";
 import { anchorForDrop, normalizedOn } from "./LineEnds";
 import type {
   DragCancelReason,
@@ -321,20 +323,23 @@ export interface NodeOptions {
   customRender?: (group: G, options: NodeOptions) => void;
 }
 
-/** The SVG font-weight for a note's `fontWeight` option (null leaves the default). */
+/**
+ * The SVG font-weight for a note's `fontWeight` option (null leaves the default): legacy "bold",
+ * or 100 to 900 (keys/type.ts).
+ */
 function textWeight(weight: string | number | undefined): string | null {
-  return weight === "bold" ? "bold" : null;
+  return svgFontWeight(weight);
 }
 
 /**
- * The distance between two lines of a note's text, in pixels: SVG.js's leading
- * (1.3) times the font size, which may be stored as a number, "18px" or "14pt".
+ * The distance between two lines of a note's text, in pixels: the note's line height (SVG.js's
+ * leading, 1.3 by default) times the font size, which may be stored as a number, "18px" or "14pt".
  */
-function textLineHeight(fontSize: number | string | undefined): number {
+function textLineHeight(fontSize: number | string | undefined, lineHeight = 1.3): number {
   const raw = String(fontSize ?? "").trim().toLowerCase();
   let size = typeof fontSize === "number" ? fontSize : parseFloat(raw);
   if (typeof fontSize !== "number" && raw.endsWith("pt")) size = (size * 4) / 3;
-  return (Number.isFinite(size) && size > 0 ? size : 14) * 1.3;
+  return (Number.isFinite(size) && size > 0 ? size : 14) * lineHeight;
 }
 
 export class Node {
@@ -557,6 +562,8 @@ export class Node {
 
   private finishCreate() {
     console.log("NODE_DEBUG: finishCreate started for", this.id);
+    // What the note is in an infographic: data-sb-role, -section, -slot (keys/artwork.ts).
+    applyRoleAttributes(this);
 
     // If svgContent is provided, use transparent background and skip default text
     const hasSvg = !!this.options.svgContent;
@@ -591,8 +598,12 @@ export class Node {
     );
     this.position(this.options.x!, this.options.y!);
 
-    // Render svgContent if provided
-    if (this.options.svgContent) {
+    // A first-class artwork note (keys/artwork.ts): sanitized markup drawn at its fit, with no
+    // measuring. An artwork record this renderer cannot read draws nothing, never the raw markup.
+    if (this.options.svgContent && this.options.artwork) {
+      drawArtwork(this);
+    } else if (this.options.svgContent) {
+      // Legacy svgContent (icons and shapes from before artwork notes): fitted to its measured bounds.
       const w = this.options.width!;
       const h = this.options.height!;
 
@@ -1145,6 +1156,8 @@ export class Node {
       'font-style': fontStyle || null,
       'font-weight': textWeight(this.options.fontWeight),
     });
+    // Letter spacing, tabular figures and line height (keys/type.ts).
+    applyTypeAttributes(this.textElement, this.options as any);
 
     console.log(
       "NODE_DEBUG: createText completed for",
@@ -1185,6 +1198,7 @@ export class Node {
     });
     this.textElement.attr("font-style", fontStyle || null);
     this.textElement.attr("font-weight", textWeight(this.options.fontWeight));
+    applyTypeAttributes(this.textElement, this.options as any);
     // Re-wrap with the new font metrics — a larger font fits fewer words per line,
     // so without this the text would overflow the node after a size change.
     if (this.options.text) {
@@ -1319,12 +1333,16 @@ export class Node {
         (this as any)._measureCanvas ||
         ((this as any)._measureCanvas = document.createElement("canvas"));
       ctx = canvas.getContext("2d");
-      if (ctx) ctx.font = `${this.options.fontWeight === "bold" ? "bold " : ""}${fontSize}px ${fontFamily}`;
+      if (ctx) ctx.font = canvasFont(this.options, fontSize, fontFamily);
     } catch (e) {
       ctx = null;
     }
+    // Letter spacing adds its width after every character (keys/type.ts).
+    const tracking = letterSpacingOf(this.options) * fontSize;
     const measure = (s: string) =>
-      ctx ? ctx.measureText(s).width : s.length * fontSize * 0.55;
+      (ctx ? ctx.measureText(s).width : s.length * fontSize * 0.55) + tracking * Array.from(s).length;
+    // A text transform changes the characters drawn, never the stored text.
+    text = displayText(text, this.options.textTransform);
     // Words wrap between words; a word too wide for the line stays whole and the text shrinks to
     // fit it (fitTextToNode), so "Categories" is never drawn as "Categor / ies". Only a URL breaks
     // after its slashes and dots, and only an absurdly long code is cut into letters (wrapText.ts).
@@ -1422,7 +1440,7 @@ export class Node {
     const lineCount =
       this.textElement.node.querySelectorAll?.("tspan")?.length || 1;
     if (lineCount > 1 && textYAlign !== "top") {
-      const extra = (lineCount - 1) * textLineHeight(this.options.fontSize);
+      const extra = (lineCount - 1) * textLineHeight(this.options.fontSize, lineHeightOf(this.options));
       y -= textYAlign === "bottom" ? extra : extra / 2;
     }
 
