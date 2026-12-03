@@ -34,59 +34,117 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 const SAFE_COLOR = /^(#[0-9a-f]{3,8}|[a-z]{3,20}|(rgb|hsl)a?\([\d\s.,%]+\))$/i;
 
 /**
- * Draw the containerStyle background (a color, or a two-or-more-stop gradient at its angle) as
- * rect[data-background] behind everything in the exported SVG. No color, white, or an
- * image background (which the export does not carry) adds nothing.
+ * Draw the containerStyle background (a color, or a two-or-more-stop gradient at its angle, its
+ * stops at their own offsets when it has them) as rect[data-background] behind everything in the
+ * exported SVG, with its paper grain over it as a real feTurbulence rect (no blend mode). No
+ * color, white, or an image background (which the export does not carry) draws no color rect;
+ * the grain is drawn on any of them. The background's glows come with the canvas (Paint.ts's
+ * backdrop group, behind the notes).
  */
 function paintBackground(svgNode: Element, cs: Record<string, any> | undefined): void {
-  const color = String(cs?.backgroundColor || "").trim();
-  if (!SAFE_COLOR.test(color) || /^(#fff(fff)?|white|transparent)$/i.test(color) || cs?.backgroundImage) return;
   const box = (svgNode.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number);
   if (box.length !== 4 || !box.every(Number.isFinite)) return;
-  svgNode.querySelector("rect[data-background]")?.remove();
+  svgNode.querySelector("rect[data-background-grain]")?.remove();
   const doc = svgNode.ownerDocument;
+  const color = String(cs?.backgroundColor || "").trim();
+  let after: Node | null = null;
+  if (SAFE_COLOR.test(color) && !/^(#fff(fff)?|white|transparent)$/i.test(color) && !cs?.backgroundImage) {
+    svgNode.querySelector("rect[data-background]")?.remove();
+    const rect = boxRect(doc, box);
+    rect.setAttribute("data-background", "");
+    rect.setAttribute("fill", color);
+    let gradientDefs: Element | null = null;
+    const stops = exportStops(cs);
+    if (cs?.backgroundColorAsGradient && stops.length > 1) {
+      const radial = cs.backgroundGradientType === "radial";
+      const grad = doc.createElementNS(SVG_NS, radial ? "radialGradient" : "linearGradient");
+      grad.setAttribute("id", "sb-export-background");
+      const angle = Number(cs.backgroundGradientAngle);
+      if (!radial && cs.backgroundGradientAngle != null && Number.isFinite(angle)) {
+        // A CSS angle (0 runs bottom to top, 90 left to right) as the gradient's line across the box.
+        const rad = (angle * Math.PI) / 180;
+        const [dx, dy] = [Math.sin(rad) / 2, -Math.cos(rad) / 2];
+        const at = (n: number) => String(Math.round(n * 1000) / 1000);
+        grad.setAttribute("x1", at(0.5 - dx));
+        grad.setAttribute("y1", at(0.5 - dy));
+        grad.setAttribute("x2", at(0.5 + dx));
+        grad.setAttribute("y2", at(0.5 + dy));
+      } else if (!radial) {
+        const way = cs.backgroundGradientStrategy;
+        grad.setAttribute("x2", way === "vertical" ? "0" : "1");
+        grad.setAttribute("y2", way === "horizontal" ? "0" : "1");
+      }
+      for (const { offset, color: stopColor, opacity } of stops) {
+        const stop = doc.createElementNS(SVG_NS, "stop");
+        stop.setAttribute("offset", String(offset));
+        stop.setAttribute("stop-color", stopColor);
+        if (opacity !== undefined && opacity < 1) stop.setAttribute("stop-opacity", String(opacity));
+        grad.appendChild(stop);
+      }
+      gradientDefs = doc.createElementNS(SVG_NS, "defs");
+      gradientDefs.appendChild(grad);
+      svgNode.insertBefore(gradientDefs, svgNode.firstChild);
+      rect.setAttribute("fill", "url(#sb-export-background)");
+    }
+    // The first thing painted: right after its own gradient, else before everything. Any other <defs>
+    // (the lines' arrow markers) can come after the notes, and a rect placed after those paints over them.
+    svgNode.insertBefore(rect, gradientDefs ? gradientDefs.nextSibling : svgNode.firstChild);
+    after = rect;
+  }
+  const grain = cs?.backgroundGrain;
+  const opacity = Number(grain?.opacity);
+  if (grain && Number.isFinite(opacity) && opacity > 0) {
+    const clamp = (n: unknown, min: number, max: number, or: number) => (typeof n === "number" && Number.isFinite(n) ? Math.min(Math.max(n, min), max) : or);
+    const filter = doc.createElementNS(SVG_NS, "filter");
+    filter.setAttribute("id", "sb-export-grain");
+    filter.setAttribute("filterUnits", "userSpaceOnUse");
+    ["x", "y", "width", "height"].forEach((key, i) => filter.setAttribute(key, String(box[i])));
+    const noise = doc.createElementNS(SVG_NS, "feTurbulence");
+    noise.setAttribute("type", "fractalNoise");
+    noise.setAttribute("baseFrequency", String(clamp(grain.frequency, 0.2, 2, 0.9)));
+    noise.setAttribute("numOctaves", "2");
+    noise.setAttribute("seed", String(Math.round(clamp(grain.seed, 0, 9999, 1))));
+    noise.setAttribute("stitchTiles", "stitch");
+    const grey = doc.createElementNS(SVG_NS, "feColorMatrix");
+    grey.setAttribute("type", "saturate");
+    grey.setAttribute("values", "0");
+    filter.append(noise, grey);
+    const defs = doc.createElementNS(SVG_NS, "defs");
+    defs.appendChild(filter);
+    const rect = boxRect(doc, box);
+    rect.setAttribute("data-background-grain", "");
+    rect.setAttribute("filter", "url(#sb-export-grain)");
+    rect.setAttribute("opacity", String(Math.min(opacity, 0.3)));
+    rect.setAttribute("pointer-events", "none");
+    const at = after ? after.nextSibling : svgNode.firstChild;
+    svgNode.insertBefore(defs, at);
+    svgNode.insertBefore(rect, defs.nextSibling);
+  }
+}
+
+/** Take the background's glows (Paint.ts's backdrop group) out of a picture without its background. */
+function dropBackdrop(svgNode: Element): void {
+  svgNode.querySelectorAll("g[data-sb-backdrop]").forEach((g) => g.remove());
+}
+
+function boxRect(doc: Document, box: number[]): Element {
   const rect = doc.createElementNS(SVG_NS, "rect");
-  rect.setAttribute("data-background", "");
   rect.setAttribute("x", String(box[0]));
   rect.setAttribute("y", String(box[1]));
   rect.setAttribute("width", String(box[2]));
   rect.setAttribute("height", String(box[3]));
-  rect.setAttribute("fill", color);
-  let gradientDefs: Element | null = null;
-  const stops: string[] = Array.isArray(cs?.backgroundGradientColors) ? cs!.backgroundGradientColors.filter((c: unknown) => SAFE_COLOR.test(String(c))) : [];
-  if (cs?.backgroundColorAsGradient && stops.length > 1) {
-    const radial = cs.backgroundGradientType === "radial";
-    const grad = doc.createElementNS(SVG_NS, radial ? "radialGradient" : "linearGradient");
-    grad.setAttribute("id", "sb-export-background");
-    const angle = Number(cs.backgroundGradientAngle);
-    if (!radial && cs.backgroundGradientAngle != null && Number.isFinite(angle)) {
-      // A CSS angle (0 runs bottom to top, 90 left to right) as the gradient's line across the box.
-      const rad = (angle * Math.PI) / 180;
-      const [dx, dy] = [Math.sin(rad) / 2, -Math.cos(rad) / 2];
-      const at = (n: number) => String(Math.round(n * 1000) / 1000);
-      grad.setAttribute("x1", at(0.5 - dx));
-      grad.setAttribute("y1", at(0.5 - dy));
-      grad.setAttribute("x2", at(0.5 + dx));
-      grad.setAttribute("y2", at(0.5 + dy));
-    } else if (!radial) {
-      const way = cs.backgroundGradientStrategy;
-      grad.setAttribute("x2", way === "vertical" ? "0" : "1");
-      grad.setAttribute("y2", way === "horizontal" ? "0" : "1");
-    }
-    stops.forEach((stopColor, i) => {
-      const stop = doc.createElementNS(SVG_NS, "stop");
-      stop.setAttribute("offset", String(i / (stops.length - 1)));
-      stop.setAttribute("stop-color", stopColor);
-      grad.appendChild(stop);
-    });
-    gradientDefs = doc.createElementNS(SVG_NS, "defs");
-    gradientDefs.appendChild(grad);
-    svgNode.insertBefore(gradientDefs, svgNode.firstChild);
-    rect.setAttribute("fill", "url(#sb-export-background)");
-  }
-  // The first thing painted: right after its own gradient, else before everything. Any other <defs>
-  // (the lines' arrow markers) can come after the notes, and a rect placed after those paints over them.
-  svgNode.insertBefore(rect, gradientDefs ? gradientDefs.nextSibling : svgNode.firstChild);
+  return rect;
+}
+
+/** The gradient's stops for the export: stored stops at their offsets, else the colors spaced evenly. */
+function exportStops(cs: Record<string, any> | undefined): Array<{ offset: number; color: string; opacity?: number }> {
+  const placed = Array.isArray(cs?.backgroundGradientStops)
+    ? cs!.backgroundGradientStops.filter((s: any) => s && SAFE_COLOR.test(String(s.color).trim()) && Number.isFinite(s.offset))
+        .map((s: any) => ({ offset: Math.min(Math.max(s.offset, 0), 1), color: String(s.color).trim(), ...(Number.isFinite(s.opacity) ? { opacity: Math.min(Math.max(s.opacity, 0), 1) } : {}) }))
+    : [];
+  if (placed.length > 1) return placed;
+  const colors: string[] = Array.isArray(cs?.backgroundGradientColors) ? cs!.backgroundGradientColors.filter((c: unknown) => SAFE_COLOR.test(String(c))) : [];
+  return colors.map((color, i) => ({ offset: i / (colors.length - 1), color }));
 }
 
 const OMIT = "data-export-omit";
@@ -347,6 +405,7 @@ export function exportSVG(
     // The slate's own background (a style's dark canvas, a gradient) is part of the picture: the
     // canvas paints it on its container, so the export draws it as the first thing in the SVG.
     if (!opts.noBackground) paintBackground(svgNode, slate.options?.containerStyle);
+    else dropBackdrop(svgNode);
 
     // Serialize to string
     const serializer = new XMLSerializer();
