@@ -1,4 +1,4 @@
-import { A as d, j as L, k as D, l as M } from "./canvas-canvas-B6t1ptTg.mjs";
+import { A as d, a as L, b as D, c as M } from "./canvas-infographic-BgDgqfZ0.mjs";
 const g = "http://www.w3.org/2000/svg", A = "http://www.w3.org/1999/xlink", j = new Set(L), G = /* @__PURE__ */ new Set(["title", "desc"]), P = /* @__PURE__ */ new Set([
   "id",
   // geometry

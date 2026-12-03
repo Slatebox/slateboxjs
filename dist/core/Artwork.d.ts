@@ -8,6 +8,7 @@
  */
 import type { Slate } from "./Slate";
 import type { SlatePackage } from "./SlatePackage";
+import { legacySvgDrawable } from "./legacySvg";
 /** Draw (or redraw) a note's artwork into its nested <svg>. A removed note is left alone. */
 export declare function drawArtwork(node: any): void;
 /**
@@ -17,8 +18,7 @@ export declare function drawArtwork(node: any): void;
  * an entity or a javascript: address). null draws the ghost's outline alone.
  */
 export declare function previewMarkup(node: any): string | null;
-/** Whether a legacy shape's markup holds nothing that could run (it is drawn as it is; an unsafe one is not drawn). */
-export declare function legacySvgDrawable(svg: string): boolean;
+export { legacySvgDrawable };
 /** Write a note's role, part and accent as attributes on its group (data-sb-role, -section, -slot, -accent). */
 export declare function applyRoleAttributes(node: any): void;
 /**

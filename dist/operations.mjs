@@ -246,20 +246,20 @@ function no() {
 function oo(t) {
   return Array.isArray(t.oneOf) && t.oneOf[0]?.type === "string" && t.oneOf[0]?.enum ? { ...t.oneOf[0], ...Object.fromEntries(Object.entries(t).filter(([e]) => e !== "oneOf")) } : t;
 }
-const nn = ["linear", "radial"], ie = Object.freeze({ minStops: 2, maxStops: 8 }), so = ["e0", "e1", "e2", "e3", "e4"], Jr = Object.freeze({
-  e0: [],
-  e1: [{ dx: 0, dy: 1, blur: 1, opacity: 0.08 }, { dx: 0, dy: 4, blur: 6, opacity: 0.08 }],
-  e2: [{ dx: 0, dy: 2, blur: 2, opacity: 0.08 }, { dx: 0, dy: 8, blur: 12, opacity: 0.1 }],
-  e3: [{ dx: 0, dy: 3, blur: 3, opacity: 0.1 }, { dx: 0, dy: 14, blur: 20, opacity: 0.12 }],
-  e4: [{ dx: 0, dy: 4, blur: 4, opacity: 0.12 }, { dx: 0, dy: 22, blur: 32, opacity: 0.14 }]
-}), ae = 4, Gt = [100, 200, 300, 400, 500, 600, 700, 800, 900], ro = ["normal", "italic"], Me = ["none", "uppercase", "lowercase", "capitalize"], io = ["proportional", "tabular"], lt = Object.freeze({
+const Gt = [100, 200, 300, 400, 500, 600, 700, 800, 900], lt = Object.freeze({
   /** letterSpacing in em: -0.1 (tight display titles) to 1 (tracked kickers). */
   letterSpacingMin: -0.1,
   letterSpacingMax: 1,
   /** lineHeight as a multiple of the font size (the engine's default is 1.3). */
   lineHeightMin: 0.8,
   lineHeightMax: 3
-}), ce = ["meet", "slice", "none"], de = [
+}), Jr = ["canvas", "portable", "designTools"], Zr = 3 * 1024 * 1024, nn = ["linear", "radial"], ie = Object.freeze({ minStops: 2, maxStops: 8 }), so = ["e0", "e1", "e2", "e3", "e4"], Qr = Object.freeze({
+  e0: [],
+  e1: [{ dx: 0, dy: 1, blur: 1, opacity: 0.08 }, { dx: 0, dy: 4, blur: 6, opacity: 0.08 }],
+  e2: [{ dx: 0, dy: 2, blur: 2, opacity: 0.08 }, { dx: 0, dy: 8, blur: 12, opacity: 0.1 }],
+  e3: [{ dx: 0, dy: 3, blur: 3, opacity: 0.1 }, { dx: 0, dy: 14, blur: 20, opacity: 0.12 }],
+  e4: [{ dx: 0, dy: 4, blur: 4, opacity: 0.12 }, { dx: 0, dy: 22, blur: 32, opacity: 0.14 }]
+}), ae = 4, ro = ["normal", "italic"], Me = ["none", "uppercase", "lowercase", "capitalize"], io = ["proportional", "tabular"], ce = ["meet", "slice", "none"], de = [
   "xMinYMin",
   "xMidYMin",
   "xMaxYMin",
@@ -328,7 +328,7 @@ const nn = ["linear", "radial"], ie = Object.freeze({ minStops: 2, maxStops: 8 }
   "card",
   "frame",
   "background"
-], Zr = ["canvas", "portable", "designTools"], Qr = 3 * 1024 * 1024, ao = "#0b1220", xt = Object.freeze({ minRadius: 1, maxRadius: 60 }), co = ["type", "angle", "center", "radius", "stops"], lo = ["offset", "color", "opacity"], ho = ["color", "radius", "opacity"], uo = (t) => typeof t == "number" && Number.isFinite(t), gt = (t, e, n) => uo(t) && t >= e && t <= n;
+], ao = "#0b1220", xt = Object.freeze({ minRadius: 1, maxRadius: 60 }), co = ["type", "angle", "center", "radius", "stops"], lo = ["offset", "color", "opacity"], ho = ["color", "radius", "opacity"], uo = (t) => typeof t == "number" && Number.isFinite(t), gt = (t, e, n) => uo(t) && t >= e && t <= n;
 function po(t, e) {
   if (!P(t)) return `${e} must be an object {offset, color, opacity?}.`;
   const n = Object.keys(t).find((s) => !lo.includes(s));
@@ -3396,12 +3396,12 @@ export {
   ut as CONNECTOR_KEYS,
   ve as CONNECTOR_STYLE_KEYS,
   ss as DEFAULT_FONTS,
-  Qr as DESIGN_TOOLS_MAX_BYTES,
+  Zr as DESIGN_TOOLS_MAX_BYTES,
   jr as DOCUMENT_OPTION_KEYS,
   Wo as EFFECTS,
   so as ELEVATIONS,
-  Jr as ELEVATION_LAYERS,
-  Zr as EXPORT_MODES,
+  Qr as ELEVATION_LAYERS,
+  Jr as EXPORT_MODES,
   ro as FONT_STYLES,
   Gt as FONT_WEIGHTS,
   ie as GRADIENT_LIMITS,

@@ -82,9 +82,8 @@ export interface BackgroundGlow {
     opacity: number;
 }
 export declare const BACKGROUND_GLOWS_MAX = 4;
-/** fontWeight: 100 to 900 in steps of 100. Stored legacy "normal" reads as 400 and "bold" as 700. */
-export declare const FONT_WEIGHTS: readonly [100, 200, 300, 400, 500, 600, 700, 800, 900];
-export type FontWeight = (typeof FONT_WEIGHTS)[number];
+export { FONT_WEIGHTS, TYPE_LIMITS, EXPORT_MODES, DESIGN_TOOLS_MAX_BYTES } from "./infographicBasics";
+export type { FontWeight, ExportMode } from "./infographicBasics";
 export declare const FONT_STYLES: readonly ["normal", "italic"];
 export type FontStyle = (typeof FONT_STYLES)[number];
 /**
@@ -96,14 +95,6 @@ export type TextTransform = (typeof TEXT_TRANSFORMS)[number];
 /** numeric: "tabular" draws figures of equal width (font-variant-numeric: tabular-nums / 'tnum'). */
 export declare const NUMERIC_STYLES: readonly ["proportional", "tabular"];
 export type NumericStyle = (typeof NUMERIC_STYLES)[number];
-export declare const TYPE_LIMITS: Readonly<{
-    /** letterSpacing in em: -0.1 (tight display titles) to 1 (tracked kickers). */
-    letterSpacingMin: -0.1;
-    letterSpacingMax: 1;
-    /** lineHeight as a multiple of the font size (the engine's default is 1.3). */
-    lineHeightMin: 0.8;
-    lineHeightMax: 3;
-}>;
 /** How artwork fits its note's box: SVG preserveAspectRatio meet (whole, centred), slice (fills, cropped), none (stretches). */
 export declare const ARTWORK_FITS: readonly ["meet", "slice", "none"];
 export type ArtworkFit = (typeof ARTWORK_FITS)[number];
@@ -178,10 +169,8 @@ export interface NotePart {
  * portable: fonts embedded, real filters, a11y title/desc, role groups kept, editor cruft gone.
  * designTools: no <style>, no CSS, filters flattened to plain shapes, markers drawn as paths, no
  *   mix-blend-mode, text transforms written as characters, under DESIGN_TOOLS_MAX_BYTES.
+ * (EXPORT_MODES and DESIGN_TOOLS_MAX_BYTES are in infographicBasics.ts, re-exported above.)
  */
-export declare const EXPORT_MODES: readonly ["canvas", "portable", "designTools"];
-export type ExportMode = (typeof EXPORT_MODES)[number];
-export declare const DESIGN_TOOLS_MAX_BYTES: number;
 /** One embedded font face: the app's server makes the subset; the engine only writes it. */
 export interface EmbeddedFont {
     family: string;

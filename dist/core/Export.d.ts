@@ -3,7 +3,7 @@
  *
  * Provides methods to export the slate canvas as SVG or PNG.
  */
-import { type EmbeddedFont, type ExportA11y, type ExportMode, type ExportReport, type UsedFont } from "../operations/infographic";
+import type { EmbeddedFont, ExportA11y, ExportMode, ExportReport, UsedFont } from "../operations/infographic";
 import { loadExportModes } from "./slateParts";
 /**
  * The portable and designTools modes (and a11y) live in exportModes.ts. The main entry has them

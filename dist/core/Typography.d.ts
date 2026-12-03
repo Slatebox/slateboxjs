@@ -1,13 +1,4 @@
-/**
- * Typography.ts (owner: engine builder Y): weight, style, letter spacing, line height, text
- * transform and tabular figures on a note's text. See docs/infographics-engine-contract.md.
- *
- * The stored text never changes. A text transform changes only the characters drawn, so the
- * canvas, its measuring (wrapText) and every export show the same letters, and reads and edits see
- * the text as written.
- */
-import type { Slate } from "./Slate";
-import type { SlatePackage } from "./SlatePackage";
+export declare const inRange: (value: unknown, min: number, max: number) => value is number;
 /**
  * The SVG font-weight for a note's fontWeight option: "bold" stays "bold" (legacy notes), a weight
  * from 100 to 900 is written as its number, and regular (400, "normal" or none) leaves the
@@ -34,9 +25,3 @@ export declare function canvasFont(options: {
  * figures and line height (SVG.js leading). Unset values take the attribute off.
  */
 export declare function applyTypeAttributes(textElement: any, options: Record<string, any>): void;
-/**
- * onNodeTypeChanged {id, fontWeight, fontStyle, letterSpacing, lineHeight, textTransform, numeric}:
- * store each value the package carries (null takes it off; a value of the wrong kind is skipped),
- * then redraw and refit the text.
- */
-export declare function applyTypePackage(slate: Slate, pkg: SlatePackage): void;

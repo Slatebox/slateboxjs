@@ -22,6 +22,7 @@
 import type { Slate } from "./Slate";
 import type { SlatePackage } from "./SlatePackage";
 import { type BackgroundGlow, type Elevation, type NoteGradient, type NoteGlow } from "../operations/infographic";
+import type { ContainerBackground } from "./containerBackground";
 /** A note id as it may sit in an element id and a url(#...) reference. */
 export declare function safeId(id: unknown): string;
 export declare const gradientIdOf: (noteId: unknown) => string;
@@ -70,4 +71,9 @@ export declare function applyPaintPackage(slate: Slate, pkg: SlatePackage): void
 export declare const BACKDROP_ATTR = "data-sb-backdrop";
 /** The radial glows laid on the slate background, drawn in a group behind every note. */
 export declare function paintBackdrop(canvas: any, glows: BackgroundGlow[] | undefined | null): void;
+/**
+ * A slate background's layers with its paper grain laid over them (backgroundGrain.ts). `reapply` is for the canvas
+ * entry's stand-in (paintLazy.ts), which paints the background again once this code is here; here it is never needed.
+ */
+export declare function withBackgroundGrain(base: ContainerBackground, grain: unknown, _reapply?: () => void): ContainerBackground;
 export {};

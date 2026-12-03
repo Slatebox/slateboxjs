@@ -1,4 +1,5 @@
-import { F, E as x } from "./canvas-canvas-B6t1ptTg.mjs";
+import { E as x } from "./canvas-infographic-BgDgqfZ0.mjs";
+import { F } from "./canvas-canvas-BmRallgq.mjs";
 function j(e) {
   if (typeof e == "number" && F.includes(e)) return e;
   if (typeof e == "string") {
@@ -334,7 +335,7 @@ function rt(e) {
     !n.children.length && !(n.textContent || "").trim() && n.remove();
   });
 }
-function nt(e, n, r, t) {
+function it(e, n, r, t) {
   const o = r.mode;
   if (r.a11y && G(n, r.a11y), o === "canvas") return;
   const i = r.keepRoles !== !1;
@@ -352,6 +353,6 @@ function nt(e, n, r, t) {
 }
 export {
   V as ROLE_ATTRIBUTES,
-  nt as finishForMode,
+  it as finishForMode,
   E as pathEnds
 };

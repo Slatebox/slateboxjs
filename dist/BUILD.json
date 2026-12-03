@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "3a851d038767f639f7cf061fe2da2097f42426d7",
-  "branch": "train/infographics-engine3",
+  "commit": "9002f3cf93868e3eb94f3e0646e11680ab3bb8de",
+  "branch": "train/infographics-engine4",
   "dirty": false,
-  "builtAt": "2026-12-03T06:28:11.051Z"
+  "builtAt": "2026-12-03T07:00:49.808Z"
 }
