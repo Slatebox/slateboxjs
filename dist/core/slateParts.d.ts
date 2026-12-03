@@ -6,6 +6,8 @@ import type * as ContextMenuModule from './ContextMenu';
 import type * as KeyboardModule from './Keyboard';
 import type * as PresentationModule from './Presentation';
 import type * as MediaNoteModule from './MediaNote';
+import type * as ArtworkDrawModule from './ArtworkDraw';
+import type * as ExportModesModule from './exportModes';
 export interface SlateParts {
     lineTool?: Pick<typeof LineToolModule, 'startLineTool'>;
     birdsEye?: Pick<typeof BirdsEyeModule, 'BirdsEye'>;
@@ -15,6 +17,8 @@ export interface SlateParts {
     keyboard?: Pick<typeof KeyboardModule, 'Keyboard'>;
     presentation?: Pick<typeof PresentationModule, 'Presentation'>;
     mediaNote?: Pick<typeof MediaNoteModule, 'MediaNote'>;
+    artworkDraw?: Pick<typeof ArtworkDrawModule, 'drawArtwork' | 'applyArtworkData'>;
+    exportModes?: Pick<typeof ExportModesModule, 'finishForMode'>;
 }
 /** Whether the parts are part of the bundle from the start: never here (slatePartsEager.ts says yes, as a constant the build folds). */
 export declare const partsBuiltIn: boolean;
@@ -52,3 +56,11 @@ export declare const loadPresentation: () => Promise<typeof PresentationModule>;
 export declare const mediaNoteNow: () => Pick<typeof MediaNoteModule, "MediaNote"> | null;
 /** A video note's poster, play button and player, fetched the first time a note with a video is drawn. */
 export declare const loadMediaNote: () => Promise<Pick<typeof MediaNoteModule, "MediaNote">>;
+/** Drawing an artwork note (the markup parser), when it is here already. */
+export declare const artworkDrawNow: () => Pick<typeof ArtworkDrawModule, "drawArtwork" | "applyArtworkData"> | null;
+/** Drawing an artwork note, fetched the first time a note with artwork is drawn. */
+export declare const loadArtworkDraw: () => Promise<Pick<typeof ArtworkDrawModule, "drawArtwork" | "applyArtworkData">>;
+/** The portable and designTools export modes, when they are here already. */
+export declare const exportModesNow: () => Pick<typeof ExportModesModule, "finishForMode"> | null;
+/** The export modes, fetched the first time a picture is exported in one (exportSVGFile, exportPNG, loadExportModes). */
+export declare const loadExportModes: () => Promise<Pick<typeof ExportModesModule, "finishForMode">>;

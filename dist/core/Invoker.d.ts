@@ -60,5 +60,13 @@ export declare class Invoker {
     onSlateSnapToObjectsChanged(pkg: SlatePackage): void;
     onSlateSnapToGridChanged(pkg: SlatePackage): void;
     onSlateFollowMeChanged(pkg: SlatePackage): void;
+    /** Builder X: {id, fillGradient, elevation, shadowColor, glow}. */
+    onNodePaintChanged(pkg: SlatePackage): void;
+    /** Builder Y: {id, fontWeight, fontStyle, letterSpacing, lineHeight, textTransform, numeric}. */
+    onNodeTypeChanged(pkg: SlatePackage): void;
+    /** Builder Y: {id, svgContent, artwork}. */
+    onNodeArtworkChanged(pkg: SlatePackage): void;
+    /** The slate's infographic record (slate key infographic): stored as sent, never read by the engine. */
+    onSlateInfographicChanged(pkg: SlatePackage): void;
     onSlateHuddleChanged(pkg: SlatePackage): void;
 }

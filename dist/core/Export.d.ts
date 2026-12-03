@@ -3,6 +3,13 @@
  *
  * Provides methods to export the slate canvas as SVG or PNG.
  */
+import { type EmbeddedFont, type ExportA11y, type ExportMode, type ExportReport, type UsedFont } from "../operations/infographic";
+import { loadExportModes } from "./slateParts";
+/**
+ * The portable and designTools modes (and a11y) live in exportModes.ts. The main entry has them
+ * from the start; the canvas entry fetches them with this (exportSVGFile and exportPNG do it first).
+ */
+export { loadExportModes };
 export interface ExportOptions {
     /** Exclude the background from export */
     noBackground?: boolean;
@@ -35,11 +42,37 @@ export interface ExportOptions {
         width: string;
         height: string;
     };
+    /**
+     * canvas (the default): the picture as drawn today. portable: fonts embedded, real filters,
+     * a11y, editor cruft gone. designTools: no CSS, filters flattened, markers as paths (Canva,
+     * Illustrator). See docs/infographics-engine-contract.md section 5.
+     */
+    mode?: ExportMode;
+    /** woff2 faces the host subset (from fontsUsed), written as @font-face (portable only). */
+    embedFonts?: EmbeddedFont[];
+    /** role="img", aria-labelledby, <title>, <desc> and lang on the picture. */
+    a11y?: ExportA11y;
+    /** Keep data-sb-role, -section, -slot and -accent (portable and designTools; default true). */
+    keepRoles?: boolean;
 }
 /**
  * Export the slate canvas as SVG string.
  */
 export declare function exportSVG(slate: any, opts?: ExportOptions, callback?: (svg: string) => void): string;
+/**
+ * The font faces an export draws (after text transforms), each with every character it needs: what
+ * the host subsets into the woff2 faces it passes back as embedFonts.
+ */
+export declare function fontsUsed(slate: any, opts?: ExportOptions): UsedFont[];
+/** exportSVG in a mode, with the file's size and the mode's warnings (synchronous; pictures stay linked). */
+export declare function exportSVGReport(slate: any, opts?: ExportOptions): ExportReport;
+/**
+ * exportSVGReport, with every picture written into the file when inlineImages is set (a picture
+ * that cannot be read stays linked, and the warning says so).
+ */
+export declare function exportSVGFile(slate: any, opts?: ExportOptions & {
+    inlineImages?: boolean;
+}): Promise<ExportReport>;
 /**
  * A picture drawn from an SVG held in an <img> loads nothing from outside it, so
  * every note's picture (a photo, a video note's poster) is written into the SVG

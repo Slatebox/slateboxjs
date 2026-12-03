@@ -1,8 +1,8 @@
-import { A as s, f as t, i, h as A, j as T } from "./canvas-canvas-DLOgYyBW.mjs";
+import { k as s, j as t, m as l, l as T, o as g } from "./canvas-canvas-C8loFj8a.mjs";
 export {
   s as AGENT_PALETTE,
   t as Slate,
-  i as agentChecklist,
-  A as agentStepText,
-  T as visibleAgents
+  l as agentChecklist,
+  T as agentStepText,
+  g as visibleAgents
 };

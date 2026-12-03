@@ -56,6 +56,7 @@ export interface SlateKey {
  * Settings and Colours panels store them.
  */
 export declare const SLATE_KEYS: Record<string, SlateKey>;
+export declare const INFOGRAPHIC_MAX_CHARS = 200000;
 export declare function checkBackground(value: any, label: string): string[];
 /** A background picture: {url, fit?, dim?}. */
 export declare function checkPicture(picture: any, label: string): string[];
