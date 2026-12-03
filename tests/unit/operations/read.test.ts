@@ -66,6 +66,11 @@ describe("open-slate: every key a write accepts reads back equal", () => {
     templateCategory: "Costs",
     hiddenControls: ["color", "ask"],
     locked: true,
+    // Paint (keys/paint.ts).
+    fillGradient: { type: "linear", angle: 135, stops: [{ offset: 0, color: "#0ea5e9" }, { offset: 1, color: "#1e3a8a", opacity: 0.9 }] },
+    elevation: "e2",
+    shadowColor: "#1e293b",
+    glow: { color: "#38bdf8", radius: 18, opacity: 0.5 },
   };
 
   it("has a test value for every note key, so a new key cannot be left out of the read", () => {
