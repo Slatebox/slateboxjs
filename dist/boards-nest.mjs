@@ -1,7 +1,7 @@
-import { partNotes as le, headlessDrag as ce, inside as T, tint as R, o as ae, w as fe, partsGeometry as ue, registerBoardKit as he } from "./boards.mjs";
-import { createBoardLayer as pe, applyWorkshopEdits as F, appearanceEditsBetween as me, H as Z, layerInk as we } from "./workshop-model.mjs";
-import { nestKids as D, nestAreas as q, nestSubtree as J, nestPlace as V, checkNest as xe, nestLegal as ye, nestEmptyDrop as ge, nestRules as ke, nestRoots as ne, nestCardText as Ie } from "./workshop-nest.mjs";
-import { nestScores as K, nestAxes as te, nestQuadrants as ze, quadrantOf as Me } from "./workshop-nest-plus.mjs";
+import { headlessDrag as le, inside as T, partNotes as ce, tint as R, o as ae, w as fe, partsGeometry as ue, registerBoardKit as he } from "./boards.mjs";
+import { applyWorkshopEdits as F, appearanceEditsBetween as pe, createBoardLayer as me, H as Z, layerInk as we } from "./workshop-model.mjs";
+import { nestSubtree as J, nestKids as D, nestAreas as q, nestPlace as V, checkNest as xe, nestLegal as ye, nestEmptyDrop as ge, nestRoots as ne, nestCardText as ke, nestRules as Ie } from "./workshop-nest.mjs";
+import { nestAxes as te, nestScores as K, nestQuadrants as ze, quadrantOf as Me } from "./workshop-nest-plus.mjs";
 const _e = {
   pile: "#fbdfac",
   theme: "#efd7dc",
@@ -37,11 +37,11 @@ function G(e, t) {
   for (const i of ne(e, t)) r(i, 0);
   return l;
 }
-const ee = (e, t) => fe(Ie(e, t), t);
+const ee = (e, t) => fe(ke(e, t), t);
 function W(e, t = {}) {
   const l = $(e, t), { main: r, tray: i } = q(e), o = [], c = (s, f, M, I, z) => {
     o.push({ name: "lane-" + s, x: f, y: M, width: I - Z, height: 40, text: e.lanes.find((g) => g.id === s).label, fill: s === i ? "#e9e5da" : "#d5e9e3", fontSize: 16 }), o.push({ name: "caption-" + s, x: f, y: M + 44, width: I, height: 26, text: z, fill: "transparent", lineWidth: 0, fontSize: 14 });
-  }, x = (s) => ke.caption(e, s), w = (s, f, M, I, z = L) => o.push({ name: "card-" + s.id, x: f, y: M, width: I, height: z, text: ee(e, s), fill: Se(s), fontSize: 14 });
+  }, x = (s) => Ie.caption(e, s), w = (s, f, M, I, z = L) => o.push({ name: "card-" + s.id, x: f, y: M, width: I, height: z, text: ee(e, s), fill: Se(s), fontSize: 14 });
   if (l === "matrix") {
     const s = se(t), f = te(e), M = (a) => (e.behaviour?.rules ?? []).find((y) => y.on && y.kind === "quadrant" && y.quadrant === a);
     for (const a of ze) {
@@ -247,7 +247,7 @@ function De(e, t) {
     d && d.label !== n.label && k.push({ kind: "rename_lane", lane: { id: n.id }, label: n.label });
   }
   e.title !== t.title && k.push({ kind: "rename_workshop", title: t.title });
-  const H = [...l, ...x, ...w, ...h, ..._], Y = [...M, ...k, ...O, ...me(e, t)], P = [...H, ...p, ...m, ...Y];
+  const H = [...l, ...x, ...w, ...h, ..._], Y = [...M, ...k, ...O, ...pe(e, t)], P = [...H, ...p, ...m, ...Y];
   if (!p.length || !m.length) return P;
   const X = [...H, ...m, ...p, ...Y];
   return "refused" in F(e, P) && !("refused" in F(e, X)) ? X : P;
@@ -297,9 +297,9 @@ function Be(e, t, l, r) {
 const Le = {
   laneCues: !0,
   places: (e, t) => W(e, t),
-  notes: (e, t, l, r) => le(W(e, t).parts, e, l, r),
+  notes: (e, t, l, r) => ce(W(e, t).parts, e, l, r),
   editsBetween: De,
-  layer: (e) => pe(e, Oe),
+  layer: (e) => me(e, Oe),
   cardKeys: "Right puts it under the card above it, Left takes it out, Up and Down move it among its neighbours.",
   label(e, t) {
     const l = e.cards.find((i) => "card-" + i.id === t);
@@ -309,7 +309,7 @@ const Le = {
   },
   chooser(e, t, l, r = {}) {
     if ($(e, r) === "matrix") return Be(e, t, l, r);
-    const i = qe(e, t, r), o = ye(e, t), c = o.map((f) => f.next), { main: x, tray: w } = q(e), h = e.cards.find((f) => f.id === t), _ = $(e, r), p = c.length > 1 ? ce(e, "card-" + t, l, (f) => ue(W(f, r).parts), (f, M) => f.closest(c, { stickiness: 4 }).withFloating({ ghost: { opacity: 0.3 } }).whenFar(M, { gapIn: 40, gapOut: 56 })) : null, { parts: m } = W(e, r), k = new Set(J(e, t));
+    const i = qe(e, t, r), o = ye(e, t), c = o.map((f) => f.next), { main: x, tray: w } = q(e), h = e.cards.find((f) => f.id === t), _ = $(e, r), p = c.length > 1 ? le(e, "card-" + t, l, (f) => ue(W(f, r).parts), (f, M) => f.closest(c, { stickiness: 4 }).withFloating({ ghost: { opacity: 0.3 } }).whenFar(M, { gapIn: 40, gapOut: 56 })) : null, { parts: m } = W(e, r), k = new Set(J(e, t));
     let s;
     return (f) => {
       const M = i(f);
