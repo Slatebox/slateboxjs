@@ -31,6 +31,8 @@ export const EFFECTS: readonly string[] = Object.freeze(["dropShadow", "blur", "
 export const ORDERS = ["front", "back"] as const;
 export const TEXT_X_ALIGN = ["left", "middle", "right"] as const;
 export const TEXT_Y_ALIGN = ["top", "middle", "bottom"] as const;
+/** The most paragraphs a note's textLines styles. */
+export const TEXT_LINES_MAX = 50;
 
 /**
  * The style-bar controls a note can leave off, each stored as the flag the bar
@@ -140,6 +142,25 @@ export const NODE_KEYS: Record<string, NodeKey> = {
   fontSize: { spec: () => ({ type: "number", min: 1, max: 500 }), description: "Font size.", ...plain("fontSize") },
   textXAlign: { spec: () => ({ type: "enum", values: TEXT_X_ALIGN }), description: "Horizontal text alignment.", ...plain("textXAlign") },
   textYAlign: { spec: () => ({ type: "enum", values: TEXT_Y_ALIGN }), description: "Vertical text alignment.", ...plain("textYAlign") },
+  textOffset: {
+    spec: () => ({ type: "point" }),
+    description: "Moves the words from where their alignment puts them, in canvas units: {x: 0, y: 24} lowers them 24 (room for an icon above centred words). {x: 0, y: 0} for none.",
+    store: (options, value) => {
+      if (!value.x && !value.y) delete options.textOffset;
+      else options.textOffset = { x: value.x, y: value.y };
+    },
+    read: (options) => ({ x: Number(options.textOffset?.x) || 0, y: Number(options.textOffset?.y) || 0 }),
+  },
+  textLines: {
+    spec: () => ({ type: "lineStyles", max: TEXT_LINES_MAX }),
+    description:
+      "A style per paragraph of the words (the text split at line breaks), in order: null keeps the note's own, or {fontSize, color, weight} (a title above smaller lines in one note). An empty list styles every paragraph alike.",
+    store: (options, value: any[]) => {
+      if (!value.length) delete options.textLines;
+      else options.textLines = value.map((item) => (item ? { ...item } : null));
+    },
+    read: (options) => (Array.isArray(options.textLines) ? options.textLines : []),
+  },
   animation: {
     spec: (lists) => ({ type: "enum", values: lists.animations, nullable: true }),
     description: "An entrance or looping animation, or null for none.",

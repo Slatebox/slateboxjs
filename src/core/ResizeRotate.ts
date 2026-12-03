@@ -126,7 +126,7 @@ export class ResizeRotate {
     // resizable or rotatable: it keeps the selection outline and loses the handles.
     // Ordinary notes take the unchanged path below.
     const slate: any = (this.node as any).slate;
-    const caps = slate?.governanceOf?.(this.node) ? slate.capabilitiesOf(this.node) : null;
+    const caps = slate?.governanceOf?.(this.node) || slate?.isHostNarrowed?.(this.node) ? slate.capabilitiesOf(this.node) : null;
     const canResize = !!this.options.resizeEnabled && caps?.canResize !== false;
     const canRotate = !!this.options.rotateEnabled && caps?.canRotate !== false;
 

@@ -56,6 +56,10 @@ import {
   type WorldPoint,
 } from "./DragPolicy";
 
+
+/** The capabilities a host may take away from a note through events.nodeCapabilities. */
+const HOST_NARROWABLE = ["canMove", "canResize", "canRotate", "canDuplicate", "canConnect", "canEditText"] as const;
+
 export interface SlateEvents {
   onSlateChanged?: (pkg: SlatePackage, collabUsers?: CollabUser[]) => void;
   /**
@@ -118,6 +122,20 @@ export interface SlateEvents {
   linkLabel?: (link: NodeLinkOptions) => string | null | undefined;
   /** The badge's hit radius in canvas px (at least 12: a 24 px target; a host on a phone asks for 22). */
   linkHitRadius?: () => number;
+  /**
+   * A plain click on a linked note (no modifier key, no drag) follows its link instead of
+   * selecting the note when this returns true for it, in edit mode too (a note that opens a
+   * nested slate, say). Shift, Cmd or Ctrl and a box selection still select it.
+   */
+  followLinkOnClick?: (node: Node, link: NodeLinkOptions) => boolean;
+  /**
+   * Narrow what may be done to a note the host keeps for itself (a note a recipe updates, say):
+   * return the capabilities to take away (`{ canEditText: false }`), or null for none. Only false
+   * values count, and only canMove, canResize, canRotate, canDuplicate, canConnect and
+   * canEditText: removal, selection, saving and export stay the engine's and the host's own
+   * (a host must still be able to remove its notes through the slate).
+   */
+  nodeCapabilities?: (node: Node) => Partial<NodeCapabilities> | null | undefined;
 }
 
 /** A box on screen, in client (viewport) pixels. */
@@ -3310,8 +3328,31 @@ export class Slate {
    * governed notes while their host is changing them (withPolicyAuthority).
    */
   public capabilitiesOf(node: Node | null | undefined): Readonly<NodeCapabilities> {
-    if (this._dragPolicies.length === 0 || this._policyAuthority > 0) return FREE_NODE;
-    return this.governanceOf(node)?.capabilities ?? FREE_NODE;
+    if (this._policyAuthority > 0) return FREE_NODE;
+    const base = this._dragPolicies.length === 0 ? FREE_NODE : this.governanceOf(node)?.capabilities ?? FREE_NODE;
+    const narrowed = this.hostCapabilities(node);
+    return narrowed ? Object.freeze({ ...base, ...narrowed }) : base;
+  }
+
+  /** True when the host's events.nodeCapabilities takes something away from `node`. */
+  public isHostNarrowed(node: Node | null | undefined): boolean {
+    return this._policyAuthority === 0 && this.hostCapabilities(node) !== null;
+  }
+
+  /** What the host's events.nodeCapabilities takes away from `node` (only false values), or null. */
+  private hostCapabilities(node: Node | null | undefined): Partial<NodeCapabilities> | null {
+    const hook = (this.options as any)?.events?.nodeCapabilities;
+    if (!node || typeof hook !== "function") return null;
+    let answer: any;
+    try {
+      answer = hook(node);
+    } catch (e) {
+      return null;
+    }
+    if (!answer || typeof answer !== "object") return null;
+    const out: Record<string, boolean> = {};
+    for (const key of HOST_NARROWABLE) if (answer[key] === false) out[key] = false;
+    return Object.keys(out).length ? (out as Partial<NodeCapabilities>) : null;
   }
 
   /** True for a governed note that is a drawing of host state (left out of saves and undo). */

@@ -22,6 +22,11 @@ export type ValueSpec =
   | { type: "color" }
   | { type: "point" }
   | { type: "object" }
+  /**
+   * A style for each paragraph of a note's words (the text split at newlines), in order:
+   * null keeps the note's own, or { fontSize?, color?, weight? }. At most `max` entries.
+   */
+  | { type: "lineStyles"; max: number }
   /** An http or https address, or null to remove it. */
   | { type: "url"; nullable?: boolean }
   /** A plain id: 1 to 64 letters, digits, _ or -. */
@@ -101,6 +106,18 @@ export function checkValue(spec: ValueSpec, value: unknown, label: string): stri
         : `${label} must be a point {x, y} with numbers from -1000000 to 1000000.`;
     case "object":
       return isObject(value) ? null : `${label} must be an object.`;
+    case "lineStyles": {
+      const bad = `${label} must be a list of at most ${spec.max} paragraph styles, each null or {fontSize (1 to 500), color, weight ("normal" or "bold")}.`;
+      if (!Array.isArray(value) || value.length > spec.max) return bad;
+      for (const item of value) {
+        if (item === null) continue;
+        if (!isObject(item) || !Object.keys(item).every((key) => key === "fontSize" || key === "color" || key === "weight")) return bad;
+        if (item.fontSize !== undefined && (typeof item.fontSize !== "number" || !Number.isFinite(item.fontSize) || item.fontSize < 1 || item.fontSize > 500)) return bad;
+        if (item.color !== undefined && (typeof item.color !== "string" || !COLOR.test(item.color.trim()))) return bad;
+        if (item.weight !== undefined && item.weight !== "normal" && item.weight !== "bold") return bad;
+      }
+      return null;
+    }
     case "url":
       if (value === null && spec.nullable) return null;
       return typeof value === "string" && value.length <= URL_MAX_LENGTH && WEB_ADDRESS.test(value.trim())
@@ -143,6 +160,20 @@ export function schemaFor(spec: ValueSpec): Record<string, any> {
       };
     case "object":
       return { type: "object" };
+    case "lineStyles":
+      return {
+        type: "array",
+        maxItems: spec.max,
+        items: {
+          type: ["object", "null"],
+          additionalProperties: false,
+          properties: {
+            fontSize: { type: "number", minimum: 1, maximum: 500 },
+            color: { type: "string", maxLength: 64 },
+            weight: { type: "string", enum: ["normal", "bold"] },
+          },
+        },
+      };
     case "url":
       return {
         type: spec.nullable ? ["string", "null"] : "string",

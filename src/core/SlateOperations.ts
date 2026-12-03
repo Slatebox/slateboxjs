@@ -47,7 +47,7 @@ function nodePackages(id: string, changes: Record<string, any>, options: Record<
   }
   // After the fill: setColors re-picks a readable text colour, and an explicit
   // foregroundColor must win over it.
-  if (has("text", "fontFamily", "fontSize", "foregroundColor", "textOpacity", "textXAlign", "textYAlign")) {
+  if (has("text", "fontFamily", "fontSize", "foregroundColor", "textOpacity", "textXAlign", "textYAlign", "textOffset", "textLines")) {
     packages.push({
       type: "onNodeTextChanged",
       data: {
@@ -59,6 +59,9 @@ function nodePackages(id: string, changes: Record<string, any>, options: Record<
         ...(has("textOpacity") ? { textOpacity: value("textOpacity") } : {}),
         ...(has("textXAlign") ? { textXAlign: value("textXAlign") } : {}),
         ...(has("textYAlign") ? { textYAlign: value("textYAlign") } : {}),
+        // Stored as left out when there is none: the package says so with an explicit empty value.
+        ...(has("textOffset") ? { textOffset: options.textOffset ?? { x: 0, y: 0 } } : {}),
+        ...(has("textLines") ? { textLines: options.textLines ?? [] } : {}),
       },
     });
   }

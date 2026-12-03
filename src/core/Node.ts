@@ -190,6 +190,11 @@ export interface NodeOptions {
     y?: number;
   };
   /**
+   * A style per paragraph of the words (the text split at newlines), in order: null
+   * keeps the note's own. A title above smaller lines in one note.
+   */
+  textLines?: Array<{ fontSize?: number; color?: string; weight?: "normal" | "bold" } | null>;
+  /**
    * The share of each side kept clear of text, as fractions of the note's box
    * (0 to 0.45): a custom shape (a chevron's notch, a speech bubble's tail) tells
    * the text where its inner safe area is. Wrapping, the fit and the centre use
@@ -318,6 +323,33 @@ function textLineHeight(fontSize: number | string | undefined): number {
   let size = typeof fontSize === "number" ? fontSize : parseFloat(raw);
   if (typeof fontSize !== "number" && raw.endsWith("pt")) size = (size * 4) / 3;
   return (Number.isFinite(size) && size > 0 ? size : 14) * 1.3;
+}
+
+/** Shapes whose top-right corner is part of the note: the link badge sits inside that corner. */
+const CORNER_SHAPES = new Set(["rectangle", "rect", "square", "roundedrectangle", "stickynote"]);
+
+/**
+ * Where a note's link badge (radius `r`) is centred, in note pixels: inside the
+ * top-right corner of a rectangle, a rounded rectangle or a sticky note (every
+ * named shape is drawn through the path pipeline, so the shape's name decides,
+ * never whether a path was drawn); inside the top-right corner of a custom
+ * outline's text area (`area`, where the outline is surely filled); on the round
+ * edge at about 45 degrees for a circle or an ellipse; pulled in along the
+ * diagonal for any other shape or SVG artwork, whose bounding-box corner is empty.
+ */
+export function linkBadgeCenter(
+  shape: string,
+  w: number,
+  h: number,
+  artwork = false,
+  r = 12,
+  area: { x: number; y: number; w: number; h: number } | null = null
+): { cx: number; cy: number } {
+  const name = String(shape || "rectangle").toLowerCase();
+  if (!artwork && area && area.w >= 2 * r && area.h >= 2 * r) return { cx: area.x + area.w - r - 2, cy: area.y + r + 2 };
+  if (!artwork && (CORNER_SHAPES.has(name) || !name)) return { cx: w - r - 4, cy: r + 4 };
+  if (!artwork && (name === "circle" || name === "ellipse")) return { cx: w * 0.85, cy: h * 0.15 };
+  return { cx: w * 0.72, cy: h * 0.28 };
 }
 
 export class Node {
@@ -755,18 +787,18 @@ export class Node {
       const w = this.options.width || 0;
       const h = this.options.height || 0;
       const R = 12;
-      // Match the comment badge: hug the shape for non-rect shapes instead of
-      // floating in the empty bbox corner.
-      let cx = w - R - 3;
-      let cy = R + 3;
-      const shp = this.options.shape;
-      if (this.contentPath || this.nestedSvg) {
-        cx = w * 0.72;
-        cy = h * 0.28;
-      } else if (shp === "circle" || shp === "ellipse") {
-        cx = w * 0.85;
-        cy = h * 0.15;
-      }
+      const { cx, cy } = linkBadgeCenter(
+        String(
+          this.options.shape && this.options.shape !== "custom"
+            ? this.options.shape
+            : this.options.vectorPath || "rectangle"
+        ),
+        w,
+        h,
+        Boolean(this.nestedSvg),
+        R,
+        typeof this.isCustomShape === "function" && this.isCustomShape() ? this.textArea() : null
+      );
       const events: any = (this.slate as any)?.options?.events ?? {};
       const ask = (fn: any): string => {
         try {
@@ -1126,6 +1158,11 @@ export class Node {
       'font-style': fontStyle || null,
       'font-weight': textWeight(this.options.fontWeight),
     });
+    // SVG.js lays its lines out again (rebuild: each line 1.3 x its own size below the last)
+    // whenever the text's x or font size is set, as centerText does: the paragraph styles'
+    // spacing goes back on after it.
+    this.textElement.on("rebuild", () => this.applyLineStyles());
+    this.applyLineStyles();
 
     console.log(
       "NODE_DEBUG: createText completed for",
@@ -1169,7 +1206,7 @@ export class Node {
     // Re-wrap with the new font metrics — a larger font fits fewer words per line,
     // so without this the text would overflow the node after a size change.
     if (this.options.text) {
-      this.textElement.text(this.wrapTextToWidth(this.options.text));
+      this.renderWrappedText(this.options.text);
     }
     this.centerText();
   }
@@ -1288,6 +1325,61 @@ export class Node {
     return 1;
   }
 
+  /** Which paragraph each drawn line belongs to, when the note styles its paragraphs (textLines). */
+  private _lineParas: number[] | null = null;
+  /** How far the drawn lines after the first reach below it (the sum of their dy). */
+  private _textExtraHeight: number | null = null;
+
+  /** The note's paragraph styles (options.textLines), or null when it has none that style anything. */
+  private lineStylesOf(): Array<{ fontSize?: number; color?: string; weight?: string } | null> | null {
+    const list: any = (this.options as any).textLines;
+    if (!Array.isArray(list)) return null;
+    return list.some((item) => item && typeof item === "object") ? list : null;
+  }
+
+  /** Draw the words wrapped to the note, then style each paragraph's lines (textLines). */
+  private renderWrappedText(text: string): void {
+    if (!this.textElement) return;
+    this.textElement.text(this.wrapTextToWidth(text));
+    this.applyLineStyles();
+  }
+
+  /**
+   * Give each drawn line its paragraph's size, colour and weight (textLines), and space
+   * the lines by their own sizes (1.3 x the size when both are the same, SVG.js's
+   * leading). Each line is placed by the baseline the text uses for its alignment, so the
+   * step from one line to the next is measured where that baseline sits: top-aligned
+   * text hangs each line from its top (the step is the line above's height and a gap),
+   * bottom-aligned text sits on the alphabetic baseline (the line above's descent and
+   * this line's ascent), centred text is placed by each line's middle (half of each).
+   */
+  private applyLineStyles(): void {
+    this._textExtraHeight = null;
+    const styles = this.lineStylesOf();
+    const paras = this._lineParas;
+    if (!this.textElement || !styles || !paras) return;
+    const spans = Array.from(this.textElement.node.querySelectorAll?.("tspan") ?? []) as SVGTSpanElement[];
+    if (spans.length !== paras.length) return;
+    const base = Number(this.options.fontSize) || 14;
+    const sizes = paras.map((p) => Number(styles[p]?.fontSize) || base);
+    const align = this.options.textYAlign;
+    const step = (above: number, line: number) =>
+      align === "top" ? 1.2 * above + 0.1 * line : align === "bottom" ? 0.35 * above + 0.95 * line : 0.65 * above + 0.65 * line;
+    let extra = 0;
+    spans.forEach((span, j) => {
+      const style = styles[paras[j]];
+      if (style?.fontSize) span.setAttribute("font-size", String(style.fontSize));
+      if (style?.color) span.setAttribute("fill", style.color);
+      if (style?.weight) span.setAttribute("font-weight", style.weight);
+      if (j > 0) {
+        const dy = step(sizes[j - 1], sizes[j]);
+        span.setAttribute("dy", String(Math.round(dy * 100) / 100));
+        extra += dy;
+      }
+    });
+    this._textExtraHeight = extra;
+  }
+
   private wrapTextToWidth(text: string): string {
     (this as any)._textFitScale = 1;
     if (!text) return text;
@@ -1304,6 +1396,30 @@ export class Node {
     } catch (e) {
       ctx = null;
     }
+    const styles = this.lineStylesOf();
+    if (styles) {
+      // Each paragraph wraps at its own size and weight; remember which paragraph each drawn line is.
+      const out: string[] = [];
+      const paras: number[] = [];
+      let scale = 1;
+      String(text).split("\n").forEach((para, i) => {
+        const style = styles[i];
+        const size = Number(style?.fontSize) || Number(fontSize) || 14;
+        const bold = (style?.weight ?? this.options.fontWeight) === "bold";
+        if (ctx) ctx.font = `${bold ? "bold " : ""}${size}px ${fontFamily}`;
+        const measureAt = (s: string) => (ctx ? ctx.measureText(s).width : s.length * size * 0.55);
+        const wrapped = para.trim() ? wrapWords(para, maxWidth, measureAt) : { lines: [""], scale: 1 };
+        scale = Math.min(scale, wrapped.scale);
+        for (const line of wrapped.lines) {
+          out.push(line);
+          paras.push(i);
+        }
+      });
+      (this as any)._textFitScale = scale;
+      this._lineParas = paras;
+      return out.join("\n");
+    }
+    this._lineParas = null;
     const measure = (s: string) =>
       ctx ? ctx.measureText(s).width : s.length * fontSize * 0.55;
     // Words wrap between words; a word too wide for the line stays whole and the text shrinks to
@@ -1403,7 +1519,7 @@ export class Node {
     const lineCount =
       this.textElement.node.querySelectorAll?.("tspan")?.length || 1;
     if (lineCount > 1 && textYAlign !== "top") {
-      const extra = (lineCount - 1) * textLineHeight(this.options.fontSize);
+      const extra = this._textExtraHeight ?? (lineCount - 1) * textLineHeight(this.options.fontSize);
       y -= textYAlign === "bottom" ? extra : extra / 2;
     }
 
@@ -1478,7 +1594,8 @@ export class Node {
       const slate: any = this.slate;
       const viewOnly = Boolean(slate.isReadOnly?.());
       const governance = viewOnly ? null : this.slate.governanceOf?.(this);
-      if (!viewOnly && !governance) return;
+      // A host may hold a note still (events.nodeCapabilities) without governing it.
+      if (!viewOnly && !governance && slate.capabilitiesOf?.(this)?.canMove !== false) return;
       if (
         viewOnly ||
         !governance?.capabilities.canMove ||
@@ -2430,6 +2547,7 @@ export class Node {
     // after it was added): there is nothing to take off the canvas, and
     // createAsync must not draw it afterwards.
     this._removed = true;
+    if ((this.slate as any)?._connHoverOwner === this) (this.slate as any)._connHoverOwner = null;
     // Remove the main SVG group (cleans up all child elements and sub-system references)
     this.svgGroup?.remove();
   }
@@ -2440,6 +2558,7 @@ export class Node {
    */
   public destroy(): void {
     this._destroyed = true;
+    if ((this.slate as any)?._connHoverOwner === this) (this.slate as any)._connHoverOwner = null;
 
     // Clear all pending timeouts
     if (this._svgViewboxTimeoutId !== null) {
@@ -2516,7 +2635,7 @@ export class Node {
 
     const changed = this.options.text !== text;
     this.options.text = text;
-    this.textElement.text(this.wrapTextToWidth(text));
+    this.renderWrappedText(text);
     this.centerText();
     this.fitHeightToText();
     // Update accessibility label
@@ -2612,7 +2731,7 @@ export class Node {
     // the wrap points are baked into the tspans, so a resize alone wouldn't
     // change them. Then re-center (only if a text element exists).
     if (this.textElement && this.options.text) {
-      this.textElement.text(this.wrapTextToWidth(this.options.text));
+      this.renderWrappedText(this.options.text);
     }
     this.centerText();
 
@@ -3288,7 +3407,7 @@ export class Node {
           // A read-only viewer (a presenter, a shared view) plays a video note by clicking it.
           if (this.media?.hasMedia() && this.slate.isReadOnly?.()) {
             this.media.play();
-          } else if (this.links?.hasLink?.() && this.slate.isReadOnly?.()) {
+          } else if (this.links?.hasLink?.() && (this.slate.isReadOnly?.() || this.followsLinkOnClick(event))) {
             this.links.navigate(event);
           } else {
             // Check for multi-select modifier keys (shift included for Miro parity)
@@ -3322,6 +3441,23 @@ export class Node {
   }
 
   /**
+   * Whether a plain click on this linked note follows its link in edit mode: the host
+   * says so (events.followLinkOnClick), and no modifier key asks to select instead.
+   */
+  public followsLinkOnClick(event?: any): boolean {
+    if (event?.shiftKey || event?.metaKey || event?.ctrlKey || event?.altKey) return false;
+    if (this.editor?.isInlineEditing?.()) return false;
+    const hook = (this.slate as any)?.options?.events?.followLinkOnClick;
+    const link: any = this.options.link;
+    if (typeof hook !== "function" || !link?.show || !link.data) return false;
+    try {
+      return hook(this, { ...link }) === true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /**
    * Ask the host application to render its text-editing pane (v1's
    * onTextPaneRequested contract). The callback the host invokes applies
    * the edits via the Editor. No-op for read-only viewers, locked nodes,
@@ -3335,6 +3471,8 @@ export class Node {
     // A governed note's text belongs to its host: it is edited in place (when the
     // policy allows) and committed through the policy, never through the host pane.
     if (this.slate.governanceOf?.(this)) return;
+    // A note the host keeps for itself (events.nodeCapabilities) is not edited at all.
+    if ((this.slate as any).capabilitiesOf?.(this)?.canEditText === false) return;
     events.onTextPaneRequested(this, (opts: any = {}) => {
       this.editor?.set(
         opts.text ?? this.options.text ?? "",
@@ -4033,8 +4171,10 @@ export class Node {
     // The circles sit just OUTSIDE the node, so moving from node → circle briefly
     // leaves the node's hover region. Keep them alive while the pointer is over
     // the handle container (cancels the hide debounce).
+    // Only while this note still holds the slate's hover: its circles may sit
+    // over a neighbour the pointer has since moved onto, and must not come back.
     this.connectionHandles.container.on("mouseenter", () =>
-      this.revealConnHandlesOnHover()
+      this.revealConnHandlesOnHover(true)
     );
     this.connectionHandles.container.on("mouseleave", () =>
       this.scheduleConnHandlesHide()
@@ -4246,19 +4386,46 @@ export class Node {
     this.svgGroup.on("mouseleave", () => this.scheduleConnHandlesHide());
   }
 
-  private revealConnHandlesOnHover(): void {
+  /**
+   * One note at a time shows its plug-circles on hover: the slate remembers the
+   * note that has them (`_connHoverOwner`). Entering another note hides the last
+   * one's at once, unless selection pins them or a connect-drag holds them, so
+   * moving across stacked or grouped notes (a card's rows, a frame and its
+   * members) never leaves several notes' circles on screen together.
+   */
+  private revealConnHandlesOnHover(fromHandles = false): void {
     if (!this.canUseConnectionHandles()) return;
+    const slate: any = this.slate;
+    const owner: Node | null | undefined = slate?._connHoverOwner;
+    if (fromHandles && owner !== this) return;
     // Don't reveal while this node is being dragged. The pointer stays over the
     // moving node so mouseenter re-fires, which re-showed the plug handles at their
     // stale (pre-drag) position — leaving "ghost" dots behind at the old spot while
     // the node moved away. dragstart hides them and dragend re-anchors them at the
     // new position (see makeDraggable), i.e. hide-on-mousedown / show-on-mouseup.
     if (this.isDragging) return;
+    if (owner && owner !== this) owner.releaseConnHover();
+    if (slate) slate._connHoverOwner = this;
     if (this._connHandleHideTimer) {
       clearTimeout(this._connHandleHideTimer);
       this._connHandleHideTimer = null;
     }
     if (!this.connectionHandlesVisible) this.showConnectionHandles();
+  }
+
+  /**
+   * Another note took the hover: hide these circles now (no debounce), unless
+   * selection pins them or a connect-drag from them is under way.
+   */
+  public releaseConnHover(): void {
+    const slate: any = this.slate;
+    if (slate?._connHoverOwner === this) slate._connHoverOwner = null;
+    if (this._connHandleHideTimer) {
+      clearTimeout(this._connHandleHideTimer);
+      this._connHandleHideTimer = null;
+    }
+    if (this._connHandlesPinned || (this as any)._connectDragging) return;
+    if (this.connectionHandlesVisible) this.hideConnectionHandles();
   }
 
   private scheduleConnHandlesHide(): void {
@@ -4267,6 +4434,8 @@ export class Node {
     this._connHandleHideTimer = setTimeout(() => {
       this._connHandleHideTimer = null;
       if (this._connHandlesPinned || (this as any)._connectDragging) return;
+      const slate: any = this.slate;
+      if (slate?._connHoverOwner === this) slate._connHoverOwner = null;
       this.hideConnectionHandles();
     }, 220);
   }

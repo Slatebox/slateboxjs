@@ -56,6 +56,8 @@ describe("open-slate: every key a write accepts reads back equal", () => {
     fontSize: 18,
     textXAlign: "left",
     textYAlign: "top",
+    textOffset: { x: 0, y: 24 },
+    textLines: [{ fontSize: 28, weight: "bold", color: "#0f172a" }, null, { fontSize: 12 }],
     animation: lists.animations[0],
     textOpacity: 0.6,
     link: "https://example.com/more",

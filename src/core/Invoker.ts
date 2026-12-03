@@ -251,6 +251,15 @@ export class Invoker {
     if (pkg.data.textOpacity !== undefined) node.options.textOpacity = pkg.data.textOpacity
     if (pkg.data.textXAlign !== undefined) node.options.textXAlign = pkg.data.textXAlign
     if (pkg.data.textYAlign !== undefined) node.options.textYAlign = pkg.data.textYAlign
+    if (pkg.data.textOffset !== undefined) {
+      const o = pkg.data.textOffset
+      if (o && (o.x || o.y)) node.options.textOffset = { x: Number(o.x) || 0, y: Number(o.y) || 0 }
+      else delete (node.options as any).textOffset
+    }
+    if (pkg.data.textLines !== undefined) {
+      if (Array.isArray(pkg.data.textLines) && pkg.data.textLines.length) (node.options as any).textLines = pkg.data.textLines
+      else delete (node.options as any).textLines
+    }
     // Apply the text string (if any), then re-render font + alignment.
     if (pkg.data.text !== undefined) node.setText(pkg.data.text)
     node.applyTextStyle()
