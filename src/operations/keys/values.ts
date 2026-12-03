@@ -30,7 +30,13 @@ export type ValueSpec =
   /** An http or https address, or null to remove it. */
   | { type: "url"; nullable?: boolean }
   /** A plain id: 1 to 64 letters, digits, _ or -. */
-  | { type: "id"; nullable?: boolean };
+  | { type: "id"; nullable?: boolean }
+  /**
+   * A structured value with its own check and schema (the infographic keys: a gradient, an
+   * artwork, a part). check returns the error sentence or null; schema is its JSON Schema.
+   * Kept generic so a new structured key never needs a new case here.
+   */
+  | { type: "custom"; check: (value: unknown, label: string) => string | null; schema: Record<string, any> };
 
 export type Lists = {
   shapes: string[];
@@ -128,6 +134,8 @@ export function checkValue(spec: ValueSpec, value: unknown, label: string): stri
       return typeof value === "string" && PLAIN_ID.test(value)
         ? null
         : `${label} must be 1 to 64 letters, digits, _ or -${spec.nullable ? ", or null" : ""}.`;
+    case "custom":
+      return spec.check(value, label);
   }
 }
 
@@ -183,6 +191,8 @@ export function schemaFor(spec: ValueSpec): Record<string, any> {
       };
     case "id":
       return { type: spec.nullable ? ["string", "null"] : "string", pattern: "^[A-Za-z0-9_-]{1,64}$" };
+    case "custom":
+      return spec.schema;
   }
 }
 

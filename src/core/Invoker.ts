@@ -3,6 +3,9 @@ import type { SlatePackage } from "./SlatePackage";
 import { v1NodeToV2 } from "./compat";
 import { deserialize } from "./Serialization";
 import { NOTE_CONTROLS } from "../operations/keys/node";
+import { applyPaintPackage } from "./Paint";
+import { applyTypePackage } from "./Typography";
+import { applyArtworkPackage } from "./Artwork";
 
 /**
  * The note options onNodeOptionsChanged may set, each with the kind of value it takes: a
@@ -489,6 +492,30 @@ export class Invoker {
 
   onSlateFollowMeChanged(pkg: SlatePackage) {
     this.slate.options.followMe = pkg.data.followMe
+  }
+
+  // Infographic packages (docs/infographics-engine-contract.md). Each builder fills in its own
+  // module; these handlers stay as they are.
+  /** Builder X: {id, fillGradient, elevation, shadowColor, glow}. */
+  onNodePaintChanged(pkg: SlatePackage) {
+    applyPaintPackage(this.slate, pkg)
+  }
+
+  /** Builder Y: {id, fontWeight, fontStyle, letterSpacing, lineHeight, textTransform, numeric}. */
+  onNodeTypeChanged(pkg: SlatePackage) {
+    applyTypePackage(this.slate, pkg)
+  }
+
+  /** Builder Y: {id, svgContent, artwork}. */
+  onNodeArtworkChanged(pkg: SlatePackage) {
+    applyArtworkPackage(this.slate, pkg)
+  }
+
+  /** The slate's infographic record (slate key infographic): stored as sent, never read by the engine. */
+  onSlateInfographicChanged(pkg: SlatePackage) {
+    const value = (pkg.data as any)?.infographic
+    if (value && typeof value === "object" && !Array.isArray(value)) (this.slate.options as any).infographic = value
+    else delete (this.slate.options as any).infographic
   }
 
   onSlateHuddleChanged(pkg: SlatePackage) {

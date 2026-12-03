@@ -18,6 +18,9 @@ import {
 } from "../operations";
 import { backgroundToContainerStyle } from "../operations/keys/slate";
 import { NOTE_CONTROLS, NODE_KEYS } from "../operations/keys/node";
+import { paintPackages } from "../operations/keys/paint";
+import { typePackages } from "../operations/keys/type";
+import { artworkPackages } from "../operations/keys/artwork";
 
 function byId(slate: StoredSlate): Map<string, StoredNode> {
   return new Map(slate.nodes.map((node) => [node.options.id, node]));
@@ -91,6 +94,8 @@ function nodePackages(id: string, changes: Record<string, any>, options: Record<
     packages.push(options.link ? { type: "onNodeLinkAdded", data: { id, link: { ...options.link } } } : { type: "onNodeLinkRemoved", data: { id } });
   }
   if (has("groupId")) packages.push({ type: "onNodesMove", data: { dur: 0, nodes: [{ id, groupId: value("groupId") }] } });
+  // Infographic keys (docs/infographics-engine-contract.md): each builder's own packages.
+  packages.push(...paintPackages(id, changes, options), ...typePackages(id, changes, options), ...artworkPackages(id, changes, options));
   return packages;
 }
 

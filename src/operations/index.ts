@@ -78,3 +78,15 @@ export { normalizePlan } from "./normalize";
 export type { NormalizedPlan } from "./normalize";
 export { groupPlanErrors, planErrorHints, planErrorsOf, operationRanges } from "./errors";
 export type { PlanErrorGroup } from "./errors";
+
+// Infographic primitives (docs/infographics-engine-contract.md).
+export {
+  NOTE_GRADIENT_TYPES, GRADIENT_LIMITS, ELEVATIONS, ELEVATION_LAYERS, BACKGROUND_GLOWS_MAX,
+  FONT_WEIGHTS, FONT_STYLES, TEXT_TRANSFORMS, NUMERIC_STYLES, TYPE_LIMITS,
+  ARTWORK_FITS, ARTWORK_ALIGNS, ARTWORK_LIMITS, ARTWORK_ELEMENTS, NOTE_ROLES, EXPORT_MODES, DESIGN_TOOLS_MAX_BYTES,
+} from "./infographic";
+export type {
+  NoteGradientType, GradientStop, NoteGradient, Elevation, NoteGlow, BackgroundGrain, BackgroundGlow,
+  FontWeight, FontStyle, TextTransform, NumericStyle, ArtworkFit, ArtworkAlign, ArtworkValue, StoredArtwork,
+  NoteRole, NotePart, ExportMode, EmbeddedFont, UsedFont, ExportA11y, ExportReport,
+} from "./infographic";
