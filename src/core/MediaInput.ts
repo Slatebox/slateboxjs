@@ -12,7 +12,7 @@
  * someone presses play.
  */
 import type { WorldPoint } from "./DragPolicy";
-import { MEDIA_NOTE_SIZE, parseMediaUrl, storeMedia, type MediaValue } from "../operations/media";
+import { mediaNoteSize, parseMediaUrl, storeMedia, type MediaValue } from "../operations/media";
 import { guid } from "../utils";
 
 export interface MediaRequest {
@@ -124,12 +124,13 @@ export class MediaInput {
       handler(request);
       return true;
     }
+    const size = mediaNoteSize(media.provider);
     const options: Record<string, any> = {
       id: guid(),
-      x: request.x - MEDIA_NOTE_SIZE.width / 2,
-      y: request.y - MEDIA_NOTE_SIZE.height / 2,
-      width: MEDIA_NOTE_SIZE.width,
-      height: MEDIA_NOTE_SIZE.height,
+      x: request.x - size.width / 2,
+      y: request.y - size.height / 2,
+      width: size.width,
+      height: size.height,
     };
     storeMedia(options, media);
     const node = this.slate.addNode(options);

@@ -1,6 +1,8 @@
 /**
  * Media notes: a video from an approved host, drawn as its poster picture with a
- * play button, that plays in place when someone presses play. This module is the
+ * play button, that plays in place when someone presses play. A Gamma deck, doc
+ * or page is a media note too: pressing play opens Gamma's own embed of it in
+ * place (scroll, click through its cards), and nothing from Gamma loads before. This module is the
  * one place a video address is read: which hosts are approved, the video's id,
  * the canonical address, and the privacy-respecting player address. It has no
  * DOM, so the app server, the live canvas and the agent package read an address
@@ -11,7 +13,7 @@
  * viewer's browser reaches the video host only when they press play.
  */
 
-export const MEDIA_PROVIDERS = ["youtube", "vimeo", "loom"] as const;
+export const MEDIA_PROVIDERS = ["youtube", "vimeo", "loom", "gamma"] as const;
 export type MediaProvider = (typeof MEDIA_PROVIDERS)[number];
 
 /** The host each provider is named by, as a person reads it under the poster. */
@@ -19,7 +21,12 @@ export const MEDIA_HOST_NAMES: Readonly<Record<MediaProvider, string>> = Object.
   youtube: "YouTube",
   vimeo: "Vimeo",
   loom: "Loom",
+  gamma: "Gamma",
 });
+
+/** The providers whose notes are videos; the others (Gamma) are pages shown in place. */
+export const VIDEO_PROVIDERS: readonly MediaProvider[] = Object.freeze(["youtube", "vimeo", "loom"]);
+export const isVideoProvider = (provider: unknown): boolean => VIDEO_PROVIDERS.includes(provider as MediaProvider);
 
 /**
  * The origins the player iframe loads from: the only frames a media note opens.
@@ -29,10 +36,15 @@ export const MEDIA_FRAME_ORIGINS: readonly string[] = Object.freeze([
   "https://www.youtube-nocookie.com",
   "https://player.vimeo.com",
   "https://www.loom.com",
+  "https://gamma.app",
 ]);
 
 /** The note a media note is drawn in, 16:9, before anyone resizes it. */
 export const MEDIA_NOTE_SIZE = Object.freeze({ width: 320, height: 180 });
+/** A Gamma note starts larger (16:9): its cards are read in place. */
+export const PAGE_NOTE_SIZE = Object.freeze({ width: 640, height: 360 });
+/** The size a new note of this provider starts at. */
+export const mediaNoteSize = (provider: unknown): Readonly<{ width: number; height: number }> => (provider === "gamma" ? PAGE_NOTE_SIZE : MEDIA_NOTE_SIZE);
 
 export const MEDIA_LIMITS = Object.freeze({ urlLength: 2000, titleLength: 300, authorLength: 120, startSeconds: 86400 });
 
@@ -62,10 +74,14 @@ const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 const VIMEO_ID = /^\d{1,12}$/;
 const VIMEO_HASH = /^[0-9a-f]{6,20}$/i;
 const LOOM_ID = /^[0-9a-f]{32}$/i;
+// A gamma's id: the last word of its address (gamma.app/docs/<title-words>-<id>).
+const GAMMA_ID = /^[a-z0-9]{8,40}$/;
+const GAMMA_SLUG = /^[A-Za-z0-9-]{1,200}$/;
 
 const YOUTUBE_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be", "www.youtube-nocookie.com", "youtube-nocookie.com"]);
 const VIMEO_HOSTS = new Set(["vimeo.com", "www.vimeo.com", "player.vimeo.com"]);
 const LOOM_HOSTS = new Set(["loom.com", "www.loom.com"]);
+const GAMMA_HOSTS = new Set(["gamma.app", "www.gamma.app"]);
 
 /** "90", "90s", "1m30s", "1h2m3s" as whole seconds; undefined for anything else or 0. */
 export function parseStart(raw: string | null | undefined): number | undefined {
@@ -138,7 +154,23 @@ function loom(url: URL): MediaValue | null {
 }
 
 /**
- * The video an address names, or null when it is not a video from an approved
+ * A gamma's own address: gamma.app/docs/<words>-<id>, /public/<words>-<id> or
+ * /embed/<id>. A generation's page (/generations/...) is not a gamma: it is the
+ * work that makes one, and it never becomes a note.
+ */
+function gamma(url: URL): MediaValue | null {
+  const parts = url.pathname.split("/").filter(Boolean);
+  if (parts.length !== 2 || !["docs", "public", "embed"].includes(parts[0])) return null;
+  const words = parts[1];
+  if (!GAMMA_SLUG.test(words)) return null;
+  const id = parts[0] === "embed" ? words : words.split("-").pop();
+  if (!id || !GAMMA_ID.test(id)) return null;
+  const slug = parts[0] === "embed" ? "" : words.slice(0, words.length - id.length).replace(/-+$/, "");
+  return { provider: "gamma", id, url: `https://gamma.app/docs/${slug ? `${slug}-` : ""}${id}` };
+}
+
+/**
+ * The video (or gamma) an address names, or null when it is not one from an approved
  * host. http is read as https; anything with credentials, a port or another
  * scheme is not a video address.
  */
@@ -158,6 +190,7 @@ export function parseMediaUrl(raw: unknown): MediaValue | null {
   if (YOUTUBE_HOSTS.has(host)) return youtube(url);
   if (VIMEO_HOSTS.has(host)) return vimeo(url);
   if (LOOM_HOSTS.has(host)) return loom(url);
+  if (GAMMA_HOSTS.has(host)) return gamma(url);
   return null;
 }
 
@@ -190,6 +223,12 @@ export function mediaEmbedUrl(media: Pick<MediaValue, "provider" | "id" | "hash"
       if (media.start) query.set("t", String(media.start));
       return `https://www.loom.com/embed/${media.id}?${query}`;
     }
+    case "gamma": {
+      // Gamma's own embed (its Share > Embed address): framed by any page, shown to anyone the
+      // gamma is shared with by link. It has nothing to start: it opens when play is pressed.
+      if (!GAMMA_ID.test(media.id)) return null;
+      return `https://gamma.app/embed/${media.id}`;
+    }
     default:
       return null;
   }
@@ -218,7 +257,7 @@ export function readMediaValue(value: unknown): { ok: true; media: MediaValue } 
   const unknown = Object.keys(input).filter((key) => !allowed.includes(key));
   if (unknown.length) return { ok: false, message: `has fields it does not take: ${unknown.join(", ")}.` };
   const parsed = parseMediaUrl(input.url);
-  if (!parsed) return { ok: false, message: `url must be a YouTube, Vimeo or Loom video address.` };
+  if (!parsed) return { ok: false, message: `url must be a YouTube, Vimeo or Loom video address, or a gamma's address (gamma.app/docs/...).` };
   if (input.provider !== undefined && input.provider !== parsed.provider) return { ok: false, message: "provider does not match the url." };
   if (input.id !== undefined && input.id !== parsed.id) return { ok: false, message: "id does not match the url." };
   if (input.poster !== undefined && (typeof input.poster !== "string" || input.poster.length > MEDIA_LIMITS.urlLength || !POSTER.test(input.poster)))
@@ -250,8 +289,10 @@ export function storeMedia(options: Record<string, any>, media: MediaValue): voi
   options.vectorPath = "rectangle";
   options.shapeHint = "rectangle";
   options.imageFit = "cover";
-  options.backgroundColor = "#111418";
-  options.borderColor = "#111418";
+  // A gamma with no picture shows a deep violet card (Gamma's own look), a video a dark one.
+  const ground = media.provider === "gamma" ? "#22163f" : "#111418";
+  options.backgroundColor = ground;
+  options.borderColor = ground;
   options.showTextTab = false;
   if (media.poster) {
     options.image = media.poster;
@@ -280,5 +321,6 @@ export function readMedia(options: Record<string, any>): Record<string, any> | n
 export function mediaLabel(media: Pick<MediaValue, "provider" | "title"> | null | undefined): string {
   if (!media || !MEDIA_PROVIDERS.includes(media.provider as MediaProvider)) return "Video";
   const host = MEDIA_HOST_NAMES[media.provider as MediaProvider];
+  if (!isVideoProvider(media.provider)) return media.title ? `${host}: ${media.title}` : host;
   return media.title ? `Video: ${media.title} (${host})` : `${host} video`;
 }

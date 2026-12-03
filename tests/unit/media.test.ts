@@ -179,3 +179,59 @@ describe("add_nodes media: one video note, drawn as its poster", () => {
     expect(SLATE_OPERATION_TOOL.parameters.properties.operations.items.properties.media).toBeUndefined();
   });
 });
+
+// A Gamma deck, doc or page is a media note too: Gamma's own embed, opened in place when pressed.
+// Its address is the gamma's (gamma.app/docs/<words>-<id>), never the generation page that makes it.
+describe("Gamma notes: a gamma shown in place", () => {
+  const GAMMA = "lg9f1v9utl0f2pj";
+  it.each([
+    [`https://gamma.app/docs/Quarterly-roadmap-July-to-September-${GAMMA}`, `https://gamma.app/docs/Quarterly-roadmap-July-to-September-${GAMMA}`],
+    [`https://gamma.app/docs/Quarterly-roadmap-July-to-September-${GAMMA}?mode=doc`, `https://gamma.app/docs/Quarterly-roadmap-July-to-September-${GAMMA}`],
+    [`https://gamma.app/public/Launch-plan-${GAMMA}`, `https://gamma.app/docs/Launch-plan-${GAMMA}`],
+    [`https://gamma.app/embed/${GAMMA}`, `https://gamma.app/docs/${GAMMA}`],
+    [`https://gamma.app/docs/${GAMMA}`, `https://gamma.app/docs/${GAMMA}`],
+  ])("%s is a gamma", (url, canonical) => {
+    expect(parseMediaUrl(url)).toEqual({ provider: "gamma", id: GAMMA, url: canonical });
+  });
+
+  it.each([
+    // the generation page spins until the gamma is made: never a note
+    "https://gamma.app/generations/gen_3EX2nj3PC9WxuD9LndXHT?source=mcp&client=slatebox",
+    "https://gamma.app/docs/",
+    "https://gamma.app/docs/a/b",
+    "https://gamma.app/docs/short",
+    "https://gamma.app.evil.example/docs/x-lg9f1v9utl0f2pj",
+    "https://evilgamma.app/docs/x-lg9f1v9utl0f2pj",
+    "https://gamma.app/docs/x-lg9f1v9utl0f2pj%22onload",
+    "https://gamma.app/settings",
+    "https://user@gamma.app/docs/x-lg9f1v9utl0f2pj",
+  ])("%s is not a gamma a note shows", (url) => {
+    expect(parseMediaUrl(url)).toBeNull();
+  });
+
+  it("opens Gamma's own embed, an origin a page's frame-src lists", () => {
+    const src = mediaEmbedUrl({ provider: "gamma", id: GAMMA }, { play: true })!;
+    expect(src).toBe(`https://gamma.app/embed/${GAMMA}`);
+    expect(MEDIA_FRAME_ORIGINS).toContain(new URL(src).origin);
+    expect(mediaEmbedUrl({ provider: "gamma", id: "../evil" } as any)).toBeNull();
+  });
+
+  it("names the gamma, not a video", () => {
+    expect(mediaLabel({ provider: "gamma", title: "Quarterly roadmap" })).toBe("Gamma: Quarterly roadmap");
+    expect(mediaLabel({ provider: "gamma" })).toBe("Gamma");
+  });
+
+  it("lands as a 16:9 note larger than a video's, with no poster needed", () => {
+    const result = applyPlanToJSON(slate(), plan({ kind: "add_nodes", count: 1, ids: ["g1"], media: { url: `https://gamma.app/docs/Roadmap-${GAMMA}`, title: "Roadmap" } }));
+    const stored = result.slate.nodes[0].options;
+    expect(stored).toMatchObject({ id: "g1", width: 640, height: 360, text: "", backgroundColor: "#22163f", media: { provider: "gamma", id: GAMMA, url: `https://gamma.app/docs/Roadmap-${GAMMA}`, title: "Roadmap" } });
+    expect(stored.width / stored.height).toBeCloseTo(16 / 9, 2);
+    expect(stored.image).toBeUndefined();
+    expect(readNote(result.slate.nodes[0] as any).media).toEqual({ provider: "gamma", url: `https://gamma.app/docs/Roadmap-${GAMMA}`, title: "Roadmap" });
+  });
+
+  it("refuses the generation page as a gamma's address", () => {
+    const read = readMediaValue({ url: "https://gamma.app/generations/gen_3EX2nj3PC9WxuD9LndXHT" });
+    expect(read.ok).toBe(false);
+  });
+});

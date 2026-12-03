@@ -23,7 +23,7 @@ import { moveLineEnds } from "./line-ends";
 import { SLATE_KEYS } from "./keys/slate";
 import { alignPositions, distributePositions, tidyPositions, treePositions, type AlignMode, type LayoutBox, type Position } from "./layout";
 import { NOTE_PRESETS } from "../core/NoteDefaults";
-import { MEDIA_NOTE_SIZE, readMediaValue, storeMedia } from "./media";
+import { mediaNoteSize, readMediaValue, storeMedia } from "./media";
 import { photoNoteSize, readPhotoValue, storePhoto } from "./photo";
 import { inkNote, isInkNote, readInkValue, tidyInkOptions } from "./ink";
 import type { Lists } from "./keys/values";
@@ -314,7 +314,7 @@ export function applyPlanToJSON(input: any, plan: SlateOperationPlan, options: A
         if (media && !media.ok) throw new OperationPlanError("invalid_operation_plan", 400, `${prefix} media ${media.message}`, { operation: number });
         const photo = operation.photo !== undefined ? readPhotoValue(operation.photo) : null;
         if (photo && !photo.ok) throw new OperationPlanError("invalid_operation_plan", 400, `${prefix} photo ${photo.message}`, { operation: number });
-        const mediaSize = media ? MEDIA_NOTE_SIZE : photo?.ok ? photoNoteSize(photo.photo.width, photo.photo.height) : undefined;
+        const mediaSize = media?.ok ? mediaNoteSize(media.media.provider) : photo?.ok ? photoNoteSize(photo.photo.width, photo.photo.height) : undefined;
         const width = operation.width ?? mediaSize?.width ?? preset?.width ?? sourceBox?.width ?? (triangle ? 150 : aspect ? Math.round(aspect >= 1 ? 180 : 180 * aspect) : 180);
         const height = operation.height ?? mediaSize?.height ?? preset?.height ?? sourceBox?.height ?? (triangle ? 130 : aspect ? Math.round(aspect >= 1 ? 180 / aspect : 180) : 110);
         const reference = source ?? findReference(slate, operation.placement?.relativeTo);

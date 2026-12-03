@@ -145,3 +145,60 @@ describe("MediaNote", () => {
     expect(cut.length).toBeLessThan(20);
   });
 });
+
+describe("MediaNote: a gamma", () => {
+  const GAMMA = "lg9f1v9utl0f2pj";
+  const gammaNode = () => {
+    const made = fakeNode({ provider: "gamma", id: GAMMA, url: `https://gamma.app/docs/Roadmap-${GAMMA}`, title: "Quarterly roadmap" });
+    made.node.options.width = 640;
+    made.node.options.height = 360;
+    delete made.node.options.image;
+    return made;
+  };
+  beforeEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("captions its title and where it lives (so a picture of the slate says where to open it), and loads nothing from Gamma", () => {
+    const { node, group } = gammaNode();
+    new MediaNote(node).render();
+    const words = [...group.querySelectorAll(`.${MEDIA_CLASSES.overlay} text`)].map((t) => t.textContent);
+    expect(words).toEqual(["Quarterly roadmap", `Gamma · gamma.app/docs/Roadmap-${GAMMA}`]);
+    expect(group.querySelector(`.${MEDIA_CLASSES.play}`)!.getAttribute("aria-label")).toBe("Open Gamma: Quarterly roadmap here");
+    expect(group.querySelector("iframe")).toBeNull();
+  });
+
+  it("opens Gamma's embed in place, sandboxed, with Open in Gamma beside the close button", () => {
+    const { node, group, announce } = gammaNode();
+    const media = new MediaNote(node);
+    media.render();
+    group.querySelector(`.${MEDIA_CLASSES.play}`)!.dispatchEvent(new Event("pointerup", { bubbles: true }));
+    const frame = group.querySelector(`.${MEDIA_CLASSES.player} iframe`) as HTMLIFrameElement;
+    expect(frame.getAttribute("src")).toBe(`https://gamma.app/embed/${GAMMA}`);
+    expect(frame.getAttribute("sandbox")).toBe(MEDIA_IFRAME_SANDBOX);
+    expect(frame.getAttribute("title")).toBe("Gamma: Quarterly roadmap");
+    const fo = group.querySelector(`.${MEDIA_CLASSES.player}`)!;
+    expect([fo.getAttribute("width"), fo.getAttribute("height")]).toEqual(["640", "360"]);
+    expect(announce).toHaveBeenCalledWith("Showing Gamma: Quarterly roadmap");
+    expect(group.querySelector(`.${MEDIA_CLASSES.close}`)!.getAttribute("aria-label")).toBe("Close Gamma");
+
+    const open = group.querySelector(`.${MEDIA_CLASSES.open}`)!;
+    expect(open.getAttribute("role")).toBe("link");
+    const opened = vi.spyOn(window, "open").mockImplementation(() => null);
+    open.dispatchEvent(new Event("pointerup", { bubbles: true }));
+    expect(opened).toHaveBeenCalledWith(`https://gamma.app/docs/Roadmap-${GAMMA}`, "_blank", "noopener,noreferrer");
+    opened.mockRestore();
+
+    media.stop();
+    expect(group.querySelector("iframe")).toBeNull();
+    expect(group.querySelector(`.${MEDIA_CLASSES.open}`)).toBeNull();
+  });
+
+  it("a video has no Open button", () => {
+    const { node, group } = fakeNode();
+    const media = new MediaNote(node);
+    media.render();
+    media.play();
+    expect(group.querySelector(`.${MEDIA_CLASSES.open}`)).toBeNull();
+  });
+});

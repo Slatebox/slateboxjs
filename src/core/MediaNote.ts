@@ -1,5 +1,8 @@
 /**
- * MediaNote.ts - a note that is a video (options.media).
+ * MediaNote.ts - a note that is a video (options.media), or a Gamma deck, doc or
+ * page shown in place (provider "gamma"): the same poster, button and caption,
+ * and pressing it opens Gamma's own embed, scrollable and clickable where it
+ * sits, with an "Open in Gamma" button beside the close button.
  *
  * Following the isolated class pattern (constructor takes the node; enable,
  * disable, isEnabled, updateOptions).
@@ -19,7 +22,7 @@
  * puts the poster back.
  */
 import type { Node } from "./Node";
-import { mediaEmbedUrl, mediaLabel, MEDIA_HOST_NAMES, type MediaValue } from "../operations/media";
+import { isVideoProvider, mediaEmbedUrl, mediaLabel, MEDIA_HOST_NAMES, type MediaValue } from "../operations/media";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const XHTML_NS = "http://www.w3.org/1999/xhtml";
@@ -30,6 +33,7 @@ export const MEDIA_CLASSES = Object.freeze({
   play: "media-note-play",
   player: "media-note-player",
   close: "media-note-close",
+  open: "media-note-open",
 });
 
 /** The sandbox a player iframe runs in: the player's own scripts, nothing reaching the page. */
@@ -51,6 +55,7 @@ export class MediaNote {
   private playButton: SVGGElement | null = null;
   private player: SVGForeignObjectElement | null = null;
   private closeButton: SVGGElement | null = null;
+  private openButton: SVGGElement | null = null;
 
   constructor(node: Node) {
     this.node = node;
@@ -142,9 +147,12 @@ export class MediaNote {
       scrim.setAttribute("pointer-events", "none");
       overlay.appendChild(scrim);
       const host = MEDIA_HOST_NAMES[media.provider] || "Video";
+      const video = isVideoProvider(media.provider);
+      // A gamma's caption names where it lives, so a picture of the slate (an export) says where to open it.
+      const where = video ? (media.author ? `${host} · ${media.author}` : host) : `${host} · ${media.url.replace(/^https:\/\//, "")}`;
       const lines: Array<[string, number, string, string]> = [
-        [media.title || `${host} video`, titleSize, "700", "1"],
-        [media.author ? `${host} · ${media.author}` : host, hostSize, "500", "0.82"],
+        [media.title || (video ? `${host} video` : host), titleSize, "700", "1"],
+        [where, hostSize, "500", "0.82"],
       ];
       let baseline = oy + h - band + pad / 2 + titleSize;
       for (const [words, size, weight, opacity] of lines) {
@@ -173,7 +181,7 @@ export class MediaNote {
     if (playable) {
       play.setAttribute("role", "button");
       play.setAttribute("tabindex", "0");
-      play.setAttribute("aria-label", `Play ${mediaLabel(media)}`);
+      play.setAttribute("aria-label", isVideoProvider(media.provider) ? `Play ${mediaLabel(media)}` : `Open ${mediaLabel(media)} here`);
       play.setAttribute("style", "cursor:pointer");
     } else {
       // A still picture: the button is part of the look, not something to press.
@@ -249,7 +257,7 @@ export class MediaNote {
     close.setAttribute("class", MEDIA_CLASSES.close);
     close.setAttribute("role", "button");
     close.setAttribute("tabindex", "0");
-    close.setAttribute("aria-label", "Stop the video");
+    close.setAttribute("aria-label", isVideoProvider(media.provider) ? "Stop the video" : `Close ${MEDIA_HOST_NAMES[media.provider]}`);
     close.setAttribute("style", "cursor:pointer");
     const disc = document.createElementNS(SVG_NS, "circle");
     disc.setAttribute("r", "11");
@@ -268,10 +276,11 @@ export class MediaNote {
     group.appendChild(close);
     this.closeButton = close;
     this.bindActivate(close, () => this.stop());
+    if (!isVideoProvider(media.provider)) this.addOpenButton(group, media);
 
     if (this.overlay) this.overlay.setAttribute("display", "none");
     this.sizePlayer();
-    this.node.slate?.announce?.(`Playing ${mediaLabel(media)}`);
+    this.node.slate?.announce?.(`${isVideoProvider(media.provider) ? "Playing" : "Showing"} ${mediaLabel(media)}`);
     return true;
   }
 
@@ -282,6 +291,8 @@ export class MediaNote {
     this.player = null;
     this.closeButton?.remove();
     this.closeButton = null;
+    this.openButton?.remove();
+    this.openButton = null;
     if (this.overlay) this.overlay.removeAttribute("display");
     if (was) {
       try {
@@ -323,6 +334,52 @@ export class MediaNote {
     this.player.setAttribute("width", String(w));
     this.player.setAttribute("height", String(h));
     this.closeButton?.setAttribute("transform", `translate(${x + w - 15} ${y + 15})`);
+    this.openButton?.setAttribute("transform", `translate(${x + w - 32} ${y + 4})`);
+  }
+
+  /**
+   * "Open in Gamma": a small button left of the close button, opening the gamma's own
+   * address (the stored canonical https://gamma.app/docs/... address, never one the
+   * page supplies) in a new tab with no opener.
+   */
+  private addOpenButton(group: SVGGElement, media: MediaValue): void {
+    const host = MEDIA_HOST_NAMES[media.provider];
+    const label = `Open in ${host}`;
+    const width = 96;
+    const open = document.createElementNS(SVG_NS, "g");
+    open.setAttribute("class", MEDIA_CLASSES.open);
+    open.setAttribute("role", "link");
+    open.setAttribute("tabindex", "0");
+    open.setAttribute("aria-label", `${label} (opens a new tab)`);
+    open.setAttribute("style", "cursor:pointer");
+    const pill = document.createElementNS(SVG_NS, "rect");
+    pill.setAttribute("x", String(-width));
+    pill.setAttribute("y", "0");
+    pill.setAttribute("width", String(width));
+    pill.setAttribute("height", "22");
+    pill.setAttribute("rx", "11");
+    pill.setAttribute("fill", "#000000");
+    pill.setAttribute("fill-opacity", "0.72");
+    pill.setAttribute("stroke", "#ffffff");
+    pill.setAttribute("stroke-width", "1.5");
+    open.appendChild(pill);
+    const words = document.createElementNS(SVG_NS, "text");
+    words.setAttribute("x", String(-width / 2));
+    words.setAttribute("y", "15");
+    words.setAttribute("text-anchor", "middle");
+    words.setAttribute("font-family", "Manrope, Arial, sans-serif");
+    words.setAttribute("font-size", "11");
+    words.setAttribute("font-weight", "600");
+    words.setAttribute("fill", "#ffffff");
+    words.setAttribute("pointer-events", "none");
+    words.textContent = `${label} ↗`;
+    open.appendChild(words);
+    group.appendChild(open);
+    this.openButton = open;
+    this.bindActivate(open, () => {
+      const address = this.get()?.url;
+      if (typeof address === "string" && /^https:\/\/gamma\.app\//.test(address)) window.open(address, "_blank", "noopener,noreferrer");
+    });
   }
 
   private removeOverlay(): void {

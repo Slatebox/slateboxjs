@@ -201,6 +201,7 @@ export function exportSVG(
       // with its play button and caption (kept: they are the media note's look).
       ".media-note-player",
       ".media-note-close",
+      ".media-note-open", // a shown gamma's "Open in Gamma" button (its caption names the address)
       ".node-cog", // selection toolbar (delete/connect/cog pill)
       ".node-toolbar",
       ".line-cog", // line selection pill (delete/cog) — parallel to the node cog
