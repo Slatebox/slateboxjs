@@ -255,6 +255,8 @@ export class Filters {
 
     if (this.node.backgroundRect) {
       def.remove(this.node.backgroundRect);
+      // Taking the effect off never takes the note's elevation or glow with it.
+      if (paintOwnsShape(this.node)) paintShapeFilter(this.node);
     }
     if (this.node.textElement) {
       def.remove(this.node.textElement);
@@ -316,6 +318,8 @@ export class Filters {
         }
       }
     }
+    // The note's elevation or glow keeps the shape either way.
+    if (this.node.backgroundRect && paintOwnsShape(this.node)) paintShapeFilter(this.node);
   }
 
   /** Get list of active filter names */
