@@ -1,4 +1,4 @@
-import { g as c } from "./canvas-canvas-CsaEZwj-.mjs";
+import { i as c } from "./canvas-canvas-Bty1q6Jt.mjs";
 class g {
   constructor(i) {
     this.el = null, this.targetNodes = [], this.boundContext = null, this.boundDismiss = null, this.boundEsc = null, this.slate = i;

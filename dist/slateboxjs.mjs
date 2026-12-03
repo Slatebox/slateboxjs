@@ -6084,7 +6084,7 @@ function qf(n, t) {
     return Ec(e, a);
   }, e.makeInteractive = function(a, c, l) {
     return Wf(e, a, c, l);
-  }, $f(e), e.update();
+  }, $f(e), e.update(), e.obstacles;
   function i(a) {
     e.update();
   }

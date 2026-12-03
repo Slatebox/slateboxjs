@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "7559244ab0a00b4b47f60afccdd859f2c530d692",
-  "branch": "fix/canvas-polish-hover-links",
+  "commit": "38a28277a1cb91e78424356ea0ab8ace28a9a662",
+  "branch": "HEAD",
   "dirty": false,
-  "builtAt": "2026-12-03T03:03:29.404Z"
+  "builtAt": "2026-12-03T05:17:03.228Z"
 }

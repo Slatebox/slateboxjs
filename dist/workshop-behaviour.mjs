@@ -1,6 +1,6 @@
-import { workshopRules as N, validateWorkshop as z, workshopReferences as F, workshopCandidate as O, workshopRefusal as D, workshopHardLimit as B, workshopRulesLoaded as H, workshopLaneHeld as M, said as W, registerRulebook as P, roundedBox as U } from "./workshop-model.mjs";
+import { validateWorkshop as N, workshopReferences as z, workshopCandidate as O, workshopRefusal as F, workshopHardLimit as D, said as B, workshopRulesLoaded as H, workshopRules as W, workshopLaneHeld as M, registerRulebook as P, roundedBox as U } from "./workshop-model.mjs";
 import { D as C } from "./NoteDefaults-BjVBa8YH.mjs";
-const fe = ["capacity", "path", "gate", "bin"], K = 12, L = { pipeline: [{ id: "amount", noun: "an amount" }] }, A = (n) => Object.values(L).flat().find((e) => e.id === n)?.noun ?? n, Z = /* @__PURE__ */ new Set(["label", "text", "title", "name", "words"]), g = (n) => H(n.kind) ? N(n.kind).rulebook : void 0;
+const fe = ["capacity", "path", "gate", "bin"], K = 12, L = { pipeline: [{ id: "amount", noun: "an amount" }] }, A = (n) => Object.values(L).flat().find((e) => e.id === n)?.noun ?? n, Z = /* @__PURE__ */ new Set(["label", "text", "title", "name", "words"]), g = (n) => H(n.kind) ? W(n.kind).rulebook : void 0;
 function I(n) {
   return n.kind === "pipeline" ? "pipeline" : g(n) ? "time" : n.kind || n.experience || n.lanes.some((e) => e.station) ? null : "lanes";
 }
@@ -264,7 +264,7 @@ function ie(n, e, s, r) {
       return r.refuse(m instanceof Error ? m.message : String(m));
     }
     return r.done({ ...n, behaviour: d }, h);
-  }, c = (u) => a.rules.find((h) => h.id === u) ?? r.refuse("There is no rule " + W(u) + " on this board.", { code: "unknown_reference" }), i = (u) => u === "any" ? "any" : typeof u != "string" && !(u && typeof u == "object") ? r.refuse("Name the column the rule is about.", { code: "invalid_edit" }) : r.lane(u).id;
+  }, c = (u) => a.rules.find((h) => h.id === u) ?? r.refuse("There is no rule " + B(u) + " on this board.", { code: "unknown_reference" }), i = (u) => u === "any" ? "any" : typeof u != "string" && !(u && typeof u == "object") ? r.refuse("Name the column the rule is about.", { code: "invalid_edit" }) : r.lane(u).id;
   if (e.kind === "remove_rule") {
     const u = c(e.rule);
     return l({ ...a, rev: a.rev + 1, rules: a.rules.filter((h) => h !== u) }, "Removed the rule: " + x(u, n));
@@ -298,14 +298,14 @@ function ie(n, e, s, r) {
   return l({ ...a, rev: a.rev + 1, rules: [...a.rules, w] }, "New rule: " + x(w, n));
 }
 function oe(n, e, s) {
-  const r = z(n), a = F(r), l = (d, m, k) => typeof k == "object" ? d.find((v) => v.id === k.id) : d.find((v) => v.id === k) ?? m.attempt(k), c = l(r.cards, a.cards, e), i = l(r.lanes, a.lanes, s);
+  const r = N(n), a = z(r), l = (d, m, k) => typeof k == "object" ? d.find((v) => v.id === k.id) : d.find((v) => v.id === k) ?? m.attempt(k), c = l(r.cards, a.cards, e), i = l(r.lanes, a.lanes, s);
   if (!c || !i) return { refused: { sentence: c ? "There is no such column on this board." : "There is no such card on this board.", ruleId: null, nearest: null, overridable: !1 } };
   const o = r.lanes.map((d) => d.id), t = () => r.lanes.filter((d) => d.id !== c.laneId && d.id !== i.id && O(r, c.id, d.id)).sort((d, m) => Math.abs(o.indexOf(d.id) - o.indexOf(i.id)) - Math.abs(o.indexOf(m.id) - o.indexOf(i.id)))[0]?.label ?? null, f = O(r, c.id, i.id);
   if (f) {
     const d = f === r || !r.behaviour ? null : b(r, f);
     return { ok: !0, warnings: d && "ok" in d ? d.warnings : [] };
   }
-  const w = D(r, c.id, i.id) ?? "That move is not available.", u = y(r).rules.find((d) => d.on && w === se(r, c.id, i.id, d)), h = B(r, c.id, i.id) === null;
+  const w = F(r, c.id, i.id) ?? "That move is not available.", u = y(r).rules.find((d) => d.on && w === se(r, c.id, i.id, d)), h = D(r, c.id, i.id) === null;
   return { refused: { sentence: w, ruleId: u?.id ?? null, nearest: t(), overridable: h, ...u && { set: u.set } } };
 }
 function se(n, e, s, r) {

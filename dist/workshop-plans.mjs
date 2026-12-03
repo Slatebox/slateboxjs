@@ -1,19 +1,70 @@
 import { workshopEditKinds as Q, workshopRuleSchema as Z, workshopHasMarks as An, workshopFreshOverride as Mn, workshopOverrideUndone as Yn, registerWorkshopRules as On, said as w, workshopShedMark as Jn, workshopOverrideMark as Kn } from "./workshop-model.mjs";
-const L = 864e5, qn = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], tn = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const qn = /(?:^|\s)(\d{1,3}(?:[.,]\d+)?)\s*(d|days?|w|wks?|weeks?)\b\.?/i, Vn = /(?:^|\s)([$€£¥])?\s?(\d+(?:[.,]\d+)?)\s*([kKmM])?(?=\s|$|[.,;])/g;
+function Tn(n) {
+  let e = String(n ?? "").replace(/\s+/g, " ").trim();
+  const t = { label: e }, a = qn.exec(e);
+  if (a) {
+    const r = Number(a[1].replace(",", ".")), o = /^w/i.test(a[2]);
+    t.days = Math.max(1, Math.ceil(o ? r * 5 : r)), e = e.slice(0, a.index) + " " + e.slice(a.index + a[0].length);
+  }
+  const s = [...e.matchAll(Vn)].filter((r) => r[1] || r[3] || Number(r[2].replace(",", "")) >= 1e3), i = s.find((r) => r[1] || r[3]) ?? s[0];
+  if (i) {
+    const r = /k/i.test(i[3] ?? "") ? 1e3 : /m/i.test(i[3] ?? "") ? 1e6 : 1;
+    t.amount = Math.round(Number(i[2].replace(",", i[3] ? "." : "")) * r), i[1] && (t.currency = i[1]), e = e.slice(0, i.index) + " " + e.slice(i.index + i[0].length);
+  }
+  return t.label = e.replace(/\s+/g, " ").replace(/\s*[·,;:-]\s*$/, "").trim(), t;
+}
+function Gn(n, e = "$") {
+  const t = n < 0 ? "-" : "", a = Math.abs(n), s = (r, o) => (Math.round(r * 10) / 10).toString() + o, i = a >= 1e6 ? s(a / 1e6, "M") : a >= 1e3 ? s(a / 1e3, "k") : String(Math.round(a));
+  return t + e + i;
+}
+function De(n, e = "$") {
+  const t = n < 0 ? "-" : "", a = Math.abs(n), s = a >= 1e6 ? +(a / 1e6).toFixed(6) + "M" : a >= 1e3 ? +(a / 1e3).toFixed(3) + "k" : String(Math.round(a));
+  return t + e + s;
+}
+const Y = (n) => n + (n === 1 ? " day" : " days"), Le = { field: "amount", min: 0, max: 1e9, reasons: { min: "An amount is not below zero.", max: "An amount is at most 1,000,000,000." } };
+function Qn(n, e) {
+  const t = Tn(n);
+  return t.label ? t : { ...t, label: e };
+}
+function Zn(n) {
+  const e = Tn(n);
+  return e.label ? e : { label: n };
+}
+function bn(n) {
+  const e = new Set([...n.lanes, ...n.cards].map((a) => a.id));
+  let t = 1;
+  for (; e.has("card-" + t); ) t++;
+  return "card-" + t;
+}
+function b(n, e, t, a, s = !1) {
+  if (typeof n != "number" || !Number.isFinite(n) || n < e || n > t || !s && !Number.isInteger(n)) throw new Error(a);
+  return n;
+}
+function Ne(n) {
+  if (typeof n != "string" || !/^(?:[$€£¥₹]|[A-Z]{3} )$/.test(n)) throw new Error("Use a currency sign such as $ or €.");
+  return n;
+}
+function In(n, e, t) {
+  const a = n[e];
+  if (!a || typeof a != "object" || Array.isArray(a)) throw new Error(t);
+  return a;
+}
+const L = 864e5, Xn = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], tn = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 function v(n) {
   if (typeof n != "string" || !/^\d{4}-\d{2}-\d{2}$/.test(n)) return NaN;
   const e = Date.UTC(+n.slice(0, 4), +n.slice(5, 7) - 1, +n.slice(8, 10));
   return new Date(e).toISOString().slice(0, 10) === n ? e : NaN;
 }
-const K = (n, e) => new Date(v(n) + Math.round(e) * L).toISOString().slice(0, 10), E = (n, e) => Math.round((v(e) - v(n)) / L), Vn = (n, e) => new Date(v(n) + Math.floor(e) * L).getUTCDay(), q = (n, e) => {
-  const t = Vn(n, e);
+const K = (n, e) => new Date(v(n) + Math.round(e) * L).toISOString().slice(0, 10), E = (n, e) => Math.round((v(e) - v(n)) / L), ne = (n, e) => new Date(v(n) + Math.floor(e) * L).getUTCDay(), q = (n, e) => {
+  const t = ne(n, e);
   return t === 0 || t === 6;
 };
 function I(n, e) {
   const t = new Date(v(n) + Math.floor(e) * L);
-  return qn[t.getUTCDay()] + ", " + tn[t.getUTCMonth()] + " " + t.getUTCDate();
+  return Xn[t.getUTCDay()] + ", " + tn[t.getUTCMonth()] + " " + t.getUTCDate();
 }
-function Y(n) {
+function J(n) {
   const e = new Date(v(n));
   return tn[e.getUTCMonth()] + " " + e.getUTCDate();
 }
@@ -21,7 +72,7 @@ function an(n) {
   const e = v(n) || Date.UTC((/* @__PURE__ */ new Date()).getUTCFullYear(), (/* @__PURE__ */ new Date()).getUTCMonth(), (/* @__PURE__ */ new Date()).getUTCDate()), t = new Date(e).toISOString().slice(0, 10);
   return K(t, (8 - new Date(e).getUTCDay()) % 7);
 }
-function Gn(n, e, t = 0) {
+function ee(n, e, t = 0) {
   const a = e.trim().replace(/[,.]/g, " ").replace(/\s+/g, " ").toLowerCase();
   if (v(a)) return E(n, a);
   const s = (d) => tn.findIndex((c) => d.startsWith(c.toLowerCase())), i = new Date(v(n) + t * L);
@@ -46,9 +97,9 @@ function Gn(n, e, t = 0) {
   }
   return null;
 }
-const Qn = { cal: (n) => n, idx: (n) => n }, fn = /* @__PURE__ */ new Map();
+const te = { cal: (n) => n, idx: (n) => n }, fn = /* @__PURE__ */ new Map();
 function _(n) {
-  if (!n?.workdays) return Qn;
+  if (!n?.workdays) return te;
   const e = fn.get(n.origin);
   if (e) return e;
   const t = [];
@@ -72,57 +123,6 @@ function _(n) {
 function T(n) {
   if (n.clock)
     return { origin: n.clock.origin, workdays: !!n.behaviour?.rules.some((e) => e.on && e.kind === "workdays") };
-}
-const Zn = /(?:^|\s)(\d{1,3}(?:[.,]\d+)?)\s*(d|days?|w|wks?|weeks?)\b\.?/i, Xn = /(?:^|\s)([$€£¥])?\s?(\d+(?:[.,]\d+)?)\s*([kKmM])?(?=\s|$|[.,;])/g;
-function Tn(n) {
-  let e = String(n ?? "").replace(/\s+/g, " ").trim();
-  const t = { label: e }, a = Zn.exec(e);
-  if (a) {
-    const r = Number(a[1].replace(",", ".")), o = /^w/i.test(a[2]);
-    t.days = Math.max(1, Math.ceil(o ? r * 5 : r)), e = e.slice(0, a.index) + " " + e.slice(a.index + a[0].length);
-  }
-  const s = [...e.matchAll(Xn)].filter((r) => r[1] || r[3] || Number(r[2].replace(",", "")) >= 1e3), i = s.find((r) => r[1] || r[3]) ?? s[0];
-  if (i) {
-    const r = /k/i.test(i[3] ?? "") ? 1e3 : /m/i.test(i[3] ?? "") ? 1e6 : 1;
-    t.amount = Math.round(Number(i[2].replace(",", i[3] ? "." : "")) * r), i[1] && (t.currency = i[1]), e = e.slice(0, i.index) + " " + e.slice(i.index + i[0].length);
-  }
-  return t.label = e.replace(/\s+/g, " ").replace(/\s*[·,;:-]\s*$/, "").trim(), t;
-}
-function ne(n, e = "$") {
-  const t = n < 0 ? "-" : "", a = Math.abs(n), s = (r, o) => (Math.round(r * 10) / 10).toString() + o, i = a >= 1e6 ? s(a / 1e6, "M") : a >= 1e3 ? s(a / 1e3, "k") : String(Math.round(a));
-  return t + e + i;
-}
-function De(n, e = "$") {
-  const t = n < 0 ? "-" : "", a = Math.abs(n), s = a >= 1e6 ? +(a / 1e6).toFixed(6) + "M" : a >= 1e3 ? +(a / 1e3).toFixed(3) + "k" : String(Math.round(a));
-  return t + e + s;
-}
-const J = (n) => n + (n === 1 ? " day" : " days"), Le = { field: "amount", min: 0, max: 1e9, reasons: { min: "An amount is not below zero.", max: "An amount is at most 1,000,000,000." } };
-function ee(n, e) {
-  const t = Tn(n);
-  return t.label ? t : { ...t, label: e };
-}
-function te(n) {
-  const e = Tn(n);
-  return e.label ? e : { label: n };
-}
-function bn(n) {
-  const e = new Set([...n.lanes, ...n.cards].map((a) => a.id));
-  let t = 1;
-  for (; e.has("card-" + t); ) t++;
-  return "card-" + t;
-}
-function b(n, e, t, a, s = !1) {
-  if (typeof n != "number" || !Number.isFinite(n) || n < e || n > t || !s && !Number.isInteger(n)) throw new Error(a);
-  return n;
-}
-function Ne(n) {
-  if (typeof n != "string" || !/^(?:[$€£¥₹]|[A-Z]{3} )$/.test(n)) throw new Error("Use a currency sign such as $ or €.");
-  return n;
-}
-function In(n, e, t) {
-  const a = n[e];
-  if (!a || typeof a != "object" || Array.isArray(a)) throw new Error(t);
-  return a;
 }
 function Cn(n) {
   const e = (t) => Q.find((a) => a.kind === t);
@@ -268,7 +268,7 @@ function U(n, e) {
     case "workdays":
       return "Days are working days: weekends don’t count.";
     case "blackout": {
-      const a = Y(n.start) + " – " + Y(n.end);
+      const a = J(n.start) + " – " + J(n.end);
       return t ? X(n.label) + ", " + a + ", is flagged." : "Nothing ships in " + n.label + ", " + a + ".";
     }
     case "cascade":
@@ -314,7 +314,7 @@ function Dn(n, e, t) {
           for (let G = Math.max(Math.floor($.from), m); G < Math.min(Math.ceil($.to), A + 1); G++) if (!h.workdays || !q(h.origin, G)) return !0;
           return !1;
         });
-        return O ? O.label + " would run into " + u.label + " (" + Y(u.start) + " – " + Y(u.end) + ")." : null;
+        return O ? O.label + " would run into " + u.label + " (" + J(u.start) + " – " + J(u.end) + ")." : null;
       }
       case "overlap": {
         const h = (m, A) => m.from < A.to && A.from < m.to;
@@ -538,7 +538,7 @@ function Fe(n, e, t, a) {
   return typeof o == "string" ? { values: s, edit: r, next: null, refusal: o, reason: c } : { values: s, edit: r, next: o, refusal: null, reason: c };
 }
 const Un = {
-  day: (n, e, t = 0) => n.clock ? Gn(n.clock.origin, e, t) : null,
+  day: (n, e, t = 0) => n.clock ? ee(n.clock.origin, e, t) : null,
   iso: (n, e) => K(n.clock.origin, e),
   name: (n, e) => M(n, e),
   readyDay(n, e) {
@@ -705,7 +705,7 @@ function me(n, e) {
   return i && i.day > t ? "The round closes " + I(n.clock.origin, i.day) + ", after the plan’s last week." : null;
 }
 function we(n) {
-  return n.label + " · " + J(n.duration ?? 1);
+  return n.label + " · " + Y(n.duration ?? 1);
 }
 function We() {
   return {
@@ -842,7 +842,7 @@ function Ae(n, e, t, a) {
   const d = [...o ? [o] : [], ...typeof l == "string" ? [l] : ue(n, l, e.id)];
   if (o = [...new Set(d)].join(" ") || null, typeof l != "string" && (r = l), !o) return null;
   const c = Kn(e, o, a.who ?? { by: "an agent", at: (/* @__PURE__ */ new Date()).toISOString() }, { lag: e.lag ?? 0, duration: e.duration ?? 1 }), g = a.settle({ ...r, cards: r.cards.map((f) => f.id === e.id ? { ...xe(f), override: c } : f) }, e.laneId, e.id), p = g.cards.find((f) => f.id === e.id), y = k(g).get(e.id);
-  return a.done(g, "Moved " + w(e.label) + " anyway: it " + (i ? "starts " + M(g, y.to) : "runs " + M(g, y.from) + " to " + M(g, y.to - 1)) + (p.duration !== e.duration ? ", " + J(p.duration) : "") + ". " + o, s);
+  return a.done(g, "Moved " + w(e.label) + " anyway: it " + (i ? "starts " + M(g, y.to) : "runs " + M(g, y.from) + " to " + M(g, y.to - 1)) + (p.duration !== e.duration ? ", " + Y(p.duration) : "") + ". " + o, s);
 }
 const Me = {
   kind: "launch-plan",
@@ -874,13 +874,13 @@ const Me = {
   cardText: (n, e) => e.label + " · " + e.duration + "d",
   noteText: (n, e) => we(e),
   fromNote(n, e, t) {
-    const a = ee(e, t);
+    const a = Qn(e, t);
     return { label: a.label, duration: Math.min(60, Math.max(1, a.days ?? 2)) };
   },
   newCard: () => "task",
   landNote: Pn,
   renamed(n, e, t) {
-    const a = te(t);
+    const a = Zn(t);
     return { label: a.label, edits: a.days !== void 0 ? [{ kind: "set_task", card: { id: e }, duration: a.days }] : [] };
   },
   edit(n, e, t) {
@@ -900,7 +900,7 @@ const Me = {
         return t.done(t.settle(i), Oe(S(n)) + " is now " + M(n, s) + r);
       }
     }
-    return jn(n, e, t, (a) => w(a.label) + " now takes " + J(a.duration) + (a.lag ? " and waits " + J(a.lag) + "." : "."));
+    return jn(n, e, t, (a) => w(a.label) + " now takes " + Y(a.duration) + (a.lag ? " and waits " + Y(a.lag) + "." : "."));
   }
 }, Oe = (n) => n.charAt(0).toUpperCase() + n.slice(1);
 function Hn(n, e) {
@@ -1060,7 +1060,7 @@ const Se = (n, e) => w(e.label) + " now starts " + I(n.clock.origin, Bn(n, e.id)
         const s = W(a, e.band);
         s || t.refuse("There is no role band " + w(e.band) + ". The bands are " + a.bands.map((r) => w(r.label)).join(", ") + ".", { code: "unknown_reference" });
         const i = t.settle({ ...n, hiring: { ...a, bands: a.bands.map((r) => r === s ? { ...r, monthly: e.monthly } : r) } });
-        return t.done(i, w(s.label) + " now costs " + ne(e.monthly, a.currency) + " a month. " + B(i) + ".");
+        return t.done(i, w(s.label) + " now costs " + Gn(e.monthly, a.currency) + " a month. " + B(i) + ".");
       }
       case "set_funding": {
         a.funding || t.refuse("This plan has no funding round.");
@@ -1074,7 +1074,7 @@ const Se = (n, e) => w(e.label) + " now starts " + I(n.clock.origin, Bn(n, e.id)
 On(Ee);
 export {
   Le as a,
-  ee as b,
+  Qn as b,
   W as bandOf,
   $e as brokenWaits,
   Ne as c,
@@ -1083,7 +1083,7 @@ export {
   T as clockOf,
   b as d,
   I as dateName,
-  Gn as dayFromWords,
+  ee as dayFromWords,
   _ as dayMap,
   M as dayWords,
   se as downstreamTasks,
@@ -1092,8 +1092,8 @@ export {
   ke as earliestLaunch,
   ae as edgeValues,
   Cn as extendWorkshopEdits,
-  Tn as f,
-  J as g,
+  Y as f,
+  Tn as g,
   Be as goLiveSample,
   be as hireLagFor,
   Bn as hireStarts,
@@ -1118,7 +1118,7 @@ export {
   zn as launchTooEarly,
   mn as legalRuns,
   S as lineWord,
-  ne as m,
+  Gn as m,
   tn as monthNames,
   je as moveLaunch,
   ye as movePlanStart,
@@ -1138,7 +1138,7 @@ export {
   me as planWeeksProblem,
   Un as planWords,
   hn as presetRules,
-  te as r,
+  Zn as r,
   Hn as readClock,
   H as runwayCap,
   B as runwayHeader,
@@ -1146,7 +1146,7 @@ export {
   En as runwayWords,
   We as sampleLaunchPlan,
   k as scheduleLaunch,
-  Y as shortDate,
+  J as shortDate,
   N as snapStep,
   he as startHandle,
   Re as startHandleCard,
@@ -1158,7 +1158,7 @@ export {
   Ce as validateHiringPlan,
   fe as validateLaunchPlan,
   Nn as waitsRefusal,
-  Vn as weekdayAt,
+  ne as weekdayAt,
   q as weekendAt,
   nn as withLink,
   un as withPlanStart,
