@@ -39,6 +39,7 @@ import { birdsEyeNow, contextMenuNow, keyboardNow, lineToolNow, loadBirdsEye, lo
 import { alignPositions, distributePositions, type AlignMode, type LayoutBox, type Position } from "../operations/layout";
 import { ZoomSlider } from "./ZoomSlider";
 import { containerBackground } from "./containerBackground";
+import { paintBackdrop } from "./Paint";
 import { settleLineLayer } from "./lineLayer";
 import type { Presentation } from "./Presentation";
 import { Camera } from "./Camera";
@@ -258,6 +259,12 @@ export interface SlateOptions {
     backgroundDim?: number;
     backgroundEffect?: string;
     prevBackgroundColor?: string;
+    /** Gradient stops with their own offsets (win over backgroundGradientColors when set). */
+    backgroundGradientStops?: import("../operations/infographic").GradientStop[];
+    /** Paper grain over the background. */
+    backgroundGrain?: import("../operations/infographic").BackgroundGrain;
+    /** Radial glows in canvas units, drawn behind the notes. */
+    backgroundGlows?: import("../operations/infographic").BackgroundGlow[];
   };
 
   // Defaults
@@ -1226,6 +1233,8 @@ export class Slate {
     if (cs.backgroundColor) {
       el.style.backgroundColor = cs.backgroundColor;
     }
+    // The background's glows are drawn on the canvas, in canvas units, behind the notes.
+    paintBackdrop(this.canvas, cs.backgroundGlows);
   }
 
   /**

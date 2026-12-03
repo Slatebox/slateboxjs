@@ -402,6 +402,11 @@ export class Invoker {
     cs.backgroundSize = cs.backgroundImage ? pkg.data.size : cs.backgroundSize
     cs.backgroundDim = cs.backgroundImage && typeof pkg.data.dim === 'number' ? pkg.data.dim : undefined
     cs.backgroundEffect = undefined
+    // Infographic paint: a package without them (an older sender) clears them, as a color does.
+    const copy = (value: any) => (value && typeof value === 'object' ? JSON.parse(JSON.stringify(value)) : undefined)
+    cs.backgroundGradientStops = Array.isArray(pkg.data.gradientStops) ? copy(pkg.data.gradientStops) : undefined
+    cs.backgroundGrain = pkg.data.grain && typeof pkg.data.grain === 'object' ? copy(pkg.data.grain) : undefined
+    cs.backgroundGlows = Array.isArray(pkg.data.glows) && pkg.data.glows.length ? copy(pkg.data.glows) : undefined
     // The worn style's record, which keeps the background (a package from update_slate on a slate
     // that wears a style carries it).
     const style = pkg.data.style
