@@ -57,8 +57,8 @@ export interface NodeOptions {
     fontFamily?: string;
     fontColor?: string;
     fontStyle?: string;
-    /** "normal" (the default) or "bold". */
-    fontWeight?: string;
+    /** "normal" (the default) or "bold"; infographic notes store 100 to 900 (keys/type.ts). */
+    fontWeight?: string | number;
     textOpacity?: number;
     textXAlign?: "left" | "center" | "right";
     textYAlign?: "top" | "middle" | "bottom";
@@ -156,6 +156,19 @@ export interface NodeOptions {
     filters?: NodeFilterOptions;
     animations?: NodeAnimationOptions;
     ai?: NodeAIOptions;
+    fillGradient?: import("../operations/infographic").NoteGradient | null;
+    elevation?: import("../operations/infographic").Elevation | null;
+    shadowColor?: string | null;
+    glow?: import("../operations/infographic").NoteGlow | null;
+    letterSpacing?: number;
+    lineHeight?: number;
+    textTransform?: import("../operations/infographic").TextTransform;
+    numeric?: import("../operations/infographic").NumericStyle;
+    artwork?: import("../operations/infographic").StoredArtwork | null;
+    sbRole?: import("../operations/infographic").NoteRole | null;
+    sbPart?: import("../operations/infographic").NotePart | null;
+    /** Provenance of a note drawn by an outside model, written as data-sb-accent ("raster", "svg"). */
+    sbAccent?: string | null;
     customRender?: (group: G, options: NodeOptions) => void;
 }
 /**

@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "bf98f32ec59bf93f06d0478568347a7a6fb33738",
-  "branch": "fix/canvas-route-prefetch",
+  "commit": "3a851d038767f639f7cf061fe2da2097f42426d7",
+  "branch": "train/infographics-engine3",
   "dirty": false,
-  "builtAt": "2026-12-03T05:24:13.167Z"
+  "builtAt": "2026-12-03T06:28:11.051Z"
 }

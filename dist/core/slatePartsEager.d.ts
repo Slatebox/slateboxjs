@@ -6,6 +6,8 @@ import { ContextMenu } from './ContextMenu';
 import { Keyboard } from './Keyboard';
 import { Presentation } from './Presentation';
 import { MediaNote } from './MediaNote';
+import { drawArtwork, applyArtworkData, artworkMarkup } from './ArtworkDraw';
+import { finishForMode } from './exportModes';
 export declare const partsBuiltIn = true;
 export declare const lineToolNow: () => {
     startLineTool: typeof startLineTool;
@@ -54,4 +56,20 @@ export declare const mediaNoteNow: () => {
 };
 export declare const loadMediaNote: () => Promise<{
     MediaNote: typeof MediaNote;
+}>;
+export declare const artworkDrawNow: () => {
+    drawArtwork: typeof drawArtwork;
+    applyArtworkData: typeof applyArtworkData;
+    artworkMarkup: typeof artworkMarkup;
+};
+export declare const loadArtworkDraw: () => Promise<{
+    drawArtwork: typeof drawArtwork;
+    applyArtworkData: typeof applyArtworkData;
+    artworkMarkup: typeof artworkMarkup;
+}>;
+export declare const exportModesNow: () => {
+    finishForMode: typeof finishForMode;
+};
+export declare const loadExportModes: () => Promise<{
+    finishForMode: typeof finishForMode;
 }>;

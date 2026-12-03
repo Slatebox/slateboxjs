@@ -57,6 +57,16 @@ export type ValueSpec = {
  | {
     type: "id";
     nullable?: boolean;
+}
+/**
+ * A structured value with its own check and schema (the infographic keys: a gradient, an
+ * artwork, a part). check returns the error sentence or null; schema is its JSON Schema.
+ * Kept generic so a new structured key never needs a new case here.
+ */
+ | {
+    type: "custom";
+    check: (value: unknown, label: string) => string | null;
+    schema: Record<string, any>;
 };
 export type Lists = {
     shapes: string[];
