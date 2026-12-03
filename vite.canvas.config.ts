@@ -14,6 +14,9 @@ const lazyOrthoRoute = {
     if (source === './orthoRoute.js' && importer?.endsWith('/utils/connectorPath.js')) return resolve(__dirname, 'src/vendor/svg-connectable/utils/orthoRouteLazy.js')
     // A selected line's end handles likewise wait for the first line that shows them (utils/handlesLazy.js).
     if (source === './utils/handles.js' && importer?.endsWith('/svg-connectable/svg.connectable.js')) return resolve(__dirname, 'src/vendor/svg-connectable/utils/handlesLazy.js')
+    // A note's paint (gradients, elevation and glow filters, background glows: Paint.ts) waits for the first note or slate
+    // that asks for it: the core's ./Paint imports take core/paintLazy.ts (Paint.ts itself imports nothing of it).
+    if (source === './Paint' && /\/src\/core\/(Node|Filters|Invoker|Slate)\.ts$/.test(importer ?? '')) return resolve(__dirname, 'src/core/paintLazy.ts')
     return null
   },
 }

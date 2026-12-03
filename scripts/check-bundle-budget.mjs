@@ -82,6 +82,9 @@ const ceilings = {
   // their first build, plus a little.
   'canvas-ArtworkDraw-*.mjs': { raw: 14200, gzip: 5500 },
   'canvas-exportModes-*.mjs': { raw: 18000, gzip: 6300 },
+  // A note's paint (core/Paint.ts behind core/paintLazy.ts): fetched the first time a note or the slate asks for paint
+  // (8,467 / 3,148 at its first build, plus a little).
+  'canvas-Paint-*.mjs': { raw: 9000, gzip: 3500 },
   // The rule controls a board draws for its editors (library spec §4.3): loaded only when a board shows them.
   // First build 30927 / 9276, plus a little.
   'workshop-controls.mjs': { raw: 33000, gzip: 10000 },
