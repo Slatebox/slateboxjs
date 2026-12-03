@@ -200,6 +200,7 @@ export function packagesForOperation(operation: SlateOperation, before: StoredSl
       if (changes.showGrid !== undefined) packages.push({ type: "onSlateShowGridChanged", data: { showGrid: settings.viewPort.showGrid } });
       if (changes.snapToObjects !== undefined) packages.push({ type: "onSlateSnapToObjectsChanged", data: { snapToObjects: settings.viewPort.snapToObjects } });
       if (changes.defaultLineColor !== undefined) packages.push({ type: "onLineColorChanged", data: { color: settings.defaultLineColor } });
+      if (changes.infographic !== undefined) packages.push({ type: "onSlateInfographicChanged", data: { infographic: settings.infographic ?? null } });
       return packages;
     }
   }

@@ -64,7 +64,22 @@ describe("open-slate: every key a write accepts reads back equal", () => {
     templateCategory: "Costs",
     hiddenControls: ["color", "ask"],
     locked: true,
+    // Typography (keys/type.ts).
+    fontWeight: 800,
+    fontStyle: "italic",
+    letterSpacing: 0.12,
+    lineHeight: 1.1,
+    textTransform: "uppercase",
+    numeric: "tabular",
+    // Artwork, role and part (keys/artwork.ts).
+    artwork: { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="40" height="20" data-sb-token-fill="bg"/></svg>`, fit: "slice", align: "xMinYMid", tokens: { bg: "#336699" } },
+    role: "stat",
+    part: { section: "kpis", slot: "value", index: 1 },
   };
+  // A read gives the artwork's settings and size, never its markup (keys/artwork.ts): the one key
+  // whose read is not the value written.
+  const readAs = (key: string, value: any) =>
+    key === "artwork" ? { fit: value.fit, align: value.align, tokens: value.tokens, viewBox: [0, 0, 40, 20], chars: value.svg.length } : value;
 
   it("has a test value for every note key, so a new key cannot be left out of the read", () => {
     expect(Object.keys(values).sort()).toEqual(Object.keys(NODE_KEYS).sort());
@@ -74,7 +89,7 @@ describe("open-slate: every key a write accepts reads back equal", () => {
     const { text, shape, x, y, width, height, ...style } = values;
     const written = applyPlanToJSON(slate(), plan({ kind: "add_nodes", count: 1, ids: ["n1"], text, shape, x, y, width, height, style }), say).slate;
     const read = readSlate(written, { ids: ["n1"] }).nodes[0];
-    for (const [key, value] of Object.entries(values)) expect([key, read[key]]).toEqual([key, value]);
+    for (const [key, value] of Object.entries(values)) expect([key, read[key]]).toEqual([key, readAs(key, value)]);
   });
 
   it("returns each note key as update_nodes wrote it", () => {
@@ -85,7 +100,7 @@ describe("open-slate: every key a write accepts reads back equal", () => {
       say,
     ).slate;
     const read = readSlate(updated, { ids: ["a"] }).nodes[0];
-    for (const [key, value] of Object.entries(values)) expect([key, read[key]]).toEqual([key, value]);
+    for (const [key, value] of Object.entries(values)) expect([key, read[key]]).toEqual([key, readAs(key, value)]);
   });
 
   it("returns every connector key as connect_nodes wrote it", () => {

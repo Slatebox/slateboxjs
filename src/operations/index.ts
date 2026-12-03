@@ -86,3 +86,9 @@ export type {
   FontWeight, FontStyle, TextTransform, NumericStyle, ArtworkFit, ArtworkAlign, ArtworkValue, StoredArtwork,
   NoteRole, NotePart, ExportMode, EmbeddedFont, UsedFont, ExportA11y, ExportReport,
 } from "./infographic";
+
+// E3 to E5 (builder Y): the artwork sanitizer, and the key checks the app's compiler reuses.
+export { sanitizeArtwork, parseArtwork } from "./artwork-sanitize";
+export type { SanitizeResult, ArtworkViewBox } from "./artwork-sanitize";
+export { readFontWeight } from "./keys/type";
+export { checkArtwork, checkPart } from "./keys/artwork";
