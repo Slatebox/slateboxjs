@@ -9,7 +9,7 @@ import { ContextMenu } from './ContextMenu'
 import { Keyboard } from './Keyboard'
 import { Presentation } from './Presentation'
 import { MediaNote } from './MediaNote'
-import { drawArtwork, applyArtworkData } from './ArtworkDraw'
+import { drawArtwork, applyArtworkData, artworkMarkup } from './ArtworkDraw'
 import { finishForMode } from './exportModes'
 
 export const partsBuiltIn = true
@@ -21,7 +21,7 @@ const contextMenu = { ContextMenu }
 const keyboard = { Keyboard }
 const presentation = { Presentation }
 const mediaNote = { MediaNote }
-const artworkDraw = { drawArtwork, applyArtworkData }
+const artworkDraw = { drawArtwork, applyArtworkData, artworkMarkup }
 const exportModes = { finishForMode }
 export const lineToolNow = () => lineTool
 export const loadLineTool = async () => lineTool

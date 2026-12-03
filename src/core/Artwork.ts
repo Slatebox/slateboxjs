@@ -32,6 +32,31 @@ export function drawArtwork(node: any): void {
   });
 }
 
+/**
+ * The markup a drag or resize ghost of a note with svgContent may draw: an artwork note's markup rebuilt from its
+ * sanitized tree (null until the drawing part is here, or when the stored markup is not acceptable artwork), and a
+ * legacy shape's markup only when nothing in it could run (a script, an event attribute, foreignObject, animation,
+ * an entity or a javascript: address). null draws the ghost's outline alone.
+ */
+export function previewMarkup(node: any): string | null {
+  const options = node?.options || {};
+  const svg = options.svgContent;
+  if (typeof svg !== "string" || !svg) return null;
+  if (options.artwork) {
+    const part = artworkDrawNow();
+    return part ? part.artworkMarkup(svg, String(node.id ?? options.id ?? "note"), options.artwork) : null;
+  }
+  return legacySvgDrawable(svg) ? svg : null;
+}
+
+// Legacy svgContent (icons and shapes from before artwork notes) is drawn as markup: one that could run is not drawn.
+const LEGACY_UNSAFE = /<\s*(?:[\w-]+:)?(?:script|foreignObject|iframe|object|embed|handler|set|animate\w*|feImage)\b|\son[a-z]+\s*=|javascript\s*:|&#|<!ENTITY|<!DOCTYPE/i;
+
+/** Whether a legacy shape's markup holds nothing that could run (it is drawn as it is; an unsafe one is not drawn). */
+export function legacySvgDrawable(svg: string): boolean {
+  return typeof svg === "string" && !LEGACY_UNSAFE.test(svg);
+}
+
 /** Write a note's role, part and accent as attributes on its group (data-sb-role, -section, -slot, -accent). */
 export function applyRoleAttributes(node: any): void {
   const el: Element | undefined = node?.svgGroup?.node;

@@ -27,7 +27,7 @@ export interface SlateParts {
   keyboard?: Pick<typeof KeyboardModule, 'Keyboard'>
   presentation?: Pick<typeof PresentationModule, 'Presentation'>
   mediaNote?: Pick<typeof MediaNoteModule, 'MediaNote'>
-  artworkDraw?: Pick<typeof ArtworkDrawModule, 'drawArtwork' | 'applyArtworkData'>
+  artworkDraw?: Pick<typeof ArtworkDrawModule, 'drawArtwork' | 'applyArtworkData' | 'artworkMarkup'>
   exportModes?: Pick<typeof ExportModesModule, 'finishForMode'>
 }
 const parts: SlateParts = {}

@@ -9,8 +9,8 @@ import { ContextMenu } from './ContextMenu'
 import { Keyboard } from './Keyboard'
 import { Presentation } from './Presentation'
 import { MediaNote } from './MediaNote'
-import { drawArtwork, applyArtworkData } from './ArtworkDraw'
+import { drawArtwork, applyArtworkData, artworkMarkup } from './ArtworkDraw'
 import { finishForMode } from './exportModes'
 import { provideSlateParts } from './slateParts'
 
-provideSlateParts({ lineTool: { startLineTool }, birdsEye: { BirdsEye }, undoRedo: { UndoRedo }, mediaInput: { MediaInput }, contextMenu: { ContextMenu }, keyboard: { Keyboard }, presentation: { Presentation }, mediaNote: { MediaNote }, artworkDraw: { drawArtwork, applyArtworkData }, exportModes: { finishForMode } })
+provideSlateParts({ lineTool: { startLineTool }, birdsEye: { BirdsEye }, undoRedo: { UndoRedo }, mediaInput: { MediaInput }, contextMenu: { ContextMenu }, keyboard: { Keyboard }, presentation: { Presentation }, mediaNote: { MediaNote }, artworkDraw: { drawArtwork, applyArtworkData, artworkMarkup }, exportModes: { finishForMode } })

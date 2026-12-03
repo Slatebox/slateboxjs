@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### Security
+
+- Artwork filters are held to values a browser draws quickly: `stdDeviation` 0 to 50, `numOctaves` 0 to 4,
+  `baseFrequency` 0 to 1, and at most `ARTWORK_LIMITS.maxFilterElements` (32) filter elements per artwork. Larger
+  values are refused with a message, as every other artwork refusal is.
+- A note's drag and resize ghost never draws its stored markup as it is: an artwork note's is rebuilt from its
+  sanitized tree (`artworkMarkup`), and legacy `svgContent` that holds a script, an event attribute,
+  `foreignObject`, animation, an entity or a `javascript:` address is not drawn (in the ghost or on the note).
+
+### Changed
+
+- TypeScript: `ValueSpec` (operations keys) gains a `custom` member. A consumer that switches over `ValueSpec.type`
+  exhaustively needs a `custom` case; this is why the next release is a major.
+
 ## [4.1.0] — 2026-12-03
 
 A minor release: freehand ink, the board card look, connecting lines under the notes, and a phone touch-pan fix.

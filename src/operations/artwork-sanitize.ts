@@ -52,6 +52,13 @@ const ATTRIBUTES = new Set([
   "xmlns", "xmlns:xlink", "version",
 ]);
 
+/** Filter attributes held to bounds a browser draws quickly: [lowest, highest] for each number in the value. */
+const FILTER_BOUNDS: Record<string, [number, number]> = {
+  stdDeviation: [0, 50],
+  numOctaves: [0, 4],
+  baseFrequency: [0, 1],
+};
+
 /** Token slots: the attribute names and the elements each may sit on (null: any). */
 const TOKEN_ATTRIBUTES: Record<string, string | null> = {
   "data-sb-token-fill": null,
@@ -104,6 +111,7 @@ function parse(input: string): ArtworkElement {
   const roots: ArtworkElement[] = [];
   const stack: ArtworkElement[] = [];
   let elementCount = 0;
+  let filterCount = 0;
   const len = input.length;
 
   while (at < len) {
@@ -161,6 +169,11 @@ function parse(input: string): ArtworkElement {
     if (stack.length >= MAX_DEPTH) refuse(`Artwork nests deeper than ${MAX_DEPTH} levels.`);
     elementCount += 1;
     if (elementCount > ARTWORK_LIMITS.maxElements) refuse(`Artwork has more than ${ARTWORK_LIMITS.maxElements} elements.`);
+    // Filters cost every viewer a redraw: a few of them, never thousands.
+    if (name.startsWith("fe") || name === "filter") {
+      filterCount += 1;
+      if (filterCount > ARTWORK_LIMITS.maxFilterElements) refuse(`Artwork has more than ${ARTWORK_LIMITS.maxFilterElements} filter elements.`);
+    }
 
     const element: ArtworkElement = { name, attrs: [], children: [] };
     const seen = new Set<string>();
@@ -227,6 +240,13 @@ function checkAttribute(element: string, attr: string, value: string): string {
   if (attr === "href" || attr === "xlink:href") {
     if (!LOCAL_REF.test(value)) refuse(`Artwork may link only to its own parts (#id); ${attr} on <${element}> points elsewhere.`);
     return value;
+  }
+  // Filter values that would freeze whoever opens the slate (a blur thousands wide, noise of a thousand octaves).
+  const bound = FILTER_BOUNDS[attr];
+  if (bound) {
+    const numbers = value.trim().split(/[\s,]+/).filter(Boolean).map(Number);
+    if (!numbers.length || numbers.some((n) => !Number.isFinite(n) || n < bound[0] || n > bound[1]))
+      refuse(`Artwork's ${attr} on <${element}> must be from ${bound[0]} to ${bound[1]}.`);
   }
   if (FORBIDDEN_VALUE.test(value)) refuse(`Artwork's ${attr} on <${element}> holds a script, data or import address, which is not allowed.`);
   if (/url\s*\(/i.test(value)) {

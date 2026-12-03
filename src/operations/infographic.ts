@@ -138,6 +138,8 @@ export const ARTWORK_LIMITS = Object.freeze({
   /** Characters of markup one artwork note may hold, after sanitizing. */
   maxChars: 120000,
   maxElements: 1500,
+  /** Filter elements (filter and fe*) one artwork may hold. */
+  maxFilterElements: 32,
   maxTokens: 16,
   /** A token name: data-sb-token-fill="sky" etc. */
   tokenName: /^[a-z][a-z0-9-]{0,23}$/,

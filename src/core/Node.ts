@@ -40,7 +40,7 @@ import { prefersReducedMotion } from "./DragPolicy";
 import { DEFAULT_NOTE_STYLE } from "./NoteDefaults";
 import { wrapWords } from "./wrapText";
 import { applyTypeAttributes, canvasFont, displayText, letterSpacingOf, lineHeightOf, svgFontWeight } from "./Typography";
-import { drawArtwork, applyRoleAttributes } from "./Artwork";
+import { drawArtwork, applyRoleAttributes, legacySvgDrawable, previewMarkup } from "./Artwork";
 import { anchorForDrop, normalizedOn } from "./LineEnds";
 import type {
   DragCancelReason,
@@ -645,7 +645,8 @@ export class Node {
 
       // Store reference to nested SVG for later resizing
       this.nestedSvg = this.svgGroup.nested().size(w, h).move(bgX, bgY);
-      this.nestedSvg.svg(this.options.svgContent);
+      // markup that could run (a script, an event attribute, foreignObject ...) is not drawn at all
+      if (legacySvgDrawable(this.options.svgContent)) this.nestedSvg.svg(this.options.svgContent);
 
       // Use SVG.js native viewbox method for proper scaling
       this._svgViewboxTimeoutId = setTimeout(() => {
@@ -4800,8 +4801,10 @@ export class Node {
             .radius(4);
 
           // Create nested SVG with the actual content
+          // never the stored markup as it is: an artwork note's is rebuilt from its sanitized tree (Artwork.ts)
           const previewSvg = container.nested().size(width, height).move(x, y);
-          previewSvg.svg(this.options.svgContent);
+          const markup = previewMarkup(this);
+          if (markup) previewSvg.svg(markup);
 
           // Apply the preview styling to the nested content
           this._previewViewboxTimeoutId = setTimeout(() => {
