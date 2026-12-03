@@ -28,6 +28,8 @@ export interface RuleControlsLayer {
 const svgNS = 'http://www.w3.org/2000/svg'
 /** How long a pointer rests on a control before its hint shows (ms). */
 export const HINT_DELAY = 400
+/** How far a press on a control that only taps may wander (screen pixels) and still be a tap. */
+export const STRAY_PX = 10
 /** The controls' colours: the chrome's tokens (light and dark), with these defaults behind them. */
 export const controlInk = {
   on: 'var(--slatebox-board-focus, #1f4a3a)',
@@ -194,7 +196,7 @@ export function drawRuleControls(slate: unknown, boardId: string, controls: Rule
   let flash: { id: string; ok: boolean; until: number } | null = null
   let flashTimer: ReturnType<typeof setTimeout> | undefined
   /** A drag in progress: the control, where it began, and how far it has gone. */
-  type Held = { control: RuleControl; start: { x: number; y: number }; delta: { dx: number; dy: number }; moved: boolean; holdTimer?: ReturnType<typeof setTimeout>; holdDone: boolean; pointerId: number }
+  type Held = { control: RuleControl; start: { x: number; y: number }; delta: { dx: number; dy: number }; moved: boolean; holdTimer?: ReturnType<typeof setTimeout>; holdDone: boolean; pointerId: number; client: { x: number; y: number }; strayed: boolean }
   let held = null as Held | null
 
   const toBoard = (event: PointerEvent) => {
@@ -343,15 +345,23 @@ export function drawRuleControls(slate: unknown, boardId: string, controls: Rule
       event.stopPropagation()
       event.preventDefault()
       if (busy || held) return
-      const mine: Held = { control, start: toBoard(event), delta: { dx: 0, dy: 0 }, moved: false, holdDone: false, pointerId: event.pointerId }
+      const mine: Held = { control, start: toBoard(event), delta: { dx: 0, dy: 0 }, moved: false, holdDone: false, pointerId: event.pointerId,
+        client: { x: event.clientX, y: event.clientY }, strayed: false }
       held = mine
+      // A press that wanders off (a finger panning the canvas from a control) or meets a second finger (a pinch) is not a
+      // tap: on release it does nothing, and its hold never fires. A control that drags still drags.
+      const stray = () => { mine.strayed = true; clearTimeout(mine.holdTimer) }
+      const other = (down: PointerEvent) => { if (held === mine && down.pointerId !== mine.pointerId) stray() }
       // The drag is followed on the window: the control is drawn again as it moves.
       const move = (moved: PointerEvent) => {
         if (held !== mine || moved.pointerId !== mine.pointerId) return
+        if (!mine.control.gestures.drag) {
+          if (Math.hypot(moved.clientX - mine.client.x, moved.clientY - mine.client.y) >= STRAY_PX) stray()
+          return
+        }
         const at = toBoard(moved)
         const delta = { dx: at.x - mine.start.x, dy: at.y - mine.start.y }
         if (!mine.moved && Math.hypot(delta.dx, delta.dy) < 5) return
-        if (!mine.control.gestures.drag) return
         moved.preventDefault()
         mine.moved = true
         clearTimeout(mine.holdTimer)
@@ -363,11 +373,12 @@ export function drawRuleControls(slate: unknown, boardId: string, controls: Rule
         window.removeEventListener('pointermove', move, true)
         window.removeEventListener('pointerup', finish, true)
         window.removeEventListener('pointercancel', finish, true)
+        window.removeEventListener('pointerdown', other, true)
         if (held !== mine) return
         held = null
         clearTimeout(mine.holdTimer)
         const live = mine.control
-        if (ended.type === 'pointercancel' || mine.holdDone) { render(); return }
+        if (ended.type === 'pointercancel' || mine.holdDone || (mine.strayed && !mine.moved)) { render(); return }
         ended.stopPropagation()
         if (mine.moved && live.gestures.drag) {
           const said = live.gestures.preview?.(mine.delta) ?? live.label
@@ -380,6 +391,7 @@ export function drawRuleControls(slate: unknown, boardId: string, controls: Rule
       window.addEventListener('pointermove', move, true)
       window.addEventListener('pointerup', finish, true)
       window.addEventListener('pointercancel', finish, true)
+      window.addEventListener('pointerdown', other, true)
       if (control.gestures.hold) {
         mine.holdTimer = setTimeout(() => {
           if (held !== mine || mine.moved) return
