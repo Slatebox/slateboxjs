@@ -3327,6 +3327,23 @@ export class Slate {
     };
   }
 
+  /**
+   * Whether `node` may be dragged although the slate is view-only: a governed note whose policy says so
+   * (viewOnlyMove), such as a learner's answer chip on a knowledge check. Never an ordinary note.
+   */
+  public movesWhileViewOnly(node: Node | null | undefined): boolean {
+    if (!node || this._dragPolicies.length === 0 || this.options?.enabled === false) return false;
+    const capabilities = this.governanceOf(node)?.capabilities;
+    return Boolean(capabilities?.canMove && capabilities.viewOnlyMove);
+  }
+
+  /** Whether the note an element of the canvas belongs to (its [data-node-id] group) may be dragged on a view-only slate. */
+  public viewOnlyMoverAt(target: EventTarget | null | undefined): boolean {
+    const element = target as Element | null;
+    const id = element?.closest?.("[data-node-id]")?.getAttribute("data-node-id");
+    return Boolean(id) && this.movesWhileViewOnly(this.nodes.one(id as string));
+  }
+
   /** The policy governing `node` and the note's capabilities, or null for an ordinary note. */
   public governanceOf(node: Node | null | undefined): NodeGovernance | null {
     if (!node || this._dragPolicies.length === 0) return null;

@@ -1632,7 +1632,9 @@ export class Node {
     // (PanZoom). Checked per gesture: access can change while the slate is open.
     this.svgGroup.on("beforedrag.node", (event: any) => {
       const slate: any = this.slate;
-      const viewOnly = Boolean(slate.isReadOnly?.());
+      // A governed note may say it moves on a view-only slate too (viewOnlyMove: a learner's answer chip).
+      const learnerMove = Boolean(slate.movesWhileViewOnly?.(this));
+      const viewOnly = Boolean(slate.isReadOnly?.()) && !learnerMove;
       const governance = viewOnly ? null : this.slate.governanceOf?.(this);
       // A host may hold a note still (events.nodeCapabilities) without governing it.
       if (!viewOnly && !governance && slate.capabilitiesOf?.(this)?.canMove !== false) return;
@@ -1640,7 +1642,7 @@ export class Node {
         viewOnly ||
         !governance?.capabilities.canMove ||
         slate.options?.enabled === false ||
-        slate.isCommentOnly?.()
+        (slate.isCommentOnly?.() && !learnerMove)
       ) {
         event.preventDefault?.();
         // svg.draggable cancels the press of a note it is about to drag, so a click

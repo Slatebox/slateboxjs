@@ -221,6 +221,22 @@ describe('applyPlacements: the learner’s view, derived', () => {
     expect(ring('q3-c').label.startsWith('✗ ')).toBe(true)
     expect(board.cards.find(card => card.id === 'q1-chip')!.look).toBeUndefined()
   })
+
+  it('a stage is a board of its own the gate reads (the canvas draws it): its quiz and answer rule hold its question alone', () => {
+    const board = check()
+    for (const stage of stages) {
+      const drawn = quizStageBoard(applyPlacements(board, [put('q1-chip', 'c2')]), stage.qid)
+      const read = validateWorkshop(JSON.parse(JSON.stringify(drawn)))
+      expect(read.quiz!.questions.map(question => question.qid)).toEqual([stage.qid])
+      expect((read.behaviour!.rules.find(rule => rule.kind === 'answer') as any).questions.map((question: any) => question.qid)).toEqual([stage.qid])
+      expect(read.cards.map(card => card.id).sort()).toEqual([...stage.cards].sort())
+    }
+    // A marked view staged is still a board the gate reads (the learner's graded view).
+    const marked = markQuizResults(applyPlacements(board, allRight), gradeQuiz(board, allRight, key))
+    expect(() => validateWorkshop(JSON.parse(JSON.stringify(quizStageBoard(marked, 'q3'))))).not.toThrow()
+    // The board itself is not changed.
+    expect(board.quiz!.questions).toHaveLength(stages.length)
+  })
 })
 
 function deepFreeze<T>(value: T): T {

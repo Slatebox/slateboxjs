@@ -50,6 +50,12 @@ export interface NodeCapabilities {
    * width) sets it: a pan there would carry the note on under a finger that has stopped.
    */
   edgePan?: boolean;
+  /**
+   * true lets this governed note be dragged on a view-only slate (slate.isReadOnly()): a learner's own answer
+   * chip on a knowledge check, which the host keeps for that person alone and never writes to the slate. Only
+   * the drag: nothing else about the slate becomes editable, and the policy still decides where it lands.
+   */
+  viewOnlyMove?: boolean;
 }
 
 /** An ordinary note. Returned for every note no policy claims. */

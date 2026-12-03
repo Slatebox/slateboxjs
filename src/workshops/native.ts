@@ -261,6 +261,12 @@ export interface AttachWorkshopOptions {
   onPreview?: (candidate: Workshop | null) => void
   /** Draw the same artwork with nothing draggable or editable. */
   readOnly?: boolean
+  /**
+   * A learner taking a knowledge check (Workshop.quiz): only its answer chips move, and they move on a view-only
+   * slate too (the host keeps where they go for that person alone, never on the board). Nothing is renamed, no card
+   * becomes a note, no note becomes a card, no line is drawn and no rule control or "move anyway" is offered.
+   */
+  answering?: boolean
   /** Top-left corner of the artwork in world units. Defaults to the right of what the slate already holds. */
   origin?: { x: number; y: number }
   /** Replace how a pointer position picks among the legal boards (see dragologyCandidates). */
@@ -481,6 +487,9 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
   const draft = Boolean(options.draft)
   const still = Boolean(options.still)
   let wantedReadOnly = Boolean(options.readOnly) || draft || still
+  const answering = Boolean(options.answering)
+  /** An answer chip of the check: the only cards that move while answering. */
+  const isChip = (cardId: string) => Boolean(value.quiz?.questions.some(question => question.cards.includes(cardId)))
   let readOnly = wantedReadOnly || kitless(value)
   let destroyed = false
   const owned = new Map<string, any>()
@@ -677,12 +686,13 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
       if (owned.get(node.id) !== node) return null
       const kind = kindOf(node.id)?.kind
       // A card is a note: lines are drawn to and from it as to any note, on a board that trades notes and cards.
+      if (kind === 'card' && answering) return { canMove: !readOnly && isChip(kindOf(node.id)!.key), canEditText: false, canConnect: false, viewOnlyMove: true }
       if (kind === 'card') return { canMove: !readOnly, canEditText: !readOnly && !proposal && value.kind !== 'release-plan', canConnect: acceptsLines() }
-      if (kind === 'lane') return { canMove: false, canEditText: !readOnly && !proposal }
+      if (kind === 'lane') return { canMove: false, canEditText: !readOnly && !proposal && !answering }
       // A grip pulled sideways (a plan's edge, launch day, a budget's divider on a laptop) says so under the pointer.
       // On a phone a board is laid out to the screen's width, so a grip never needs to pan the canvas: a finger that
       // stops near the edge would otherwise keep the grip going (a plan's bar losing days it was not dragged).
-      if (kind === 'handle') return { canMove: !readOnly && !proposal, canEditText: false, ...(!layout.narrow && { cursor: kit ? 'ew-resize' : 'grab' }), ...(layout.narrow && { edgePan: false }) }
+      if (kind === 'handle') return { canMove: !readOnly && !proposal && !answering, canEditText: false, ...(!layout.narrow && { cursor: kit ? 'ew-resize' : 'grab' }), ...(layout.narrow && { edgePan: false }) }
       return decoration
     },
     onStart(node: any, point) {
@@ -698,7 +708,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
         return true
       }
       const cardId = part.key
-      if (readOnly || proposal || !value.cards.some(card => card.id === cardId)) return false
+      if (readOnly || proposal || !value.cards.some(card => card.id === cardId) || (answering && !isChip(cardId))) return false
       endFlash()
       clearStaged()
       let evaluate: ((point: { x: number; y: number }) => Workshop) | null = null
@@ -778,7 +788,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
         // makes it anyway (a deal to a stage, a task in time, a card under another); a lane board's drop is the lane.
         if (kit) { if (outcome.override) askOverride(cardId, outcome.laneId, outcome.reason, outcome.override) }
         else if (!outcome.near) askOverride(cardId, outcome.laneId, outcome.reason)
-      } else if (outcome.kind === 'outside' && workshopTakesNotes(value) && !viewer()) {
+      } else if (outcome.kind === 'outside' && workshopTakesNotes(value) && !viewer() && !answering) {
         // Off the lanes, on the canvas: the card becomes an ordinary note there, or says why it may not.
         const reason = workshopCardAsNoteRefusal(value, cardId)
         if (!reason) {
@@ -829,7 +839,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     },
     onTextCommit(node: any, text, previous) {
       const target = kindOf(node.id)
-      if (!target || readOnly || proposal) return false
+      if (!target || readOnly || proposal || answering) return false
       // A card moved anyway shows who and when under its name: that line is not part of a new name.
       const marked = target.kind === 'card' ? workshopOverrideLine(value.cards.find(item => item.id === target.key) ?? {}) : null
       if (marked) text = text.split('\n').filter(line => line.trim() !== marked).join('\n')
@@ -1372,7 +1382,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     if (closed && !declined) {
       const reason = workshopRefusal(value, cardId, closed.id) ?? 'That move is not available.'
       const offer: WorkshopOverrideOffer | undefined = kit ? { edit: { kind: 'move_card', card: { id: cardId }, lane: { id: closed.id } } } : undefined
-      const anyway = Boolean(options.confirmOverride) && !readOnly && !proposal && !viewer() && (kit
+      const anyway = Boolean(options.confirmOverride) && !readOnly && !proposal && !viewer() && !answering && (kit
         ? !('refused' in applyWorkshopEdits(value, [{ ...offer!.edit, override: true } as WorkshopEdit], { actor: { by: 'check', via: 'chat' } }))
         : workshopOverrideCandidate(value, cardId, closed.id, { by: 'check', at: new Date(0).toISOString() }) !== null)
       if (anyway) {
@@ -1508,7 +1518,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
 
   /** Whether an ordinary note dropped on this board can become a card now. */
   function acceptsNotes() {
-    return !destroyed && !readOnly && !proposal && !held && !viewer() && workshopTakesNotes(value)
+    return !destroyed && !readOnly && !proposal && !held && !viewer() && !answering && workshopTakesNotes(value)
   }
 
   function clearHover() {
@@ -1662,7 +1672,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
   /** Whether a person may draw lines to and from this board's cards now. */
   function acceptsLines() {
     // Lines join the cards of a board of plain lanes: a business board's cards are notes, but carry no lines.
-    return !destroyed && !readOnly && !proposal && !viewer() && workshopTakesLines(value)
+    return !destroyed && !readOnly && !proposal && !viewer() && !answering && workshopTakesLines(value)
   }
 
   /** A connector as the board keeps a line: its ends and its look, nothing a connector does not draw. */
@@ -2136,7 +2146,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
   function nameOnArrival(id: string, label: string) {
     pending = pending.then(() => {
       const node = owned.get(id)
-      if (destroyed || readOnly || !node?.editor?.startInline) return
+      if (destroyed || readOnly || answering || !node?.editor?.startInline) return
       node.editor.startInline({ text: label, caret: 'all' })
     })
   }
@@ -2169,7 +2179,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
    * to a stage, a line item to a team, a task in time or to a team, a card under another), handed on as that edit.
    */
   function askOverride(cardId: string, laneId: string, reason: string, offer?: WorkshopOverrideOffer) {
-    if (!options.confirmOverride || readOnly || proposal || viewer()) return
+    if (!options.confirmOverride || readOnly || proposal || viewer() || answering) return
     const probe = { by: 'check', at: new Date(0).toISOString() }
     const make = (board: Workshop, who: { by: string; at: string }): { next: Workshop; said?: string } | null => {
       if (!offer) {
@@ -2515,7 +2525,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
   function paintControls() {
     const hooks = ruleControlsHooks
     const shown = chromeShown ?? value
-    const wanted = Boolean(hooks && controlsAt && !destroyed && !readOnly && !draft && !still && !proposal && controlsMode !== 'off' &&
+    const wanted = Boolean(hooks && controlsAt && !destroyed && !readOnly && !draft && !still && !proposal && !answering && controlsMode !== 'off' &&
       (controlsMode === 'always' || focused || selectedHere()))
     if (!wanted) { controlsLayer?.remove(); controlsLayer = null; return }
     let list: unknown[]
@@ -2774,7 +2784,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
 
   return {
     toCanvas(cardId: string) {
-      if (destroyed || readOnly || viewer()) return 'This workshop is view-only here.'
+      if (destroyed || readOnly || viewer() || answering) return 'This workshop is view-only here.'
       if (!value.cards.some(card => card.id === cardId)) return 'That card is no longer on the board.'
       const reason = workshopCardAsNoteRefusal(value, cardId)
       if (reason) return reason

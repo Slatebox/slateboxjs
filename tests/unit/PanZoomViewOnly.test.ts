@@ -124,6 +124,26 @@ describe("PanZoom on a view-only slate", () => {
     expect(t.box()).toMatchObject({ x: 40, y: 30 });
   });
 
+  it("a learner's answer chip (viewOnlyMover) is dragged, not panned, on a view-only slate", () => {
+    // Taking a knowledge check: the slate is view-only, but the chip moves for this learner alone.
+    const t = makeSlate(() => true);
+    (t.slate as any).viewOnlyMoverAt = vi.fn((target: EventTarget) => target === t.note);
+    panZoom(t.slate);
+    touch("touchstart", t.note, [[100, 100]]);
+    touch("touchmove", document, [[60, 70]]);
+    touch("touchend", document, []);
+    expect(t.box()).toMatchObject({ x: 0, y: 0 });
+    mouse("mousedown", t.note, 200, 200);
+    mouse("mousemove", document, 150, 190);
+    mouse("mouseup", document, 150, 190);
+    expect(t.box()).toMatchObject({ x: 0, y: 0 });
+    // Anywhere else still pans.
+    mouse("mousedown", t.node, 200, 200);
+    mouse("mousemove", document, 150, 190);
+    mouse("mouseup", document, 150, 190);
+    expect(t.box()).toMatchObject({ x: 50, y: 10 });
+  });
+
   it("the main mouse button pans a view-only slate, from a note or empty canvas", () => {
     const t = makeSlate(() => true);
     panZoom(t.slate);

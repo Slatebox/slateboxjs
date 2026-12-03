@@ -248,7 +248,20 @@ export function quizStageBoard(board: Workshop, qid: string): Workshop {
     return at >= 0 && stage.labels ? { ...lane, label: stage.labels[at] } : { ...lane }
   })
   const chips = new Set(stage.cards)
-  return { ...board, title: stage.prompt.slice(0, 120), lanes, cards: board.cards.filter(card => chips.has(card.id)).map(card => ({ ...card })) }
+  // A board of its own, as validateWorkshop reads it: its quiz and its answer rule hold this question alone (the other
+  // questions name columns and chips this board leaves out).
+  const rule = quizAnswerRule(board)
+  const behaviour = board.behaviour && rule
+    ? { ...board.behaviour, rules: board.behaviour.rules.map(item => (item.id === rule.id ? { ...item, questions: rule.questions.filter(question => question.qid === qid) } : item)) }
+    : board.behaviour
+  return {
+    ...board,
+    title: stage.prompt.slice(0, 120),
+    lanes,
+    cards: board.cards.filter(card => chips.has(card.id)).map(card => ({ ...card })),
+    quiz: { ...quiz, questions: [{ ...stage }] },
+    ...(behaviour && { behaviour }),
+  } as Workshop
 }
 
 const count = (n: number, one: string, many = one + 's') => n + ' ' + (n === 1 ? one : many)
