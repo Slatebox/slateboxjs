@@ -19,7 +19,7 @@ The parts that run or ship, each on its own.
 | Operation Handling | It holds the code for the operations area in 1 file. |   |
 | Online Presence | It holds the code for the presence area in 1 file. |   |
 | Shape Tools | It holds the code for the shapes area in 1 file. |   |
-| [Main Program Area](https://app.slatebox.com/canvas/9897357137) | It holds the main program code in 146 files including core, boards, shapes and workshops subareas. |   |
+| [Main Program Area](https://app.slatebox.com/canvas/9897357137?ref=github-arch) | It holds the main program code in 146 files including core, boards, shapes and workshops subareas. |   |
 | Helpful Suggestions | It holds the code for the suggestions area in 1 file. |   |
 | Workshop Sessions | It holds the code for the workshops area in 7 files. |   |
 
