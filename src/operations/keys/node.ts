@@ -5,6 +5,9 @@
  */
 import { canonical, type Lists, type ValueSpec } from "./values";
 import { prepareShape, storeCustomShape } from "../../shapes";
+import { PAINT_KEYS } from "./paint";
+import { TYPE_KEYS } from "./type";
+import { ARTWORK_KEYS } from "./artwork";
 
 export interface NodeKey {
   spec: (lists: Lists) => ValueSpec;
@@ -217,6 +220,11 @@ export const NODE_KEYS: Record<string, NodeKey> = {
     },
     read: (options) => options.isLocked === true,
   },
+  // Infographic keys (docs/infographics-engine-contract.md): paint is builder X's, type and
+  // artwork builder Y's. Each lives in its own file so the two never edit this table.
+  ...PAINT_KEYS,
+  ...TYPE_KEYS,
+  ...ARTWORK_KEYS,
 };
 
 /**
