@@ -27,8 +27,8 @@ const PRESENTATION = new Set([
   "dominant-baseline", "text-decoration", "stop-color", "stop-opacity", "clip-path", "clip-rule", "mask",
   "flood-color", "flood-opacity", "paint-order", "vector-effect", "shape-rendering",
 ]);
-/** CSS that only matters on the canvas: dropped from designTools without a word. */
-const VIEW_ONLY_CSS = new Set(["cursor", "pointer-events", "user-select", "-webkit-user-select", "touch-action", "transition", "will-change", "outline"]);
+/** CSS that only matters on the canvas (the root's size in its page, the pointer): dropped from designTools without a word. */
+const VIEW_ONLY_CSS = new Set(["width", "height", "cursor", "pointer-events", "user-select", "-webkit-user-select", "touch-action", "transition", "will-change", "outline"]);
 
 const SAFE_FAMILY = /^[A-Za-z0-9 _.-]{1,80}$/;
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
@@ -122,6 +122,8 @@ function applyA11y(svgNode: Element, a11y: ExportA11y): void {
   svgNode.insertBefore(title, svgNode.firstChild);
   svgNode.setAttribute("role", "img");
   svgNode.setAttribute("aria-labelledby", "sb-a11y-title sb-a11y-desc");
+  // The title and description name the picture now, not the canvas's own label.
+  svgNode.removeAttribute("aria-label");
   if (a11y.lang && /^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(a11y.lang)) svgNode.setAttribute("lang", a11y.lang);
 }
 
@@ -502,6 +504,42 @@ function markersAsPaths(svgNode: Element, warnings: string[]): void {
   if (skipped) warnings.push(`${skipped} line end${skipped === 1 ? "" : "s"} could not be drawn as a plain shape and ${skipped === 1 ? "was" : "were"} left off.`);
 }
 
+/**
+ * The canvas keeps some definitions outside the part an export clones (the line markers sit in the
+ * page's outer <svg>): copy every one the picture points at (url(#id), href="#id") into its own
+ * <defs>, so the file stands alone. Repeats for definitions that point at others.
+ */
+function importOutsideDefs(svgNode: Element, live: Document | null | undefined): void {
+  if (!live?.getElementById) return;
+  const has = new Set(Array.from(svgNode.querySelectorAll("[id]")).map((el) => el.getAttribute("id")));
+  let defs: Element | null = null;
+  for (let round = 0; round < 4; round++) {
+    const wanted = new Set<string>();
+    for (const el of [svgNode, ...Array.from(svgNode.querySelectorAll("*"))]) {
+      for (const attr of Array.from(el.attributes)) {
+        const ids = attr.name === "href" || attr.name === "xlink:href"
+          ? [/^#(.+)$/.exec(attr.value)?.[1]]
+          : Array.from(attr.value.matchAll(/url\(\s*['"]?#([^)'"\s]+)['"]?\s*\)/g), (m) => m[1]);
+        for (const id of ids) if (id && !has.has(id)) wanted.add(id);
+      }
+    }
+    if (!wanted.size) return;
+    let added = 0;
+    for (const id of wanted) {
+      const found = live.getElementById(id);
+      if (!found || !/^(marker|filter|linearGradient|radialGradient|clipPath|mask|pattern|symbol)$/.test(found.tagName)) continue;
+      if (!defs) {
+        defs = svgNode.ownerDocument.createElementNS(SVG_NS, "defs");
+        svgNode.insertBefore(defs, svgNode.firstChild);
+      }
+      defs.appendChild(svgNode.ownerDocument.importNode(found, true));
+      has.add(id);
+      added++;
+    }
+    if (!added) return;
+  }
+}
+
 /** Groups and defs a flattening left empty. */
 function removeEmptyDefs(svgNode: Element): void {
   svgNode.querySelectorAll("defs").forEach((d) => {
@@ -520,6 +558,7 @@ export function finishForMode(slate: any, svgNode: Element, opts: ModeOptions, w
   if (opts.a11y) applyA11y(svgNode, opts.a11y);
   if (mode === "canvas") return;
   const keepRoles = opts.keepRoles !== false;
+  importOutsideDefs(svgNode, slate?.canvas?.node?.ownerDocument);
 
   if (mode === "designTools") {
     // Needs the notes' data (elevation, glow) and their ids, so it runs before the cruft goes.

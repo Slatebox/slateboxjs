@@ -95,6 +95,9 @@ describe("artwork rendering (pure)", () => {
     expect(markup).toContain(`fill="url(#sbart-n1-sky)"`);
     expect(markup).toContain(`clip-path="url(#sbart-n1-frame)"`);
     expect(markup).not.toMatch(/id="sky"/);
+    // No <defs> of its own: SVG.js takes the first <defs> in the page for the canvas's (markers).
+    expect(markup).not.toContain("<defs");
+    expect(markup).toMatch(/<g><linearGradient id="sbart-n1-sky"/);
     // Two copies of a scene never share a gradient.
     expect(artworkMarkup(SCENE, "n2", stored)).toContain(`id="sbart-n2-sky"`);
   });
