@@ -35,7 +35,9 @@ export async function openPresenter(page: Page) {
   // phone shows "Planning…"), never for longer than its time limit, and the label is never cut off.
   const planning = dialog.getByRole('progressbar', { name: PLANNING, exact: true })
   if (await planning.isVisible().catch(() => false)) await expectWhole(dialog.locator('.sb-presentation-planning'))
-  await expect(planning).toHaveCount(0, { timeout: 25_000 })
+  // the presenter waits up to 33 s for the agent plan (app PLAN_TIMEOUT_MS; the server plan deadline is 30 s,
+  // its fallback hedges at 20 s), then shows the automatic plan: wait past that, never less
+  await expect(planning).toHaveCount(0, { timeout: 36_000 })
   return dialog
 }
 
