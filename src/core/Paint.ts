@@ -5,10 +5,15 @@
  *
  * Every def lives in the canvas's own <defs>, so exportSVG's clone carries them:
  * - sb-g-<noteId>: a note's gradient (objectBoundingBox units).
- * - sb-elev-e1..e4 (sb-elev-e2-<hex> for another shadow color): one shared filter per level,
- *   two shadow layers from ELEVATION_LAYERS.
- * - sb-glow-<noteId>: a note's glow, with its elevation layers when it has both (one filter).
+ * - sb-elev-<noteId>: a note's elevation, two shadow layers from ELEVATION_LAYERS.
+ * - sb-glow-<noteId>: a note's glow, with its elevation layers under it when it has both (one filter).
  * - the slate background's glows: radial gradients in a backdrop group behind the notes.
+ *
+ * Shadow and glow filters are written in the note's bounding-box units (primitiveUnits
+ * objectBoundingBox): a path shape is a nested <svg> whose viewBox stretches its inside, and
+ * browsers disagree on whether its filter runs inside that stretch or outside it. As shares of the
+ * box, a shadow measures the same canvas units either way, which is why each note has its own
+ * filter (rewritten when the note is resized) rather than one per level.
  *
  * Filters are written with feGaussianBlur, feOffset, feFlood, feComposite and feMerge (each
  * shadow layer is the same picture as an feDropShadow) so the source is drawn once and design
@@ -30,11 +35,7 @@ export function safeId(id: unknown): string {
 export const gradientIdOf = (noteId: unknown) => `sb-g-${safeId(noteId)}`;
 export const glowIdOf = (noteId: unknown) => `sb-glow-${safeId(noteId)}`;
 
-/** The id of the shared elevation filter for a level and shadow color. */
-export function elevationFilterId(level: Elevation, shadowColor?: string | null): string {
-  const color = normalColor(shadowColor);
-  return color === DEFAULT_SHADOW_COLOR ? `sb-elev-${level}` : `sb-elev-${level}-${color.replace(/[^a-z0-9]/gi, "").slice(0, 24)}`;
-}
+export const elevationIdOf = (noteId: unknown) => `sb-elev-${safeId(noteId)}`;
 
 /** A shadow color as #rrggbb when it reads as one; anything else falls back to the default. */
 function normalColor(color?: string | null): string {
@@ -139,26 +140,37 @@ function shadowReach(level: Elevation | null | undefined): { top: number; right:
   return { top, right, bottom, left };
 }
 
-/**
- * The filter region as shares of the box: a shared filter does not know the box, so it is sized
- * for a small card (160 units); a per-note filter passes the note's own size.
- */
-function regionFor(reach: { top: number; right: number; bottom: number; left: number }, width = 160, height = 160): Record<string, string> {
-  const w = Math.max(width, 20);
-  const h = Math.max(height, 20);
-  const share = (n: number, of: number) => Math.max(0.1, n / of);
-  const [l, r, t, b] = [share(reach.left, w), share(reach.right, w), share(reach.top, h), share(reach.bottom, h)];
-  const pct = (n: number) => `${Math.ceil(n * 100)}%`;
-  return { x: `-${pct(l)}`, y: `-${pct(t)}`, width: pct(1 + l + r), height: pct(1 + t + b) };
+type Size = { width: number; height: number };
+const sizeOf = (o: Record<string, any>): Size => ({ width: Math.max(Number(o?.width) || 160, 1), height: Math.max(Number(o?.height) || 160, 1) });
+
+/** The filter region as shares of the note's box, with room for how far the paint reaches. */
+function regionFor(reach: { top: number; right: number; bottom: number; left: number }, size: Size): Record<string, string> {
+  // Each margin rounded up to a thousandth, so the region never falls short of the reach.
+  const share = (n: number, of: number) => Math.ceil(Math.max(0.05, n / of) * 1000) / 1000;
+  const [l, r, t, b] = [share(reach.left, size.width), share(reach.right, size.width), share(reach.top, size.height), share(reach.bottom, size.height)];
+  return { x: num(-l), y: num(-t), width: num(1 + l + r), height: num(1 + t + b) };
 }
 
+/** A filter in the note's bounding-box units (see the note at the top). */
+function boxFilter(defs: Element, id: string, reach: { top: number; right: number; bottom: number; left: number }, size: Size): Element {
+  const filter = replaceDef(defs, id, "filter");
+  filter.setAttribute("filterUnits", "objectBoundingBox");
+  filter.setAttribute("primitiveUnits", "objectBoundingBox");
+  filter.setAttribute("color-interpolation-filters", "sRGB");
+  for (const [key, value] of Object.entries(regionFor(reach, size))) filter.setAttribute(key, value);
+  return filter;
+}
+
+/** A blur of so many canvas units, as shares of the box ("x y"). */
+const blurOf = (units: number, size: Size) => `${num(units / size.width)} ${num(units / size.height)}`;
+
 /** Shadow layers into a filter: each blurred, offset and colored; returns their result names. */
-function writeShadowLayers(filter: Element, level: Elevation | null | undefined, color: string, prefix: string): string[] {
+function writeShadowLayers(filter: Element, level: Elevation | null | undefined, color: string, size: Size): string[] {
   const results: string[] = [];
   (level ? ELEVATION_LAYERS[level] ?? [] : []).forEach((layer, i) => {
-    const name = `${prefix}${i}`;
-    child(filter, "feGaussianBlur", { in: "SourceAlpha", stdDeviation: num(layer.blur), result: `${name}b` });
-    child(filter, "feOffset", { in: `${name}b`, dx: num(layer.dx), dy: num(layer.dy), result: `${name}o` });
+    const name = `s${i}`;
+    child(filter, "feGaussianBlur", { in: "SourceAlpha", stdDeviation: blurOf(layer.blur, size), result: `${name}b` });
+    child(filter, "feOffset", { in: `${name}b`, dx: num(layer.dx / size.width), dy: num(layer.dy / size.height), result: `${name}o` });
     child(filter, "feFlood", { "flood-color": color, "flood-opacity": num(layer.opacity), result: `${name}c` });
     child(filter, "feComposite", { in: `${name}c`, in2: `${name}o`, operator: "in", result: name });
     results.push(name);
@@ -172,30 +184,22 @@ function writeMerge(filter: Element, layers: string[]): void {
   for (const layer of [...layers, "SourceGraphic"]) child(merge, "feMergeNode", { in: layer });
 }
 
-/** The shared filter for an elevation level and shadow color (made once per canvas). */
-export function ensureElevationFilter(defs: Element, level: Elevation, shadowColor?: string | null): string | null {
+/** A note's elevation filter: the level's two shadow layers in the shadow color, for a box of this size. */
+export function writeElevationFilter(defs: Element, id: string, level: Elevation, shadowColor: string | null | undefined, size: Size): string | null {
   if (level === "e0" || !(ELEVATIONS as readonly string[]).includes(level)) return null;
-  const id = elevationFilterId(level, shadowColor);
-  if (defs.querySelector(`[id="${id}"]`)) return id;
-  const filter = replaceDef(defs, id, "filter");
-  filter.setAttribute("filterUnits", "objectBoundingBox");
-  filter.setAttribute("color-interpolation-filters", "sRGB");
-  for (const [key, value] of Object.entries(regionFor(shadowReach(level)))) filter.setAttribute(key, value);
-  writeMerge(filter, writeShadowLayers(filter, level, normalColor(shadowColor), "s"));
+  const filter = boxFilter(defs, id, shadowReach(level), size);
+  writeMerge(filter, writeShadowLayers(filter, level, normalColor(shadowColor), size));
   return id;
 }
 
 /** A note's glow filter (with its elevation layers under the glow when it has both). */
-export function writeGlowFilter(defs: Element, id: string, glow: NoteGlow, level: Elevation | null | undefined, shadowColor: string | null | undefined, size: { width: number; height: number }): string {
-  const filter = replaceDef(defs, id, "filter");
-  filter.setAttribute("filterUnits", "objectBoundingBox");
-  filter.setAttribute("color-interpolation-filters", "sRGB");
+export function writeGlowFilter(defs: Element, id: string, glow: NoteGlow, level: Elevation | null | undefined, shadowColor: string | null | undefined, size: Size): string {
   const shadow = shadowReach(level);
   const spread = glow.radius * 2.5;
   const reach = { top: Math.max(shadow.top, spread), right: Math.max(shadow.right, spread), bottom: Math.max(shadow.bottom, spread), left: Math.max(shadow.left, spread) };
-  for (const [key, value] of Object.entries(regionFor(reach, size.width, size.height))) filter.setAttribute(key, value);
-  const shadows = writeShadowLayers(filter, level && level !== "e0" ? level : null, normalColor(shadowColor), "s");
-  child(filter, "feGaussianBlur", { in: "SourceAlpha", stdDeviation: num(glow.radius / 2), result: "gb" });
+  const filter = boxFilter(defs, id, reach, size);
+  const shadows = writeShadowLayers(filter, level && level !== "e0" ? level : null, normalColor(shadowColor), size);
+  child(filter, "feGaussianBlur", { in: "SourceAlpha", stdDeviation: blurOf(glow.radius / 2, size), result: "gb" });
   child(filter, "feFlood", { "flood-color": glow.color, "flood-opacity": num(glow.opacity), result: "gc" });
   child(filter, "feComposite", { in: "gc", in2: "gb", operator: "in", result: "glow" });
   writeMerge(filter, [...shadows, "glow"]);
@@ -205,19 +209,22 @@ export function writeGlowFilter(defs: Element, id: string, glow: NoteGlow, level
 /** True when a filter attribute value is one of the paint filters (elevation or glow). */
 export const isPaintFilter = (value: unknown) => /^url\(#sb-(elev|glow)-/.test(String(value ?? ""));
 
-/** The paint filter a note's shape wears now, or null when its paint asks for none. */
+/** The paint filter a note's shape wears now (written for its size), or null when its paint asks for none. */
 export function paintFilterOf(node: any): string | null {
   const o = node?.options ?? {};
   const level: Elevation | null = (ELEVATIONS as readonly string[]).includes(o.elevation) ? o.elevation : null;
-  if (!o.glow && (!level || level === "e0")) return null;
   const defs = defsOf(canvasOfNode(node));
   if (!defs) return null;
   if (o.glow) {
-    const size = { width: Number(o.width) || 160, height: Number(o.height) || 160 };
-    return writeGlowFilter(defs, glowIdOf(node.id), o.glow, level, o.shadowColor, size);
+    defs.querySelector(`[id="${elevationIdOf(node.id)}"]`)?.remove();
+    return writeGlowFilter(defs, glowIdOf(node.id), o.glow, level, o.shadowColor, sizeOf(o));
   }
   defs.querySelector(`[id="${glowIdOf(node.id)}"]`)?.remove();
-  return ensureElevationFilter(defs, level!, o.shadowColor);
+  if (!level || level === "e0") {
+    defs.querySelector(`[id="${elevationIdOf(node.id)}"]`)?.remove();
+    return null;
+  }
+  return writeElevationFilter(defs, elevationIdOf(node.id), level, o.shadowColor, sizeOf(o));
 }
 
 /**
@@ -234,8 +241,6 @@ export function paintShapeFilter(node: any): void {
     } catch {}
     return;
   }
-  const defs = defsOf(canvasOfNode(node));
-  defs?.querySelector(`[id="${glowIdOf(node.id)}"]`)?.remove();
   let current: unknown;
   try {
     current = el.attr("filter");
@@ -247,17 +252,6 @@ export function paintShapeFilter(node: any): void {
   }
   const effect = node.options?.filters?.vect;
   if (effect && isPaintFilter(current)) node.filters?.apply?.(effect, "vect");
-  if (defs) collectUnusedFilters(defs);
-}
-
-/** Take out shared elevation filters nothing on the canvas wears any more. */
-export function collectUnusedFilters(defs: Element): void {
-  const root = (defs as SVGElement).ownerSVGElement ?? defs.parentElement;
-  if (!root) return;
-  for (const filter of Array.from(defs.querySelectorAll('filter[id^="sb-elev-"]'))) {
-    const id = filter.getAttribute("id");
-    if (!root.querySelector(`[filter="url(#${id})"]`)) filter.remove();
-  }
 }
 
 // ─── Text contrast ───────────────────────────────────────────────────
@@ -313,14 +307,13 @@ export function refreshNotePaint(node: any): void {
 export function removeNotePaint(node: any): void {
   const defs = defsOf(canvasOfNode(node));
   if (!defs) return;
-  defs.querySelector(`[id="${gradientIdOf(node.id)}"]`)?.remove();
-  defs.querySelector(`[id="${glowIdOf(node.id)}"]`)?.remove();
-  collectUnusedFilters(defs);
+  for (const id of [gradientIdOf(node.id), glowIdOf(node.id), elevationIdOf(node.id)]) defs.querySelector(`[id="${id}"]`)?.remove();
 }
 
-/** The glow filter's region follows the note's size. */
+/** A note's shadow and glow are measured in its box: a new size rewrites them. */
 export function resizeNotePaint(node: any): void {
-  if (node?.options?.glow) paintShapeFilter(node);
+  const o = node?.options;
+  if (o?.glow || (o?.elevation && o.elevation !== "e0")) paintShapeFilter(node);
 }
 
 /** Invoker.onNodePaintChanged: store the paint options on the note and redraw. */
