@@ -51,6 +51,27 @@ function setAttr(element: ArtworkElement, name: string, value: string): void {
   else element.attrs[at] = [name, value];
 }
 
+/** Definitions that are never drawn where they stand, so they need no <defs> around them. */
+const NEVER_DRAWN = new Set(["linearGradient", "radialGradient", "clipPath", "mask", "pattern", "filter", "title", "desc"]);
+
+/**
+ * The canvas has one <defs>, which SVG.js finds as the first <defs> in the page (Svg.defs) and puts
+ * the line markers and paint definitions in. An artwork's own <defs> would be taken for it. So a
+ * drawn artwork has none: each <defs> becomes a plain group holding only its never-drawn
+ * definitions (gradients, clip paths, masks, patterns, filters), which work wherever they stand. A
+ * shape left directly in <defs> could only be drawn through <use>, which artwork may not hold.
+ */
+function unDefs(element: ArtworkElement): void {
+  for (const child of element.children) {
+    if ("text" in child) continue;
+    if (child.name === "defs") {
+      child.name = "g";
+      child.children = child.children.filter((c) => !("text" in c) && NEVER_DRAWN.has(c.name));
+    }
+    unDefs(child);
+  }
+}
+
 /**
  * The markup a note draws for its artwork: ids rewritten to sbart-<noteId>-<id> (with every #id and
  * url(#id) that points at them), token slots painted from stored.tokens (a missing token keeps the
@@ -76,6 +97,7 @@ export function artworkMarkup(svg: string, noteId: string, stored: StoredArtwork
     for (const child of element.children) if (!("text" in child)) visit(child);
   };
   visit(root);
+  unDefs(root);
   root.attrs = root.attrs.filter(([name]) => !["x", "y", "width", "height", "viewBox", "preserveAspectRatio"].includes(name));
   root.attrs.push(
     ["x", "0"],
