@@ -297,6 +297,7 @@ function drawExport(
       ".connection-handle", // node drag-to-connect plugs
       ".connector-handle", // line endpoint drag handles (distinct class!)
       ".connector-handle-glyph", // the marks on those handles (follows / pinned / free)
+      "[data-sb-effect]", // a ripple or glow playing on a note (core/effects): transient, never part of the slate
       ".line-tool-preview", // the line tool's line while drawing
       ".line-tool-tip",
       // UI chrome that shouldn't appear in an exported diagram:

@@ -15,6 +15,7 @@ import type { UndoRedo, HostStep, UndoRedoListener, UndoRedoState } from "./Undo
 import type { InlineDraft } from "./Editor";
 import { MultiSelection } from "./MultiSelection";
 import { Grid } from "./Grid";
+import { playNodeEffect, type NodeEffectKind, type NodeEffectOptions } from "./effects";
 import type { Keyboard } from "./Keyboard";
 import type { MediaInput, MediaRequest } from "./MediaInput";
 import type { ContextMenu } from "./ContextMenu";
@@ -3335,6 +3336,16 @@ export class Slate {
     if (!node || this._dragPolicies.length === 0 || this.options?.enabled === false) return false;
     const capabilities = this.governanceOf(node)?.capabilities;
     return Boolean(capabilities?.canMove && capabilities.viewOnlyMove);
+  }
+
+  /**
+   * A small, transient effect on one note, by id: a ripple as an answer lands, a pulse on its lane, a glow on a right
+   * answer, a gentle shake on one that is not (core/effects). Never saved. Answers whether anything was drawn. The
+   * legacy Raphael shape has no effect() at all: hosts call it as slate.effect?.(...) and get nothing there.
+   */
+  public effect(nodeId: string, kind: NodeEffectKind, options: NodeEffectOptions = {}): boolean {
+    const node = typeof nodeId === "string" ? this.nodes?.one?.(nodeId) : null;
+    return playNodeEffect(node as any, kind, options);
   }
 
   /** Whether the note an element of the canvas belongs to (its [data-node-id] group) may be dragged on a view-only slate. */
