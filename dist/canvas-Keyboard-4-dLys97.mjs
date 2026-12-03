@@ -1,4 +1,4 @@
-import { g as f, v as u } from "./canvas-canvas-B_Vz-LVC.mjs";
+import { v as f, g as u } from "./canvas-canvas-CsaEZwj-.mjs";
 const c = class c {
   constructor(e, t = {}) {
     this.boundHandler = null, this.clipboard = [], this.clipboardEdges = [], this.pasteCount = 0, this.nudgeFrom = null, this.nudgeTimer = null, this.slate = e, this.options = {
@@ -248,7 +248,7 @@ const c = class c {
     const n = [], i = /* @__PURE__ */ new Map();
     for (const a of e) {
       const o = { ...a }, r = o.__srcId;
-      delete o.__srcId, o.id = f(), o.x = (o.x || 0) + t, o.y = (o.y || 0) + t;
+      delete o.__srcId, o.id = u(), o.x = (o.x || 0) + t, o.y = (o.y || 0) + t;
       try {
         const l = this.slate.addNode(o);
         l && (n.push(l), r && i.set(r, l));
@@ -291,7 +291,7 @@ const c = class c {
         if (d === "refused" && r.position(o.x, o.y, () => this.slate.updateSelectionResizeRotate?.()), d) return;
       }
       i.length > 0 && this.slate.broadcast?.("onNodesMove", {
-        nodeOptions: i.map((r) => u(r.options))
+        nodeOptions: i.map((r) => f(r.options))
       });
     }, 250);
   }

@@ -85,6 +85,20 @@ export interface SlateEvents {
     linkLabel?: (link: NodeLinkOptions) => string | null | undefined;
     /** The badge's hit radius in canvas px (at least 12: a 24 px target; a host on a phone asks for 22). */
     linkHitRadius?: () => number;
+    /**
+     * A plain click on a linked note (no modifier key, no drag) follows its link instead of
+     * selecting the note when this returns true for it, in edit mode too (a note that opens a
+     * nested slate, say). Shift, Cmd or Ctrl and a box selection still select it.
+     */
+    followLinkOnClick?: (node: Node, link: NodeLinkOptions) => boolean;
+    /**
+     * Narrow what may be done to a note the host keeps for itself (a note a recipe updates, say):
+     * return the capabilities to take away (`{ canEditText: false }`), or null for none. Only false
+     * values count, and only canMove, canResize, canRotate, canDuplicate, canConnect and
+     * canEditText: removal, selection, saving and export stay the engine's and the host's own
+     * (a host must still be able to remove its notes through the slate).
+     */
+    nodeCapabilities?: (node: Node) => Partial<NodeCapabilities> | null | undefined;
 }
 /** A box on screen, in client (viewport) pixels. */
 export interface ScreenRect {
@@ -932,6 +946,10 @@ export declare class Slate {
      * governed notes while their host is changing them (withPolicyAuthority).
      */
     capabilitiesOf(node: Node | null | undefined): Readonly<NodeCapabilities>;
+    /** True when the host's events.nodeCapabilities takes something away from `node`. */
+    isHostNarrowed(node: Node | null | undefined): boolean;
+    /** What the host's events.nodeCapabilities takes away from `node` (only false values), or null. */
+    private hostCapabilities;
     /** True for a governed note that is a drawing of host state (left out of saves and undo). */
     isDerivedNode(node: Node | null | undefined): boolean;
     /** The notes among `nodes` (default: all) that no policy governs. */

@@ -40,6 +40,14 @@ export type ValueSpec = {
 } | {
     type: "object";
 }
+/**
+ * A style for each paragraph of a note's words (the text split at newlines), in order:
+ * null keeps the note's own, or { fontSize?, color?, weight? }. At most `max` entries.
+ */
+ | {
+    type: "lineStyles";
+    max: number;
+}
 /** An http or https address, or null to remove it. */
  | {
     type: "url";

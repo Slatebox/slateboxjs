@@ -67,6 +67,15 @@ export interface NodeOptions {
         y?: number;
     };
     /**
+     * A style per paragraph of the words (the text split at newlines), in order: null
+     * keeps the note's own. A title above smaller lines in one note.
+     */
+    textLines?: Array<{
+        fontSize?: number;
+        color?: string;
+        weight?: "normal" | "bold";
+    } | null>;
+    /**
      * The share of each side kept clear of text, as fractions of the note's box
      * (0 to 0.45): a custom shape (a chevron's notch, a speech bubble's tail) tells
      * the text where its inner safe area is. Wrapping, the fit and the centre use
@@ -149,6 +158,24 @@ export interface NodeOptions {
     ai?: NodeAIOptions;
     customRender?: (group: G, options: NodeOptions) => void;
 }
+/**
+ * Where a note's link badge (radius `r`) is centred, in note pixels: inside the
+ * top-right corner of a rectangle, a rounded rectangle or a sticky note (every
+ * named shape is drawn through the path pipeline, so the shape's name decides,
+ * never whether a path was drawn); inside the top-right corner of a custom
+ * outline's text area (`area`, where the outline is surely filled); on the round
+ * edge at about 45 degrees for a circle or an ellipse; pulled in along the
+ * diagonal for any other shape or SVG artwork, whose bounding-box corner is empty.
+ */
+export declare function linkBadgeCenter(shape: string, w: number, h: number, artwork?: boolean, r?: number, area?: {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+} | null): {
+    cx: number;
+    cy: number;
+};
 export declare class Node {
     id: string;
     options: NodeOptions;
@@ -314,6 +341,24 @@ export declare class Node {
     /** The note's text inset (options.textInset), each side clamped to 0-0.45. */
     private textInsetSides;
     private shapeTextInset;
+    /** Which paragraph each drawn line belongs to, when the note styles its paragraphs (textLines). */
+    private _lineParas;
+    /** How far the drawn lines after the first reach below it (the sum of their dy). */
+    private _textExtraHeight;
+    /** The note's paragraph styles (options.textLines), or null when it has none that style anything. */
+    private lineStylesOf;
+    /** Draw the words wrapped to the note, then style each paragraph's lines (textLines). */
+    private renderWrappedText;
+    /**
+     * Give each drawn line its paragraph's size, colour and weight (textLines), and space
+     * the lines by their own sizes (1.3 x the size when both are the same, SVG.js's
+     * leading). Each line is placed by the baseline the text uses for its alignment, so the
+     * step from one line to the next is measured where that baseline sits: top-aligned
+     * text hangs each line from its top (the step is the line above's height and a gap),
+     * bottom-aligned text sits on the alphabetic baseline (the line above's descent and
+     * this line's ascent), centred text is placed by each line's middle (half of each).
+     */
+    private applyLineStyles;
     private wrapTextToWidth;
     /**
      * Grow the node's height so wrapped text fits inside it (Miro-style: nodes
@@ -564,6 +609,11 @@ export declare class Node {
     private calculatePathBounds;
     private setupSelectionBehavior;
     /**
+     * Whether a plain click on this linked note follows its link in edit mode: the host
+     * says so (events.followLinkOnClick), and no modifier key asks to select instead.
+     */
+    followsLinkOnClick(event?: any): boolean;
+    /**
      * Ask the host application to render its text-editing pane (v1's
      * onTextPaneRequested contract). The callback the host invokes applies
      * the edits via the Editor. No-op for read-only viewers, locked nodes,
@@ -638,7 +688,19 @@ export declare class Node {
      * selection pins them (`_connHandlesPinned`); a connect-drag keeps them alive.
      */
     private wireConnectionHandleHover;
+    /**
+     * One note at a time shows its plug-circles on hover: the slate remembers the
+     * note that has them (`_connHoverOwner`). Entering another note hides the last
+     * one's at once, unless selection pins them or a connect-drag holds them, so
+     * moving across stacked or grouped notes (a card's rows, a frame and its
+     * members) never leaves several notes' circles on screen together.
+     */
     private revealConnHandlesOnHover;
+    /**
+     * Another note took the hover: hide these circles now (no debounce), unless
+     * selection pins them or a connect-drag from them is under way.
+     */
+    releaseConnHover(): void;
     private scheduleConnHandlesHide;
     /**
      * Put resize/rotate away and hide the drag-to-connect plug handles for the

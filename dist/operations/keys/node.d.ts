@@ -21,6 +21,8 @@ export declare const EFFECTS: readonly string[];
 export declare const ORDERS: readonly ["front", "back"];
 export declare const TEXT_X_ALIGN: readonly ["left", "middle", "right"];
 export declare const TEXT_Y_ALIGN: readonly ["top", "middle", "bottom"];
+/** The most paragraphs a note's textLines styles. */
+export declare const TEXT_LINES_MAX = 50;
 /**
  * The style-bar controls a note can leave off, each stored as the flag the bar
  * reads (note-style barControls): false hides it, true (or no flag) shows it.
