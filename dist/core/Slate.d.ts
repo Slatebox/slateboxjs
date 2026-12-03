@@ -10,6 +10,7 @@ import type { UndoRedo, HostStep, UndoRedoListener, UndoRedoState } from "./Undo
 import type { InlineDraft } from "./Editor";
 import { MultiSelection } from "./MultiSelection";
 import { Grid } from "./Grid";
+import { type NodeEffectKind, type NodeEffectOptions } from "./effects";
 import type { Keyboard } from "./Keyboard";
 import type { MediaInput, MediaRequest } from "./MediaInput";
 import type { ContextMenu } from "./ContextMenu";
@@ -950,6 +951,12 @@ export declare class Slate {
      * (viewOnlyMove), such as a learner's answer chip on a knowledge check. Never an ordinary note.
      */
     movesWhileViewOnly(node: Node | null | undefined): boolean;
+    /**
+     * A small, transient effect on one note, by id: a ripple as an answer lands, a pulse on its lane, a glow on a right
+     * answer, a gentle shake on one that is not (core/effects). Never saved. Answers whether anything was drawn. The
+     * legacy Raphael shape has no effect() at all: hosts call it as slate.effect?.(...) and get nothing there.
+     */
+    effect(nodeId: string, kind: NodeEffectKind, options?: NodeEffectOptions): boolean;
     /** Whether the note an element of the canvas belongs to (its [data-node-id] group) may be dragged on a view-only slate. */
     viewOnlyMoverAt(target: EventTarget | null | undefined): boolean;
     /** The policy governing `node` and the note's capabilities, or null for an ordinary note. */

@@ -1,5 +1,5 @@
 import { N as u, e as d, T as b, F as g } from "./canvas-infographic-BgDgqfZ0.mjs";
-import { k as f, l as S, m as w, o as l, F as y, T as c } from "./canvas-canvas-Ce0IoM_h.mjs";
+import { k as f, l as S, m as w, o as l, F as y, T as c } from "./canvas-canvas-BIY6mWY9.mjs";
 const k = ["section", "slot", "index", "manual"], T = /^[A-Za-z0-9_-]{1,64}$/, m = /^[a-z0-9-]{1,40}$/, A = (t) => !!t && typeof t == "object" && !Array.isArray(t);
 function O(t, n) {
   if (t === null) return null;

@@ -37,6 +37,8 @@ import { Slatebox } from './compat-facade';
 import './core/mainParts';
 export { Slate, Node, Invoker, PanZoom, ResizeRotate, BirdsEye, Connector, NodesManager, Serialization, ShapeRegistry, Relationship, Relationships, compat, FontLoader, Images, Editor, UndoRedo, MultiSelection, Grid, Menu, Keyboard, ContextMenu, Filters, registerFilter, getFilterNames, Links, MediaNote, MediaInput, ExportModule, Collab, Layout, ZoomSlider, Comments, Presentation, SlateOperations, utils, Slatebox, };
 export { FREE_NODE, GOVERNED_NODE, hitTestNodeBoxes } from './core/DragPolicy';
+export { playNodeEffect, EFFECT_COLORS, EFFECT_ATTR } from './core/effects';
+export type { NodeEffectKind, NodeEffectOptions } from './core/effects';
 export { exportSVG, exportPNG, fontsUsed, exportSVGReport, exportSVGFile, loadExportModes } from './core/Export';
 export { DEFAULT_NOTE_STYLE } from './core/NoteDefaults';
 export { parseMediaUrl, isMediaUrl, mediaEmbedUrl, mediaLabel, MEDIA_PROVIDERS, MEDIA_FRAME_ORIGINS, MEDIA_NOTE_SIZE } from './operations/media';
