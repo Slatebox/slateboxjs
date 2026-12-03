@@ -4,6 +4,8 @@
 // registered with onOrthoRouteReady (svg.connectable.js) draws again the moment it arrives, so a page that only
 // draws slates keeps its first load small and its lines end where the canvas's always end.
 import { ORTHO, defaultOrthogonal } from "./orthoElbows.js";
+import { loadHandles } from "./handlesLazy.js";
+import { schedulePrefetch } from "./linePartsPrefetch.js";
 export { ORTHO, defaultOrthogonal };
 
 let routing = null;
@@ -42,3 +44,9 @@ export function orthogonalPoints(args) {
   loadOrthoRoute();
   return { points: defaultOrthogonal(args.start, args.end, args.c1, args.c2, args.curveRadius), routed: null };
 }
+
+// Both parts start loading once the page has painted and gone idle (linePartsPrefetch.js).
+schedulePrefetch(globalThis, () => {
+  loadOrthoRoute().catch(() => {});
+  loadHandles().catch(() => {});
+});
