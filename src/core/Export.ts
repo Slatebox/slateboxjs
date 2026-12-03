@@ -3,6 +3,8 @@
  *
  * Provides methods to export the slate canvas as SVG or PNG.
  */
+import { EXPORT_MODES, type EmbeddedFont, type ExportA11y, type ExportMode, type ExportReport, type UsedFont } from "../operations/infographic";
+import { facesIn, finishForMode, sizeWarning } from "./exportModes";
 
 export interface ExportOptions {
   /** Exclude the background from export */
@@ -28,6 +30,23 @@ export interface ExportOptions {
   frame?: { x: number; y: number; width: number; height: number };
   /** The SVG's printed size, such as `{ width: '8.5in', height: '11in' }`: its width and height attributes. Left out, the frame's size in px. */
   size?: { width: string; height: string };
+  /**
+   * canvas (the default): the picture as drawn today. portable: fonts embedded, real filters,
+   * a11y, editor cruft gone. designTools: no CSS, filters flattened, markers as paths (Canva,
+   * Illustrator). See docs/infographics-engine-contract.md section 5.
+   */
+  mode?: ExportMode;
+  /** woff2 faces the host subset (from fontsUsed), written as @font-face (portable only). */
+  embedFonts?: EmbeddedFont[];
+  /** role="img", aria-labelledby, <title>, <desc> and lang on the picture. */
+  a11y?: ExportA11y;
+  /** Keep data-sb-role, -section, -slot and -accent (portable and designTools; default true). */
+  keepRoles?: boolean;
+}
+
+/** The mode an export draws in: one of EXPORT_MODES, else canvas. */
+function modeOf(opts: ExportOptions): ExportMode {
+  return (EXPORT_MODES as readonly string[]).includes(opts.mode as string) ? (opts.mode as ExportMode) : "canvas";
 }
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -163,6 +182,17 @@ export function exportSVG(
   slate: any,
   opts: ExportOptions = {},
   callback?: (svg: string) => void
+): string {
+  return drawExport(slate, opts, [], callback);
+}
+
+/** exportSVG, with what the mode left out or changed said in `warnings`; `inspect` sees the finished copy. */
+function drawExport(
+  slate: any,
+  opts: ExportOptions,
+  warnings: string[],
+  callback?: (svg: string) => void,
+  inspect?: (svgNode: SVGElement) => void
 ): string {
   const canvas = slate.canvas;
   if (!canvas) {
@@ -347,6 +377,13 @@ export function exportSVG(
     // canvas paints it on its container, so the export draws it as the first thing in the SVG.
     if (!opts.noBackground) paintBackground(svgNode, slate.options?.containerStyle);
 
+    // The infographic modes (portable, designTools) and the a11y title and description.
+    const mode = modeOf(opts);
+    if (mode !== "canvas" || opts.a11y) {
+      finishForMode(slate, svgNode, { mode, embedFonts: opts.embedFonts, a11y: opts.a11y, keepRoles: opts.keepRoles }, warnings);
+    }
+    inspect?.(svgNode);
+
     // Serialize to string
     const serializer = new XMLSerializer();
     let svgString = serializer.serializeToString(svgNode);
@@ -363,6 +400,48 @@ export function exportSVG(
     callback?.(err);
     return err;
   }
+}
+
+const encoder = typeof TextEncoder !== "undefined" ? new TextEncoder() : null;
+const byteLength = (text: string) => (encoder ? encoder.encode(text).length : unescape(encodeURIComponent(text)).length);
+
+/**
+ * The font faces an export draws (after text transforms), each with every character it needs: what
+ * the host subsets into the woff2 faces it passes back as embedFonts.
+ */
+export function fontsUsed(slate: any, opts: ExportOptions = {}): UsedFont[] {
+  let faces: UsedFont[] = [];
+  drawExport(slate, { ...opts, mode: "canvas", a11y: undefined, embedFonts: undefined }, [], undefined, (svgNode) => {
+    faces = facesIn(svgNode);
+  });
+  return faces;
+}
+
+/** exportSVG in a mode, with the file's size and the mode's warnings (synchronous; pictures stay linked). */
+export function exportSVGReport(slate: any, opts: ExportOptions = {}): ExportReport {
+  const warnings: string[] = [];
+  const svg = drawExport(slate, opts, warnings);
+  const bytes = byteLength(svg);
+  const tooBig = sizeWarning(modeOf(opts), bytes);
+  if (tooBig) warnings.push(tooBig);
+  return { svg, bytes, warnings };
+}
+
+/**
+ * exportSVGReport, with every picture written into the file when inlineImages is set (a picture
+ * that cannot be read stays linked, and the warning says so).
+ */
+export async function exportSVGFile(slate: any, opts: ExportOptions & { inlineImages?: boolean } = {}): Promise<ExportReport> {
+  const { inlineImages, ...rest } = opts;
+  const report = exportSVGReport(slate, rest);
+  if (!inlineImages || !report.svg || !hasOutsidePictures(report.svg)) return report;
+  const svg = await inlinePictures(report.svg);
+  const bytes = byteLength(svg);
+  const warnings = report.warnings.filter((w) => !/linked, not embedded/.test(w) && !/^The file is .* MB/.test(w));
+  if (hasOutsidePictures(svg)) warnings.push("Some pictures could not be read and stay linked, not embedded.");
+  const tooBig = sizeWarning(modeOf(rest), bytes);
+  if (tooBig) warnings.push(tooBig);
+  return { svg, bytes, warnings };
 }
 
 const INLINE_LIMITS = Object.freeze({ pictures: 40, bytes: 8 * 1024 * 1024, timeoutMs: 5000 });
@@ -438,8 +517,10 @@ export async function exportPNG(
   opts: ExportOptions = {},
   callback?: (result: string | Blob) => void
 ): Promise<string | Blob> {
-  // A PNG is sized by its viewBox and scale, never by a printed size.
-  const drawn = exportSVG(slate, { ...opts, size: undefined });
+  // A PNG is sized by its viewBox and scale, never by a printed size. Fonts the host passes are
+  // embedded (the portable mode), so the PNG is drawn in them and not in a stand-in.
+  const mode = opts.mode ?? (opts.embedFonts?.length ? "portable" : undefined);
+  const drawn = exportSVG(slate, { ...opts, mode, size: undefined });
   // Pictures are written into the SVG, so the PNG shows them (a video note's poster included).
   // (A slate with no picture is drawn at once, as before.)
   const svgString = drawn && hasOutsidePictures(drawn) ? await inlinePictures(drawn) : drawn;
