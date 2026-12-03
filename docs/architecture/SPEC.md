@@ -1,8 +1,8 @@
-# Slatebox Application architecture
+# Slatebox Software System architecture
 
-It is the whole Slateboxjs system shown with 164 files and no further description provided.
+It is the overall system that contains all of the listed code areas.
 
-This file is kept by the Living architecture recipe from Slatebox/slateboxjs as of f40efe7. Edits people make on the architecture slates are kept on the next update.
+This file is kept by the Living architecture recipe from Slatebox/slateboxjs as of 29e34dc. Edits people make on the architecture slates are kept on the next update.
 
 ## System context
 
@@ -12,28 +12,28 @@ The parts that run or ship, each on its own.
 
 | Part | What it does | Technology |
 | --- | --- | --- |
-| Project Boards | It holds the code for the boards area in 4 files. |   |
-| Drawing Canvas | It holds the code for the canvas area in 1 file. |   |
-| Item Catalog | It holds the code for the catalog area in 1 file. |   |
-| Drag And Drop | It holds the code for the dragology area in 1 file. |   |
-| Operation Handling | It holds the code for the operations area in 1 file. |   |
-| Online Presence | It holds the code for the presence area in 1 file. |   |
-| Shape Tools | It holds the code for the shapes area in 1 file. |   |
-| [Main Program Area](https://app.slatebox.com/canvas/9897357137?ref=github-arch&utm_campaign=slatebox.slateboxjs) | It holds the main program code in 146 files including core, boards, shapes and workshops subareas. |   |
-| Helpful Suggestions | It holds the code for the suggestions area in 1 file. |   |
-| Workshop Sessions | It holds the code for the workshops area in 7 files. |   |
+| Board Code Area | It contains 4 files of code in boards. |   |
+| Canvas Code Area | It contains 1 file of code in canvas. |   |
+| Catalog Code Area | It contains 1 file of code in catalog. |   |
+| Dragging Code Area | It contains 1 file of code in dragology. |   |
+| Lines Code Area | It contains 1 file of code in lines. |   |
+| Operations Code Area | It contains 1 file of code in operations. |   |
+| Presence Code Area | It contains 1 file of code in presence. |   |
+| Shapes Code Area | It contains 1 file of code in shapes. |   |
+| [Main Code Area](https://app.slatebox.com/canvas/9897357137?ref=github-arch&utm_campaign=slatebox.slateboxjs) | It contains 168 files covering boards, core, operations, shapes, and workshops code areas. |   |
+| Suggestions Code Area | It contains 1 file of code in suggestions. |   |
+| Workshops Code Area | It contains 7 files of code in workshops. |   |
 
-### Main Program Area
+### Main Code Area
 
-It holds the main program code in 146 files including core, boards, shapes and workshops subareas. 7 components.
+It contains 168 files covering boards, core, operations, shapes, and workshops code areas. 6 components.
 
-- **Shared Core Engine**: Holds the shared core logic used across the package, including agent presence, camera, animations and card styling. Folders: `src/core`.
-- **Workshop Boards**: Contains the workshop example boards such as the listening room, moon gallery, native map and startup workshop boards. Folders: `src/workshops`.
-- **Operations and Contracts**: Defines operation contracts and helpers for applying JSON, describing operations, errors and ink notes.
-- **Board Kits**: Provides reusable board kits and grid helpers such as the budget kit, launch plan kit and nested grid layouts. Folders: `src/boards`.
-- **Operation Keys**: Provides the key, connector, node, selector, slate and value definitions used by operations. Folders: `src/operations/keys`.
-- **Shapes**: Exports the shared shape definitions used by boards and other parts of the package. Folders: `src/shapes`.
-- **Canvas Entry Point**: Provides the public canvas entry point, compatibility facade, index exports and shared utilities.
+- **Shared Core Engine**: Holds the main canvas logic for agent presence and suggestions, animations, artwork and scene overview. Folders: `src/core`.
+- **Workshop Boards**: Contains interactive workshop board scenes such as the listening room, moon gallery and startup workshop. Folders: `src/workshops`.
+- **Operation Keys**: Defines the operations contract and utilities for applying JSON, sanitizing artwork, reporting errors and registering operation keys. Folders: `src/operations`.
+- **Board Kits**: Provides reusable kits for building boards with budgets, grids, launch plans and nested layouts. Folders: `src/boards`.
+- **Shapes**: Exports the shared shape definitions used across the library. Folders: `src/shapes`.
+- **Canvas Entry Point**: Provides the public entry point, canvas setup, compatibility facade and shared utilities.
 
 ## How the parts talk
 
@@ -42,13 +42,12 @@ It holds the main program code in 146 files including core, boards, shapes and w
 Main links between components:
 
 - Board Kits → Workshop Boards
-- Canvas Entry Point → Operations and Contracts
+- Canvas Entry Point → Operation Keys
 - Canvas Entry Point → Shared Core Engine
-- Operations and Contracts → Operation Keys
-- Operations and Contracts → Shared Core Engine
+- Operation Keys → Shapes
+- Operation Keys → Shared Core Engine
 - Shared Core Engine → Canvas Entry Point
 - Shared Core Engine → Operation Keys
-- Shared Core Engine → Operations and Contracts
 - Workshop Boards → Shared Core Engine
 
 ## Not drawn

@@ -1,0 +1,24 @@
+%% slatebox:9897357137 rev:11 hash:1ef351967c014e08
+flowchart LR
+  ga_53ynn4ypeisi["Components: Main Code Area<br>As of Slatebox/slateboxjs @ 29e34dc<br>Main Code Area: It contains 168 files covering boards, core, operations, shapes, and workshops code areas. A part with modules opens them; the others link to their folder on GitHub.<br>Not drawn: single-import links.<br>Icons from Noun Project (public domain): Package by zahrotul fuadah, Puzzle by CRUIZY GRAPHIC, code by BlockSurvey, polygon by Yohan Boniface, website by Selot Lo.<br>Up: Containers: Slatebox Software System ›"]
+  subgraph ga_62qqh3gdtj3j["Main Code Area"]
+    ga_7idfojkfzelk["Canvas Entry Point"]
+    ga_asopy2efygpt["Shapes"]
+    ga_bzjz2x52c3u6["Shared Core Engine<br>9 modules ›"]
+    ga_esjkwvdqn3eu["Board Kits<br>3 modules ›"]
+    ga_o6it634pacrx["Workshop Boards<br>11 modules ›"]
+    ga_vnopb5jfhgy5[/"Operation Keys<br>4 modules ›"/]
+  end
+  ga_7idfojkfzelk -->|"uses"| ga_vnopb5jfhgy5
+  ga_bzjz2x52c3u6 <-->|"uses"| ga_7idfojkfzelk
+  ga_bzjz2x52c3u6 -->|"uses"| ga_vnopb5jfhgy5
+  ga_esjkwvdqn3eu -->|"uses"| ga_o6it634pacrx
+  ga_o6it634pacrx -->|"uses"| ga_bzjz2x52c3u6
+  ga_vnopb5jfhgy5 -->|"uses"| ga_asopy2efygpt
+  click ga_53ynn4ypeisi "https://app.slatebox.com/canvas/12bb3b7c43" _blank
+  click ga_7idfojkfzelk "https://github.com/Slatebox/slateboxjs/tree/main/src" _blank
+  click ga_asopy2efygpt "https://github.com/Slatebox/slateboxjs/tree/main/src/shapes" _blank
+  click ga_bzjz2x52c3u6 "https://app.slatebox.com/canvas/8f0fc1b46f" _blank
+  click ga_esjkwvdqn3eu "https://app.slatebox.com/canvas/6b453d579d" _blank
+  click ga_o6it634pacrx "https://app.slatebox.com/canvas/325eb829d6" _blank
+  click ga_vnopb5jfhgy5 "https://app.slatebox.com/canvas/c36a29163e" _blank
