@@ -45,8 +45,15 @@ function normalColor(color?: string | null): string {
 
 const num = (n: number) => String(Math.round(n * 10000) / 10000);
 
-/** The canvas <defs> element (made when the canvas has none), or null off the DOM. */
-function defsOf(canvas: any): Element | null {
+/**
+ * The canvas <defs> element, or null off the DOM. Made only when `make` is set (something is about
+ * to be written): a slate without paint keeps the canvas it always had.
+ */
+function defsOf(canvas: any, make = true): Element | null {
+  if (!make) {
+    const root: Element | undefined = canvas?.node;
+    return (root?.children ? Array.from(root.children).find((el) => el.tagName.toLowerCase() === "defs") : null) ?? null;
+  }
   try {
     const defs = canvas?.defs?.();
     return (defs?.node as Element) ?? null;
@@ -213,7 +220,7 @@ export const isPaintFilter = (value: unknown) => /^url\(#sb-(elev|glow)-/.test(S
 export function paintFilterOf(node: any): string | null {
   const o = node?.options ?? {};
   const level: Elevation | null = (ELEVATIONS as readonly string[]).includes(o.elevation) ? o.elevation : null;
-  const defs = defsOf(canvasOfNode(node));
+  const defs = defsOf(canvasOfNode(node), Boolean(o.glow || (level && level !== "e0")));
   if (!defs) return null;
   if (o.glow) {
     defs.querySelector(`[id="${elevationIdOf(node.id)}"]`)?.remove();
@@ -290,7 +297,7 @@ export function refreshNotePaint(node: any): void {
   if (node.options?.fillGradient) {
     if (paintGradientFill(node, el)) keepTextReadable(node);
   } else {
-    defsOf(canvasOfNode(node))?.querySelector(`[id="${gradientIdOf(node.id)}"]`)?.remove();
+    defsOf(canvasOfNode(node), false)?.querySelector(`[id="${gradientIdOf(node.id)}"]`)?.remove();
     const current = (() => {
       try {
         return el?.attr?.("fill");
@@ -305,7 +312,7 @@ export function refreshNotePaint(node: any): void {
 
 /** A note left the canvas: its own defs go with it. */
 export function removeNotePaint(node: any): void {
-  const defs = defsOf(canvasOfNode(node));
+  const defs = defsOf(canvasOfNode(node), false);
   if (!defs) return;
   for (const id of [gradientIdOf(node.id), glowIdOf(node.id), elevationIdOf(node.id)]) defs.querySelector(`[id="${id}"]`)?.remove();
 }
@@ -338,11 +345,13 @@ export const BACKDROP_ATTR = "data-sb-backdrop";
 export function paintBackdrop(canvas: any, glows: BackgroundGlow[] | undefined | null): void {
   const root: Element | undefined = canvas?.node;
   if (!root?.querySelector) return;
-  const defs = defsOf(canvas);
   root.querySelector(`g[${BACKDROP_ATTR}]`)?.remove();
-  if (defs) for (const old of Array.from(defs.querySelectorAll('[id^="sb-bg-glow-"]'))) old.remove();
+  const old = defsOf(canvas, false);
+  if (old) for (const glow of Array.from(old.querySelectorAll('[id^="sb-bg-glow-"]'))) glow.remove();
   const list = Array.isArray(glows) ? glows.filter((g) => g && [g.x, g.y, g.radius, g.opacity].every((n) => Number.isFinite(n)) && typeof g.color === "string") : [];
-  if (!list.length || !defs) return;
+  if (!list.length) return;
+  const defs = defsOf(canvas);
+  if (!defs) return;
   const doc = root.ownerDocument!;
   const group = doc.createElementNS(SVG_NS, "g");
   group.setAttribute(BACKDROP_ATTR, "");

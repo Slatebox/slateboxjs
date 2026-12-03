@@ -372,3 +372,36 @@ ship consumes it. `scripts/engine-imports.test.mjs` fails otherwise.
 
 - 2026-12-02 architect: contract, shared types, seams (keys spread, package hooks, Invoker
   handlers, NodeOptions fields, generic `custom` ValueSpec, `onSlateInfographicChanged`).
+- 2026-12-02 builder X (paint, branch `feat/infographics-engine-paint`):
+  - **Elevation filters are per note**, `sb-elev-<noteId>` (and `sb-glow-<noteId>` as before),
+    not one shared `sb-elev-eN` per level. A path shape is a nested `<svg>` whose viewBox
+    stretches its inside, and Chrome runs a filter on it inside that stretch, so a shared
+    userSpace filter drew e4 about three times too wide. Each filter is written in
+    `primitiveUnits="objectBoundingBox"` for the note's size (rewritten on resize), so a shadow
+    measures `ELEVATION_LAYERS` canvas units in any browser. The `shadowColor` sits in the note's
+    own filter. Every paint filter still starts `url(#sb-elev-` or `url(#sb-glow-`.
+  - Shadow layers are feGaussianBlur + feOffset + feFlood + feComposite merged under one
+    SourceGraphic (the picture of two feDropShadows, with the source drawn once and readable by
+    tools without feDropShadow).
+  - **Linear angle** is drawn as computed x1/y1/x2/y2 (the line reaches the box's corners, as CSS
+    does) instead of `gradientTransform="rotate(a 0.5 0.5)"`. Same angle meaning (degrees
+    clockwise from left to right; 90 runs top to bottom). Radial `radius` is in bounding-box
+    units, so it stretches with a non-square box.
+  - **Paint wins over the effect on the shape**: with an elevation (e1 to e4) or a glow, the
+    shape wears the paint filter; `options.filters.vect` is kept and comes back when the paint
+    goes. Text effects are unchanged.
+  - dropShadow and postItNote are `<filter id="sb-drop-shadow">` and `sb-postit-drop-shadow` in
+    the canvas defs. The ids keep "drop-shadow", so the existing `[filter*="drop-shadow"]` rules
+    and tests still find them; slateboxjs.css adds `[filter^="url(#sb-"]` to the moving rule and
+    PanZoom counts sb-elev and sb-glow shapes.
+  - Background: `gradient.colors` may be left out when `gradient.stops` is given (the stored
+    `backgroundGradientColors` are then the stops' colors, for older readers). The canvas paints
+    grain as a stitched feTurbulence tile layered on the container's CSS background
+    (screen-fixed, no blend mode); the export draws it as a real `rect[data-background-grain]`
+    with `filter="url(#sb-export-grain)"` over the background rect. Glows are
+    `g[data-sb-backdrop]` circles with `sb-bg-glow-<i>` radial gradients, first in the canvas.
+    The background package sends `gradientStops`, `grain` and `glows` only when set.
+  - Touched outside X's regions, one line each: Export.ts `exportSVG` drops the backdrop when
+    `noBackground`; Invoker `onSlateBackgroundColorChanged` stores the three new fields;
+    Node.ts `remove`, `destroy` and `setSize` call the paint cleanup and resize; read.test.ts
+    gains the four paint test values.

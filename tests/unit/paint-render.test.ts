@@ -108,6 +108,15 @@ describe("note gradients", () => {
 });
 
 describe("elevation and glow", () => {
+  it("a note without paint adds no <defs> to the canvas", () => {
+    const c = canvas();
+    const n = fakeNote(c, "plain");
+    refreshNotePaint(n);
+    removeNotePaint(n);
+    paintBackdrop(c, []);
+    expect(c.node.querySelector("defs")).toBeNull();
+  });
+
   it("each elevated note has its own filter: the two layers of ELEVATION_LAYERS, measured in its box", () => {
     const c = canvas();
     const a = fakeNote(c, "a", { elevation: "e2" });
@@ -188,6 +197,10 @@ describe("elevation and glow", () => {
     // Setting the effect again keeps the elevation.
     n.filters.apply("dropShadow", "vect");
     expect(n.backgroundRect.attr("filter")).toBe("url(#sb-elev-e1)");
+    // Taking an effect off (the effect pane's exclusive toggle) keeps the elevation too.
+    n.filters.remove("dropShadow");
+    expect(n.backgroundRect.attr("filter")).toBe("url(#sb-elev-e1)");
+    n.filters.apply("dropShadow", "vect");
     applyPaintPackage({ nodes: { one: () => n } } as any, { type: "onNodePaintChanged", data: { id: "e1", fillGradient: null, elevation: null, shadowColor: null, glow: null } } as any);
     expect(n.options.elevation).toBeUndefined();
     expect(n.backgroundRect.attr("filter")).toBe("url(#sb-drop-shadow)");
