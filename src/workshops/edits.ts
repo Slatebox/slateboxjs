@@ -81,8 +81,10 @@ export type WorkshopEdit =
   | { kind: 'add_rule'; rule: RuleInput }
   | { kind: 'set_rule'; rule: string; on?: boolean; severity?: 'refuse' | 'warn'; max?: number; to?: WorkshopRef[]; floor?: number; onConflict?: 'push' | 'stop'; unit?: 'day' | 'week'
       under?: string[]; by?: string; drop?: 'new-pile' | 'unsorted'; mode?: 'warn' | 'ask' | 'carry'
-      types?: string[]; per?: 'page' | 'sheet'; atLeast?: number; rows?: number; cols?: number }
+      types?: string[]; per?: 'page' | 'sheet'; atLeast?: number; rows?: number; cols?: number; questions?: unknown[] }
   | { kind: 'remove_rule'; rule: string }
+  // A knowledge check's questions (quiz.ts): practice or graded, the column chips start in, its stages.
+  | { kind: 'set_quiz'; mode?: 'practice' | 'graded'; tray?: WorkshopRef; questions?: unknown[] }
   | ({ kind: 'set_appearance'; lane?: WorkshopRef } & AppearanceEdit)
   // A hiring plan's (slateboxjs/workshops/plans adds them to the table as it loads).
   | { kind: 'set_band_cost'; band: string; monthly: number }
@@ -239,6 +241,8 @@ export type WorkshopEditField =
   | { type: 'number'; min: number; max: number; optional?: boolean; about: string }
   /** A list of words (a grid sheet's word bank). */
   | { type: 'words'; min: number; max: number; each: number; optional?: boolean; about: string }
+  /** A list of objects the edit's own reader checks (a knowledge check's questions). */
+  | { type: 'list'; max: number; optional?: boolean; about: string }
 
 export interface WorkshopEditKind {
   kind: WorkshopEditKindName
@@ -374,9 +378,15 @@ export const workshopEditKinds: WorkshopEditKind[] = [
   { kind: 'set_rule', summary: 'Change a rule: on, severity, max (a limit) or to (a path).', intent: false,
     fields: { rule: text(64, 'The rule id.'), on: { type: 'flag', optional: true, about: 'On or off.' },
       severity: { type: 'choice', values: ['refuse', 'warn'], optional: true, about: 'refuse or warn.' },
-      max: { type: 'integer', min: 1, max: 24, optional: true, about: 'A limit.' }, to: { type: 'refs', of: 'lane', min: 1, max: 4, optional: true, about: 'Where a path leads.' } },
+      max: { type: 'integer', min: 1, max: 24, optional: true, about: 'A limit.' }, to: { type: 'refs', of: 'lane', min: 1, max: 4, optional: true, about: 'Where a path leads.' },
+      questions: { type: 'list', max: 12, optional: true, about: 'An answer rule: how each question is graded, [{qid, type (single, multi, truefalse, order or match), keyRef, explain?}]. Never the answer.' } },
     boards: ['lanes', 'pipeline'], refusals: others(['lanes', 'pipeline'], sentences.noRules) },
   { kind: 'remove_rule', summary: 'Remove a rule.', intent: false, fields: { rule: text(64, 'The rule id.') }, boards: ['lanes', 'pipeline'], refusals: others(['lanes', 'pipeline'], sentences.noRules) },
+  { kind: 'set_quiz', summary: 'Make a board of columns a knowledge check, or change its questions: practice or graded, the column answer chips start in (tray), and its questions, one per stage. Grade them with an answer rule; answers are kept apart from the board.', intent: false,
+    fields: { mode: { type: 'choice', values: ['practice', 'graded'], optional: true, about: 'practice: the board may warn while chips are placed; graded: it says nothing until the attempt is submitted.' },
+      tray: lane('The column answer chips start in.', true),
+      questions: { type: 'list', max: 12, optional: true, about: 'Its questions: [{qid, prompt, lanes (2 to 4 column ids), labels? (what each column says on this question), cards (its answer chip ids)}].' } },
+    boards: ['lanes'], refusals: others(['lanes'], 'Only a board of plain columns can be a knowledge check.') },
   { kind: 'set_appearance', summary: 'Change how the board looks, on every kind of board; it moves nothing. Give one or more of the looks, or a lane with a color.', intent: true,
     fields: { emphasis: look(['subtle', 'normal', 'strong'], 'Borders, headers and fills together.'), borders: look(['subtle', 'normal', 'strong'], 'The columns’ outlines.'),
       headers: look(['subtle', 'normal', 'strong'], 'Column headers: strong is bold with a deeper fill.'), headerSize: look(['normal', 'large'], 'Header text size.'),
@@ -397,7 +407,11 @@ export const isRuleEdit = (kind: string) => kind === 'add_rule' || kind === 'set
  * What add_rule's body may hold: the rulebook's kinds and keys. A rules module that brings its own
  * (slateboxjs/workshops/plans) adds to these and to the table above as it loads.
  */
-export const workshopRuleSchema = { kinds: ['capacity', 'path', 'gate', 'bin'], keys: {} as Record<string, unknown> }
+export const workshopRuleSchema = { kinds: ['capacity', 'path', 'gate', 'bin', 'answer'], keys: {
+  // A knowledge check's answer rule: how each question is graded, never its answer (quiz.ts).
+  questions: { type: 'array', minItems: 1, maxItems: 12, items: { type: 'object', required: ['qid', 'type', 'keyRef'], additionalProperties: false,
+    properties: { qid: { type: 'string', maxLength: 64 }, type: { enum: ['single', 'multi', 'truefalse', 'order', 'match'] }, keyRef: { type: 'string', maxLength: 64 }, explain: { type: 'string', maxLength: 300 } } } },
+} as Record<string, unknown> }
 const limitFor = (limit: Limit, board: WorkshopBoardKind | undefined) => typeof limit === 'number' ? limit : (board && limit[board]) ?? limit.default
 
 function fieldSchema(field: WorkshopEditField, board?: WorkshopBoardKind): Record<string, unknown> {
@@ -415,6 +429,7 @@ function fieldSchema(field: WorkshopEditField, board?: WorkshopBoardKind): Recor
     case 'flag': return { type: 'boolean', description: field.about }
     case 'number': return { type: 'number', minimum: field.min, maximum: field.max, description: field.about }
     case 'words': return { type: 'array', items: { type: 'string', minLength: 1, maxLength: field.each }, minItems: field.min, maxItems: field.max, description: field.about }
+    case 'list': return { type: 'array', items: { type: 'object' }, maxItems: field.max, description: field.about }
     // A rule's body only (its id, state and audit line are the board's): behaviour.ts bodyKeys.
     case 'rule': return { type: 'object', required: ['kind'], additionalProperties: false, properties: {
       kind: { enum: workshopRuleSchema.kinds }, severity: { enum: ['refuse', 'warn'] },
@@ -551,6 +566,7 @@ function shapeProblem(edit: Record<string, unknown>, entry: WorkshopEditKind): s
       case 'flag': if (typeof value !== 'boolean') return wrong + 'true or false.'; break
       case 'number': if (typeof value !== 'number' || !Number.isFinite(value)) return wrong + 'a number.'; break
       case 'words': if (!Array.isArray(value) || value.length > field.max || !value.every(word => typeof word === 'string')) return wrong + 'a list of up to ' + field.max + ' words.'; break
+      case 'list': if (!Array.isArray(value) || value.length > field.max || !value.every(item => item && typeof item === 'object' && !Array.isArray(item))) return wrong + 'a list of up to ' + field.max + ' objects.'; break
       case 'rule': if (!value || typeof value !== 'object' || Array.isArray(value) || typeof (value as { kind?: unknown }).kind !== 'string') return wrong + 'an object with a kind.'; break
     }
   }
@@ -593,6 +609,18 @@ function makeEdit(input: Workshop, edit: WorkshopEdit, family: WorkshopBoardKind
   if (edit.kind === 'add_rule' || edit.kind === 'set_rule' || edit.kind === 'remove_rule') {
     return rulebook().edit(board, edit, audit!, { lane: ref => laneOf(ref), card: ref => cardOf(ref), done: (next, sentence, ids) => done(next, sentence, ids),
       refuse: (reason, at = {}) => { throw new Refusal(reason, at.code ?? 'refused', at.laneId ?? null, at.cardId) } })
+  }
+
+  if (edit.kind === 'set_quiz') {
+    const { kind: _, tray, ...asked } = edit
+    if (tray === undefined && !Object.keys(asked).length) throw new Refusal('Say what to change: practice or graded, the tray, or the questions.', 'invalid_edit')
+    const was = board.quiz
+    if (!was && (tray === undefined || asked.questions === undefined)) throw new Refusal('A new knowledge check needs its tray and its questions.', 'invalid_edit')
+    const quiz = { mode: asked.mode ?? was?.mode ?? 'practice', tray: tray === undefined ? was!.tray : laneOf(tray).id, questions: asked.questions ?? was!.questions }
+    const next = settle({ ...board, quiz } as Workshop, family)
+    const n = next.quiz!.questions.length
+    const changed = JSON.stringify(next.quiz) !== JSON.stringify(was ?? null)
+    return done(next, 'The knowledge check has ' + n + (n === 1 ? ' question' : ' questions') + ', ' + (next.quiz!.mode === 'graded' ? 'graded' : 'for practice') + '.', {}, changed)
   }
 
   if (edit.kind === 'set_appearance') {

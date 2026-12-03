@@ -18,8 +18,9 @@ import { DEFAULT_NOTE_STYLE, registerRulebook, workshopLaneHeld, roundedBox, val
 import type { WorkshopEdit, WorkshopRef } from './edits'
 import type { BusinessEditStep, BusinessEditTools } from './kinds'
 import type { WorkshopFinder } from './names'
+import { answerRuleCheck, answerRuleSentence, readAnswerQuestions, type AnswerQuestion } from './quiz'
 
-export type RuleKindId = 'capacity' | 'path' | 'gate' | 'bin' | TimeRuleKindId | NestRuleKindId | GridRuleKindId
+export type RuleKindId = 'capacity' | 'path' | 'gate' | 'bin' | 'answer' | TimeRuleKindId | NestRuleKindId | GridRuleKindId
 export const ruleKindIds: readonly RuleKindId[] = ['capacity', 'path', 'gate', 'bin']
 /** A plan's rule kinds (timeRules.ts, with the plans' rules): a launch plan's and a hiring plan's. */
 export type TimeRuleKindId = 'deadline' | 'overlap' | 'snap' | 'workdays' | 'blackout' | 'cascade' | 'locked'
@@ -36,6 +37,9 @@ export type RuleBody =
   | { kind: 'path'; from: string; to?: string[]; noSkip?: boolean }
   | { kind: 'gate'; into: string; needs: string[] }
   | { kind: 'bin'; lane: string }
+  // A knowledge check's (quiz.ts): how each question is graded and the name its answer is kept under, never the answer.
+  // It never refuses a move; while practicing it may warn.
+  | { kind: 'answer'; questions: AnswerQuestion[] }
   // A plan's (launch or hiring): the line, overlap per team, snap, working days, a freeze, a slip's reach, a locked task.
   | { kind: 'deadline'; at: 'launch' | 'runway'; floor?: number }
   | { kind: 'overlap'; lane?: string }
@@ -178,6 +182,11 @@ export function validateBehaviour(input: unknown, board: Workshop): Behaviour {
         known(['lane'])
         return { ...base, kind: 'bin' as const, lane: laneId(rule.lane) }
       }
+      case 'answer': {
+        known(['questions'])
+        if (base.severity !== 'warn') throw new Error('A knowledge check never refuses a move: its answer rule only warns, and only while practicing.')
+        return { ...base, kind: 'answer' as const, questions: readAnswerQuestions(rule.questions, board) }
+      }
     }
     throw new Error('This board does not know the rule ' + String(rule.kind) + '.')
   })
@@ -211,6 +220,8 @@ export function behaviourContradiction(behaviour: Behaviour, board: Workshop): s
     } else if (rule.kind === 'gate') {
       if (bins.has(rule.into)) return labelOf(board, rule.into) + ' archives cards, so it takes every card.'
       key = 'gate:' + rule.into; sentence = labelOf(board, rule.into) + ' already asks for something. Change that rule instead.'
+    } else if (rule.kind === 'answer') {
+      key = 'answer'; sentence = 'A knowledge check has one answer rule. Change that one instead.'
     } else {
       const lane = (rule as { lane: string }).lane
       key = 'bin:' + lane; sentence = labelOf(board, lane) + ' already archives cards.'
@@ -296,10 +307,14 @@ const registry: Record<string, {
     sentence: (rule, board) => labelOf(board, (rule as { lane: string }).lane) + ' archives cards: they stay on the board, never deleted.',
     check: () => null,
   },
+  answer: {
+    sentence: rule => answerRuleSentence(rule as { questions: AnswerQuestion[] }),
+    check: (_rule, before, after, move) => answerRuleCheck(before, after, move),
+  },
 }
 
 /** The fixed priority: one rule is named per refusal. */
-const priority: RuleKindId[] = ['path', 'gate', 'capacity', 'bin']
+const priority: RuleKindId[] = ['path', 'gate', 'capacity', 'bin', 'answer']
 const ordered = (rules: BehaviourRule[]) => priority.flatMap(kind => rules.filter(rule => rule.kind === kind))
 
 /** A rule's sentence: its caption, its line in the note, and the loop's caption in the library. */
@@ -307,7 +322,8 @@ export function ruleSentence(rule: BehaviourRule, board: Workshop): string {
   const plan = own(board)
   if (plan) return plan.sentence(rule, board)
   const said = registry[rule.kind].sentence(rule, board)
-  return rule.severity === 'warn' ? said.replace(/\.$/, ' (a warning only).') : said
+  // The answer rule only ever warns: its sentence says what it does.
+  return rule.severity === 'warn' && rule.kind !== 'answer' ? said.replace(/\.$/, ' (a warning only).') : said
 }
 
 /** What a board's built-in rules say (they are its kind's, not the rulebook's: D2 ports them). */
@@ -402,7 +418,7 @@ export function behaviourDiff(before: Workshop, after: Workshop): { from: number
 export type RuleInput = RuleBody & { severity?: 'refuse' | 'warn' }
 
 /** The keys of each kind's body: what add_rule takes besides its kind and severity. */
-const bodyKeys: Record<string, string> = { capacity: 'where max', path: 'from to noSkip', gate: 'into needs', bin: 'lane' }
+const bodyKeys: Record<string, string> = { capacity: 'where max', path: 'from to noSkip', gate: 'into needs', bin: 'lane', answer: 'questions' }
 
 /** A rule id not yet on the board. */
 export function nextRuleId(behaviour: Behaviour): string {
@@ -464,7 +480,7 @@ export function applyRuleEdit(board: Workshop, edit: WorkshopEdit, audit: RuleAu
       rule.to = edit.to.map(lane)
     }
     // A plan's rule: the line's floor, a slip's reach, the snap; a nested board's: what a role sits under, how piles rank, a far drop.
-    for (const key of ['floor', 'onConflict', 'unit', 'under', 'by', 'drop', 'mode', 'types', 'per', 'atLeast', 'rows', 'cols'] as const) if (edit[key] !== undefined) {
+    for (const key of ['floor', 'onConflict', 'unit', 'under', 'by', 'drop', 'mode', 'types', 'per', 'atLeast', 'rows', 'cols', 'questions'] as const) if (edit[key] !== undefined) {
       if (!(key in rule)) return t.refuse('That rule does not take ' + key + '.')
       ;(rule as Record<string, unknown>)[key] = edit[key]
     }
@@ -477,7 +493,8 @@ export function applyRuleEdit(board: Workshop, edit: WorkshopEdit, audit: RuleAu
   // A rule's body only: its id, whether it is on and who set it are the board's to keep (the audit line is this edit's).
   const extra = Object.keys(input).find(key => !('kind severity ' + keys[input.kind as string]).split(' ').includes(key))
   if (extra) return t.refuse('A ' + String(input.kind) + ' rule does not take ' + extra + '.', { code: 'invalid_edit' })
-  const rule: Record<string, unknown> = { id: nextRuleId(before), kind: input.kind, on: true, severity: input.severity ?? 'refuse', set: audit }
+  // A knowledge check's answer rule only warns.
+  const rule: Record<string, unknown> = { id: nextRuleId(before), kind: input.kind, on: true, severity: input.severity ?? (input.kind === 'answer' ? 'warn' : 'refuse'), set: audit }
   for (const [key, value] of Object.entries(input)) {
     if (key === 'kind' || key === 'severity') continue
     rule[key] = key === 'where' || key === 'into' || key === 'lane' || key === 'from' ? lane(value) : key === 'to' && Array.isArray(value) ? value.map(lane)

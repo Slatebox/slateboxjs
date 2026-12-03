@@ -7,6 +7,9 @@ export { releaseLoad, releasePlan } from './release'
 import { applyWorkshopEdits, type WorkshopEdit } from './edits'
 import { rulebook } from './kinds'
 import type { Behaviour } from './behaviour'
+import { readQuiz, type WorkshopQuiz } from './quiz'
+export { readQuiz, readAnswerQuestions, readQuizKey, readQuizKeyEntry, readPlacements, applyPlacements, gradeQuiz, quizStageBoard, quizAnswerRule, quizScoreText, markQuizResults, quizMarkLook, quizLimits, quizQuestionTypes,
+  type WorkshopQuiz, type QuizStage, type AnswerQuestion, type QuizKey, type QuizKeyEntry, type QuizPlacement, type QuizGrade, type QuizQuestionResult, type QuizQuestionType } from './quiz'
 import type { GridCell, GridFields } from './gridGeometry'
 export type { GridCell, GridFields, GridPageSize, GridOrientation } from './gridGeometry'
 export type { Behaviour, BehaviourRule, BehaviourVerdict, RuleAudit, RuleBody, RuleInput, RuleKindId, WorkshopMoveCheck } from './behaviour'
@@ -236,6 +239,11 @@ export interface Workshop {
    * (1 to 5, `points`; a card with none counts 1), and the board says which way it leans (workshopLean).
    */
   weigh?: WorkshopWeigh
+  /**
+   * A knowledge check (quiz.ts): its questions, one per stage, the columns each answers in and its answer chips. Its
+   * grading is the board's answer rule; its answers are never on the board. A board of plain columns only.
+   */
+  quiz?: WorkshopQuiz
 }
 
 /** The two columns a board weighs against each other, by lane id. */
@@ -766,6 +774,11 @@ export function validateWorkshop(input: unknown): Workshop {
   if (value.presentationOrder !== undefined) {
     if (!Array.isArray(value.presentationOrder)) throw new Error('Presentation order must be a list of lane IDs.')
     board.presentationOrder = workshopPresentationLanes({ lanes, presentationOrder: value.presentationOrder }).map(lane => lane.id)
+  }
+  // A knowledge check's questions, read before its rulebook: the answer rule grades them.
+  if (value.quiz !== undefined && value.quiz !== null) {
+    if (release || business || value.experience !== undefined || lanes.some(lane => lane.station)) throw new Error('Only a board of plain columns can be a knowledge check.')
+    board.quiz = readQuiz(value.quiz, laneIds, cards.map(card => card.id))
   }
   if (value.behaviour !== undefined) {
     board.behaviour = rulebook().validate(value.behaviour, { ...board, kind: value.kind as Workshop['kind'] })
