@@ -4,6 +4,8 @@ export * from './appearance';
 import { type WorkshopAppearance } from './appearance';
 export { releaseLoad, releasePlan } from './release';
 import type { Behaviour } from './behaviour';
+import { type WorkshopQuiz } from './quiz';
+export { readQuiz, readAnswerQuestions, readQuizKey, readQuizKeyEntry, readPlacements, applyPlacements, gradeQuiz, quizStageBoard, quizAnswerRule, quizScoreText, markQuizResults, quizMarkLook, quizLimits, quizQuestionTypes, type WorkshopQuiz, type QuizStage, type AnswerQuestion, type QuizKey, type QuizKeyEntry, type QuizPlacement, type QuizGrade, type QuizQuestionResult, type QuizQuestionType } from './quiz';
 import type { GridCell, GridFields } from './gridGeometry';
 export type { GridCell, GridFields, GridPageSize, GridOrientation } from './gridGeometry';
 export type { Behaviour, BehaviourRule, BehaviourVerdict, RuleAudit, RuleBody, RuleInput, RuleKindId, WorkshopMoveCheck } from './behaviour';
@@ -256,6 +258,11 @@ export interface Workshop {
      * (1 to 5, `points`; a card with none counts 1), and the board says which way it leans (workshopLean).
      */
     weigh?: WorkshopWeigh;
+    /**
+     * A knowledge check (quiz.ts): its questions, one per stage, the columns each answers in and its answer chips. Its
+     * grading is the board's answer rule; its answers are never on the board. A board of plain columns only.
+     */
+    quiz?: WorkshopQuiz;
 }
 /** The two columns a board weighs against each other, by lane id. */
 export interface WorkshopWeigh {

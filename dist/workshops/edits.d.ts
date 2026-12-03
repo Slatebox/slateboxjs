@@ -212,9 +212,15 @@ export type WorkshopEdit = {
     atLeast?: number;
     rows?: number;
     cols?: number;
+    questions?: unknown[];
 } | {
     kind: 'remove_rule';
     rule: string;
+} | {
+    kind: 'set_quiz';
+    mode?: 'practice' | 'graded';
+    tray?: WorkshopRef;
+    questions?: unknown[];
 } | ({
     kind: 'set_appearance';
     lane?: WorkshopRef;
@@ -482,6 +488,13 @@ export type WorkshopEditField = {
     min: number;
     max: number;
     each: number;
+    optional?: boolean;
+    about: string;
+}
+/** A list of objects the edit's own reader checks (a knowledge check's questions). */
+ | {
+    type: 'list';
+    max: number;
     optional?: boolean;
     about: string;
 };

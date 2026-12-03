@@ -1,7 +1,8 @@
 import type { Workshop } from './model';
 import type { WorkshopEdit, WorkshopRef } from './edits';
 import type { BusinessEditStep, BusinessEditTools } from './kinds';
-export type RuleKindId = 'capacity' | 'path' | 'gate' | 'bin' | TimeRuleKindId | NestRuleKindId | GridRuleKindId;
+import { type AnswerQuestion } from './quiz';
+export type RuleKindId = 'capacity' | 'path' | 'gate' | 'bin' | 'answer' | TimeRuleKindId | NestRuleKindId | GridRuleKindId;
 export declare const ruleKindIds: readonly RuleKindId[];
 /** A plan's rule kinds (timeRules.ts, with the plans' rules): a launch plan's and a hiring plan's. */
 export type TimeRuleKindId = 'deadline' | 'overlap' | 'snap' | 'workdays' | 'blackout' | 'cascade' | 'locked';
@@ -31,6 +32,9 @@ export type RuleBody = {
 } | {
     kind: 'bin';
     lane: string;
+} | {
+    kind: 'answer';
+    questions: AnswerQuestion[];
 } | {
     kind: 'deadline';
     at: 'launch' | 'runway';

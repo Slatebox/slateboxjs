@@ -1,8 +1,8 @@
-import { m as u, a as m, n as P, b as O, o as L, c as M, d as v, r as F, e as w, hiringPlanSample as G, goLiveSample as z, launchPlanSample as H } from "./workshop-plans.mjs";
-import { bandOf as he, brokenWaits as ge, cascadeStops as ye, checkTime as be, clockOf as ve, dateName as we, dayFromWords as xe, dayMap as ke, dayWords as Ie, g as $e, downstreamTasks as Se, dragTaskEdge as Ae, earliestLaunch as Ne, edgeValues as Te, extendWorkshopEdits as Pe, hireLagFor as Oe, hireStarts as Le, hiringPlanRules as Me, holdOthers as Ce, isoAt as Re, isoTime as _e, landPlanNote as Be, launchDayOn as We, launchFinish as De, launchHard as Ee, launchIndex as Fe, launchLinkRefusal as Ge, launchOverrun as ze, launchPlanCaption as He, launchPlanLimits as Je, launchPlanRefusal as Ke, launchPlanRules as qe, launchTaskText as je, launchTooEarly as Qe, legalRuns as Xe, lineWord as Ve, monthNames as Ye, moveLaunch as Ue, movePlanStart as Ze, nextMonday as en, offsetOf as nn, pastTheLine as tn, planDrags as an, planEdit as ln, planFixed as on, planLaunchPlanMove as sn, planPastRule as rn, planProblem as cn, planProblems as un, planStartBy as dn, planWeeksProblem as mn, planWords as fn, presetRules as pn, readClock as hn, f as gn, runwayCap as yn, runwayHeader as bn, runwayMonths as vn, runwayWords as wn, sampleLaunchPlan as xn, scheduleLaunch as kn, shortDate as In, snapStep as $n, startHandle as Sn, startHandleCard as An, timeFamily as Nn, timeProblems as Tn, timeRuleKindIds as Pn, timeSentence as On, tryTask as Ln, validateHiringPlan as Mn, validateLaunchPlan as Cn, waitsRefusal as Rn, weekdayAt as _n, weekendAt as Bn, withLink as Wn, withPlanStart as Dn, withTaskValue as En } from "./workshop-plans.mjs";
-import { byOrder as Gn, checkNest as zn, checkNestMove as Hn, extend as Jn, isOrderKey as Kn, nestAlias as qn, nestAreas as jn, nestCardText as Qn, nestDepth as Xn, nestDrags as Vn, nestEmptyDrop as Yn, nestFamily as Un, nestKids as Zn, nestLegal as et, nestMeasure as nt, nestMeasureWords as tt, nestPlace as at, nestRoots as lt, nestRules as ot, nestSentence as it, nestSubtree as st, orderBetween as rt, orderKeys as ct, registerNestPlus as ut, roleOf as dt, tidyKeys as mt, validateNest as ft } from "./workshop-nest.mjs";
+import { m as u, a as m, n as P, b as O, o as L, c as M, d as v, r as F, e as w, hiringPlanSample as G, goLiveSample as z, launchPlanSample as q } from "./workshop-plans.mjs";
+import { bandOf as he, brokenWaits as ge, cascadeStops as ye, checkTime as be, clockOf as ve, dateName as we, dayFromWords as xe, dayMap as ke, dayWords as Ie, g as $e, downstreamTasks as Se, dragTaskEdge as Ae, earliestLaunch as Ne, edgeValues as Te, extendWorkshopEdits as Pe, hireLagFor as Oe, hireStarts as Le, hiringPlanRules as Me, holdOthers as Ce, isoAt as Re, isoTime as _e, landPlanNote as Be, launchDayOn as We, launchFinish as De, launchHard as Ee, launchIndex as Fe, launchLinkRefusal as Ge, launchOverrun as ze, launchPlanCaption as qe, launchPlanLimits as He, launchPlanRefusal as Je, launchPlanRules as Ke, launchTaskText as je, launchTooEarly as Qe, legalRuns as Xe, lineWord as Ve, monthNames as Ye, moveLaunch as Ue, movePlanStart as Ze, nextMonday as en, offsetOf as nn, pastTheLine as tn, planDrags as an, planEdit as ln, planFixed as on, planLaunchPlanMove as sn, planPastRule as rn, planProblem as cn, planProblems as un, planStartBy as dn, planWeeksProblem as mn, planWords as fn, presetRules as pn, readClock as hn, f as gn, runwayCap as yn, runwayHeader as bn, runwayMonths as vn, runwayWords as wn, sampleLaunchPlan as xn, scheduleLaunch as kn, shortDate as In, snapStep as $n, startHandle as Sn, startHandleCard as An, timeFamily as Nn, timeProblems as Tn, timeRuleKindIds as Pn, timeSentence as On, tryTask as Ln, validateHiringPlan as Mn, validateLaunchPlan as Cn, waitsRefusal as Rn, weekdayAt as _n, weekendAt as Bn, withLink as Wn, withPlanStart as Dn, withTaskValue as En } from "./workshop-plans.mjs";
+import { byOrder as Gn, checkNest as zn, checkNestMove as qn, extend as Hn, isOrderKey as Jn, nestAlias as Kn, nestAreas as jn, nestCardText as Qn, nestDepth as Xn, nestDrags as Vn, nestEmptyDrop as Yn, nestFamily as Un, nestKids as Zn, nestLegal as et, nestMeasure as nt, nestMeasureWords as tt, nestPlace as at, nestRoots as lt, nestRules as ot, nestSentence as it, nestSubtree as st, orderBetween as rt, orderKeys as ct, registerNestPlus as ut, roleOf as dt, tidyKeys as mt, validateNest as ft } from "./workshop-nest.mjs";
 import { isOrgChart as ht, nestAxes as gt, nestQuadrants as yt, nestScores as bt, quadrantOf as vt, scoreBoard as wt, scoresIn as xt } from "./workshop-nest-plus.mjs";
-import { GRID_MAX_STAMPS as It, GRID_MAX_TILES as $t, GRID_TRAY as St, MIN_CELL as At, PX_PER_INCH as Nt, bingoSample as Tt, cellAt as Pt, cellBox as Ot, cellSize as Lt, cellSizeProblem as Mt, checkGrid as Ct, defaultSpan as Rt, fits as _t, flashcardSample as Bt, freeCells as Wt, gridCaption as Dt, gridCardText as Et, gridFamily as Ft, gridFromNote as Gt, gridNeeds as zt, gridNoteText as Ht, gridOverridable as Jt, gridPages as Kt, gridPrintProblems as qt, gridRuleSentence as jt, gridRules as Qt, gridSamples as Xt, gridSheet as Vt, gridTileTypes as Yt, inBounds as Ut, occupancy as Zt, pageName as ea, pageSize as na, printSize as ta, readingOrder as aa, reflow as la, spanOf as oa, tileName as ia, tileTypeOf as sa, tileWords as ra, usedCells as ca, validateGrid as ua, worksheetSample as da } from "./workshop-grid.mjs";
+import { GRID_MAX_STAMPS as It, GRID_MAX_TILES as $t, GRID_TRAY as St, MIN_CELL as At, PX_PER_INCH as Nt, bingoSample as Tt, cellAt as Pt, cellBox as Ot, cellSize as Lt, cellSizeProblem as Mt, checkGrid as Ct, defaultSpan as Rt, fits as _t, flashcardSample as Bt, freeCells as Wt, gridCaption as Dt, gridCardText as Et, gridFamily as Ft, gridFromNote as Gt, gridNeeds as zt, gridNoteText as qt, gridOverridable as Ht, gridPages as Jt, gridPrintProblems as Kt, gridRuleSentence as jt, gridRules as Qt, gridSamples as Xt, gridSheet as Vt, gridTileTypes as Yt, inBounds as Ut, occupancy as Zt, pageName as ea, pageSize as na, printSize as ta, readingOrder as aa, reflow as la, spanOf as oa, tileName as ia, tileTypeOf as sa, tileWords as ra, usedCells as ca, validateGrid as ua, worksheetSample as da } from "./workshop-grid.mjs";
 import { registerWorkshopRules as C, said as g, workshopLaneOverridden as R } from "./workshop-model.mjs";
 const x = (e) => !e.role;
 function se(e) {
@@ -13,7 +13,7 @@ function se(e) {
   }
   return Math.round(n);
 }
-function J(e) {
+function H(e) {
   if (e.lanes.length < 3) return "A pipeline has 3 to 5 stages.";
   if (e.cards.length > 16) return "A pipeline holds up to 16 deals.";
   if (!e.forecast) return "A pipeline needs a forecast target.";
@@ -46,11 +46,11 @@ function _(e, n, l) {
   const d = e.cards.filter((i) => i.laneId === a.id).length;
   return a.capacity !== void 0 && d >= a.capacity && s.push(`${a.label} already holds ${d} of ${a.capacity} deals.`), s.length ? s.join(" ") : null;
 }
-function K(e, n, l) {
+function J(e, n, l) {
   const t = e.cards.find((a) => a.id === n);
   return !t || _(e, n, l) !== null ? null : t.laneId === l ? e : { ...e, cards: [...e.cards.filter((a) => a !== t), { ...t, laneId: l }] };
 }
-function q(e, n) {
+function K(e, n) {
   const l = e.lanes.find((s) => s.id === n), t = e.cards.filter((s) => s.laneId === n), a = t.reduce((s, d) => s + (d.amount ?? 0), 0), o = l.role === "won" ? 1 : l.role === "lost" ? 0 : l.probability ?? 0, r = l.capacity !== void 0 && t.length > l.capacity ? ` · over its limit of ${l.capacity}` : "";
   return `${t.length} ${t.length === 1 ? "deal" : "deals"} · ${u(a, e.forecast?.currency)} · ${Math.round(o * 100)}%${r}`;
 }
@@ -111,10 +111,10 @@ const N = (e, n, l) => n.amount === void 0 ? n.label : n.label + l + u(n.amount,
     const l = L(e, "forecast", "A pipeline needs a forecast target.");
     n.forecast = { target: v(l.target, 1, 1e9, "A target is a whole amount above zero."), currency: M(l.currency) };
   },
-  validate: J,
-  planMove: K,
+  validate: H,
+  planMove: J,
   refusal: _,
-  caption: q,
+  caption: K,
   fromNote(e, n, l) {
     const t = O(n, l);
     return { label: t.label, ...t.amount !== void 0 && { amount: t.amount } };
@@ -318,6 +318,7 @@ const T = {
   path: ["from", "to", "noSkip"],
   gate: ["into", "needs"],
   bin: ["lane"],
+  answer: ["questions"],
   deadline: ["at", "floor"],
   overlap: ["lane"],
   snap: ["unit"],
@@ -338,7 +339,7 @@ const T = {
   tileMax: ["type", "max", "per"],
   tileNeeds: ["type", "atLeast", "per"],
   tileSpan: ["type", "rows", "cols"]
-}, le = ["max", "to", "floor", "onConflict", "unit", "under", "by", "drop", "mode", "types", "per", "atLeast", "rows", "cols"], k = (e) => e.behaviour ?? { version: 1, rev: 0, rules: [] };
+}, le = ["max", "to", "floor", "onConflict", "unit", "under", "by", "drop", "mode", "types", "per", "atLeast", "rows", "cols", "questions"], k = (e) => e.behaviour ?? { version: 1, rev: 0, rules: [] };
 function ue(e, n) {
   const l = k(e).rules, t = k(n).rules, a = [], o = [], r = [], s = (i) => i === "any" ? "any" : { id: i }, d = (i) => JSON.stringify(T[i.kind].filter((c) => !le.includes(c)).map((c) => [c, i[c]]));
   for (const i of t) {
@@ -359,7 +360,7 @@ function ue(e, n) {
         f.to = h.map(s);
       }
     }
-    for (const h of ["floor", "onConflict", "unit", "under", "by", "drop", "mode", ...i.kind === "capacity" ? [] : ["max"]]) {
+    for (const h of ["floor", "onConflict", "unit", "under", "by", "drop", "mode", "questions", ...i.kind === "capacity" ? [] : ["max"]]) {
       const p = i[h];
       JSON.stringify(p) !== JSON.stringify(c[h]) && (f[h] = p);
     }
@@ -373,7 +374,7 @@ function de(e, n) {
   const l = Math.max(k(e).rev, k(n).rev) + 1;
   return { ...n, behaviour: { ...k(n), rev: l } };
 }
-const me = { "launch-plan": H, "go-live": z, "hiring-plan": G, pipeline: Q, budget: te };
+const me = { "launch-plan": q, "go-live": z, "hiring-plan": G, pipeline: Q, budget: te };
 export {
   It as GRID_MAX_STAMPS,
   $t as GRID_MAX_TILES,
@@ -405,7 +406,7 @@ export {
   Mt as cellSizeProblem,
   Ct as checkGrid,
   zn as checkNest,
-  Hn as checkNestMove,
+  qn as checkNestMove,
   be as checkTime,
   ve as clockOf,
   M as currencyOf,
@@ -419,7 +420,7 @@ export {
   Ae as dragTaskEdge,
   Ne as earliestLaunch,
   Te as edgeValues,
-  Jn as extend,
+  Hn as extend,
   Pe as extendWorkshopEdits,
   _t as fits,
   Bt as flashcardSample,
@@ -430,10 +431,10 @@ export {
   Ft as gridFamily,
   Gt as gridFromNote,
   zt as gridNeeds,
-  Ht as gridNoteText,
-  Jt as gridOverridable,
-  Kt as gridPages,
-  qt as gridPrintProblems,
+  qt as gridNoteText,
+  Ht as gridOverridable,
+  Jt as gridPages,
+  Kt as gridPrintProblems,
   jt as gridRuleSentence,
   Qt as gridRules,
   Xt as gridSamples,
@@ -445,7 +446,7 @@ export {
   G as hiringPlanSample,
   Ce as holdOthers,
   Ut as inBounds,
-  Kn as isOrderKey,
+  Jn as isOrderKey,
   ht as isOrgChart,
   Re as isoAt,
   _e as isoTime,
@@ -456,11 +457,11 @@ export {
   Fe as launchIndex,
   Ge as launchLinkRefusal,
   ze as launchOverrun,
-  He as launchPlanCaption,
-  Je as launchPlanLimits,
-  Ke as launchPlanRefusal,
-  qe as launchPlanRules,
-  H as launchPlanSample,
+  qe as launchPlanCaption,
+  He as launchPlanLimits,
+  Je as launchPlanRefusal,
+  Ke as launchPlanRules,
+  q as launchPlanSample,
   je as launchTaskText,
   Qe as launchTooEarly,
   Xe as legalRuns,
@@ -470,7 +471,7 @@ export {
   Ye as monthNames,
   Ue as moveLaunch,
   Ze as movePlanStart,
-  qn as nestAlias,
+  Kn as nestAlias,
   jn as nestAreas,
   gt as nestAxes,
   Qn as nestCardText,
@@ -500,7 +501,7 @@ export {
   ea as pageName,
   na as pageSize,
   tn as pastTheLine,
-  q as pipelineCaption,
+  K as pipelineCaption,
   se as pipelineForecast,
   j as pipelineLimits,
   _ as pipelineRefusal,
@@ -512,7 +513,7 @@ export {
   on as planFixed,
   sn as planLaunchPlanMove,
   rn as planPastRule,
-  K as planPipelineMove,
+  J as planPipelineMove,
   cn as planProblem,
   un as planProblems,
   me as planSamples,
@@ -561,7 +562,7 @@ export {
   Mn as validateHiringPlan,
   Cn as validateLaunchPlan,
   ft as validateNest,
-  J as validatePipeline,
+  H as validatePipeline,
   Rn as waitsRefusal,
   _n as weekdayAt,
   Bn as weekendAt,
