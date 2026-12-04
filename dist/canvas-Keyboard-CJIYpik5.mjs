@@ -1,4 +1,4 @@
-import { v as f, j as u } from "./canvas-canvas-D_cAe69p.mjs";
+import { v as f, j as u } from "./canvas-canvas-DwQ_fNKx.mjs";
 const c = class c {
   constructor(e, t = {}) {
     this.boundHandler = null, this.clipboard = [], this.clipboardEdges = [], this.pasteCount = 0, this.nudgeFrom = null, this.nudgeTimer = null, this.slate = e, this.options = {
@@ -370,7 +370,7 @@ const c = class c {
       return e.preventDefault(), s.media.play(), !0;
     if (!s?.editor?.startInline || s.nestedSvg) return !1;
     const n = this.slate;
-    return s.options?.isLocked || n?.capabilitiesOf?.(s).canEditText === !1 || n?.options?.enabled === !1 || n?.isReadOnly?.() || n?.isCommentOnly?.() && !s.options?.isComment ? !1 : (e.preventDefault(), s.editor.startInline(), !0);
+    return s.options?.isLocked || n?.capabilitiesOf?.(s).canEditText === !1 || n?.options?.enabled === !1 || n?.isReadOnly?.() && !n?.editsWhileViewOnly?.(s) || n?.isCommentOnly?.() && !s.options?.isComment ? !1 : (e.preventDefault(), s.editor.startInline(), !0);
   }
 };
 c.MODAL_SURFACES = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"]';

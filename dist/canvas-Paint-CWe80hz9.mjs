@@ -1,4 +1,4 @@
-import { k as D, w as P } from "./canvas-canvas-D_cAe69p.mjs";
+import { k as D, w as P } from "./canvas-canvas-DwQ_fNKx.mjs";
 import { d as O, E as G } from "./canvas-infographic-BgDgqfZ0.mjs";
 const p = 240;
 function U(t) {
