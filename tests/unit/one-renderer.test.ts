@@ -5,6 +5,7 @@ import { catalogSamples } from '../../src/workshops/samples'
 import { kitFor } from '../../src/boards'
 import '../../src/boards/nest'
 import '../../src/boards/grid'
+import '../../src/boards/axis'
 import '../../src/workshops/behaviour'
 
 /**

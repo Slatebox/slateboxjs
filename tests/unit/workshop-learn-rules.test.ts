@@ -295,7 +295,7 @@ describe('the five learning boards in the library: added, dragged and graded on 
       expect(board.callout?.kicker.length).toBeGreaterThan(2)
       expect(catalogPreset(id, 'the 2012 ImageNet result').title).toMatch(/: the 2012 ImageNet result$/)
     }
-    expect(catalog.filter(entry => entry.group === 'learn').map(entry => entry.id)).toEqual(['predict', 'reflect', 'graded-sort'])
+    expect(catalog.filter(entry => entry.group === 'learn').map(entry => entry.id)).toEqual(['predict', 'reflect', 'graded-sort', 'timeline', 'estimate', 'spectrum'])
     // A confidence scale is five steps beside its tray: six columns, which only a knowledge check may have.
     expect(preset('confidence-scale').lanes).toHaveLength(6)
     expect(() => validateWorkshop({ ...catalogPreset('confidence-scale'), quiz: undefined, behaviour: undefined })).toThrow(/2 to 5 lanes/)
