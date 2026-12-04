@@ -270,29 +270,20 @@ function spotAt(board: Workshop, shape: Shape, hit: string, point: { x: number; 
   return { laneId: card.laneId, under: parent, before: lower ? siblings[siblings.findIndex(item => item.id === hit) + 1]?.id ?? null : hit }
 }
 
-/** How far from a tree's node a card let go still goes under it (board units): where its children are drawn, and a little round it. */
-const HOLD_REACH = 80
-
 /**
  * In a tree, the board with `cardId` under the node nearest `point` that may hold it (never the card itself nor what is
- * under it), last; within `reach` of that node's box (Infinity: anywhere on the tree's lane). Null off the lane, on
- * another layout, or when no node in reach may hold it.
+ * under it), last; within 80 of that node's box (where its children are drawn, and a little round it). Else null.
  */
-function nearestHolder(board: Workshop, shape: Shape, parts: PartPlace[], cardId: string, point: { x: number; y: number }, reach: number): Workshop | null {
-  const { main } = nestAreas(board)
-  if (shape !== 'tree' || !inside(parts.find(part => part.name === 'column-' + main), point)) return null
-  const moving = new Set(nestSubtree(board, cardId))
-  const places = nestLegal(board, cardId)
-  let best: { d: number; next: Workshop } | null = null
+function nearestHolder(board: Workshop, shape: Shape, parts: PartPlace[], cardId: string, point: { x: number; y: number }): Workshop | null {
+  if (shape !== 'tree') return null
+  const moving = new Set(nestSubtree(board, cardId)), places = nestLegal(board, cardId)
+  let best: Workshop | null = null, reach = 80
   for (const part of parts) {
-    const id = part.name.startsWith('card-') ? part.name.slice(5) : null
-    if (!id || moving.has(id) || board.cards.find(item => item.id === id)?.laneId !== main) continue
-    const place = places.find(item => item.spot.laneId === main && item.spot.under === id && item.spot.before === null) ?? places.find(item => item.spot.under === id)
-    if (!place) continue
+    const id = part.name.slice(5), place = part.name.startsWith('card-') && !moving.has(id) && places.find(item => item.spot.under === id && item.spot.before === null)
     const d = Math.hypot(Math.max(part.x - point.x, 0, point.x - part.x - part.width), Math.max(part.y - point.y, 0, point.y - part.y - part.height))
-    if (d <= reach && (!best || d < best.d)) best = { d, next: place.next }
+    if (place && d <= reach) { best = place.next; reach = d }
   }
-  return best?.next ?? null
+  return best
 }
 
 const same = (a: Workshop, b: Workshop) => a === b || JSON.stringify(a.cards) === JSON.stringify(b.cards)
@@ -563,7 +554,7 @@ export const nestKit: WorkshopBoardKit = {
       if (onEmptyBoard(board, shape, parts, cardId, point)) {
         if (fromTray === undefined) fromTray = nestTrayDrop(board, cardId)
         // Refused at the top of the tree (its empty-drop rule): under the nearest node that may hold it, else it stays.
-        if (fromTray && 'refused' in fromTray) return nearestHolder(board, shape, parts, cardId, point, HOLD_REACH) ?? board
+        if (fromTray && 'refused' in fromTray) return nearestHolder(board, shape, parts, cardId, point) ?? board
         const near = choose ? choose(point) : board
         if (near.cards.find(item => item.id === cardId)?.laneId === main) return near
         if (fromTray) return fromTray.board
@@ -577,7 +568,7 @@ export const nestKit: WorkshopBoardKit = {
       // Let go in empty space on the board: in a tree near a node that may hold it, under that node; else where the
       // empty-drop rule sends it.
       if (inside(parts.find(part => part.name === 'column-' + main), point) && !cardAt(parts, point, new Set())) {
-        const holder = nearestHolder(board, shape, parts, cardId, point, HOLD_REACH)
+        const holder = nearestHolder(board, shape, parts, cardId, point)
         if (holder) return holder
         if (far === undefined) far = nestEmptyDrop(board, cardId)
         return far ?? board
@@ -601,7 +592,7 @@ export const nestKit: WorkshopBoardKit = {
     if (onEmptyBoard(board, shape, parts, cardId, point)) {
       const drop = nestTrayDrop(board, cardId)
       // A tree takes it under the nearest node that may hold it (the chooser's answer), so nothing is refused.
-      if (drop && 'refused' in drop && nearestHolder(board, shape, parts, cardId, point, HOLD_REACH)) return null
+      if (drop && 'refused' in drop && nearestHolder(board, shape, parts, cardId, point)) return null
       return drop && 'refused' in drop ? { laneId: nestAreas(board).main, reason: drop.refused, ...(drop.override && { override: drop.override }) } : null
     }
     if (shape === 'outline') return null
