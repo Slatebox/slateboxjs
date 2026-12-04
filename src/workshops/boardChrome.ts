@@ -202,6 +202,23 @@ export function chromeWrap(text: string, size: number, width: number, most: numb
   return kept
 }
 
+/**
+ * A title on as few lines as hold it (at most three), the lines about the same length (never a lone last word under a
+ * full line): the narrowest room, down to half of it, that still holds the words on that many lines unshortened. Past
+ * three lines it is chromeWrap's (shortened with …).
+ */
+function balancedWrap(text: string, size: number, width: number, most = 3): string[] {
+  let lines = chromeWrap(text, size, width, most)
+  const n = lines.length
+  if (n < 2 || lines[n - 1].endsWith('…')) return lines
+  for (let room = width - 8; room >= width / 2; room -= 8) {
+    const next = chromeWrap(text, size, room, most)
+    if (next.length !== n || next[n - 1].endsWith('…')) break
+    lines = next
+  }
+  return lines
+}
+
 export interface ChromeOptions {
   /** The board's layout (columns per row), as it is drawn: where a badge stands. */
   layout?: WorkshopBoardLayout
@@ -277,7 +294,15 @@ export function boardChromeLayout(board: Workshop, size: { x?: number; y?: numbe
   const promptSize = 26 * promptScale, promptLead = Math.round(promptSize * 1.24), kickerK = 1.15 * promptScale
   const promptRoom = Math.max(size.width, Math.min(640, options.room ?? 0), 360) - 4
   const prompt = callout ? chromeWrap(callout.text ?? board.title, promptSize, promptRoom, 4) : []
-  const title = shorten(board.title, k)
+  const title0 = shorten(board.title, k)
+  // Learn mode: the learner's one instruction line is never cut short or run past the board (on a phone, past the screen;
+  // on a desktop, a check question's long title past its station's plate): it wraps within the board's own width, to as
+  // many as three balanced lines, and only past three is it shortened.
+  const wrapTitle = Boolean(options.lesson) && titleShown && !legend.length && chromeTextWidth(board.title, titleSize, true) > size.width - 4
+  const titleLines = wrapTitle ? balancedWrap(board.title, titleSize, size.width - 4) : [title0]
+  const title = titleLines.join(' ')
+  const titleLead = Math.round(titleSize * 1.2)
+  const titleMore = (titleLines.length - 1) * titleLead
   // The chips' rows are worked out once, at full size, and kept at every zoom: only their size grows. So a board's title
   // row never changes shape as the view zooms, and the titles of boards side by side stay on one line.
   // The legend wraps first-fit within the board's width (at least 640 on a wide screen), so it never runs into the next board.
@@ -297,7 +322,7 @@ export function boardChromeLayout(board: Workshop, size: { x?: number; y?: numbe
   // A callout whose prompt is the title, with no legend, leaves the title row out.
   const rows = !titleShown && !placed.length ? 0 : Math.max(1, ...placed.map(p => p.row + 1))
   // The last row ends 14 above the board.
-  const titleY = top - 14 * k - rows * rowH
+  const titleY = top - 14 * k - rows * rowH - titleMore
   // The callout stands above the title row: its kicker, a gap, the prompt's lines, a gap.
   const kickerH = 24 * kickerK
   const calloutY = callout ? titleY - (rows ? 6 * k : 0) - prompt.length * promptLead - 10 * promptScale - kickerH : titleY
@@ -311,8 +336,8 @@ export function boardChromeLayout(board: Workshop, size: { x?: number; y?: numbe
   const tagK = Math.max(k, options.tagScale ?? k)
   // The topmost thing the chrome draws: a frame's tag stands half above its line.
   const above = frame ? frame.y - 12 * tagK : calloutY
-  const titleRight = Math.max(titleShown ? left + 2 + chromeTextWidth(title, titleSize, true) : left, promptRight)
-  return { k, tagK, legend, placed, rows, title, titleShown, titleY, titleSize, titleRight, rowH, frame, top: above,
+  const titleRight = Math.max(titleShown ? left + 2 + Math.max(...titleLines.map(line => chromeTextWidth(line, titleSize, true))) : left, promptRight)
+  return { k, tagK, legend, placed, rows, title, titleLines, titleLead, titleShown, titleY, titleSize, titleRight, rowH, frame, top: above,
     callout: callout ? { kicker: callout.kicker, y: calloutY, kickerK, kickerH, kickerWidth, prompt, promptSize, promptLead, promptScale } : null }
 }
 
@@ -332,7 +357,7 @@ export function boardChromeBox(board: Workshop, size: { width: number; height: n
 
 /** The chrome of one board in board coordinates: its title row, and in focus or as a draft its frame and tags. */
 export function boardChromeShapes(board: Workshop, size: { x?: number; y?: number; width: number; height: number }, options: ChromeOptions = {}): LayerShape[] {
-  const { k, tagK, placed, title, titleShown, titleY, titleSize, rowH, frame, callout } = boardChromeLayout(board, size, options)
+  const { k, tagK, placed, title, titleLines, titleLead, titleShown, titleY, titleSize, rowH, frame, callout } = boardChromeLayout(board, size, options)
   const lesson = Boolean(options.lesson)
   const left = size.x ?? 0
   const ink = boardInk(board)
@@ -353,6 +378,7 @@ export function boardChromeShapes(board: Workshop, size: { x?: number; y?: numbe
       size: callout.promptSize, bold: true, role: 'board-callout', font: CALLOUT_FONT })
   }
   if (titleShown) shapes.push({ t: 'text', x: left + 2, y: titleY + (lesson ? LESSON_TITLE + 3 : 19) * k, text: title, color: ink.title, size: titleSize, bold: true, role: 'board-title',
+    ...(titleLines.length > 1 && { lines: titleLines, lineHeight: titleLead }),
     ...(lesson && { font: CALLOUT_FONT }) })
   for (const p of placed) shapes.push(...chip(p.x, titleY + p.row * rowH + 2 * k, p.item, k, { fill: ink.chip, ink: ink.chipInk }))
   if (frame) {
