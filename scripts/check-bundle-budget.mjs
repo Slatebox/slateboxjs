@@ -40,7 +40,10 @@ const ceilings = {
   // tray, a refused drop says why): +1459 raw, +364 gzip. A lazy chunk (nested boards only), never on the homepage.
   // Raised again by the measured delta of round 2's touch-drag fix (a card held by a finger follows it and drops when a
   // board redraws, engine 2026-12-04): +873 raw, +273 gzip. Still a lazy chunk, never on the homepage.
-  'boards-nest.mjs': { raw: 23832, gzip: 7637 },
+  // Raised by the measured delta of engine/phone-layout (2026-12-04: a lesson's tree outline on a phone, its tray two
+  // across and a card let go on a card going under it; a lesson tree's closer cards, levels and tray): built 23439 / 7528
+  // before, 23968 / 7704 after, +529 raw, +176 gzip. Still a lazy chunk, never on the homepage.
+  'boards-nest.mjs': { raw: 24361, gzip: 7813 },
   // The grid sheet (a page composer) and its rules: loaded with the rules. Measured at its first build (45554 / 14200),
   // plus a little.
   'workshop-grid.mjs': { raw: 47000, gzip: 14800 },

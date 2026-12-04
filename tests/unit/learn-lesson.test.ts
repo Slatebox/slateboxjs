@@ -8,7 +8,7 @@ import '../../src/workshops/behaviour'
 import { axisPlace, rankBoard, timelineSample, treeBoard } from '../../src/workshops/rules'
 import { pipelineBoard, truthFromKey } from '../../src/workshops/learnKinds'
 import { axisDragBehavior, axisKit, axisLayout, paintAxis } from '../../src/boards/axis'
-import { nestLayout } from '../../src/boards/nest'
+import { nestKit, nestLayout } from '../../src/boards/nest'
 
 const navy = { ink: '#f4ecd8', paper: '#0f1c33', accent: '#f2a93b' }
 const designed = (board: Workshop) => validateWorkshop({ ...board, appearance: { palette: navy } })
@@ -220,5 +220,95 @@ describe('learn mode: headers and counters in the era look, a kit a size up', ()
   it('outside learn mode a board of columns draws exactly as before', () => {
     const board = ranked()
     expect(workshopToSlate(board, { native: true, layout: {}, style: {} })).toEqual(workshopToSlate(board, { native: true }))
+  })
+})
+
+// ---- learn mode on a phone and closer stops (2026-12-04 phone-layout review) --------------------------------------
+// A course stop on a phone draws its board in the narrow arrangement inside learn mode: the words half as large again as
+// the phone's 12 (the stop is framed from a little further out than one to one), an axis band only as tall as its chip,
+// a stepper only for a board of one or two answers, an outline a size up. A desktop lesson frames closer: an axis band as
+// tall as its chip and stem, a tree's cards and levels closer, its full tray with no empty slot. Without `lesson`, the
+// narrow (phone) and editor arrangements are exactly as before.
+describe('learn mode on a phone: the narrow arrangement a size up; closer stops on a desktop', () => {
+  const waitingTimeline = () => designed(timelineSample())
+  const chip = (g: ReturnType<typeof axisLayout>) => g.parts.find(part => part.name.startsWith('card-'))!
+
+  it('an axis strip on a phone: chips and tick words at 18 in lesson, the phone\'s 12 outside it', () => {
+    const board = placedTimeline()
+    const plain = axisLayout(board, { narrow: true, width: 548 })
+    const lesson = axisLayout(board, { narrow: true, width: 548, lesson: true })
+    expect(chip(plain).fontSize).toBe(12)
+    expect(chip(lesson).fontSize).toBe(18)
+    expect(chip(lesson).height).toBeGreaterThan(chip(plain).height)
+    const tick = (layout: any) => paintAxis(board, { layout, release: null, earlier: null, answering: true }).find(shape => shape.role === 'axis-tick') as any
+    expect(tick({ narrow: true, width: 548 }).size).toBe(12)
+    expect(tick({ narrow: true, width: 548, lesson: true }).size).toBe(18)
+  })
+
+  it('an axis strip on a phone: a band as tall as its chip; steppers only for one or two answers in lesson', () => {
+    const board = waitingTimeline()
+    const answers = board.cards.length
+    expect(answers).toBeGreaterThan(2)
+    const plain = axisLayout(board, { narrow: true, width: 548 })
+    const lesson = axisLayout(board, { narrow: true, width: 548, lesson: true })
+    expect(plain.parts.filter(part => part.name.startsWith('handle-dec-')).length).toBe(answers)
+    expect(lesson.parts.filter(part => part.name.startsWith('handle-dec-')).length).toBe(0)
+    expect(lesson.bands[0].height).toBe(chip(lesson).height + 34)
+    const one = validateWorkshop({ ...board, cards: board.cards.slice(0, 1) })
+    expect(axisLayout(one, { narrow: true, width: 548, lesson: true }).parts.filter(part => part.name.startsWith('handle-dec-')).length).toBe(1)
+  })
+
+  it('a desktop lesson\'s axis band is as tall as its chip and stem; the editor\'s stays 120', () => {
+    const board = waitingTimeline()
+    const lesson = axisLayout(board, { lesson: true })
+    expect(lesson.bands[0].height).toBe(chip(lesson).height + 44)
+    expect(axisLayout(board, {}).bands[0].height).toBe(120)
+  })
+
+  const tree = () => {
+    const built = treeBoard({ title: 'Drag each card under the kind it belongs to', root: 'Social engineering', graded: true,
+      parents: [{ label: 'Phishing' }, { label: 'In person' }], cards: [{ label: 'A fake email', under: 'Phishing' }, { label: 'A visitor', under: 'In person' }, { label: 'A text', under: 'Phishing' }] })
+    return validateWorkshop(built.board)
+  }
+
+  it('a tree on a phone: an outline a size up in lesson, the phone\'s outline outside it', () => {
+    const board = tree()
+    const card = (layout: any) => nestLayout(board, layout).parts.find(part => part.name.startsWith('card-'))!
+    expect(card({ narrow: true, width: 548 }).fontSize).toBe(14)
+    expect(card({ narrow: true, width: 548, lesson: true }).fontSize).toBe(19)
+    expect(card({ narrow: true, width: 548, lesson: true }).height).toBeGreaterThan(card({ narrow: true, width: 548 }).height)
+  })
+
+  it('a desktop lesson\'s tree: cards 70 tall, levels 109 apart, a full tray with no empty slot under its last card', () => {
+    const board = tree()
+    const tray = board.quiz!.tray
+    const lesson = nestLayout(board, { lesson: true })
+    const cards = lesson.parts.filter(part => part.name.startsWith('card-'))
+    expect(new Set(cards.map(part => part.height))).toEqual(new Set([70]))
+    const loose = board.cards.filter(card => card.laneId === tray).length
+    const column = lesson.parts.find(part => part.name === 'column-' + tray)!
+    const lastCard = Math.max(...cards.filter(part => part.x < column.width).map(part => part.y + part.height))
+    expect(lastCard + 8).toBeGreaterThanOrEqual(109 + loose * 78)
+    expect(nestLayout(board, {}).parts.find(part => part.name.startsWith('card-'))!.height).toBe(64)
+  })
+})
+
+describe('learn mode on a phone: a tree answered in its outline as its instruction says', () => {
+  it('a card from the tray let go on a card goes under that card in lesson; the plain outline goes by depth', () => {
+    const built = treeBoard({ title: 'Drag each card under the kind it belongs to', root: 'Social engineering', graded: true,
+      parents: [{ label: 'Phishing' }, { label: 'In person' }], cards: [{ label: 'A fake email', under: 'Phishing' }, { label: 'A visitor', under: 'In person' }] })
+    const board = validateWorkshop(built.board)
+    const phishing = board.cards.find(card => card.label === 'Phishing')!
+    const email = board.cards.find(card => card.label === 'A fake email')!
+    const drop = (layout: any) => {
+      const parts = nestLayout(board, layout).parts
+      const held = parts.find(part => part.name === 'card-' + email.id)!
+      const target = parts.find(part => part.name === 'card-' + phishing.id)!
+      const follow = nestKit.chooser!(board, email.id, { x: held.width / 2, y: held.height / 2 }, layout)!
+      const next = follow({ x: target.x + target.width / 2, y: target.y + target.height / 2 }) as Workshop
+      return next.cards.find(card => card.id === email.id)!
+    }
+    expect(drop({ narrow: true, width: 548, lesson: true }).parentId).toBe(phishing.id)
+    expect(drop({ narrow: true, width: 548 }).parentId).not.toBe(phishing.id)
   })
 })
