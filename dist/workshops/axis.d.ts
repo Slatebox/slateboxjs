@@ -87,6 +87,22 @@ export type AxisComponentInput = {
     labels: [string, string];
 };
 /**
+ * An estimate line's tick and snap step. A linear line of plain numbers with whole ends, whose tenth is not whole, ticks
+ * on a whole divisor of its span near a tenth of it and snaps to whole numbers (4 to 32 characters: a tick every 2, a
+ * step of 1), so a whole answer such as 16 can be placed exactly; without it the step is a tenth of a 2.8 tick and 16
+ * is out of reach (16.04 at best). Any other line ticks every tenth of its span (a log line every power of ten) and
+ * keeps the default step (axisStep).
+ */
+export declare function estimateLine(axis: {
+    scale: AxisScale;
+    min: number;
+    max: number;
+    unit: AxisUnit;
+}): {
+    tick: number;
+    step?: number;
+};
+/**
  * The board add_component makes for a timeline, an estimate or a spectrum, from what a person or an agent said: a
  * title, the line's range and unit, and the chips (a timeline), or the scale and anchors (an estimate), or the words
  * at each end (a spectrum). Checked by the one gate before it is returned. Lowercase prose only in what it seeds.

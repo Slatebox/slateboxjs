@@ -9,7 +9,7 @@ import { amountRules as Fi, behaviourEditsBetween as Di, bordaOrder as Bi, budge
 import { checkNest as wa, checkNestMove as ka, extend as Ma, nestAlias as va, nestAreas as Sa, nestCardText as Ra, nestDepth as _a, nestDrags as Wa, nestEmptyDrop as La, nestFamily as Ta, nestKids as Oa, nestLegal as Aa, nestMeasure as $a, nestMeasureWords as za, nestPlace as Ca, nestRoots as Ea, nestRules as Pa, nestSentence as Fa, nestSubtree as Da, registerNestPlus as Ba, roleOf as Na, tidyKeys as Ha, validateNest as Ia } from "./workshop-nest.mjs";
 import { isOrgChart as Ka, nestAxes as Va, nestQuadrants as Xa, nestScores as Ua, quadrantOf as Ya, scoreBoard as ja, scoresIn as Ja } from "./workshop-nest-plus.mjs";
 import { GRID_MAX_STAMPS as qa, GRID_MAX_TILES as Qa, GRID_TRAY as ba, MIN_CELL as ts, PX_PER_INCH as ns, bingoSample as es, cellAt as is, cellBox as as, cellSize as ss, cellSizeProblem as rs, checkGrid as os, defaultSpan as ls, fits as cs, flashcardSample as hs, freeCells as ds, gridCaption as us, gridCardText as fs, gridFamily as gs, gridFromNote as xs, gridNeeds as ps, gridNoteText as ms, gridOverridable as ys, gridPages as ws, gridPrintProblems as ks, gridRuleSentence as Ms, gridRules as vs, gridSamples as Ss, gridSheet as Rs, gridTileTypes as _s, inBounds as Ws, occupancy as Ls, pageName as Ts, pageSize as Os, printSize as As, readingOrder as $s, reflow as zs, spanOf as Cs, tileName as Es, tileTypeOf as Ps, tileWords as Fs, usedCells as Ds, validateGrid as Bs, worksheetSample as Ns } from "./workshop-grid.mjs";
-import { axisAnswered as Is, axisAreas as Gs, axisFamily as Ks, axisHistogram as Vs, axisLimits as Xs, axisLocked as Us, axisPlace as Ys, axisResponse as js, axisRuleKindIds as Js, axisRuleSentence as Zs, axisRules as qs, axisSamples as Qs, axisSetRange as bs, axisSnap as tr, axisStep as nr, axisText as er, axisTicks as ir, axisValueOfX as ar, axisX as sr, buildAxisComponent as rr, checkAxis as or, closenessInk as lr, estimateSample as cr, spectrumSample as hr, timelineSample as dr, validateAxis as ur } from "./workshop-axis.mjs";
+import { axisAnswered as Is, axisAreas as Gs, axisFamily as Ks, axisHistogram as Vs, axisLimits as Xs, axisLocked as Us, axisPlace as Ys, axisResponse as js, axisRuleKindIds as Js, axisRuleSentence as Zs, axisRules as qs, axisSamples as Qs, axisSetRange as bs, axisSnap as tr, axisStep as nr, axisText as er, axisTicks as ir, axisValueOfX as ar, axisX as sr, buildAxisComponent as rr, checkAxis as or, closenessInk as lr, estimateLine as cr, estimateSample as hr, spectrumSample as dr, timelineSample as ur, validateAxis as fr } from "./workshop-axis.mjs";
 function j(t, e = []) {
   const n = t.filter((a) => a.name.startsWith("card-") || a.name.startsWith("handle-"));
   return b.createElement(
@@ -959,7 +959,8 @@ export {
   Wn as dragTaskEdge,
   Ve as earliestLaunch,
   Xe as edgeValues,
-  cr as estimateSample,
+  cr as estimateLine,
+  hr as estimateSample,
   Ma as extend,
   Ue as extendWorkshopEdits,
   cs as fits,
@@ -1113,7 +1114,7 @@ export {
   D as shortDate,
   Q as snapStep,
   Cs as spanOf,
-  hr as spectrumSample,
+  dr as spectrumSample,
   $n as startHandle,
   at as startHandleCard,
   Ha as tidyKeys,
@@ -1124,7 +1125,7 @@ export {
   Oi as timeProblems,
   Ai as timeRuleKindIds,
   $i as timeSentence,
-  dr as timelineSample,
+  ur as timelineSample,
   $ as tint,
   ca as treeBoard,
   ha as treeDelight,
@@ -1135,7 +1136,7 @@ export {
   xa as truthFromKey,
   Zt as tryTask,
   Ds as usedCells,
-  ur as validateAxis,
+  fr as validateAxis,
   pa as validateBudget,
   Bs as validateGrid,
   zi as validateHiringPlan,

@@ -1,14 +1,14 @@
-import { m as h, a as w, n as G, b as H, o as J, c as X, d as C, r as te, e as L, hiringPlanSample as ae, goLiveSample as oe, launchPlanSample as ie } from "./workshop-plans.mjs";
-import { bandOf as en, brokenWaits as nn, cascadeStops as tn, checkTime as an, clockOf as on, dateName as ln, dayFromWords as sn, dayMap as rn, dayWords as cn, g as dn, downstreamTasks as un, dragTaskEdge as fn, earliestLaunch as pn, edgeValues as mn, extendWorkshopEdits as hn, hireLagFor as gn, hireStarts as yn, hiringPlanRules as bn, holdOthers as vn, isoAt as kn, isoTime as wn, landPlanNote as xn, launchDayOn as In, launchFinish as An, launchHard as Sn, launchIndex as $n, launchLinkRefusal as Tn, launchOverrun as On, launchPlanCaption as Cn, launchPlanLimits as Ln, launchPlanRefusal as Nn, launchPlanRules as qn, launchTaskText as Rn, launchTooEarly as Mn, legalRuns as Pn, lineWord as _n, monthNames as zn, moveLaunch as Bn, movePlanStart as En, nextMonday as Wn, offsetOf as Dn, pastTheLine as Fn, planDrags as jn, planEdit as Kn, planFixed as Gn, planLaunchPlanMove as Hn, planPastRule as Jn, planProblem as Xn, planProblems as Yn, planStartBy as Qn, planWeeksProblem as Vn, planWords as Zn, presetRules as Un, readClock as et, f as nt, runwayCap as tt, runwayHeader as at, runwayMonths as ot, runwayWords as it, sampleLaunchPlan as lt, scheduleLaunch as st, shortDate as rt, snapStep as ct, startHandle as dt, startHandleCard as ut, timeFamily as ft, timeProblems as pt, timeRuleKindIds as mt, timeSentence as ht, tryTask as gt, validateHiringPlan as yt, validateLaunchPlan as bt, waitsRefusal as vt, weekdayAt as kt, weekendAt as wt, withLink as xt, withPlanStart as It, withTaskValue as At } from "./workshop-plans.mjs";
+import { m as h, a as w, n as G, b as H, o as J, c as X, d as L, r as te, e as C, hiringPlanSample as ae, goLiveSample as oe, launchPlanSample as ie } from "./workshop-plans.mjs";
+import { bandOf as en, brokenWaits as nn, cascadeStops as tn, checkTime as an, clockOf as on, dateName as ln, dayFromWords as sn, dayMap as rn, dayWords as cn, g as dn, downstreamTasks as un, dragTaskEdge as fn, earliestLaunch as pn, edgeValues as mn, extendWorkshopEdits as hn, hireLagFor as gn, hireStarts as yn, hiringPlanRules as bn, holdOthers as vn, isoAt as kn, isoTime as wn, landPlanNote as xn, launchDayOn as In, launchFinish as An, launchHard as Sn, launchIndex as $n, launchLinkRefusal as Tn, launchOverrun as On, launchPlanCaption as Ln, launchPlanLimits as Cn, launchPlanRefusal as Nn, launchPlanRules as qn, launchTaskText as Rn, launchTooEarly as Mn, legalRuns as Pn, lineWord as _n, monthNames as zn, moveLaunch as Bn, movePlanStart as En, nextMonday as Wn, offsetOf as Dn, pastTheLine as Fn, planDrags as jn, planEdit as Kn, planFixed as Gn, planLaunchPlanMove as Hn, planPastRule as Jn, planProblem as Xn, planProblems as Yn, planStartBy as Qn, planWeeksProblem as Vn, planWords as Zn, presetRules as Un, readClock as et, f as nt, runwayCap as tt, runwayHeader as at, runwayMonths as ot, runwayWords as it, sampleLaunchPlan as lt, scheduleLaunch as st, shortDate as rt, snapStep as ct, startHandle as dt, startHandleCard as ut, timeFamily as ft, timeProblems as pt, timeRuleKindIds as mt, timeSentence as ht, tryTask as gt, validateHiringPlan as yt, validateLaunchPlan as bt, waitsRefusal as vt, weekdayAt as kt, weekendAt as wt, withLink as xt, withPlanStart as It, withTaskValue as At } from "./workshop-plans.mjs";
 import { nestKids as M, nestSubtree as B } from "./workshop-nest.mjs";
-import { checkNest as $t, checkNestMove as Tt, extend as Ot, nestAlias as Ct, nestAreas as Lt, nestCardText as Nt, nestDepth as qt, nestDrags as Rt, nestEmptyDrop as Mt, nestFamily as Pt, nestLegal as _t, nestMeasure as zt, nestMeasureWords as Bt, nestPlace as Et, nestRoots as Wt, nestRules as Dt, nestSentence as Ft, registerNestPlus as jt, roleOf as Kt, tidyKeys as Gt, validateNest as Ht } from "./workshop-nest.mjs";
+import { checkNest as $t, checkNestMove as Tt, extend as Ot, nestAlias as Lt, nestAreas as Ct, nestCardText as Nt, nestDepth as qt, nestDrags as Rt, nestEmptyDrop as Mt, nestFamily as Pt, nestLegal as _t, nestMeasure as zt, nestMeasureWords as Bt, nestPlace as Et, nestRoots as Wt, nestRules as Dt, nestSentence as Ft, registerNestPlus as jt, roleOf as Kt, tidyKeys as Gt, validateNest as Ht } from "./workshop-nest.mjs";
 import { isOrgChart as Xt, nestAxes as Yt, nestQuadrants as Qt, nestScores as Vt, quadrantOf as Zt, scoreBoard as Ut, scoresIn as ea } from "./workshop-nest-plus.mjs";
-import { GRID_MAX_STAMPS as ta, GRID_MAX_TILES as aa, GRID_TRAY as oa, MIN_CELL as ia, PX_PER_INCH as la, bingoSample as sa, cellAt as ra, cellBox as ca, cellSize as da, cellSizeProblem as ua, checkGrid as fa, defaultSpan as pa, fits as ma, flashcardSample as ha, freeCells as ga, gridCaption as ya, gridCardText as ba, gridFamily as va, gridFromNote as ka, gridNeeds as wa, gridNoteText as xa, gridOverridable as Ia, gridPages as Aa, gridPrintProblems as Sa, gridRuleSentence as $a, gridRules as Ta, gridSamples as Oa, gridSheet as Ca, gridTileTypes as La, inBounds as Na, occupancy as qa, pageName as Ra, pageSize as Ma, printSize as Pa, readingOrder as _a, reflow as za, spanOf as Ba, tileName as Ea, tileTypeOf as Wa, tileWords as Da, usedCells as Fa, validateGrid as ja, worksheetSample as Ka } from "./workshop-grid.mjs";
-import { axisAnswered as Ha, axisAreas as Ja, axisFamily as Xa, axisHistogram as Ya, axisLimits as Qa, axisLocked as Va, axisPlace as Za, axisResponse as Ua, axisRuleKindIds as eo, axisRuleSentence as no, axisRules as to, axisSamples as ao, axisSetRange as oo, axisSnap as io, axisStep as lo, axisText as so, axisTicks as ro, axisValueOfX as co, axisX as uo, buildAxisComponent as fo, checkAxis as po, closenessInk as mo, estimateSample as ho, spectrumSample as go, timelineSample as yo, validateAxis as bo } from "./workshop-axis.mjs";
+import { GRID_MAX_STAMPS as ta, GRID_MAX_TILES as aa, GRID_TRAY as oa, MIN_CELL as ia, PX_PER_INCH as la, bingoSample as sa, cellAt as ra, cellBox as ca, cellSize as da, cellSizeProblem as ua, checkGrid as fa, defaultSpan as pa, fits as ma, flashcardSample as ha, freeCells as ga, gridCaption as ya, gridCardText as ba, gridFamily as va, gridFromNote as ka, gridNeeds as wa, gridNoteText as xa, gridOverridable as Ia, gridPages as Aa, gridPrintProblems as Sa, gridRuleSentence as $a, gridRules as Ta, gridSamples as Oa, gridSheet as La, gridTileTypes as Ca, inBounds as Na, occupancy as qa, pageName as Ra, pageSize as Ma, printSize as Pa, readingOrder as _a, reflow as za, spanOf as Ba, tileName as Ea, tileTypeOf as Wa, tileWords as Da, usedCells as Fa, validateGrid as ja, worksheetSample as Ka } from "./workshop-grid.mjs";
+import { axisAnswered as Ha, axisAreas as Ja, axisFamily as Xa, axisHistogram as Ya, axisLimits as Qa, axisLocked as Va, axisPlace as Za, axisResponse as Ua, axisRuleKindIds as eo, axisRuleSentence as no, axisRules as to, axisSamples as ao, axisSetRange as oo, axisSnap as io, axisStep as lo, axisText as so, axisTicks as ro, axisValueOfX as co, axisX as uo, buildAxisComponent as fo, checkAxis as po, closenessInk as mo, estimateLine as ho, estimateSample as go, spectrumSample as yo, timelineSample as bo, validateAxis as vo } from "./workshop-axis.mjs";
 import { registerWorkshopRules as Y, said as S, workshopLaneOverridden as Q, rankOrder as P, d as le, o as F, pipelineSlots as E } from "./workshop-model.mjs";
-import { i as ko, c as wo } from "./workshop-model.mjs";
+import { i as wo, c as xo } from "./workshop-model.mjs";
 const N = (e) => !e.role;
-function Le(e) {
+function Ce(e) {
   let t = 0;
   for (const o of e.cards) {
     const n = e.lanes.find((a) => a.id === o.laneId);
@@ -90,7 +90,7 @@ function ue() {
 }
 const j = (e, t, o) => t.amount === void 0 ? t.label : t.label + o + h(t.amount, e.forecast?.currency ?? e.budget?.currency), Z = {
   readCard(e, t) {
-    e.amount !== void 0 && (t.amount = C(e.amount, 0, 1e9, "An amount is a whole amount, not below zero."));
+    e.amount !== void 0 && (t.amount = L(e.amount, 0, 1e9, "An amount is a whole amount, not below zero."));
   },
   cardText: (e, t) => j(e, t, `
 `),
@@ -108,11 +108,11 @@ const j = (e, t, o) => t.amount === void 0 ? t.label : t.label + o + h(t.amount,
       if (e.role !== "won" && e.role !== "lost") throw new Error("A stage is won, lost or open.");
       t.role = e.role;
     }
-    e.probability !== void 0 && (t.probability = C(e.probability, 0, 1, "A stage's chance is from 0 to 100%.", !0));
+    e.probability !== void 0 && (t.probability = L(e.probability, 0, 1, "A stage's chance is from 0 to 100%.", !0));
   },
   readBoard(e, t) {
     const o = J(e, "forecast", "A pipeline needs a forecast target.");
-    t.forecast = { target: C(o.target, 1, 1e9, "A target is a whole amount above zero."), currency: X(o.currency) };
+    t.forecast = { target: L(o.target, 1, 1e9, "A target is a whole amount above zero."), currency: X(o.currency) };
   },
   validate: se,
   planMove: re,
@@ -218,8 +218,8 @@ function ne(e, t, o = "end") {
   const n = e.budget.currency;
   if (!Number.isInteger(t) || t < 1) return "A total is a whole amount above zero.";
   const a = ee(e);
-  if (t < a.min) return "The teams keep " + L(a.min, n) + " between them: their floors and what they commit. The smallest total that fits is " + L(a.min, n) + ".";
-  if (t > a.max) return "Every team is at its cap. The largest total that fits is " + L(a.max, n) + ".";
+  if (t < a.min) return "The teams keep " + C(a.min, n) + " between them: their floors and what they commit. The smallest total that fits is " + C(a.min, n) + ".";
+  if (t > a.max) return "Every team is at its cap. The largest total that fits is " + C(a.max, n) + ".";
   let i = t - e.budget.total;
   const r = e.lanes.map((s) => ({ ...s }));
   for (const s of o === "end" ? [...r].reverse() : r) {
@@ -264,14 +264,14 @@ const ke = {
   kind: "budget",
   cards: [16, "A budget holds up to 16 line items."],
   readLane(e, t) {
-    for (const o of ["allocation", "floor", "cap"]) e[o] !== void 0 && (t[o] = C(e[o], 0, 1e9, "Team amounts are whole amounts."));
+    for (const o of ["allocation", "floor", "cap"]) e[o] !== void 0 && (t[o] = L(e[o], 0, 1e9, "Team amounts are whole amounts."));
   },
   readBoard(e, t) {
     const o = J(e, "budget", "A budget needs a total.");
     t.budget = {
-      total: C(o.total, 1, 1e9, "A total is a whole amount above zero."),
+      total: L(o.total, 1, 1e9, "A total is a whole amount above zero."),
       currency: X(o.currency),
-      step: o.step === void 0 ? 5e3 : C(o.step, 1, 1e9, "A step is a whole amount above zero.")
+      step: o.step === void 0 ? 5e3 : L(o.step, 1, 1e9, "A step is a whole amount above zero.")
     };
   },
   validate: pe,
@@ -304,8 +304,8 @@ const ke = {
       case "set_budget_total": {
         const a = t.edge ?? "end", i = ne(e, t.amount, a);
         typeof i == "string" && o.refuse(i, { limits: { field: "amount", ...ee(e), reasons: {} } });
-        const r = i, s = r.lanes.filter((u, l) => u.allocation !== e.lanes[l].allocation).map((u) => u.label + " " + L(u.allocation, n));
-        return o.done(o.settle(r), "The budget is now " + L(t.amount, n) + (s.length ? ": " + s.join(", ") + "." : "."));
+        const r = i, s = r.lanes.filter((u, l) => u.allocation !== e.lanes[l].allocation).map((u) => u.label + " " + C(u.allocation, n));
+        return o.done(o.settle(r), "The budget is now " + C(t.amount, n) + (s.length ? ": " + s.join(", ") + "." : "."));
       }
       case "shift_budget": {
         const a = o.lane(t.from), i = o.lane(t.to), r = ge(e, a.id, i.id, t.amount);
@@ -652,7 +652,7 @@ export {
   ia as MIN_CELL,
   la as PX_PER_INCH,
   w as amountLimits,
-  C as amountOf,
+  L as amountOf,
   Z as amountRules,
   Ha as axisAnswered,
   Ja as axisAreas,
@@ -714,7 +714,8 @@ export {
   fn as dragTaskEdge,
   pn as earliestLaunch,
   mn as edgeValues,
-  ho as estimateSample,
+  ho as estimateLine,
+  go as estimateSample,
   Ot as extend,
   hn as extendWorkshopEdits,
   ma as fits,
@@ -733,15 +734,15 @@ export {
   $a as gridRuleSentence,
   Ta as gridRules,
   Oa as gridSamples,
-  Ca as gridSheet,
-  La as gridTileTypes,
+  La as gridSheet,
+  Ca as gridTileTypes,
   gn as hireLagFor,
   yn as hireStarts,
   bn as hiringPlanRules,
   ae as hiringPlanSample,
   vn as holdOthers,
   Na as inBounds,
-  ko as isOrderKey,
+  wo as isOrderKey,
   Xt as isOrgChart,
   kn as isoAt,
   wn as isoTime,
@@ -752,8 +753,8 @@ export {
   $n as launchIndex,
   Tn as launchLinkRefusal,
   On as launchOverrun,
-  Cn as launchPlanCaption,
-  Ln as launchPlanLimits,
+  Ln as launchPlanCaption,
+  Cn as launchPlanLimits,
   Nn as launchPlanRefusal,
   qn as launchPlanRules,
   ie as launchPlanSample,
@@ -763,12 +764,12 @@ export {
   Pn as legalRuns,
   _n as lineWord,
   h as money,
-  L as moneyExact,
+  C as moneyExact,
   zn as monthNames,
   Bn as moveLaunch,
   En as movePlanStart,
-  Ct as nestAlias,
-  Lt as nestAreas,
+  Lt as nestAlias,
+  Ct as nestAreas,
   Yt as nestAxes,
   Nt as nestCardText,
   qt as nestDepth,
@@ -791,7 +792,7 @@ export {
   H as noteNumbers,
   qa as occupancy,
   Dn as offsetOf,
-  wo as orderBetween,
+  xo as orderBetween,
   F as orderKeys,
   J as ownField,
   Ra as pageName,
@@ -800,7 +801,7 @@ export {
   $e as pipelineBoard,
   ce as pipelineCaption,
   He as pipelineDelight,
-  Le as pipelineForecast,
+  Ce as pipelineForecast,
   de as pipelineLimits,
   Je as pipelineOutline,
   V as pipelineRefusal,
@@ -852,7 +853,7 @@ export {
   rt as shortDate,
   ct as snapStep,
   Ba as spanOf,
-  go as spectrumSample,
+  yo as spectrumSample,
   dt as startHandle,
   ut as startHandleCard,
   Gt as tidyKeys,
@@ -863,7 +864,7 @@ export {
   pt as timeProblems,
   mt as timeRuleKindIds,
   ht as timeSentence,
-  yo as timelineSample,
+  bo as timelineSample,
   Ae as treeBoard,
   De as treeDelight,
   Ke as treeKeptSubtree,
@@ -873,7 +874,7 @@ export {
   Xe as truthFromKey,
   gt as tryTask,
   Fa as usedCells,
-  bo as validateAxis,
+  vo as validateAxis,
   pe as validateBudget,
   ja as validateGrid,
   yt as validateHiringPlan,

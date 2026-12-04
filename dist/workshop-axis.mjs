@@ -1,19 +1,19 @@
 import { registerWorkshopRules as K, axisValueText as v, said as m, axisValueAt as j, axisAnswerCards as E, readAnswerQuestions as F, axisSnapValue as D, axisDistance as N, revealRuleSentence as Z, tallyRuleSentence as H, b as X, readRevealBody as Q, readTallyBody as U, workshopEditKinds as P, workshopRuleSchema as _, axisFraction as ee, validateWorkshop as ae } from "./workshop-model.mjs";
-const we = ["axisSnap", "axisRows", "axisSpacing", "rangeWidth", "locked", "answer", "tally", "reveal"], f = Object.freeze({ chips: 12, rows: 6, anchors: 6, label: 40, cards: 16 }), B = ["year", "month", "day", "number", "percent"], ne = ["percent", "count", "money", "plain"], c = (e) => {
+const ye = ["axisSnap", "axisRows", "axisSpacing", "rangeWidth", "locked", "answer", "tally", "reveal"], f = Object.freeze({ chips: 12, rows: 6, anchors: 6, label: 40, cards: 16 }), B = ["year", "month", "day", "number", "percent"], ne = ["percent", "count", "money", "plain"], c = (e) => {
   throw new Error(e);
-}, x = (e, a) => typeof e == "number" && Number.isFinite(e) ? e : c(a), g = (e, a, n) => ((typeof e != "string" || !e.trim() || e.trim().length > a || /[<>\u0000-\u001f\u007f]/.test(e)) && c(n + " has 1 to " + a + " characters of plain text."), e.replace(/\s+/g, " ").trim());
-function q(e) {
+}, x = (e, a) => typeof e == "number" && Number.isFinite(e) ? e : c(a), w = (e, a, n) => ((typeof e != "string" || !e.trim() || e.trim().length > a || /[<>\u0000-\u001f\u007f]/.test(e)) && c(n + " has 1 to " + a + " characters of plain text."), e.replace(/\s+/g, " ").trim());
+function L(e) {
   return { line: e.lanes[0]?.id, tray: e.lanes[1]?.id };
 }
-const L = (e) => (e.behaviour?.rules ?? []).filter((a) => a.on), T = (e, a) => L(e).find((n) => n.kind === a);
+const q = (e) => (e.behaviour?.rules ?? []).filter((a) => a.on), M = (e, a) => q(e).find((n) => n.kind === a);
 function se(e) {
-  const a = T(e, "axisSnap");
+  const a = M(e, "axisSnap");
   if (a) return a.step;
   const n = e.axis;
   return n.scale === "log" ? 0.1 : n.unit === "year" || n.unit === "month" || n.unit === "day" ? 1 : n.tick / 10;
 }
 function k(e) {
-  return new Set(L(e).filter((a) => a.kind === "locked").flatMap((a) => a.cards));
+  return new Set(q(e).filter((a) => a.kind === "locked").flatMap((a) => a.cards));
 }
 const h = (e, a) => v(e.axis, a);
 function I(e, a) {
@@ -21,59 +21,59 @@ function I(e, a) {
 }
 function G(e) {
   (!e || typeof e != "object" || Array.isArray(e)) && c("An axis board says what its line is: a scale, two ends, a unit and a tick.");
-  const a = e, n = Object.keys(a).find((t) => !["scale", "min", "max", "unit", "tick", "mode", "range", "format", "currency", "labels", "rows", "anchors"].includes(t));
+  const a = e, n = Object.keys(a).find((r) => !["scale", "min", "max", "unit", "tick", "mode", "range", "format", "currency", "labels", "rows", "anchors"].includes(r));
   n && c("An axis does not take " + n + "."), a.scale !== "linear" && a.scale !== "log" && c("An axis is linear or log.");
-  const s = a.scale, r = x(a.min, "An axis starts at a number."), o = x(a.max, "An axis ends at a number.");
-  r < o || c("An axis ends after it starts."), s === "log" && r <= 0 && c("A log axis starts above 0."), s === "log" && o / r > 1e15 && c("A log axis spans at most 15 powers of ten."), B.includes(a.unit) || c("An axis counts years, months, days, numbers or percent.");
+  const s = a.scale, t = x(a.min, "An axis starts at a number."), o = x(a.max, "An axis ends at a number.");
+  t < o || c("An axis ends after it starts."), s === "log" && t <= 0 && c("A log axis starts above 0."), s === "log" && o / t > 1e15 && c("A log axis spans at most 15 powers of ten."), B.includes(a.unit) || c("An axis counts years, months, days, numbers or percent.");
   const i = x(a.tick, "An axis has a tick: the space between its marks.");
-  i <= 0 && c("An axis’s tick is more than 0."), s === "linear" && (o - r) / i > 60 && c("An axis has at most 60 ticks: make the tick wider."), a.mode !== "place" && a.mode !== "estimate" && a.mode !== "spectrum" && c("An axis board places chips (a timeline), takes an estimate, or asks where you stand (a spectrum).");
-  const l = { scale: s, min: r, max: o, unit: a.unit, tick: i, mode: a.mode };
+  i <= 0 && c("An axis’s tick is more than 0."), s === "linear" && (o - t) / i > 60 && c("An axis has at most 60 ticks: make the tick wider."), a.mode !== "place" && a.mode !== "estimate" && a.mode !== "spectrum" && c("An axis board places chips (a timeline), takes an estimate, or asks where you stand (a spectrum).");
+  const l = { scale: s, min: t, max: o, unit: a.unit, tick: i, mode: a.mode };
   if (a.range !== void 0 && ((a.range !== !0 || l.mode !== "estimate") && c("Only an estimate takes a range: range is true or left out."), l.range = !0), a.format !== void 0 && (ne.includes(a.format) || c("An axis writes values as percent, count, money or plain."), l.format = a.format), a.currency !== void 0 && (a.currency !== "$" && a.currency !== "€" && a.currency !== "£" && c("A money axis’s sign is $, € or £."), l.currency = a.currency), a.labels !== void 0) {
     (!Array.isArray(a.labels) || a.labels.length !== 2) && c("An axis’s labels are the words at its two ends.");
-    const t = a.labels;
-    l.labels = [g(t[0], f.label, "An end’s words"), g(t[1], f.label, "An end’s words")];
+    const r = a.labels;
+    l.labels = [w(r[0], f.label, "An end’s words"), w(r[1], f.label, "An end’s words")];
   }
-  return a.rows !== void 0 && ((!Array.isArray(a.rows) || a.rows.length < 2 || a.rows.length > f.rows) && c("An axis has 2 to " + f.rows + " rows, or none."), l.mode !== "place" && c("Only a timeline has rows."), l.rows = a.rows.map((t) => {
-    const d = t ?? {};
-    return (typeof d.id != "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(d.id)) && c("A row’s id is a short slug."), { id: d.id, label: g(d.label, f.label, "A row’s name") };
-  }), new Set(l.rows.map((t) => t.id)).size !== l.rows.length && c("Each row has its own id.")), a.anchors !== void 0 && ((!Array.isArray(a.anchors) || a.anchors.length > f.anchors) && c("An axis has up to " + f.anchors + " anchors."), l.anchors = a.anchors.map((t) => {
-    const d = t ?? {}, u = x(d.at, "An anchor sits at a number.");
-    return (u < r || u > o) && c("An anchor sits on the axis, from " + v(l, r) + " to " + v(l, o) + "."), { label: g(d.label, 60, "An anchor’s words"), at: u };
+  return a.rows !== void 0 && ((!Array.isArray(a.rows) || a.rows.length < 2 || a.rows.length > f.rows) && c("An axis has 2 to " + f.rows + " rows, or none."), l.mode !== "place" && c("Only a timeline has rows."), l.rows = a.rows.map((r) => {
+    const d = r ?? {};
+    return (typeof d.id != "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(d.id)) && c("A row’s id is a short slug."), { id: d.id, label: w(d.label, f.label, "A row’s name") };
+  }), new Set(l.rows.map((r) => r.id)).size !== l.rows.length && c("Each row has its own id.")), a.anchors !== void 0 && ((!Array.isArray(a.anchors) || a.anchors.length > f.anchors) && c("An axis has up to " + f.anchors + " anchors."), l.anchors = a.anchors.map((r) => {
+    const d = r ?? {}, u = x(d.at, "An anchor sits at a number.");
+    return (u < t || u > o) && c("An anchor sits on the axis, from " + v(l, t) + " to " + v(l, o) + "."), { label: w(d.label, 60, "An anchor’s words"), at: u };
   })), l;
 }
 function ie(e) {
   const a = e.axis;
   if (!a) return "An axis board says what its line is.";
   if (e.lanes.length !== 2) return "An axis board has two areas: the line and a tray for chips not placed yet.";
-  const { line: n, tray: s } = q(e), r = k(e), o = e.cards.filter((t) => !r.has(t.id));
+  const { line: n, tray: s } = L(e), t = k(e), o = e.cards.filter((r) => !t.has(r.id));
   if (a.mode === "place" && (o.length < 1 || o.length > f.chips)) return "A timeline places 1 to " + f.chips + " chips.";
   if (a.mode !== "place" && o.length !== 1) return (a.mode === "estimate" ? "An estimate" : "A spectrum") + " has one marker to place.";
-  for (const t of e.cards) {
-    if (t.laneId === s) {
-      if (t.at !== void 0 || t.range) return m(t.label) + " waits in the tray, so it has no place on the line yet.";
-      if (r.has(t.id)) return m(t.label) + " is an anchor: it sits on the line.";
+  for (const r of e.cards) {
+    if (r.laneId === s) {
+      if (r.at !== void 0 || r.range) return m(r.label) + " waits in the tray, so it has no place on the line yet.";
+      if (t.has(r.id)) return m(r.label) + " is an anchor: it sits on the line.";
       continue;
     }
-    if (t.laneId !== n) return m(t.label) + " is not on this board.";
-    if (t.at === void 0) return m(t.label) + " is on the line, so it needs a value.";
-    if (t.at < a.min || t.at > a.max) return m(t.label) + " is off the axis: it runs from " + v(a, a.min) + " to " + v(a, a.max) + ".";
-    if (t.range) {
-      if (!a.range) return m(t.label) + " has a range, and this board takes single values.";
-      const [d, u] = t.range;
-      if (d > u || d < a.min || u > a.max || t.at !== d) return m(t.label) + "’s range runs low to high, on the axis.";
-    } else if (a.range && !r.has(t.id)) return m(t.label) + " needs a low and a high end.";
+    if (r.laneId !== n) return m(r.label) + " is not on this board.";
+    if (r.at === void 0) return m(r.label) + " is on the line, so it needs a value.";
+    if (r.at < a.min || r.at > a.max) return m(r.label) + " is off the axis: it runs from " + v(a, a.min) + " to " + v(a, a.max) + ".";
+    if (r.range) {
+      if (!a.range) return m(r.label) + " has a range, and this board takes single values.";
+      const [d, u] = r.range;
+      if (d > u || d < a.min || u > a.max || r.at !== d) return m(r.label) + "’s range runs low to high, on the axis.";
+    } else if (a.range && !t.has(r.id)) return m(r.label) + " needs a low and a high end.";
     if (a.rows) {
-      if (!t.row || !a.rows.some((d) => d.id === t.row)) return m(t.label) + " sits on one of the timeline’s rows.";
-    } else if (t.row !== void 0) return "This timeline has no rows.";
+      if (!r.row || !a.rows.some((d) => d.id === r.row)) return m(r.label) + " sits on one of the timeline’s rows.";
+    } else if (r.row !== void 0) return "This timeline has no rows.";
   }
-  if (T(e, "axisRows") && !a.rows) return "Rows need a timeline with rows.";
-  if (T(e, "rangeWidth") && !a.range) return "A range width needs an estimate that takes a range.";
-  const l = T(e, "answer");
+  if (M(e, "axisRows") && !a.rows) return "Rows need a timeline with rows.";
+  if (M(e, "rangeWidth") && !a.range) return "A range width needs an estimate that takes a range.";
+  const l = M(e, "answer");
   if (l) {
     if (a.mode === "spectrum") return "A spectrum asks where you stand: it has no right answer to grade.";
-    const t = l.questions.find((d) => d.type !== (a.mode === "place" ? "place" : "estimate"));
-    if (t)
-      return t.type === "place" ? "A timeline question is answered on a timeline: a board of kind axis that places chips." : "An estimate is answered on an estimate board: a board of kind axis that takes a number.";
+    const r = l.questions.find((d) => d.type !== (a.mode === "place" ? "place" : "estimate"));
+    if (r)
+      return r.type === "place" ? "A timeline question is answered on a timeline: a board of kind axis that places chips." : "An estimate is answered on an estimate board: a board of kind axis that takes a number.";
     try {
       F(l.questions, e);
     } catch (d) {
@@ -86,8 +86,8 @@ const J = { axisSnap: "step", axisRows: "cards", axisSpacing: "min", rangeWidth:
 function te(e, a, n) {
   const s = J[e.kind];
   s === void 0 && c("This board does not know the rule " + String(e.kind) + ".");
-  const r = Object.keys(e).find((i) => !["id", "on", "severity", "set", "kind", ...s.split(" ")].includes(i));
-  r && c("A " + e.kind + " rule does not take " + r + ".");
+  const t = Object.keys(e).find((i) => !["id", "on", "severity", "set", "kind", ...s.split(" ")].includes(i));
+  t && c("A " + e.kind + " rule does not take " + t + ".");
   const o = (i) => {
     a.severity !== "warn" && c(i);
   };
@@ -108,7 +108,7 @@ function te(e, a, n) {
     }
     case "locked": {
       (!Array.isArray(e.cards) || e.cards.length < 1 || e.cards.length > f.anchors) && c("Lock 1 to " + f.anchors + " chips.");
-      const i = e.cards.map((l) => typeof l == "string" && n.cards.some((t) => t.id === l) ? l : c("A lock names chips on the board."));
+      const i = e.cards.map((l) => typeof l == "string" && n.cards.some((r) => r.id === l) ? l : c("A lock names chips on the board."));
       return { ...a, kind: "locked", cards: i };
     }
     case "answer": {
@@ -125,11 +125,11 @@ function te(e, a, n) {
   }
   return c("This board does not know the rule " + String(e.kind) + ".");
 }
-function M(e, a) {
-  const n = e, s = e.severity === "warn" && ["axisSnap", "axisRows", "rangeWidth", "locked"].includes(e.kind) ? " (a warning only)" : "", r = a.axis, o = (i) => r ? r.scale === "log" ? i >= 1 ? "×" + Number((10 ** i).toPrecision(3)) : "×" + Number((10 ** i).toPrecision(2)) : r.unit === "year" ? i + (i === 1 ? " year" : " years") : r.unit === "month" ? i + (i === 1 ? " month" : " months") : r.unit === "day" ? i + (i === 1 ? " day" : " days") : r.unit === "percent" || r.format === "percent" ? i + " points" : String(Number(i.toPrecision(4))) : String(i);
+function T(e, a) {
+  const n = e, s = e.severity === "warn" && ["axisSnap", "axisRows", "rangeWidth", "locked"].includes(e.kind) ? " (a warning only)" : "", t = a.axis, o = (i) => t ? t.scale === "log" ? i >= 1 ? "×" + Number((10 ** i).toPrecision(3)) : "×" + Number((10 ** i).toPrecision(2)) : t.unit === "year" ? i + (i === 1 ? " year" : " years") : t.unit === "month" ? i + (i === 1 ? " month" : " months") : t.unit === "day" ? i + (i === 1 ? " day" : " days") : t.unit === "percent" || t.format === "percent" ? i + " points" : String(Number(i.toPrecision(4))) : String(i);
   switch (e.kind) {
     case "axisSnap":
-      return (r?.scale === "log" ? "Values snap to " + (n.step >= 1 ? "one figure" : n.step >= 0.1 ? "two figures" : "three figures") : n.step === 1 && r && ["year", "month", "day"].includes(r.unit) ? "Values snap to every " + r.unit : "Values snap to every " + o(n.step)) + s + ".";
+      return (t?.scale === "log" ? "Values snap to " + (n.step >= 1 ? "one figure" : n.step >= 0.1 ? "two figures" : "three figures") : n.step === 1 && t && ["year", "month", "day"].includes(t.unit) ? "Values snap to every " + t.unit : "Values snap to every " + o(n.step)) + s + ".";
     case "axisRows":
       return (n.cards === "own" ? "Each chip sits on its own row" : "A chip may sit on any row") + s + ".";
     case "axisSpacing":
@@ -137,7 +137,7 @@ function M(e, a) {
     case "rangeWidth":
       return (n.min !== void 0 && n.max !== void 0 ? "A range is " + o(n.min) + " to " + o(n.max) + " wide" : n.max !== void 0 ? "A range is at most " + o(n.max) + " wide" : "A range is at least " + o(n.min) + " wide") + s + ".";
     case "locked": {
-      const i = n.cards.map((l) => m(a.cards.find((t) => t.id === l)?.label ?? l));
+      const i = n.cards.map((l) => m(a.cards.find((r) => r.id === l)?.label ?? l));
       return (i.length === 1 ? i[0] + " is an anchor: it stays put" : i.join(", ") + " are anchors: they stay put") + s + ".";
     }
     case "answer":
@@ -158,25 +158,25 @@ function re(e, a) {
   return null;
 }
 const oe = (e, a) => a.cards.filter((n) => {
-  const s = e.cards.find((r) => r.id === n.id);
+  const s = e.cards.find((t) => t.id === n.id);
   return !s || s.at !== n.at || s.row !== n.row || s.laneId !== n.laneId || JSON.stringify(s.range) !== JSON.stringify(n.range);
 });
 function le(e, a) {
-  const n = L(e), s = [], r = oe(e, a), o = (i, l, t) => i.severity === "warn" ? (s.push(t), null) : { refused: { sentence: t, ruleId: i.id, set: i.set, cardId: l.id, laneId: l.laneId } };
-  for (const i of r)
+  const n = q(e), s = [], t = oe(e, a), o = (i, l, r) => i.severity === "warn" ? (s.push(r), null) : { refused: { sentence: r, ruleId: i.id, set: i.set, cardId: l.id, laneId: l.laneId } };
+  for (const i of t)
     for (const l of n) {
-      const t = l;
+      const r = l;
       let d = null;
-      if (l.kind === "locked" && t.cards.includes(i.id) && e.cards.some((u) => u.id === i.id)) d = M(l, e);
-      else if (l.kind === "axisRows" && t.cards === "own" && i.row && a.cards.some((u) => u.id !== i.id && u.row === i.row && u.at !== void 0))
+      if (l.kind === "locked" && r.cards.includes(i.id) && e.cards.some((u) => u.id === i.id)) d = T(l, e);
+      else if (l.kind === "axisRows" && r.cards === "own" && i.row && a.cards.some((u) => u.id !== i.id && u.row === i.row && u.at !== void 0))
         d = "Each chip sits on its own row. " + m(a.axis?.rows?.find((u) => u.id === i.row)?.label ?? i.row) + " already has one.";
       else if (l.kind === "axisSnap" && i.at !== void 0 && e.axis)
-        (i.range ? i.range : [i.at]).some((p) => Math.abs(D(e.axis, p, t.step) - p) > 1e-9) && (d = M(l, e));
+        (i.range ? i.range : [i.at]).some((p) => Math.abs(D(e.axis, p, r.step) - p) > 1e-9) && (d = T(l, e));
       else if (l.kind === "rangeWidth" && i.range && e.axis) {
         const u = N(e.axis, i.range[0], i.range[1]);
-        (t.min !== void 0 && u < t.min - 1e-9 || t.max !== void 0 && u > t.max + 1e-9) && (d = M(l, e));
+        (r.min !== void 0 && u < r.min - 1e-9 || r.max !== void 0 && u > r.max + 1e-9) && (d = T(l, e));
       } else if (l.kind === "axisSpacing" && i.at !== void 0 && e.axis) {
-        const u = a.cards.find((p) => p.id !== i.id && p.at !== void 0 && (p.row ?? "") === (i.row ?? "") && N(e.axis, p.at, i.at) < t.min);
+        const u = a.cards.find((p) => p.id !== i.id && p.at !== void 0 && (p.row ?? "") === (i.row ?? "") && N(e.axis, p.at, i.at) < r.min);
         u && s.push(m(i.label) + " sits close to " + m(u.label) + ": they fan out so both show.");
         continue;
       }
@@ -190,102 +190,102 @@ function le(e, a) {
 const ce = {
   keys: J,
   read: (e, a, n) => te(e, a, n),
-  sentence: M,
+  sentence: T,
   contradiction: re,
   check: le,
   builtIn: (e) => [(e.axis?.mode === "place" ? "Drag a chip onto the line to place it" : "Drag the marker along the line") + "; " + (e.lanes[1]?.label ?? "the tray") + " holds what is not placed yet."]
 };
 function S(e, a, n, s) {
-  const { line: r, tray: o } = q(e);
+  const { line: t, tray: o } = L(e);
   return {
     ...e,
     cards: e.cards.map((i) => {
       if (i.id !== a) return i;
-      const { at: l, row: t, range: d, ...u } = i;
+      const { at: l, row: r, range: d, ...u } = i;
       if (n === null) return { ...u, laneId: o };
-      const p = I(e, n), b = { ...u, laneId: r, at: p };
-      if (e.axis?.rows && (b.row = s ?? i.row ?? e.axis.rows[0].id), e.axis?.range) {
+      const p = I(e, n), A = { ...u, laneId: t, at: p };
+      if (e.axis?.rows && (A.row = s ?? i.row ?? e.axis.rows[0].id), e.axis?.range) {
         const O = i.range, $ = O ? N(e.axis, O[0], O[1]) : (e.axis.scale === "log" ? Math.log10(e.axis.max / e.axis.min) : e.axis.max - e.axis.min) / 10;
-        b.range = de(e, p, $), b.at = b.range[0];
+        A.range = de(e, p, $), A.at = A.range[0];
       }
-      return b;
+      return A;
     })
   };
 }
 function de(e, a, n) {
   const s = e.axis;
-  let r = a, o = s.scale === "log" ? a * 10 ** n : a + n;
-  return o > s.max && (o = s.max, r = s.scale === "log" ? o / 10 ** n : o - n), r = Math.max(s.min, r), [I(e, r), I(e, o)];
+  let t = a, o = s.scale === "log" ? a * 10 ** n : a + n;
+  return o > s.max && (o = s.max, t = s.scale === "log" ? o / 10 ** n : o - n), t = Math.max(s.min, t), [I(e, t), I(e, o)];
 }
 function ue(e, a, n, s) {
-  const { line: r } = q(e), [o, i] = [I(e, Math.min(n, s)), I(e, Math.max(n, s))];
-  return { ...e, cards: e.cards.map((l) => l.id === a ? { ...l, laneId: r, at: o, range: [o, i] } : l) };
+  const { line: t } = L(e), [o, i] = [I(e, Math.min(n, s)), I(e, Math.max(n, s))];
+  return { ...e, cards: e.cards.map((l) => l.id === a ? { ...l, laneId: t, at: o, range: [o, i] } : l) };
 }
-function ye(e) {
+function ke(e) {
   const a = new Set(E(e)), n = e.cards.filter((s) => a.has(s.id) && s.at !== void 0);
   return e.axis?.range ? { t: "ranges", at: Object.fromEntries(n.map((s) => [s.id, s.range ?? [s.at, s.at]])) } : { t: "values", at: Object.fromEntries(n.map((s) => [s.id, s.at])) };
 }
-function ke(e) {
+function ve(e) {
   const a = E(e);
   return a.length > 0 && a.every((n) => e.cards.find((s) => s.id === n)?.at !== void 0);
 }
 function W(e, a, n) {
   const s = e.axis;
   if (a.kind === "place_card") {
-    const r = n.card(a.card);
-    if (k(e).has(r.id) && n.refuse(m(r.label) + " is an anchor: it stays put.", { cardId: r.id }), a.tray) {
+    const t = n.card(a.card);
+    if (k(e).has(t.id) && n.refuse(m(t.label) + " is an anchor: it stays put.", { cardId: t.id }), a.tray) {
       a.at !== void 0 && n.refuse("A chip goes to a value or back to the tray, not both.", { code: "invalid_edit" });
-      const t = n.settle(S(e, r.id, null), e.lanes[1].id, r.id);
-      return n.done(t, m(r.label) + " is back in " + e.lanes[1].label + ".", { cardId: r.id, laneId: e.lanes[1].id });
+      const r = n.settle(S(e, t.id, null), e.lanes[1].id, t.id);
+      return n.done(r, m(t.label) + " is back in " + e.lanes[1].label + ".", { cardId: t.id, laneId: e.lanes[1].id });
     }
-    a.at === void 0 && n.refuse("Say where on the line: a value from " + h(e, s.min) + " to " + h(e, s.max) + ".", { code: "invalid_edit" }), (a.at < s.min || a.at > s.max || s.scale === "log" && a.at <= 0) && n.refuse("The line runs from " + h(e, s.min) + " to " + h(e, s.max) + ".", { cardId: r.id, limits: { field: "at", min: s.min, max: s.max, reasons: {} } });
+    a.at === void 0 && n.refuse("Say where on the line: a value from " + h(e, s.min) + " to " + h(e, s.max) + ".", { code: "invalid_edit" }), (a.at < s.min || a.at > s.max || s.scale === "log" && a.at <= 0) && n.refuse("The line runs from " + h(e, s.min) + " to " + h(e, s.max) + ".", { cardId: t.id, limits: { field: "at", min: s.min, max: s.max, reasons: {} } });
     let o;
     if (a.row !== void 0) {
       s.rows || n.refuse("This timeline has no rows.", { code: "not_on_this_board" });
-      const t = typeof a.row == "object" ? a.row.id : String(a.row).trim().toLowerCase();
-      o = s.rows.find((d) => d.id === t || d.label.toLowerCase() === t)?.id ?? n.refuse("There is no row " + m(String(typeof a.row == "object" ? a.row.id : a.row)) + " on this timeline.", { code: "unknown_reference" });
+      const r = typeof a.row == "object" ? a.row.id : String(a.row).trim().toLowerCase();
+      o = s.rows.find((d) => d.id === r || d.label.toLowerCase() === r)?.id ?? n.refuse("There is no row " + m(String(typeof a.row == "object" ? a.row.id : a.row)) + " on this timeline.", { code: "unknown_reference" });
     }
-    const i = n.settle(S(e, r.id, a.at, o), e.lanes[0].id, r.id), l = i.cards.find((t) => t.id === r.id);
-    return n.done(i, m(r.label) + " is at " + h(i, l.at) + (l.row && s.rows ? " on " + m(s.rows.find((t) => t.id === l.row).label) : "") + ".", { cardId: r.id, laneId: e.lanes[0].id });
+    const i = n.settle(S(e, t.id, a.at, o), e.lanes[0].id, t.id), l = i.cards.find((r) => r.id === t.id);
+    return n.done(i, m(t.label) + " is at " + h(i, l.at) + (l.row && s.rows ? " on " + m(s.rows.find((r) => r.id === l.row).label) : "") + ".", { cardId: t.id, laneId: e.lanes[0].id });
   }
   if (a.kind === "set_value") {
-    const r = E(e), o = a.card !== void 0 ? n.card(a.card) : r.length === 1 ? e.cards.find((t) => t.id === r[0]) : n.refuse("Say which chip.", { code: "invalid_edit" });
+    const t = E(e), o = a.card !== void 0 ? n.card(a.card) : t.length === 1 ? e.cards.find((r) => r.id === t[0]) : n.refuse("Say which chip.", { code: "invalid_edit" });
     k(e).has(o.id) && n.refuse(m(o.label) + " is an anchor: it stays put.", { cardId: o.id });
-    const i = (t) => t >= s.min && t <= s.max && (s.scale !== "log" || t > 0);
+    const i = (r) => r >= s.min && r <= s.max && (s.scale !== "log" || r > 0);
     if (s.range) {
       (a.low === void 0 || a.high === void 0 || a.value !== void 0) && n.refuse("This estimate takes a range: give low and high.", { code: "invalid_edit" }), (!i(a.low) || !i(a.high)) && n.refuse("The line runs from " + h(e, s.min) + " to " + h(e, s.max) + ".", { cardId: o.id });
-      const t = n.settle(ue(e, o.id, a.low, a.high), e.lanes[0].id, o.id), d = t.cards.find((u) => u.id === o.id).range;
-      return n.done(t, m(o.label) + " runs from " + h(t, d[0]) + " to " + h(t, d[1]) + ".", { cardId: o.id });
+      const r = n.settle(ue(e, o.id, a.low, a.high), e.lanes[0].id, o.id), d = r.cards.find((u) => u.id === o.id).range;
+      return n.done(r, m(o.label) + " runs from " + h(r, d[0]) + " to " + h(r, d[1]) + ".", { cardId: o.id });
     }
     (a.value === void 0 || a.low !== void 0 || a.high !== void 0) && n.refuse("Give one value.", { code: "invalid_edit" }), i(a.value) || n.refuse("The line runs from " + h(e, s.min) + " to " + h(e, s.max) + ".", { cardId: o.id });
     const l = n.settle(S(e, o.id, a.value), e.lanes[0].id, o.id);
-    return n.done(l, m(o.label) + " is at " + h(l, l.cards.find((t) => t.id === o.id).at) + ".", { cardId: o.id });
+    return n.done(l, m(o.label) + " is at " + h(l, l.cards.find((r) => r.id === o.id).at) + ".", { cardId: o.id });
   }
   if (a.kind === "set_axis") {
-    const r = { ...s };
-    for (const t of ["min", "max", "tick"]) a[t] !== void 0 && (r[t] = a[t]);
-    a.unit !== void 0 && (r.unit = a.unit), a.scale !== void 0 && (r.scale = a.scale);
+    const t = { ...s };
+    for (const r of ["min", "max", "tick"]) a[r] !== void 0 && (t[r] = a[r]);
+    a.unit !== void 0 && (t.unit = a.unit), a.scale !== void 0 && (t.scale = a.scale);
     let o;
     try {
-      o = G(r);
-    } catch (t) {
-      return n.refuse(t.message, { code: "refused" });
+      o = G(t);
+    } catch (r) {
+      return n.refuse(r.message, { code: "refused" });
     }
-    const i = e.cards.filter((t) => t.at !== void 0 && (t.at < o.min || t.at > o.max || t.range && t.range[1] > o.max) && !k(e).has(t.id));
+    const i = e.cards.filter((r) => r.at !== void 0 && (r.at < o.min || r.at > o.max || r.range && r.range[1] > o.max) && !k(e).has(r.id));
     let l = { ...e, axis: o };
-    for (const t of i) l = S(l, t.id, null);
+    for (const r of i) l = S(l, r.id, null);
     return l = n.settle(l), n.done(l, "The line runs from " + h(l, o.min) + " to " + h(l, o.max) + (i.length ? "; " + i.length + (i.length === 1 ? " chip went" : " chips went") + " back to " + e.lanes[1].label : "") + ".");
   }
   if (a.kind === "add_card") {
-    const r = (a.label ?? "").replace(/\s+/g, " ").trim() || "New " + Y(e);
+    const t = (a.label ?? "").replace(/\s+/g, " ").trim() || "New " + Y(e);
     let o = 1;
-    for (; e.cards.some((t) => t.id === "chip-" + o); ) o++;
-    const i = { id: "chip-" + o, label: r.slice(0, 80), laneId: e.lanes[1].id }, l = n.settle({ ...e, cards: [...e.cards, i] }, e.lanes[1].id, i.id);
+    for (; e.cards.some((r) => r.id === "chip-" + o); ) o++;
+    const i = { id: "chip-" + o, label: t.slice(0, 80), laneId: e.lanes[1].id }, l = n.settle({ ...e, cards: [...e.cards, i] }, e.lanes[1].id, i.id);
     return n.done(l, "Added " + m(i.label) + " to " + e.lanes[1].label + ".", { cardId: i.id, laneId: e.lanes[1].id });
   }
   if (a.kind === "move_card") {
-    const r = n.card(a.card);
-    return n.lane(a.lane).id === e.lanes[1].id ? W(e, { kind: "place_card", card: { id: r.id }, tray: !0 }, n) : r.at !== void 0 ? n.done(e, m(r.label) + " is on the line already. Say where: place it at a value.", { cardId: r.id }) : W(e, { kind: "place_card", card: { id: r.id }, at: j(s, 0.5) }, n);
+    const t = n.card(a.card);
+    return n.lane(a.lane).id === e.lanes[1].id ? W(e, { kind: "place_card", card: { id: t.id }, tray: !0 }, n) : t.at !== void 0 ? n.done(e, m(t.label) + " is on the line already. Say where: place it at a value.", { cardId: t.id }) : W(e, { kind: "place_card", card: { id: t.id }, at: j(s, 0.5) }, n);
   }
   return null;
 }
@@ -308,8 +308,8 @@ const he = {
   },
   validate: ie,
   planMove(e, a, n) {
-    const s = e.cards.find((r) => r.id === a);
-    return !s || !e.lanes.some((r) => r.id === n) || k(e).has(a) ? s && s.laneId === n ? e : null : s.laneId === n ? e : S(e, a, n === e.lanes[1].id ? null : j(e.axis, 0.5));
+    const s = e.cards.find((t) => t.id === a);
+    return !s || !e.lanes.some((t) => t.id === n) || k(e).has(a) ? s && s.laneId === n ? e : null : s.laneId === n ? e : S(e, a, n === e.lanes[1].id ? null : j(e.axis, 0.5));
   },
   refusal(e, a) {
     const n = e.cards.find((s) => s.id === a);
@@ -329,17 +329,17 @@ const he = {
   edit: W
 };
 K(he);
-const A = ["axis"], V = (e, a = !1) => ({ type: "ref", of: "card", about: e, ...a && { optional: !0 } }), y = (e) => ({ type: "number", optional: !0, about: e });
+const b = ["axis"], V = (e, a = !1) => ({ type: "ref", of: "card", about: e, ...a && { optional: !0 } }), y = (e) => ({ type: "number", optional: !0, about: e });
 function fe(e) {
   const a = (n) => P.find((s) => s.kind === n);
   for (const n of e.kinds) a(n.kind) || P.push(n);
-  for (const [n, s] of Object.entries(e.boards)) for (const r of s) {
+  for (const [n, s] of Object.entries(e.boards)) for (const t of s) {
     const o = a(n);
-    o && !o.boards.includes(r) && (o.boards.push(r), delete o.refusals[r]);
+    o && !o.boards.includes(t) && (o.boards.push(t), delete o.refusals[t]);
   }
   for (const n of e.not) {
     const s = a(n);
-    s && s.boards.includes("axis") && (s.boards = s.boards.filter((r) => r !== "axis"), s.refusals.axis = "An axis board keeps its line and its tray.");
+    s && s.boards.includes("axis") && (s.boards = s.boards.filter((t) => t !== "axis"), s.refusals.axis = "An axis board keeps its line and its tray.");
   }
   _.kinds.push(...e.rules.kinds.filter((n) => !_.kinds.includes(n)));
   for (const [n, s] of Object.entries(e.rules.keys)) n in _.keys || (_.keys[n] = s);
@@ -356,7 +356,7 @@ fe({
         row: { type: "ref", of: "lane", optional: !0, about: "A timeline with rows: the row, by id or name." },
         tray: { type: "flag", optional: !0, about: "True to take the chip back to the tray." }
       },
-      boards: A,
+      boards: b,
       refusals: {}
     },
     {
@@ -369,7 +369,7 @@ fe({
         low: y("A range: its low end."),
         high: y("A range: its high end.")
       },
-      boards: A,
+      boards: b,
       refusals: {}
     },
     {
@@ -383,11 +383,11 @@ fe({
         unit: { type: "choice", values: [...B], optional: !0, about: "year, month, day, number or percent." },
         scale: { type: "choice", values: ["linear", "log"], optional: !0, about: "linear or log (a log line starts above 0)." }
       },
-      boards: A,
+      boards: b,
       refusals: {}
     }
   ],
-  boards: { add_rule: A, set_rule: A, remove_rule: A },
+  boards: { add_rule: b, set_rule: b, remove_rule: b },
   not: ["set_lane_capacity", "set_card_lanes", "set_presentation_order", "present_lane", "remove_lane"],
   rules: {
     kinds: ["axisSnap", "axisRows", "axisSpacing", "rangeWidth"],
@@ -400,7 +400,7 @@ fe({
     }
   }
 });
-const w = (e, a, n = "warn") => ({ id: "rule-" + e, on: !0, severity: n, set: { by: "Slatebox", at: "2026-12-04T00:00:00.000Z", via: "preset" }, ...a });
+const g = (e, a, n = "warn") => ({ id: "rule-" + e, on: !0, severity: n, set: { by: "Slatebox", at: "2026-12-04T00:00:00.000Z", via: "preset" }, ...a });
 function xe() {
   return {
     version: 1,
@@ -417,7 +417,7 @@ function xe() {
       { id: "openai", label: "OpenAI is founded", laneId: "tray" },
       { id: "alphago", label: "AlphaGo beats Lee Sedol", laneId: "tray" }
     ],
-    behaviour: { version: 1, rev: 0, rules: [w(1, { kind: "axisSnap", step: 1 }, "refuse"), w(2, { kind: "axisSpacing", min: 1 })] }
+    behaviour: { version: 1, rev: 0, rules: [g(1, { kind: "axisSnap", step: 1 }, "refuse"), g(2, { kind: "axisSpacing", min: 1 })] }
   };
 }
 function pe() {
@@ -429,7 +429,7 @@ function pe() {
     axis: { scale: "log", min: 1e8, max: 1e13, unit: "number", tick: 1, mode: "estimate", format: "count", anchors: [{ label: "GPT-2: 1.5 billion", at: 15e8 }] },
     lanes: [{ id: "line", label: "Your estimate" }, { id: "tray", label: "Your marker" }],
     cards: [{ id: "guess", label: "My guess", laneId: "tray" }],
-    behaviour: { version: 1, rev: 0, rules: [w(1, { kind: "axisSnap", step: 0.1 }, "refuse"), w(2, { kind: "tally", show: "after-answer", as: "distribution" })] }
+    behaviour: { version: 1, rev: 0, rules: [g(1, { kind: "axisSnap", step: 0.1 }, "refuse"), g(2, { kind: "tally", show: "after-answer", as: "distribution" })] }
   };
 }
 function C() {
@@ -441,19 +441,27 @@ function C() {
     axis: { scale: "linear", min: 0, max: 100, unit: "number", tick: 10, mode: "spectrum", labels: ["Not at all", "Completely"] },
     lanes: [{ id: "line", label: "Where you stand" }, { id: "tray", label: "Your marker" }],
     cards: [{ id: "me", label: "Me", laneId: "tray" }],
-    behaviour: { version: 1, rev: 0, rules: [w(1, { kind: "axisSnap", step: 5 }, "refuse"), w(2, { kind: "tally", show: "after-answer", as: "distribution" })] }
+    behaviour: { version: 1, rev: 0, rules: [g(1, { kind: "axisSnap", step: 5 }, "refuse"), g(2, { kind: "tally", show: "after-answer", as: "distribution" })] }
   };
 }
-const ve = { timeline: xe, estimate: pe, spectrum: C }, z = (e, a, n) => {
+const be = { timeline: xe, estimate: pe, spectrum: C }, z = (e, a, n) => {
   const s = e.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || n;
-  let r = /^[a-z0-9]/.test(s) ? s : n + "-" + s, o = 2;
-  for (; a.has(r); ) r = s + "-" + o++;
-  return a.add(r), r;
+  let t = /^[a-z0-9]/.test(s) ? s : n + "-" + s, o = 2;
+  for (; a.has(t); ) t = s + "-" + o++;
+  return a.add(t), t;
 };
+function ge(e) {
+  if (e.scale === "log") return { tick: 1 };
+  const a = e.max - e.min, n = a / 10;
+  if (e.unit !== "number" || !Number.isInteger(e.min) || !Number.isInteger(e.max) || a < 1 || Number.isInteger(n)) return { tick: Math.max(n, Number.MIN_VALUE) };
+  let s = 1;
+  for (let t = 1; t <= Math.min(a, Math.ceil(n * 3)); t++) a % t === 0 && Math.abs(t - n) <= Math.abs(s - n) && (s = t);
+  return { tick: s, step: 1 };
+}
 function Ae(e) {
-  const a = g(e.title, 120, "A title");
+  const a = w(e.title, 120, "A title");
   if (e.kind === "timeline") {
-    const [n, s] = Array.isArray(e.range) ? e.range : c("A timeline needs its range: [start, end]."), r = s - n, o = e.unit === "year" ? Math.max(1, Math.ceil(r / 20)) : e.unit === "month" ? r > 36 ? 12 : r > 12 ? 3 : 1 : Math.max(1, Math.ceil(r / 30)), i = /* @__PURE__ */ new Set(), l = (e.chips ?? []).slice(0, f.chips).map((u) => ({ id: z(u, i, "chip"), label: g(u, 80, "A chip"), laneId: "tray" })), t = /* @__PURE__ */ new Set(), d = e.rows?.length ? e.rows.map((u) => ({ id: z(u, t, "row"), label: g(u, f.label, "A row") })) : void 0;
+    const [n, s] = Array.isArray(e.range) ? e.range : c("A timeline needs its range: [start, end]."), t = s - n, o = e.unit === "year" ? Math.max(1, Math.ceil(t / 20)) : e.unit === "month" ? t > 36 ? 12 : t > 12 ? 3 : 1 : Math.max(1, Math.ceil(t / 30)), i = /* @__PURE__ */ new Set(), l = (e.chips ?? []).slice(0, f.chips).map((u) => ({ id: z(u, i, "chip"), label: w(u, 80, "A chip"), laneId: "tray" })), r = /* @__PURE__ */ new Set(), d = e.rows?.length ? e.rows.map((u) => ({ id: z(u, r, "row"), label: w(u, f.label, "A row") })) : void 0;
     return R({
       version: 1,
       kind: "axis",
@@ -462,11 +470,11 @@ function Ae(e) {
       axis: { scale: "linear", min: n, max: s, unit: e.unit, tick: o, mode: "place", ...d && { rows: d } },
       lanes: [{ id: "line", label: "Timeline" }, { id: "tray", label: "To place" }],
       cards: l.length ? l : [{ id: "chip-1", label: "First event", laneId: "tray" }],
-      behaviour: { version: 1, rev: 0, rules: [w(1, { kind: "axisSnap", step: 1 }, "refuse"), w(2, { kind: "axisSpacing", min: 1 })] }
+      behaviour: { version: 1, rev: 0, rules: [g(1, { kind: "axisSnap", step: 1 }, "refuse"), g(2, { kind: "axisSpacing", min: 1 })] }
     });
   }
   if (e.kind === "estimate") {
-    const n = e.scale === "log" ? 1 : Math.max((e.max - e.min) / 10, Number.MIN_VALUE);
+    const { tick: n, step: s } = ge(e);
     return R({
       version: 1,
       kind: "axis",
@@ -475,7 +483,7 @@ function Ae(e) {
       axis: { scale: e.scale, min: e.min, max: e.max, unit: e.unit, tick: n, mode: "estimate", ...e.range && { range: !0 }, ...e.anchors?.length && { anchors: e.anchors } },
       lanes: [{ id: "line", label: "Your estimate" }, { id: "tray", label: "Your marker" }],
       cards: [{ id: "guess", label: e.range ? "My range" : "My guess", laneId: "tray" }],
-      behaviour: { version: 1, rev: 0, rules: [w(1, { kind: "tally", show: "after-answer", as: "distribution" })] }
+      behaviour: { version: 1, rev: 0, rules: [g(1, { kind: "tally", show: "after-answer", as: "distribution" }), ...s ? [g(2, { kind: "axisSnap", step: s }, "refuse")] : []] }
     });
   }
   if (e.kind === "spectrum") {
@@ -484,59 +492,60 @@ function Ae(e) {
       ...C(),
       title: a,
       callout: { kicker: "Where do you stand?", text: a },
-      axis: { ...C().axis, labels: [g(n[0], f.label, "An end’s words"), g(n[1], f.label, "An end’s words")] }
+      axis: { ...C().axis, labels: [w(n[0], f.label, "An end’s words"), w(n[1], f.label, "An end’s words")] }
     });
   }
   return c("An axis component is a timeline, an estimate or a spectrum.");
 }
 const R = (e) => ae(e);
-function be(e, a, n, s) {
+function Se(e, a, n, s) {
   return s + ee(e.axis, a) * (n - 2 * s);
 }
-function Se(e, a, n, s) {
+function Ie(e, a, n, s) {
   return j(e.axis, (a - s) / (n - 2 * s));
 }
-function Ie(e) {
+function _e(e) {
   const a = e.axis, n = [];
   if (a.scale === "log") {
     for (let i = Math.ceil(Math.log10(a.min) - 1e-9); 10 ** i <= a.max * (1 + 1e-9); i++) n.push({ at: 10 ** i, text: v(a, 10 ** i), major: !0 });
     return n;
   }
-  const s = Math.ceil((a.min - 1e-9) / a.tick) * a.tick, r = Math.max(1, Math.ceil((a.max - a.min) / a.tick / 12));
+  const s = Math.ceil((a.min - 1e-9) / a.tick) * a.tick, t = Math.max(1, Math.ceil((a.max - a.min) / a.tick / 12));
   let o = 0;
-  for (let i = s; i <= a.max + 1e-9; i += a.tick, o++) n.push({ at: Number(i.toPrecision(12)), text: v(a, i), major: o % r === 0 });
+  for (let i = s; i <= a.max + 1e-9; i += a.tick, o++) n.push({ at: Number(i.toPrecision(12)), text: v(a, i), major: o % t === 0 });
   return n;
 }
-function _e(e, a, n, s) {
-  const r = e.tally;
-  if (!r || r.as !== "distribution") return [];
-  const o = r.bins, i = Math.max(1, ...o), l = a - 2 * n;
-  return o.map((t, d) => ({ x: n + d / o.length * l, w: l / o.length, h: t / i * s, n: t }));
+function Me(e, a, n, s) {
+  const t = e.tally;
+  if (!t || t.as !== "distribution") return [];
+  const o = t.bins, i = Math.max(1, ...o), l = a - 2 * n;
+  return o.map((r, d) => ({ x: n + d / o.length * l, w: l / o.length, h: r / i * s, n: r }));
 }
 const Te = Object.freeze({ full: "var(--slatebox-board-accept, #1f7a5c)", half: "var(--slatebox-board-half, #b45309)", off: "var(--slatebox-board-refuse, #c2410c)" });
 export {
-  ke as axisAnswered,
-  q as axisAreas,
+  ve as axisAnswered,
+  L as axisAreas,
   ce as axisFamily,
-  _e as axisHistogram,
+  Me as axisHistogram,
   f as axisLimits,
   k as axisLocked,
   S as axisPlace,
-  ye as axisResponse,
-  we as axisRuleKindIds,
-  M as axisRuleSentence,
+  ke as axisResponse,
+  ye as axisRuleKindIds,
+  T as axisRuleSentence,
   he as axisRules,
-  ve as axisSamples,
+  be as axisSamples,
   ue as axisSetRange,
   I as axisSnap,
   se as axisStep,
   h as axisText,
-  Ie as axisTicks,
-  Se as axisValueOfX,
-  be as axisX,
+  _e as axisTicks,
+  Ie as axisValueOfX,
+  Se as axisX,
   Ae as buildAxisComponent,
   le as checkAxis,
   Te as closenessInk,
+  ge as estimateLine,
   pe as estimateSample,
   C as spectrumSample,
   xe as timelineSample,
