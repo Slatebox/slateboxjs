@@ -247,11 +247,32 @@ export function pipelineSlots(board: Pick<Workshop, 'lanes' | 'quiz'>): string[]
   return board.lanes.filter(lane => named.has(lane.id)).map(lane => lane.id)
 }
 
-/** A slot’s caption: what it really does ("Pre-train: learn from lots of text"), only once the truth has come back. */
-export function pipelineCaption(board: Pick<Workshop, 'truth' | 'lanes' | 'quiz'>, laneId: string): string {
+/**
+ * A slot’s caption: what it really does ("Pre-train: learn from lots of text"), only once the truth has come back. A
+ * slot holding the wrong piece (a decoy, or another slot's piece) first names the piece that belongs there.
+ */
+export function pipelineCaption(board: Pick<Workshop, 'truth' | 'lanes' | 'quiz' | 'cards'>, laneId: string): string {
   const truth = board.truth
   if (!truth || truth.t !== 'slots' || !pipelineSlots(board).includes(laneId)) return ''
-  return truth.captions?.[laneId] ?? ''
+  const caption = truth.captions?.[laneId] ?? ''
+  const own = truth.slot[laneId]
+  const held = (board.cards ?? []).find(card => card.laneId === laneId)
+  if (!own || !held || held.id === own) return caption
+  const right = board.cards.find(card => card.id === own)?.label
+  return right ? ('Belongs here: ' + right + '.' + (caption ? ' ' + caption : '')) : caption
+}
+
+/**
+ * Once the truth has come back, each piece in a slot: true when it is that slot's own piece, false when it is not (a
+ * decoy, or a piece of another slot). Nothing before the truth, and nothing for a piece still in the tray.
+ */
+export function pipelineMarks(board: Pick<Workshop, 'truth' | 'lanes' | 'quiz' | 'cards'>): Record<string, boolean> {
+  const truth = board.truth
+  if (!truth || truth.t !== 'slots') return {}
+  const slots = new Set(pipelineSlots(board))
+  const out: Record<string, boolean> = {}
+  for (const card of board.cards ?? []) if (slots.has(card.laneId) && truth.slot[card.laneId] !== undefined) out[card.id] = truth.slot[card.laneId] === card.id
+  return out
 }
 
 /** The truth a host hands in, read against the board: only its own cards and lanes, plain words. */

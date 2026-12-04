@@ -382,6 +382,30 @@ describe('pipeline: stations with fixed arrows, one piece per slot, captions aft
     expect(pipelineDelight(wrong, piece('Chat app'))).toEqual({ ripple: piece('Chat app'), travel: [], burst: null, shake: [] })
   })
 
+  it('graded, a decoy in a slot is ringed wrong and its slot names the piece that belongs there; a right piece is ringed right', () => {
+    // r2 TEST walk: a decoy dropped into a graded flow's slot was drawn as if nothing were wrong.
+    const { board, key } = made()
+    const piece = (label: string) => board.cards.find(card => card.label === label)!.id
+    const wrong = ok(board, move(piece('Web text'), 'slot-collect'), move(piece('Spreadsheet macro'), 'slot-pre-train'), move(piece('Human feedback'), 'slot-fine-tune'), move(piece('Chat app'), 'slot-ship'))
+    const node = (b: Workshop, id: string, options = {}) => workshopToSlate(b, { native: true, ...options }).nodes.find(item => item.options.id === id)!.options as Record<string, any>
+    // Before the truth: nothing says right or wrong.
+    expect(node(wrong, 'card-' + piece('Spreadsheet macro')).text).not.toMatch(/✗/)
+    const shown = validateWorkshop({ ...wrong, truth: truthFromKey('slot', key.flow) })
+    expect(pipelineCaption(shown, 'slot-pre-train')).toBe('Belongs here: Next-word prediction. Learn from lots of text')
+    expect(pipelineCaption(shown, 'slot-collect')).toBe('Gather lots of text')
+    for (const options of [{}, { style: { lesson: true } }]) {
+      const view = { ...shown, appearance: { palette: { ink: '#f4ecd8', paper: '#0f1c33', accent: '#f2a93b' } } } as Workshop
+      for (const b of [shown, validateWorkshop(view)]) {
+        const decoy = node(b, 'card-' + piece('Spreadsheet macro'), options)
+        expect(decoy).toMatchObject({ borderColor: '#c62828', borderWidth: 3 })
+        expect(decoy.text).toMatch(/^✗ Spreadsheet macro/)
+        expect(node(b, 'card-' + piece('Web text'), options)).toMatchObject({ borderColor: '#2e7d32', borderWidth: 3 })
+        // the piece left in the tray is not marked
+        expect(node(b, 'card-' + piece('Next-word prediction'), options).text).not.toMatch(/[✓✗]/)
+      }
+    }
+  })
+
   it('on a phone: each piece with a pick-a-slot list, a taken slot marked', () => {
     const { board } = made()
     const piece = board.cards.find(card => card.label === 'Web text')!.id

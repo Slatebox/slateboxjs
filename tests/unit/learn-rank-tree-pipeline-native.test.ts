@@ -100,6 +100,8 @@ describe('a pipeline on a live slate', () => {
     view.update(validateWorkshop({ ...view.value, truth: truthFromKey('slot', key.flow) }))
     await view.whenDrawn()
     expect(names()).toMatch(/Learn from lots of text/)
+    // graded: the piece in its own slot is drawn ringed right (a decoy or another slot's piece would be ringed wrong)
+    expect(names()).toMatch(/✓ Chat app/)
     expect(dragTo(policies[0], notes, piece('Web text'), slot('slot-collect'))).toMatchObject({ accept: true })
     await view.whenDrawn()
     expect(changes.at(-1)!.truth).toBeUndefined()

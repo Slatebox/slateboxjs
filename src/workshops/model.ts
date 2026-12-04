@@ -7,7 +7,7 @@ export { releaseLoad, releasePlan } from './release'
 import { applyWorkshopEdits, type WorkshopEdit } from './edits'
 import { rulebook } from './kinds'
 import type { Behaviour } from './behaviour'
-import { readQuiz, type WorkshopQuiz } from './quiz'
+import { quizMarkLook, readQuiz, type WorkshopQuiz } from './quiz'
 import { readTally, tallyCaption, type WorkshopTally } from './tally'
 // The round 2 boards' code loads with the rulebook (learnHooks.ts).
 import { freeOfPaths, learnModel, pipelineLimits } from './learnHooks'
@@ -2346,6 +2346,19 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
     }
     Object.assign(o, { backgroundColor: look.fill, borderColor: look.line, borderWidth: look.lineWidth, fontSize: look.fontSize }, look.weight && { fontWeight: look.weight },
       look.ink && { foregroundColor: look.ink }, /^lane-/.test(id) && style.headerFontFamily && { fontFamily: style.headerFontFamily })
+  }
+  // A graded flow, once its truth is back: each piece in a slot ringed right or wrong (a decoy in a slot is wrong), as a
+  // check's chips are (quizMarkLook), over whatever look the board's appearance gave it.
+  if (map && board.truth?.t === 'slots') {
+    const marks = learnModel().pipelineMarks(board)
+    for (const { options: o } of nodes) {
+      const cardId = /^card-/.test(o.id as string) ? (o.id as string).slice('card-'.length) : null
+      if (!cardId || marks[cardId] === undefined) continue
+      const mark = marks[cardId] ? quizMarkLook.right : quizMarkLook.wrong
+      const text = mark.icon + ' ' + String(o.text ?? '')
+      Object.assign(o, { borderColor: mark.borderColor, borderWidth: mark.borderWidth, text,
+        fontSize: fittingFontSize(text, o.fontSize as number, (o.width as number) - 16, (o.height as number) - 8) })
+    }
   }
   // A counter with nothing to say (a poll's share before you answer, a reflection's column) is not drawn as an empty pill.
   for (const { options: o } of nodes) if (/^caption-/.test(o.id as string) && !String(o.text ?? '').trim()) o.backgroundColor = 'transparent'
