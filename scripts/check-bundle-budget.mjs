@@ -38,7 +38,9 @@ const ceilings = {
   // its first build (20645 / 6661), plus a little.
   // Raised by the measured delta of fix/nest-empty-lane (1ccb743c, 2026-12-04: an emptied board takes cards back from the
   // tray, a refused drop says why): +1459 raw, +364 gzip. A lazy chunk (nested boards only), never on the homepage.
-  'boards-nest.mjs': { raw: 22959, gzip: 7364 },
+  // Raised again by the measured delta of round 2's touch-drag fix (a card held by a finger follows it and drops when a
+  // board redraws, engine 2026-12-04): +873 raw, +273 gzip. Still a lazy chunk, never on the homepage.
+  'boards-nest.mjs': { raw: 23832, gzip: 7637 },
   // The grid sheet (a page composer) and its rules: loaded with the rules. Measured at its first build (45554 / 14200),
   // plus a little.
   'workshop-grid.mjs': { raw: 47000, gzip: 14800 },
