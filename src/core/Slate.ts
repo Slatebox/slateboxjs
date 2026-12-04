@@ -3444,8 +3444,21 @@ export class Slate {
    * A small, transient effect on one note, by id: a ripple as an answer lands, a pulse on its lane, a glow on a right
    * answer, a gentle shake on one that is not (core/effects). Never saved. Answers whether anything was drawn. The
    * legacy Raphael shape has no effect() at all: hosts call it as slate.effect?.(...) and get nothing there.
+   *
+   * flow, travel and sweep play across several notes: flow along a connector (`nodeId` is its connection id, or a
+   * note's with `options.to`), travel and sweep along `[nodeId, ...options.path]`. With less motion asked for, the end
+   * note shows one still glow.
    */
   public effect(nodeId: string, kind: NodeEffectKind, options: NodeEffectOptions = {}): boolean {
+    if (kind === "flow" || kind === "travel" || kind === "sweep") {
+      if (typeof nodeId !== "string") return false;
+      if (effectsModule) return effectsModule.playPathEffect(this as any, nodeId, kind, options);
+      const ends = kind === "flow" ? [options.to ?? ""] : [nodeId, ...(options.path ?? [])];
+      const known = kind === "flow" ? true : ends.some((id) => Boolean((this.nodes?.one?.(id) as any)?.svgGroup?.node));
+      if (!known) return false;
+      loadEffects().then((m) => m.playPathEffect(this as any, nodeId, kind, options)).catch(() => {});
+      return true;
+    }
     const node = typeof nodeId === "string" ? this.nodes?.one?.(nodeId) : null;
     if (effectsModule) return effectsModule.playNodeEffect(node as any, kind, options);
     // First effect on this page: the module is fetched, and this effect plays once it has arrived (never dropped).
