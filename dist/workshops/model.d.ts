@@ -6,6 +6,8 @@ export { releaseLoad, releasePlan } from './release';
 import type { Behaviour } from './behaviour';
 import { type WorkshopQuiz } from './quiz';
 import { type WorkshopTally } from './tally';
+import { type WorkshopRank, type WorkshopTruth } from './learnBoards';
+export { freeOfPaths, isPipeline, pipelineCaption, pipelineLimits, pipelineSlots, rankArranged, rankCardText, rankClassOrder, rankIndexAt, rankLimits, rankOrder, rankPlace, rankRemove, rankVersus, readRank, readTruth, type WorkshopRank, type WorkshopTruth } from './learnBoards';
 export { readQuiz, readAnswerQuestions, readQuizKey, readQuizKeyEntry, readPlacements, applyPlacements, gradeQuiz, quizStageBoard, quizAnswerRule, quizScoreText, markQuizResults, quizMarkLook, quizLimits, quizQuestionTypes, type WorkshopQuiz, type QuizStage, type AnswerQuestion, type QuizKey, type QuizKeyEntry, type QuizPlacement, type QuizGrade, type QuizQuestionResult, type QuizQuestionType, readResponse, gradeResponse, readResponseKeyEntry, kendallTauDistance, axisAnswerCards, responseQuestionTypes, laterQuestionTypes, quizResponseTags, type QuizResponse, type QuizTruth, type QuizCloseness, type PlaceKey, type EstimateKey, type ClassicQuestionType, type ResponseQuestionType, type LaterQuestionType } from './quiz';
 import type { GridCell, GridFields } from './gridGeometry';
 import type { AxisFormat, AxisScale, AxisUnit } from './axisScale';
@@ -284,6 +286,16 @@ export interface Workshop {
      * board's chrome (boardChrome.ts), never a note: the board itself asks the question.
      */
     callout?: WorkshopCallout;
+    /**
+     * A ranking (learnBoards.ts): the one column whose cards are in order (fractional keys), and how many of its places
+     * count. A board of plain columns only.
+     */
+    rank?: WorkshopRank;
+    /**
+     * What reveal draws for one learner once they are graded (learnBoards.ts): the expert tree, the class's order, a
+     * pipeline's slot captions. Handed in by the host from the key, like a tally; derived and drawn only, never saved.
+     */
+    truth?: WorkshopTruth;
 }
 /** A board's callout: its kicker and, when the title is not the question, the prompt. */
 export interface WorkshopCallout {

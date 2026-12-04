@@ -1,15 +1,15 @@
-import { Vec2 as Rt, getElementPositionCheap as un, translate as fn, dragSpecToBehavior as gn, param as It, moreThan as Gt, lessThan as Kt, inOrder as xn } from "./dragology.mjs";
-import { workshopOverrideLine as Vt, appearanceEditsBetween as pn, appearanceLook as mn, DEFAULT_CARD_LOOK as F, cardEdge as ht, roundedBox as yn, f as wn, PLAIN_CARD_FILL as kn, createBoardLayer as wt, laneColors as I, H as nt, layerInk as w, workshopDestinations as Xt, workshopCandidate as Ut, L as Wt } from "./workshop-model.mjs";
-import { renderLayerShapes as Oe } from "./workshop-model.mjs";
-import { startHandleCard as at, dayWords as L, scheduleLaunch as z, e as Yt, m as A, dateName as dt, lineWord as U, withPlanStart as Mn, offsetOf as gt, launchLinkRefusal as jt, snapStep as Q, dayMap as vn, clockOf as Jt, waitsRefusal as Lt, tryTask as Zt, launchPlanLimits as Sn, launchOverrun as _n, withTaskValue as G, hireStarts as qt, isoAt as N, launchHard as Tt, pastTheLine as Rn, dragTaskEdge as Wn, moveLaunch as At, movePlanStart as Ln, planWeeksProblem as Tn, cascadeStops as An, legalRuns as $n, startHandle as On, checkTime as zn, holdOthers as En, weekdayAt as $t, shortDate as D, brokenWaits as Pn, runwayMonths as Cn, runwayWords as Fn, launchFinish as Qt, withLink as bt } from "./workshop-plans.mjs";
-import { a as Ee, d as Pe, bandOf as Ce, c as Fe, dayFromWords as De, g as Be, downstreamTasks as Ne, earliestLaunch as He, edgeValues as Ie, extendWorkshopEdits as Ge, goLiveSample as Ke, hireLagFor as Ve, hiringPlanRules as Xe, hiringPlanSample as Ue, isoTime as Ye, landPlanNote as je, launchDayOn as Je, launchIndex as Ze, launchPlanCaption as qe, launchPlanRefusal as Qe, launchPlanRules as be, launchPlanSample as ti, launchTaskText as ni, launchTooEarly as ei, monthNames as ii, n as ai, nextMonday as si, b as ri, o as oi, planDrags as li, planEdit as ci, planFixed as hi, planLaunchPlanMove as di, planPastRule as ui, planProblem as fi, planProblems as gi, planStartBy as xi, planWords as pi, presetRules as mi, readClock as yi, f as wi, r as ki, runwayCap as Mi, runwayHeader as vi, sampleLaunchPlan as Si, timeFamily as _i, timeProblems as Ri, timeRuleKindIds as Wi, timeSentence as Li, validateHiringPlan as Ti, validateLaunchPlan as Ai, weekendAt as $i } from "./workshop-plans.mjs";
+import { Vec2 as _t, getElementPositionCheap as un, translate as fn, dragSpecToBehavior as gn, param as It, moreThan as Gt, lessThan as Kt, inOrder as xn } from "./dragology.mjs";
+import { workshopOverrideLine as Vt, appearanceEditsBetween as pn, appearanceLook as mn, DEFAULT_CARD_LOOK as F, cardEdge as ht, roundedBox as yn, h as wn, PLAIN_CARD_FILL as kn, createBoardLayer as wt, laneColors as I, H as nt, layerInk as w, workshopDestinations as Xt, workshopCandidate as Ut, L as Wt } from "./workshop-model.mjs";
+import { d as $e, i as ze, c as Ce, o as Ee, renderLayerShapes as Pe } from "./workshop-model.mjs";
+import { startHandleCard as at, dayWords as L, scheduleLaunch as z, e as Yt, m as O, dateName as dt, lineWord as U, withPlanStart as Mn, offsetOf as gt, launchLinkRefusal as jt, snapStep as Q, dayMap as vn, clockOf as Jt, waitsRefusal as Lt, tryTask as Zt, launchPlanLimits as Sn, launchOverrun as Rn, withTaskValue as G, hireStarts as qt, isoAt as N, launchHard as Tt, pastTheLine as _n, dragTaskEdge as Wn, moveLaunch as Ot, movePlanStart as Ln, planWeeksProblem as Tn, cascadeStops as On, legalRuns as An, startHandle as $n, checkTime as zn, holdOthers as Cn, weekdayAt as At, shortDate as D, brokenWaits as En, runwayMonths as Pn, runwayWords as Fn, launchFinish as Qt, withLink as bt } from "./workshop-plans.mjs";
+import { a as De, d as Be, bandOf as Ne, c as He, dayFromWords as Ie, g as Ge, downstreamTasks as Ke, earliestLaunch as Ve, edgeValues as Xe, extendWorkshopEdits as Ue, goLiveSample as Ye, hireLagFor as je, hiringPlanRules as Je, hiringPlanSample as Ze, isoTime as qe, landPlanNote as Qe, launchDayOn as be, launchIndex as ti, launchPlanCaption as ni, launchPlanRefusal as ei, launchPlanRules as ii, launchPlanSample as ai, launchTaskText as si, launchTooEarly as ri, monthNames as oi, n as li, nextMonday as ci, b as hi, o as di, planDrags as ui, planEdit as fi, planFixed as gi, planLaunchPlanMove as xi, planPastRule as pi, planProblem as mi, planProblems as yi, planStartBy as wi, planWords as ki, presetRules as Mi, readClock as vi, f as Si, r as Ri, runwayCap as _i, runwayHeader as Wi, sampleLaunchPlan as Li, timeFamily as Ti, timeProblems as Oi, timeRuleKindIds as Ai, timeSentence as $i, validateHiringPlan as zi, validateLaunchPlan as Ci, weekendAt as Ei } from "./workshop-plans.mjs";
 import b from "react";
-import { withBudgetTotal as xt, pipelineForecast as kt, budgetOver as Mt, pipelineLimits as Dn, pipelineRefusal as Bn, pipelineCaption as Ot, pipelineStageOver as ut, budgetLimits as Nn, budgetRefusal as Hn, budgetTotalBounds as In, budgetCaption as Gn, shiftBudget as zt, budgetCommitted as Kn } from "./workshop-rules.mjs";
-import { amountRules as zi, behaviourEditsBetween as Ei, budgetRules as Pi, budgetShiftLimits as Ci, budgetShiftRefusal as Fi, budgetTotalFixed as Di, pipelineRules as Bi, planBudgetMove as Ni, planPipelineMove as Hi, planSamples as Ii, restoreWorkshop as Gi, sampleBudget as Ki, samplePipeline as Vi, validateBudget as Xi, validatePipeline as Ui } from "./workshop-rules.mjs";
-import { byOrder as ji, checkNest as Ji, checkNestMove as Zi, extend as qi, isOrderKey as Qi, nestAlias as bi, nestAreas as ta, nestCardText as na, nestDepth as ea, nestDrags as ia, nestEmptyDrop as aa, nestFamily as sa, nestKids as ra, nestLegal as oa, nestMeasure as la, nestMeasureWords as ca, nestPlace as ha, nestRoots as da, nestRules as ua, nestSentence as fa, nestSubtree as ga, orderBetween as xa, orderKeys as pa, registerNestPlus as ma, roleOf as ya, tidyKeys as wa, validateNest as ka } from "./workshop-nest.mjs";
-import { isOrgChart as va, nestAxes as Sa, nestQuadrants as _a, nestScores as Ra, quadrantOf as Wa, scoreBoard as La, scoresIn as Ta } from "./workshop-nest-plus.mjs";
-import { GRID_MAX_STAMPS as $a, GRID_MAX_TILES as Oa, GRID_TRAY as za, MIN_CELL as Ea, PX_PER_INCH as Pa, bingoSample as Ca, cellAt as Fa, cellBox as Da, cellSize as Ba, cellSizeProblem as Na, checkGrid as Ha, defaultSpan as Ia, fits as Ga, flashcardSample as Ka, freeCells as Va, gridCaption as Xa, gridCardText as Ua, gridFamily as Ya, gridFromNote as ja, gridNeeds as Ja, gridNoteText as Za, gridOverridable as qa, gridPages as Qa, gridPrintProblems as ba, gridRuleSentence as ts, gridRules as ns, gridSamples as es, gridSheet as is, gridTileTypes as as, inBounds as ss, occupancy as rs, pageName as os, pageSize as ls, printSize as cs, readingOrder as hs, reflow as ds, spanOf as us, tileName as fs, tileTypeOf as gs, tileWords as xs, usedCells as ps, validateGrid as ms, worksheetSample as ys } from "./workshop-grid.mjs";
-import { axisAnswered as ks, axisAreas as Ms, axisFamily as vs, axisHistogram as Ss, axisLimits as _s, axisLocked as Rs, axisPlace as Ws, axisResponse as Ls, axisRuleKindIds as Ts, axisRuleSentence as As, axisRules as $s, axisSamples as Os, axisSetRange as zs, axisSnap as Es, axisStep as Ps, axisText as Cs, axisTicks as Fs, axisValueOfX as Ds, axisX as Bs, buildAxisComponent as Ns, checkAxis as Hs, closenessInk as Is, estimateSample as Gs, spectrumSample as Ks, timelineSample as Vs, validateAxis as Xs } from "./workshop-axis.mjs";
+import { withBudgetTotal as xt, pipelineForecast as kt, budgetOver as Mt, pipelineLimits as Dn, pipelineRefusal as Bn, pipelineCaption as $t, pipelineStageOver as ut, budgetLimits as Nn, budgetRefusal as Hn, budgetTotalBounds as In, budgetCaption as Gn, shiftBudget as zt, budgetCommitted as Kn } from "./workshop-rules.mjs";
+import { amountRules as Fi, behaviourEditsBetween as Di, bordaOrder as Bi, budgetRules as Ni, budgetShiftLimits as Hi, budgetShiftRefusal as Ii, budgetTotalFixed as Gi, buildLearnComponent as Ki, learnComponentKinds as Vi, pipelineBoard as Xi, pipelineDelight as Ui, pipelineOutline as Yi, pipelineResponse as ji, pipelineRules as Ji, pipelineRun as Zi, planBudgetMove as qi, planPipelineMove as Qi, planSamples as bi, rankBoard as ta, rankCompare as na, rankDelight as ea, rankOutline as ia, rankResponse as aa, rankTally as sa, restoreWorkshop as ra, sampleBudget as oa, samplePipeline as la, treeBoard as ca, treeDelight as ha, treeKeptSubtree as da, treeOutline as ua, treeResponse as fa, treeTruthSpoken as ga, truthFromKey as xa, validateBudget as pa, validatePipeline as ma } from "./workshop-rules.mjs";
+import { checkNest as wa, checkNestMove as ka, extend as Ma, nestAlias as va, nestAreas as Sa, nestCardText as Ra, nestDepth as _a, nestDrags as Wa, nestEmptyDrop as La, nestFamily as Ta, nestKids as Oa, nestLegal as Aa, nestMeasure as $a, nestMeasureWords as za, nestPlace as Ca, nestRoots as Ea, nestRules as Pa, nestSentence as Fa, nestSubtree as Da, registerNestPlus as Ba, roleOf as Na, tidyKeys as Ha, validateNest as Ia } from "./workshop-nest.mjs";
+import { isOrgChart as Ka, nestAxes as Va, nestQuadrants as Xa, nestScores as Ua, quadrantOf as Ya, scoreBoard as ja, scoresIn as Ja } from "./workshop-nest-plus.mjs";
+import { GRID_MAX_STAMPS as qa, GRID_MAX_TILES as Qa, GRID_TRAY as ba, MIN_CELL as ts, PX_PER_INCH as ns, bingoSample as es, cellAt as is, cellBox as as, cellSize as ss, cellSizeProblem as rs, checkGrid as os, defaultSpan as ls, fits as cs, flashcardSample as hs, freeCells as ds, gridCaption as us, gridCardText as fs, gridFamily as gs, gridFromNote as xs, gridNeeds as ps, gridNoteText as ms, gridOverridable as ys, gridPages as ws, gridPrintProblems as ks, gridRuleSentence as Ms, gridRules as vs, gridSamples as Ss, gridSheet as Rs, gridTileTypes as _s, inBounds as Ws, occupancy as Ls, pageName as Ts, pageSize as Os, printSize as As, readingOrder as $s, reflow as zs, spanOf as Cs, tileName as Es, tileTypeOf as Ps, tileWords as Fs, usedCells as Ds, validateGrid as Bs, worksheetSample as Ns } from "./workshop-grid.mjs";
+import { axisAnswered as Is, axisAreas as Gs, axisFamily as Ks, axisHistogram as Vs, axisLimits as Xs, axisLocked as Us, axisPlace as Ys, axisResponse as js, axisRuleKindIds as Js, axisRuleSentence as Zs, axisRules as qs, axisSamples as Qs, axisSetRange as bs, axisSnap as tr, axisStep as nr, axisText as er, axisTicks as ir, axisValueOfX as ar, axisX as sr, buildAxisComponent as rr, checkAxis as or, closenessInk as lr, estimateSample as cr, spectrumSample as hr, timelineSample as dr, validateAxis as ur } from "./workshop-axis.mjs";
 function j(t, e = []) {
   const n = t.filter((a) => a.name.startsWith("card-") || a.name.startsWith("handle-"));
   return b.createElement(
@@ -25,13 +25,13 @@ function J(t, e, n, a, s) {
     draggable: (r) => (c ?? (c = r.d), a(r.state)),
     draggedPath: e + "/",
     draggedId: e,
-    anchorPos: Rt(n.x, n.y),
+    anchorPos: _t(n.x, n.y),
     startState: t,
     debug: { varyVisualizer: !1 }
   };
   if (!un(i, t) || !c) return null;
   const o = gn(s(c, t), i);
-  return (r) => o({ pointer: Rt(r.x, r.y) }).dropState;
+  return (r) => o({ pointer: _t(r.x, r.y) }).dropState;
 }
 const rt = (t, e, n = 0) => !!t && e.x >= t.x - n && e.x <= t.x + t.width + n && e.y >= t.y - n && e.y <= t.y + t.height + n;
 function tn(t, e, n, a, s) {
@@ -49,8 +49,8 @@ function nn(t, e) {
   return n ? t + `
 ` + n : t;
 }
-const E = { fill: "#fde3d7", line: "#c2410c", ink: "#9a3412" };
-function O(t, e) {
+const C = { fill: "#fde3d7", line: "#c2410c", ink: "#9a3412" };
+function $(t, e) {
   const n = (a) => Math.round(parseInt(t.slice(a, a + 2), 16) * (1 - e) + 255 * e).toString(16).padStart(2, "0");
   return "#" + n(1) + n(3) + n(5);
 }
@@ -102,7 +102,7 @@ function Z(t, e) {
 }
 function Vn(t) {
   const e = t.forecast?.currency;
-  return `Forecast ${A(kt(t), e)} of ${A(t.forecast?.target ?? 0, e)}`;
+  return `Forecast ${O(kt(t), e)} of ${O(t.forecast?.target ?? 0, e)}`;
 }
 function Xn(t) {
   const e = t.lanes.filter((n) => Mt(t, n.id) > 0).length;
@@ -125,10 +125,10 @@ function vt(t, e, n, a) {
     const o = mn(e.appearance, i.name, i), r = { ...i, ...o, height: o.height ?? i.height }, u = r.name.startsWith("handle-"), m = !a.plainCards && r.name.startsWith("card-") && i.line === void 0 && !r.image;
     let h;
     if (m) {
-      const g = a.card, p = r.fill && r.fill !== kn ? r.fill : void 0, y = p ?? g?.backgroundColor ?? a.backgroundColor ?? F.backgroundColor, _ = p ? ht(y) : g ? g.borderColor ?? ht(y) : a.borderColor ?? ht(y), v = g?.cornerRadius ?? a.cornerRadius ?? F.cornerRadius;
+      const g = a.card, p = r.fill && r.fill !== kn ? r.fill : void 0, y = p ?? g?.backgroundColor ?? a.backgroundColor ?? F.backgroundColor, R = p ? ht(y) : g ? g.borderColor ?? ht(y) : a.borderColor ?? ht(y), v = g?.cornerRadius ?? a.cornerRadius ?? F.cornerRadius;
       Object.assign(r, {
         fill: y,
-        line: r.line ?? _ ?? F.borderColor,
+        line: r.line ?? R ?? F.borderColor,
         lineWidth: r.lineWidth ?? g?.borderWidth ?? a.borderWidth ?? F.borderWidth,
         ink: r.ink ?? (p ? void 0 : g?.textColor) ?? a.textColor ?? F.textColor,
         vectorPath: r.vectorPath ?? (v > 0 ? yn(r.width, r.height, v) : void 0)
@@ -166,7 +166,7 @@ function an(t, e) {
   if (s) return `${s.label} start, ${L(t, z(t).get(s.id).from)}. Left and Right move it; the end stays.`;
   if (t.budget && (n === "_first" || n === "_last")) {
     const i = n === "_first" ? t.lanes[0] : t.lanes.at(-1);
-    return `Budget ${n === "_first" ? "start" : "end"}, total ${Yt(t.budget.total, t.budget.currency)}. ${n === "_first" ? "Left" : "Right"} grows it, ${n === "_first" ? "Right" : "Left"} shrinks it, by ${A(t.budget.step, t.budget.currency)}; ${i.label} gains or gives first.`;
+    return `Budget ${n === "_first" ? "start" : "end"}, total ${Yt(t.budget.total, t.budget.currency)}. ${n === "_first" ? "Left" : "Right"} grows it, ${n === "_first" ? "Right" : "Left"} shrinks it, by ${O(t.budget.step, t.budget.currency)}; ${i.label} gains or gives first.`;
   }
   if (n === "_first" && t.clock) return `First day, ${dt(t.clock.origin, 0)}. Left and Right move it; every task keeps its dates.`;
   if (n === "_last" && t.hiring && t.clock) return `Last week, to ${dt(t.clock.origin, t.hiring.weeks * 7 - 1)} (${t.hiring.weeks} weeks). Left and Right move it a week.`;
@@ -177,42 +177,42 @@ function an(t, e) {
   const l = t.lanes.findIndex((i) => i.id === n);
   return l >= 0 && t.lanes[l + 1] ? `Divider between ${t.lanes[l].label} and ${t.lanes[l + 1].label}. Left and Right move money.` : null;
 }
-const sn = "#c2410c", ot = "handle-_first", lt = "handle-_last", Yn = 32, Et = 44, st = 20, jn = (t, e) => t ? 0 : Math.min(22, Math.max(4, Math.floor(e / 3)));
-function C(t, e = {}) {
-  const n = !!e.narrow, a = t.kind === "hiring-plan", s = z(t), c = !a && Tt(t) && t.cards.some((k) => k.override), l = a ? t.hiring.weeks * 7 : Tt(t) ? Math.max(t.launch.day, c ? Math.max(...[...s.values()].map((k) => Math.ceil(k.to))) : 0) : Math.ceil(t.launch.day * 4 / 3), i = Rn(t), o = [], r = /* @__PURE__ */ new Map(), u = n ? 8 : 168, m = n ? 88 : u + 40, h = n ? Math.max(300, e.width ?? 390) : Math.max(720, e.width ?? 1200), f = e.dayWidth ? Math.max(h, Math.ceil(m + l * e.dayWidth)) : h, x = e.maxWidth !== void 0 && f > e.maxWidth ? Math.max(h, Math.floor(e.maxWidth)) : f, d = e.dayWidth && x === f ? e.dayWidth : (x - m) / l, g = (k) => I[t.lanes.findIndex((M) => M.id === k) % I.length], p = (k, M) => {
-    const W = t.cards.find((V) => V.id === k), S = s.get(k), R = { x: u + S.from * d, y: M, width: (S.to - S.from) * d, height: n ? Et : Yn };
-    r.set(k, R);
+const sn = "#c2410c", ot = "handle-_first", lt = "handle-_last", Yn = 32, Ct = 44, st = 20, jn = (t, e) => t ? 0 : Math.min(22, Math.max(4, Math.floor(e / 3)));
+function P(t, e = {}) {
+  const n = !!e.narrow, a = t.kind === "hiring-plan", s = z(t), c = !a && Tt(t) && t.cards.some((k) => k.override), l = a ? t.hiring.weeks * 7 : Tt(t) ? Math.max(t.launch.day, c ? Math.max(...[...s.values()].map((k) => Math.ceil(k.to))) : 0) : Math.ceil(t.launch.day * 4 / 3), i = _n(t), o = [], r = /* @__PURE__ */ new Map(), u = n ? 8 : 168, m = n ? 88 : u + 40, h = n ? Math.max(300, e.width ?? 390) : Math.max(720, e.width ?? 1200), f = e.dayWidth ? Math.max(h, Math.ceil(m + l * e.dayWidth)) : h, x = e.maxWidth !== void 0 && f > e.maxWidth ? Math.max(h, Math.floor(e.maxWidth)) : f, d = e.dayWidth && x === f ? e.dayWidth : (x - m) / l, g = (k) => I[t.lanes.findIndex((M) => M.id === k) % I.length], p = (k, M) => {
+    const W = t.cards.find((V) => V.id === k), S = s.get(k), _ = { x: u + S.from * d, y: M, width: (S.to - S.from) * d, height: n ? Ct : Yn };
+    r.set(k, _);
     const K = i.has(k);
     if (o.push({
       name: "card-" + k,
-      ...R,
+      ..._,
       text: n ? "" : a ? W.label : `${W.label} · ${W.duration}d`,
-      fill: K ? "#fde3d7" : n ? g(W.laneId) : a ? O(g(W.laneId), 0.45) : "#fffdf6",
+      fill: K ? "#fde3d7" : n ? g(W.laneId) : a ? $(g(W.laneId), 0.45) : "#fffdf6",
       line: K || S.critical && !a ? sn : "#667872",
       lineWidth: K || S.critical && !a ? 2.5 : 1,
       fontSize: 13
     }), !(a && n)) {
-      const V = jn(n, R.width), ct = n ? 44 : 22, St = R.y + R.height / 2 - 22, _t = n ? Math.max(-12, R.x - ct) : R.x - ct;
-      o.push({ name: On(k), x: _t, y: St, width: Math.max(24, R.x + V - _t), height: 44 }), o.push({ name: "handle-" + k, x: R.x + R.width - V, y: St, width: V + ct, height: 44 });
+      const V = jn(n, _.width), ct = n ? 44 : 22, St = _.y + _.height / 2 - 22, Rt = n ? Math.max(-12, _.x - ct) : _.x - ct;
+      o.push({ name: $n(k), x: Rt, y: St, width: Math.max(24, _.x + V - Rt), height: 44 }), o.push({ name: "handle-" + k, x: _.x + _.width - V, y: St, width: V + ct, height: 44 });
     }
   };
-  let y, _, v;
+  let y, R, v;
   if (n) {
     const k = (x - 16 - 8 * (t.lanes.length - 1)) / t.lanes.length;
     t.lanes.forEach((M, W) => {
       const S = 8 + W * (k + 8);
-      o.push({ name: "column-" + M.id, x: S, y: 30, width: k, height: 72, fill: O(g(M.id), 0.6), line: O(g(M.id), 0.1) }), o.push({ name: "lane-" + M.id, x: S + 4, y: 34, width: k - 8, height: 28, text: M.label, fill: g(M.id), fontSize: 14 }), o.push({ name: "caption-" + M.id, x: S + 4, y: 64, width: k - 8, height: 34, text: "", fill: "transparent", lineWidth: 0, fontSize: 11 });
-    }), v = 124, _ = 130, y = 138;
+      o.push({ name: "column-" + M.id, x: S, y: 30, width: k, height: 72, fill: $(g(M.id), 0.6), line: $(g(M.id), 0.1) }), o.push({ name: "lane-" + M.id, x: S + 4, y: 34, width: k - 8, height: 28, text: M.label, fill: g(M.id), fontSize: 14 }), o.push({ name: "caption-" + M.id, x: S + 4, y: 64, width: k - 8, height: 34, text: "", fill: "transparent", lineWidth: 0, fontSize: 11 });
+    }), v = 124, R = 130, y = 138;
     for (const M of t.cards)
-      p(M.id, y + st), y += Et + st;
+      p(M.id, y + st), y += Ct + st;
   } else {
-    v = 48, _ = 56, y = _;
+    v = 48, R = 56, y = R;
     for (const k of t.lanes) {
       const M = t.cards.filter((S) => S.laneId === k.id), W = Math.max(92, M.length * 44 + 20);
-      o.push({ name: "column-" + k.id, x: 0, y, width: x, height: W, fill: O(g(k.id), 0.65), line: O(g(k.id), 0.1) }), o.push({ name: "lane-" + k.id, x: 8, y: y + 8, width: u - 24 - nt, height: 32, text: k.label, fill: g(k.id), fontSize: 15 }), o.push({ name: "caption-" + k.id, x: 8, y: y + 44, width: u - 24, height: 40, text: "", fill: "transparent", lineWidth: 0, fontSize: 13 }), M.forEach((S, R) => p(S.id, y + 10 + R * 44)), y += W + 4;
+      o.push({ name: "column-" + k.id, x: 0, y, width: x, height: W, fill: $(g(k.id), 0.65), line: $(g(k.id), 0.1) }), o.push({ name: "lane-" + k.id, x: 8, y: y + 8, width: u - 24 - nt, height: 32, text: k.label, fill: g(k.id), fontSize: 15 }), o.push({ name: "caption-" + k.id, x: 8, y: y + 44, width: u - 24, height: 40, text: "", fill: "transparent", lineWidth: 0, fontSize: 13 }), M.forEach((S, _) => p(S.id, y + 10 + _ * 44)), y += W + 4;
     }
   }
-  return a ? t.hiring.funding && !n && o.push({ name: "handle-funding", x: u + t.hiring.funding.day * d - 22, y: 4, width: 44, height: 44 }) : o.push({ name: "handle-launch", x: u + t.launch.day * d - 22, y: n ? 104 : 4, width: 44, height: 44 }), t.clock && !(a && n) && o.push({ name: ot, x: u - 22, y: n ? 104 : 8, width: 44, height: 44 }), a && !n && o.push({ name: lt, x: u + l * d - 22, y: 8, width: 44, height: 44 }), { parts: o, width: x, height: y + 8, narrow: n, x0: u, dayW: d, gridTop: _, axisY: v, bars: r };
+  return a ? t.hiring.funding && !n && o.push({ name: "handle-funding", x: u + t.hiring.funding.day * d - 22, y: 4, width: 44, height: 44 }) : o.push({ name: "handle-launch", x: u + t.launch.day * d - 22, y: n ? 104 : 4, width: 44, height: 44 }), t.clock && !(a && n) && o.push({ name: ot, x: u - 22, y: n ? 104 : 8, width: 44, height: 44 }), a && !n && o.push({ name: lt, x: u + l * d - 22, y: 8, width: 44, height: 44 }), { parts: o, width: x, height: y + 8, narrow: n, x0: u, dayW: d, gridTop: R, axisY: v, bars: r };
 }
 function Jn(t, e, n) {
   for (const a of e.parts) a.name.startsWith("caption-") && (a.text = n(a.name.slice(8)));
@@ -228,9 +228,9 @@ function Zn(t, e, n = !1) {
 }
 const qn = (t, e = !1) => Math.ceil(t.length * 13 * (e ? 0.6 : 0.56));
 function Qn(t, e) {
-  const n = C(t, e.layout), a = t.kind === "hiring-plan", s = z(t), c = Math.round((n.width - (n.narrow ? 88 : n.x0 + 40)) / n.dayW), l = Jt(t), i = [];
+  const n = P(t, e.layout), a = t.kind === "hiring-plan", s = z(t), c = Math.round((n.width - (n.narrow ? 88 : n.x0 + 40)) / n.dayW), l = Jt(t), i = [];
   if (l?.workdays)
-    for (let h = 0; h < c; h++) $t(l.origin, h) === 6 && i.push({ t: "rect", x: n.x0 + h * n.dayW, y: n.gridTop, w: 2 * n.dayW, h: n.height - 8 - n.gridTop, color: n.narrow ? w.canvasTrack : w.track, opacity: 0.7 });
+    for (let h = 0; h < c; h++) At(l.origin, h) === 6 && i.push({ t: "rect", x: n.x0 + h * n.dayW, y: n.gridTop, w: 2 * n.dayW, h: n.height - 8 - n.gridTop, color: n.narrow ? w.canvasTrack : w.track, opacity: 0.7 });
   for (const h of t.behaviour?.rules ?? []) if (l && h.on && h.kind === "blackout") {
     const f = gt(l.origin, h.start), x = gt(l.origin, h.end) + 1, d = n.x0 + Math.max(0, f) * n.dayW, g = (Math.min(c, x) - Math.max(0, f)) * n.dayW;
     if (g <= 0) continue;
@@ -239,36 +239,36 @@ function Qn(t, e) {
     i.push({ t: "text", x: d + 3, y: n.gridTop + 22, text: h.label + " · " + D(h.start) + "–" + D(h.end), color: w.refuse, size: 11, bold: !0 });
   }
   for (let h = 0; h <= c; h++) {
-    const f = n.x0 + h * n.dayW, x = l ? $t(l.origin, h) === 1 : h % 7 === 0;
+    const f = n.x0 + h * n.dayW, x = l ? At(l.origin, h) === 1 : h % 7 === 0;
     if (!x && n.dayW < 6) continue;
     i.push({ t: "line", x1: f, y1: n.gridTop, x2: f, y2: n.height - 8, color: n.narrow ? x ? w.canvasWeek : w.canvasFaint : x ? w.week : w.faint, width: x ? 1 : 0.5 });
     const d = a && l && N(l.origin, h).slice(8) <= "07" && x, g = l ? a ? d ? D(N(l.origin, h)).replace(/ \d+$/, "") : "" : D(N(l.origin, h)) : (n.narrow ? "W" : "Week ") + (h / 7 + 1);
     x && g && (!l || a || n.dayW * 7 > 44) && i.push({ t: "text", x: f + 3, y: n.axisY, text: g, color: w.canvasInk, size: 12 });
   }
-  const o = new Set(Pn(t).map((h) => h.from + ">" + h.to));
+  const o = new Set(En(t).map((h) => h.from + ">" + h.to));
   for (const h of t.cards) {
     for (const g of h.dependsOn ?? []) {
       const p = n.bars.get(g), y = n.bars.get(h.id);
       if (!p || !y) continue;
-      const _ = s.get(g).critical && s.get(h.id).critical, v = t.cards.find((M) => M.id === g).label, k = o.has(g + ">" + h.id);
+      const R = s.get(g).critical && s.get(h.id).critical, v = t.cards.find((M) => M.id === g).label, k = o.has(g + ">" + h.id);
       i.push({
         t: "path",
         ...Zn(p, y, n.narrow),
-        color: k ? w.refuse : _ ? sn : w.ink,
-        width: k || _ ? 2 : 1.5,
+        color: k ? w.refuse : R ? sn : w.ink,
+        width: k || R ? 2 : 1.5,
         ...k && { dash: "5 4", role: "broken-" + g + "-" + h.id },
         unlink: { cardId: h.id, waitsOn: g, label: k ? `Remove the link: ${h.label} waits on ${v}, and starts before it ends` : `Remove the link: ${h.label} waits on ${v}` }
       });
     }
     const f = Vt(h), x = s.get(h.id), d = n.bars.get(h.id);
     if (a) {
-      const g = t.hiring.bands.find((_) => _.id === h.band), p = d.x + d.width, y = n.x0 + c * n.dayW;
+      const g = t.hiring.bands.find((R) => R.id === h.band), p = d.x + d.width, y = n.x0 + c * n.dayW;
       y > p && i.push({ t: "rect", x: p, y: d.y + d.height / 2 - 3, w: y - p, h: 6, rx: 3, color: w.bar, opacity: 0.45 }), i.push({
         t: "text",
         x: n.narrow ? 8 : Math.min(p + 6, y - 120),
         y: n.narrow ? d.y - 6 : d.y + d.height / 2 - 6,
-        text: (n.narrow ? h.label + " · " : "") + "starts " + D(N(l.origin, qt(t, h.id))) + (g ? " · " + A(g.monthly, t.hiring.currency) + "/mo" : "") + (f ? " · " + f : ""),
-        color: f ? E.ink : w.ink,
+        text: (n.narrow ? h.label + " · " : "") + "starts " + D(N(l.origin, qt(t, h.id))) + (g ? " · " + O(g.monthly, t.hiring.currency) + "/mo" : "") + (f ? " · " + f : ""),
+        color: f ? C.ink : w.ink,
         size: 12,
         role: "start-" + h.id
       });
@@ -289,7 +289,7 @@ function Qn(t, e) {
         role: "words-" + h.id
       });
     }
-    x.critical || i.push({ t: "text", x: d.x + d.width + (n.narrow ? 48 : 24), y: d.y + d.height / 2 + 4, text: "+" + x.slack + "d", color: n.narrow ? w.canvasInk : w.ink, size: 12, role: "slack-" + h.id }), f && !n.narrow && i.push({ t: "text", x: d.x + d.width + (x.critical ? 24 : 64), y: d.y + d.height / 2 + 4, text: f, color: E.ink, size: 12, halo: w.halo, role: "mark-" + h.id });
+    x.critical || i.push({ t: "text", x: d.x + d.width + (n.narrow ? 48 : 24), y: d.y + d.height / 2 + 4, text: "+" + x.slack + "d", color: n.narrow ? w.canvasInk : w.ink, size: 12, role: "slack-" + h.id }), f && !n.narrow && i.push({ t: "text", x: d.x + d.width + (x.critical ? 24 : 64), y: d.y + d.height / 2 + 4, text: f, color: C.ink, size: 12, halo: w.halo, role: "mark-" + h.id });
   }
   if (l && !(a && n.narrow) && i.push({ t: "rect", x: n.x0 - 3, y: n.gridTop - 22, w: 6, h: 22, rx: 3, color: w.ink, opacity: 0.7, role: "edge-first" }), a && !n.narrow && i.push({ t: "rect", x: n.x0 + c * n.dayW - 3, y: n.gridTop - 22, w: 6, h: 22, rx: 3, color: w.ink, opacity: 0.7, role: "edge-last" }), e.boardFocused && l) {
     const h = n.height + 2;
@@ -306,7 +306,7 @@ function Qn(t, e) {
     );
   }
   if (a) {
-    const h = Cn(t), f = t.behaviour?.rules.find((g) => g.on && g.kind === "deadline"), x = f && f.kind === "deadline" && h < f.floor;
+    const h = Pn(t), f = t.behaviour?.rules.find((g) => g.on && g.kind === "deadline"), x = f && f.kind === "deadline" && h < f.floor;
     i.push({
       t: "text",
       x: n.narrow ? 8 : n.x0,
@@ -320,11 +320,11 @@ function Qn(t, e) {
     const d = t.hiring.funding;
     if (d && d.day <= c) {
       const g = n.x0 + d.day * n.dayW;
-      i.push({ t: "line", x1: g, y1: 26, x2: g, y2: n.height - 8, color: w.accept, width: 2, dash: "6 4" }), n.narrow || i.push({ t: "rect", x: g - 4, y: 26, w: 8, h: 18, rx: 4, color: w.accept }), i.push({ t: "text", x: Math.max(g + 8, n.narrow ? 8 : n.x0 + 330), y: n.narrow ? 40 : 20, text: "Round +" + A(d.amount, t.hiring.currency) + " · " + D(N(l.origin, d.day)), color: w.accept, size: 12, bold: !0 });
+      i.push({ t: "line", x1: g, y1: 26, x2: g, y2: n.height - 8, color: w.accept, width: 2, dash: "6 4" }), n.narrow || i.push({ t: "rect", x: g - 4, y: 26, w: 8, h: 18, rx: 4, color: w.accept }), i.push({ t: "text", x: Math.max(g + 8, n.narrow ? 8 : n.x0 + 330), y: n.narrow ? 40 : 20, text: "Round +" + O(d.amount, t.hiring.currency) + " · " + D(N(l.origin, d.day)), color: w.accept, size: 12, bold: !0 });
     }
     if (n.narrow && i.push({ t: "text", x: 8, y: 58, text: "Read-only here: say a change in the chat.", color: w.ink, size: 12 }), e.clamp) {
       const g = n.parts.find((p) => p.name === e.clamp.name);
-      g && i.push(...Ct(n, i, e.clamp.text, g, e.view));
+      g && i.push(...Pt(n, i, e.clamp.text, g, e.view));
     }
     return i;
   }
@@ -342,11 +342,11 @@ function Qn(t, e) {
     role: "header"
   }), e.clamp) {
     const h = n.parts.find((f) => f.name === e.clamp.name);
-    h && i.push(...Ct(n, i, e.clamp.text, h, e.view));
+    h && i.push(...Pt(n, i, e.clamp.text, h, e.view));
   }
   return i;
 }
-const tt = 13, Pt = 16, rn = (t, e) => t * (e ? 0.64 : 0.6), bn = (t, e) => t.x + t.w <= e.x || e.x + e.w <= t.x || t.y + t.h <= e.y || e.y + e.h <= t.y;
+const tt = 13, Et = 16, rn = (t, e) => t * (e ? 0.64 : 0.6), bn = (t, e) => t.x + t.w <= e.x || e.x + e.w <= t.x || t.y + t.h <= e.y || e.y + e.h <= t.y;
 function te(t) {
   const e = t.size ?? 13, n = t.text.length * rn(e, t.bold);
   return { x: t.anchor === "end" ? t.x - n : t.anchor === "middle" ? t.x - n / 2 : t.x, y: t.y - e, w: n, h: e * 1.3 };
@@ -360,7 +360,7 @@ function ne(t, e) {
   return n;
 }
 let ft = null;
-function Ct(t, e, n, a, s) {
+function Pt(t, e, n, a, s) {
   const c = [...t.bars.values()].map((p) => ({ x: p.x - 4, y: p.y - 3, w: p.width + 8, h: p.height + 6 }));
   for (const p of e)
     p.t === "text" ? c.push(te(p)) : p.t === "rect" && c.push({ x: p.x - 2, y: p.y - 2, w: p.w + 4, h: p.h + 4 });
@@ -376,15 +376,15 @@ function Ct(t, e, n, a, s) {
   }
   let d = null;
   for (const p of x.values()) {
-    const y = Math.max(...p.map((v) => v.length)) * h, _ = p.length * Pt + 2;
+    const y = Math.max(...p.map((v) => v.length)) * h, R = p.length * Et + 2;
     if (!(y > i - l))
-      for (let v = o; v + _ <= r; v += 3)
+      for (let v = o; v + R <= r; v += 3)
         for (let k = l; k + y <= i; k += 6) {
-          const M = { x: k, y: v, w: y, h: _ }, W = Math.max(M.x - u.x, 0, u.x - (M.x + M.w)), S = Math.max(M.y - u.y, 0, u.y - (M.y + M.h)), R = Math.hypot(W, S) + (p.length - 1) * 24;
-          d && R >= d.score || c.every((K) => bn(M, K)) && (d = { box: M, lines: p, score: R });
+          const M = { x: k, y: v, w: y, h: R }, W = Math.max(M.x - u.x, 0, u.x - (M.x + M.w)), S = Math.max(M.y - u.y, 0, u.y - (M.y + M.h)), _ = Math.hypot(W, S) + (p.length - 1) * 24;
+          d && _ >= d.score || c.every((K) => bn(M, K)) && (d = { box: M, lines: p, score: _ });
         }
   }
-  const g = d ? [{ t: "text", x: d.box.x, y: d.box.y + tt - 1, text: n, lines: d.lines, lineHeight: Pt, color: w.refuse, size: tt, bold: !0, role: "clamp" }] : [{
+  const g = d ? [{ t: "text", x: d.box.x, y: d.box.y + tt - 1, text: n, lines: d.lines, lineHeight: Et, color: w.refuse, size: tt, bold: !0, role: "clamp" }] : [{
     t: "text",
     x: Math.min(a.x + 40, t.width - 4),
     y: a.y + 14,
@@ -440,7 +440,7 @@ const pt = {
   editsBetween: Z,
   label: an,
   places(t, e) {
-    const n = Jn(t, C(t, e), (a) => {
+    const n = Jn(t, P(t, e), (a) => {
       const s = t.cards.filter((l) => l.laneId === a), c = z(t);
       return t.kind === "hiring-plan" ? s.length + (s.length === 1 ? " hire" : " hires") : `${s.length} ${s.length === 1 ? "task" : "tasks"} · ${s.filter((l) => c.get(l.id).critical).length} on the critical path`;
     });
@@ -452,7 +452,7 @@ const pt = {
     return s < 0 ? null : t.kind === "hiring-plan" && a.narrow ? () => t : (Ft(t) ? oe : fe)(t, e, s, en(t, e), n, a);
   },
   refusalAt(t, e, n, a, s) {
-    const c = C(t, s);
+    const c = P(t, s);
     for (const x of t.cards) {
       if (x.id === e || !rt(c.bars.get(x.id), a)) continue;
       const d = jt(t, e, x.id);
@@ -471,10 +471,10 @@ const pt = {
     const h = m(Math.round(i / r) * r);
     if (h < -r && l.dependsOn?.length) return { laneId: l.laneId, reason: Lt(t, e, h), override: o(h) };
     const f = Sn(t, { cardId: e, field: "lag" });
-    return i > f.max ? { laneId: l.laneId, reason: _n(G(t, { cardId: e, field: "lag" }, i), e) ?? f.reasons.max, override: o(i) } : null;
+    return i > f.max ? { laneId: l.laneId, reason: Rn(G(t, { cardId: e, field: "lag" }, i), e) ?? f.reasons.max, override: o(i) } : null;
   },
   handleDrag(t, e, n, a) {
-    const s = C(t, a);
+    const s = P(t, a);
     if (t.kind === "hiring-plan" && a.narrow) return null;
     const c = at(e);
     if (c !== null) return t.cards.some((i) => i.id === c) ? Dt(t, c, "start", n, s, e) : null;
@@ -483,7 +483,7 @@ const pt = {
   },
   // A note let go over the days starts its task on the day under it; on the team names, or on a phone (rows, not days), at the start.
   noteDay(t, e, n) {
-    const a = C(t, n);
+    const a = P(t, n);
     return a.narrow || e.x < a.x0 ? null : (e.x - a.x0) / a.dayW;
   },
   keyEdit: ie,
@@ -541,17 +541,17 @@ function re(t, e, n) {
   return null;
 }
 function oe(t, e, n, a, s, c) {
-  const l = Q(t), i = An(t), o = t.cards[n].laneId, r = (d) => {
+  const l = Q(t), i = On(t), o = t.cards[n].laneId, r = (d) => {
     if (!i) return d;
-    const g = En(t, d, /* @__PURE__ */ new Set([e]));
+    const g = Cn(t, d, /* @__PURE__ */ new Set([e]));
     return typeof g == "string" ? d : g;
-  }, u = (d) => r(et(d, l, e)), m = (d) => j(C(r(d), c).parts, a.map((g) => "card-" + g)), f = (c.narrow ? [o] : t.lanes.map((d) => d.id)).flatMap((d) => $n(t, e, "lag", d === o ? void 0 : d).map((g) => ({ laneId: d, run: g })));
+  }, u = (d) => r(et(d, l, e)), m = (d) => j(P(r(d), c).parts, a.map((g) => "card-" + g)), f = (c.narrow ? [o] : t.lanes.map((d) => d.id)).flatMap((d) => An(t, e, "lag", d === o ? void 0 : d).map((g) => ({ laneId: d, run: g })));
   if (!f.length) return () => t;
   const x = J(t, "card-" + e, s, m, (d, g) => {
-    const p = d.closest(f.map(({ laneId: y, run: [_, v] }) => d.vary(
-      { ...g, cards: g.cards.map((k, M) => M === n ? { ...k, laneId: y, lag: Math.min(v, Math.max(_, k.lag ?? 0)) } : k) },
+    const p = d.closest(f.map(({ laneId: y, run: [R, v] }) => d.vary(
+      { ...g, cards: g.cards.map((k, M) => M === n ? { ...k, laneId: y, lag: Math.min(v, Math.max(R, k.lag ?? 0)) } : k) },
       It("cards", n, "lag"),
-      { constraint: (k) => [Gt(k.cards[n].lag ?? 0, _ - 0.49), Kt(k.cards[n].lag ?? 0, v + 0.49)] }
+      { constraint: (k) => [Gt(k.cards[n].lag ?? 0, R - 0.49), Kt(k.cards[n].lag ?? 0, v + 0.49)] }
     ))).withBranchTransition(100);
     return a.length ? d.closest(a.map((y) => d.dropTarget("target-" + y, bt(g, e, y)))).withFloating({ ghost: { opacity: 0.35 } }).whenFar(p).withBranchTransition(120).onDrop(u) : p.onDrop(u);
   });
@@ -562,12 +562,12 @@ function le(t, e, n, a) {
   if (!s) return null;
   const c = { ...a, dayWidth: n.dayW };
   return (l) => {
-    const i = At(t, t.launch.day + Math.round((l.x - e.x - s.x) / n.dayW));
+    const i = Ot(t, t.launch.day + Math.round((l.x - e.x - s.x) / n.dayW));
     if (i.next) return { next: i.next, layout: c, ...i.reason && { clampedReason: i.reason } };
     let o = t;
     const r = Math.sign(t.launch.day - i.day);
     for (let u = i.day + r; r && u !== t.launch.day; u += r) {
-      const m = At(t, u);
+      const m = Ot(t, u);
       if (m.next) {
         o = m.next;
         break;
@@ -608,7 +608,7 @@ function ue(t, e) {
   return n && "refused" in n ? n.refused.sentence : null;
 }
 function fe(t, e, n, a, s, c) {
-  const l = t.launch.day, i = (r) => j(C(r, c).parts, a.map((u) => "card-" + u)), o = J(t, "card-" + e, s, i, (r, u) => {
+  const l = t.launch.day, i = (r) => j(P(r, c).parts, a.map((u) => "card-" + u)), o = J(t, "card-" + e, s, i, (r, u) => {
     const m = c.narrow ? u.lanes.filter((f) => f.id === u.cards[n].laneId) : u.lanes, h = r.closest(m.map((f) => r.vary(
       { ...u, cards: u.cards.map((x, d) => d === n ? { ...x, laneId: f.id, lag: x.lag ?? 0 } : x) },
       It("cards", n, "lag"),
@@ -619,8 +619,8 @@ function fe(t, e, n, a, s, c) {
   return o ? (r) => et(o(r)) : null;
 }
 const B = 76;
-function P(t, e = {}) {
-  const n = !!e.narrow, a = [], s = t.lanes.map((u) => t.cards.filter((m) => m.laneId === u.id).length), c = (u) => t.lanes[u].role === "won" ? "#bfe3cf" : t.lanes[u].role === "lost" ? "#e4dcdc" : I[u % I.length], l = (u) => ut(t, t.lanes[u].id) ? { fill: E.fill, line: E.line, lineWidth: 2 } : { fill: O(c(u), 0.6), line: O(c(u), 0.1) }, i = (u) => ut(t, t.lanes[u].id) ? { ink: E.ink } : {};
+function E(t, e = {}) {
+  const n = !!e.narrow, a = [], s = t.lanes.map((u) => t.cards.filter((m) => m.laneId === u.id).length), c = (u) => t.lanes[u].role === "won" ? "#bfe3cf" : t.lanes[u].role === "lost" ? "#e4dcdc" : I[u % I.length], l = (u) => ut(t, t.lanes[u].id) ? { fill: C.fill, line: C.line, lineWidth: 2 } : { fill: $(c(u), 0.6), line: $(c(u), 0.1) }, i = (u) => ut(t, t.lanes[u].id) ? { ink: C.ink } : {};
   let o, r;
   if (n) {
     o = Math.max(300, e.width ?? 390);
@@ -629,7 +629,7 @@ function P(t, e = {}) {
       const f = t.cards.filter((p) => p.laneId === m.id && p.override).length, x = 138 + (s[h] + 1) * 64 + f * 18;
       a.push({ name: "column-" + m.id, x: 2, y: u, width: o - 4, height: x, ...l(h) });
       const d = Math.floor((o - 16) * 0.36);
-      a.push({ name: "lane-" + m.id, x: 8, y: u + 6, width: d, height: Wt, text: m.label, fill: c(h), fontSize: 15 }), a.push({ name: "caption-" + m.id, x: 8 + d + nt, y: u + 6, width: o - 16 - d - nt, height: 56, text: Ot(t, m.id).replace(" · over its limit", `
+      a.push({ name: "lane-" + m.id, x: 8, y: u + 6, width: d, height: Wt, text: m.label, fill: c(h), fontSize: 15 }), a.push({ name: "caption-" + m.id, x: 8 + d + nt, y: u + 6, width: o - 16 - d - nt, height: 56, text: $t(t, m.id).replace(" · over its limit", `
 over its limit`), fill: "transparent", lineWidth: 0, fontSize: 15, ...i(h) });
       let g = u + 114;
       for (const p of t.cards.filter((y) => y.laneId === m.id)) {
@@ -642,7 +642,7 @@ over its limit`), fill: "transparent", lineWidth: 0, fontSize: 15, ...i(h) });
     const m = Math.max(...s), h = t.lanes.some((x) => ut(t, x.id)) ? 24 : 0, f = 148 + h + (m + 1) * 88;
     t.lanes.forEach((x, d) => {
       const g = d * 244;
-      a.push({ name: "column-" + x.id, x: g + 2, y: B, width: 240, height: f, ...l(d) }), a.push({ name: "lane-" + x.id, x: g + 8, y: B + 6, width: 228 - nt, height: Wt, text: x.label, fill: c(d), fontSize: 16 }), a.push({ name: "caption-" + x.id, x: g + 8, y: B + 48, width: 228, height: 48 + h, text: Ot(t, x.id).replace(" · over its limit", `
+      a.push({ name: "column-" + x.id, x: g + 2, y: B, width: 240, height: f, ...l(d) }), a.push({ name: "lane-" + x.id, x: g + 8, y: B + 6, width: 228 - nt, height: Wt, text: x.label, fill: c(d), fontSize: 16 }), a.push({ name: "caption-" + x.id, x: g + 8, y: B + 48, width: 228, height: 48 + h, text: $t(t, x.id).replace(" · over its limit", `
 over its limit`), fill: "transparent", lineWidth: 0, fontSize: 15, ...i(d) }), t.cards.filter((p) => p.laneId === x.id).forEach((p, y) => a.push({ name: "card-" + p.id, x: g + 8, y: B + 148 + h + y * 88, width: 228, height: 76, text: Bt(t, p.id), fontSize: 15 }));
     }), o = t.lanes.length * 244, r = B + f;
   }
@@ -662,30 +662,30 @@ function Bt(t, e) {
   const n = t.cards.find((a) => a.id === e);
   return nn(n.amount === void 0 ? n.label + `
 no amount yet` : n.label + `
-` + A(n.amount, t.forecast.currency), n);
+` + O(n.amount, t.forecast.currency), n);
 }
 function xe(t, e) {
-  const { width: n } = P(t, e.layout), a = t.forecast.target, s = kt(t), c = q(t, e.layout), l = Math.max(n - 8, (n - 8) * a * 1.1 / c), i = s >= a;
+  const { width: n } = E(t, e.layout), a = t.forecast.target, s = kt(t), c = q(t, e.layout), l = Math.max(n - 8, (n - 8) * a * 1.1 / c), i = s >= a;
   return [
     { t: "rect", x: 4, y: 42, w: l, h: 14, rx: 7, color: w.track },
     { t: "rect", x: 4, y: 42, w: (n - 8) * s / c, h: 14, rx: 7, color: i ? w.accept : w.bar },
     { t: "line", x1: X(t, e.layout, n), y1: 36, x2: X(t, e.layout, n), y2: 62, color: w.ink, width: 2 },
     { t: "rect", x: X(t, e.layout, n) - 4, y: 30, w: 8, h: 12, rx: 4, color: w.ink, role: "edge-target" },
-    { t: "text", x: X(t, e.layout, n), y: 72, text: "Target " + A(a, t.forecast.currency), color: w.ink, size: 14, anchor: "middle" }
+    { t: "text", x: X(t, e.layout, n), y: 72, text: "Target " + O(a, t.forecast.currency), color: w.ink, size: 14, anchor: "middle" }
   ];
 }
 const pe = {
   laneCues: !0,
-  places: (t, e) => P(t, e),
-  notes: (t, e, n, a) => vt(P(t, e).parts, t, n, a),
+  places: (t, e) => E(t, e),
+  notes: (t, e, n, a) => vt(E(t, e).parts, t, n, a),
   editsBetween: Z,
   layer: (t) => wt(t, xe),
   chooser(t, e, n, a = {}) {
     const s = Xt(t, e).map((c) => Ut(t, e, c.id));
-    return s.length < 2 ? null : tn(J(t, "card-" + e, n, (c) => j(P(c, a).parts), (c, l) => c.closest(s, { stickiness: 4 }).withFloating({ ghost: { opacity: 0.3 } }).whenFar(l, { gapIn: 40, gapOut: 56 })), t, e, P(t, a).parts, s);
+    return s.length < 2 ? null : tn(J(t, "card-" + e, n, (c) => j(E(c, a).parts), (c, l) => c.closest(s, { stickiness: 4 }).withFloating({ ghost: { opacity: 0.3 } }).whenFar(l, { gapIn: 40, gapOut: 56 })), t, e, E(t, a).parts, s);
   },
   refusalAt(t, e, n, a, s) {
-    const { parts: c } = P(t, s), l = t.cards.find((i) => i.id === e);
+    const { parts: c } = E(t, s), l = t.cards.find((i) => i.id === e);
     for (const i of t.lanes) {
       if (i.id === l.laneId || !rt(c.find((r) => r.name === "column-" + i.id), a)) continue;
       const o = Bn(t, e, i.id);
@@ -699,16 +699,16 @@ const pe = {
    */
   handleDrag(t, e, n, a) {
     if (e !== "handle-target") return null;
-    const s = P(t, a), c = s.parts.find((m) => m.name === "handle-target"), l = q(t, a), i = yt(l), o = l / (s.width - 8), r = { ...a, gaugeScale: l }, u = Dn(t, { field: "target" });
+    const s = E(t, a), c = s.parts.find((m) => m.name === "handle-target"), l = q(t, a), i = yt(l), o = l / (s.width - 8), r = { ...a, gaugeScale: l }, u = Dn(t, { field: "target" });
     return (m) => {
       const h = t.forecast.target + Math.round((m.x - n.x - c.x) * o / i) * i, f = Math.min(u.max, Math.max(i, h));
-      return { next: { ...t, forecast: { ...t.forecast, target: f } }, layout: r, ...f !== h && { clampedReason: f < h ? u.reasons.max : "A target is at least " + A(i, t.forecast.currency) + "." } };
+      return { next: { ...t, forecast: { ...t.forecast, target: f } }, layout: r, ...f !== h && { clampedReason: f < h ? u.reasons.max : "A target is at least " + O(i, t.forecast.currency) + "." } };
     };
   },
   keyEdit: ge,
-  label: (t, e) => e === "handle-target" ? "Target, " + A(t.forecast.target, t.forecast.currency) + ". Left and Right change it by " + A(yt(q(t)), t.forecast.currency) + "." : null
+  label: (t, e) => e === "handle-target" ? "Target, " + O(t.forecast.target, t.forecast.currency) + ". Left and Right change it by " + O(yt(q(t)), t.forecast.currency) + "." : null
 }, T = 48, H = 960, it = 900, me = { phone: 14, desktop: 32 }, on = 18, Y = (t, e = !1) => t.lanes.some((n) => Mt(t, n.id) > 0) ? me[e ? "phone" : "desktop"] : 0, Nt = (t, e) => t.cards.reduce((n, a) => n + (a.laneId === e ? 64 + (a.override ? on : 0) : 0), 0);
-function $(t, e = {}) {
+function A(t, e = {}) {
   const n = !!e.narrow, a = t.budget.total, s = e.gaugeScale ?? a, c = e.gaugeAnchor === "start" ? s - a : 0, l = [], i = [];
   let o, r;
   if (n) {
@@ -725,8 +725,8 @@ function $(t, e = {}) {
     o = Math.max(H, h), r = T + 100 + Y(t, !1) + Math.max(...t.lanes.map((f) => Nt(t, f.id))) + 64;
   }
   t.lanes.forEach((h, f) => {
-    const { start: x, size: d } = i[f], g = I[f % I.length], p = n ? { x: 2, y: x + 1, width: o - 4, height: d - 2 } : { x: x + 1, y: T, width: Math.max(4, d - 2), height: r - T }, y = { x: p.x + 5, y: p.y, width: Math.max(10, p.width - 10) }, _ = Mt(t, h.id) > 0;
-    l.push({ name: "column-" + h.id, ...p, ..._ ? { fill: E.fill, line: E.line, lineWidth: 2 } : { fill: O(g, 0.6), line: O(g, 0.1) } });
+    const { start: x, size: d } = i[f], g = I[f % I.length], p = n ? { x: 2, y: x + 1, width: o - 4, height: d - 2 } : { x: x + 1, y: T, width: Math.max(4, d - 2), height: r - T }, y = { x: p.x + 5, y: p.y, width: Math.max(10, p.width - 10) }, R = Mt(t, h.id) > 0;
+    l.push({ name: "column-" + h.id, ...p, ...R ? { fill: C.fill, line: C.line, lineWidth: 2 } : { fill: $(g, 0.6), line: $(g, 0.1) } });
     const v = n ? y.width * 0.36 : y.width;
     l.push({ name: "lane-" + h.id, x: y.x, y: y.y + 6, width: v, height: 32, text: h.label, fill: g, fontSize: 15 });
     const k = Y(t, n), M = Gn(t, h.id).replace(" · over budget", `
@@ -742,21 +742,21 @@ over budget`);
       fill: "transparent",
       lineWidth: 0,
       fontSize: n ? 15 : 12,
-      ..._ && { ink: E.ink }
+      ...R && { ink: C.ink }
     });
     let W = y.y + 100 + k;
-    for (const S of t.cards.filter((R) => R.laneId === h.id)) {
-      const R = S.override ? on : 0;
+    for (const S of t.cards.filter((_) => _.laneId === h.id)) {
+      const _ = S.override ? on : 0;
       l.push({
         name: "card-" + S.id,
         x: y.x,
         y: W,
         width: y.width,
-        height: 56 + R,
+        height: 56 + _,
         text: nn(S.label + `
-` + A(S.amount, t.budget.currency), S),
+` + O(S.amount, t.budget.currency), S),
         fontSize: 14
-      }), W += 64 + R;
+      }), W += 64 + _;
     }
     if (f < t.lanes.length - 1) {
       const S = x + d;
@@ -770,7 +770,7 @@ over budget`);
 }
 const ln = "handle-_first", cn = "handle-_last", Ht = (t) => t === ln ? "start" : t === cn ? "end" : null;
 function ye(t, e) {
-  const n = $(t, e.layout);
+  const n = A(t, e.layout);
   t.budget.total;
   const a = [{ t: "text", x: 4, y: 28, text: Xn(t), color: w.ink, size: 16, bold: !0, role: "header" }];
   t.lanes.forEach((s, c) => {
@@ -809,20 +809,20 @@ function ye(t, e) {
 }
 const hn = (t, e) => Math.round(t / e) * e, we = {
   laneCues: !0,
-  notes: (t, e, n, a) => vt($(t, e).parts, t, n, a),
+  notes: (t, e, n, a) => vt(A(t, e).parts, t, n, a),
   editsBetween: Z,
   label: an,
   places(t, e) {
-    const { parts: n, width: a, height: s } = $(t, e);
+    const { parts: n, width: a, height: s } = A(t, e);
     return { parts: n, width: a, height: s };
   },
   layer: (t) => wt(t, ye),
   chooser(t, e, n, a = {}) {
     const s = Xt(t, e).map((c) => Ut(t, e, c.id));
-    return s.length < 2 ? null : tn(J(t, "card-" + e, n, (c) => j($(c, a).parts), (c, l) => c.closest(s).withFloating({ ghost: { opacity: 0.3 } }).whenFar(l)), t, e, $(t, a).parts, s);
+    return s.length < 2 ? null : tn(J(t, "card-" + e, n, (c) => j(A(c, a).parts), (c, l) => c.closest(s).withFloating({ ghost: { opacity: 0.3 } }).whenFar(l)), t, e, A(t, a).parts, s);
   },
   refusalAt(t, e, n, a, s) {
-    const { parts: c } = $(t, s), l = t.cards.find((i) => i.id === e);
+    const { parts: c } = A(t, s), l = t.cards.find((i) => i.id === e);
     for (const i of t.lanes) {
       if (i.id === l.laneId || !rt(c.find((r) => r.name === "column-" + i.id), a)) continue;
       const o = Hn(t, e, i.id);
@@ -838,11 +838,11 @@ const hn = (t, e) => Math.round(t / e) * e, we = {
     const o = Nn(t, { laneId: c }), r = t.budget.step, u = (d) => {
       const g = Math.min(o.max, Math.max(o.min, hn(d, r)));
       return zt(t, i.id, c, g);
-    }, m = $(t, a), h = m.narrow ? it / t.budget.total : H / t.budget.total, f = m.parts.find((d) => d.name === e), x = J(t, e, n, (d) => j($(d, a).parts), (d) => d.varyFunc([0], ([g]) => zt(t, i.id, c, g), { constraint: (g) => [
+    }, m = A(t, a), h = m.narrow ? it / t.budget.total : H / t.budget.total, f = m.parts.find((d) => d.name === e), x = J(t, e, n, (d) => j(A(d, a).parts), (d) => d.varyFunc([0], ([g]) => zt(t, i.id, c, g), { constraint: (g) => [
       ...xn([o.min, g.lanes[l].allocation - t.lanes[l].allocation, o.max])
     ] }));
     return (d) => {
-      const p = (m.narrow ? d.y - n.y - f.y : d.x - n.x - f.x) / h, y = x?.(d), _ = y ? y.lanes[l].allocation - t.lanes[l].allocation : p, v = { next: u(_) };
+      const p = (m.narrow ? d.y - n.y - f.y : d.x - n.x - f.x) / h, y = x?.(d), R = y ? y.lanes[l].allocation - t.lanes[l].allocation : p, v = { next: u(R) };
       return p > o.max + r / 2 ? { ...v, clampedReason: o.reasons.max } : p < o.min - r / 2 ? { ...v, clampedReason: o.reasons.min } : v;
     };
   },
@@ -860,7 +860,7 @@ const hn = (t, e) => Math.round(t / e) * e, we = {
   }
 };
 function ke(t, e, n, a, s) {
-  const c = $(t, s), l = c.parts.find((m) => m.name === n);
+  const c = A(t, s), l = c.parts.find((m) => m.name === n);
   if (!l) return null;
   const i = t.budget.total, o = t.budget.step, r = { ...s, gaugeScale: i, ...e === "start" && { gaugeAnchor: "start" } }, u = In(t);
   return (m) => {
@@ -886,249 +886,270 @@ function Te(t) {
   return t < 600 ? { narrow: !0, width: Math.max(300, Math.round(t - 32)) } : {};
 }
 export {
-  $a as GRID_MAX_STAMPS,
-  Oa as GRID_MAX_TILES,
-  za as GRID_TRAY,
-  Ea as MIN_CELL,
-  Pa as PX_PER_INCH,
-  Ee as amountLimits,
-  Pe as amountOf,
-  zi as amountRules,
-  ks as axisAnswered,
-  Ms as axisAreas,
-  vs as axisFamily,
-  Ss as axisHistogram,
-  _s as axisLimits,
-  Rs as axisLocked,
-  Ws as axisPlace,
-  Ls as axisResponse,
-  Ts as axisRuleKindIds,
-  As as axisRuleSentence,
-  $s as axisRules,
-  Os as axisSamples,
-  zs as axisSetRange,
-  Es as axisSnap,
-  Ps as axisStep,
-  Cs as axisText,
-  Fs as axisTicks,
-  Ds as axisValueOfX,
-  Bs as axisX,
-  Ce as bandOf,
-  Ei as behaviourEditsBetween,
-  Ca as bingoSample,
+  qa as GRID_MAX_STAMPS,
+  Qa as GRID_MAX_TILES,
+  ba as GRID_TRAY,
+  ts as MIN_CELL,
+  ns as PX_PER_INCH,
+  De as amountLimits,
+  Be as amountOf,
+  Fi as amountRules,
+  Is as axisAnswered,
+  Gs as axisAreas,
+  Ks as axisFamily,
+  Vs as axisHistogram,
+  Xs as axisLimits,
+  Us as axisLocked,
+  Ys as axisPlace,
+  js as axisResponse,
+  Js as axisRuleKindIds,
+  Zs as axisRuleSentence,
+  qs as axisRules,
+  Qs as axisSamples,
+  bs as axisSetRange,
+  tr as axisSnap,
+  nr as axisStep,
+  er as axisText,
+  ir as axisTicks,
+  ar as axisValueOfX,
+  sr as axisX,
+  Ne as bandOf,
+  Di as behaviourEditsBetween,
+  es as bingoSample,
   Te as boardLayoutFor,
-  Pn as brokenWaits,
+  Bi as bordaOrder,
+  En as brokenWaits,
   Gn as budgetCaption,
   Kn as budgetCommitted,
   Xn as budgetHeader,
   we as budgetKit,
-  $ as budgetLayout,
+  A as budgetLayout,
   Nn as budgetLimits,
   Mt as budgetOver,
   Hn as budgetRefusal,
-  Pi as budgetRules,
-  Ci as budgetShiftLimits,
-  Fi as budgetShiftRefusal,
+  Ni as budgetRules,
+  Hi as budgetShiftLimits,
+  Ii as budgetShiftRefusal,
   In as budgetTotalBounds,
-  Di as budgetTotalFixed,
-  Ns as buildAxisComponent,
-  ji as byOrder,
-  An as cascadeStops,
-  Fa as cellAt,
-  Da as cellBox,
-  Ba as cellSize,
-  Na as cellSizeProblem,
-  Hs as checkAxis,
-  Ha as checkGrid,
-  Ji as checkNest,
-  Zi as checkNestMove,
+  Gi as budgetTotalFixed,
+  rr as buildAxisComponent,
+  Ki as buildLearnComponent,
+  $e as byOrder,
+  On as cascadeStops,
+  is as cellAt,
+  as as cellBox,
+  ss as cellSize,
+  rs as cellSizeProblem,
+  or as checkAxis,
+  os as checkGrid,
+  wa as checkNest,
+  ka as checkNestMove,
   zn as checkTime,
   Jt as clockOf,
-  Is as closenessInk,
+  lr as closenessInk,
   wt as createBoardLayer,
-  Fe as currencyOf,
+  He as currencyOf,
   dt as dateName,
-  De as dayFromWords,
+  Ie as dayFromWords,
   vn as dayMap,
   L as dayWords,
-  Be as days,
-  Ia as defaultSpan,
-  Ne as downstreamTasks,
+  Ge as days,
+  ls as defaultSpan,
+  Ke as downstreamTasks,
   Wn as dragTaskEdge,
-  He as earliestLaunch,
-  Ie as edgeValues,
-  Gs as estimateSample,
-  qi as extend,
-  Ge as extendWorkshopEdits,
-  Ga as fits,
-  Ka as flashcardSample,
-  Va as freeCells,
-  Ke as goLiveSample,
-  Xa as gridCaption,
-  Ua as gridCardText,
-  Ya as gridFamily,
-  ja as gridFromNote,
-  Ja as gridNeeds,
-  Za as gridNoteText,
-  qa as gridOverridable,
-  Qa as gridPages,
-  ba as gridPrintProblems,
-  ts as gridRuleSentence,
-  ns as gridRules,
-  es as gridSamples,
-  is as gridSheet,
-  as as gridTileTypes,
+  Ve as earliestLaunch,
+  Xe as edgeValues,
+  cr as estimateSample,
+  Ma as extend,
+  Ue as extendWorkshopEdits,
+  cs as fits,
+  hs as flashcardSample,
+  ds as freeCells,
+  Ye as goLiveSample,
+  us as gridCaption,
+  fs as gridCardText,
+  gs as gridFamily,
+  xs as gridFromNote,
+  ps as gridNeeds,
+  ms as gridNoteText,
+  ys as gridOverridable,
+  ws as gridPages,
+  ks as gridPrintProblems,
+  Ms as gridRuleSentence,
+  vs as gridRules,
+  Ss as gridSamples,
+  Rs as gridSheet,
+  _s as gridTileTypes,
   an as handleLabel,
   J as headlessDrag,
-  Ve as hireLagFor,
+  je as hireLagFor,
   qt as hireStarts,
-  Xe as hiringPlanRules,
-  Ue as hiringPlanSample,
-  En as holdOthers,
-  ss as inBounds,
+  Je as hiringPlanRules,
+  Ze as hiringPlanSample,
+  Cn as holdOthers,
+  Ws as inBounds,
   rt as inside,
-  Qi as isOrderKey,
-  va as isOrgChart,
+  ze as isOrderKey,
+  Ka as isOrgChart,
   N as isoAt,
-  Ye as isoTime,
+  qe as isoTime,
   Le as kitFor,
-  je as landPlanNote,
-  Je as launchDayOn,
+  Qe as landPlanNote,
+  be as launchDayOn,
   Qt as launchFinish,
   Tt as launchHard,
-  Ze as launchIndex,
-  C as launchLayout,
+  ti as launchIndex,
+  P as launchLayout,
   jt as launchLinkRefusal,
   en as launchLinkTargets,
-  _n as launchOverrun,
-  qe as launchPlanCaption,
+  Rn as launchOverrun,
+  ni as launchPlanCaption,
   pt as launchPlanKit,
   Sn as launchPlanLimits,
-  Qe as launchPlanRefusal,
-  be as launchPlanRules,
-  ti as launchPlanSample,
-  ni as launchTaskText,
-  ei as launchTooEarly,
+  ei as launchPlanRefusal,
+  ii as launchPlanRules,
+  ai as launchPlanSample,
+  si as launchTaskText,
+  ri as launchTooEarly,
   w as layerInk,
-  $n as legalRuns,
+  Vi as learnComponentKinds,
+  An as legalRuns,
   U as lineWord,
-  A as money,
+  O as money,
   Yt as moneyExact,
-  ii as monthNames,
-  At as moveLaunch,
+  oi as monthNames,
+  Ot as moveLaunch,
   Ln as movePlanStart,
-  bi as nestAlias,
-  ta as nestAreas,
-  Sa as nestAxes,
-  na as nestCardText,
-  ea as nestDepth,
-  ia as nestDrags,
-  aa as nestEmptyDrop,
-  sa as nestFamily,
-  ra as nestKids,
-  oa as nestLegal,
-  la as nestMeasure,
-  ca as nestMeasureWords,
-  ha as nestPlace,
-  _a as nestQuadrants,
-  da as nestRoots,
-  ua as nestRules,
-  Ra as nestScores,
-  fa as nestSentence,
-  ga as nestSubtree,
-  ai as nextCardId,
-  si as nextMonday,
-  ri as noteNumbers,
-  E as o,
-  rs as occupancy,
+  va as nestAlias,
+  Sa as nestAreas,
+  Va as nestAxes,
+  Ra as nestCardText,
+  _a as nestDepth,
+  Wa as nestDrags,
+  La as nestEmptyDrop,
+  Ta as nestFamily,
+  Oa as nestKids,
+  Aa as nestLegal,
+  $a as nestMeasure,
+  za as nestMeasureWords,
+  Ca as nestPlace,
+  Xa as nestQuadrants,
+  Ea as nestRoots,
+  Pa as nestRules,
+  Ua as nestScores,
+  Fa as nestSentence,
+  Da as nestSubtree,
+  li as nextCardId,
+  ci as nextMonday,
+  hi as noteNumbers,
+  C as o,
+  Ls as occupancy,
   gt as offsetOf,
-  xa as orderBetween,
-  pa as orderKeys,
-  oi as ownField,
-  os as pageName,
-  ls as pageSize,
+  Ce as orderBetween,
+  Ee as orderKeys,
+  di as ownField,
+  Ts as pageName,
+  Os as pageSize,
   vt as partNotes,
   j as partsGeometry,
-  Rn as pastTheLine,
-  Ot as pipelineCaption,
+  _n as pastTheLine,
+  Xi as pipelineBoard,
+  $t as pipelineCaption,
+  Ui as pipelineDelight,
   kt as pipelineForecast,
   Vn as pipelineGauge,
   pe as pipelineKit,
-  P as pipelineLayout,
+  E as pipelineLayout,
   Dn as pipelineLimits,
+  Yi as pipelineOutline,
   Bn as pipelineRefusal,
-  Bi as pipelineRules,
+  ji as pipelineResponse,
+  Ji as pipelineRules,
+  Zi as pipelineRun,
   ut as pipelineStageOver,
-  Ni as planBudgetMove,
-  li as planDrags,
-  ci as planEdit,
-  hi as planFixed,
-  di as planLaunchPlanMove,
-  ui as planPastRule,
-  Hi as planPipelineMove,
-  fi as planProblem,
-  gi as planProblems,
-  Ii as planSamples,
-  xi as planStartBy,
+  qi as planBudgetMove,
+  ui as planDrags,
+  fi as planEdit,
+  gi as planFixed,
+  xi as planLaunchPlanMove,
+  pi as planPastRule,
+  Qi as planPipelineMove,
+  mi as planProblem,
+  yi as planProblems,
+  bi as planSamples,
+  wi as planStartBy,
   Tn as planWeeksProblem,
-  pi as planWords,
-  mi as presetRules,
-  cs as printSize,
-  Wa as quadrantOf,
-  yi as readClock,
-  wi as readNoteNumbers,
-  hs as readingOrder,
-  ds as reflow,
+  ki as planWords,
+  Mi as presetRules,
+  As as printSize,
+  Ya as quadrantOf,
+  ta as rankBoard,
+  na as rankCompare,
+  ea as rankDelight,
+  ia as rankOutline,
+  aa as rankResponse,
+  sa as rankTally,
+  vi as readClock,
+  Si as readNoteNumbers,
+  $s as readingOrder,
+  zs as reflow,
   We as registerBoardKit,
-  ma as registerNestPlus,
-  ki as renamedNumbers,
-  Oe as renderLayerShapes,
-  Gi as restoreWorkshop,
-  ya as roleOf,
-  Mi as runwayCap,
-  vi as runwayHeader,
-  Cn as runwayMonths,
+  Ba as registerNestPlus,
+  Ri as renamedNumbers,
+  Pe as renderLayerShapes,
+  ra as restoreWorkshop,
+  Na as roleOf,
+  _i as runwayCap,
+  Wi as runwayHeader,
+  Pn as runwayMonths,
   Fn as runwayWords,
-  Ki as sampleBudget,
-  Si as sampleLaunchPlan,
-  Vi as samplePipeline,
+  oa as sampleBudget,
+  Li as sampleLaunchPlan,
+  la as samplePipeline,
   z as scheduleLaunch,
-  La as scoreBoard,
-  Ta as scoresIn,
+  ja as scoreBoard,
+  Ja as scoresIn,
   zt as shiftBudget,
   D as shortDate,
   Q as snapStep,
-  us as spanOf,
-  Ks as spectrumSample,
-  On as startHandle,
+  Cs as spanOf,
+  hr as spectrumSample,
+  $n as startHandle,
   at as startHandleCard,
-  wa as tidyKeys,
-  fs as tileName,
-  gs as tileTypeOf,
-  xs as tileWords,
-  _i as timeFamily,
-  Ri as timeProblems,
-  Wi as timeRuleKindIds,
-  Li as timeSentence,
-  Vs as timelineSample,
-  O as tint,
+  Ha as tidyKeys,
+  Es as tileName,
+  Ps as tileTypeOf,
+  Fs as tileWords,
+  Ti as timeFamily,
+  Oi as timeProblems,
+  Ai as timeRuleKindIds,
+  $i as timeSentence,
+  dr as timelineSample,
+  $ as tint,
+  ca as treeBoard,
+  ha as treeDelight,
+  da as treeKeptSubtree,
+  ua as treeOutline,
+  fa as treeResponse,
+  ga as treeTruthSpoken,
+  xa as truthFromKey,
   Zt as tryTask,
-  ps as usedCells,
-  Xs as validateAxis,
-  Xi as validateBudget,
-  ms as validateGrid,
-  Ti as validateHiringPlan,
-  Ai as validateLaunchPlan,
-  ka as validateNest,
-  Ui as validatePipeline,
+  Ds as usedCells,
+  ur as validateAxis,
+  pa as validateBudget,
+  Bs as validateGrid,
+  zi as validateHiringPlan,
+  Ci as validateLaunchPlan,
+  Ia as validateNest,
+  ma as validatePipeline,
   nn as w,
   Lt as waitsRefusal,
-  $t as weekdayAt,
-  $i as weekendAt,
+  At as weekdayAt,
+  Ei as weekendAt,
   xt as withBudgetTotal,
   bt as withLink,
   Mn as withPlanStart,
   G as withTaskValue,
-  ys as worksheetSample,
+  Ns as worksheetSample,
   Z as workshopEditsBetween
 };

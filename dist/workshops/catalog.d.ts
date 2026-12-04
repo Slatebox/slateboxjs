@@ -65,6 +65,11 @@ export interface CatalogEntry {
         kind: string;
         fields: Record<string, string>;
     };
+    /**
+     * What a team uses it for on its own slate, past a course (round 2's standing rule: every interaction is useful after
+     * the course): "Prioritization, a retro's what to fix first, forced-order voting".
+     */
+    teams?: string;
 }
 /**
  * A board with a reveal rule naming slate notes (learnRules.ts): the notes beside a prediction that show what really
@@ -76,7 +81,7 @@ export declare function catalogEntry(id: string): CatalogEntry | undefined;
 /** The entries of a group (or all), in catalogue order. */
 export declare function catalogList(group?: CatalogGroup | 'all'): CatalogEntry[];
 /** The samples a business entry adds: from slateboxjs/workshops/samples (catalogSamples), so this chunk keeps no rules. */
-export type CatalogSample = 'launch-plan' | 'go-live' | 'hiring-plan' | 'pipeline' | 'budget' | 'sort-evidence' | 'discovery-tree' | 'break-down' | 'incident-review' | 'impact-effort' | 'reorg' | 'goals' | 'worksheet' | 'bingo' | 'flashcards' | 'timeline' | 'estimate' | 'spectrum';
+export type CatalogSample = 'launch-plan' | 'go-live' | 'hiring-plan' | 'pipeline' | 'budget' | 'sort-evidence' | 'discovery-tree' | 'break-down' | 'incident-review' | 'sort-tree' | 'impact-effort' | 'reorg' | 'goals' | 'worksheet' | 'bingo' | 'flashcards' | 'timeline' | 'estimate' | 'spectrum';
 export type CatalogSamples = Partial<Record<CatalogSample, () => Workshop>>;
 /** The board an entry adds, as data, named after the topic when one is given. A business board needs its sample. */
 export declare function catalogPreset(id: string, topic?: string, samples?: CatalogSamples): Workshop;

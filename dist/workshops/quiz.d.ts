@@ -52,6 +52,7 @@ export type QuizKeyEntry = {
     parent: Record<string, string | null>;
 } | {
     slot: Record<string, string>;
+    captions?: Record<string, string>;
 };
 /** A timeline's key: each chip's true value; within `full` of it earns the chip a point, within `half` half a point. */
 export interface PlaceKey {
@@ -116,6 +117,7 @@ export type QuizTruth = {
 } | {
     t: 'slots';
     slot: Record<string, string>;
+    captions?: Record<string, string>;
 };
 /**
  * A learner's answer to a board, as one tagged union. Placements are the columns' (and a flow's slots, laneId = the

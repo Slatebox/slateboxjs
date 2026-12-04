@@ -1,10 +1,17 @@
 import { type PartPlace, type Workshop, type WorkshopBoardKit, type WorkshopBoardLayout, type WorkshopEdit } from '../workshops/model';
+import { type LayerShape } from '../workshops/boardLayer';
 /** Where every note of a nest board goes, in board coordinates. */
 export declare function nestLayout(board: Workshop, layout?: WorkshopBoardLayout): {
     parts: PartPlace[];
     width: number;
     height: number;
 };
+/**
+ * The expert tree, for one learner once graded (Workshop.truth, learnBoards.ts; never on the board): a ghost connector
+ * from each card's right parent, and for a card that is not under it a dashed hint from the card to that parent, with
+ * an arrowhead at the parent. Nothing at all without the truth.
+ */
+export declare function truthShapes(board: Workshop, at: Map<string, PartPlace>): LayerShape[];
 /**
  * The edits that turn one nest board into another: what a drag, a far drop, a key, a rename or a kept chat
  * change made. The server makes a whole save again from these, by the reducer, so they say everything an

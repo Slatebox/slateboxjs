@@ -1,68 +1,70 @@
-import { m as u, a as m, n as P, b as L, o as O, c as R, d as b, r as E, e as x, hiringPlanSample as G, goLiveSample as z, launchPlanSample as q } from "./workshop-plans.mjs";
-import { bandOf as he, brokenWaits as ge, cascadeStops as ye, checkTime as ve, clockOf as be, dateName as xe, dayFromWords as we, dayMap as ke, dayWords as Ie, g as $e, downstreamTasks as Se, dragTaskEdge as Ae, earliestLaunch as Ne, edgeValues as Te, extendWorkshopEdits as Pe, hireLagFor as Le, hireStarts as Oe, hiringPlanRules as Re, holdOthers as Ce, isoAt as Me, isoTime as _e, landPlanNote as We, launchDayOn as Be, launchFinish as Fe, launchHard as De, launchIndex as Ee, launchLinkRefusal as Ge, launchOverrun as ze, launchPlanCaption as qe, launchPlanLimits as He, launchPlanRefusal as Ke, launchPlanRules as Je, launchTaskText as Xe, launchTooEarly as je, legalRuns as Qe, lineWord as Ve, monthNames as Ye, moveLaunch as Ue, movePlanStart as Ze, nextMonday as en, offsetOf as nn, pastTheLine as tn, planDrags as an, planEdit as ln, planFixed as on, planLaunchPlanMove as sn, planPastRule as rn, planProblem as cn, planProblems as un, planStartBy as dn, planWeeksProblem as mn, planWords as fn, presetRules as pn, readClock as hn, f as gn, runwayCap as yn, runwayHeader as vn, runwayMonths as bn, runwayWords as xn, sampleLaunchPlan as wn, scheduleLaunch as kn, shortDate as In, snapStep as $n, startHandle as Sn, startHandleCard as An, timeFamily as Nn, timeProblems as Tn, timeRuleKindIds as Pn, timeSentence as Ln, tryTask as On, validateHiringPlan as Rn, validateLaunchPlan as Cn, waitsRefusal as Mn, weekdayAt as _n, weekendAt as Wn, withLink as Bn, withPlanStart as Fn, withTaskValue as Dn } from "./workshop-plans.mjs";
-import { byOrder as Gn, checkNest as zn, checkNestMove as qn, extend as Hn, isOrderKey as Kn, nestAlias as Jn, nestAreas as Xn, nestCardText as jn, nestDepth as Qn, nestDrags as Vn, nestEmptyDrop as Yn, nestFamily as Un, nestKids as Zn, nestLegal as et, nestMeasure as nt, nestMeasureWords as tt, nestPlace as at, nestRoots as lt, nestRules as ot, nestSentence as it, nestSubtree as st, orderBetween as rt, orderKeys as ct, registerNestPlus as ut, roleOf as dt, tidyKeys as mt, validateNest as ft } from "./workshop-nest.mjs";
-import { isOrgChart as ht, nestAxes as gt, nestQuadrants as yt, nestScores as vt, quadrantOf as bt, scoreBoard as xt, scoresIn as wt } from "./workshop-nest-plus.mjs";
-import { GRID_MAX_STAMPS as It, GRID_MAX_TILES as $t, GRID_TRAY as St, MIN_CELL as At, PX_PER_INCH as Nt, bingoSample as Tt, cellAt as Pt, cellBox as Lt, cellSize as Ot, cellSizeProblem as Rt, checkGrid as Ct, defaultSpan as Mt, fits as _t, flashcardSample as Wt, freeCells as Bt, gridCaption as Ft, gridCardText as Dt, gridFamily as Et, gridFromNote as Gt, gridNeeds as zt, gridNoteText as qt, gridOverridable as Ht, gridPages as Kt, gridPrintProblems as Jt, gridRuleSentence as Xt, gridRules as jt, gridSamples as Qt, gridSheet as Vt, gridTileTypes as Yt, inBounds as Ut, occupancy as Zt, pageName as ea, pageSize as na, printSize as ta, readingOrder as aa, reflow as la, spanOf as oa, tileName as ia, tileTypeOf as sa, tileWords as ra, usedCells as ca, validateGrid as ua, worksheetSample as da } from "./workshop-grid.mjs";
-import { axisAnswered as fa, axisAreas as pa, axisFamily as ha, axisHistogram as ga, axisLimits as ya, axisLocked as va, axisPlace as ba, axisResponse as xa, axisRuleKindIds as wa, axisRuleSentence as ka, axisRules as Ia, axisSamples as $a, axisSetRange as Sa, axisSnap as Aa, axisStep as Na, axisText as Ta, axisTicks as Pa, axisValueOfX as La, axisX as Oa, buildAxisComponent as Ra, checkAxis as Ca, closenessInk as Ma, estimateSample as _a, spectrumSample as Wa, timelineSample as Ba, validateAxis as Fa } from "./workshop-axis.mjs";
-import { registerWorkshopRules as C, said as g, workshopLaneOverridden as M } from "./workshop-model.mjs";
-const w = (e) => !e.role;
-function se(e) {
-  let n = 0;
-  for (const l of e.cards) {
-    const t = e.lanes.find((a) => a.id === l.laneId);
-    n += (l.amount ?? 0) * (t.role === "won" ? 1 : t.role === "lost" ? 0 : t.probability ?? 0);
+import { m as h, a as w, n as G, b as H, o as J, c as X, d as C, r as te, e as L, hiringPlanSample as ae, goLiveSample as oe, launchPlanSample as ie } from "./workshop-plans.mjs";
+import { bandOf as en, brokenWaits as nn, cascadeStops as tn, checkTime as an, clockOf as on, dateName as ln, dayFromWords as sn, dayMap as rn, dayWords as cn, g as dn, downstreamTasks as un, dragTaskEdge as fn, earliestLaunch as pn, edgeValues as mn, extendWorkshopEdits as hn, hireLagFor as gn, hireStarts as yn, hiringPlanRules as bn, holdOthers as vn, isoAt as kn, isoTime as wn, landPlanNote as xn, launchDayOn as In, launchFinish as An, launchHard as Sn, launchIndex as $n, launchLinkRefusal as Tn, launchOverrun as On, launchPlanCaption as Cn, launchPlanLimits as Ln, launchPlanRefusal as Nn, launchPlanRules as qn, launchTaskText as Rn, launchTooEarly as Mn, legalRuns as Pn, lineWord as _n, monthNames as zn, moveLaunch as Bn, movePlanStart as En, nextMonday as Wn, offsetOf as Dn, pastTheLine as Fn, planDrags as jn, planEdit as Kn, planFixed as Gn, planLaunchPlanMove as Hn, planPastRule as Jn, planProblem as Xn, planProblems as Yn, planStartBy as Qn, planWeeksProblem as Vn, planWords as Zn, presetRules as Un, readClock as et, f as nt, runwayCap as tt, runwayHeader as at, runwayMonths as ot, runwayWords as it, sampleLaunchPlan as lt, scheduleLaunch as st, shortDate as rt, snapStep as ct, startHandle as dt, startHandleCard as ut, timeFamily as ft, timeProblems as pt, timeRuleKindIds as mt, timeSentence as ht, tryTask as gt, validateHiringPlan as yt, validateLaunchPlan as bt, waitsRefusal as vt, weekdayAt as kt, weekendAt as wt, withLink as xt, withPlanStart as It, withTaskValue as At } from "./workshop-plans.mjs";
+import { nestKids as M, nestSubtree as B } from "./workshop-nest.mjs";
+import { checkNest as $t, checkNestMove as Tt, extend as Ot, nestAlias as Ct, nestAreas as Lt, nestCardText as Nt, nestDepth as qt, nestDrags as Rt, nestEmptyDrop as Mt, nestFamily as Pt, nestLegal as _t, nestMeasure as zt, nestMeasureWords as Bt, nestPlace as Et, nestRoots as Wt, nestRules as Dt, nestSentence as Ft, registerNestPlus as jt, roleOf as Kt, tidyKeys as Gt, validateNest as Ht } from "./workshop-nest.mjs";
+import { isOrgChart as Xt, nestAxes as Yt, nestQuadrants as Qt, nestScores as Vt, quadrantOf as Zt, scoreBoard as Ut, scoresIn as ea } from "./workshop-nest-plus.mjs";
+import { GRID_MAX_STAMPS as ta, GRID_MAX_TILES as aa, GRID_TRAY as oa, MIN_CELL as ia, PX_PER_INCH as la, bingoSample as sa, cellAt as ra, cellBox as ca, cellSize as da, cellSizeProblem as ua, checkGrid as fa, defaultSpan as pa, fits as ma, flashcardSample as ha, freeCells as ga, gridCaption as ya, gridCardText as ba, gridFamily as va, gridFromNote as ka, gridNeeds as wa, gridNoteText as xa, gridOverridable as Ia, gridPages as Aa, gridPrintProblems as Sa, gridRuleSentence as $a, gridRules as Ta, gridSamples as Oa, gridSheet as Ca, gridTileTypes as La, inBounds as Na, occupancy as qa, pageName as Ra, pageSize as Ma, printSize as Pa, readingOrder as _a, reflow as za, spanOf as Ba, tileName as Ea, tileTypeOf as Wa, tileWords as Da, usedCells as Fa, validateGrid as ja, worksheetSample as Ka } from "./workshop-grid.mjs";
+import { axisAnswered as Ha, axisAreas as Ja, axisFamily as Xa, axisHistogram as Ya, axisLimits as Qa, axisLocked as Va, axisPlace as Za, axisResponse as Ua, axisRuleKindIds as eo, axisRuleSentence as no, axisRules as to, axisSamples as ao, axisSetRange as oo, axisSnap as io, axisStep as lo, axisText as so, axisTicks as ro, axisValueOfX as co, axisX as uo, buildAxisComponent as fo, checkAxis as po, closenessInk as mo, estimateSample as ho, spectrumSample as go, timelineSample as yo, validateAxis as bo } from "./workshop-axis.mjs";
+import { registerWorkshopRules as Y, said as S, workshopLaneOverridden as Q, rankOrder as P, d as le, o as F, pipelineSlots as E } from "./workshop-model.mjs";
+import { i as ko, c as wo } from "./workshop-model.mjs";
+const N = (e) => !e.role;
+function Le(e) {
+  let t = 0;
+  for (const o of e.cards) {
+    const n = e.lanes.find((a) => a.id === o.laneId);
+    t += (o.amount ?? 0) * (n.role === "won" ? 1 : n.role === "lost" ? 0 : n.probability ?? 0);
   }
-  return Math.round(n);
+  return Math.round(t);
 }
-function H(e) {
+function se(e) {
   if (e.lanes.length < 3) return "A pipeline has 3 to 5 stages.";
   if (e.cards.length > 16) return "A pipeline holds up to 16 deals.";
   if (!e.forecast) return "A pipeline needs a forecast target.";
-  if (e.lanes.filter((t) => t.role === "won").length > 1 || e.lanes.filter((t) => t.role === "lost").length > 1)
+  if (e.lanes.filter((n) => n.role === "won").length > 1 || e.lanes.filter((n) => n.role === "lost").length > 1)
     return "A pipeline has one Won stage and one Lost stage at most.";
-  if (e.lanes.filter(w).length < 1) return "A pipeline needs an open stage.";
-  for (const t of e.lanes) {
-    if (w(t) && t.probability === void 0) return `Give ${t.label} a chance to win, from 0 to 100%.`;
-    const a = e.cards.filter((o) => o.laneId === t.id).length;
-    if (t.capacity !== void 0 && a > t.capacity && !M(e, t.id)) return `${t.label} already holds ${a} of ${t.capacity} deals.`;
+  if (e.lanes.filter(N).length < 1) return "A pipeline needs an open stage.";
+  for (const n of e.lanes) {
+    if (N(n) && n.probability === void 0) return `Give ${n.label} a chance to win, from 0 to 100%.`;
+    const a = e.cards.filter((i) => i.laneId === n.id).length;
+    if (n.capacity !== void 0 && a > n.capacity && !Q(e, n.id)) return `${n.label} already holds ${a} of ${n.capacity} deals.`;
   }
-  const n = e.lanes.find((t) => t.role === "won"), l = n && e.cards.find((t) => t.laneId === n.id && t.amount === void 0);
-  return l ? `${l.label} needs an amount before it can be won. Write it on the card, like '${l.label} $40k'.` : null;
+  const t = e.lanes.find((n) => n.role === "won"), o = t && e.cards.find((n) => n.laneId === t.id && n.amount === void 0);
+  return o ? `${o.label} needs an amount before it can be won. Write it on the card, like '${o.label} $40k'.` : null;
 }
-function _(e, n, l) {
-  const t = e.cards.find((i) => i.id === n), a = e.lanes.find((i) => i.id === l);
-  if (!t || !a) return "That move is not available.";
-  const o = e.lanes.find((i) => i.id === t.laneId);
-  if (o === a) return null;
-  const r = e.lanes.filter(w);
-  if (o.role === "won" && a.role !== "lost") return "A won deal stays won. Move it to Lost if it fell through.";
-  if (o.role === "lost" && a.role === "won") return `Reopen ${t.label} in an open stage first.`;
-  if (a.role === "won" && t.amount === void 0)
-    return `${t.label} needs an amount before it can be won. Write it on the card, like '${t.label} $40k'.`;
+function V(e, t, o) {
+  const n = e.cards.find((l) => l.id === t), a = e.lanes.find((l) => l.id === o);
+  if (!n || !a) return "That move is not available.";
+  const i = e.lanes.find((l) => l.id === n.laneId);
+  if (i === a) return null;
+  const r = e.lanes.filter(N);
+  if (i.role === "won" && a.role !== "lost") return "A won deal stays won. Move it to Lost if it fell through.";
+  if (i.role === "lost" && a.role === "won") return `Reopen ${n.label} in an open stage first.`;
+  if (a.role === "won" && n.amount === void 0)
+    return `${n.label} needs an amount before it can be won. Write it on the card, like '${n.label} $40k'.`;
   const s = [];
-  if (a.role === "won" || w(o) && w(a) && r.indexOf(a) > r.indexOf(o)) {
-    const i = r[r.indexOf(o) + 1] ?? e.lanes.find((c) => c.role === "won");
-    i !== a && s.push(`Deals move one stage at a time. ${t.label} is in ${o.label}, so ${i.label} comes first.`);
+  if (a.role === "won" || N(i) && N(a) && r.indexOf(a) > r.indexOf(i)) {
+    const l = r[r.indexOf(i) + 1] ?? e.lanes.find((d) => d.role === "won");
+    l !== a && s.push(`Deals move one stage at a time. ${n.label} is in ${i.label}, so ${l.label} comes first.`);
   }
-  const d = e.cards.filter((i) => i.laneId === a.id).length;
-  return a.capacity !== void 0 && d >= a.capacity && s.push(`${a.label} already holds ${d} of ${a.capacity} deals.`), s.length ? s.join(" ") : null;
+  const u = e.cards.filter((l) => l.laneId === a.id).length;
+  return a.capacity !== void 0 && u >= a.capacity && s.push(`${a.label} already holds ${u} of ${a.capacity} deals.`), s.length ? s.join(" ") : null;
 }
-function K(e, n, l) {
-  const t = e.cards.find((a) => a.id === n);
-  return !t || _(e, n, l) !== null ? null : t.laneId === l ? e : { ...e, cards: [...e.cards.filter((a) => a !== t), { ...t, laneId: l }] };
+function re(e, t, o) {
+  const n = e.cards.find((a) => a.id === t);
+  return !n || V(e, t, o) !== null ? null : n.laneId === o ? e : { ...e, cards: [...e.cards.filter((a) => a !== n), { ...n, laneId: o }] };
 }
-function J(e, n) {
-  const l = e.lanes.find((s) => s.id === n), t = e.cards.filter((s) => s.laneId === n), a = t.reduce((s, d) => s + (d.amount ?? 0), 0), o = l.role === "won" ? 1 : l.role === "lost" ? 0 : l.probability ?? 0, r = l.capacity !== void 0 && t.length > l.capacity ? ` · over its limit of ${l.capacity}` : "";
-  return `${t.length} ${t.length === 1 ? "deal" : "deals"} · ${u(a, e.forecast?.currency)} · ${Math.round(o * 100)}%${r}`;
+function ce(e, t) {
+  const o = e.lanes.find((s) => s.id === t), n = e.cards.filter((s) => s.laneId === t), a = n.reduce((s, u) => s + (u.amount ?? 0), 0), i = o.role === "won" ? 1 : o.role === "lost" ? 0 : o.probability ?? 0, r = o.capacity !== void 0 && n.length > o.capacity ? ` · over its limit of ${o.capacity}` : "";
+  return `${n.length} ${n.length === 1 ? "deal" : "deals"} · ${h(a, e.forecast?.currency)} · ${Math.round(i * 100)}%${r}`;
 }
-function re(e, n) {
-  const l = e.lanes.find((t) => t.id === n);
-  return !!(l && l.capacity !== void 0 && e.cards.filter((t) => t.laneId === n).length > l.capacity);
+function Ne(e, t) {
+  const o = e.lanes.find((n) => n.id === t);
+  return !!(o && o.capacity !== void 0 && e.cards.filter((n) => n.laneId === t).length > o.capacity);
 }
-function X(e, n) {
-  return n.field === "target" ? { field: "target", min: 1, max: 1e9, reasons: { min: "A target is more than nothing.", max: "A target is at most 1,000,000,000." } } : m;
+function de(e, t) {
+  return t.field === "target" ? { field: "target", min: 1, max: 1e9, reasons: { min: "A target is more than nothing.", max: "A target is at most 1,000,000,000." } } : w;
 }
-function j() {
+function ue() {
   return {
     version: 1,
     kind: "pipeline",
@@ -86,157 +88,157 @@ function j() {
     ]
   };
 }
-const N = (e, n, l) => n.amount === void 0 ? n.label : n.label + l + u(n.amount, e.forecast?.currency ?? e.budget?.currency), W = {
-  readCard(e, n) {
-    e.amount !== void 0 && (n.amount = b(e.amount, 0, 1e9, "An amount is a whole amount, not below zero."));
+const j = (e, t, o) => t.amount === void 0 ? t.label : t.label + o + h(t.amount, e.forecast?.currency ?? e.budget?.currency), Z = {
+  readCard(e, t) {
+    e.amount !== void 0 && (t.amount = C(e.amount, 0, 1e9, "An amount is a whole amount, not below zero."));
   },
-  cardText: (e, n) => N(e, n, `
+  cardText: (e, t) => j(e, t, `
 `),
-  noteText: (e, n) => N(e, n, " · "),
-  renamed(e, n, l) {
-    const t = E(l);
-    return { label: t.label, edits: t.amount !== void 0 ? [{ kind: "set_amount", card: { id: n }, amount: t.amount }] : [] };
+  noteText: (e, t) => j(e, t, " · "),
+  renamed(e, t, o) {
+    const n = te(o);
+    return { label: n.label, edits: n.amount !== void 0 ? [{ kind: "set_amount", card: { id: t }, amount: n.amount }] : [] };
   }
-}, Q = {
-  ...W,
+}, fe = {
+  ...Z,
   kind: "pipeline",
   cards: [16, "A pipeline holds up to 16 deals."],
-  readLane(e, n) {
+  readLane(e, t) {
     if (e.role !== void 0) {
       if (e.role !== "won" && e.role !== "lost") throw new Error("A stage is won, lost or open.");
-      n.role = e.role;
+      t.role = e.role;
     }
-    e.probability !== void 0 && (n.probability = b(e.probability, 0, 1, "A stage's chance is from 0 to 100%.", !0));
+    e.probability !== void 0 && (t.probability = C(e.probability, 0, 1, "A stage's chance is from 0 to 100%.", !0));
   },
-  readBoard(e, n) {
-    const l = O(e, "forecast", "A pipeline needs a forecast target.");
-    n.forecast = { target: b(l.target, 1, 1e9, "A target is a whole amount above zero."), currency: R(l.currency) };
+  readBoard(e, t) {
+    const o = J(e, "forecast", "A pipeline needs a forecast target.");
+    t.forecast = { target: C(o.target, 1, 1e9, "A target is a whole amount above zero."), currency: X(o.currency) };
   },
-  validate: H,
-  planMove: K,
-  refusal: _,
-  caption: J,
-  fromNote(e, n, l) {
-    const t = L(n, l);
-    return { label: t.label, ...t.amount !== void 0 && { amount: t.amount } };
+  validate: se,
+  planMove: re,
+  refusal: V,
+  caption: ce,
+  fromNote(e, t, o) {
+    const n = H(t, o);
+    return { label: n.label, ...n.amount !== void 0 && { amount: n.amount } };
   },
   newCard: () => "deal",
-  edit(e, n, l) {
-    const t = e.forecast.currency;
-    switch (n.kind) {
+  edit(e, t, o) {
+    const n = e.forecast.currency;
+    switch (t.kind) {
       case "add_card": {
-        const a = l.lane(n.lane), o = n.label?.trim() || "New deal", r = { id: P(e), label: o, laneId: a.id };
-        n.amount !== void 0 && ((!Number.isInteger(n.amount) || n.amount < m.min) && l.refuse(m.reasons.min, { laneId: a.id, limits: m }), n.amount > m.max && l.refuse(m.reasons.max, { laneId: a.id, limits: m }), r.amount = n.amount), a.role && l.refuse("A new deal starts in an open stage, not in " + a.label + ".", { laneId: a.id });
-        const s = e.cards.filter((d) => d.laneId === a.id).length;
-        return a.capacity !== void 0 && s >= a.capacity && l.refuse(a.label + " already holds " + s + " of " + a.capacity + " deals.", { laneId: a.id }), l.done(l.settle({ ...e, cards: [...e.cards, r] }, a.id), "Added " + g(o) + " to " + g(a.label) + ".", { laneId: a.id, cardId: r.id });
+        const a = o.lane(t.lane), i = t.label?.trim() || "New deal", r = { id: G(e), label: i, laneId: a.id };
+        t.amount !== void 0 && ((!Number.isInteger(t.amount) || t.amount < w.min) && o.refuse(w.reasons.min, { laneId: a.id, limits: w }), t.amount > w.max && o.refuse(w.reasons.max, { laneId: a.id, limits: w }), r.amount = t.amount), a.role && o.refuse("A new deal starts in an open stage, not in " + a.label + ".", { laneId: a.id });
+        const s = e.cards.filter((u) => u.laneId === a.id).length;
+        return a.capacity !== void 0 && s >= a.capacity && o.refuse(a.label + " already holds " + s + " of " + a.capacity + " deals.", { laneId: a.id }), o.done(o.settle({ ...e, cards: [...e.cards, r] }, a.id), "Added " + S(i) + " to " + S(a.label) + ".", { laneId: a.id, cardId: r.id });
       }
       case "set_amount": {
-        const a = l.card(n.card), o = { laneId: a.laneId, cardId: a.id, limits: m };
-        return (!Number.isInteger(n.amount) || n.amount < m.min || n.amount > m.max) && l.refuse(n.amount < m.min ? m.reasons.min : m.reasons.max, o), a.amount = n.amount, l.done(l.settle(e, a.laneId, a.id), g(a.label) + " is now " + u(n.amount, t) + ".", { laneId: a.laneId, cardId: a.id });
+        const a = o.card(t.card), i = { laneId: a.laneId, cardId: a.id, limits: w };
+        return (!Number.isInteger(t.amount) || t.amount < w.min || t.amount > w.max) && o.refuse(t.amount < w.min ? w.reasons.min : w.reasons.max, i), a.amount = t.amount, o.done(o.settle(e, a.laneId, a.id), S(a.label) + " is now " + h(t.amount, n) + ".", { laneId: a.laneId, cardId: a.id });
       }
       case "set_target": {
-        const a = X(e, { field: "target" });
-        return (!Number.isInteger(n.amount) || n.amount < 1 || n.amount > a.max) && l.refuse(n.amount < 1 ? a.reasons.min : a.reasons.max, { limits: a }), e.forecast.target = n.amount, l.done(l.settle(e), "The target is now " + u(n.amount, t) + ".");
+        const a = de(e, { field: "target" });
+        return (!Number.isInteger(t.amount) || t.amount < 1 || t.amount > a.max) && o.refuse(t.amount < 1 ? a.reasons.min : a.reasons.max, { limits: a }), e.forecast.target = t.amount, o.done(o.settle(e), "The target is now " + h(t.amount, n) + ".");
       }
     }
     return null;
   }
 };
-C(Q);
-function v(e, n) {
-  return e.cards.reduce((l, t) => l + (t.laneId === n ? t.amount ?? 0 : 0), 0);
+Y(fe);
+function $(e, t) {
+  return e.cards.reduce((o, n) => o + (n.laneId === t ? n.amount ?? 0 : 0), 0);
 }
-const I = (e, n) => Math.max(n.floor ?? 0, Math.min(v(e, n.id), n.allocation ?? 0)), $ = (e, n) => n.label + " is over budget by " + u(S(e, n.id), e.budget?.currency) + ".";
-function S(e, n) {
-  const l = e.lanes.find((t) => t.id === n);
-  return l ? Math.max(0, v(e, n) - (l.allocation ?? 0)) : 0;
+const _ = (e, t) => Math.max(t.floor ?? 0, Math.min($(e, t.id), t.allocation ?? 0)), z = (e, t) => t.label + " is over budget by " + h(W(e, t.id), e.budget?.currency) + ".";
+function W(e, t) {
+  const o = e.lanes.find((n) => n.id === t);
+  return o ? Math.max(0, $(e, t) - (o.allocation ?? 0)) : 0;
 }
-function V(e) {
-  const n = e.budget;
-  if (!n) return "A budget needs a total.";
+function pe(e) {
+  const t = e.budget;
+  if (!t) return "A budget needs a total.";
   if (e.cards.length > 16) return "A budget holds up to 16 line items.";
-  const l = e.lanes.reduce((t, a) => t + (a.allocation ?? 0), 0);
-  if (l !== n.total) return `The teams' allocations add up to ${u(l, n.currency)}, not ${u(n.total, n.currency)}.`;
-  for (const t of e.lanes) {
-    if (t.allocation === void 0) return `Give ${t.label} an allocation.`;
-    if (t.floor !== void 0 && t.cap !== void 0 && t.floor > t.cap) return `${t.label}'s floor is above its cap.`;
-    if (t.floor !== void 0 && t.allocation < t.floor) return `${t.label}'s floor is ${u(t.floor, n.currency)}.`;
-    if (t.cap !== void 0 && t.allocation > t.cap) return `${t.label}'s cap is ${u(t.cap, n.currency)}.`;
-    const a = v(e, t.id);
-    if (a > t.allocation && !M(e, t.id)) return `${t.label} commits ${u(a, n.currency)} of ${u(t.allocation, n.currency)}.`;
+  const o = e.lanes.reduce((n, a) => n + (a.allocation ?? 0), 0);
+  if (o !== t.total) return `The teams' allocations add up to ${h(o, t.currency)}, not ${h(t.total, t.currency)}.`;
+  for (const n of e.lanes) {
+    if (n.allocation === void 0) return `Give ${n.label} an allocation.`;
+    if (n.floor !== void 0 && n.cap !== void 0 && n.floor > n.cap) return `${n.label}'s floor is above its cap.`;
+    if (n.floor !== void 0 && n.allocation < n.floor) return `${n.label}'s floor is ${h(n.floor, t.currency)}.`;
+    if (n.cap !== void 0 && n.allocation > n.cap) return `${n.label}'s cap is ${h(n.cap, t.currency)}.`;
+    const a = $(e, n.id);
+    if (a > n.allocation && !Q(e, n.id)) return `${n.label} commits ${h(a, t.currency)} of ${h(n.allocation, t.currency)}.`;
   }
-  return e.cards.some((t) => t.amount === void 0) ? "Give every line item a cost." : null;
+  return e.cards.some((n) => n.amount === void 0) ? "Give every line item a cost." : null;
 }
-function B(e, n, l) {
-  const t = e.cards.find((s) => s.id === n), a = e.lanes.find((s) => s.id === l);
-  if (!t || !a) return "That move is not available.";
-  if (t.laneId === l) return null;
-  const o = (a.allocation ?? 0) - v(e, l), r = e.budget?.currency;
-  return (t.amount ?? 0) > o ? `${a.label} has ${u(o, r)} left. ${t.label} costs ${u(t.amount ?? 0, r)}.` : null;
+function U(e, t, o) {
+  const n = e.cards.find((s) => s.id === t), a = e.lanes.find((s) => s.id === o);
+  if (!n || !a) return "That move is not available.";
+  if (n.laneId === o) return null;
+  const i = (a.allocation ?? 0) - $(e, o), r = e.budget?.currency;
+  return (n.amount ?? 0) > i ? `${a.label} has ${h(i, r)} left. ${n.label} costs ${h(n.amount ?? 0, r)}.` : null;
 }
-function Y(e, n, l) {
-  const t = e.cards.find((a) => a.id === n);
-  return !t || B(e, n, l) !== null ? null : t.laneId === l ? e : { ...e, cards: [...e.cards.filter((a) => a !== t), { ...t, laneId: l }] };
+function me(e, t, o) {
+  const n = e.cards.find((a) => a.id === t);
+  return !n || U(e, t, o) !== null ? null : n.laneId === o ? e : { ...e, cards: [...e.cards.filter((a) => a !== n), { ...n, laneId: o }] };
 }
-function U(e, n, l, t) {
-  return { ...e, lanes: e.lanes.map((a) => a.id === n ? { ...a, allocation: (a.allocation ?? 0) - t } : a.id === l ? { ...a, allocation: (a.allocation ?? 0) + t } : a) };
+function he(e, t, o, n) {
+  return { ...e, lanes: e.lanes.map((a) => a.id === t ? { ...a, allocation: (a.allocation ?? 0) - n } : a.id === o ? { ...a, allocation: (a.allocation ?? 0) + n } : a) };
 }
-function A(e, n, l) {
-  const t = e.lanes.find((c) => c.id === n), a = e.lanes.find((c) => c.id === l), o = e.budget?.currency, r = (c, y) => {
-    if (!y) return `${c.label}'s cap is ${u(c.cap, o)}.`;
-    const f = v(e, c.id);
-    return f >= (c.floor ?? 0) ? `${c.label} already commits ${u(f, o)}.` : `${c.label}'s floor is ${u(c.floor, o)}.`;
-  }, s = (c) => c.reduce((y, f) => f.value < y.value ? f : y), d = s([
-    { value: t.allocation - I(e, t), why: r(t, !0) },
+function D(e, t, o) {
+  const n = e.lanes.find((d) => d.id === t), a = e.lanes.find((d) => d.id === o), i = e.budget?.currency, r = (d, g) => {
+    if (!g) return `${d.label}'s cap is ${h(d.cap, i)}.`;
+    const c = $(e, d.id);
+    return c >= (d.floor ?? 0) ? `${d.label} already commits ${h(c, i)}.` : `${d.label}'s floor is ${h(d.floor, i)}.`;
+  }, s = (d) => d.reduce((g, c) => c.value < g.value ? c : g), u = s([
+    { value: n.allocation - _(e, n), why: r(n, !0) },
     ...a.cap !== void 0 ? [{ value: a.cap - a.allocation, why: r(a, !1) }] : []
-  ]), i = s([
-    { value: a.allocation - I(e, a), why: r(a, !0) },
-    ...t.cap !== void 0 ? [{ value: t.cap - t.allocation, why: r(t, !1) }] : []
+  ]), l = s([
+    { value: a.allocation - _(e, a), why: r(a, !0) },
+    ...n.cap !== void 0 ? [{ value: n.cap - n.allocation, why: r(n, !1) }] : []
   ]);
-  return { field: "amount", min: -i.value, max: d.value, reasons: { min: i.why, max: d.why } };
+  return { field: "amount", min: -l.value, max: u.value, reasons: { min: l.why, max: u.why } };
 }
-function Z(e, n, l, t) {
-  if (n === l) return "Choose two different teams.";
-  if (!Number.isFinite(t) || !Number.isInteger(t)) return "Move a whole amount.";
-  const a = A(e, n, l);
-  if (t > a.max) return a.reasons.max;
-  if (t < a.min) return a.reasons.min;
-  const o = e.budget?.step;
-  return o && t % o !== 0 && t !== a.max && t !== a.min ? `Move money in steps of ${u(o, e.budget?.currency)}.` : null;
+function ge(e, t, o, n) {
+  if (t === o) return "Choose two different teams.";
+  if (!Number.isFinite(n) || !Number.isInteger(n)) return "Move a whole amount.";
+  const a = D(e, t, o);
+  if (n > a.max) return a.reasons.max;
+  if (n < a.min) return a.reasons.min;
+  const i = e.budget?.step;
+  return i && n % i !== 0 && n !== a.max && n !== a.min ? `Move money in steps of ${h(i, e.budget?.currency)}.` : null;
 }
-function ce(e, n) {
-  const l = e.lanes.findIndex((a) => a.id === n.laneId), t = e.lanes[l + 1];
-  return l < 0 || !t ? { field: "amount", min: 0, max: 0, reasons: {} } : A(e, t.id, n.laneId);
+function qe(e, t) {
+  const o = e.lanes.findIndex((a) => a.id === t.laneId), n = e.lanes[o + 1];
+  return o < 0 || !n ? { field: "amount", min: 0, max: 0, reasons: {} } : D(e, n.id, t.laneId);
 }
-function F(e) {
-  const n = e.lanes.reduce((t, a) => t + I(e, a), 0), l = e.lanes.every((t) => t.cap !== void 0) ? e.lanes.reduce((t, a) => t + a.cap, 0) : 1e9;
-  return { min: Math.max(1, n), max: l };
+function ee(e) {
+  const t = e.lanes.reduce((n, a) => n + _(e, a), 0), o = e.lanes.every((n) => n.cap !== void 0) ? e.lanes.reduce((n, a) => n + a.cap, 0) : 1e9;
+  return { min: Math.max(1, t), max: o };
 }
-function D(e, n, l = "end") {
-  const t = e.budget.currency;
-  if (!Number.isInteger(n) || n < 1) return "A total is a whole amount above zero.";
-  const a = F(e);
-  if (n < a.min) return "The teams keep " + x(a.min, t) + " between them: their floors and what they commit. The smallest total that fits is " + x(a.min, t) + ".";
-  if (n > a.max) return "Every team is at its cap. The largest total that fits is " + x(a.max, t) + ".";
-  let o = n - e.budget.total;
+function ne(e, t, o = "end") {
+  const n = e.budget.currency;
+  if (!Number.isInteger(t) || t < 1) return "A total is a whole amount above zero.";
+  const a = ee(e);
+  if (t < a.min) return "The teams keep " + L(a.min, n) + " between them: their floors and what they commit. The smallest total that fits is " + L(a.min, n) + ".";
+  if (t > a.max) return "Every team is at its cap. The largest total that fits is " + L(a.max, n) + ".";
+  let i = t - e.budget.total;
   const r = e.lanes.map((s) => ({ ...s }));
-  for (const s of l === "end" ? [...r].reverse() : r) {
-    if (!o) break;
-    const d = o > 0 ? (s.cap ?? 1 / 0) - s.allocation : I(e, s) - s.allocation, i = o > 0 ? Math.min(o, d) : Math.max(o, d);
-    s.allocation += i, o -= i;
+  for (const s of o === "end" ? [...r].reverse() : r) {
+    if (!i) break;
+    const u = i > 0 ? (s.cap ?? 1 / 0) - s.allocation : _(e, s) - s.allocation, l = i > 0 ? Math.min(i, u) : Math.max(i, u);
+    s.allocation += l, i -= l;
   }
-  return { ...e, budget: { ...e.budget, total: n }, lanes: r };
+  return { ...e, budget: { ...e.budget, total: t }, lanes: r };
 }
-function ee(e, n) {
-  if (e.budget?.total === n.budget?.total) return null;
-  const l = (a) => JSON.stringify(a.lanes.map((o) => [o.id, o.allocation]));
-  return ["end", "start"].map((a) => D(e, n.budget.total, a)).filter((a) => typeof a != "string").some((a) => l(a) === l(n)) ? null : "The total changes only at the envelope’s edges: drag one, or say the new total.";
+function ye(e, t) {
+  if (e.budget?.total === t.budget?.total) return null;
+  const o = (a) => JSON.stringify(a.lanes.map((i) => [i.id, i.allocation]));
+  return ["end", "start"].map((a) => ne(e, t.budget.total, a)).filter((a) => typeof a != "string").some((a) => o(a) === o(t)) ? null : "The total changes only at the envelope’s edges: drag one, or say the new total.";
 }
-function ne(e, n) {
-  const l = e.lanes.find((o) => o.id === n), t = e.budget?.currency, a = S(e, n);
-  return `${u(l.allocation ?? 0, t)} · ${u(v(e, n), t)} committed` + (a ? ` · over budget by ${u(a, t)}` : "");
+function be(e, t) {
+  const o = e.lanes.find((i) => i.id === t), n = e.budget?.currency, a = W(e, t);
+  return `${h(o.allocation ?? 0, n)} · ${h($(e, t), n)} committed` + (a ? ` · over budget by ${h(a, n)}` : "");
 }
-function te() {
+function ve() {
   return {
     version: 1,
     kind: "budget",
@@ -257,64 +259,64 @@ function te() {
     ]
   };
 }
-const ae = {
-  ...W,
+const ke = {
+  ...Z,
   kind: "budget",
   cards: [16, "A budget holds up to 16 line items."],
-  readLane(e, n) {
-    for (const l of ["allocation", "floor", "cap"]) e[l] !== void 0 && (n[l] = b(e[l], 0, 1e9, "Team amounts are whole amounts."));
+  readLane(e, t) {
+    for (const o of ["allocation", "floor", "cap"]) e[o] !== void 0 && (t[o] = C(e[o], 0, 1e9, "Team amounts are whole amounts."));
   },
-  readBoard(e, n) {
-    const l = O(e, "budget", "A budget needs a total.");
-    n.budget = {
-      total: b(l.total, 1, 1e9, "A total is a whole amount above zero."),
-      currency: R(l.currency),
-      step: l.step === void 0 ? 5e3 : b(l.step, 1, 1e9, "A step is a whole amount above zero.")
+  readBoard(e, t) {
+    const o = J(e, "budget", "A budget needs a total.");
+    t.budget = {
+      total: C(o.total, 1, 1e9, "A total is a whole amount above zero."),
+      currency: X(o.currency),
+      step: o.step === void 0 ? 5e3 : C(o.step, 1, 1e9, "A step is a whole amount above zero.")
     };
   },
-  validate: V,
-  fixed: ee,
-  planMove: Y,
-  refusal: B,
-  caption: ne,
-  fromNote(e, n, l) {
-    const t = L(n, l);
-    return t.amount !== void 0 ? { label: t.label, amount: t.amount } : n.trim() ? "Write the cost on the note, like 'Contractor $45k', then drop it." : { label: t.label, amount: e.budget.step };
+  validate: pe,
+  fixed: ye,
+  planMove: me,
+  refusal: U,
+  caption: be,
+  fromNote(e, t, o) {
+    const n = H(t, o);
+    return n.amount !== void 0 ? { label: n.label, amount: n.amount } : t.trim() ? "Write the cost on the note, like 'Contractor $45k', then drop it." : { label: n.label, amount: e.budget.step };
   },
   newCard: () => "line item",
-  edit(e, n, l) {
-    const t = e.budget.currency;
-    switch (n.kind) {
+  edit(e, t, o) {
+    const n = e.budget.currency;
+    switch (t.kind) {
       case "add_card": {
-        const a = l.lane(n.lane), o = n.label?.trim() || "New line item";
-        n.amount === void 0 && l.refuse("Give the line item a cost, like 'Contractor $45k'.", { laneId: a.id });
-        const r = { ...m, min: 1 };
-        (!Number.isInteger(n.amount) || n.amount < 1) && l.refuse("A line item costs something.", { laneId: a.id, limits: r }), n.amount > m.max && l.refuse(m.reasons.max, { laneId: a.id, limits: m });
-        const s = a.allocation - v(e, a.id);
-        n.amount > s && l.refuse((s < 0 ? $(e, a) : a.label + " has " + u(s, t) + " left.") + " " + o + " costs " + u(n.amount, t) + ".", { laneId: a.id });
-        const d = { id: P(e), label: o, laneId: a.id, amount: n.amount };
-        return l.done(l.settle({ ...e, cards: [...e.cards, d] }, a.id), "Added " + g(o) + " to " + g(a.label) + ".", { laneId: a.id, cardId: d.id });
+        const a = o.lane(t.lane), i = t.label?.trim() || "New line item";
+        t.amount === void 0 && o.refuse("Give the line item a cost, like 'Contractor $45k'.", { laneId: a.id });
+        const r = { ...w, min: 1 };
+        (!Number.isInteger(t.amount) || t.amount < 1) && o.refuse("A line item costs something.", { laneId: a.id, limits: r }), t.amount > w.max && o.refuse(w.reasons.max, { laneId: a.id, limits: w });
+        const s = a.allocation - $(e, a.id);
+        t.amount > s && o.refuse((s < 0 ? z(e, a) : a.label + " has " + h(s, n) + " left.") + " " + i + " costs " + h(t.amount, n) + ".", { laneId: a.id });
+        const u = { id: G(e), label: i, laneId: a.id, amount: t.amount };
+        return o.done(o.settle({ ...e, cards: [...e.cards, u] }, a.id), "Added " + S(i) + " to " + S(a.label) + ".", { laneId: a.id, cardId: u.id });
       }
       case "set_amount": {
-        const a = l.card(n.card), o = e.lanes.find((c) => c.id === a.laneId), r = Math.max(o.allocation - v(e, o.id) + (a.amount ?? 0), a.amount ?? 0), s = S(e, o.id) > 0, d = { field: "amount", min: 1, max: r, reasons: { min: "A line item costs something.", max: s ? $(e, o) + " " + g(a.label) + " can cost " + u(r, t) + " at most." : g(o.label) + " has " + u(r, t) + " for it." } }, i = { laneId: a.laneId, cardId: a.id, limits: d };
-        return n.amount > r && l.refuse((s ? $(e, o) : o.label + " has " + u(r - (a.amount ?? 0), t) + " left.") + " " + a.label + " costs " + u(n.amount, t) + ".", { ...i, laneId: o.id }), (!Number.isInteger(n.amount) || n.amount < d.min) && l.refuse(d.reasons.min, i), a.amount = n.amount, l.done(l.settle(e, a.laneId, a.id), g(a.label) + " is now " + u(n.amount, t) + ".", { laneId: a.laneId, cardId: a.id });
+        const a = o.card(t.card), i = e.lanes.find((d) => d.id === a.laneId), r = Math.max(i.allocation - $(e, i.id) + (a.amount ?? 0), a.amount ?? 0), s = W(e, i.id) > 0, u = { field: "amount", min: 1, max: r, reasons: { min: "A line item costs something.", max: s ? z(e, i) + " " + S(a.label) + " can cost " + h(r, n) + " at most." : S(i.label) + " has " + h(r, n) + " for it." } }, l = { laneId: a.laneId, cardId: a.id, limits: u };
+        return t.amount > r && o.refuse((s ? z(e, i) : i.label + " has " + h(r - (a.amount ?? 0), n) + " left.") + " " + a.label + " costs " + h(t.amount, n) + ".", { ...l, laneId: i.id }), (!Number.isInteger(t.amount) || t.amount < u.min) && o.refuse(u.reasons.min, l), a.amount = t.amount, o.done(o.settle(e, a.laneId, a.id), S(a.label) + " is now " + h(t.amount, n) + ".", { laneId: a.laneId, cardId: a.id });
       }
       case "set_budget_total": {
-        const a = n.edge ?? "end", o = D(e, n.amount, a);
-        typeof o == "string" && l.refuse(o, { limits: { field: "amount", ...F(e), reasons: {} } });
-        const r = o, s = r.lanes.filter((d, i) => d.allocation !== e.lanes[i].allocation).map((d) => d.label + " " + x(d.allocation, t));
-        return l.done(l.settle(r), "The budget is now " + x(n.amount, t) + (s.length ? ": " + s.join(", ") + "." : "."));
+        const a = t.edge ?? "end", i = ne(e, t.amount, a);
+        typeof i == "string" && o.refuse(i, { limits: { field: "amount", ...ee(e), reasons: {} } });
+        const r = i, s = r.lanes.filter((u, l) => u.allocation !== e.lanes[l].allocation).map((u) => u.label + " " + L(u.allocation, n));
+        return o.done(o.settle(r), "The budget is now " + L(t.amount, n) + (s.length ? ": " + s.join(", ") + "." : "."));
       }
       case "shift_budget": {
-        const a = l.lane(n.from), o = l.lane(n.to), r = Z(e, a.id, o.id, n.amount);
-        return r && l.refuse(r, { laneId: a.id, ...a.id !== o.id && { limits: A(e, a.id, o.id) } }), l.done(l.settle(U(e, a.id, o.id, n.amount), o.id), "Moved " + u(n.amount, t) + " from " + g(a.label) + " to " + g(o.label) + ".", { laneId: o.id });
+        const a = o.lane(t.from), i = o.lane(t.to), r = ge(e, a.id, i.id, t.amount);
+        return r && o.refuse(r, { laneId: a.id, ...a.id !== i.id && { limits: D(e, a.id, i.id) } }), o.done(o.settle(he(e, a.id, i.id, t.amount), i.id), "Moved " + h(t.amount, n) + " from " + S(a.label) + " to " + S(i.label) + ".", { laneId: i.id });
       }
     }
     return null;
   }
 };
-C(ae);
-const T = {
+Y(ke);
+const K = {
   capacity: ["where", "max"],
   path: ["from", "to", "noSkip"],
   gate: ["into", "needs"],
@@ -347,262 +349,543 @@ const T = {
   axisRows: ["cards"],
   axisSpacing: ["min"],
   rangeWidth: ["min", "max"]
-}, le = ["max", "to", "floor", "onConflict", "unit", "under", "by", "drop", "mode", "types", "per", "atLeast", "rows", "cols", "questions", "show", "notes", "maxChars", "private"], k = (e) => e.behaviour ?? { version: 1, rev: 0, rules: [] };
-function ue(e, n) {
-  const l = k(e).rules, t = k(n).rules, a = [], o = [], r = [], s = (i) => i === "any" ? "any" : { id: i }, d = (i) => JSON.stringify(T[i.kind].filter((c) => !le.includes(c)).map((c) => [c, i[c]]));
-  for (const i of t) {
-    const c = l.find((h) => h.id === i.id), y = i;
-    if (!c) {
-      const h = { kind: i.kind, ...i.severity === "warn" && { severity: "warn" } };
-      for (const p of T[i.kind])
-        y[p] !== void 0 && (h[p] = p === "to" || p === "cards" ? y[p].map(s) : ["where", "into", "lane", "from"].includes(p) ? s(y[p]) : y[p]);
-      a.push({ kind: "add_rule", rule: h }), i.on || o.push({ kind: "set_rule", rule: i.id, on: !1 });
+}, we = ["max", "to", "floor", "onConflict", "unit", "under", "by", "drop", "mode", "types", "per", "atLeast", "rows", "cols", "questions", "show", "notes", "maxChars", "private"], q = (e) => e.behaviour ?? { version: 1, rev: 0, rules: [] };
+function Re(e, t) {
+  const o = q(e).rules, n = q(t).rules, a = [], i = [], r = [], s = (l) => l === "any" ? "any" : { id: l }, u = (l) => JSON.stringify(K[l.kind].filter((d) => !we.includes(d)).map((d) => [d, l[d]]));
+  for (const l of n) {
+    const d = o.find((p) => p.id === l.id), g = l;
+    if (!d) {
+      const p = { kind: l.kind, ...l.severity === "warn" && { severity: "warn" } };
+      for (const y of K[l.kind])
+        g[y] !== void 0 && (p[y] = y === "to" || y === "cards" ? g[y].map(s) : ["where", "into", "lane", "from"].includes(y) ? s(g[y]) : g[y]);
+      a.push({ kind: "add_rule", rule: p }), l.on || i.push({ kind: "set_rule", rule: l.id, on: !1 });
       continue;
     }
-    if (c.kind !== i.kind || d(c) !== d(i)) return null;
-    const f = {};
-    if (c.on !== i.on && (f.on = i.on), c.severity !== i.severity && (f.severity = i.severity), i.kind === "capacity" && c.max !== i.max && (f.max = i.max), i.kind === "path") {
-      const h = i.to, p = c.to;
-      if (JSON.stringify(h ?? null) !== JSON.stringify(p ?? null)) {
-        if (!h) return null;
-        f.to = h.map(s);
+    if (d.kind !== l.kind || u(d) !== u(l)) return null;
+    const c = {};
+    if (d.on !== l.on && (c.on = l.on), d.severity !== l.severity && (c.severity = l.severity), l.kind === "capacity" && d.max !== l.max && (c.max = l.max), l.kind === "path") {
+      const p = l.to, y = d.to;
+      if (JSON.stringify(p ?? null) !== JSON.stringify(y ?? null)) {
+        if (!p) return null;
+        c.to = p.map(s);
       }
     }
-    for (const h of ["floor", "onConflict", "unit", "under", "by", "drop", "mode", "questions", "show", "notes", "maxChars", "private", ...i.kind === "capacity" ? [] : ["max"]]) {
-      const p = i[h];
-      JSON.stringify(p) !== JSON.stringify(c[h]) && (f[h] = p);
+    for (const p of ["floor", "onConflict", "unit", "under", "by", "drop", "mode", "questions", "show", "notes", "maxChars", "private", ...l.kind === "capacity" ? [] : ["max"]]) {
+      const y = l[p];
+      JSON.stringify(y) !== JSON.stringify(d[p]) && (c[p] = y);
     }
-    Object.keys(f).length && o.push({ kind: "set_rule", rule: i.id, ...f });
+    Object.keys(c).length && i.push({ kind: "set_rule", rule: l.id, ...c });
   }
-  for (const i of l) t.some((c) => c.id === i.id) || r.push({ kind: "remove_rule", rule: i.id });
-  return [...a, ...o, ...r];
+  for (const l of o) n.some((d) => d.id === l.id) || r.push({ kind: "remove_rule", rule: l.id });
+  return [...a, ...i, ...r];
 }
-function de(e, n) {
-  if (!e.behaviour && !n.behaviour) return n;
-  const l = Math.max(k(e).rev, k(n).rev) + 1;
-  return { ...n, behaviour: { ...k(n), rev: l } };
+function Me(e, t) {
+  if (!e.behaviour && !t.behaviour) return t;
+  const o = Math.max(q(e).rev, q(t).rev) + 1;
+  return { ...t, behaviour: { ...q(t), rev: o } };
 }
-const me = { "launch-plan": q, "go-live": z, "hiring-plan": G, pipeline: j, budget: te };
+const k = (e) => {
+  throw new Error(e);
+}, x = (e, t, o) => {
+  const n = typeof e == "string" ? e.replace(/\s+/g, " ").trim() : "";
+  return (!n || n.length > t || /[\u0000-\u001f<>]/.test(n)) && k(o + " has 1 to " + t + " characters of plain words."), n;
+}, O = (e, t, o) => {
+  const n = (o + "-" + e.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")).slice(0, 40).replace(/-+$/, "") || o;
+  let a = n, i = 2;
+  for (; t.has(a); ) a = n + "-" + i++;
+  return t.add(a), a;
+}, A = (e, t, o = "warn") => ({ id: "rule-" + e, on: !0, severity: o, set: { by: "Slatebox", at: "2026-12-04T00:00:00.000Z", via: "preset" }, ...t });
+function Pe(e) {
+  return { t: "order", order: P(e) };
+}
+function _e(e, t, o) {
+  const n = new Set(t), a = o ?? t.length, i = Object.fromEntries(t.map((s) => [s, 0]));
+  let r = 0;
+  for (const s of e) {
+    const u = /* @__PURE__ */ new Set(), l = s.filter((d) => n.has(d) && !u.has(d) && (u.add(d), !0)).slice(0, a);
+    l.length && (r++, l.forEach((d, g) => {
+      i[d] += a - g;
+    }));
+  }
+  return { as: "rank", points: i, n: r };
+}
+function ze(e, t) {
+  return t.map((o, n) => ({ id: o, i: n, p: e[o] ?? 0 })).sort((o, n) => n.p - o.p || o.i - n.i).map((o) => o.id);
+}
+function xe(e, t) {
+  return e.map((o, n) => {
+    const a = t.indexOf(o);
+    return { cardId: o, you: n + 1, class: a + 1, up: a < 0 ? 0 : n - a, same: a === n };
+  });
+}
+function Be(e, t, o = []) {
+  const n = e ? P(e) : [], a = P(t), i = n.join("|") !== a.join("|");
+  if (!o.length || !a.length) return { tick: i, glow: [], burst: null, say: null };
+  const r = xe(a, o).filter((u) => u.same).map((u) => u.cardId), s = a[0] === o[0];
+  return { tick: i, glow: r, burst: s ? "small" : null, say: s ? "You and the class agree on the top pick." : null };
+}
+function Ee(e) {
+  const t = e.rank ?? k("This board is not a ranking."), o = P(e), n = e.quiz?.tray ?? e.lanes.find((l) => l.id !== t.lane)?.id, a = t.top !== void 0 && o.length >= t.top, i = (l) => e.cards.find((d) => d.id === l).label, r = (l, d) => ({ kind: "move_card", card: { id: l }, lane: { id: t.lane }, index: d }), s = o.map((l, d) => ({
+    cardId: l,
+    label: i(l),
+    place: d + 1,
+    up: d > 0 ? r(l, d - 1) : null,
+    down: d < o.length - 1 ? r(l, d + 1) : null,
+    add: null,
+    remove: n ? { kind: "move_card", card: { id: l }, lane: { id: n } } : null
+  })), u = e.cards.filter((l) => l.laneId !== t.lane && (!e.quiz || e.quiz.questions.some((d) => d.cards.includes(l.id))));
+  return [...s, ...u.map((l) => ({
+    cardId: l.id,
+    label: l.label,
+    place: null,
+    up: null,
+    down: null,
+    add: a ? null : r(l.id, o.length),
+    remove: null
+  }))];
+}
+function Ie(e) {
+  const t = x(e?.title, 120, "A ranking’s title");
+  (!Array.isArray(e.items) || e.items.length < 2 || e.items.length > 12) && k("A ranking has 2 to 12 items.");
+  const o = /* @__PURE__ */ new Set(["rank-tray", "ranked"]), n = e.items.map((s) => ({ id: O(x(s, 80, "An item"), o, "item"), label: x(s, 80, "An item"), laneId: "rank-tray" }));
+  e.top !== void 0 && (!Number.isInteger(e.top) || e.top < 1 || e.top > n.length) && k("A top n counts 1 to " + n.length + " places.");
+  const a = e.prompt ? x(e.prompt, 300, "A prompt") : e.top ? "Pick your top " + e.top + ", most important first." : "Put these in order, most important first.", i = [A(1, { kind: "tally", show: "after-answer" })];
+  e.top && i.push(A(2, { kind: "capacity", where: "ranked", max: e.top }, "refuse")), e.graded && i.push(A(i.length + 1, { kind: "answer", questions: [{ qid: "rank", type: "rank", keyRef: "rank" }] }));
+  const r = {
+    version: 1,
+    title: t,
+    callout: { kicker: "Rank it", text: a },
+    lanes: [{ id: "rank-tray", label: "To rank" }, { id: "ranked", label: e.top ? "Your top " + e.top : "Your order" }],
+    cards: n,
+    quiz: { mode: e.graded ? "graded" : "practice", tray: "rank-tray", questions: [{ qid: "rank", prompt: a, lanes: ["ranked"], cards: n.map((s) => s.id) }] },
+    rank: { lane: "ranked", ...e.top && { top: e.top } },
+    behaviour: { version: 1, rev: 0, rules: i }
+  };
+  return e.graded ? { board: r, key: { rank: { order: n.map((s) => s.id).slice(0, e.top ?? n.length) } } } : { board: r };
+}
+function We(e) {
+  const t = e.quiz ?? k("This tree is not a knowledge check."), o = {};
+  for (const n of t.questions.flatMap((a) => a.cards)) {
+    const a = e.cards.find((i) => i.id === n);
+    o[n] = a && a.laneId !== t.tray ? a.parentId ?? null : null;
+  }
+  return { t: "parents", parent: o };
+}
+function De(e, t, o) {
+  if (!o) return { ripple: t, sweep: [], burst: null };
+  const n = new Set(e.quiz?.questions.flatMap((l) => l.cards) ?? []), a = (l) => !n.has(l) || o[l] === !0, i = e.lanes[0].id, r = [], s = (l, d) => {
+    if (!a(l.id)) return;
+    const g = [...d, l.id], c = M(e, l.id);
+    if (!c.length) {
+      g.some((p) => n.has(p)) && r.push(g);
+      return;
+    }
+    for (const p of c) s(p, g);
+  };
+  for (const l of M(e, null, i)) s(l, []);
+  const u = [...n].every((l) => o[l] === !0);
+  return { ripple: t, sweep: r, burst: u && n.size ? "medium" : null };
+}
+function Fe(e) {
+  const t = e.lanes[0].id, o = new Set(e.quiz?.questions.flatMap((c) => c.cards) ?? e.cards.map((c) => c.id)), n = (e.behaviour?.rules ?? []).filter((c) => c.on && c.kind === "nests"), a = (c, p) => {
+    const y = n.find((I) => I.role === c.role);
+    return p.laneId === t && (!y || y.under.includes(p.role ?? "")) && !B(e, c.id).includes(p.id);
+  }, i = (c, p) => ({ kind: "nest_card", card: { id: c.id }, under: { id: p } }), r = e.cards.filter((c) => c.laneId === t), s = (c) => r.filter((p) => p.id !== c.parentId && a(c, p)).map((p) => ({ cardId: p.id, label: p.label, edit: i(c, p.id) })), u = [], l = (c, p, y) => {
+    const I = !o.has(c.id), m = c.parentId ? e.cards.find((f) => f.id === c.parentId) : void 0, b = m?.parentId ? e.cards.find((f) => f.id === m.parentId) : void 0;
+    u.push({
+      cardId: c.id,
+      label: c.label,
+      depth: p,
+      fixed: I,
+      indent: !I && y && a(c, y) ? i(c, y.id) : null,
+      outdent: I || !m ? null : b ? a(c, b) ? i(c, b.id) : null : n.some((f) => f.role === c.role) ? null : { kind: "nest_card", card: { id: c.id }, lane: { id: t } },
+      under: I ? [] : s(c)
+    });
+    let T = null;
+    for (const f of M(e, c.id))
+      l(f, p + 1, T), T = f;
+  };
+  let d = null;
+  for (const c of M(e, null, t))
+    l(c, 0, d), d = c;
+  const g = e.lanes[1]?.id;
+  for (const c of e.cards.filter((p) => p.laneId === g).sort(le))
+    u.push({ cardId: c.id, label: c.label, depth: -1, fixed: !1, indent: null, outdent: null, under: s(c) });
+  return u;
+}
+function je(e) {
+  if (e.truth?.t !== "parents") return [];
+  const t = (o) => e.cards.find((n) => n.id === o)?.label;
+  return Object.entries(e.truth.parent).flatMap(([o, n]) => {
+    const a = e.cards.find((i) => i.id === o);
+    return !a || n === null || a.parentId === n || !t(n) ? [] : [a.label + " belongs under " + t(n) + "."];
+  });
+}
+function Ke(e, t, o) {
+  const n = B(e, o), a = new Set(B(t, o));
+  return n.every((i) => a.has(i));
+}
+function Ae(e) {
+  const t = x(e?.title, 120, "A tree’s title");
+  (!Array.isArray(e.parents) || e.parents.length < 1 || e.parents.length > 8) && k("A tree has 1 to 8 parent cards."), (!Array.isArray(e.cards) || e.cards.length < 2 || e.cards.length > 12) && k("A tree has 2 to 12 cards to place.");
+  const o = /* @__PURE__ */ new Set(["tree", "tray"]), n = x(e.root, 80, "The root"), a = /* @__PURE__ */ new Map(), i = (f) => a.get(f.toLowerCase()) ?? k("Nothing on this tree is called " + f + "."), r = O(n, o, "node");
+  a.set(n.toLowerCase(), r);
+  const s = e.parents.map((f) => {
+    const v = x(f.label, 80, "A parent");
+    a.has(v.toLowerCase()) && k("Each name on a tree is its own: " + v + " is there twice.");
+    const R = O(v, o, "node");
+    return a.set(v.toLowerCase(), R), { ...f, label: v, id: R };
+  }), u = new Set(s.filter((f) => !f.place).map((f) => f.id));
+  for (const f of s) {
+    const v = f.under ? i(f.under) : r;
+    !f.place && v !== r && k(f.label + " is given, so it sits under " + n + ". To have it placed under another parent, say place."), f.place && v !== r && !u.has(v) && k(f.label + " sits under " + n + " or a parent that is already on the tree.");
+  }
+  const l = /* @__PURE__ */ new Set(), d = e.cards.map((f) => {
+    const v = x(f.label, 80, "A card");
+    (a.has(v.toLowerCase()) || l.has(v.toLowerCase())) && k("Each name on a tree is its own: " + v + " is there twice."), l.add(v.toLowerCase());
+    const R = O(v, o, "card");
+    return { ...f, label: v, id: R };
+  }), g = {}, c = [{ id: r, label: n, laneId: "tree", role: "root", order: "a" }], p = [], y = F(s.length + d.length);
+  let I = 0;
+  for (const f of s) {
+    const v = f.under ? i(f.under) : r;
+    f.place ? (g[f.id] = v, p.push(f.id), c.push({ id: f.id, label: f.label, laneId: "tray", role: "kind", order: y[I++] })) : c.push({ id: f.id, label: f.label, laneId: "tree", role: "group", parentId: v, order: F(s.length)[s.indexOf(f)] });
+  }
+  for (const f of d)
+    g[f.id] = i(f.under), p.push(f.id), c.push({ id: f.id, label: f.label, laneId: "tray", role: "item", order: y[I++] });
+  const m = e.prompt ? x(e.prompt, 300, "A prompt") : "Put each card under the kind it belongs to.", b = [
+    A(1, { kind: "nests", role: "group", under: ["root"] }, "refuse"),
+    A(2, { kind: "nests", role: "kind", under: ["root", "group"] }, "refuse"),
+    A(3, { kind: "nests", role: "item", under: ["root", "group", "kind"] }, "refuse"),
+    A(4, { kind: "depth", max: 4 }, "refuse"),
+    A(5, { kind: "emptyDrop", drop: "unsorted" }, "refuse")
+  ];
+  e.graded && b.push(A(6, { kind: "answer", questions: [{ qid: "tree", type: "tree", keyRef: "tree" }] }));
+  const T = {
+    version: 1,
+    kind: "nest",
+    title: t,
+    nest: { layout: "tree" },
+    callout: { kicker: "Sort into a tree", text: m },
+    lanes: [{ id: "tree", label: t.slice(0, 80) }, { id: "tray", label: "To place" }],
+    cards: c,
+    quiz: { mode: e.graded ? "graded" : "practice", tray: "tray", questions: [{ qid: "tree", prompt: m, lanes: ["tree"], cards: p }] },
+    behaviour: { version: 1, rev: 0, rules: b }
+  };
+  return e.graded ? { board: T, key: { tree: { parent: g } } } : { board: T };
+}
+function Ge(e) {
+  return { t: "placements", placements: (e.quiz ?? k("This pipeline is not a knowledge check.")).questions.flatMap((n) => n.cards).map((n) => {
+    const a = e.cards.find((i) => i.id === n);
+    return { cardId: n, laneId: a.laneId, index: e.cards.filter((i) => i.laneId === a.laneId).indexOf(a) };
+  }) };
+}
+function Se(e) {
+  const t = E(e), o = (s) => e.lanes.find((u) => u.id === s), n = new Set(t.flatMap((s) => o(s).station.next)), a = t.find((s) => !n.has(s)) ?? t[0], i = [];
+  let r = a;
+  for (; r && !i.includes(r); )
+    i.push(r), r = o(r).station.next.find((s) => t.includes(s));
+  return r && r === a && i.length > 1 && i.push(a), i;
+}
+function He(e, t, o) {
+  if (!o) return { ripple: t, travel: [], burst: null, shake: [] };
+  const n = E(e), a = (u) => e.cards.find((l) => l.laneId === u && o[l.id] !== void 0), i = Object.entries(o).filter(([, u]) => !u).map(([u]) => u), s = n.every((u) => a(u)) && !i.length && n.every((u) => o[a(u).id] === !0);
+  return { ripple: t, travel: s ? Se(e).map((u) => a(u).id) : [], burst: s ? "medium" : null, shake: i };
+}
+function Je(e) {
+  const t = e.quiz ?? k("This pipeline is not a knowledge check."), o = E(e);
+  return t.questions.flatMap((n) => n.cards).map((n) => {
+    const a = e.cards.find((i) => i.id === n);
+    return {
+      cardId: n,
+      label: a.label,
+      at: o.includes(a.laneId) ? a.laneId : null,
+      choices: [...o, t.tray].map((i) => ({
+        laneId: i,
+        label: e.lanes.find((r) => r.id === i).label,
+        edit: { kind: "move_card", card: { id: n }, lane: { id: i } },
+        taken: i !== t.tray && e.cards.some((r) => r.laneId === i && r.id !== n)
+      }))
+    };
+  });
+}
+function $e(e) {
+  const t = x(e?.title, 120, "A pipeline’s title");
+  (!Array.isArray(e.stations) || e.stations.length < 2 || e.stations.length > 6) && k("A pipeline has 2 to 6 stations."), (!Array.isArray(e.pieces) || e.pieces.length !== e.stations.length) && k("A pipeline has one piece for each station.");
+  const o = e.decoys ?? [];
+  (!Array.isArray(o) || e.pieces.length + o.length > 10) && k("A pipeline has up to 10 pieces, decoys included.");
+  const n = /* @__PURE__ */ new Set(["pieces"]), a = e.stations.map((m) => ({ label: x(m?.label, 80, "A station"), caption: m?.caption === void 0 ? void 0 : x(m.caption, 160, "A caption") })), i = a.map((m) => O(m.label, n, "slot")), r = a.map((m, b) => ({
+    id: i[b],
+    label: m.label,
+    station: { column: b, row: 0, next: b < a.length - 1 ? [i[b + 1]] : e.loop ? [i[0]] : [], outcome: "Step " + (b + 1) + " of " + a.length + "." }
+  })), s = e.pieces.map((m) => ({ id: O(x(m, 80, "A piece"), n, "piece"), label: x(m, 80, "A piece") })), u = o.map((m) => ({ id: O(x(m, 80, "A decoy"), n, "piece"), label: x(m, 80, "A decoy") })), l = [...s, ...u], d = l.length > 2 ? l.length % 2 === 0 ? l.length / 2 + 1 : 2 : 1, g = l.map((m, b) => l[(b * d + 1) % l.length]).filter((m, b, T) => T.indexOf(m) === b);
+  for (const m of l) g.includes(m) || g.push(m);
+  const c = e.prompt ? x(e.prompt, 300, "A prompt") : "Put each piece in its place in the flow.", p = [A(1, { kind: "capacity", where: "*slots", max: 1 }, "refuse")];
+  e.graded !== !1 && p.push(A(2, { kind: "answer", questions: [{ qid: "flow", type: "slot", keyRef: "flow" }] }));
+  const y = {
+    version: 1,
+    title: t,
+    callout: { kicker: "Assemble the flow", text: c },
+    lanes: [...r, { id: "pieces", label: "Pieces", station: { column: 0, row: 1, next: [], outcome: "The pieces to place." } }],
+    cards: g.map((m) => ({ id: m.id, label: m.label, laneId: "pieces" })),
+    quiz: { mode: e.graded === !1 ? "practice" : "graded", tray: "pieces", questions: [{ qid: "flow", prompt: c, lanes: i, cards: g.map((m) => m.id) }] },
+    behaviour: { version: 1, rev: 0, rules: p }
+  }, I = Object.fromEntries(a.flatMap((m, b) => m.caption ? [[i[b], m.caption]] : []));
+  return { board: y, key: { flow: { slot: Object.fromEntries(i.map((m, b) => [m, s[b].id])), ...Object.keys(I).length && { captions: I } } } };
+}
+function Xe(e, t) {
+  return e === "rank" ? { t: "order", order: [...t.order ?? []] } : e === "tree" ? { t: "parents", parent: { ...t.parent ?? {} } } : { t: "slots", slot: { ...t.slot ?? {} }, ...t.captions && { captions: { ...t.captions } } };
+}
+const Ye = Object.freeze({
+  rank: { catalog: "rank", fields: { title: "string", items: "string[2..12]", top: "integer?", graded: "boolean?", prompt: "string?" } },
+  tree: { catalog: "tree", fields: { title: "string", root: "string", parents: "{label, under?, place?}[1..8]", cards: "{label, under}[2..12]", graded: "boolean?", prompt: "string?" } },
+  pipeline: { catalog: "pipeline", fields: { title: "string", stations: "{label, caption?}[2..6]", pieces: "string[] (one per station, in order)", decoys: "string[]?", loop: "boolean?", graded: "boolean?", prompt: "string?" } }
+});
+function Qe(e, t) {
+  return e === "rank" ? Ie(t) : e === "tree" ? Ae(t) : e === "pipeline" ? $e(t) : k("add_component makes a rank, a tree or a pipeline here.");
+}
+const Ve = { "launch-plan": ie, "go-live": oe, "hiring-plan": ae, pipeline: ue, budget: ve };
 export {
-  It as GRID_MAX_STAMPS,
-  $t as GRID_MAX_TILES,
-  St as GRID_TRAY,
-  At as MIN_CELL,
-  Nt as PX_PER_INCH,
-  m as amountLimits,
-  b as amountOf,
-  W as amountRules,
-  fa as axisAnswered,
-  pa as axisAreas,
-  ha as axisFamily,
-  ga as axisHistogram,
-  ya as axisLimits,
-  va as axisLocked,
-  ba as axisPlace,
-  xa as axisResponse,
-  wa as axisRuleKindIds,
-  ka as axisRuleSentence,
-  Ia as axisRules,
-  $a as axisSamples,
-  Sa as axisSetRange,
-  Aa as axisSnap,
-  Na as axisStep,
-  Ta as axisText,
-  Pa as axisTicks,
-  La as axisValueOfX,
-  Oa as axisX,
-  he as bandOf,
-  ue as behaviourEditsBetween,
-  Tt as bingoSample,
-  ge as brokenWaits,
-  ne as budgetCaption,
-  v as budgetCommitted,
-  ce as budgetLimits,
-  S as budgetOver,
-  B as budgetRefusal,
-  ae as budgetRules,
-  A as budgetShiftLimits,
-  Z as budgetShiftRefusal,
-  F as budgetTotalBounds,
-  ee as budgetTotalFixed,
-  Ra as buildAxisComponent,
-  Gn as byOrder,
-  ye as cascadeStops,
-  Pt as cellAt,
-  Lt as cellBox,
-  Ot as cellSize,
-  Rt as cellSizeProblem,
-  Ca as checkAxis,
-  Ct as checkGrid,
-  zn as checkNest,
-  qn as checkNestMove,
-  ve as checkTime,
-  be as clockOf,
-  Ma as closenessInk,
-  R as currencyOf,
-  xe as dateName,
-  we as dayFromWords,
-  ke as dayMap,
-  Ie as dayWords,
-  $e as days,
-  Mt as defaultSpan,
-  Se as downstreamTasks,
-  Ae as dragTaskEdge,
-  Ne as earliestLaunch,
-  Te as edgeValues,
-  _a as estimateSample,
-  Hn as extend,
-  Pe as extendWorkshopEdits,
-  _t as fits,
-  Wt as flashcardSample,
-  Bt as freeCells,
-  z as goLiveSample,
-  Ft as gridCaption,
-  Dt as gridCardText,
-  Et as gridFamily,
-  Gt as gridFromNote,
-  zt as gridNeeds,
-  qt as gridNoteText,
-  Ht as gridOverridable,
-  Kt as gridPages,
-  Jt as gridPrintProblems,
-  Xt as gridRuleSentence,
-  jt as gridRules,
-  Qt as gridSamples,
-  Vt as gridSheet,
-  Yt as gridTileTypes,
-  Le as hireLagFor,
-  Oe as hireStarts,
-  Re as hiringPlanRules,
-  G as hiringPlanSample,
-  Ce as holdOthers,
-  Ut as inBounds,
-  Kn as isOrderKey,
-  ht as isOrgChart,
-  Me as isoAt,
-  _e as isoTime,
-  We as landPlanNote,
-  Be as launchDayOn,
-  Fe as launchFinish,
-  De as launchHard,
-  Ee as launchIndex,
-  Ge as launchLinkRefusal,
-  ze as launchOverrun,
-  qe as launchPlanCaption,
-  He as launchPlanLimits,
-  Ke as launchPlanRefusal,
-  Je as launchPlanRules,
-  q as launchPlanSample,
-  Xe as launchTaskText,
-  je as launchTooEarly,
-  Qe as legalRuns,
-  Ve as lineWord,
-  u as money,
-  x as moneyExact,
-  Ye as monthNames,
-  Ue as moveLaunch,
-  Ze as movePlanStart,
-  Jn as nestAlias,
-  Xn as nestAreas,
-  gt as nestAxes,
-  jn as nestCardText,
-  Qn as nestDepth,
-  Vn as nestDrags,
-  Yn as nestEmptyDrop,
-  Un as nestFamily,
-  Zn as nestKids,
-  et as nestLegal,
-  nt as nestMeasure,
-  tt as nestMeasureWords,
-  at as nestPlace,
-  yt as nestQuadrants,
-  lt as nestRoots,
-  ot as nestRules,
-  vt as nestScores,
-  it as nestSentence,
-  st as nestSubtree,
-  P as nextCardId,
-  en as nextMonday,
-  L as noteNumbers,
-  Zt as occupancy,
-  nn as offsetOf,
-  rt as orderBetween,
-  ct as orderKeys,
-  O as ownField,
-  ea as pageName,
-  na as pageSize,
-  tn as pastTheLine,
-  J as pipelineCaption,
-  se as pipelineForecast,
-  X as pipelineLimits,
-  _ as pipelineRefusal,
-  Q as pipelineRules,
-  re as pipelineStageOver,
-  Y as planBudgetMove,
-  an as planDrags,
-  ln as planEdit,
-  on as planFixed,
-  sn as planLaunchPlanMove,
-  rn as planPastRule,
-  K as planPipelineMove,
-  cn as planProblem,
-  un as planProblems,
-  me as planSamples,
-  dn as planStartBy,
-  mn as planWeeksProblem,
-  fn as planWords,
-  pn as presetRules,
-  ta as printSize,
-  bt as quadrantOf,
-  hn as readClock,
-  gn as readNoteNumbers,
-  aa as readingOrder,
-  la as reflow,
-  ut as registerNestPlus,
-  E as renamedNumbers,
-  de as restoreWorkshop,
-  dt as roleOf,
-  yn as runwayCap,
-  vn as runwayHeader,
-  bn as runwayMonths,
-  xn as runwayWords,
-  te as sampleBudget,
-  wn as sampleLaunchPlan,
-  j as samplePipeline,
-  kn as scheduleLaunch,
-  xt as scoreBoard,
-  wt as scoresIn,
-  U as shiftBudget,
-  In as shortDate,
-  $n as snapStep,
-  oa as spanOf,
-  Wa as spectrumSample,
-  Sn as startHandle,
-  An as startHandleCard,
-  mt as tidyKeys,
-  ia as tileName,
-  sa as tileTypeOf,
-  ra as tileWords,
-  Nn as timeFamily,
-  Tn as timeProblems,
-  Pn as timeRuleKindIds,
-  Ln as timeSentence,
-  Ba as timelineSample,
-  On as tryTask,
-  ca as usedCells,
-  Fa as validateAxis,
-  V as validateBudget,
-  ua as validateGrid,
-  Rn as validateHiringPlan,
-  Cn as validateLaunchPlan,
-  ft as validateNest,
-  H as validatePipeline,
-  Mn as waitsRefusal,
-  _n as weekdayAt,
-  Wn as weekendAt,
-  D as withBudgetTotal,
-  Bn as withLink,
-  Fn as withPlanStart,
-  Dn as withTaskValue,
-  da as worksheetSample
+  ta as GRID_MAX_STAMPS,
+  aa as GRID_MAX_TILES,
+  oa as GRID_TRAY,
+  ia as MIN_CELL,
+  la as PX_PER_INCH,
+  w as amountLimits,
+  C as amountOf,
+  Z as amountRules,
+  Ha as axisAnswered,
+  Ja as axisAreas,
+  Xa as axisFamily,
+  Ya as axisHistogram,
+  Qa as axisLimits,
+  Va as axisLocked,
+  Za as axisPlace,
+  Ua as axisResponse,
+  eo as axisRuleKindIds,
+  no as axisRuleSentence,
+  to as axisRules,
+  ao as axisSamples,
+  oo as axisSetRange,
+  io as axisSnap,
+  lo as axisStep,
+  so as axisText,
+  ro as axisTicks,
+  co as axisValueOfX,
+  uo as axisX,
+  en as bandOf,
+  Re as behaviourEditsBetween,
+  sa as bingoSample,
+  ze as bordaOrder,
+  nn as brokenWaits,
+  be as budgetCaption,
+  $ as budgetCommitted,
+  qe as budgetLimits,
+  W as budgetOver,
+  U as budgetRefusal,
+  ke as budgetRules,
+  D as budgetShiftLimits,
+  ge as budgetShiftRefusal,
+  ee as budgetTotalBounds,
+  ye as budgetTotalFixed,
+  fo as buildAxisComponent,
+  Qe as buildLearnComponent,
+  le as byOrder,
+  tn as cascadeStops,
+  ra as cellAt,
+  ca as cellBox,
+  da as cellSize,
+  ua as cellSizeProblem,
+  po as checkAxis,
+  fa as checkGrid,
+  $t as checkNest,
+  Tt as checkNestMove,
+  an as checkTime,
+  on as clockOf,
+  mo as closenessInk,
+  X as currencyOf,
+  ln as dateName,
+  sn as dayFromWords,
+  rn as dayMap,
+  cn as dayWords,
+  dn as days,
+  pa as defaultSpan,
+  un as downstreamTasks,
+  fn as dragTaskEdge,
+  pn as earliestLaunch,
+  mn as edgeValues,
+  ho as estimateSample,
+  Ot as extend,
+  hn as extendWorkshopEdits,
+  ma as fits,
+  ha as flashcardSample,
+  ga as freeCells,
+  oe as goLiveSample,
+  ya as gridCaption,
+  ba as gridCardText,
+  va as gridFamily,
+  ka as gridFromNote,
+  wa as gridNeeds,
+  xa as gridNoteText,
+  Ia as gridOverridable,
+  Aa as gridPages,
+  Sa as gridPrintProblems,
+  $a as gridRuleSentence,
+  Ta as gridRules,
+  Oa as gridSamples,
+  Ca as gridSheet,
+  La as gridTileTypes,
+  gn as hireLagFor,
+  yn as hireStarts,
+  bn as hiringPlanRules,
+  ae as hiringPlanSample,
+  vn as holdOthers,
+  Na as inBounds,
+  ko as isOrderKey,
+  Xt as isOrgChart,
+  kn as isoAt,
+  wn as isoTime,
+  xn as landPlanNote,
+  In as launchDayOn,
+  An as launchFinish,
+  Sn as launchHard,
+  $n as launchIndex,
+  Tn as launchLinkRefusal,
+  On as launchOverrun,
+  Cn as launchPlanCaption,
+  Ln as launchPlanLimits,
+  Nn as launchPlanRefusal,
+  qn as launchPlanRules,
+  ie as launchPlanSample,
+  Rn as launchTaskText,
+  Mn as launchTooEarly,
+  Ye as learnComponentKinds,
+  Pn as legalRuns,
+  _n as lineWord,
+  h as money,
+  L as moneyExact,
+  zn as monthNames,
+  Bn as moveLaunch,
+  En as movePlanStart,
+  Ct as nestAlias,
+  Lt as nestAreas,
+  Yt as nestAxes,
+  Nt as nestCardText,
+  qt as nestDepth,
+  Rt as nestDrags,
+  Mt as nestEmptyDrop,
+  Pt as nestFamily,
+  M as nestKids,
+  _t as nestLegal,
+  zt as nestMeasure,
+  Bt as nestMeasureWords,
+  Et as nestPlace,
+  Qt as nestQuadrants,
+  Wt as nestRoots,
+  Dt as nestRules,
+  Vt as nestScores,
+  Ft as nestSentence,
+  B as nestSubtree,
+  G as nextCardId,
+  Wn as nextMonday,
+  H as noteNumbers,
+  qa as occupancy,
+  Dn as offsetOf,
+  wo as orderBetween,
+  F as orderKeys,
+  J as ownField,
+  Ra as pageName,
+  Ma as pageSize,
+  Fn as pastTheLine,
+  $e as pipelineBoard,
+  ce as pipelineCaption,
+  He as pipelineDelight,
+  Le as pipelineForecast,
+  de as pipelineLimits,
+  Je as pipelineOutline,
+  V as pipelineRefusal,
+  Ge as pipelineResponse,
+  fe as pipelineRules,
+  Se as pipelineRun,
+  Ne as pipelineStageOver,
+  me as planBudgetMove,
+  jn as planDrags,
+  Kn as planEdit,
+  Gn as planFixed,
+  Hn as planLaunchPlanMove,
+  Jn as planPastRule,
+  re as planPipelineMove,
+  Xn as planProblem,
+  Yn as planProblems,
+  Ve as planSamples,
+  Qn as planStartBy,
+  Vn as planWeeksProblem,
+  Zn as planWords,
+  Un as presetRules,
+  Pa as printSize,
+  Zt as quadrantOf,
+  Ie as rankBoard,
+  xe as rankCompare,
+  Be as rankDelight,
+  Ee as rankOutline,
+  Pe as rankResponse,
+  _e as rankTally,
+  et as readClock,
+  nt as readNoteNumbers,
+  _a as readingOrder,
+  za as reflow,
+  jt as registerNestPlus,
+  te as renamedNumbers,
+  Me as restoreWorkshop,
+  Kt as roleOf,
+  tt as runwayCap,
+  at as runwayHeader,
+  ot as runwayMonths,
+  it as runwayWords,
+  ve as sampleBudget,
+  lt as sampleLaunchPlan,
+  ue as samplePipeline,
+  st as scheduleLaunch,
+  Ut as scoreBoard,
+  ea as scoresIn,
+  he as shiftBudget,
+  rt as shortDate,
+  ct as snapStep,
+  Ba as spanOf,
+  go as spectrumSample,
+  dt as startHandle,
+  ut as startHandleCard,
+  Gt as tidyKeys,
+  Ea as tileName,
+  Wa as tileTypeOf,
+  Da as tileWords,
+  ft as timeFamily,
+  pt as timeProblems,
+  mt as timeRuleKindIds,
+  ht as timeSentence,
+  yo as timelineSample,
+  Ae as treeBoard,
+  De as treeDelight,
+  Ke as treeKeptSubtree,
+  Fe as treeOutline,
+  We as treeResponse,
+  je as treeTruthSpoken,
+  Xe as truthFromKey,
+  gt as tryTask,
+  Fa as usedCells,
+  bo as validateAxis,
+  pe as validateBudget,
+  ja as validateGrid,
+  yt as validateHiringPlan,
+  bt as validateLaunchPlan,
+  Ht as validateNest,
+  se as validatePipeline,
+  vt as waitsRefusal,
+  kt as weekdayAt,
+  wt as weekendAt,
+  ne as withBudgetTotal,
+  xt as withLink,
+  It as withPlanStart,
+  At as withTaskValue,
+  Ka as worksheetSample
 };

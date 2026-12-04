@@ -29,6 +29,8 @@ import { type QuizTruth } from './quiz';
 export interface WorkshopChangeEvent {
     cardId?: string;
     laneId?: string;
+    /** A ranking (learnBoards.ts): the place the card took in the ranked column, 0 first (move_card index). */
+    index?: number;
     rename?: {
         laneId?: string;
         cardId?: string;
