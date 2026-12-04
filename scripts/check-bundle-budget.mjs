@@ -36,7 +36,12 @@ const ceilings = {
   'workshop-nest-plus.mjs': { raw: 24000, gzip: 7700 },
   // The nested boards' kit: its own chunk, loaded with the boards only for a slate that holds a nested board. Measured at
   // its first build (20645 / 6661), plus a little.
-  'boards-nest.mjs': { raw: 21500, gzip: 7000 },
+  // Raised on engine/r2-polish (2026-12-04) by the measured delta, the policy main used for fix/nest-empty-lane (+1459 raw,
+  // +364 gzip there): round 2's course tree on this chunk had already brought it to 21754 / 7045; the empty-lane fix
+  // (fix/nest-empty-lane-r2 836a3b60: an emptied tree takes its cards back, a refused drop says why) adds 1468 / 360; learn
+  // mode's tree a size up with its emptied tray folded (lesson) 217 / 152. Built 23439 / 7557. A lazy chunk (nested
+  // boards only), never on the homepage; no other ceiling moves.
+  'boards-nest.mjs': { raw: 23439, gzip: 7557 },
   // The grid sheet (a page composer) and its rules: loaded with the rules. Measured at its first build (45554 / 14200),
   // plus a little.
   'workshop-grid.mjs': { raw: 47000, gzip: 14800 },
