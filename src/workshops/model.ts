@@ -2201,6 +2201,9 @@ function wrappedNameHeight(board: Workshop, style: Pick<WorkshopNoteStyle, 'font
   return lines > 1 ? Math.min(LANE_TOP_ROOM, Math.ceil(lines * size * 1.3 + 10)) : LANE_NAME_HEIGHT
 }
 
+/** How many lines a flow slot's caption is given under the slot in learn mode (longer words are set smaller). */
+export const LESSON_CAPTION_LINES = 4
+
 function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions): SlateJSON {
   const { pitch, width, row, height, top } = workshopLayout
   const origin = options.origin ?? { x: 0, y: 0 }
@@ -2251,13 +2254,18 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
     const nameBox = header?.label ?? { x: x + 8 - origin.x, y: y + 6 - origin.y, width: noteWidth, height: 58 }
     // A pipeline's slot says what it does once the truth is back.
     const caption = map && board.truth ? learnModel().pipelineCaption(board, lane.id) : ''
-    const name = fitName(caption ? lane.label + '\n' + caption : lane.label, laneSize, nameBox.width - 16, nameBox.height - 8)
+    // Learn mode: the caption is the reveal a learner reads, so it is set under the slot in its own words at the caption
+    // size, never squeezed into the slot's name (where it was fitted down to a speck under the card it explains).
+    const lessonCaption = Boolean(style.lesson) && Boolean(caption)
+    const name = fitName(caption && !lessonCaption ? lane.label + '\n' + caption : lane.label, laneSize, nameBox.width - 16, nameBox.height - 8)
     note({ id: laneNodeId(lane.id), text: name.text, name: lane.label, xPos: origin.x + nameBox.x, yPos: origin.y + nameBox.y, width: nameBox.width, height: nameBox.height,
       backgroundColor: laneColors[index % laneColors.length], fontSize: name.fontSize })
     // The counter: a small pill ("2 / 3", "2"); a full column's pill takes the header's colour. A map's station shows its token itself: no counter.
-    const counter = map ? '' : workshopLaneCaption(board, lane.id)
-    const pillSize = captionSize
-    const pill = header?.value ?? { x: x + 8 - origin.x, y: y + 68 - origin.y, width: noteWidth, height: 22 }
+    const counter = map ? (lessonCaption ? caption : '') : workshopLaneCaption(board, lane.id)
+    const captionRoom = Math.ceil(captionSize * 1.3 * LESSON_CAPTION_LINES + 12)
+    const pillSize = lessonCaption ? fittingFontSize(caption, captionSize, pitch - 20, captionRoom - 8) : captionSize
+    const pill = lessonCaption ? { x: x + 2 - origin.x, y: y + place.height + 10 - origin.y, width: pitch - 4, height: captionRoom }
+      : header?.value ?? { x: x + 8 - origin.x, y: y + 68 - origin.y, width: noteWidth, height: 22 }
     note({ id: captionNodeId(lane.id), text: counter, name: lane.label, xPos: origin.x + pill.x, yPos: origin.y + pill.y, width: pill.width, height: pill.height,
       vectorPath: roundedBox(pill.width, pill.height, map ? 0 : Math.round(pill.height / 2)), backgroundColor: map ? 'transparent' : workshopLaneFull(board, lane.id) ? laneColors[index % laneColors.length] : 'rgba(255,255,255,0.72)',
       borderWidth: 0, fontSize: pillSize })
@@ -2321,6 +2329,13 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
     const id = o.id as string
     if (/^column-/.test(id) && board.quiz?.tray === id.slice('column-'.length) && !board.cards.some(card => card.laneId === board.quiz!.tray)) Object.assign(o, { borderStyle: 'dashed', backgroundColor: 'transparent' })
     if (!/^(lane|caption)-/.test(id)) continue
+    // A flow slot's caption under it reads as words on the board (the era's ink), not as a counter pill.
+    if (map && /^caption-/.test(id)) {
+      const words = lessonLook(board.appearance, 'lane-' + id.slice('caption-'.length), { fill: 'transparent' })
+      // set from the top, so the captions of a row of slots start on one line however many lines each takes
+      if (String(o.text ?? '').trim()) Object.assign(o, { backgroundColor: 'transparent', borderWidth: 0, textYAlign: 'top' }, words.ink && { foregroundColor: words.ink })
+      continue
+    }
     const look = lessonLook(board.appearance, id, { fill: o.backgroundColor as string, line: o.borderColor as string, lineWidth: o.borderWidth as number, fontSize: o.fontSize as number }, String(o.text ?? ''))
     // A flow's station keeps its size: its name may carry the slot's caption under it once the truth is back.
     if (map && /^lane-/.test(id)) look.fontSize = o.fontSize as number

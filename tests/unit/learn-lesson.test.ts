@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { attachWorkshop, boardChromeLayout, contrast, lessonLook, validateWorkshop, workshopLanePlaces, workshopNodeIds, workshopToSlate, type Workshop } from '../../src/workshops/model'
 import '../../src/workshops/behaviour'
 import { axisPlace, rankBoard, timelineSample, treeBoard } from '../../src/workshops/rules'
+import { pipelineBoard, truthFromKey } from '../../src/workshops/learnKinds'
 import { axisDragBehavior, axisKit, axisLayout, paintAxis } from '../../src/boards/axis'
 import { nestLayout } from '../../src/boards/nest'
 
@@ -191,6 +192,31 @@ describe('learn mode: headers and counters in the era look, a kit a size up', ()
     expect(tick({ lesson: true }).size).toBeGreaterThan(tick({}).size)
   })
 
+  it('a flow’s revealed captions: under each slot at the caption size in learn mode, inside the slot’s name elsewhere', () => {
+    const spec = { title: 'How a chatbot is made', stations: [{ label: 'First', caption: 'Gather a huge pile of text, no labels needed.' }, { label: 'Then', caption: 'Pre-train: the model learns general language from that text.' }],
+      pieces: ['Lots of text', 'Pre-train'], graded: true }
+    const out = pipelineBoard(spec)
+    const base = designed(out.board as Workshop)
+    const slots = base.lanes.filter(lane => lane.id !== base.quiz!.tray)
+    // every piece in its slot, then the truth handed back
+    const placed = validateWorkshop({ ...base, cards: base.cards.map((card, i) => ({ ...card, laneId: slots[i % slots.length].id })) })
+    const shown = validateWorkshop({ ...placed, truth: truthFromKey('slot', out.key!.flow) } as unknown as Workshop)
+    const style = { captionFontSize: 20, laneFontSize: 26, fontSize: 26 }
+    const draw = (lesson: boolean) => workshopToSlate(shown, { native: true, layout: lesson ? { lesson: true } : {}, style: lesson ? { ...style, lesson: true } : style }).nodes
+    const of = (nodes: ReturnType<typeof draw>, id: string) => nodes.find(node => node.options.id === id)!.options as Record<string, any>
+    const slot = slots[0].id
+    const lesson = draw(true), plain = draw(false)
+    // learn mode: the slot keeps its own name at its size; the caption stands under the slot's column, readable
+    expect(of(lesson, 'lane-' + slot).text).toBe('First')
+    expect(of(lesson, 'caption-' + slot).text).toBe('Gather a huge pile of text, no labels needed.')
+    expect(of(lesson, 'caption-' + slot).fontSize).toBeGreaterThanOrEqual(18)
+    const column = of(lesson, 'column-' + slot)
+    expect(of(lesson, 'caption-' + slot).yPos).toBeGreaterThanOrEqual(column.yPos + column.height)
+    expect(of(lesson, 'caption-' + slot)).toMatchObject({ backgroundColor: 'transparent', textYAlign: 'top' })
+    // elsewhere (present mode, an ordinary slate) the caption is in the slot's name, as before
+    expect(of(plain, 'lane-' + slot).text).toContain('Gather a huge pile')
+    expect(of(plain, 'caption-' + slot).text).toBe('')
+  })
   it('outside learn mode a board of columns draws exactly as before', () => {
     const board = ranked()
     expect(workshopToSlate(board, { native: true, layout: {}, style: {} })).toEqual(workshopToSlate(board, { native: true }))
