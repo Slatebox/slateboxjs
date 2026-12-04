@@ -29,7 +29,6 @@ flowchart LR
   ga_4fbuxcx72adx <-->|"uses"| ga_hrntmojih66b
   ga_g23ntqcewz2a <-->|"uses"| ga_hrntmojih66b
   ga_hrntmojih66b -->|"uses"| ga_4xol6kzzacv5
-  ga_hrntmojih66b <-->|"uses"| ga_6ofwuefortth
   ga_hrntmojih66b -->|"uses"| ga_7yst3bdlnzst
   ga_hrntmojih66b -->|"uses"| ga_dpbcevgtweub
   ga_hrntmojih66b -->|"uses"| ga_jivjpb75czq4
