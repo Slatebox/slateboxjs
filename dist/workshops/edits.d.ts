@@ -4,7 +4,7 @@ import { type WorkshopFinder } from './names';
 import type { RuleAudit, RuleInput } from './behaviour';
 import { type AppearanceEdit } from './appearance';
 /** The kinds of board, each with its own rules. */
-export type WorkshopBoardKind = 'lanes' | 'release-plan' | 'customer-interviews' | 'experiment-budget' | 'map' | 'launch-plan' | 'pipeline' | 'budget' | 'hiring-plan' | 'nest' | 'grid';
+export type WorkshopBoardKind = 'lanes' | 'release-plan' | 'customer-interviews' | 'experiment-budget' | 'map' | 'launch-plan' | 'pipeline' | 'budget' | 'hiring-plan' | 'nest' | 'grid' | 'axis';
 /** Every kind of board, for a schema that names them (the app's Workshop record, an MCP tool). */
 export declare const WORKSHOP_BOARD_KINDS: readonly WorkshopBoardKind[];
 export declare function workshopBoardKind(board: Workshop): WorkshopBoardKind;
@@ -342,6 +342,25 @@ export type WorkshopEdit = {
     copyOf?: WorkshopRef;
     shuffle?: boolean;
     label?: string;
+} | {
+    kind: 'place_card';
+    card: WorkshopRef;
+    at?: number;
+    row?: WorkshopRef;
+    tray?: boolean;
+} | {
+    kind: 'set_value';
+    card?: WorkshopRef;
+    value?: number;
+    low?: number;
+    high?: number;
+} | {
+    kind: 'set_axis';
+    min?: number;
+    max?: number;
+    tick?: number;
+    unit?: 'year' | 'month' | 'day' | 'number' | 'percent';
+    scale?: 'linear' | 'log';
 };
 export type WorkshopEditKindName = WorkshopEdit['kind'];
 /** What one edit did: the sentence a person is told, and the ids it concerned or made. */

@@ -1,6 +1,6 @@
-import { workshopRules as z, readAnswerQuestions as B, readWriteBody as F, readRevealBody as D, readTallyShow as q, a as H, b as W, writeRuleSentence as P, revealRuleSentence as U, tallyRuleSentence as K, validateWorkshop as Z, workshopReferences as $, workshopCandidate as I, workshopRefusal as J, workshopHardLimit as Q, workshopRulesLoaded as Y, workshopLaneHeld as O, said as G, registerRulebook as V, roundedBox as X } from "./workshop-model.mjs";
+import { workshopRules as B, readAnswerQuestions as z, readWriteBody as F, readRevealBody as D, readTallyBody as q, a as H, b as W, writeRuleSentence as P, revealRuleSentence as U, tallyRuleSentence as K, validateWorkshop as Z, workshopReferences as $, workshopCandidate as I, workshopRefusal as J, workshopHardLimit as Q, workshopRulesLoaded as Y, workshopLaneHeld as O, said as G, registerRulebook as V, roundedBox as X } from "./workshop-model.mjs";
 import { D as R } from "./NoteDefaults-BjVBa8YH.mjs";
-const Ae = ["capacity", "path", "gate", "bin"], ee = 12, T = { pipeline: [{ id: "amount", noun: "an amount" }] }, E = (e) => Object.values(T).flat().find((n) => n.id === e)?.noun ?? e, ne = /* @__PURE__ */ new Set(["label", "text", "title", "name", "words"]), g = (e) => Y(e.kind) ? z(e.kind).rulebook : void 0;
+const Ae = ["capacity", "path", "gate", "bin"], ee = 12, T = { pipeline: [{ id: "amount", noun: "an amount" }] }, E = (e) => Object.values(T).flat().find((n) => n.id === e)?.noun ?? e, ne = /* @__PURE__ */ new Set(["label", "text", "title", "name", "words"]), g = (e) => Y(e.kind) ? B(e.kind).rulebook : void 0;
 function C(e) {
   return e.kind === "pipeline" ? "pipeline" : g(e) ? "time" : e.kind || e.experience || e.lanes.some((n) => n.station) ? null : "lanes";
 }
@@ -73,11 +73,11 @@ function M(e, n) {
       case "bin":
         return h(["lane"]), { ...w, kind: "bin", lane: a(t.lane) };
       case "tally": {
-        if (h(["show"]), w.severity !== "warn") throw new Error("A tally never refuses a move: it only counts.");
-        return { ...w, kind: "tally", show: q(t.show) };
+        if (h(["show", "as"]), w.severity !== "warn") throw new Error("A tally never refuses a move: it only counts.");
+        return { ...w, kind: "tally", ...q(t, "lanes") };
       }
       case "reveal": {
-        if (h(["after", "notes"]), w.severity !== "warn") throw new Error("A reveal never refuses a move: it only shows notes once you answer.");
+        if (h(["after", "notes", "truth"]), w.severity !== "warn") throw new Error("A reveal never refuses a move: it only shows notes once you answer.");
         return { ...w, kind: "reveal", ...D(t) };
       }
       case "write": {
@@ -86,7 +86,7 @@ function M(e, n) {
       }
       case "answer": {
         if (h(["questions"]), w.severity !== "warn") throw new Error("A knowledge check never refuses a move: its answer rule only warns, and only while practicing.");
-        return { ...w, kind: "answer", questions: B(t.questions, n) };
+        return { ...w, kind: "answer", questions: z(t.questions, n) };
       }
     }
     throw new Error("This board does not know the rule " + String(t.kind) + ".");

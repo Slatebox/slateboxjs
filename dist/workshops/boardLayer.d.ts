@@ -1,5 +1,15 @@
 import type { Workshop } from './model';
 import type { BoardLayer, BoardLayerState } from './native';
+/**
+ * A moment of motion on a shape, played once per `key` on a layer (a redraw draws it still): `drop` falls in with an
+ * elastic bounce (a true spot landing), `pulse` swells once (an estimate's truth marker, a shift arrow), `draw` traces a
+ * line from its start (a drift line). With less motion asked for, nothing moves.
+ */
+export interface LayerAnim {
+    kind: 'drop' | 'pulse' | 'draw';
+    key: string;
+    delay?: number;
+}
 export type LayerShape = {
     t: 'line';
     x1: number;
@@ -9,6 +19,8 @@ export type LayerShape = {
     color: string;
     width?: number;
     dash?: string;
+    role?: string;
+    anim?: LayerAnim;
 }
 /** A box; `role` names it in the document (data-board-layer), and a `grip-` role is drawn above the notes, on its bar. */
  | {
@@ -21,6 +33,7 @@ export type LayerShape = {
     rx?: number;
     opacity?: number;
     role?: string;
+    anim?: LayerAnim;
 }
 /**
  * A path; `arrow` puts an arrowhead at its end. `unlink` makes a 24px stroke under it, a button that removes
@@ -38,6 +51,7 @@ export type LayerShape = {
     role?: string;
     /** How strong the line is (stroke-opacity; a fill keeps its own). */
     strokeOpacity?: number;
+    anim?: LayerAnim;
     /** The arrowhead; `note` is where the words a tapped link says end, if not just before the head. */
     arrow?: {
         x: number;

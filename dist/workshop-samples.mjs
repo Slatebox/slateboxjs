@@ -1,8 +1,9 @@
 import { planSamples as p } from "./workshop-rules.mjs";
-import { gridSamples as u } from "./workshop-grid.mjs";
-import { orderKeys as m } from "./workshop-nest.mjs";
+import { axisSamples as u } from "./workshop-axis.mjs";
+import { gridSamples as m } from "./workshop-grid.mjs";
+import { orderKeys as g } from "./workshop-nest.mjs";
 function r(e, t, o) {
-  const i = m(t.length);
+  const i = g(t.length);
   return t.map(([l, s, d], c) => ({ id: l, label: s, laneId: e, order: i[c], ...o && { parentId: o }, ...d }));
 }
 const a = (e) => ({
@@ -10,7 +11,7 @@ const a = (e) => ({
   rev: 0,
   rules: e.map((t, o) => ({ id: "rule-" + (o + 1), on: !0, severity: "refuse", set: { by: "Slatebox", at: "2026-11-21T00:00:00.000Z", via: "preset" }, ...t }))
 });
-function g() {
+function b() {
   const e = (t, o) => ({ role: "note", source: t, fields: { arr: o } });
   return {
     version: 1,
@@ -32,7 +33,7 @@ function g() {
     behaviour: a([{ kind: "nests", role: "note", under: ["pile"] }, { kind: "depth", max: 1 }, { kind: "rank", by: "sources" }, { kind: "emptyDrop", drop: "new-pile" }])
   };
 }
-function b() {
+function f() {
   return {
     version: 1,
     kind: "nest",
@@ -59,7 +60,7 @@ function b() {
   };
 }
 const n = () => a([{ kind: "nests", role: "action", under: ["cause"], severity: "warn" }, { kind: "depth", max: 6, severity: "warn" }]);
-function f() {
+function v() {
   return {
     version: 1,
     kind: "nest",
@@ -80,7 +81,7 @@ function f() {
     behaviour: n()
   };
 }
-function v() {
+function k() {
   return {
     version: 1,
     kind: "nest",
@@ -98,7 +99,7 @@ function v() {
     behaviour: n()
   };
 }
-function k() {
+function h() {
   const e = (t, o) => ({ fields: { effort: t, impact: o } });
   return {
     version: 1,
@@ -121,7 +122,7 @@ function k() {
     behaviour: a([{ kind: "quadrant", quadrant: "do-now", max: 3 }])
   };
 }
-function h() {
+function y() {
   const e = (t, o = !1) => ({ role: t, ...o && { fields: { contractor: 1 } } });
   return {
     version: 1,
@@ -147,7 +148,7 @@ function h() {
     ])
   };
 }
-function y() {
+function w() {
   const e = (t, o) => ({ role: t, owner: o });
   return {
     version: 1,
@@ -172,24 +173,25 @@ function y() {
     ])
   };
 }
-const P = {
+const I = {
   ...p,
-  "sort-evidence": g,
-  "discovery-tree": b,
-  "break-down": f,
-  "incident-review": v,
-  "impact-effort": k,
-  reorg: h,
-  goals: y,
+  "sort-evidence": b,
+  "discovery-tree": f,
+  "break-down": v,
+  "incident-review": k,
+  "impact-effort": h,
+  reorg: y,
+  goals: w,
+  ...m,
   ...u
 };
 export {
-  f as breakDownSample,
-  P as catalogSamples,
-  b as discoveryTreeSample,
-  y as goalsSample,
-  k as impactEffortSample,
-  v as incidentReviewSample,
-  h as reorgSample,
-  g as sortEvidenceSample
+  v as breakDownSample,
+  I as catalogSamples,
+  f as discoveryTreeSample,
+  w as goalsSample,
+  h as impactEffortSample,
+  k as incidentReviewSample,
+  y as reorgSample,
+  b as sortEvidenceSample
 };

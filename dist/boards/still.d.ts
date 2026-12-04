@@ -49,6 +49,8 @@ export interface StillModules {
     nest: () => Promise<unknown>;
     /** slateboxjs/boards/grid (the grid sheet's kit; registers itself with the kits). Needed only to draw a grid sheet. */
     grid?: () => Promise<unknown>;
+    /** slateboxjs/boards/axis (a timeline's, estimate's or spectrum's kit; registers itself with the kits). Needed only to draw an axis board. */
+    axis?: () => Promise<unknown>;
     /** slateboxjs/workshops/behaviour (the rulebook; registers itself with the model) */
     behaviour: () => Promise<unknown>;
     /** slateboxjs (or slateboxjs/canvas): the canvas class renderStill draws on */

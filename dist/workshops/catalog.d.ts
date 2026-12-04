@@ -53,6 +53,18 @@ export interface CatalogEntry {
     };
     /** A slate holds several boards side by side (up to maxBoardsPerSlate), this one among them. */
     multiPerSlate: true;
+    /**
+     * Round 2 (courses): what it shows that sorting chips into columns cannot, in a sentence: the reason a course or a
+     * builder picks it for a concept (the "better than a column" rule).
+     */
+    teaches?: string;
+    /** How a team uses it on its own slate, after any course: the "useful after the course" rule. */
+    teamUse?: string;
+    /** What add_component takes for it (chat, MCP, exec), field by field, when it takes more than a topic. */
+    add?: {
+        kind: string;
+        fields: Record<string, string>;
+    };
 }
 /**
  * A board with a reveal rule naming slate notes (learnRules.ts): the notes beside a prediction that show what really
@@ -64,7 +76,7 @@ export declare function catalogEntry(id: string): CatalogEntry | undefined;
 /** The entries of a group (or all), in catalogue order. */
 export declare function catalogList(group?: CatalogGroup | 'all'): CatalogEntry[];
 /** The samples a business entry adds: from slateboxjs/workshops/samples (catalogSamples), so this chunk keeps no rules. */
-export type CatalogSample = 'launch-plan' | 'go-live' | 'hiring-plan' | 'pipeline' | 'budget' | 'sort-evidence' | 'discovery-tree' | 'break-down' | 'incident-review' | 'impact-effort' | 'reorg' | 'goals' | 'worksheet' | 'bingo' | 'flashcards';
+export type CatalogSample = 'launch-plan' | 'go-live' | 'hiring-plan' | 'pipeline' | 'budget' | 'sort-evidence' | 'discovery-tree' | 'break-down' | 'incident-review' | 'impact-effort' | 'reorg' | 'goals' | 'worksheet' | 'bingo' | 'flashcards' | 'timeline' | 'estimate' | 'spectrum';
 export type CatalogSamples = Partial<Record<CatalogSample, () => Workshop>>;
 /** The board an entry adds, as data, named after the topic when one is given. A business board needs its sample. */
 export declare function catalogPreset(id: string, topic?: string, samples?: CatalogSamples): Workshop;

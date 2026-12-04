@@ -1,6 +1,14 @@
 import type { Workshop, WorkshopCard } from './model';
-export type QuizQuestionType = 'single' | 'multi' | 'truefalse' | 'order' | 'match' | 'sort';
-export declare const quizQuestionTypes: readonly QuizQuestionType[];
+/** The classic types: chips in columns (a board of plain columns with a quiz). */
+export type ClassicQuestionType = 'single' | 'multi' | 'truefalse' | 'order' | 'match' | 'sort';
+/** Wave A of round 2: a timeline's chips (place), a number or range (estimate), a ranking, a tree's parents, a flow's slots. */
+export type ResponseQuestionType = 'place' | 'estimate' | 'rank' | 'tree' | 'slot';
+/** Wave B: declared so the contract is complete, refused until their boards land (chain, riskmap, spot, dial, scenario). */
+export type LaterQuestionType = 'connect' | 'quadrant' | 'spot' | 'band' | 'route';
+export type QuizQuestionType = ClassicQuestionType | ResponseQuestionType | LaterQuestionType;
+export declare const quizQuestionTypes: readonly ClassicQuestionType[];
+export declare const responseQuestionTypes: readonly ResponseQuestionType[];
+export declare const laterQuestionTypes: readonly LaterQuestionType[];
 /** One question as the board shows it (its stage): the question, its columns with what each says here, and its answer chips. */
 export interface QuizStage {
     qid: string;
@@ -40,7 +48,33 @@ export type QuizKeyEntry = {
     pairs: Record<string, string>;
 } | {
     lanes: Record<string, string>;
+} | PlaceKey | EstimateKey | {
+    parent: Record<string, string | null>;
+} | {
+    slot: Record<string, string>;
 };
+/** A timeline's key: each chip's true value; within `full` of it earns the chip a point, within `half` half a point. */
+export interface PlaceKey {
+    at: Record<string, number>;
+    tolerance?: {
+        full: number;
+        half: number;
+    };
+}
+/**
+ * An estimate's key: the true number, and how near counts. `abs` measures in the axis's unit; `ratio` relatively (on a
+ * log axis the factor between them less 1, so 0.25 is "within a quarter either way"). A point within `full` earns 1,
+ * within `half` 0.5. A range earns 1 when it holds the truth and is no wider than `full`, 0.5 when it holds it but is
+ * wider, 0 when it misses.
+ */
+export interface EstimateKey {
+    value: number;
+    tolerance?: {
+        kind: 'ratio' | 'abs';
+        full: number;
+        half: number;
+    };
+}
 /** A board's answers, by keyRef. */
 export type QuizKey = Record<string, QuizKeyEntry>;
 /** Where a learner put one chip: its column, and its place in that column. */
@@ -58,7 +92,69 @@ export interface QuizQuestionResult {
     sentence: string;
     /** Each placed chip of this question: right (true) or not (false). A chip left in the tray has no mark. */
     marks: Record<string, boolean>;
+    /** Round 2: the share of the question's points earned, 0 to 1 (a chip half a year off, a ranking two swaps away). */
+    partial?: number;
+    /**
+     * Round 2: what a reveal with truth draws for this learner once graded (the true spots, the right order, the expert
+     * tree). The host sends it as release.truth; it is never on the board.
+     */
+    truth?: QuizTruth;
 }
+/** How near a value came: within the key's full mark, its half mark, or off. */
+export type QuizCloseness = 'full' | 'half' | 'off';
+/** A graded question's truth, for the reveal's overlay (axis.ts draws `values`; the other boards draw theirs). */
+export type QuizTruth = {
+    t: 'values';
+    at: Record<string, number>;
+    close: Record<string, QuizCloseness>;
+} | {
+    t: 'order';
+    order: string[];
+} | {
+    t: 'parents';
+    parent: Record<string, string | null>;
+} | {
+    t: 'slots';
+    slot: Record<string, string>;
+};
+/**
+ * A learner's answer to a board, as one tagged union. Placements are the columns' (and a flow's slots, laneId = the
+ * slot's station); values an axis's (a chip's year, an estimate's `guess`, a spectrum's `me`); ranges an estimate's in
+ * range mode; order a ranking's; parents a tree's. Edges, points, flags and route are wave B's (chain, riskmap, spot,
+ * scenario): declared here and refused until their boards land.
+ */
+export type QuizResponse = {
+    t: 'placements';
+    placements: QuizPlacement[];
+} | {
+    t: 'values';
+    at: Record<string, number>;
+} | {
+    t: 'ranges';
+    at: Record<string, [number, number]>;
+} | {
+    t: 'order';
+    order: string[];
+} | {
+    t: 'parents';
+    parent: Record<string, string | null>;
+} | {
+    t: 'edges';
+    edges: [string, string][];
+} | {
+    t: 'points';
+    at: Record<string, {
+        x: number;
+        y: number;
+    }>;
+} | {
+    t: 'flags';
+    at: Record<string, string | null>;
+} | {
+    t: 'route';
+    path: string[];
+};
+export declare const quizResponseTags: readonly QuizResponse['t'][];
 export interface QuizGrade {
     score: number;
     max: number;
@@ -79,9 +175,9 @@ export declare const quizLimits: Readonly<{
  */
 export declare function readQuiz(input: unknown, laneIds: string[], cardIds: string[]): WorkshopQuiz;
 /** The answer rule's questions, read against the board's stages (behaviour.ts calls it for an `answer` rule). */
-export declare function readAnswerQuestions(input: unknown, board: Pick<Workshop, 'quiz'>): AnswerQuestion[];
+export declare function readAnswerQuestions(input: unknown, board: Pick<Workshop, 'quiz'> & Partial<Pick<Workshop, 'kind' | 'axis' | 'nest' | 'lanes' | 'cards'>>): AnswerQuestion[];
 /** One question's answer, checked against its stage: only its own columns and chips. Throws the sentence. */
-export declare function readQuizKeyEntry(stage: QuizStage, type: QuizQuestionType, input: unknown): QuizKeyEntry;
+export declare function readQuizKeyEntry(stage: QuizStage, type: ClassicQuestionType, input: unknown): QuizKeyEntry;
 /** The board's answer rule, or null. */
 export declare function quizAnswerRule(board: Pick<Workshop, 'behaviour'>): {
     id: string;
@@ -143,3 +239,27 @@ export declare function answerRuleCheck(before: Workshop, after: Workshop, move:
 }): {
     sentence: string;
 } | null;
+type AnyBoard = Pick<Workshop, 'quiz'> & Partial<Pick<Workshop, 'kind' | 'axis' | 'nest' | 'lanes' | 'cards' | 'behaviour'>>;
+/** The cards an axis question places: every card but a locked anchor (axis.ts reuses the locked rule for those). */
+export declare function axisAnswerCards(board: AnyBoard): string[];
+/** A round 2 question's answer, checked against its board: only its own cards, slots and values on its axis. */
+export declare function readResponseKeyEntry(board: AnyBoard, question: AnswerQuestion, input: unknown): QuizKeyEntry;
+/**
+ * A learner's answer, read against the board: the ids it names are on the board, its numbers on the board's axis, a
+ * range's ends in order and within the board's rangeWidth, a tree with no loops. A bare list of placements (the
+ * stored shape before round 2) reads as { t: 'placements' }. Wave B's answers are refused until their boards land.
+ * Throws the sentence a person is given.
+ */
+export declare function readResponse(board: Workshop, input: unknown): QuizResponse;
+/**
+ * Grade a learner's answer against the key. Ids and numbers only, never words. Placements on a quiz are graded as
+ * they always were (gradeQuiz). Round 2's questions each earn partial credit: a timeline 1 per chip within the full
+ * mark and 0.5 within the half mark; an estimate 1, 0.5 or 0 (a range by whether it holds the truth and how wide it
+ * is); a ranking n less its Kendall-tau distance in share of pairs; a tree 1 per card under its parent and 0.5 under
+ * the right grandparent; a flow 1 per slot. Each result carries `partial` (0..1) and `truth` (for the reveal). The
+ * sentence never names the right answer.
+ */
+export declare function gradeResponse(board: Workshop, response: QuizResponse | QuizPlacement[], key: QuizKey): QuizGrade;
+/** Kendall-tau distance: the pairs of `truth` the learner put the other way round (a card they left out loses its pairs). */
+export declare function kendallTauDistance(order: string[], truth: string[]): number;
+export {};

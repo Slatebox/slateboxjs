@@ -21,6 +21,7 @@ import { Slate } from "./core/Slate";
 import type { Node as V2Node } from "./core/Node";
 import * as utilsModule from "./utils";
 import { type AnimationDef } from "./core/Animations";
+import type { NodeEffectKind, NodeEffectOptions } from "./core/effects";
 /** v1-style events object passed as the 2nd constructor argument. */
 export type V1Events = Record<string, ((...args: any[]) => any) | undefined>;
 /**
@@ -182,6 +183,14 @@ declare class slate {
     private resolveContainer;
     /** v1: async init resolving to the slate itself. */
     init(): Promise<this>;
+    /**
+     * A transient effect on a note (Slate.effect): ripple, pulse, glow, shake on one note; flow along a connector, travel
+     * and sweep along a path of notes. The same names as the v2 slate, so a host written against either shape calls
+     * slate.effect(...) alike. Before init (no v2 slate yet) nothing is drawn and it answers false.
+     */
+    effect(nodeId: string, kind: NodeEffectKind, options?: NodeEffectOptions): boolean;
+    /** Fetch the effects module ahead of the first effect (Slate.preloadEffects). */
+    preloadEffects(): Promise<void>;
     /** v1: `slate.exportJSON()` → JSON string */
     exportJSON(): string;
     /** v1: `slate.loadJSON(jsonString)` */

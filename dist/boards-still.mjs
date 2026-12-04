@@ -1,4 +1,4 @@
-const D = ["launch-plan", "hiring-plan", "pipeline", "budget", "nest", "grid"], C = {
+const D = ["launch-plan", "hiring-plan", "pipeline", "budget", "nest", "grid", "axis"], C = {
   fontFamily: "Manrope",
   fontSize: 18,
   laneFontSize: 20,
@@ -75,9 +75,9 @@ function G(t, r) {
 }
 function K(t) {
   const r = (t ?? []).map((o) => o?.options ?? {}).filter((o) => w(o.xPos) && w(o.yPos) && o.opacity !== 0 && Number(o.width) > 0 && Number(o.height) > 0).map((o) => ({ x: o.xPos, y: o.yPos, width: Number(o.width), height: Number(o.height) }));
-  return A(r);
+  return E(r);
 }
-function A(t) {
+function E(t) {
   if (!t.length) return null;
   const r = Math.min(...t.map((e) => e.x)), o = Math.min(...t.map((e) => e.y)), a = Math.max(...t.map((e) => e.x + e.width)), n = Math.max(...t.map((e) => e.y + e.height));
   return { x: r, y: o, width: a - r, height: n - o };
@@ -122,20 +122,21 @@ function Z(t) {
       c ? t.boards() : null,
       i?.kind === "nest" ? t.nest() : null,
       i?.kind === "grid" ? t.grid ? t.grid() : Promise.reject(new Error("Pass a grid loader (slateboxjs/boards/grid) to draw a grid sheet.")) : null,
+      i?.kind === "axis" ? t.axis ? t.axis() : Promise.reject(new Error("Pass an axis loader (slateboxjs/boards/axis) to draw a timeline, an estimate or a spectrum.")) : null,
       // A kit board's legend is its rulebook's sentences (boardChrome kitLegend), so a kit board needs it too.
       (i?.behaviour || c) && !h.rulebookLoaded() ? t.behaviour() : null
     ]);
     return f ? { kit: f.kitFor(i.kind), layoutFor: (l) => f.boardLayoutFor(l) } : { kit: void 0, layoutFor: (l) => ({ lanesPerRow: I(l, i) }) };
   }
-  async function d(i, c, { how: h = "still", origin: f, scope: l, width: b = 1440, style: y } = {}) {
-    const p = await o();
-    n(p);
-    const { kit: x, layoutFor: m } = await e(c);
-    return p.attachWorkshop(i, c, {
+  async function d(i, c, { how: h = "still", origin: f, scope: l, width: g = 1440, style: y } = {}) {
+    const m = await o();
+    n(m);
+    const { kit: x, layoutFor: p } = await e(c);
+    return m.attachWorkshop(i, c, {
       readOnly: !0,
       origin: f,
-      layout: m(b),
-      style: y ?? O(i.freeNodes?.() ?? [], p, a),
+      layout: p(g),
+      style: y ?? O(i.freeNodes?.() ?? [], m, a),
       // A draft wears its dashed frame; a still's chrome scales with the board, as an export's does.
       ...h === "draft" ? { draft: !0 } : { still: !0 },
       ...(l || h === "draft") && { scope: l ?? "pv" },
@@ -143,22 +144,22 @@ function Z(t) {
     });
   }
   async function u(i, c, { width: h = 1440, plainCards: f = !1 } = {}) {
-    const l = Array.isArray(c?.nodes) ? c.nodes : [], b = O(l, await o(), a, { plainCards: f }), y = [];
-    for (const p of B(c)) {
-      if (!p.origin) continue;
-      const x = p.id === "main";
+    const l = Array.isArray(c?.nodes) ? c.nodes : [], g = O(l, await o(), a, { plainCards: f }), y = [];
+    for (const m of B(c)) {
+      if (!m.origin) continue;
+      const x = m.id === "main";
       try {
-        const m = await d(i, p.workshop, { how: "still", origin: p.origin, scope: x ? void 0 : p.id, width: h, style: b });
-        await m.whenDrawn?.(), y.push(m);
-      } catch (m) {
-        console.warn("A board on this slate could not be drawn on its picture.", m);
+        const p = await d(i, m.workshop, { how: "still", origin: m.origin, scope: x ? void 0 : m.id, width: h, style: g });
+        await p.whenDrawn?.(), y.push(p);
+      } catch (p) {
+        console.warn("A board on this slate could not be drawn on its picture.", p);
       }
     }
     return y;
   }
   async function s(i, c, { frame: h, width: f = 1440, plainCards: l = !1 } = {}) {
     if (!t.Slate) throw new Error("renderStill needs the canvas: pass a Slate loader to createStillRenderer.");
-    const b = await t.Slate(), y = new b(i, {
+    const g = await t.Slate(), y = new g(i, {
       name: c?.options?.name,
       enabled: !1,
       showMultiSelect: !1,
@@ -168,26 +169,26 @@ function Z(t) {
       viewPort: { showCoordinates: !1, allowDrag: !1 },
       panZoom: { enabled: !1 },
       events: { isReadOnly: () => !0 }
-    }), { creative: p, boards: x, ...m } = c ?? {};
-    await y.loadJSON({ ...m, nodes: Array.isArray(c?.nodes) ? c.nodes : [] }, !1, !0);
-    const v = await u(y, c, { width: f, plainCards: l }), E = A([K(c?.nodes), ...v.map((g) => g.frame ?? g.bounds)].filter(Boolean)), M = h ?? U(i) ?? E ?? { x: 0, y: 0, width: 800, height: 450 }, k = () => {
-      const g = i.clientWidth, P = i.clientHeight;
-      if (!g || !P) return;
-      const S = $(M, g, P);
+    }), { creative: m, boards: x, ...p } = c ?? {};
+    await y.loadJSON({ ...p, nodes: Array.isArray(c?.nodes) ? c.nodes : [] }, !1, !0);
+    const v = await u(y, c, { width: f, plainCards: l }), A = E([K(c?.nodes), ...v.map((b) => b.frame ?? b.bounds)].filter(Boolean)), M = h ?? U(i) ?? A ?? { x: 0, y: 0, width: 800, height: 450 }, k = () => {
+      const b = i.clientWidth, F = i.clientHeight;
+      if (!b || !F) return;
+      const S = $(M, b, F);
       y.canvas?.viewbox?.(S.x, S.y, S.width, S.height);
     };
     k();
-    const F = typeof ResizeObserver > "u" ? null : new ResizeObserver(k);
-    return F?.observe(i), i.dataset.stillDrawn = "true", {
+    const P = typeof ResizeObserver > "u" ? null : new ResizeObserver(k);
+    return P?.observe(i), i.dataset.stillDrawn = "true", {
       slate: y,
       boards: v,
       frame: M,
       fit: k,
       destroy() {
-        F?.disconnect();
-        for (const g of v)
+        P?.disconnect();
+        for (const b of v)
           try {
-            g.destroy();
+            b.destroy();
           } catch {
           }
         try {

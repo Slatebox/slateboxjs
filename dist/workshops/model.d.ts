@@ -6,8 +6,9 @@ export { releaseLoad, releasePlan } from './release';
 import type { Behaviour } from './behaviour';
 import { type WorkshopQuiz } from './quiz';
 import { type WorkshopTally } from './tally';
-export { readQuiz, readAnswerQuestions, readQuizKey, readQuizKeyEntry, readPlacements, applyPlacements, gradeQuiz, quizStageBoard, quizAnswerRule, quizScoreText, markQuizResults, quizMarkLook, quizLimits, quizQuestionTypes, type WorkshopQuiz, type QuizStage, type AnswerQuestion, type QuizKey, type QuizKeyEntry, type QuizPlacement, type QuizGrade, type QuizQuestionResult, type QuizQuestionType } from './quiz';
+export { readQuiz, readAnswerQuestions, readQuizKey, readQuizKeyEntry, readPlacements, applyPlacements, gradeQuiz, quizStageBoard, quizAnswerRule, quizScoreText, markQuizResults, quizMarkLook, quizLimits, quizQuestionTypes, type WorkshopQuiz, type QuizStage, type AnswerQuestion, type QuizKey, type QuizKeyEntry, type QuizPlacement, type QuizGrade, type QuizQuestionResult, type QuizQuestionType, readResponse, gradeResponse, readResponseKeyEntry, kendallTauDistance, axisAnswerCards, responseQuestionTypes, laterQuestionTypes, quizResponseTags, type QuizResponse, type QuizTruth, type QuizCloseness, type PlaceKey, type EstimateKey, type ClassicQuestionType, type ResponseQuestionType, type LaterQuestionType } from './quiz';
 import type { GridCell, GridFields } from './gridGeometry';
+import type { AxisFormat, AxisScale, AxisUnit } from './axisScale';
 export type { GridCell, GridFields, GridPageSize, GridOrientation } from './gridGeometry';
 export type { Behaviour, BehaviourRule, BehaviourVerdict, RuleAudit, RuleBody, RuleInput, RuleKindId, WorkshopMoveCheck } from './behaviour';
 export { registerRulebook, rulebook, rulebookLoaded, registerWorkshopRules, workshopRulesLoaded, workshopRules, workshopNewCardName, type RulebookHooks, type BusinessBoardRules, type BusinessEditStep, type BusinessEditTools, type WorkshopFieldReader, type WorkshopLimits } from './kinds';
@@ -85,6 +86,12 @@ export interface WorkshopCard {
     fields?: Record<string, number>;
     /** Nest board with owners (Goals & owners): the team that owns it, by id. */
     owner?: string;
+    /** Axis board (timeline, estimate, spectrum): the value it is placed at; none while it waits in the tray. */
+    at?: number;
+    /** Axis board with rows: the row it sits on, by id (axis.rows). */
+    row?: string;
+    /** Axis board in range mode: the low and high ends of the learner's range (an estimate band). */
+    range?: [number, number];
     /** Grid sheet: what kind of tile it is and what it holds (read only by the grid's rules, grid.ts). */
     tile?: GridTile;
     /** Grid sheet: the cell a tile on a page sits in (0-based; 1-based in every sentence) and its span. A tile in the tray has none. */
@@ -232,6 +239,8 @@ export interface Workshop {
     nest?: NestFields;
     /** Grid sheet: its page (size, orientation, margin in inches) and its cells (rows, columns, gutter in inches). */
     grid?: GridFields;
+    /** Axis board (timeline, estimate, spectrum): its scale, ends, unit, ticks, rows and fixed anchors (axis.ts). */
+    axis?: AxisFields;
     /** Pipeline: the forecast target, and the currency sign amounts are written with. */
     forecast?: {
         target: number;
@@ -309,7 +318,7 @@ export interface HiringFields {
     };
 }
 /** The business boards: drawn by a board kit (slateboxjs/boards) on a live slate. */
-export type BusinessBoardKind = 'launch-plan' | 'pipeline' | 'budget' | 'hiring-plan' | 'nest' | 'grid';
+export type BusinessBoardKind = 'launch-plan' | 'pipeline' | 'budget' | 'hiring-plan' | 'nest' | 'grid' | 'axis';
 export declare const businessBoardKinds: readonly BusinessBoardKind[];
 export interface NestFields {
     /** Piles, a tree, or a 2 by 2 (impact × effort: cards placed by two scores). */
@@ -330,6 +339,35 @@ export interface NestFields {
         label: string;
     }[];
 }
+/**
+ * An axis board's line (timeline, estimate, spectrum): linear or log, its two ends and unit, the tick spacing, how values
+ * are written, the words at each end (a spectrum's "Always hold back" and "Always share"), rows (one per lab, say), fixed
+ * anchors drawn from the start ("GPT-2: 1.5 billion"), and what a learner does on it: place chips (a timeline), commit
+ * to a number or a range (an estimate) or say where they stand (a spectrum).
+ */
+export interface AxisFields {
+    scale: AxisScale;
+    min: number;
+    max: number;
+    unit: AxisUnit;
+    tick: number;
+    mode: 'place' | 'estimate' | 'spectrum';
+    /** An estimate in range mode: the learner sets a low and a high end. */
+    range?: true;
+    format?: AxisFormat;
+    currency?: string;
+    labels?: [string, string];
+    rows?: {
+        id: string;
+        label: string;
+    }[];
+    anchors?: {
+        label: string;
+        at: number;
+    }[];
+}
+export type { AxisScale, AxisUnit, AxisFormat } from './axisScale';
+export { axisFraction, axisValueAt, axisSnapValue, axisValueText, axisDistance } from './axisScale';
 export declare function businessKind(board: Pick<Workshop, 'kind'>): BusinessBoardKind | undefined;
 /** The id of the note a card stands for: the note it was made from, when that note's id is not the card's. */
 export declare function workshopNoteIdOf(card: Pick<WorkshopCard, 'id' | 'noteId'>): string;
@@ -829,10 +867,10 @@ export declare const industrialWorkshop: Workshop;
 export * from './moonGallery';
 export * from './darkroom/model';
 export * from './edits';
-export { readTally, readTallyShow, tallyCaption, tallyCounts, tallyAnswered, tallyRule, tallyRuleSentence, tallyShows, type TallyShow, type WorkshopTally } from './tally';
-export { readRevealBody, readWriteBody, revealRule, revealRuleSentence, writeRules, writeRuleSentence, writtenText, learnRuleLimits, type RevealRuleBody, type WriteRuleBody } from './learnRules';
+export { readTally, readTallyShow, readTallyBody, tallyCaption, tallyCounts, tallyAnswered, tallyRule, tallyRuleSentence, tallyShows, tallyAses, type TallyShow, type TallyAs, type WorkshopTally, type WorkshopCountsTally, type WorkshopDistributionTally } from './tally';
+export { readRevealBody, readWriteBody, revealRule, revealRuleSentence, writeRules, writeRuleSentence, writtenText, learnRuleLimits, revealAfters, type RevealAfter, type RevealRuleBody, type WriteRuleBody } from './learnRules';
 export { said, listed, unquoted, named, countWord, pointing, workshopFinder, WorkshopReferenceError, type WorkshopFinder } from './names';
-export { attachWorkshop, type AttachWorkshopOptions, type AttachedWorkshop, type WorkshopCandidateChooser, type WorkshopChangeEvent, type WorkshopRefusalEvent, type WorkshopSelection, type WorkshopOverrideAsk, type WorkshopOverrideOffer, type WorkshopBoardKit, type PartPlace, type BoardLayer, type BoardLayerState, type HandleResult, registerRuleControls, type RuleControlsMode, type RuleControlsHooks } from './native';
+export { attachWorkshop, type AttachWorkshopOptions, type AttachedWorkshop, type WorkshopCandidateChooser, type WorkshopChangeEvent, type WorkshopRefusalEvent, type WorkshopSelection, type WorkshopOverrideAsk, type WorkshopOverrideOffer, type WorkshopBoardKit, type PartPlace, type BoardLayer, type BoardLayerState, type HandleResult, registerRuleControls, type RuleControlsMode, type RuleControlsHooks, type WorkshopRelease } from './native';
 export { createBoardLayer, layerInk, renderLayerShapes, type LayerShape } from './boardLayer';
 export { boardLegend, boardChromeShapes, boardBadgeShapes, boardChromeLayout, boardChromeLabel, boardChromeStyles, chromeInk, DRAFT_TAG, boardChromeBox, chromeScaleAt, chromeTagScaleAt, CHROME_MAX_SCALE, CHROME_CHIPS_MAX_SCALE, type LegendItem, type LegendIcon, type ChromeOptions } from './boardChrome';
 export type StartupExperience = {

@@ -1,9 +1,10 @@
 import type { Workshop } from './model';
 import type { WorkshopEdit, WorkshopRef } from './edits';
 import type { BusinessEditStep, BusinessEditTools } from './kinds';
-import { type TallyShow } from './tally';
+import { type TallyAs, type TallyShow } from './tally';
+import { type RevealAfter } from './learnRules';
 import { type AnswerQuestion } from './quiz';
-export type RuleKindId = 'capacity' | 'path' | 'gate' | 'bin' | 'answer' | 'tally' | 'reveal' | 'write' | TimeRuleKindId | NestRuleKindId | GridRuleKindId;
+export type RuleKindId = 'capacity' | 'path' | 'gate' | 'bin' | 'answer' | 'tally' | 'reveal' | 'write' | TimeRuleKindId | NestRuleKindId | GridRuleKindId | AxisRuleKindId;
 export declare const ruleKindIds: readonly RuleKindId[];
 /** A plan's rule kinds (timeRules.ts, with the plans' rules): a launch plan's and a hiring plan's. */
 export type TimeRuleKindId = 'deadline' | 'overlap' | 'snap' | 'workdays' | 'blackout' | 'cascade' | 'locked';
@@ -11,6 +12,8 @@ export type TimeRuleKindId = 'deadline' | 'overlap' | 'snap' | 'workdays' | 'bla
 export type NestRuleKindId = 'nests' | 'children' | 'depth' | 'rank' | 'emptyDrop' | 'quadrant' | 'parent' | 'contains' | 'sameOwnerAs';
 /** A grid sheet's rule kinds (grid.ts): the tiles it uses, how many of a kind, what every page needs, how big a kind spans. */
 export type GridRuleKindId = 'tileTypes' | 'tileMax' | 'tileNeeds' | 'tileSpan';
+/** An axis board's rule kinds (axis.ts): the step values snap to, a chip on any row or its own, chips that fan out, a range's width. */
+export type AxisRuleKindId = 'axisSnap' | 'axisRows' | 'axisSpacing' | 'rangeWidth';
 /** Who set a rule, when, and from where (canvas: a rule control drawn on the board). Shown when a refusal is explained. */
 export interface RuleAudit {
     by: string;
@@ -39,10 +42,12 @@ export type RuleBody = {
 } | {
     kind: 'tally';
     show: TallyShow;
+    as?: TallyAs;
 } | {
     kind: 'reveal';
-    after: 'answer';
-    notes: string[];
+    after: RevealAfter;
+    notes?: string[];
+    truth?: boolean;
 } | {
     kind: 'write';
     card: string;
@@ -122,6 +127,19 @@ export type RuleBody = {
     type: string;
     rows: number;
     cols: number;
+} | {
+    kind: 'axisSnap';
+    step: number;
+} | {
+    kind: 'axisRows';
+    cards: 'any' | 'own';
+} | {
+    kind: 'axisSpacing';
+    min: number;
+} | {
+    kind: 'rangeWidth';
+    min?: number;
+    max?: number;
 };
 export type BehaviourRule = RuleBody & {
     id: string;
