@@ -209,6 +209,8 @@ export interface WorkshopBoardKit {
   keyChoices?(board: Workshop, part: string, key: string): { said: string; edits: WorkshopEdit[] }[] | string | null
   /** What a screen reader is told a focused card's keys do, after its name. */
   cardKeys?: string
+  /** What a screen reader calls one of this board's cards, when its column alone does not say where it is (an axis chip's value). */
+  cardName?: (board: Workshop, cardId: string) => string | null
   /** Outline the lanes a held card may go to. Off for a launch plan, where every team takes every task. */
   laneCues: boolean
   /** The card a part belongs to (a card, or one of its grips); null for any other part. Left out, only a card's own note. */
@@ -2943,6 +2945,8 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     }
     if (target?.kind === 'card') {
       const card = model.cards.find(item => item.id === target.key)
+      const own = card && kit?.cardName?.(model, card.id)
+      if (own) return own
       const lane = card && model.lanes.find(item => item.id === card.laneId)
       return card && lane ? `${card.label || 'Empty card'}, in ${lane.label}${kit?.cardKeys ? '. ' + kit.cardKeys : ''}` : null
     }

@@ -21,8 +21,8 @@ const palettes: Record<string, { ink: string; paper: string; accent: string }> =
   light: { ink: '#1d2b24', paper: '#f7f3e8', accent: '#2f6f5e' },
 }
 const palette = palettes[theme] ?? palettes.light
-document.documentElement.style.setProperty('--slatebox-board-canvas-ink', palette.ink)
-document.documentElement.style.setProperty('--slatebox-board-halo', palette.paper)
+// No --slatebox-board-* properties here: the app sets them only on a dark canvas that follows the theme, never on a
+// course slate with its own background, so the board must read from its palette alone (axisInk).
 
 const set = { by: 'Slatebox', at: '2026-12-04T00:00:00.000Z', via: 'preset' as const }
 const rule = (id: string, body: Record<string, unknown>, severity: 'refuse' | 'warn' = 'warn') => ({ id, on: true, severity, set, ...body })
