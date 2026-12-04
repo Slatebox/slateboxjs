@@ -81,7 +81,7 @@ test('new connected nodes start blank and keep authored labels and edges through
   }
   const expected = ['Named with click', 'Named with drag', 'Named with keyboard']
   await expect.poll(() => page.evaluate(async ids => {
-    const response = await (window as any).Meteor.callAsync('slates.get',{shareId:location.pathname.split('/').pop()})
+    const response = await (window as any).Meteor.callAsync('slates.open',{shareId:location.pathname.split('/').pop()})
     return ids.map(id => response.slateBase?.nodes?.find((n:any) => n.options.id === id)?.options.text)
   }, children), {timeout:25000}).toEqual(expected)
   await page.reload()

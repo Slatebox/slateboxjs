@@ -55,7 +55,7 @@ export async function seedFirstNote(page: Page, text = "Welcome!") {
   const shareId = new URL(page.url()).pathname.split("/").pop();
   for (let tries = 0; tries < 60; tries++) {
     const stored = await page.evaluate(async ([shareId, text]) => {
-      const found = await (window as any).Meteor.callAsync("slates.get", { shareId }).catch(() => null);
+      const found = await (window as any).Meteor.callAsync("slates.open", { shareId }).catch(() => null);
       return Boolean(found?.slateBase?.nodes?.some((n: any) => n.options?.text === text));
     }, [shareId, text] as const);
     if (stored) return;

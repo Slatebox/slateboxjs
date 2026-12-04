@@ -93,7 +93,7 @@ for (const width of [1440, 390]) test(`${width}px: typed steps are previewed on 
   try {
     const key = await newDrawing(page)
     await pinned(page)
-    const stored = () => page.evaluate(async id => (await (window as any).Meteor.callAsync('slates.get', { shareId: id })).slateBase.nodes, key)
+    const stored = () => page.evaluate(async id => (await (window as any).Meteor.callAsync('slates.open', { shareId: id })).slateBase.nodes, key)
     const original = await stored()
     const first = original.find((n: any) => n.options.text)?.options.text as string
     expect(first, 'a new slate has a named note to continue from').toBeTruthy()
@@ -185,7 +185,7 @@ for (const [kind, message, shows] of [
   const page = await context.newPage()
   try {
     const key = await newDrawing(page)
-    const stored = () => page.evaluate(async id => (await (window as any).Meteor.callAsync('slates.get', { shareId: id })).slateBase, key)
+    const stored = () => page.evaluate(async id => (await (window as any).Meteor.callAsync('slates.open', { shareId: id })).slateBase, key)
     const before = await stored()
     const notes = await page.evaluate(() => (window as any).slate.v2.nodes.allNodes.length)
     await ask(page, message)
@@ -279,7 +279,7 @@ test('a preview the drawing has moved on from cannot be kept: Keep is off, the r
   const page = await context.newPage()
   try {
     const key = await newDrawing(page)
-    const stored = () => page.evaluate(async id => (await (window as any).Meteor.callAsync('slates.get', { shareId: id })).slateBase.nodes, key)
+    const stored = () => page.evaluate(async id => (await (window as any).Meteor.callAsync('slates.open', { shareId: id })).slateBase.nodes, key)
     const seed = (await stored()).find((n: any) => n.options.text)
     await ask(page, seed.options.text + ' → Next step')
     await expect(previewNote(page, 'Next step')).toBeVisible()
@@ -316,7 +316,7 @@ test('exports leave a pending preview out, and the canvas keeps showing it', asy
   const page = await context.newPage()
   try {
     const key = await newDrawing(page)
-    const first = (await page.evaluate(async id => (await (window as any).Meteor.callAsync('slates.get', { shareId: id })).slateBase.nodes, key))
+    const first = (await page.evaluate(async id => (await (window as any).Meteor.callAsync('slates.open', { shareId: id })).slateBase.nodes, key))
       .find((n: any) => n.options.text).options.text as string
     await ask(page, first + ' → Exported step')
     await expect(previewNote(page, 'Exported step')).toBeVisible()
@@ -342,7 +342,7 @@ test('when the preview arrives, keyboard focus moves from Cancel to Keep, not to
   const page = await context.newPage()
   try {
     const key = await newDrawing(page)
-    const first = (await page.evaluate(async id => (await (window as any).Meteor.callAsync('slates.get', { shareId: id })).slateBase.nodes, key))
+    const first = (await page.evaluate(async id => (await (window as any).Meteor.callAsync('slates.open', { shareId: id })).slateBase.nodes, key))
       .find((n: any) => n.options.text).options.text as string
     await page.evaluate(() => {
       // Restated (combined release): drawing requests preview through exec (canvasConversation.preview).

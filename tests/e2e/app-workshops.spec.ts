@@ -84,7 +84,7 @@ test('review a workshop, move a card, present and open a private editable slate'
           try { await meteor.callAsync(name, arg); return 'allowed' }
           catch (err: any) { return err.reason }
         }
-        const canvas = await meteor.callAsync('slates.get', { shareId: id })
+        const canvas = await meteor.callAsync('slates.open', { shareId: id })
         return [await code('workshops.restore', id!), await reason('workshops.draft', 'Review our winter shutdown pilots'), Boolean(canvas?.slateBase)]
       }, shareId)
       // Restated 2026-11-22 (Slatebox Pro): included AI is no longer free each month; a visitor who is not signed in is asked to sign in

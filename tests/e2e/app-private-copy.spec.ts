@@ -17,7 +17,7 @@ test("independent copies of private and published slates start private for a fre
   }, { email, password });
 
   const read = (key: string) => page.evaluate(async shareId => {
-    const { slateBase: slate } = await (window as any).Meteor.callAsync("slates.get", { shareId });
+    const { slateBase: slate } = await (window as any).Meteor.callAsync("slates.open", { shareId });
     return slate && {
       id: slate.options.id, owner: slate.userId, text: slate.nodes.map((n: any) => n.options.text),
       visibility: [slate.options.isPrivate, slate.options.isUnlisted, slate.options.isPublic],
@@ -52,7 +52,7 @@ test("independent copies of private and published slates start private for a fre
       const name = visibility + " exhibit";
       await page.evaluate(async ({key, name, visibility}) => {
         const meteor = (window as any).Meteor;
-        const {slateBase: slate} = await meteor.callAsync("slates.get", {shareId:key});
+        const {slateBase: slate} = await meteor.callAsync("slates.open", {shareId:key});
         slate.options.name = name;
         await meteor.callAsync("slates.update", {slate});
         if (visibility === "public") await meteor.callAsync("slateAccess.configureLink", {slateId:slate.options.id, type:visibility, permission:"READ"});

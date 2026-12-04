@@ -82,7 +82,7 @@ test('a signed-in stranger cannot change, empty, delete or plant a slate through
     expect(after.options.welcomeAid).toBe('ai_probe')
     expect(after.options.directWriteProbe).toBeUndefined()
     expect(after.nodes.map((node: any) => node.options.id)).toEqual(before.nodes.map((node: any) => node.options.id))
-    expect(await page.evaluate(id => (window as any).Meteor.callAsync('slates.get', { shareId: id }).then((found: any) => Boolean(found?.slateBase), () => false), planted)).toBe(false)
+    expect(await page.evaluate(id => (window as any).Meteor.callAsync('slates.open', { shareId: id }).then((found: any) => Boolean(found?.slateBase), () => false), planted)).toBe(false)
   } finally {
     try { await removeTestGuest(stranger, strangerId) } finally { await other.close() }
     await removeTestGuest(page, ownerId)

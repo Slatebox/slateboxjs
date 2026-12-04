@@ -30,7 +30,7 @@ test('packaged tools create private maps and source diagrams through the same op
   let principal: string | null = null
   let mcp: InstanceType<typeof Client> | undefined
   const mine = () => owner.evaluate(async () =>
-    (await (window as any).Meteor.callAsync('slates.get', { type: 'mine', skip: 0, limit: 20 })).slates.map((s: { shareId: string }) => s.shareId).sort())
+    (await (window as any).Meteor.callAsync('slates.open', { type: 'mine', skip: 0, limit: 20 })).slates.map((s: { shareId: string }) => s.shareId).sort())
   try {
     const entry = new URL('/new?empty=1', origin)
     entry.hash = new URLSearchParams({ brief: 'Agent tools verification ' + fixtureId }).toString()

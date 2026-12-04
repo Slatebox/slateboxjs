@@ -66,7 +66,7 @@ test("Meteor host persists collaborative text, grouping, themes, and primitive p
         const w = window as any;
         const meteor = w.Meteor || w.Package?.meteor?.Meteor;
         if (!meteor?.callAsync) return false;
-        const result = await meteor.callAsync("slates.get", { shareId: share });
+        const result = await meteor.callAsync("slates.open", { shareId: share });
         const node = result?.slateBase?.nodes?.find(
           (item: any) => item?.options?.id === id
         );
@@ -89,7 +89,7 @@ test("Meteor host persists collaborative text, grouping, themes, and primitive p
         const w = window as any;
         const meteor = w.Meteor || w.Package?.meteor?.Meteor;
         if (!meteor?.callAsync) return false;
-        const result = await meteor.callAsync("slates.get", { shareId: share });
+        const result = await meteor.callAsync("slates.open", { shareId: share });
         const node = result?.slateBase?.nodes?.find(
           (item: any) => item?.options?.id === id
         );
@@ -173,7 +173,7 @@ test("Meteor host persists collaborative text, grouping, themes, and primitive p
           const w = window as any;
           const meteor = w.Meteor || w.Package?.meteor?.Meteor;
           if (!meteor?.callAsync) return false;
-          const result = await meteor.callAsync("slates.get", { shareId: share });
+          const result = await meteor.callAsync("slates.open", { shareId: share });
           const nodes = result?.slateBase?.nodes || [];
           return ids.every((id) => {
             const actual = nodes.find((item: any) => item?.options?.id === id)?.options
@@ -261,7 +261,7 @@ test("Meteor host persists collaborative text, grouping, themes, and primitive p
           const w = window as any;
           const meteor = w.Meteor || w.Package?.meteor?.Meteor;
           if (!meteor?.callAsync) return false;
-          const result = await meteor.callAsync("slates.get", { shareId: share });
+          const result = await meteor.callAsync("slates.open", { shareId: share });
           const options = result?.slateBase?.nodes?.find(
             (item: any) => item?.options?.id === id
           )?.options;

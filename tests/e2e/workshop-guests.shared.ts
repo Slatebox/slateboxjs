@@ -4,7 +4,7 @@ const origin = new URL(process.env.SLATEBOX_APP_URL || 'http://localhost:3000')
 
 export const userId = (page: Page) => page.evaluate((): string | null => (window as any).Meteor?.userId() ?? null)
 export const getSlate = (page: Page, key: string) => page.evaluate(async key =>
-  (await (window as any).Meteor.callAsync('slates.get', {shareId: key}))?.slateBase, key)
+  (await (window as any).Meteor.callAsync('slates.open', {shareId: key}))?.slateBase, key)
 
 export async function dismissWelcome(page: Page) {
   const ok = page.getByRole('dialog', { name: /welcome/i }).getByRole('button', { name: 'OK', exact: true })

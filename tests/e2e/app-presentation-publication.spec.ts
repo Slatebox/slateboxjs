@@ -12,7 +12,7 @@ async function verifyTimedDeck(viewer: Page, shareId: string) {
   const pause = viewer.getByRole('button', {name:'Pause presentation', exact:true})
   await expect(play).toBeVisible()
   const durations: number[] = await viewer.evaluate(async id => {
-    const {presentation} = await (window as any).Meteor.callAsync('presentations.get', {slateShareId:id, asPublished:true})
+    const {presentation} = await (window as any).Meteor.callAsync('presentations.forPlayer', {slateShareId:id, asPublished:true})
     return presentation.viewpoints.map((scene: {duration: number}) => scene.duration)
   }, shareId)
   expect(durations.length).toBeGreaterThan(1)
@@ -134,7 +134,7 @@ test('author reorders scenes, publishes an unlisted deck, and withdraws guest an
     await page.getByRole('button',{name:'Copy embed code',exact:true}).click()
     const snippet = await page.evaluate(()=>navigator.clipboard.readText())
     const version = await page.evaluate(async slateShareId => {
-      const result = await (window as any).Meteor.callAsync('presentations.get', { slateShareId, asPublished: false })
+      const result = await (window as any).Meteor.callAsync('presentations.forPlayer', { slateShareId, asPublished: false })
       return result.presentations.find((item: { isPublished: boolean }) => item.isPublished)
     }, id)
     const embedHost = await guest.newPage()

@@ -199,7 +199,7 @@ async function verifyReopened(page: Page, saved: Map<string, Geometry>) {
     const win = window as any;
     const slate = win.__slateboxInstances.find((s:any)=>s.element.id==="slateCanvas");
     const board = server
-      ? (await win.Meteor.callAsync("slates.get",{shareId:location.pathname.split("/").pop()})).slateBase
+      ? (await win.Meteor.callAsync("slates.open",{shareId:location.pathname.split("/").pop()})).slateBase
       : JSON.parse(slate.exportJSON());
     return (board?.nodes || [])
       .map((n:any)=>n.options)
@@ -269,7 +269,7 @@ test("archived flowchart keeps its wrapped label and connections through repeate
   const shareId = new URL(page.url()).pathname.split("/").pop();
   const databaseId = await page.evaluate(async ({shareId, nodes}) => {
     const meteor = (window as any).Meteor;
-    const {slateBase} = await meteor.callAsync("slates.get", {shareId});
+    const {slateBase} = await meteor.callAsync("slates.open", {shareId});
     if (!meteor.userId() || ![slateBase.ownerId, slateBase.userId].includes(meteor.userId())) {
       throw new Error("The new slate must belong to this guest");
     }
@@ -288,7 +288,7 @@ test("archived flowchart keeps its wrapped label and connections through repeate
     for (const delta of [-23, 17]) state = await rotateSelected(page, id, state, delta, true);
     await verifyReopened(page, new Map([[id,state]]));
     const stored = await page.evaluate(async key =>
-      (await (window as any).Meteor.callAsync("slates.get", {shareId:key})).slateBase.nodes, shareId);
+      (await (window as any).Meteor.callAsync("slates.open", {shareId:key})).slateBase.nodes, shareId);
     const edges = (nodes:any[]) => [...new Set(nodes.flatMap(node =>
       (node.relationships?.associations || []).map((edge:any) => edge.parentId + "/" + edge.childId)))].sort();
     expect(stored).toHaveLength(archived.nodes.length);

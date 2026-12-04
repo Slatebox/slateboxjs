@@ -32,7 +32,7 @@ async function newSlate(page: Page) {
 const welcome = (page: Page) => page.getByRole('region', { name: 'Your slate is ready' })
 const panel = (page: Page) => page.getByRole('complementary', { name: 'Ask Slatebox' })
 const stored = (page: Page) => page.evaluate(async (shareId) =>
-  ((await (window as any).Meteor.callAsync('slates.get', { shareId }))?.slateBase?.nodes ?? []).map((n: any) => n.options.text), new URL(page.url()).pathname.split('/').pop())
+  ((await (window as any).Meteor.callAsync('slates.open', { shareId }))?.slateBase?.nodes ?? []).map((n: any) => n.options.text), new URL(page.url()).pathname.split('/').pop())
 
 test('a new slate opens on its welcome; Add a note writes in the middle, the welcome goes and comes back when the slate is empty', async ({ browser }) => {
   const { context, page } = await fresh(browser)

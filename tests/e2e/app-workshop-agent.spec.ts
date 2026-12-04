@@ -156,7 +156,7 @@ return slatebox.slates.applyOperations({ shareId: ${lit(shareId)}, mode: "previe
           if (meteor.userId() !== ownerId || !(meteor.user()?.isAnonymous || meteor.user()?.emails?.[0]?.address === email)) return false
           if (meteor.user()?.orgId) return false
           if (shareId) {
-            const owned = (await meteor.callAsync('slates.get', { shareId }))?.slateBase
+            const owned = (await meteor.callAsync('slates.open', { shareId }))?.slateBase
             if (owned?.userId !== ownerId || owned.shareId !== shareId) return false
           }
           if (tokenId) await meteor.callAsync('apiTokens.revoke', { tokenId })

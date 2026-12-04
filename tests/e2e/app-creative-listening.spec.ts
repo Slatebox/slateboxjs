@@ -28,13 +28,13 @@ test('an owned listening slate persists a gesture and label and presents the sha
     if (await cookie.isVisible()) await cookie.click()
     const welcome = page.getByRole('dialog', { name: /welcome/i })
     if (await welcome.isVisible()) await welcome.getByRole('button', { name: 'OK' }).click()
-    const before = (await call(page, 'slates.get', { shareId: key })).slateBase
+    const before = (await call(page, 'slates.open', { shareId: key })).slateBase
     expect(before.options.isPrivate).toBe(true)
     expect(before.creative.model.mix).toBe(.78)
     const nonce = randomBytes(12).toString('hex').slice(0,17)
     const duplicate = await Promise.all([call(page,'creativeSlates.create','listening-room','?mix=2',nonce), call(page,'creativeSlates.create','listening-room','?mix=2',nonce)])
     expect(duplicate[0]).toBe(duplicate[1])
-    expect((await call(page,'slates.get',{shareId:duplicate[0]})).slateBase.creative.model.mix).toBe(.15)
+    expect((await call(page,'slates.open',{shareId:duplicate[0]})).slateBase.creative.model.mix).toBe(.15)
 
     const peer = await context.newPage()
     await peer.goto(url)
@@ -59,7 +59,7 @@ test('an owned listening slate persists a gesture and label and presents the sha
     await reader.goto(origin + '/plans')
     await reader.waitForFunction(() => (window as any).Meteor?.status().connected)
     expect(await reader.evaluate(() => (window as any).Meteor.userId())).toBeNull()
-    expect(await call(reader, 'slates.get', { shareId: key })).toBeNull()
+    expect(await call(reader, 'slates.open', { shareId: key })).toBeNull()
     await call(page,'slateAccess.configureLink',{slateId:before._id,type:'unlisted',permission:'READ'})
     await reader.goto(url)
     await expect(reader.getByRole('slider')).toHaveAttribute('aria-readonly','true')

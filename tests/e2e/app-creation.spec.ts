@@ -157,7 +157,7 @@ test("a collaboration visitor owns a private, connected incident timeline on fir
     await expect(question).toBeVisible();
     const timeline = await page.evaluate(async shareId => {
       const meteor = (window as any).Meteor;
-      const { slateBase } = await meteor.callAsync("slates.get", { shareId });
+      const { slateBase } = await meteor.callAsync("slates.open", { shareId });
       return {
         owned: slateBase.userId === meteor.userId(),
         private: slateBase.options.isPrivate,
@@ -179,7 +179,7 @@ test("a collaboration visitor owns a private, connected incident timeline on fir
   } finally {
     await page.evaluate(async shareId => {
       const meteor = (window as any).Meteor;
-      const row = (await meteor.callAsync("slates.get", { shareId }))?.slateBase;
+      const row = (await meteor.callAsync("slates.open", { shareId }))?.slateBase;
       if (meteor.user()?.isAnonymous && row && row.userId === meteor.userId()) {
         await meteor.callAsync("slates.remove", { slateIds: [row._id] });
         meteor.call("users.delete");

@@ -450,7 +450,7 @@ test('a visitor who has not joined cannot move a card by pointer, touch or keybo
     // The server refuses the same writes when they are sent without the canvas.
     const refused = await guest.evaluate(async key => {
       const meteor = (window as any).Meteor, slate = (window as any).slate
-      const model = (await meteor.callAsync('slates.get', { shareId: key })).slateBase.creative.model
+      const model = (await meteor.callAsync('slates.open', { shareId: key })).slateBase.creative.model
       model.workshop.cards.find((item: any) => item.id === 'alpha').laneId = 'later'
       const results: string[] = []
       for (const call of [

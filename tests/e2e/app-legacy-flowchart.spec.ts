@@ -41,7 +41,7 @@ test("a saved legacy flowchart keeps its shapes and connections after an editor 
   expect(oldEdges.length).toBeGreaterThan(1);
   await expect(async () => {
     const saved = await page.evaluate(async key => {
-      const { slateBase } = await (window as any).Meteor.callAsync("slates.get", {shareId: key});
+      const { slateBase } = await (window as any).Meteor.callAsync("slates.open", {shareId: key});
       return slateBase.nodes;
     }, shareId);
     expect(saved.some((entry: any) => entry.options.text === newNote)).toBe(true);

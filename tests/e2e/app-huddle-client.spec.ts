@@ -35,7 +35,7 @@ test('turning a Free voice huddle on joins the slate’s room through a supporte
     const shareId = new URL(page.url()).pathname.split('/').pop()
     const version = await page.evaluate(() => (window as any).require('@daily-co/daily-js').default.version())
     expect(atLeast(version, '0.95.0'), 'daily-js ' + version).toBe(true)
-    const huddle = await page.evaluate(async id => (await (window as any).Meteor.callAsync('slates.get', { shareId: id })).slateBase.options.huddleType ?? 'audio', shareId)
+    const huddle = await page.evaluate(async id => (await (window as any).Meteor.callAsync('slates.open', { shareId: id })).slateBase.options.huddleType ?? 'audio', shareId)
     expect(huddle, 'a new slate on Free has a voice huddle').toBe('audio')
 
     // The room the server would issue for this slate: its URL and a room token.
