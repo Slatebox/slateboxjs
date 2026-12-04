@@ -280,8 +280,8 @@ export function boardChromeLayout(board: Workshop, size: { x?: number; y?: numbe
   const title = shorten(board.title, k)
   // The chips' rows are worked out once, at full size, and kept at every zoom: only their size grows. So a board's title
   // row never changes shape as the view zooms, and the titles of boards side by side stay on one line.
-  // The legend wraps first-fit within the board's width (at least 640 on a wide screen), so it never runs into the next board.
-  const maxX1 = Math.max(size.width, options.narrow ? 0 : Math.min(640, size.width + 120))
+  // The legend wraps first-fit within the board's width, so it never runs past the board (TEST walk r2 j).
+  const maxX1 = size.width
   const placed1: { x: number; row: number; item: LegendItem; width: number }[] = []
   // Each row's next free x (from the board's left edge, at full size); a phone starts the chips on the row under the name.
   const ends: number[] = [titleShown ? 2 + chromeTextWidth(shorten(board.title, 1), base, true) + 14 : 2]
@@ -293,9 +293,24 @@ export function boardChromeLayout(board: Workshop, size: { x?: number; y?: numbe
     placed1.push({ x: ends[row], row, item, width })
     ends[row] += width + 6
   }
-  const placed = placed1.map(p => ({ x: left + Math.round(p.x * k), row: p.row, item: p.item, width: chipWidth(p.item, k) }))
+  // Drawn a size up (zoomed out) a row grows k times wider: a chip that would pass the board's right edge is shortened
+  // with "…" to the room left, and one with no room even for that is left out; the rows keep their shape.
+  const right = left + size.width
+  const placed = placed1.flatMap(p => {
+    const x = left + Math.round(p.x * k)
+    let item = p.item, width = chipWidth(item, k)
+    if (x + width > right) {
+      let words = item.text
+      const fits = (text: string) => x + chipWidth({ ...item, text: text + '…' }, k) <= right
+      while (words.length > 1 && !fits(words)) words = words.replace(/\s*\S+$/, '') === words ? words.slice(0, -1) : words.replace(/\s*\S+$/, '') || words.slice(0, -1)
+      if (!fits(words)) return []
+      item = { ...item, text: words.replace(/[\s,.;:–-]+$/, '') + '…' }
+      width = chipWidth(item, k)
+    }
+    return [{ x, row: p.row, item, width }]
+  })
   // A callout whose prompt is the title, with no legend, leaves the title row out.
-  const rows = !titleShown && !placed.length ? 0 : Math.max(1, ...placed.map(p => p.row + 1))
+  const rows = !titleShown && !placed1.length ? 0 : Math.max(1, ...placed1.map(p => p.row + 1))
   // The last row ends 14 above the board.
   const titleY = top - 14 * k - rows * rowH
   // The callout stands above the title row: its kicker, a gap, the prompt's lines, a gap.
