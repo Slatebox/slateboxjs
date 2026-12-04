@@ -66,7 +66,7 @@ describe('a ranking on a live slate', () => {
     expect(changes[0].next.cards.find(card => card.id === ids[1])!.order).toBe('b')
     expect(changes[0].next.cards.find(card => card.id === ids[2])!.order! < 'a').toBe(true)
     // The gutter numbers follow.
-    expect(notes.get(workshopNodeIds.card(ids[2])).options.text).toMatch(/^1 {2}Exports/)
+    expect(notes.get(workshopNodeIds.card(ids[2])).options.text).toMatch(/^1\. Exports/)
     // The card waiting in the tray, dropped between first and second, takes second.
     const first = middleOf(notes, workshopNodeIds.card(ids[2])), second = middleOf(notes, workshopNodeIds.card(ids[0]))
     expect(dragTo(policies[0], notes, ids[3], { x: first.x, y: (first.y + second.y) / 2 + 2 })).toMatchObject({ accept: true })

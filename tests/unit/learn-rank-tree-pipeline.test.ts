@@ -3,7 +3,7 @@
 // (quiz.ts gradeResponse) and drawn with its truth only once graded.
 import { describe, expect, it } from 'vitest'
 import {
-  applyWorkshopEdits, describeWorkshopEdits, gradeResponse, readResponse, validateWorkshop, workshopCandidate, workshopCardText, workshopRefusal,
+  applyWorkshopEdits, describeWorkshopEdits, workshopLaneCaption, workshopLaneSpoken, gradeResponse, readResponse, validateWorkshop, workshopCandidate, workshopCardText, workshopRefusal,
   rankOrder, rankPlace, rankClassOrder, pipelineSlots, pipelineCaption, freeOfPaths, readTruth, workshopToSlate,
   type Workshop, type WorkshopEdit,
 } from '../../src/workshops/model'
@@ -68,8 +68,8 @@ describe('rank: an ordered column, the class order beside yours', () => {
     // The keys survive the gate (a reload), and the drawing numbers the gutter.
     const again = validateWorkshop(JSON.parse(JSON.stringify(next)))
     expect(rankOrder(again)).toEqual(rankOrder(next))
-    expect(workshopCardText(again, again.cards.find(card => card.id === 'item-exports')!)).toBe('1  Exports')
-    expect(workshopCardText(again, again.cards.find(card => card.id === 'item-no-sso')!)).toBe('3  No SSO')
+    expect(workshopCardText(again, again.cards.find(card => card.id === 'item-exports')!)).toBe('1. Exports')
+    expect(workshopCardText(again, again.cards.find(card => card.id === 'item-no-sso')!)).toBe('3. No SSO')
     // Already there: nothing changes.
     expect(applyWorkshopEdits(next, [move('item-exports', 'ranked', 0)], tim)).toMatchObject({ report: { edits: [{ changed: false }] } })
     // A fourth into the top 3 is refused by the capacity rule, in its words.
@@ -109,9 +109,9 @@ describe('rank: an ordered column, the class order beside yours', () => {
     board = ok(board, move(ids[0], 'ranked'), move(ids[2], 'ranked'), move(ids[1], 'ranked'))
     const shown = withTally(board)
     expect(rankClassOrder(shown).slice(0, 3)).toEqual([ids[1], ids[0], ids[2]])
-    expect(workshopCardText(shown, shown.cards.find(card => card.id === ids[1])!)).toBe('3  No SSO\nClass: 1st (▲2)')
-    expect(workshopCardText(shown, shown.cards.find(card => card.id === ids[0])!)).toBe('1  Slow search\nClass: 2nd (▼1)')
-    expect(workshopCardText(shown, shown.cards.find(card => card.id === ids[2])!)).toBe('2  Exports\nClass: 3rd (▼1)')
+    expect(workshopCardText(shown, shown.cards.find(card => card.id === ids[1])!)).toBe('3. No SSO\nClass: 1st (▲2)')
+    expect(workshopCardText(shown, shown.cards.find(card => card.id === ids[0])!)).toBe('1. Slow search\nClass: 2nd (▼1)')
+    expect(workshopCardText(shown, shown.cards.find(card => card.id === ids[2])!)).toBe('2. Exports\nClass: 3rd (▼1)')
   })
 
   it('earns a tick on a swap, glows where you match the class, a small burst when your top pick is theirs', () => {
