@@ -186,22 +186,40 @@ export function treeDelight(board: Workshop, dropped: string | null, marks?: Rec
   return { ripple: dropped, sweep, burst: all && placeable.size ? 'medium' : null }
 }
 
-export interface TreeOutlineRow { cardId: string; label: string; depth: number; fixed: boolean; indent: WorkshopEdit | null; outdent: WorkshopEdit | null }
+export interface TreeOutlineRow {
+  cardId: string; label: string; depth: number; fixed: boolean; indent: WorkshopEdit | null; outdent: WorkshopEdit | null
+  /** Put it under…: every card on the tree it may sit under by the board's rules (a card waiting in the tray included). */
+  under: { cardId: string; label: string; edit: WorkshopEdit }[]
+}
 
 /**
  * The phone's tree: an outline, each card with Indent (under the card above it at its depth) and Outdent (beside its
- * parent, under its grandparent), as nest_card edits. Fixed cards (the root, the given parents) have neither.
+ * parent, under its grandparent), and a Put it under… list, as nest_card edits. A card still in the tray has only the
+ * list (it is how a phone, or a screen reader, places it). Fixed cards (the root, the given parents) have none. Only
+ * what the board's rules let a card of its kind sit under is offered (nests rules), never a card in its own branch.
  */
 export function treeOutline(board: Workshop): TreeOutlineRow[] {
   const main = board.lanes[0].id
   const placeable = new Set(board.quiz?.questions.flatMap(q => q.cards) ?? board.cards.map(card => card.id))
+  const nests = (board.behaviour?.rules ?? []).filter(item => item.on && item.kind === 'nests') as unknown as { role: string; under: string[] }[]
+  const may = (card: WorkshopCard, parent: WorkshopCard) => {
+    const ruled = nests.find(item => item.role === card.role)
+    return parent.laneId === main && (!ruled || ruled.under.includes(parent.role ?? '')) && !nestSubtree(board, card.id).includes(parent.id)
+  }
+  const nest = (card: WorkshopCard, under: string): WorkshopEdit => ({ kind: 'nest_card', card: { id: card.id }, under: { id: under } })
+  const onTree = board.cards.filter(item => item.laneId === main)
+  const choices = (card: WorkshopCard) => onTree.filter(parent => parent.id !== card.parentId && may(card, parent))
+    .map(parent => ({ cardId: parent.id, label: parent.label, edit: nest(card, parent.id) }))
   const rows: TreeOutlineRow[] = []
   const visit = (card: WorkshopCard, depth: number, above: WorkshopCard | null) => {
     const fixed = !placeable.has(card.id)
     const parent = card.parentId ? board.cards.find(item => item.id === card.parentId) : undefined
+    const grand = parent?.parentId ? board.cards.find(item => item.id === parent.parentId) : undefined
+    // Outdent from under the root makes a second root, which a card whose kind has a nests rule may never be.
     rows.push({ cardId: card.id, label: card.label, depth, fixed,
-      indent: !fixed && above ? { kind: 'nest_card', card: { id: card.id }, under: { id: above.id } } : null,
-      outdent: !fixed && parent ? (parent.parentId ? { kind: 'nest_card', card: { id: card.id }, under: { id: parent.parentId } } : { kind: 'nest_card', card: { id: card.id }, lane: { id: main } }) : null })
+      indent: !fixed && above && may(card, above) ? nest(card, above.id) : null,
+      outdent: fixed || !parent ? null : grand ? (may(card, grand) ? nest(card, grand.id) : null) : nests.some(item => item.role === card.role) ? null : { kind: 'nest_card', card: { id: card.id }, lane: { id: main } },
+      under: fixed ? [] : choices(card) })
     let prev: WorkshopCard | null = null
     for (const kid of nestKids(board, card.id)) { visit(kid, depth + 1, prev); prev = kid }
   }
@@ -209,9 +227,23 @@ export function treeOutline(board: Workshop): TreeOutlineRow[] {
   for (const root of nestKids(board, null, main)) { visit(root, 0, prev); prev = root }
   const tray = board.lanes[1]?.id
   for (const card of board.cards.filter(item => item.laneId === tray).sort(byOrder)) {
-    rows.push({ cardId: card.id, label: card.label, depth: -1, fixed: false, indent: null, outdent: null })
+    rows.push({ cardId: card.id, label: card.label, depth: -1, fixed: false, indent: null, outdent: null, under: choices(card) })
   }
   return rows
+}
+
+/**
+ * The expert tree in words, for a screen reader and the grade's caption (the ghost lines and dashed hints are drawn
+ * only): "Smishing (texts) belongs under Phishing." for each card not under its right parent. Empty without the truth.
+ */
+export function treeTruthSpoken(board: Workshop): string[] {
+  if (board.truth?.t !== 'parents') return []
+  const label = (id: string) => board.cards.find(card => card.id === id)?.label
+  return Object.entries(board.truth.parent).flatMap(([cardId, parentId]) => {
+    const card = board.cards.find(item => item.id === cardId)
+    if (!card || parentId === null || card.parentId === parentId || !label(parentId)) return []
+    return [card.label + ' belongs under ' + label(parentId) + '.']
+  })
 }
 
 /** Whether a move kept a card's subtree with it: every card under it before is under it after (Lists in Lists). */
@@ -235,8 +267,26 @@ export function treeBoard(spec: { title: string; root: string; parents: { label:
   const ids = new Map<string, string>()
   const idOf = (label: string) => ids.get(label.toLowerCase()) ?? fail('Nothing on this tree is called ' + label + '.')
   const root = slugOf(rootLabel, taken, 'node'); ids.set(rootLabel.toLowerCase(), root)
-  const parents = spec.parents.map(item => { const label = words(item.label, 80, 'A parent'); const id = slugOf(label, taken, 'node'); ids.set(label.toLowerCase(), id); return { ...item, label, id } })
-  const leaves = spec.cards.map(item => { const label = words(item.label, 80, 'A card'); const id = slugOf(label, taken, 'card'); return { ...item, label, id } })
+  const parents = spec.parents.map(item => {
+    const label = words(item.label, 80, 'A parent')
+    if (ids.has(label.toLowerCase())) fail('Each name on a tree is its own: ' + label + ' is there twice.')
+    const id = slugOf(label, taken, 'node'); ids.set(label.toLowerCase(), id); return { ...item, label, id }
+  })
+  // The tree's nests rules: a given parent sits under the root; a parent to place under the root or a given parent. A
+  // spec that says otherwise would make a board its own rules refuse (or a given parent hanging from a tray card).
+  const given = new Set(parents.filter(item => !item.place).map(item => item.id))
+  for (const parent of parents) {
+    const under = parent.under ? idOf(parent.under) : root
+    if (!parent.place && under !== root) fail(parent.label + ' is given, so it sits under ' + rootLabel + '. To have it placed under another parent, say place.')
+    if (parent.place && under !== root && !given.has(under)) fail(parent.label + ' sits under ' + rootLabel + ' or a parent that is already on the tree.')
+  }
+  const leafNames = new Set<string>()
+  const leaves = spec.cards.map(item => {
+    const label = words(item.label, 80, 'A card')
+    if (ids.has(label.toLowerCase()) || leafNames.has(label.toLowerCase())) fail('Each name on a tree is its own: ' + label + ' is there twice.')
+    leafNames.add(label.toLowerCase())
+    const id = slugOf(label, taken, 'card'); return { ...item, label, id }
+  })
   const key: Record<string, string> = {}
   const cards: WorkshopCard[] = [{ id: root, label: rootLabel, laneId: 'tree', role: 'root', order: 'a' }]
   const placeable: string[] = []
