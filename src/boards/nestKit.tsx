@@ -272,14 +272,16 @@ function spotAt(board: Workshop, shape: Shape, hit: string, point: { x: number; 
 
 /**
  * In a tree, the board with `cardId` under the node nearest `point` that may hold it (never the card itself nor what is
- * under it), last; within 80 of that node's box (where its children are drawn, and a little round it). Else null.
+ * under it), last; within 80 of that node's box (where its children are drawn, and a little round it). Only a node level
+ * with or above the point counts: let go in the gap under a node, the card goes under it, not under the child below.
+ * Else null.
  */
 function nearestHolder(board: Workshop, shape: Shape, parts: PartPlace[], cardId: string, point: { x: number; y: number }): Workshop | null {
   if (shape !== 'tree') return null
   const moving = new Set(nestSubtree(board, cardId)), places = nestLegal(board, cardId)
   let best: Workshop | null = null, reach = 80
   for (const part of parts) {
-    const id = part.name.slice(5), place = part.name.startsWith('card-') && !moving.has(id) && places.find(item => item.spot.under === id && item.spot.before === null)
+    const id = part.name.slice(5), place = part.name.startsWith('card-') && part.y <= point.y && !moving.has(id) && places.find(item => item.spot.under === id && item.spot.before === null)
     const d = Math.hypot(Math.max(part.x - point.x, 0, point.x - part.x - part.width), Math.max(part.y - point.y, 0, point.y - part.y - part.height))
     if (place && d <= reach) { best = place.next; reach = d }
   }

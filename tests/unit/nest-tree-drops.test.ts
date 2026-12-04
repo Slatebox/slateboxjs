@@ -40,6 +40,19 @@ describe('a tree on a course takes a drop on any node that may hold it', () => {
     expect(parentOf(out.next!, 'node-vishing-by-voice')).toBe('node-phishing')
   })
 
+  it('let go in the gap under a node that has a child below, the card goes under that node, not the child', () => {
+    let b = board()
+    const phishing = part(b, 'card-node-phishing')
+    b = drop(b, 'node-vishing-by-voice', middle(phishing)).next!
+    const above = part(b, 'card-node-phishing'), below = part(b, 'card-node-vishing-by-voice')
+    const top = above.y + above.height
+    // nearer the child's top than the node's bottom: still the node it was let go under
+    const out = drop(b, 'card-a-fake-email-from-your-bank', { x: above.x + above.width / 2, y: top + (below.y - top) * 0.75 })
+    expect(below.y).toBeGreaterThan(top)
+    expect(out.refused).toBeUndefined()
+    expect(parentOf(out.next!, 'card-a-fake-email-from-your-bank')).toBe('node-phishing')
+  })
+
   it('from the tray, let go beside a node, the card goes under the nearest node that may hold it', () => {
     const b = board()
     const inPerson = part(b, 'card-node-in-person')
