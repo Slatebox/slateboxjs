@@ -32,6 +32,19 @@ const WIDE = 1600, PAD = 90, BAND = 120, CHIP_W = 168, CHIP_H = 60, TRAY_H = 104
  * worked at), its chips and bands grown to hold them, and a tray with nothing left in it folded to its header.
  */
 const LESSON_TYPE = 1.35
+/**
+ * Learn mode on a phone (layout.lesson with layout.narrow): the narrow strip of a course stop a phone frames edge to edge
+ * from a little further out than one to one. Its words and chips half as large again as the phone's 12, its band only as
+ * tall as its chips need, and a stepper (− and +) only for a board of one or two answers (a timeline of many is dragged,
+ * or keyed, chip by chip: a row of steppers for each would push its line off the phone).
+ */
+const NARROW_LESSON_TYPE = 1.5
+/**
+ * Learn mode's spread sits close under the line (the tick words are all that is between), and a lesson's tray waits in
+ * that room while a chip is still to place: a lesson board shows its tray before it is answered and the class's spread
+ * after (drawn once the answers are released, the tray folded by then), never both, so the stop is framed closer.
+ */
+const LESSON_SPREAD_GAP = 64
 
 /** The colors an axis board's layer draws in. */
 export interface AxisInk { ink: string; week: string; bar: string; faint: string; halo: string; bin: string; shift: string; close: Record<QuizCloseness, string> }
@@ -120,8 +133,8 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
   const narrow = Boolean(layout.narrow)
   const width = narrow ? Math.max(300, layout.width ?? 390) : WIDE
   const pad = narrow ? 36 : PAD
-  const t = layout.lesson && !narrow ? LESSON_TYPE : 1, r = (n: number) => Math.round(n * t)
-  const chipW = narrow ? 112 : r(CHIP_W), chipH = narrow ? 52 : r(CHIP_H), chipFont = narrow ? 12 : r(14), nameH = r(NAME_H)
+  const t = layout.lesson ? (narrow ? NARROW_LESSON_TYPE : LESSON_TYPE) : 1, r = (n: number) => Math.round(n * t)
+  const chipW = narrow ? r(112) : r(CHIP_W), chipH = narrow ? r(52) : r(CHIP_H), chipFont = narrow ? r(12) : r(14), nameH = r(NAME_H)
   const { line, tray } = axisAreas(board)
   const parts: PartPlace[] = []
   const placed = board.cards.filter(card => card.laneId === line && card.at !== undefined)
@@ -132,17 +145,26 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
   const most = (id: string) => Math.max(0, ...placed.filter(card => (card.row ?? '') === id).map(card => fan.get(card.id) ?? 0))
   const bands: AxisGeometry['bands'] = []
   let y = nameH + (axis.anchors?.length ? r(30) : 0)
+  const lesson = Boolean(layout.lesson)
+  const lessonPhone = lesson && narrow
   for (const row of rows) {
-    const height = r(BAND) + most(row.id) * ((marker ? marker.height : chipH) + 6)
+    // learn mode's band is as tall as its chip (or marker) and stem need (the editor's 120 leaves room to grab a chip from
+    // above); a placed value stacks by its marker's height when the board draws markers
+    const unit = marker ? marker.height : chipH
+    const height = (lessonPhone ? unit + 34 : lesson ? unit + 44 : r(BAND)) + most(row.id) * (unit + 6)
     bands.push({ id: row.id, top: y, height })
     y += height
   }
   const lineY = y + 14
-  const histTop = showsSpread(board) ? lineY + r(104) : null
-  const under = histTop !== null ? histTop + HIST_H + 36 : lineY + r(54)
+  const histTop = showsSpread(board) ? lineY + r(lesson ? LESSON_SPREAD_GAP : 104) : null
+  const waiting = board.cards.filter(card => card.laneId === tray)
+  // a lesson's tray takes the spread's room while a chip waits in it (LESSON_SPREAD_GAP)
+  const trayInSpread = lesson && waiting.length > 0
+  const under = histTop !== null && !trayInSpread ? histTop + HIST_H + 36 : lineY + r(54)
   // A phone: a stepper per answer chip under the line (− value +), the outline a finger answers with.
   const answer = answerSet(board)
-  const steppers = narrow ? board.cards.filter(card => answer.has(card.id)) : []
+  const answers = board.cards.filter(card => answer.has(card.id))
+  const steppers = narrow && !(lessonPhone && answers.length > 2) ? answers : []
   const stepTop = under
   const trayTop = stepTop + steppers.length * 56 + (steppers.length ? 10 : 0)
   parts.push({ name: 'column-' + line, x: 0, y: 0, width, height: (histTop !== null ? histTop + HIST_H + 28 : lineY + 44), fill: 'transparent', lineWidth: 0 })
@@ -185,11 +207,10 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
   })
   // The tray: chips not placed yet, in a row (wrapping). In learn mode an empty one folds to its header: still where a
   // chip let go well below the line goes back to (axisDragBehavior), so a learner can always take one back out.
-  const waiting = board.cards.filter(card => card.laneId === tray)
   const trayHead = r(38)
   parts.push({ name: 'column-' + tray, x: 0, y: trayTop, width, height: TRAY_H, fill: 'transparent', line: '#c9c2b2', lineWidth: 1, borderStyle: 'dashed' })
   parts.push({ name: 'lane-' + tray, x: 12, y: trayTop + 6, width: 200, height: trayHead - 10, text: board.lanes[1].label, fill: 'transparent', lineWidth: 0, fontSize: r(14) })
-  parts.push({ name: 'caption-' + tray, x: 216, y: trayTop + 6, width: 200, height: trayHead - 10, text: axisRules.caption(board, tray), fill: 'transparent', lineWidth: 0, fontSize: r(13) })
+  parts.push({ name: 'caption-' + tray, x: 216, y: trayTop + 6, width: 200, height: trayHead - 10, text: axisRules.caption(board, tray), fill: 'transparent', lineWidth: 0, fontSize: r(lesson ? 14 : 13) })
   const perRow = Math.max(1, Math.floor((width - 24) / (chipW + 12)))
   waiting.forEach((card, i) => {
     parts.push({ name: 'card-' + card.id, x: 12 + (i % perRow) * (chipW + 12), y: trayTop + trayHead + Math.floor(i / perRow) * (chipH + 8), width: chipW, height: chipH, text: card.label, fontSize: chipFont })
@@ -321,7 +342,7 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
   out.push({ t: 'line', x1: pad, y1: lineY, x2: width - pad, y2: lineY, color: ink.ink, width: 4, role: 'axis-line' })
   for (const tick of axisTicks(board)) {
     out.push({ t: 'line', x1: x(tick.at), y1: lineY - (tick.major ? 10 : 6), x2: x(tick.at), y2: lineY + (tick.major ? 10 : 6), color: ink.ink, width: tick.major ? 2 : 1 })
-    if (tick.major) out.push({ t: 'text', x: x(tick.at), y: lineY + fs(30) + 4, text: tick.text, color: ink.ink, size: state.layout?.narrow ? 12 : fs(15), anchor: 'middle', role: 'axis-tick' })
+    if (tick.major) out.push({ t: 'text', x: x(tick.at), y: lineY + fs(30) + 4, text: tick.text, color: ink.ink, size: state.layout?.narrow ? fs(12) : fs(15), anchor: 'middle', role: 'axis-tick' })
   }
   if (axis.labels) {
     out.push({ t: 'text', x: pad, y: lineY - 18, text: axis.labels[0], color: ink.ink, size: fs(16), anchor: 'start', bold: true, role: 'axis-end' })

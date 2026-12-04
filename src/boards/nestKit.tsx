@@ -25,6 +25,13 @@ const fillOf = (card: WorkshopCard) => fills[card.role ?? ''] ?? '#fffdf6'
 const CARD = 64, GAP = 8, TRAY = 220, TOP = 84
 /** Learn mode (layout.lesson) on a tree: its words a size up and its cards grown to hold them; an empty tray folds. */
 const LESSON_TYPE = 1.3
+/** Learn mode on a phone (an outline in lesson): a stop framed from a little further out than one to one, so a size up. */
+const OUTLINE_LESSON_TYPE = 1.35
+/**
+ * Learn mode's tree is set closer: a card's words on two lines need less than the editor's card height, and the rise from
+ * one level to the next is the card and a short stem, so a tree four deep and a full tray frame closer at a course stop.
+ */
+const LESSON_CARD = 54, LESSON_STEM = 30
 const squareFills: Record<string, string> = { 'do-now': '#d5e9e3', plan: '#dedef4', later: '#f3eee0', skip: '#efd7dc' }
 
 type Shape = 'clusters' | 'tree' | 'outline' | 'matrix'
@@ -70,7 +77,7 @@ export function nestLayout(board: Workshop, layout: WorkshopBoardLayout = {}): {
   const { main, tray } = nestAreas(board)
   const parts: PartPlace[] = []
   // Learn mode on a tree: a size up (a course stop is framed from further out than a team slate is worked at).
-  const t = layout.lesson && shape === 'tree' ? LESSON_TYPE : 1, r = (n: number) => Math.round(n * t)
+  const t = layout.lesson && shape === 'tree' ? LESSON_TYPE : layout.lesson && shape === 'outline' ? OUTLINE_LESSON_TYPE : 1, r = (n: number) => Math.round(n * t)
   const header = (laneId: string, x: number, y: number, width: number, caption: string) => {
     // The name leaves its color button's slot on its right (laneHeader.ts): no control covers it.
     parts.push({ name: 'lane-' + laneId, x, y, width: width - HEADER_SLOT, height: r(40), text: board.lanes.find(lane => lane.id === laneId)!.label, fill: laneId === tray ? '#e9e5da' : '#d5e9e3', fontSize: r(16) })
@@ -129,15 +136,25 @@ export function nestLayout(board: Workshop, layout: WorkshopBoardLayout = {}): {
     // One column: the board's rows, then the tray's. A row's indent is its depth.
     const width = Math.max(300, layout.width ?? 358)
     let y = 0
+    // In learn mode the tray's cards wait two to a row (nothing is under anything in a tray, and a card let go anywhere
+    // in it goes back), so a phone frames a tree of nine cards closer; the board's own rows stay one to a row.
+    const lessonOutline = Boolean(layout.lesson)
     for (const laneId of [main, tray]) {
       const top = y
       header(laneId, 8, y + 6, width - 16, caption(laneId))
-      y += 82
-      for (const { card: item, depth } of walk(board, laneId)) {
-        card(item, 8 + 20 * depth, y, width - 16 - 20 * depth, 44)
-        y += 52
+      y += r(82)
+      const rows = walk(board, laneId)
+      if (lessonOutline && laneId === tray) {
+        const half = Math.floor((width - 24) / 2)
+        rows.forEach(({ card: item }, i) => card(item, 8 + (i % 2) * (half + 8), y + Math.floor(i / 2) * r(52), half, r(44)))
+        y += Math.ceil(rows.length / 2) * r(52)
+      } else {
+        for (const { card: item, depth } of rows) {
+          card(item, 8 + 20 * depth, y, width - 16 - 20 * depth, r(44))
+          y += r(52)
+        }
       }
-      y += 44
+      y += lessonOutline ? r(20) : r(44)
       parts.unshift({ name: 'column-' + laneId, x: 2, y: top, width: width - 4, height: y - top, fill: tint(laneId === tray ? '#e9e5da' : '#d5e9e3', 0.6), line: tint('#d5e9e3', 0.1) })
       y += 10
     }
@@ -145,12 +162,15 @@ export function nestLayout(board: Workshop, layout: WorkshopBoardLayout = {}): {
   }
 
   // The tray, down the left. In learn mode an empty one folds to its header: still a place to drop a card back.
-  const tw = r(TRAY), top0 = r(TOP), ch = r(CARD)
+  const lessonTree = Boolean(layout.lesson) && shape === 'tree'
+  const tw = r(TRAY), top0 = r(TOP), ch = lessonTree ? r(LESSON_CARD) : r(CARD)
   const loose = walk(board, tray)
   const folded = Boolean(layout.lesson) && !loose.length
   header(tray, 8, 6, tw - 16, caption(tray))
   loose.forEach(({ card: item }, i) => card(item, 8, top0 + i * (ch + GAP), tw - 16, ch))
-  const trayHeight = folded ? top0 + 8 : top0 + Math.max(1, loose.length + 1) * (ch + GAP)
+  // (a lesson's tray keeps no empty slot under its last card: a card let go anywhere on it goes back, and the stop is
+  // framed a row closer for it)
+  const trayHeight = folded ? top0 + 8 : top0 + Math.max(1, loose.length + (lessonTree ? 0 : 1)) * (ch + GAP)
   const left = tw + 16
   let width: number, height: number
   if (shape === 'clusters') {
@@ -175,7 +195,7 @@ export function nestLayout(board: Workshop, layout: WorkshopBoardLayout = {}): {
     header(main, left, 6, Math.min(width - left - 8, 640), caption(main))
   } else {
     // A tree: each card centred over what is under it; the leaves side by side. With owners, their teams in a row above it.
-    const step = r(192), rise = ch + r(44)
+    const step = r(192), rise = ch + r(lessonTree ? LESSON_STEM : 44)
     const owners = ownersShown(board, layout) ? board.nest!.owners! : []
     const top = top0 + (owners.length ? 64 : 0)
     owners.forEach((owner, i) => {
@@ -193,7 +213,8 @@ export function nestLayout(board: Workshop, layout: WorkshopBoardLayout = {}): {
     }
     for (const root of nestKids(board, null, main)) place(root, 0)
     width = left + Math.max(3, next, owners.length * 152 / step) * step + 8
-    height = Math.max(trayHeight, top + (deepest + 1) * rise + r(56))
+    // (a lesson keeps a short foot under its deepest level: nothing is dropped below a tree's last row)
+    height = Math.max(trayHeight, top + (deepest + 1) * rise + r(lessonTree ? 24 : 56))
     header(main, left, 6, Math.min(width - left - 8, 640), caption(main))
   }
   parts.unshift({ name: 'column-' + main, x: left - 6, y: 0, width: width - left + 4, height, fill: tint('#d5e9e3', 0.75), line: tint('#d5e9e3', 0.1) },
@@ -535,6 +556,7 @@ export const nestKit: WorkshopBoardKit = {
     const { main, tray } = nestAreas(board)
     const card = board.cards.find(item => item.id === cardId)!
     const shape = shapeOf(board, layout)
+    const lessonTreeOutline = shape === 'outline' && Boolean(layout.lesson) && board.nest?.layout === 'tree'
     const choose = legal.length > 1 ? headlessDrag(board, 'card-' + cardId, grab, state => partsGeometry(nestLayout(state, layout).parts), (d, state) =>
       d.closest(legal, { stickiness: 4 }).withFloating({ ghost: { opacity: 0.3 } }).whenFar(state, { gapIn: 40, gapOut: 56 })) : null
     const { parts } = nestLayout(board, layout)
@@ -545,10 +567,11 @@ export const nestKit: WorkshopBoardKit = {
       // Held over a team: the card goes to that team (and, under carry, what is under it).
       const owned = ownerAt(point)
       if (owned !== undefined) return owned ?? board
-      // Held over another card: the place that card means, when the rules allow it (an outline goes by depth instead).
-      const hit = shape === 'outline' ? null : cardAt(parts, point, moving)
+      // Held over another card: the place that card means, when the rules allow it (an outline goes by depth instead,
+      // but a lesson's tree on a phone is answered as its instruction says: a card let go on a card goes under it).
+      const hit = shape === 'outline' && !lessonTreeOutline ? null : cardAt(parts, point, moving)
       if (hit) {
-        const spot = spotAt(board, shape, hit, point, parts.find(part => part.name === 'card-' + hit)!, cardId)
+        const spot = spotAt(board, lessonTreeOutline ? 'tree' : shape, hit, point, parts.find(part => part.name === 'card-' + hit)!, cardId)
         const found = places.find(item => item.spot.laneId === spot.laneId && item.spot.under === spot.under && item.spot.before === spot.before)
         if (found) return found.next
       }

@@ -45,6 +45,10 @@ const ceilings = {
   // Raised again by the measured delta of engine/markers-drop-cues (2026-12-05, owner: show where a card may drop): the
   // nodes that may hold a card in hand, ringed, and the ones the rules refuse, with the reducer's reason (nestKit
   // dropTargets): +1100 raw, +267 gzip. Still a lazy chunk, never on the homepage.
+  // Raised again by the measured delta of engine/phone-layout (2026-12-04: a lesson's tree outline on a phone, its tray two
+  // across and a card let go on a card going under it; a lesson tree's closer cards, levels and tray): built 23439 / 7528
+  // before, 23968 / 7704 after, +529 raw, +176 gzip. Still a lazy chunk, never on the homepage.
+  // ONE measured ceiling for both (course train c11, 2026-12-05): MEASURED_NEST
   'boards-nest.mjs': { raw: 25585, gzip: 8087 },
   // The grid sheet (a page composer) and its rules: loaded with the rules. Measured at its first build (45554 / 14200),
   // plus a little.
