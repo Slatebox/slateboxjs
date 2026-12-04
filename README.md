@@ -7,7 +7,7 @@
 
 SlateboxJS is the modern, MIT-licensed Slatebox diagramming engine (version 4; see [CHANGELOG.md](CHANGELOG.md)). It is a ground-up TypeScript and SVG.js rewrite with draggable nodes, an infinite pan/zoom canvas, connectors, groups, collaboration, presentation, serialization, export, and a compatibility facade for applications built against SlateboxJS 2.x.
 
-SlateboxJS is the canvas engine behind Slatebox, the free, open-source team canvas for people and agents. If Slatebox is useful to you, star the app repo: https://github.com/Slatebox/slatebox
+SlateboxJS is the canvas engine behind [Slatebox](https://slatebox.com), the free, open-source team canvas for people and agents, and an open-source alternative to whiteboard tools such as Miro ([compare](https://slatebox.com/compare/open-source-miro-alternative/)). If Slatebox is useful to you, star the app repo: https://github.com/Slatebox/slatebox
 
 Architecture: a living map of this engine and the Slatebox app, kept up to date from the code by Slatebox itself: https://app.slatebox.com/p/XNtJmu7gb4SDvKv9hpsSyHnh
 
