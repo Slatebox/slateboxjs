@@ -433,6 +433,13 @@ export interface AttachWorkshopOptions {
      */
     chromeMaxScale?: number;
     /**
+     * Learn mode: the board as a learner takes it on a course stop (the course player's). Its chrome keeps one plain
+     * instruction line (its title, in the host's display face) and leaves out the rule chips an editor reads; a tray with
+     * nothing left in it folds to its header, still a place to drop a card back; headers and counters take the era's
+     * look (appearance.ts lessonLook) and a kit draws its words a size up. Present mode and ordinary slates leave it out.
+     */
+    lesson?: boolean;
+    /**
      * Draw the board's chrome: its title and its rules as a legend above it, badges where the rules act, and the
      * frame of a board in focus or of a draft (boardChrome.ts). Drawn from data, never saved. On unless false.
      */

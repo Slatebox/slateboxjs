@@ -670,6 +670,12 @@ export interface WorkshopBoardLayout {
      * 600). Its column grows to hold it, so a learner has room to write before the card grows with their words.
      */
     writeCardHeight?: number;
+    /**
+     * Learn mode (attachWorkshop's `lesson`, set by the engine, never by a host's layout): a tray with nothing left in it
+     * folds to its header, still a place to drop a card back, and a kit draws its words a size up so a course stop's
+     * board reads at the distance its station is framed from.
+     */
+    lesson?: boolean;
 }
 /**
  * How the native artwork's notes are drawn, so they match the host's ordinary
@@ -714,6 +720,13 @@ export interface WorkshopNoteStyle {
      * takes `card` or the fields above, and a kit board's card its kit's own fill, with no card edge and no shadow.
      */
     plainCards?: boolean;
+    /**
+     * The face a column's name is set in, in learn mode (attachWorkshop's `lesson`): a course's display face. Left out, the
+     * fontFamily above.
+     */
+    headerFontFamily?: string;
+    /** Learn mode (attachWorkshop's `lesson`, set by the engine): headers and counters take the lesson look (lessonLook). */
+    lesson?: boolean;
 }
 export interface WorkshopArtworkOptions {
     /**

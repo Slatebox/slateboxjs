@@ -67,6 +67,11 @@ export interface ChromeOptions {
      * many boards (chromeScaleAt). Past CHROME_CHIPS_MAX_SCALE the chips are left out.
      */
     scale?: number;
+    /**
+     * Learn mode (attachWorkshop's `lesson`): the rule chips are an editor's to read and are left out; the title stays as
+     * the one plain instruction line, a size up in the host's display face (CALLOUT_FONT).
+     */
+    lesson?: boolean;
     /** The scale of the frame's tags (chromeTagScaleAt): at least `scale`. */
     tagScale?: number;
     /** A phone: the legend starts on the row under the title. */
@@ -87,6 +92,8 @@ export interface ChromeOptions {
 }
 /** The words of the draft tag. */
 export declare const DRAFT_TAG = "Preview \u00B7 not added yet";
+/** The size of a board's title in learn mode, where it is the learner's one instruction line (18 elsewhere). */
+export declare const LESSON_TITLE = 24;
 /** The largest the chrome's type grows when zoomed out: a board's name stays about 12px on screen down to an 11% overview. */
 export declare const CHROME_MAX_SCALE = 6;
 /** Past this scale (a zoom under 30%) the legend's chips are left out and the board's name alone is drawn. */

@@ -92,6 +92,14 @@ export interface AppearanceLook {
  * for a board of columns (workshopToSlate) and every kit's parts (partNotes), so every kind of board takes it alike.
  */
 export declare function appearanceLook(appearance: WorkshopAppearance | undefined, name: string, look: AppearanceLook): AppearanceLook;
+/**
+ * Learn mode's header look (attachWorkshop's `lesson`: a course stop's board, as a learner takes it): a column's name
+ * stands on no box of its own, in the era's ink, bold and a size up (the host sets it in the course's display face,
+ * WorkshopNoteStyle.headerFontFamily), and its counter (6 placed, All placed) is a pill outlined in the era's accent
+ * with its words in that accent, so the board reads as part of the stop rather than a tool's chrome. Only on a designed
+ * slate (appearance.palette); a counter with nothing to say stays bare. Words keep 4.5:1 on the column.
+ */
+export declare function lessonLook(appearance: WorkshopAppearance | undefined, name: string, look: AppearanceLook, words?: string): AppearanceLook;
 /** The set_appearance edit's fields (edits.ts): emphasis sets borders, headers and fills together; the rest each set one. */
 export interface AppearanceEdit {
     emphasis?: 'subtle' | 'normal' | 'strong';
