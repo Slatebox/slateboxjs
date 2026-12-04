@@ -5,7 +5,7 @@
 //     True and False), its ordered slots (1 to n) or its match targets, what each of those columns says on this
 //     stage, and the cards that are its answer chips. One column is the tray: a chip there is not answered yet.
 //   - one `answer` rule in its rulebook (behaviour.ts): how each question is graded (single, multi, true/false,
-//     order or match), an explanation, and keyRef, the name its answer is kept under. Never the answer itself.
+//     order, match or sort), an explanation, and keyRef, the name its answer is kept under. Never the answer itself.
 //
 // The answers live apart from the board, in the app's key store: a board is read by everyone who can open the slate
 // (the live document, exports, the library, versions), so it never holds a correct column. Grading compares ids
@@ -13,18 +13,18 @@
 // them and the board as everyone sees it is never moved by an attempt (applyPlacements draws the learner's view).
 import type { Workshop, WorkshopCard } from './model'
 
-export type QuizQuestionType = 'single' | 'multi' | 'truefalse' | 'order' | 'match'
-export const quizQuestionTypes: readonly QuizQuestionType[] = ['single', 'multi', 'truefalse', 'order', 'match']
+export type QuizQuestionType = 'single' | 'multi' | 'truefalse' | 'order' | 'match' | 'sort'
+export const quizQuestionTypes: readonly QuizQuestionType[] = ['single', 'multi', 'truefalse', 'order', 'match', 'sort']
 
 /** One question as the board shows it (its stage): the question, its columns with what each says here, and its answer chips. */
 export interface QuizStage {
   qid: string
   prompt: string
-  /** The columns that are this question's choices, slots (in order) or targets: 2 to 4, never the tray. */
+  /** The columns that are this question's choices, slots (in order), targets or groups: 2 to 5, never the tray. */
   lanes: string[]
   /** What each of those columns says on this stage ("Ada Lovelace", "True", "1st"), in the same order. */
   labels?: string[]
-  /** Its answer chips: one for single and true/false, one per column for multi and order, 1 to 6 for match. */
+  /** Its answer chips: one for single and true/false, one per column for multi and order, 1 to 6 for match, 2 to 8 for sort. */
   cards: string[]
 }
 
@@ -39,8 +39,11 @@ export interface WorkshopQuiz {
 /** A question's grading on the board's answer rule: its type, an explanation, and the name its answer is kept under. */
 export interface AnswerQuestion { qid: string; type: QuizQuestionType; keyRef: string; explain?: string }
 
-/** One question's answer, as the key store keeps it (never on the board). */
-export type QuizKeyEntry = { lane: string } | { lanes: string[] } | { order: string[] } | { pairs: Record<string, string> }
+/**
+ * One question's answer, as the key store keeps it (never on the board). A sort's is each chip's group, by card id
+ * ({ lanes: { chip: column } }); a choose-all's is the columns to choose ({ lanes: [column] }).
+ */
+export type QuizKeyEntry = { lane: string } | { lanes: string[] } | { order: string[] } | { pairs: Record<string, string> } | { lanes: Record<string, string> }
 /** A board's answers, by keyRef. */
 export type QuizKey = Record<string, QuizKeyEntry>
 /** Where a learner put one chip: its column, and its place in that column. */
@@ -58,7 +61,7 @@ export interface QuizQuestionResult {
 }
 export interface QuizGrade { score: number; max: number; perQuestion: QuizQuestionResult[] }
 
-export const quizLimits = Object.freeze({ questions: 12, prompt: 300, explain: 300, label: 60, matchCards: 6 })
+export const quizLimits = Object.freeze({ questions: 12, prompt: 300, explain: 300, label: 60, matchCards: 6, sortCards: 8, columns: 5 })
 
 const slug = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/
 const fail = (sentence: string): never => { throw new Error(sentence) }
@@ -77,7 +80,7 @@ const ordinal = (n: number) => n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 
 
 /**
  * A board's questions, read: every column and card they name is on the board, each chip answers one question, and
- * a question's columns are 2 to 4 of the board's, never the tray. Throws the sentence a person is given.
+ * a question's columns are 2 to 5 of the board's, never the tray. Throws the sentence a person is given.
  */
 export function readQuiz(input: unknown, laneIds: string[], cardIds: string[]): WorkshopQuiz {
   const raw = rec(input, 'A knowledge check’s questions are an object.')
@@ -95,7 +98,7 @@ export function readQuiz(input: unknown, laneIds: string[], cardIds: string[]): 
     if (qids.has(qid)) fail('Each question has its own ID.')
     qids.add(qid)
     const prompt = words(q.prompt, quizLimits.prompt, 'Question ' + (n + 1))
-    if (!Array.isArray(q.lanes) || q.lanes.length < 2 || q.lanes.length > 4) fail('Question ' + (n + 1) + ' has 2 to 4 columns to answer in.')
+    if (!Array.isArray(q.lanes) || q.lanes.length < 2 || q.lanes.length > quizLimits.columns) fail('Question ' + (n + 1) + ' has 2 to ' + quizLimits.columns + ' columns to answer in.')
     const lanes = (q.lanes as unknown[]).map(lane => idOf(lane, 'Name a question’s columns by their IDs.'))
     if (new Set(lanes).size !== lanes.length) fail('Question ' + (n + 1) + ' names each column once.')
     if (lanes.some(lane => !laneIds.includes(lane))) fail('Question ' + (n + 1) + ' names a column that is not on the board.')
@@ -105,7 +108,8 @@ export function readQuiz(input: unknown, laneIds: string[], cardIds: string[]): 
       if (!Array.isArray(q.labels) || q.labels.length !== lanes.length) fail('Question ' + (n + 1) + ' says what each of its columns says, one each.')
       stage.labels = (q.labels as unknown[]).map(label => words(label, quizLimits.label, 'A choice'))
     }
-    if (!Array.isArray(q.cards) || q.cards.length < 1 || q.cards.length > quizLimits.matchCards) fail('Question ' + (n + 1) + ' has 1 to ' + quizLimits.matchCards + ' answer chips.')
+    // A sort takes the most chips (sortCards); readAnswerQuestions holds every other type to its own number.
+    if (!Array.isArray(q.cards) || q.cards.length < 1 || q.cards.length > quizLimits.sortCards) fail('Question ' + (n + 1) + ' has 1 to ' + quizLimits.sortCards + ' answer chips.')
     stage.cards = (q.cards as unknown[]).map(card => {
       const cardId = idOf(card, 'Name a question’s answer chips by their IDs.')
       if (!cardIds.includes(cardId)) fail('Question ' + (n + 1) + ' names an answer chip that is not on the board.')
@@ -135,12 +139,15 @@ export function readAnswerQuestions(input: unknown, board: Pick<Workshop, 'quiz'
     qids.add(qid)
     const stage = quiz.questions.find(item => item.qid === qid) ?? fail('There is no question ' + qid + ' on this board.')
     const n = quiz.questions.indexOf(stage) + 1
-    if (!quizQuestionTypes.includes(q.type as QuizQuestionType)) fail('A question is single, multi, truefalse, order or match.')
+    if (!quizQuestionTypes.includes(q.type as QuizQuestionType)) fail('A question is single, multi, truefalse, order, match or sort.')
     const type = q.type as QuizQuestionType
     const chips = stage.cards.length, columns = stage.lanes.length
     if ((type === 'single' || type === 'truefalse') && chips !== 1) fail('Question ' + n + ' takes one answer, so it has one answer chip.')
     if (type === 'truefalse' && columns !== 2) fail('Question ' + n + ' is true or false, so it has two columns.')
     if ((type === 'multi' || type === 'order') && chips !== columns) fail('Question ' + n + ' has one answer chip for each of its ' + columns + ' columns.')
+    if (type === 'match' && chips > quizLimits.matchCards) fail('Question ' + n + ' matches 1 to ' + quizLimits.matchCards + ' chips.')
+    if (type === 'sort' && (chips < 2 || chips > quizLimits.sortCards)) fail('Question ' + n + ' sorts 2 to ' + quizLimits.sortCards + ' chips into its columns.')
+    if (type !== 'sort' && type !== 'single' && type !== 'multi' && columns > 4) fail('Question ' + n + ' has 2 to 4 columns to answer in.')
     const keyRef = idOf(q.keyRef, 'Name where a question’s answer is kept with a short slug.')
     if (refs.has(keyRef)) fail('Each question keeps its answer under its own name.')
     refs.add(keyRef)
@@ -172,6 +179,14 @@ export function readQuizKeyEntry(stage: QuizStage, type: QuizQuestionType, input
     const order = (raw.order as unknown[]).map(card)
     if (new Set(order).size !== order.length) fail('An order answer lists every chip once, first to last.')
     return { order }
+  }
+  if (type === 'sort') {
+    only(raw, ['lanes'], 'This answer')
+    const groups = rec(raw.lanes, 'A sort answer puts every chip in one of the question’s columns.')
+    if (Object.keys(groups).length !== stage.cards.length) fail('A sort answer puts every chip in one of the question’s columns.')
+    const out: Record<string, string> = {}
+    for (const [cardId, laneId] of Object.entries(groups)) out[card(cardId)] = lane(laneId)
+    return { lanes: out }
   }
   only(raw, ['pairs'], 'This answer')
   const pairs = rec(raw.pairs, 'A match answer pairs every chip with a column.')
@@ -269,7 +284,7 @@ const count = (n: number, one: string, many = one + 's') => n + ' ' + (n === 1 ?
 /**
  * Grade a learner's placements against the key. Ids only: which chip is in which column (and, for order, which slot).
  * Each question is worth its own points: single and true/false 1, multi one per choice judged (chosen or left), order
- * one per chip in its slot, match one per chip on its target. A question is correct when it earns all of them. The
+ * one per chip in its slot, match one per chip on its target, sort one per chip in its group. A question is correct when it earns all of them. The
  * sentence is made from the rule and its explanation; it never names the right answer, so trying again still teaches.
  */
 export function gradeQuiz(board: Workshop, placements: QuizPlacement[], key: QuizKey): QuizGrade {
@@ -308,6 +323,16 @@ export function gradeQuiz(board: Workshop, placements: QuizPlacement[], key: Qui
         if (marks[card]) points += 1
       })
       if (points < max) note = count(points, 'chip') + ' of ' + max + ' in the right place.'
+    } else if (question.type === 'sort') {
+      // One point per chip in its own group; several chips share a column.
+      const groups = (answer as { lanes: Record<string, string> }).lanes
+      max = stage.cards.length
+      for (const card of stage.cards) {
+        if (!where.has(card)) continue
+        marks[card] = where.get(card) === groups[card]
+        if (marks[card]) points += 1
+      }
+      if (points < max) note = count(points, 'chip') + ' of ' + max + ' sorted right.'
     } else {
       const pairs = (answer as { pairs: Record<string, string> }).pairs
       max = stage.cards.length

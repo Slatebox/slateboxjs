@@ -9,6 +9,7 @@ import { rulebook, rulebookLoaded } from './kinds'
 import { workshopLean } from './weigh'
 import { renderLayerShapes, type LayerShape } from './boardLayer'
 import { HEADER_TARGET, LANE_ROW, LANE_TOP, laneHeaderBoxes } from './laneHeader'
+import { boardPalette } from './appearance'
 
 /** Colours of the chrome, as tokens a host sets (light and dark) with these defaults behind them. */
 export const chromeInk = {
@@ -138,7 +139,7 @@ function icon(kind: LegendIcon, x: number, y: number, color: string, size = 12):
 const roundRect = (x: number, y: number, w: number, h: number, r: number) =>
   `M${x + r},${y} H${x + w - r} A${r},${r} 0 0 1 ${x + w},${y + r} V${y + h - r} A${r},${r} 0 0 1 ${x + w - r},${y + h} H${x + r} A${r},${r} 0 0 1 ${x},${y + h - r} V${y + r} A${r},${r} 0 0 1 ${x + r},${y} Z`
 
-interface ChipLook { fill?: string; ink?: string; line?: string; bold?: boolean; role?: string }
+interface ChipLook { fill?: string; ink?: string; line?: string; bold?: boolean; role?: string; width?: number }
 
 /** A chip's width at a scale. */
 function chipWidth(item: { icon?: LegendIcon; text: string }, k: number, bold = false) {
@@ -147,7 +148,7 @@ function chipWidth(item: { icon?: LegendIcon; text: string }, k: number, bold = 
 
 function chip(x: number, y: number, item: { icon?: LegendIcon; text: string; warn?: boolean }, k: number, look: ChipLook = {}): LayerShape[] {
   const h = 24 * k, pad = 10 * k, iconW = item.icon ? 17 * k : 0
-  const width = chipWidth(item, k, look.bold)
+  const width = look.width ?? chipWidth(item, k, look.bold)
   const ink = look.ink ?? chromeInk.chipInk
   const shapes: LayerShape[] = [{ t: 'path', d: roundRect(x, y, width, h, h / 2), color: item.warn ? chromeInk.preview : look.line ?? 'none', width: 1,
     fill: look.fill ?? chromeInk.chip, ...(item.warn && { dash: '3 3' }), ...(look.role && { role: look.role + '-box' }) }]
@@ -156,10 +157,46 @@ function chip(x: number, y: number, item: { icon?: LegendIcon; text: string; war
   return shapes
 }
 
+/** A kicker's pill: capitals are wider than the average glyph the chips are measured by. */
+const kickerChipWidth = (kicker: string, k: number) => Math.round(24 * k + chromeTextWidth(kicker.toUpperCase(), 13 * k, true) * 1.22)
+
 /** A badge on the board: an icon in a small circle (a column's header corner, or a seam). */
-function badge(kind: LegendIcon, cx: number, cy: number, role: string): LayerShape[] {
-  return [{ t: 'path', d: roundRect(cx - 11, cy - 11, 22, 22, 11), color: chromeInk.badgeLine, width: 1, fill: chromeInk.badge, role },
-    ...icon(kind, cx - 6, cy - 6, chromeInk.badgeInk)]
+function badge(kind: LegendIcon, cx: number, cy: number, role: string, ink: BoardInk = defaultInk): LayerShape[] {
+  return [{ t: 'path', d: roundRect(cx - 11, cy - 11, 22, 22, 11), color: ink.badgeLine, width: 1, fill: ink.badge, role },
+    ...icon(kind, cx - 6, cy - 6, ink.badgeInk)]
+}
+
+/** The chrome's colors for one board: the host's tokens, or on a designed slate the board's palette (appearance.palette). */
+interface BoardInk { title: string; chip: string; chipInk: string; kicker: string; kickerInk: string; badge: string; badgeInk: string; badgeLine: string }
+const defaultInk: BoardInk = { title: chromeInk.title, chip: chromeInk.chip, chipInk: chromeInk.chipInk, kicker: chromeInk.focus, kickerInk: chromeInk.focusInk,
+  badge: chromeInk.badge, badgeInk: chromeInk.badgeInk, badgeLine: chromeInk.badgeLine }
+export function boardInk(board: Pick<Workshop, 'appearance'>): BoardInk {
+  const palette = board.appearance?.palette
+  if (!palette) return defaultInk
+  const p = boardPalette(palette)
+  return { title: p.title, chip: p.chip, chipInk: p.chipInk, kicker: p.kicker, kickerInk: p.kickerInk, badge: p.badge, badgeInk: p.badgeInk, badgeLine: p.badgeLine }
+}
+
+/** The callout's prompt type: the host's display face when it sets one (a course's serif), else the board font. */
+export const CALLOUT_FONT = 'var(--slatebox-board-display-font, var(--slatebox-board-font, system-ui, sans-serif))'
+
+/** Words wrapped to a width at a type size (the chrome's measure), at most `most` lines; the last is cut with "…". */
+export function chromeWrap(text: string, size: number, width: number, most: number, bold = true): string[] {
+  const words = text.split(/\s+/).filter(Boolean)
+  const lines: string[] = []
+  let line = ''
+  for (const word of words) {
+    const next = line ? line + ' ' + word : word
+    if (line && chromeTextWidth(next, size, bold) > width) { lines.push(line); line = word }
+    else line = next
+  }
+  if (line) lines.push(line)
+  if (lines.length <= most) return lines
+  const kept = lines.slice(0, most)
+  let last = kept[most - 1]
+  while (last.length > 1 && chromeTextWidth(last + '…', size, bold) > width) last = last.replace(/\s*\S+$/, '') || last.slice(0, -1)
+  kept[most - 1] = last.replace(/[\s,.;:–-]+$/, '') + '…'
+  return kept
 }
 
 export interface ChromeOptions {
@@ -217,6 +254,17 @@ export function boardChromeLayout(board: Workshop, size: { x?: number; y?: numbe
     const fits = Math.max(3, Math.floor(room / (18 * scale * 0.58)) - 1)
     return name.slice(0, fits).replace(/\s+\S*$/, '').replace(/[\s,.;:–-]+$/, '') + '…'
   }
+  // A board with a callout (Workshop.callout) asks its question above its title row: a kicker pill, then the prompt in
+  // large type, wrapped to the board's room. Without its own words the callout's prompt is the board's title, and the
+  // title row keeps only the legend.
+  const callout = board.callout
+  const titleShown = !callout || Boolean(callout.text)
+  // The prompt is the board's content more than its label: zoomed out it grows only a little (at most 1.6 times), and
+  // its lines are wrapped to the board's room at the size drawn, so it never runs into the next board.
+  const promptScale = Math.min(k, 1.6)
+  const promptSize = 26 * promptScale, promptLead = Math.round(promptSize * 1.24), kickerK = 1.15 * promptScale
+  const promptRoom = Math.max(size.width, Math.min(640, options.room ?? 0), 360) - 4
+  const prompt = callout ? chromeWrap(callout.text ?? board.title, promptSize, promptRoom, 4) : []
   const title = shorten(board.title, k)
   // The chips' rows are worked out once, at full size, and kept at every zoom: only their size grows. So a board's title
   // row never changes shape as the view zooms, and the titles of boards side by side stay on one line.
@@ -224,7 +272,7 @@ export function boardChromeLayout(board: Workshop, size: { x?: number; y?: numbe
   const maxX1 = Math.max(size.width, options.narrow ? 0 : Math.min(640, size.width + 120))
   const placed1: { x: number; row: number; item: LegendItem; width: number }[] = []
   // Each row's next free x (from the board's left edge, at full size); a phone starts the chips on the row under the name.
-  const ends: number[] = [2 + chromeTextWidth(shorten(board.title, 1), 18, true) + 14]
+  const ends: number[] = [titleShown ? 2 + chromeTextWidth(shorten(board.title, 1), 18, true) + 14 : 2]
   if (options.narrow && legend.length) { ends[0] = Infinity; ends.push(2) }
   for (const item of legend) {
     const width = chipWidth(item, 1)
@@ -234,19 +282,26 @@ export function boardChromeLayout(board: Workshop, size: { x?: number; y?: numbe
     ends[row] += width + 6
   }
   const placed = placed1.map(p => ({ x: left + Math.round(p.x * k), row: p.row, item: p.item, width: chipWidth(p.item, k) }))
-  const rows = Math.max(1, ...placed.map(p => p.row + 1))
+  // A callout whose prompt is the title, with no legend, leaves the title row out.
+  const rows = !titleShown && !placed.length ? 0 : Math.max(1, ...placed.map(p => p.row + 1))
   // The last row ends 14 above the board.
   const titleY = top - 14 * k - rows * rowH
+  // The callout stands above the title row: its kicker, a gap, the prompt's lines, a gap.
+  const kickerH = 24 * kickerK
+  const calloutY = callout ? titleY - (rows ? 6 * k : 0) - prompt.length * promptLead - 10 * promptScale - kickerH : titleY
+  const kickerWidth = callout ? kickerChipWidth(callout.kicker, kickerK) : 0
+  const promptRight = callout ? left + 2 + Math.max(kickerWidth, ...prompt.map(line => chromeTextWidth(line, promptSize, true))) : left
   const framed = Boolean(options.focused || options.draft)
   // The frame stands 16 outside the board (8 on a phone, where the board takes the screen's width).
   const out = options.narrow ? 8 : 16
-  const frame = framed ? { x: left - out, y: titleY - 18 * k, width: size.width + 2 * out, height: top + size.height + out - (titleY - 18 * k) } : null
+  const frame = framed ? { x: left - out, y: calloutY - 18 * k, width: size.width + 2 * out, height: top + size.height + out - (calloutY - 18 * k) } : null
   // A frame's tags keep their size on screen however far out the view is (and a finger's size on a phone).
   const tagK = Math.max(k, options.tagScale ?? k)
   // The topmost thing the chrome draws: a frame's tag stands half above its line.
-  const above = frame ? frame.y - 12 * tagK : titleY
-  const titleRight = left + 2 + chromeTextWidth(title, titleSize, true)
-  return { k, tagK, legend, placed, rows, title, titleY, titleSize, titleRight, rowH, frame, top: above }
+  const above = frame ? frame.y - 12 * tagK : calloutY
+  const titleRight = Math.max(titleShown ? left + 2 + chromeTextWidth(title, titleSize, true) : left, promptRight)
+  return { k, tagK, legend, placed, rows, title, titleShown, titleY, titleSize, titleRight, rowH, frame, top: above,
+    callout: callout ? { kicker: callout.kicker, y: calloutY, kickerK, kickerH, kickerWidth, prompt, promptSize, promptLead, promptScale } : null }
 }
 
 /**
@@ -265,8 +320,9 @@ export function boardChromeBox(board: Workshop, size: { width: number; height: n
 
 /** The chrome of one board in board coordinates: its title row, and in focus or as a draft its frame and tags. */
 export function boardChromeShapes(board: Workshop, size: { x?: number; y?: number; width: number; height: number }, options: ChromeOptions = {}): LayerShape[] {
-  const { k, tagK, placed, title, titleY, titleSize, rowH, frame } = boardChromeLayout(board, size, options)
+  const { k, tagK, placed, title, titleShown, titleY, titleSize, rowH, frame, callout } = boardChromeLayout(board, size, options)
   const left = size.x ?? 0
+  const ink = boardInk(board)
   const shapes: LayerShape[] = []
   if (frame) {
     const d = roundRect(frame.x, frame.y, frame.width, frame.height, 18)
@@ -277,8 +333,14 @@ export function boardChromeShapes(board: Workshop, size: { x?: number; y?: numbe
     shapes.push({ t: 'path', d, color: options.focused ? chromeInk.focus : chromeInk.preview, width: 2,
       ...(!options.focused && { dash: '8 6' }), role: options.focused ? 'focus-frame' : 'draft-frame' })
   }
-  shapes.push({ t: 'text', x: left + 2, y: titleY + 19 * k, text: title, color: chromeInk.title, size: titleSize, bold: true, role: 'board-title' })
-  for (const p of placed) shapes.push(...chip(p.x, titleY + p.row * rowH + 2 * k, p.item, k))
+  if (callout) {
+    shapes.push(...chip(left + 2, callout.y, { text: callout.kicker.toUpperCase() }, callout.kickerK, { fill: ink.kicker, ink: ink.kickerInk, bold: true, role: 'board-callout-kicker', width: callout.kickerWidth }))
+    const first = callout.y + callout.kickerH + 10 * callout.promptScale + callout.promptSize * 0.92
+    shapes.push({ t: 'text', x: left + 2, y: first, text: callout.prompt.join(' '), lines: callout.prompt, lineHeight: callout.promptLead, color: ink.title,
+      size: callout.promptSize, bold: true, role: 'board-callout', font: CALLOUT_FONT })
+  }
+  if (titleShown) shapes.push({ t: 'text', x: left + 2, y: titleY + 19 * k, text: title, color: ink.title, size: titleSize, bold: true, role: 'board-title' })
+  for (const p of placed) shapes.push(...chip(p.x, titleY + p.row * rowH + 2 * k, p.item, k, { fill: ink.chip, ink: ink.chipInk }))
   if (frame) {
     const tagY = frame.y - 12 * tagK
     if (options.focused) {
@@ -306,13 +368,13 @@ export function boardBadgeShapes(board: Workshop, options: ChromeOptions = {}): 
     const at = item.lane ? place(item.lane) : undefined
     if (at) {
       const { label, strip } = laneHeaderBoxes(at.x, at.y, 0)
-      shapes.push(...badge(item.icon, label.x + HEADER_TARGET / 2, strip.y + strip.height / 2, 'badge-' + item.lane))
+      shapes.push(...badge(item.icon, label.x + HEADER_TARGET / 2, strip.y + strip.height / 2, 'badge-' + item.lane, boardInk(board)))
     }
     for (const [from, to] of item.seams ?? []) {
       const a = place(from), b = place(to)
       // Only between two columns side by side: a wrapped row has no seam.
       if (!a || !b || a.row !== b.row) continue
-      shapes.push(...badge(item.icon, (a.x + a.width + b.x) / 2, a.y + LANE_TOP + LANE_ROW / 2, 'seam-' + from + '>' + to))
+      shapes.push(...badge(item.icon, (a.x + a.width + b.x) / 2, a.y + LANE_TOP + LANE_ROW / 2, 'seam-' + from + '>' + to, boardInk(board)))
     }
   }
   return shapes
@@ -321,7 +383,8 @@ export function boardBadgeShapes(board: Workshop, options: ChromeOptions = {}): 
 /** What a screen reader hears of a board's chrome: its title, then its legend. */
 export function boardChromeLabel(board: Workshop): string {
   const legend = boardLegend(board).map(item => item.text)
-  return legend.length ? board.title + ': ' + legend.join(', ') : board.title
+  const name = board.callout ? board.callout.kicker + ': ' + (board.callout.text ? board.callout.text + ' ' + board.title : board.title) : board.title
+  return legend.length ? name + ': ' + legend.join(', ') : name
 }
 
 /**
@@ -354,6 +417,8 @@ export interface BoardChromeState extends ChromeOptions {
 
 export interface BoardChrome {
   draw(state: BoardChromeState): void
+  /** Pulse the board's callout (or its title): the eye is drawn to its question. False under reduced motion or with nothing drawn. */
+  pulse(): boolean
   destroy(): void
 }
 
@@ -463,6 +528,20 @@ export function createBoardChrome(slate: any): BoardChrome {
       // Badges above every note of the board.
       if (over.firstChild) { if (root.lastChild !== over) root.appendChild(over) }
       else if (over.parentNode) over.remove()
+    },
+    pulse() {
+      if (gone || !under || typeof window === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false
+      const parts = [...under.querySelectorAll('[data-board-layer="board-callout-kicker-box"], [data-board-layer="board-callout-kicker"], [data-board-layer="board-callout"]')]
+      const targets = parts.length ? parts : [...under.querySelectorAll('[data-board-layer="board-title"]')]
+      let drawn = false
+      for (const element of targets as SVGElement[]) {
+        if (typeof element.animate !== 'function') continue
+        element.style.setProperty('transform-box', 'fill-box')
+        element.style.setProperty('transform-origin', 'left center')
+        element.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 520, iterations: 2, easing: 'ease-in-out' })
+        drawn = true
+      }
+      return drawn
     },
     destroy() {
       gone = true

@@ -25,7 +25,17 @@ export interface WorkshopAppearance {
   density?: 'compact'
   /** A column's color from the palette, by lane id (on a 2 by 2, also a quadrant's key, q-do-now). */
   colors?: Record<string, string>
+  /**
+   * The slate's own colors, for a board that sits on a designed slate (a course's era, a dark team slate): its ink (the
+   * words), its paper (the slate's background) and its accent. The board takes them for its columns, headers, counters,
+   * cards and chrome (title, callout, chips), so every word stays readable on a dark slate as on a light one
+   * (boardPalette). Set as data by whoever designs the slate; a column's own color is then left out.
+   */
+  palette?: WorkshopPalette
 }
+
+/** A designed slate's colors, as #rrggbb. */
+export interface WorkshopPalette { ink: string; paper: string; accent: string }
 
 const levels: Record<string, string[]> = { borders: ['subtle', 'strong'], headers: ['subtle', 'strong'], headerSize: ['large'], fill: ['soft', 'strong'], density: ['compact'] }
 
@@ -40,6 +50,14 @@ export function readAppearance(input: unknown, keys: string[]): WorkshopAppearan
     if (raw[key] === undefined) continue
     if (!values.includes(raw[key] as string)) throw new Error(`A board’s ${key} is ${values.join(' or ')}.`)
     out[key] = raw[key]
+  }
+  if (raw.palette !== undefined && raw.palette !== null) {
+    const palette = raw.palette as Record<string, unknown>
+    if (!palette || typeof palette !== 'object' || Array.isArray(palette)) throw new Error('A board’s palette is its ink, paper and accent.')
+    const extra = Object.keys(palette).find(key => !['ink', 'paper', 'accent'].includes(key))
+    if (extra) throw new Error('A board’s palette does not take ' + extra + '.')
+    for (const key of ['ink', 'paper', 'accent']) if (!hex6(palette[key] as string)) throw new Error('A board’s palette gives its ink, paper and accent as #rrggbb.')
+    out.palette = { ink: (palette.ink as string).toLowerCase(), paper: (palette.paper as string).toLowerCase(), accent: (palette.accent as string).toLowerCase() }
   }
   if (raw.lines !== undefined && typeof raw.lines !== 'boolean') throw new Error('A board’s lines are on or off.')
   if (raw.lines) out.lines = true
@@ -70,8 +88,62 @@ export function blend(color: string | undefined, amount: number): string | undef
   return '#' + channel(1) + channel(3) + channel(5)
 }
 
+/** Mix two #rrggbb colors: `amount` of the way from `a` to `b`. */
+export function mix(a: string, b: string, amount: number): string {
+  if (!hex6(a) || !hex6(b)) return a
+  const channel = (i: number) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - amount) + parseInt(b.slice(i, i + 2), 16) * amount).toString(16).padStart(2, '0')
+  return '#' + channel(1) + channel(3) + channel(5)
+}
+
+/** A #rrggbb color's relative luminance (WCAG), 0 to 1. */
+export function luminance(color: string): number {
+  if (!hex6(color)) return 1
+  const lin = (i: number) => { const c = parseInt(color.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4) }
+  return 0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5)
+}
+
+/** The WCAG contrast ratio of two #rrggbb colors (1 to 21). */
+export function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m)
+  return (x + 0.05) / (y + 0.05)
+}
+
+/** Of `choices`, the color that reads best on `fill`. */
+export function readableOn(fill: string, ...choices: string[]): string {
+  return choices.reduce((best, item) => (contrast(item, fill) > contrast(best, fill) ? item : best), choices[0])
+}
+
+/**
+ * A board's colors on a designed slate (appearance.palette): every fill and the words drawn on it, worked out so the
+ * words keep at least 4.5:1 (the counters' and the chrome's too). Dark paper lifts the columns a little toward the ink
+ * and gives the cards the ink as their paper; light paper tints the columns with the accent and keeps white cards.
+ */
+export function boardPalette(palette: WorkshopPalette) {
+  const dark = luminance(palette.paper) < 0.18
+  // Columns and headers are the paper lifted toward the ink (cool on a dark slate, never muddied by the accent); the
+  // accent is kept for what asks for the eye: the counters, the callout's kicker, a card's edge.
+  const column = dark ? mix(palette.paper, palette.ink, 0.06) : mix(palette.paper, palette.accent, 0.05)
+  const header = dark ? mix(palette.paper, palette.ink, 0.15) : mix(palette.paper, palette.accent, 0.15)
+  const card = dark ? mix(palette.ink, '#ffffff', 0.35) : mix(palette.paper, '#ffffff', 0.75)
+  // Words on each fill: the palette's ink or paper, whichever reads better; failing both, black or white.
+  const on = (fill: string) => {
+    const best = readableOn(fill, palette.ink, palette.paper)
+    return contrast(best, fill) >= 4.5 ? best : readableOn(fill, '#111111', '#ffffff')
+  }
+  return {
+    dark,
+    column, columnLine: dark ? mix(palette.paper, palette.ink, 0.2) : mix(palette.paper, palette.accent, 0.3),
+    header, headerInk: on(header), headerLine: dark ? mix(palette.paper, palette.ink, 0.3) : mix(palette.paper, palette.accent, 0.4),
+    counter: palette.accent, counterInk: on(palette.accent),
+    card, cardInk: on(card), cardLine: mix(card, palette.accent, 0.55),
+    title: on(palette.paper), chip: mix(palette.paper, palette.ink, dark ? 0.14 : 0.08), chipInk: on(mix(palette.paper, palette.ink, dark ? 0.14 : 0.08)),
+    kicker: palette.accent, kickerInk: on(palette.accent),
+    badge: mix(palette.paper, palette.ink, dark ? 0.18 : 0.04), badgeInk: on(mix(palette.paper, palette.ink, dark ? 0.18 : 0.04)), badgeLine: mix(palette.paper, palette.accent, 0.5),
+  }
+}
+
 /** The look of one drawn part that an appearance changes. */
-export interface AppearanceLook { fill?: string; line?: string; lineWidth?: number; fontSize?: number; weight?: 'bold'; height?: number }
+export interface AppearanceLook { fill?: string; line?: string; lineWidth?: number; fontSize?: number; weight?: 'bold'; height?: number; ink?: string }
 
 /**
  * One part's look under a board's appearance, by the part's name (column-, lane-, caption-, card-, unscoped). The same
@@ -81,6 +153,21 @@ export function appearanceLook(appearance: WorkshopAppearance | undefined, name:
   const m = appearance && /^(column|lane|caption|card)-(.+)$/.exec(name)
   if (!m) return look
   const a = appearance!, [, part, key] = m, out = { ...look }
+  // On a designed slate the palette gives every part its fill and words; a column's own color is left out.
+  if (a.palette) {
+    const p = boardPalette(a.palette)
+    if (part === 'column') Object.assign(out, { fill: p.column, line: p.columnLine, lineWidth: a.borders === 'strong' ? 2.5 : 1.5 })
+    else if (part === 'lane') Object.assign(out, { fill: p.header, ink: p.headerInk, line: p.headerLine, lineWidth: a.headers === 'subtle' ? 0 : 1 }, a.headers === 'strong' && { weight: 'bold' })
+    else if (part === 'caption' && !/^q-|^axis-/.test(key)) Object.assign(out, { fill: p.counter, ink: p.counterInk, lineWidth: 0 })
+    else if (part === 'caption') Object.assign(out, { ink: p.title })
+    else if (part === 'card') Object.assign(out, { fill: p.card, ink: p.cardInk, line: p.cardLine })
+    if (part === 'lane' && a.headerSize && out.fontSize) out.fontSize = Math.min(36, Math.round(out.fontSize * 1.3))
+    if (part === 'card' && a.density && out.height) {
+      out.height = Math.max(28, Math.round(out.height * 0.72))
+      if (out.fontSize) out.fontSize = Math.max(11, out.fontSize - 2)
+    }
+    return out
+  }
   const color = a.colors?.[key] && appearancePalette[a.colors[key]]
   if (part === 'column') {
     if (color) { out.fill = blend(color, a.fill === 'soft' ? 0.75 : a.fill === 'strong' ? 0.3 : 0.55); out.line = blend(color, -0.25) }

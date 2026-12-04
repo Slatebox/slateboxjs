@@ -198,7 +198,7 @@ export class PanZoom {
     const start = (e: TouchEvent) => {
       // A second finger makes it a pinch; a gesture another handler has claimed
       // (a connector pulled from a note) is not a pan either.
-      const onCanvas = e.target === node || (Boolean(this.slate?.isReadOnly?.()) && !this.slate?.viewOnlyMoverAt?.(e.target))
+      const onCanvas = e.target === node || (Boolean(this.slate?.isReadOnly?.()) && !this.slate?.viewOnlyMoverAt?.(e.target) && !this.slate?.viewOnlyEditorAt?.(e.target))
       if (!this.pansByTouch() || e.touches.length !== 1 || !onCanvas || e.defaultPrevented) {
         stop(e)
         return
@@ -266,7 +266,7 @@ export class PanZoom {
   private attachViewOnlyMousePan(node: SVGSVGElement): void {
     if (this._viewOnlyMouse) return
     this._viewOnlyMouse = (down: MouseEvent) => {
-      if (down.button !== 0 || !this.pansByTouch() || !this.slate?.isReadOnly?.() || this.slate?.viewOnlyMoverAt?.(down.target)) return
+      if (down.button !== 0 || !this.pansByTouch() || !this.slate?.isReadOnly?.() || this.slate?.viewOnlyMoverAt?.(down.target) || this.slate?.viewOnlyEditorAt?.(down.target)) return
       let last = { x: down.clientX, y: down.clientY }
       let panning = false
       const move = (e: MouseEvent) => {

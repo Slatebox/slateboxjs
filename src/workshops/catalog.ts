@@ -11,10 +11,11 @@ import type { BehaviourRule, RuleKindId } from './behaviour'
 
 export const catalogVersion = '1.0'
 
-export type CatalogGroup = 'plan' | 'decide' | 'meetings' | 'track' | 'map' | 'make'
+export type CatalogGroup = 'plan' | 'decide' | 'meetings' | 'track' | 'map' | 'make' | 'learn'
 export const catalogGroups: { id: CatalogGroup | 'all'; label: string }[] = [
   { id: 'all', label: 'All' }, { id: 'plan', label: 'Plan' }, { id: 'decide', label: 'Decide' },
   { id: 'meetings', label: 'Meetings' }, { id: 'track', label: 'Track' }, { id: 'map', label: 'Map' }, { id: 'make', label: 'Make & print' },
+  { id: 'learn', label: 'Learn' },
 ]
 
 /** One thing a board does, the edit that does it, and how to say it. */
@@ -161,6 +162,66 @@ const gridMoves = [move('add_rule', 'Limit a kind of tile', 'At most 4 questions
 
 const article = (name: string) => /^pros/i.test(name) ? '' : /^[aeiou]/i.test(name) ? 'an ' : 'a '
 
+// Polls, scales, predictions, reflections and sorting checks (tally.ts, learnRules.ts, quiz.ts): boards of columns
+// whose cards are answer chips (or one card to write in). The same boards a course plays (Slatebox Learn) and a team
+// uses in a meeting. Their moves only say what any board of columns takes.
+const learnMoves = [move('move_card', 'Move a chip', 'Move {card} to {other}'), move('rename_lane', 'Rename a choice', 'Rename {lane} to Blocked'),
+  move('rename_card', 'Rename a chip', 'Rename {card} to Review notes'), move('rename_workshop', 'Rename the board', 'Rename the board to Team review')]
+const learnEntry = (id: string, group: CatalogGroup, name: string, line: string, synonyms: string[], caption: string, steps: string[], limit: string): CatalogEntry => ({
+  id, group, name, line, synonyms, build: { kind: 'lanes' }, addSay: ['Add ' + article(name) + name.toLowerCase(), 'Add ' + article(name) + name.toLowerCase() + ' about {topic}'],
+  ...withMoves(learnMoves), limits: [laneLimits[0], limit], loop: { src: '/library/' + id + '.svg', alt: name + ': ' + steps.join(' '), caption, steps }, multiPerSlate: true })
+
+/** The learning boards, whole: lanes, chips, questions and rules (a lane preset brings no cards; these need their chips). */
+const learnPresets: Record<string, () => Workshop> = {
+  'quick-poll': () => ({ version: 1, title: 'Quick poll', callout: { kicker: 'Quick poll', text: 'Which would you choose?' },
+    lanes: [{ id: 'vote-tray', label: 'Your vote' }, { id: 'option-a', label: 'Option A' }, { id: 'option-b', label: 'Option B' }, { id: 'option-c', label: 'Option C' }, { id: 'not-sure', label: 'Not sure yet' }],
+    cards: [{ id: 'vote', label: 'My vote', laneId: 'vote-tray' }],
+    quiz: { mode: 'practice', tray: 'vote-tray', questions: [{ qid: 'poll', prompt: 'Which would you choose?', lanes: ['option-a', 'option-b', 'option-c', 'not-sure'], cards: ['vote'] }] },
+    behaviour: { version: 1, rev: 0, rules: [learnRule(1, { kind: 'tally', show: 'after-answer' })] } }),
+  'confidence-scale': () => ({ version: 1, title: 'Confidence scale', callout: { kicker: 'How sure are you?', text: 'How sure are you about this?' },
+    lanes: [{ id: 'answer-tray', label: 'Your answer' }, { id: 'level-1', label: 'Not sure' }, { id: 'level-2', label: 'A little sure' }, { id: 'level-3', label: 'Fairly sure' },
+      { id: 'level-4', label: 'Very sure' }, { id: 'level-5', label: 'Certain' }],
+    cards: [{ id: 'confidence', label: 'My answer', laneId: 'answer-tray' }],
+    quiz: { mode: 'practice', tray: 'answer-tray', questions: [{ qid: 'confidence', prompt: 'How sure are you about this?', lanes: ['level-1', 'level-2', 'level-3', 'level-4', 'level-5'], cards: ['confidence'] }] },
+    behaviour: { version: 1, rev: 0, rules: [learnRule(1, { kind: 'tally', show: 'after-answer' })] } }),
+  // Its answer is kept apart from the board (the app's key store, under keyRef); a reveal rule names the note beside it
+  // that shows what really happened once the guess is in (withRevealNote).
+  predict: () => ({ version: 1, title: 'Prediction', callout: { kicker: 'Predict', text: 'What do you think happens next?' },
+    lanes: [{ id: 'guess-tray', label: 'Your guess' }, { id: 'choice-a', label: 'Choice A' }, { id: 'choice-b', label: 'Choice B' }, { id: 'choice-c', label: 'Choice C' }],
+    cards: [{ id: 'guess', label: 'My guess', laneId: 'guess-tray' }],
+    quiz: { mode: 'practice', tray: 'guess-tray', questions: [{ qid: 'predict', prompt: 'What do you think happens next?', lanes: ['choice-a', 'choice-b', 'choice-c'], cards: ['guess'] }] },
+    behaviour: { version: 1, rev: 0, rules: [learnRule(1, { kind: 'answer', questions: [{ qid: 'predict', type: 'single', keyRef: 'predict' }] })] } }),
+  reflect: () => ({ version: 1, title: 'Reflection', callout: { kicker: 'Reflect', text: 'What will you do differently because of this?' },
+    lanes: [{ id: 'reflection-lane', label: 'Your reflection' }],
+    cards: [{ id: 'reflection', label: 'Write your answer here', laneId: 'reflection-lane' }],
+    behaviour: { version: 1, rev: 0, rules: [learnRule(1, { kind: 'write', card: 'reflection', maxChars: 500, private: true })] } }),
+  'graded-sort': () => ({ version: 1, title: 'Sorting quiz', callout: { kicker: 'Sort it', text: 'Sort each card into its group.' },
+    lanes: [{ id: 'sort-tray', label: 'To sort' }, { id: 'group-a', label: 'Group A' }, { id: 'group-b', label: 'Group B' }],
+    cards: [{ id: 'item-1', label: 'First item', laneId: 'sort-tray' }, { id: 'item-2', label: 'Second item', laneId: 'sort-tray' },
+      { id: 'item-3', label: 'Third item', laneId: 'sort-tray' }, { id: 'item-4', label: 'Fourth item', laneId: 'sort-tray' }],
+    quiz: { mode: 'graded', tray: 'sort-tray', questions: [{ qid: 'sort', prompt: 'Sort each card into its group.', lanes: ['group-a', 'group-b'], cards: ['item-1', 'item-2', 'item-3', 'item-4'] }] },
+    behaviour: { version: 1, rev: 0, rules: [learnRule(1, { kind: 'answer', questions: [{ qid: 'sort', type: 'sort', keyRef: 'sort' }] })] } }),
+}
+/** A learning board's preset rule: these rules only warn (they never refuse a move). */
+function learnRule(n: number, body: Record<string, unknown>): BehaviourRule {
+  return { id: 'rule-' + n, on: true, severity: 'warn', set: preset(), ...body } as unknown as BehaviourRule
+}
+
+/**
+ * A board with a reveal rule naming slate notes (learnRules.ts): the notes beside a prediction that show what really
+ * happened once the guess is in. The host adds the notes; this names them. A board that has a reveal adds them to it.
+ */
+export function withRevealNotes(board: Workshop, noteIds: string[], by = 'Slatebox'): Workshop {
+  const behaviour = board.behaviour ?? { version: 1 as const, rev: 0, rules: [] }
+  const had = behaviour.rules.find(rule => rule.kind === 'reveal') as (BehaviourRule & { notes: string[] }) | undefined
+  const set = { by, at: new Date().toISOString(), via: 'preset' as const }
+  const rules = had
+    ? behaviour.rules.map(rule => rule === had ? { ...had, notes: [...new Set([...had.notes, ...noteIds])], set } as BehaviourRule : rule)
+    : [...behaviour.rules, { id: nextId(behaviour.rules), kind: 'reveal', after: 'answer', notes: [...new Set(noteIds)], on: true, severity: 'warn', set } as unknown as BehaviourRule]
+  return { ...board, behaviour: { ...behaviour, rev: behaviour.rev + 1, rules } }
+}
+const nextId = (rules: { id: string }[]) => { let n = 1; while (rules.some(rule => rule.id === 'rule-' + n)) n++; return 'rule-' + n }
+
 export const catalog: readonly CatalogEntry[] = [
   lanesEntry('now-next-later', 'plan', 'Now / Next / Later', 'Order work loosely; Next holds 3', ['roadmap', 'plan work', 'priorities', 'order work', 'backlog'],
     'Next holds 3.', ['Drag a note into a column: it becomes a card.', 'A full column dims and says why.'], { addSay: ['Add a Now / Next / Later board', 'Add a Now / Next / Later board about {topic}'] }),
@@ -225,6 +286,16 @@ export const catalog: readonly CatalogEntry[] = [
     ...withMoves([move('shift_budget', 'Move money between teams', 'Move $10k from {lane} to {other}'), move('set_amount', 'Price a line item', 'Make {card} $20k'),
       move('add_card', 'Add a line item', 'Add a line item called Events for $10k to {lane}')]), limits: ['The total stays fixed.', laneLimits[0]],
     loop: { src: '/library/budget.svg', alt: 'Budget: move money between teams; the total stays fixed.', caption: 'The total stays fixed.', steps: ['Move a divider between teams.', 'The total stays the same.'] }, multiPerSlate: true },
+  learnEntry('quick-poll', 'meetings', 'Quick poll', 'Everyone drops a vote; the shares show once you answer', ['poll', 'vote', 'survey', 'quick poll', 'show of hands', 'straw poll', 'icebreaker'],
+    'Each column shows what share of everyone chose it, once you have answered.', ['Drag your vote into a column.', 'The columns show how everyone chose.'], 'Up to 5 choices, each with its share.'),
+  learnEntry('confidence-scale', 'meetings', 'Confidence scale', 'Five steps from not sure to certain; see how sure the room is', ['confidence', 'how sure', 'fist of five', 'scale', 'rating', 'temperature check', 'gut check'],
+    'Each column shows what share of everyone chose it, once you have answered.', ['Drag your answer to how sure you are.', 'The steps show how sure everyone is.'], 'Five steps, each with its share.'),
+  learnEntry('predict', 'learn', 'Prediction', 'Guess first; the answer appears once your guess is in', ['predict', 'prediction', 'guess', 'reveal', 'what happens next', 'hypothesis'],
+    'Grades 1 question. The answers are kept apart from the board.', ['Drag your guess into a choice.', 'What really happened appears beside it.'], 'Up to 5 choices. The answer is kept apart from the board.'),
+  learnEntry('reflect', 'learn', 'Reflection', 'One card that is yours to write in, kept private', ['reflect', 'reflection', 'journal', 'takeaway', 'write', 'exit ticket', 'lesson learned'],
+    'The card in Your reflection is yours to write in, up to 500 characters; only you see it.', ['Tap the card and write your answer.', 'Your words are kept for you alone.'], 'Up to 500 characters, kept for you alone.'),
+  learnEntry('graded-sort', 'learn', 'Sorting quiz', 'Sort cards into groups, then check how many are right', ['sort', 'sorting', 'categorize', 'categorise', 'classify', 'group', 'quiz', 'knowledge check'],
+    'Grades 1 question. The answers are kept apart from the board.', ['Drag each card into its group.', 'Right cards get a tick, wrong ones a cross.'], 'Up to 8 cards in 2 to 5 groups. The answers are kept apart from the board.'),
 ]
 
 export function catalogEntry(id: string): CatalogEntry | undefined {
@@ -256,6 +327,8 @@ export function catalogPreset(id: string, topic?: string, samples: CatalogSample
     return { ...board, title: topic ? named(entry.name) : board.title }
   }
   if (entry.build.kind === 'map') return { ...decisionPath(), title: named('Decision path') }
+  // A learning board asks about its topic: the topic names the board, and its callout keeps its kicker and prompt.
+  if (learnPresets[id]) { const board = learnPresets[id](); return { ...board, title: topic ? named(board.title) : board.title } }
   const lanes = lanePresets[id]
   return { version: 1, title: named(lanes.title), lanes: lanes.lanes.map(lane => ({ ...lane })), cards: [], ...(lanes.weigh && { weigh: { ...lanes.weigh } }),
     behaviour: { version: 1, rev: 0, rules: (lanes.rules ?? []).map((rule, index) => ({ id: 'rule-' + (index + 1), on: true, severity: 'refuse', set: preset(), ...rule }) as BehaviourRule) } }

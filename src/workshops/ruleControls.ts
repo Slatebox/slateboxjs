@@ -19,7 +19,7 @@ export { ruleControlsLayoutOf } from './laneHeader'
 
 export type RuleControlPrimitive =
   | 'capacity' | 'path' | 'bin' | 'gate' | 'deadline' | 'blackout' | 'snap' | 'locked' | 'cascade'
-  | 'depth' | 'children' | 'nests' | 'emptyDrop' | 'rank' | 'quadrant' | 'addLane' | 'look'
+  | 'depth' | 'children' | 'nests' | 'emptyDrop' | 'rank' | 'quadrant' | 'addLane' | 'look' | 'tally' | 'reveal' | 'write'
 
 /** A box in board (chrome) coordinates; at least 44 by 44 at a finger's chrome scale. */
 export interface RuleControlBox { x: number; y: number; width: number; height: number }
@@ -368,6 +368,7 @@ export function ruleControls(board: Workshop, layout: RuleControlsLayout | null 
         label: step ? 'Cards move one column at a time. Press to let them skip columns.' : 'Make cards move one column at a time.',
         look: { label: 'One column at a time', icon: 'step', on: Boolean(step) },
         gestures: { tap: step ? [{ kind: 'remove_rule', rule: step.id }] : [{ kind: 'add_rule', rule: { kind: 'path', from: 'any', noSkip: true } }] } })
+      learnControls(board, rules, rail)
     }
   }
 
@@ -468,6 +469,47 @@ export function ruleControls(board: Workshop, layout: RuleControlsLayout | null 
     if (color) out.push(color)
   }
   return out
+}
+
+const tallyWords: Record<string, { chip: string; sentence: string }> = {
+  'after-answer': { chip: 'Results: after you answer', sentence: 'Each column shows what share of everyone chose it, once you have answered' },
+  always: { chip: 'Results: always', sentence: 'Each column shows what share of everyone chose it' },
+  host: { chip: 'Results: host only', sentence: 'Only the host sees what share of everyone chose each column' },
+}
+const tallyOrder = ['after-answer', 'always', 'host']
+const roomSteps = [140, 280, 500, 1000]
+
+/**
+ * A poll's, a prediction's and a reflection's rules on the rail (tally.ts, learnRules.ts): when the shares show (a press
+ * goes on to the next), whether the reveal is on (a press turns it off or on: the notes it names stay the slate's), and
+ * how much room a written answer has (a press goes on to the next size). Only a rule the board has is shown: a reveal
+ * names notes, and a write rule a card, that only chat or the host can name.
+ */
+function learnControls(board: Workshop, rules: Rule[], rail: (control: Omit<RuleControl, 'hit' | 'look'> & { look: Omit<RuleControlLook, 'shape'> & { shape?: RuleControlLook['shape'] } }) => void) {
+  const tally = rules.find(item => item.kind === 'tally')
+  if (tally) {
+    const show = String(tally.show), next = tallyOrder[(tallyOrder.indexOf(show) + 1) % tallyOrder.length]
+    const now = tallyWords[show] ?? tallyWords['after-answer'], then = tallyWords[next]
+    rail({ id: 'tally', primitive: 'tally', anchor: { kind: 'board' }, pressed: tally.on !== false, state: { value: show, sentence: now.sentence, ruleId: tally.id },
+      label: now.sentence + '. Press for: ' + then.sentence.toLowerCase() + '.', look: { label: now.chip, on: tally.on !== false },
+      gestures: { tap: [{ kind: 'set_rule', rule: tally.id, show: next as 'after-answer' }] } })
+  }
+  const reveal = rules.find(item => item.kind === 'reveal')
+  if (reveal) {
+    const on = reveal.on !== false, count = (reveal.notes as string[]).length
+    const notes = count === 1 ? 'One note' : count + ' notes'
+    rail({ id: 'reveal', primitive: 'reveal', anchor: { kind: 'board' }, pressed: on,
+      state: { value: on, sentence: on ? notes + ' stay hidden until you answer' : notes + ' show from the start', ruleId: reveal.id },
+      label: on ? notes + ' stay hidden until you answer. Press to show them from the start.' : notes + ' show from the start. Press to keep them hidden until an answer.',
+      look: { label: on ? 'Reveal after answer' : 'Reveal: off', on }, gestures: { tap: [{ kind: 'set_rule', rule: reveal.id, on: !on }] } })
+  }
+  for (const write of rules.filter(item => item.kind === 'write')) {
+    const max = write.maxChars as number, next = roomSteps.find(step => step > max) ?? roomSteps[0]
+    const card = board.cards.find(item => item.id === write.card)?.label || 'The card'
+    rail({ id: 'write:' + String(write.card), primitive: 'write', anchor: { kind: 'card', id: String(write.card) }, state: { value: max, sentence: card + ' takes ' + max + ' characters', ruleId: write.id },
+      label: card + ' takes up to ' + max + ' characters' + (write.private ? ', kept private' : '') + '. Press for ' + next + '.',
+      look: { label: 'Room: ' + max + ' characters', on: true }, gestures: { tap: [{ kind: 'set_rule', rule: write.id, maxChars: next }] } })
+  }
 }
 
 /** The edit kinds a rule control makes: what a canvas change of rules may hold (and never a move with them). */

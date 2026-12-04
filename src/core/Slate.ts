@@ -3442,6 +3442,23 @@ export class Slate {
     return loadEffects().then(() => undefined);
   }
 
+  /**
+   * Whether `node`'s text may be edited in place although the slate is view-only: a governed note whose policy says so
+   * (viewOnlyEdit with canEditText), such as a learner's written answer. Never an ordinary note.
+   */
+  public editsWhileViewOnly(node: Node | null | undefined): boolean {
+    if (!node || this._dragPolicies.length === 0 || this.options?.enabled === false) return false;
+    const capabilities = this.governanceOf(node)?.capabilities;
+    return Boolean(capabilities?.canEditText && capabilities.viewOnlyEdit);
+  }
+
+  /** Whether the note an element of the canvas belongs to may be written in on a view-only slate (editsWhileViewOnly). */
+  public viewOnlyEditorAt(target: EventTarget | null | undefined): boolean {
+    const element = target as Element | null;
+    const id = element?.closest?.("[data-node-id]")?.getAttribute("data-node-id");
+    return Boolean(id) && this.editsWhileViewOnly(this.nodes.one(id as string));
+  }
+
   /** Whether the note an element of the canvas belongs to (its [data-node-id] group) may be dragged on a view-only slate. */
   public viewOnlyMoverAt(target: EventTarget | null | undefined): boolean {
     const element = target as Element | null;
@@ -3858,8 +3875,15 @@ export class Slate {
 
   /** Convert a world point to screen (client) coordinates, through the current pan and zoom. */
   public worldToClient(point: WorldPoint): { x: number; y: number } {
-    const svg = this.canvas.node as SVGSVGElement;
-    const m = svg.getScreenCTM?.();
+    // The same matrix clientToWorld inverts (SVG.js screenCTM): the root svg's own getScreenCTM leaves out its viewBox in
+    // some browsers, so after the camera moved (a pan, a zoom, a flight) the point landed where the view used to be.
+    let m: { a: number; b: number; c: number; d: number; e: number; f: number } | null = null;
+    try {
+      m = (this.canvas as any).screenCTM?.() ?? null;
+    } catch {
+      m = null;
+    }
+    if (!m) m = (this.canvas.node as SVGSVGElement).getScreenCTM?.() ?? null;
     if (!m) return { x: point.x, y: point.y };
     return {
       x: m.a * point.x + m.c * point.y + m.e,

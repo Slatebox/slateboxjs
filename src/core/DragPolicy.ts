@@ -56,6 +56,12 @@ export interface NodeCapabilities {
    * the drag: nothing else about the slate becomes editable, and the policy still decides where it lands.
    */
   viewOnlyMove?: boolean;
+  /**
+   * true lets this governed note's text be edited in place on a view-only slate: a learner's own written answer
+   * (a reflection card, workshops/learnRules.ts), which the host keeps for that person alone. Only its text: the
+   * slate stays view-only, and the policy's onTextCommit decides what is kept. Needs canEditText.
+   */
+  viewOnlyEdit?: boolean;
 }
 
 /** An ordinary note. Returned for every note no policy claims. */

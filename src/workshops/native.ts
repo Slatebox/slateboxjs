@@ -26,6 +26,8 @@ import { createBoardLayer } from './boardLayer'
 import { boardChromeBox, chromeScaleAt, chromeTagScaleAt, createBoardChrome } from './boardChrome'
 import { ruleControlsLayoutOf } from './laneHeader'
 import { mapEditsBetween, mapGripLabel, mapGripNotes, mapGripOf, mapGripSize, mapPathDrop, mapStationAt, paintMap } from './mapPaths'
+import { revealRule, writeRules, writtenText } from './learnRules'
+import { tallyAnswered } from './tally'
 
 /**
  * What a person changed. A move names the card and its new lane; a rename names the lane or
@@ -53,6 +55,11 @@ export interface WorkshopChangeEvent {
    */
   edits?: WorkshopEdit[]
   via?: 'undo'
+  /**
+   * A person wrote in a card a write rule names (learnRules.ts) while answering: its words, cut to the rule's room. A
+   * private answer is the host's to keep for that person alone; the board (`next`) is unchanged.
+   */
+  write?: { cardId: string; text: string }
   /** A move a rule refused, made anyway once the person confirmed it (confirmOverride): the server marks who and when. */
   override?: true
   /**
@@ -267,6 +274,11 @@ export interface AttachWorkshopOptions {
    * becomes a note, no note becomes a card, no line is drawn and no rule control or "move anyway" is offered.
    */
   answering?: boolean
+  /**
+   * While answering: what this person already wrote in the board's write cards (learnRules.ts), by card id, so a
+   * learner who comes back sees their own words. A card with nothing written shows its own label as the invitation.
+   */
+  written?: Record<string, string>
   /** Top-left corner of the artwork in world units. Defaults to the right of what the slate already holds. */
   origin?: { x: number; y: number }
   /** Replace how a pointer position picks among the legal boards (see dragologyCandidates). */
@@ -401,6 +413,13 @@ export interface AttachedWorkshop {
   readonly focused: boolean
   /** When the board shows its rule controls (AttachWorkshopOptions.controls). */
   setControls(mode: RuleControlsMode): void
+  /**
+   * Draw the eye to the board's question: its callout (Workshop.callout) pulses, or its title when it has none. A host
+   * calls it when a person tries to go on before answering. Nothing moves under reduced motion; answers whether it drew.
+   */
+  pulse(): boolean
+  /** What this person wrote in the board's write cards (learnRules.ts), by card id. */
+  readonly written: Record<string, string>
 }
 
 type Kind = 'lane' | 'card' | 'caption' | 'column' | 'image' | 'handle' | 'gauge'
@@ -490,6 +509,10 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
   const answering = Boolean(options.answering)
   /** An answer chip of the check: the only cards that move while answering. */
   const isChip = (cardId: string) => Boolean(value.quiz?.questions.some(question => question.cards.includes(cardId)))
+  /** A card this person writes in while answering (a write rule's): the only text they can edit. */
+  const isWritten = (cardId: string) => answering && writeRules(value).has(cardId)
+  /** What this person wrote in the board's write cards, by card id (kept here, never on the board). */
+  const written = new Map<string, string>(Object.entries(options.written ?? {}).filter(([, text]) => typeof text === 'string').map(([id, text]) => [id, String(text)]))
   let readOnly = wantedReadOnly || kitless(value)
   let destroyed = false
   const owned = new Map<string, any>()
@@ -686,6 +709,8 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
       if (owned.get(node.id) !== node) return null
       const kind = kindOf(node.id)?.kind
       // A card is a note: lines are drawn to and from it as to any note, on a board that trades notes and cards.
+      // A card this person writes in is edited in place, on a view-only slate too (viewOnlyEdit), and never moves.
+      if (kind === 'card' && answering && isWritten(kindOf(node.id)!.key)) return { canMove: false, canEditText: !readOnly && !proposal, canConnect: false, viewOnlyEdit: true }
       if (kind === 'card' && answering) return { canMove: !readOnly && isChip(kindOf(node.id)!.key), canEditText: false, canConnect: false, viewOnlyMove: true }
       if (kind === 'card') return { canMove: !readOnly, canEditText: !readOnly && !proposal && value.kind !== 'release-plan', canConnect: acceptsLines() }
       if (kind === 'lane') return { canMove: false, canEditText: !readOnly && !proposal && !answering }
@@ -839,11 +864,28 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     },
     onTextCommit(node: any, text, previous) {
       const target = kindOf(node.id)
+      // A learner's own words in a write card: kept here and handed to the host, never written to the board.
+      if (target?.kind === 'card' && isWritten(target.key)) {
+        if (readOnly || proposal) return false
+        const rule = writeRules(value).get(target.key)!
+        const words = writtenText(rule, text === cardShownText(target.key, true) ? '' : text)
+        const had = written.get(target.key) ?? ''
+        if (words === had) { draw(value); return false }
+        if (words) written.set(target.key, words)
+        else written.delete(target.key)
+        slate.announce?.(words ? (rule.private ? 'Your answer is kept for you alone.' : 'Your answer is kept.') : 'Your answer is cleared.')
+        tell(options.onChange, value, { cardId: target.key, write: { cardId: target.key, text: words } })
+        draw(value)
+        return cardShownText(target.key)
+      }
       if (!target || readOnly || proposal || answering) return false
       // A card moved anyway shows who and when under its name: that line is not part of a new name.
       const marked = target.kind === 'card' ? workshopOverrideLine(value.cards.find(item => item.id === target.key) ?? {}) : null
       if (marked) text = text.split('\n').filter(line => line.trim() !== marked).join('\n')
       let label = text.replace(/\s+/g, ' ').trim()
+      // A card a write rule names takes up to the rule's room (and a card's 80 at most on the board).
+      const writing = target.kind === 'card' ? writeRules(value).get(target.key) : undefined
+      if (writing) label = writtenText({ ...writing, private: false }, label)
       // A long lane name is shown cut short with an ellipsis (laneHeader.ts fitName): committed as shown, it is no rename.
       const whole = target.kind === 'lane' ? value.lanes.find(item => item.id === target.key)?.label : undefined
       if (whole && label.endsWith('…') && whole !== label && whole.startsWith(label.slice(0, -1).trimEnd())) label = whole
@@ -1168,7 +1210,13 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
   // collaborator's note, an undo): the line is drawn to it.
   let joining = false
   policy.onNodeAdded = (node: any) => {
-    if (destroyed || joining || owned.get(node.id) === node) return
+    if (destroyed || owned.get(node.id) === node) return
+    // A note the reveal rule names, drawn after the board (the drawing loaded later): hidden or shown as the rule says.
+    if (revealRule(value)?.notes.includes(node.id)) {
+      revealed.delete(node.id)
+      queueMicrotask(() => { if (!destroyed) Promise.resolve(node.ready).then(() => { if (!destroyed) syncReveal(chromeShown ?? value) }, () => {}) })
+    }
+    if (joining) return
     if (!(value.lines ?? []).some(line => line.parentId === node.id || line.childId === node.id)) return
     joining = true
     queueMicrotask(() => { joining = false; if (!destroyed) showCurrent() })
@@ -2250,9 +2298,54 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
   // ─── Drawing ─────────────────────────────────────────────────────
 
   /** The notes for `model`, with the cues of the moment (legal lanes, the lane under the pointer, a refusal) laid over them. */
+  /** What a write card shows: this person's words, else (or with `invitation`) its own label. */
+  function cardShownText(cardId: string, invitation = false): string {
+    const label = value.cards.find(card => card.id === cardId)?.label ?? ''
+    return invitation ? label : written.get(cardId) || label
+  }
+
+  /** The notes a reveal rule names that this board has hidden, and what each is drawn at now. */
+  const revealed = new Map<string, number>()
+  /**
+   * Show or hide the notes the board's reveal rule names (learnRules.ts): hidden from a learner or a viewer until they
+   * have answered (tallyAnswered), then faded in and said; an editor sees them see-through, marked as hidden until an
+   * answer. A note the rule no longer names is shown again.
+   */
+  function syncReveal(model: Workshop) {
+    const rule = revealRule(model)
+    const ids = new Set(destroyed ? [] : rule?.notes ?? [])
+    const learner = answering || readOnly
+    const answered = tallyAnswered(model)
+    const said: string[] = []
+    for (const id of new Set([...revealed.keys(), ...ids])) {
+      const node = slate.nodes?.one?.(id)
+      if (!node) { if (!ids.has(id)) revealed.delete(id); continue }
+      const want = !ids.has(id) ? 1 : !learner ? 0.55 : answered ? 1 : 0
+      const was = revealed.get(id) ?? 1
+      if (want !== was) {
+        node.setNoteOpacity?.(want, { duration: was === 0 && want === 1 && !prefersReducedMotion() ? 420 : 0 })
+        if (was === 0 && want === 1) said.push(String(node.options?.text ?? '').trim())
+      }
+      node.svgGroup?.node?.toggleAttribute?.('data-workshop-reveal', ids.has(id))
+      if (ids.has(id)) revealed.set(id, want)
+      else revealed.delete(id)
+    }
+    const words = said.filter(Boolean).join(' ')
+    if (words) slate.announce?.('Revealed: ' + words)
+  }
+
   function artwork(model: Workshop) {
     const nodes = notesOf(model, heldRows())
     const byId = new Map(nodes.map(node => [node.options.id as string, node.options]))
+    // A write card shows what this person wrote, or its own label as the invitation to write.
+    if (answering) for (const cardId of writeRules(model).keys()) {
+      const note = byId.get(workshopNodeIds.card(cardId))
+      if (!note) continue
+      note.text = cardShownText(cardId)
+      note.textYAlign = written.get(cardId) ? 'top' : 'middle'
+      if (!written.get(cardId)) note.textOpacity = 0.62
+      else delete note.textOpacity
+    }
     const outline = (laneId: string, color: string, width: number, header = false) => {
       const column = byId.get(workshopNodeIds.column(laneId))
       if (column) { column.borderColor = color; column.borderWidth = width; delete column.borderStyle }
@@ -2397,11 +2490,15 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
         if (!node?.svgGroup) continue
         const before = drawn.get(id) ?? {}
         const editing = node.editor?.isInlineEditing?.()
-        if (v1.fontSize !== before.fontSize || v1.foregroundColor !== before.foregroundColor || v1.fontWeight !== before.fontWeight) {
+        if (v1.fontSize !== before.fontSize || v1.foregroundColor !== before.foregroundColor || v1.fontWeight !== before.fontWeight ||
+          v1.textOpacity !== before.textOpacity || v1.textYAlign !== before.textYAlign) {
           node.options.fontSize = v1.fontSize
           node.options.fontColor = v1.foregroundColor
           // Bold headers come and go with the board's look (and its undo), not only when a note is made.
           node.options.fontWeight = v1.fontWeight
+          // A write card's invitation is drawn quieter than the words written in it.
+          if (v1.textOpacity !== before.textOpacity) node.options.textOpacity = v1.textOpacity ?? 1
+          if (v1.textYAlign !== before.textYAlign) node.options.textYAlign = v1.textYAlign
           node.applyTextStyle?.()
         }
         // The size first, so new words wrap to the note's new width (a counter's pill widening for a refusal).
@@ -2471,6 +2568,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     paintLayer(how.model)
     chromeShown = how.model
     paintChrome()
+    syncReveal(how.model)
     slate.notifyNodeChanged?.()
   }
 
@@ -2838,6 +2936,10 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
       else if (layerShown) paintLayer(layerShown)
       paintChrome()
     },
+    pulse() {
+      return !destroyed && Boolean(chrome?.pulse())
+    },
+    get written() { return Object.fromEntries(written) },
     setControls(mode) {
       if (destroyed) return
       controlsMode = mode === 'always' || mode === 'selected' ? mode : 'off'
@@ -2908,6 +3010,10 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
       slate.element?.ownerDocument?.removeEventListener?.('pointerup', onLift, true)
       slate.element?.ownerDocument?.removeEventListener?.('pointercancel', onLost, true)
       stopWatchingSelection?.()
+      // The notes a reveal hid are the slate's own: they are shown again as the board goes.
+      for (const [id, at] of revealed) if (at !== 1) slate.nodes?.one?.(id)?.setNoteOpacity?.(1, { duration: 0 })
+      for (const id of revealed.keys()) slate.nodes?.one?.(id)?.svgGroup?.node?.removeAttribute?.('data-workshop-reveal')
+      revealed.clear()
       if (layer) slate.element?.removeEventListener?.('pointerover', onHover)
       slate.withPolicyAuthority(() => {
         for (const [lineId, was] of drawnLines) if (slate.nodes.one(was.holder.id) === was.holder) was.holder.relationships?.removeAssociation?.(lineId)

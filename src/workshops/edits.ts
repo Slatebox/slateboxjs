@@ -81,7 +81,8 @@ export type WorkshopEdit =
   | { kind: 'add_rule'; rule: RuleInput }
   | { kind: 'set_rule'; rule: string; on?: boolean; severity?: 'refuse' | 'warn'; max?: number; to?: WorkshopRef[]; floor?: number; onConflict?: 'push' | 'stop'; unit?: 'day' | 'week'
       under?: string[]; by?: string; drop?: 'new-pile' | 'unsorted'; mode?: 'warn' | 'ask' | 'carry'
-      types?: string[]; per?: 'page' | 'sheet'; atLeast?: number; rows?: number; cols?: number; questions?: unknown[] }
+      types?: string[]; per?: 'page' | 'sheet'; atLeast?: number; rows?: number; cols?: number; questions?: unknown[]
+      show?: 'after-answer' | 'always' | 'host'; notes?: string[]; maxChars?: number; private?: boolean }
   | { kind: 'remove_rule'; rule: string }
   // A knowledge check's questions (quiz.ts): practice or graded, the column chips start in, its stages.
   | { kind: 'set_quiz'; mode?: 'practice' | 'graded'; tray?: WorkshopRef; questions?: unknown[] }
@@ -373,19 +374,23 @@ export const workshopEditKinds: WorkshopEditKind[] = [
   { kind: 'set_budget_total', summary: 'Grow or shrink the budget’s total at one edge of the envelope: the team at that edge gains or gives the difference, then the next teams in, each within its cap and never below its floor or what it commits.', intent: false,
     fields: { amount: whole('The new total, in whole currency units.', 1e9, 1), edge: { type: 'choice', values: ['end', 'start'], optional: true, about: 'Which edge moves: end (the last team’s side, the default) or start (the first team’s).' } },
     boards: ['budget'], refusals: others(['budget'], sentences.notBudget) },
-  { kind: 'add_rule', summary: 'Add a rule (capacity, path from a lane or "any", gate or bin; refuse or warn). It moves no card.', intent: false,
+  { kind: 'add_rule', summary: 'Add a rule (capacity, path from a lane or "any", gate or bin; refuse or warn; on a poll a tally, a reveal of notes after an answer, or a card to write in). It moves no card.', intent: false,
     fields: { rule: { type: 'rule', about: 'The rule, lanes by id or name.' } }, boards: ['lanes', 'pipeline'], refusals: others(['lanes', 'pipeline'], sentences.noRules) },
-  { kind: 'set_rule', summary: 'Change a rule: on, severity, max (a limit) or to (a path).', intent: false,
+  { kind: 'set_rule', summary: 'Change a rule: on, severity, max (a limit), to (a path), show (a tally), notes (a reveal), or maxChars and private (a write rule).', intent: false,
     fields: { rule: text(64, 'The rule id.'), on: { type: 'flag', optional: true, about: 'On or off.' },
       severity: { type: 'choice', values: ['refuse', 'warn'], optional: true, about: 'refuse or warn.' },
       max: { type: 'integer', min: 1, max: 24, optional: true, about: 'A limit.' }, to: { type: 'refs', of: 'lane', min: 1, max: 4, optional: true, about: 'Where a path leads.' },
-      questions: { type: 'list', max: 12, optional: true, about: 'An answer rule: how each question is graded, [{qid, type (single, multi, truefalse, order or match), keyRef, explain?}]. Never the answer.' } },
+      questions: { type: 'list', max: 12, optional: true, about: 'An answer rule: how each question is graded, [{qid, type (single, multi, truefalse, order, match or sort), keyRef, explain?}]. Never the answer.' },
+      show: { type: 'choice', values: ['after-answer', 'always', 'host'], optional: true, about: 'A tally: when the columns show how everyone chose.' },
+      notes: { type: 'words', min: 1, max: 8, each: 128, optional: true, about: 'A reveal: the IDs of the slate notes shown after an answer.' },
+      maxChars: { type: 'integer', min: 20, max: 2000, optional: true, about: 'A write rule: how many characters the card takes.' },
+      private: { type: 'flag', optional: true, about: 'A write rule: kept for the person alone, never saved on the board.' } },
     boards: ['lanes', 'pipeline'], refusals: others(['lanes', 'pipeline'], sentences.noRules) },
   { kind: 'remove_rule', summary: 'Remove a rule.', intent: false, fields: { rule: text(64, 'The rule id.') }, boards: ['lanes', 'pipeline'], refusals: others(['lanes', 'pipeline'], sentences.noRules) },
   { kind: 'set_quiz', summary: 'Make a board of columns a knowledge check, or change its questions: practice or graded, the column answer chips start in (tray), and its questions, one per stage. Grade them with an answer rule; answers are kept apart from the board.', intent: false,
     fields: { mode: { type: 'choice', values: ['practice', 'graded'], optional: true, about: 'practice: the board may warn while chips are placed; graded: it says nothing until the attempt is submitted.' },
       tray: lane('The column answer chips start in.', true),
-      questions: { type: 'list', max: 12, optional: true, about: 'Its questions: [{qid, prompt, lanes (2 to 4 column ids), labels? (what each column says on this question), cards (its answer chip ids)}].' } },
+      questions: { type: 'list', max: 12, optional: true, about: 'Its questions: [{qid, prompt, lanes (2 to 5 column ids), labels? (what each column says on this question), cards (its answer chip ids)}].' } },
     boards: ['lanes'], refusals: others(['lanes'], 'Only a board of plain columns can be a knowledge check.') },
   { kind: 'set_appearance', summary: 'Change how the board looks, on every kind of board; it moves nothing. Give one or more of the looks, or a lane with a color.', intent: true,
     fields: { emphasis: look(['subtle', 'normal', 'strong'], 'Borders, headers and fills together.'), borders: look(['subtle', 'normal', 'strong'], 'The columns’ outlines.'),
@@ -407,10 +412,15 @@ export const isRuleEdit = (kind: string) => kind === 'add_rule' || kind === 'set
  * What add_rule's body may hold: the rulebook's kinds and keys. A rules module that brings its own
  * (slateboxjs/workshops/plans) adds to these and to the table above as it loads.
  */
-export const workshopRuleSchema = { kinds: ['capacity', 'path', 'gate', 'bin', 'answer'], keys: {
+export const workshopRuleSchema = { kinds: ['capacity', 'path', 'gate', 'bin', 'answer', 'tally', 'reveal', 'write'], keys: {
+  // A poll's tally (tally.ts), a reveal of slate notes once you answer, and a card to write in (learnRules.ts).
+  show: { enum: ['after-answer', 'always', 'host'] }, after: { const: 'answer' },
+  notes: { type: 'array', minItems: 1, maxItems: 8, items: { type: 'string', maxLength: 128 } },
+  card: { anyOf: [{ type: 'string', minLength: 1, maxLength: 200 }, { type: 'object', additionalProperties: false, required: ['id'], properties: { id: { type: 'string', minLength: 1, maxLength: 64 } } }] },
+  maxChars: { type: 'integer', minimum: 20, maximum: 2000 }, private: { type: 'boolean' },
   // A knowledge check's answer rule: how each question is graded, never its answer (quiz.ts).
   questions: { type: 'array', minItems: 1, maxItems: 12, items: { type: 'object', required: ['qid', 'type', 'keyRef'], additionalProperties: false,
-    properties: { qid: { type: 'string', maxLength: 64 }, type: { enum: ['single', 'multi', 'truefalse', 'order', 'match'] }, keyRef: { type: 'string', maxLength: 64 }, explain: { type: 'string', maxLength: 300 } } } },
+    properties: { qid: { type: 'string', maxLength: 64 }, type: { enum: ['single', 'multi', 'truefalse', 'order', 'match', 'sort'] }, keyRef: { type: 'string', maxLength: 64 }, explain: { type: 'string', maxLength: 300 } } } },
 } as Record<string, unknown> }
 const limitFor = (limit: Limit, board: WorkshopBoardKind | undefined) => typeof limit === 'number' ? limit : (board && limit[board]) ?? limit.default
 

@@ -22,6 +22,8 @@ export type LayerShape =
       pick?: { key: string; label: string } }
   /** Words; `lines` sets `text` on several lines (each line a tspan, `lineHeight` apart), whose words together are `text`. */
   | { t: 'text'; x: number; y: number; text: string; color: string; size?: number; anchor?: 'start' | 'middle' | 'end'; bold?: boolean; role?: string; lines?: string[]; lineHeight?: number
+      /** A face of its own (a CSS font-family, custom properties allowed); left out, the board's. */
+      font?: string
       /** A ring of `halo` (the canvas's colour) behind the words, so a line or an arrow under them never cuts a letter. */
       halo?: string }
 
@@ -83,7 +85,7 @@ export function renderLayerShapes(group: SVGGElement, shapes: LayerShape[], onUn
       const text = element('text', { x: shape.x, y: shape.y, 'font-size': shape.size ?? 13, 'text-anchor': shape.anchor ?? 'start',
         'font-family': 'system-ui, sans-serif', ...(shape.bold ? { 'font-weight': 600 } : {}), ...(shape.role ? { 'data-board-layer': shape.role } : {}),
         ...(shape.halo ? { 'stroke-width': 4, 'stroke-linejoin': 'round', 'paint-order': 'stroke' } : {}) }, { fill: shape.color, ...(shape.halo ? { stroke: shape.halo } : {}) })
-      text.style.setProperty('font-family', layerFont)
+      text.style.setProperty('font-family', shape.font ?? layerFont)
       // Words are set as text, never as markup.
       if (shape.lines && shape.lines.length > 1) {
         // One text element, one tspan a line: its words read as the one sentence (a space ends every line but the last).

@@ -350,6 +350,13 @@ function textLineHeight(fontSize: number | string | undefined, lineHeight = 1.3)
 
 /** Shapes whose top-right corner is part of the note: the link badge sits inside that corner. */
 const CORNER_SHAPES = new Set(["rectangle", "rect", "square", "roundedrectangle", "stickynote"]);
+/**
+ * Whether a note's outline takes its link badge in the top-right corner: a named box, or an outline drawn as a box
+ * (a rounded rectangle's path, "M r 0 H …", as a board's notes and a course's are drawn).
+ */
+export function cornerBadged(name: string): boolean {
+  return CORNER_SHAPES.has(name) || /^m\s*[\d.]+[\s,]+0\s*h\s*[\d.]+/.test(name.trim());
+}
 
 /**
  * Where a note's link badge (radius `r`) is centred, in note pixels: inside the
@@ -370,7 +377,7 @@ export function linkBadgeCenter(
 ): { cx: number; cy: number } {
   const name = String(shape || "rectangle").toLowerCase();
   if (!artwork && area && area.w >= 2 * r && area.h >= 2 * r) return { cx: area.x + area.w - r - 2, cy: area.y + r + 2 };
-  if (!artwork && (CORNER_SHAPES.has(name) || !name)) return { cx: w - r - 4, cy: r + 4 };
+  if (!artwork && (cornerBadged(name) || !name)) return { cx: w - r - 4, cy: r + 4 };
   if (!artwork && (name === "circle" || name === "ellipse")) return { cx: w * 0.85, cy: h * 0.15 };
   return { cx: w * 0.72, cy: h * 0.28 };
 }
@@ -809,6 +816,8 @@ export class Node {
    * (events.linkStack, drillNav.ts), or a web link's badge outlined
    * (events.linkBadgeLook). */
   private _linkBadge?: any;
+  /** The link badge's room the words were last wrapped around (linkBadgeRoom). */
+  private _wrappedLinkRoom = 0;
   public updateLinkIndicator(): void {
     try {
       if (this._linkBadge) {
@@ -932,6 +941,18 @@ export class Node {
       this._linkBadge = badge;
     } catch (e) {
       /* noop — badge is non-critical decoration */
+    }
+    // The words wrap again when the badge's room changed (a link set or taken away, a pile drawn in its place).
+    try {
+      const room = this.linkBadgeRoom();
+      if (room !== this._wrappedLinkRoom && this.textElement && this.options.text) {
+        this._wrappedLinkRoom = room;
+        this.renderWrappedText(this.options.text);
+        this.centerText();
+      }
+      this._wrappedLinkRoom = room;
+    } catch (e) {
+      /* the words stay as drawn */
     }
   }
 
@@ -1244,9 +1265,42 @@ export class Node {
    */
   public applyOpacity(): void {
     const el: any = this.contentPath ?? this.backgroundRect;
-    if (el?.opacity && this.options.opacity !== undefined) {
-      el.opacity(this.options.opacity);
+    if (!el?.opacity) return;
+    // Taken away (undefined), the fill is drawn solid again: the old value is never left on the shape.
+    if (this.options.opacity !== undefined) el.opacity(this.options.opacity);
+    else el.node?.removeAttribute?.("opacity");
+  }
+
+  /** What setNoteOpacity has drawn the whole note at (1 when it has never been called). */
+  private _noteOpacity = 1;
+
+  /**
+   * Draw the whole note (its fill, border, words, picture and link badge) at an opacity, for this screen only: never
+   * saved, sent or undone. 0 hides it from the pointer and from a screen reader as well; 1 is the note as drawn. A host
+   * shows a note to one person (a predict-then-reveal answer, workshops/learnRules.ts). `duration` fades to it.
+   */
+  public setNoteOpacity(value: number, options: { duration?: number } = {}): void {
+    const to = Math.min(1, Math.max(0, Number.isFinite(value) ? value : 1));
+    const from = this._noteOpacity;
+    this._noteOpacity = to;
+    const group: any = this.svgGroup?.node;
+    if (!group) return;
+    const hidden = to === 0;
+    group.toggleAttribute?.("aria-hidden", hidden);
+    if (hidden) group.setAttribute("pointer-events", "none");
+    else group.removeAttribute("pointer-events");
+    if (hidden) group.setAttribute("tabindex", "-1");
+    const set = () => { if (to === 1) group.removeAttribute("opacity"); else group.setAttribute("opacity", String(to)); };
+    const duration = Math.max(0, Number(options.duration) || 0);
+    if (duration && from !== to && typeof group.animate === "function") {
+      group.animate([{ opacity: from }, { opacity: to }], { duration, easing: "ease-out" });
     }
+    set();
+  }
+
+  /** The opacity setNoteOpacity drew the note at. */
+  public get noteOpacity(): number {
+    return this._noteOpacity;
   }
 
   /**
@@ -1348,7 +1402,22 @@ export class Node {
       return this.insetArea({ x: b.x * width, y: b.y * height, w: b.w * width, h: b.h * height, custom: true });
     }
     const inset = this.shapeTextInset();
-    return this.insetArea({ x: (width * (1 - inset)) / 2, y: (height * (1 - inset)) / 2, w: width * inset, h: height * inset, custom: false });
+    // A link's badge sits in the top-right corner: the words keep clear of it, on both sides so centred words stay centred.
+    const room = this.linkBadgeRoom();
+    return this.insetArea({ x: (width * (1 - inset)) / 2 + room, y: (height * (1 - inset)) / 2, w: width * inset - 2 * room, h: height * inset, custom: false });
+  }
+
+  /**
+   * The room (node pixels, each side) a link's badge takes from a corner-badged note's words: none without a shown
+   * link, for artwork, for a pile drawn in place of the badge (a drill link), or on a note too narrow to give any.
+   */
+  private linkBadgeRoom(): number {
+    const link: any = this.options.link;
+    if (!link?.show || !link.data || this.nestedSvg) return 0;
+    if ((this._linkBadge as any)?.node?.hasAttribute?.("data-link-stack")) return 0;
+    const shape = String(this.options.shape && this.options.shape !== "custom" ? this.options.shape : this.options.vectorPath || "rectangle").toLowerCase();
+    if (!cornerBadged(shape)) return 0;
+    return (this.options.width || 0) >= 140 ? 28 : 0;
   }
 
   /**
@@ -3506,6 +3575,9 @@ export class Node {
           // A read-only viewer (a presenter, a shared view) plays a video note by clicking it.
           if (this.media?.hasMedia() && this.slate.isReadOnly?.()) {
             this.media.play();
+          } else if (this.slate.isReadOnly?.() && (this.slate as any).editsWhileViewOnly?.(this)) {
+            // A note a view-only viewer may write in (a learner's answer card) opens for typing on one tap.
+            this.editor?.startInline?.();
           } else if (this.links?.hasLink?.() && (this.slate.isReadOnly?.() || this.followsLinkOnClick(event))) {
             this.links.navigate(event);
           } else {
@@ -3615,7 +3687,8 @@ export class Node {
       !this.options.isComment &&
       !this.nestedSvg &&
       !this.options.isLocked &&
-      !this.slate.isReadOnly?.() &&
+      // A view-only slate opens no editor, except on a note its host lets be written in there (a learner's answer).
+      (!this.slate.isReadOnly?.() || Boolean(slate?.editsWhileViewOnly?.(this))) &&
       !this.slate.isCommentOnly?.() &&
       typeof this.editor?.startInline === "function"
     ) {
@@ -3642,7 +3715,7 @@ export class Node {
       !this.nestedSvg &&
       !this.options.isLocked &&
       slate?.options?.enabled !== false &&
-      !slate?.isReadOnly?.() &&
+      (!slate?.isReadOnly?.() || Boolean(slate?.editsWhileViewOnly?.(this))) &&
       !slate?.isCommentOnly?.() &&
       slate?.capabilitiesOf?.(this).canEditText !== false &&
       typeof this.editor?.startInline === "function"

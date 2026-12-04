@@ -8,6 +8,7 @@ import { applyWorkshopEdits, type WorkshopEdit } from './edits'
 import { rulebook } from './kinds'
 import type { Behaviour } from './behaviour'
 import { readQuiz, type WorkshopQuiz } from './quiz'
+import { readTally, tallyCaption, type WorkshopTally } from './tally'
 export { readQuiz, readAnswerQuestions, readQuizKey, readQuizKeyEntry, readPlacements, applyPlacements, gradeQuiz, quizStageBoard, quizAnswerRule, quizScoreText, markQuizResults, quizMarkLook, quizLimits, quizQuestionTypes,
   type WorkshopQuiz, type QuizStage, type AnswerQuestion, type QuizKey, type QuizKeyEntry, type QuizPlacement, type QuizGrade, type QuizQuestionResult, type QuizQuestionType } from './quiz'
 import type { GridCell, GridFields } from './gridGeometry'
@@ -244,6 +245,36 @@ export interface Workshop {
    * grading is the board's answer rule; its answers are never on the board. A board of plain columns only.
    */
   quiz?: WorkshopQuiz
+  /**
+   * How everyone answered a poll or a scale (tally.ts), by column: counts the host passes for its tally rule (a
+   * course's class, aggregates only, never who). Derived and drawn only: never saved with the board.
+   */
+  tally?: WorkshopTally
+  /**
+   * The board's own callout (a station on a course, a poll in a meeting): a short kicker ("Your turn", "Predict") drawn
+   * as a pill above the board, and the prompt under it in large type (`text`, else the board's title). Drawn in the
+   * board's chrome (boardChrome.ts), never a note: the board itself asks the question.
+   */
+  callout?: WorkshopCallout
+}
+
+/** A board's callout: its kicker and, when the title is not the question, the prompt. */
+export interface WorkshopCallout { kicker: string; text?: string }
+
+/** A board's callout, checked: a kicker of 1 to 24 characters and a prompt of up to 300. */
+export function readCallout(input: unknown): WorkshopCallout | undefined {
+  if (input === undefined || input === null) return undefined
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('A board’s callout is an object.')
+  const raw = input as Record<string, unknown>
+  const extra = Object.keys(raw).find(key => key !== 'kicker' && key !== 'text')
+  if (extra) throw new Error('A board’s callout does not take ' + extra + '.')
+  const words = (value: unknown, most: number, what: string) => {
+    if (typeof value !== 'string' || !value.trim() || value.trim().length > most || /[\u0000-\u0008\u000b-\u001f\u007f]/.test(value)) throw new Error(what + ' has 1 to ' + most + ' characters of plain text.')
+    return value.replace(/\s+/g, ' ').trim()
+  }
+  const out: WorkshopCallout = { kicker: words(raw.kicker, 24, 'A callout’s kicker') }
+  if (raw.text !== undefined) out.text = words(raw.text, 300, 'A callout’s prompt')
+  return out
 }
 
 /** The two columns a board weighs against each other, by lane id. */
@@ -643,8 +674,13 @@ export function validateWorkshop(input: unknown): Workshop {
   const rules = business ? workshopRules(business) : undefined
   const read = { id }
   const title = label(value.title, 120)
-  if (!Array.isArray(value.lanes) || value.lanes.length < 2 || value.lanes.length > maxWorkshopLanes) {
-    throw new Error('A workshop needs 2 to 5 lanes.')
+  // A knowledge check (a poll, a scale) keeps its tray beside up to five columns to answer in: six in all.
+  const quizzed = value.quiz !== undefined && value.quiz !== null
+  // A board with a card to write in (a reflection: learnRules.ts) may be that one column alone.
+  const writes = !value.kind && Array.isArray((value.behaviour as { rules?: unknown } | undefined)?.rules) &&
+    ((value.behaviour as { rules: unknown[] }).rules).some(rule => (rule as { kind?: unknown } | null)?.kind === 'write')
+  if (!Array.isArray(value.lanes) || value.lanes.length < (writes ? 1 : 2) || value.lanes.length > maxWorkshopLanes + (quizzed ? 1 : 0)) {
+    throw new Error(quizzed ? 'A knowledge check has its tray and 1 to 5 columns.' : 'A workshop needs 2 to 5 lanes.')
   }
   // Each kind holds its own number of cards (a nest board 40); a board of plain lanes 24.
   const most = rules?.cards ?? [maxWorkshopCards, 'A workshop supports up to 24 cards.']
@@ -780,6 +816,9 @@ export function validateWorkshop(input: unknown): Workshop {
     if (release || business || value.experience !== undefined || lanes.some(lane => lane.station)) throw new Error('Only a board of plain columns can be a knowledge check.')
     board.quiz = readQuiz(value.quiz, laneIds, cards.map(card => card.id))
   }
+  if (value.tally !== undefined && value.tally !== null) board.tally = readTally(value.tally, laneIds)
+  const callout = readCallout(value.callout)
+  if (callout) board.callout = callout
   if (value.behaviour !== undefined) {
     board.behaviour = rulebook().validate(value.behaviour, { ...board, kind: value.kind as Workshop['kind'] })
   }
@@ -1581,6 +1620,8 @@ function laneCaption(board: Workshop, laneId: string, spoken: boolean): string {
   if (business) return workshopRules(business).caption(board, laneId)
   const budget = workshopBudgetResult(board, laneId)
   if (budget) return '$' + budget.amount + ' · ' + budget.description
+  const tallied = tallyCaption(board, laneId, spoken)
+  if (tallied !== null) return tallied
   const count = board.cards.filter(card => card.laneId === laneId).length
   const limit = board.behaviour ? rulebook().laneLimit(board, laneId) : lane.capacity
   // A step's limit counts its tokens: "1 / 1", with the cards made from notes beside them said apart.
@@ -2022,7 +2063,7 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
     const image = lane.station?.image
     note({ id: columnNodeId(lane.id), text: '', name: lane.label, xPos: x + 2, yPos: y, width: pitch - 4, height: place.height,
       vectorPath: roundedBox(pitch - 4, place.height, radius ? radius + 2 : 0),
-      backgroundColor: map ? '#fcf9ed' : tint(laneColors[index], 0.6), borderColor: map ? '#a8b5aa' : tint(laneColors[index], 0.1), borderWidth: 1,
+      backgroundColor: map ? '#fcf9ed' : tint(laneColors[index % laneColors.length], 0.6), borderColor: map ? '#a8b5aa' : tint(laneColors[index % laneColors.length], 0.1), borderWidth: 1,
       ...(map ? { borderStyle: 'dashed' } : {}) })
     // A map's station keeps its whole width (it shows no controls). A board of columns' name leaves a slot on its right
     // for its color button, and its counter sits in the strip under it, just before + (laneHeader.ts): no control
@@ -2031,7 +2072,7 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
     const nameBox = header?.label ?? { x: x + 8 - origin.x, y: y + 6 - origin.y, width, height: 58 }
     const name = fitName(lane.label, laneSize, nameBox.width - 16, nameBox.height - 8)
     note({ id: laneNodeId(lane.id), text: name.text, name: lane.label, xPos: origin.x + nameBox.x, yPos: origin.y + nameBox.y, width: nameBox.width, height: nameBox.height,
-      backgroundColor: laneColors[index], fontSize: name.fontSize })
+      backgroundColor: laneColors[index % laneColors.length], fontSize: name.fontSize })
     // The counter: a small pill ("2 / 3", "2"); a full column's pill takes the header's colour. A map's station shows its token itself: no counter.
     const counter = map ? '' : workshopLaneCaption(board, lane.id)
     const pillSize = captionSize
@@ -2077,8 +2118,18 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
       // A compact card is fitted again at its new height, so a long label that only just fitted stays inside it.
       look.fontSize = fittingFontSize(String(o.text ?? ''), look.fontSize ?? cardSize, (o.width as number) - 16, look.height! - 8)
     }
-    Object.assign(o, { backgroundColor: look.fill, borderColor: look.line, borderWidth: look.lineWidth, fontSize: look.fontSize, height: look.height }, look.weight && { fontWeight: look.weight })
+    // A lane's name set larger (headerSize) is fitted again in its own box, so a name that wraps to two lines at the
+    // larger size is set smaller, never grown out of its box onto the counter under it.
+    if (/^lane-/.test(o.id as string) && look.fontSize !== o.fontSize && look.fontSize) {
+      const fitted = fitName(String(o.name ?? o.text ?? ''), look.fontSize, (o.width as number) - 16, (o.height as number) - 8)
+      look.fontSize = fitted.fontSize
+      o.text = fitted.text
+    }
+    Object.assign(o, { backgroundColor: look.fill, borderColor: look.line, borderWidth: look.lineWidth, fontSize: look.fontSize, height: look.height }, look.weight && { fontWeight: look.weight },
+      look.ink && { foregroundColor: look.ink })
   }
+  // A counter with nothing to say (a poll's share before you answer, a reflection's column) is not drawn as an empty pill.
+  for (const { options: o } of nodes) if (/^caption-/.test(o.id as string) && !String(o.text ?? '').trim()) o.backgroundColor = 'transparent'
   const byId = new Map(nodes.map(item => [item.options.id as string, item]))
   for (const lane of board.lanes) {
     if (!lane.station) continue
@@ -2153,7 +2204,7 @@ export function workshopToSlate(input: Workshop, options?: WorkshopArtworkOption
     const image = lane.station?.image
     const label = board.kind === 'release-plan' ? lane.label + '\n' +
       (lane.capacity ? releaseLoad(board, lane.id) + ' / ' + lane.capacity + ' points' : releaseLoad(board, lane.id) + ' points') : lane.label
-    node(laneNodeId(lane.id), label, x, y, top - 12, laneColors[column])
+    node(laneNodeId(lane.id), label, x, y, top - 12, laneColors[column % laneColors.length])
     if (image) {
       nodes.push({ options: { id: imageNodeId(lane.id), name: image.alt, text: '',
         xPos: x, yPos: y + top, width, height: imageHeight, shapeHint: 'rectangle',
@@ -2247,6 +2298,8 @@ export const industrialWorkshop: Workshop = {
 export * from './moonGallery'
 export * from './darkroom/model'
 export * from './edits'
+export { readTally, readTallyShow, tallyCaption, tallyCounts, tallyAnswered, tallyRule, tallyRuleSentence, tallyShows, type TallyShow, type WorkshopTally } from './tally'
+export { readRevealBody, readWriteBody, revealRule, revealRuleSentence, writeRules, writeRuleSentence, writtenText, learnRuleLimits, type RevealRuleBody, type WriteRuleBody } from './learnRules'
 export { said, listed, unquoted, named, countWord, pointing, workshopFinder, WorkshopReferenceError, type WorkshopFinder } from './names'
 export { attachWorkshop, type AttachWorkshopOptions, type AttachedWorkshop, type WorkshopCandidateChooser, type WorkshopChangeEvent, type WorkshopRefusalEvent, type WorkshopSelection, type WorkshopOverrideAsk, type WorkshopOverrideOffer,
   type WorkshopBoardKit, type PartPlace, type BoardLayer, type BoardLayerState, type HandleResult, registerRuleControls, type RuleControlsMode, type RuleControlsHooks } from './native'
