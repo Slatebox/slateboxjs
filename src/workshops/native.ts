@@ -928,6 +928,12 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
       draw(value, { skip: kindOf(node.id)?.key })
       if (card) slate.announce?.(`Move cancelled. ${cardName(card)} stays where it was.`)
     },
+    placeholderOf(node: any) {
+      // An unwritten write card shows its label only as the invitation to write: typing replaces it.
+      const target = kindOf(node.id)
+      if (target?.kind !== 'card' || !isWritten(target.key) || written.get(target.key)) return null
+      return cardShownText(target.key, true) || null
+    },
     onTextCommit(node: any, text, previous) {
       const target = kindOf(node.id)
       // A learner's own words in a write card: kept here and handed to the host, never written to the board.

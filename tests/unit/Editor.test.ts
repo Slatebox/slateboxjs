@@ -319,6 +319,73 @@ describe("Editor", () => {
       elsewhere.remove();
     });
 
+    describe("a note whose words only invite writing (its policy's placeholderOf: a learner's reflection card)", () => {
+      const PROMPT = "Write your answer here";
+      const commits: any[] = [];
+      const hint = () => group.querySelector(".sb-inline-placeholder") as HTMLElement | null;
+      const typeInto = (text: string, inputType = "insertText") => {
+        // what a browser does for a key, an IME commit or a paste: the words land in the box, then input fires
+        box()!.textContent += text;
+        box()!.dispatchEvent(new InputEvent("input", { bubbles: true, inputType, data: text }));
+      };
+      beforeEach(() => {
+        commits.length = 0;
+        mockNode.options.text = PROMPT;
+        mockNode.slate.governanceOf = () => ({
+          policy: {
+            placeholderOf: () => PROMPT,
+            onTextCommit: (_node: any, text: string, previous: string) => { commits.push({ text, previous }); return text || PROMPT; },
+          },
+        });
+      });
+
+      it("opens empty with the invitation shown behind it, so a typed answer replaces it", () => {
+        new Editor(mockNode).startInline();
+        expect(box()!.textContent).toBe("");
+        expect(box()!.getAttribute("aria-placeholder")).toBe(PROMPT);
+        expect(hint()!.textContent).toBe(PROMPT);
+        expect(hint()!.style.display).toBe("");
+        typeInto("AlphaGo surprised me most.");
+        expect(hint()!.style.display).toBe("none");
+        key(box()!, "Enter");
+        expect(commits).toEqual([{ text: "AlphaGo surprised me most.", previous: PROMPT }]);
+      });
+
+      it("a type-to-edit key is the first letter of the answer, never added after the invitation", () => {
+        new Editor(mockNode).startInline({ caret: "end", insert: "A", heldKey: "A" });
+        expect(box()!.textContent).toBe("A");
+        expect(hint()!.style.display).toBe("none");
+      });
+
+      it("an IME composition hides the invitation as it starts, and a paste replaces it", () => {
+        new Editor(mockNode).startInline();
+        box()!.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+        expect(hint()!.style.display).toBe("none");
+        box()!.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+        expect(hint()!.style.display).toBe("");
+        typeInto("答え", "insertCompositionText");
+        expect(hint()!.style.display).toBe("none");
+        key(box()!, "Escape");
+        new Editor(mockNode).startInline();
+        typeInto("Pasted words.", "insertFromPaste");
+        key(box()!, "Enter");
+        expect(commits).toEqual([{ text: "Pasted words.", previous: PROMPT }]);
+      });
+
+      it("emptied again, the invitation comes back; words of the note's own are edited as they are", () => {
+        new Editor(mockNode).startInline();
+        typeInto("x");
+        box()!.textContent = "";
+        box()!.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "deleteContentBackward" }));
+        expect(hint()!.style.display).toBe("");
+        key(box()!, "Escape");
+        mockNode.options.text = "My own answer";
+        new Editor(mockNode).startInline({ caret: "end", insert: "!" });
+        expect(box()!.textContent).toBe("My own answer!");
+        expect(hint()).toBeNull();
+      });
+    });
+
     it("does not open on artwork", () => {
       mockNode.nestedSvg = {};
       expect(new Editor(mockNode).startInline({ caret: "end", insert: "x" })).toBe(false);
