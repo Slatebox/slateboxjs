@@ -61,6 +61,7 @@ export interface CatalogEntry {
   teamUse?: string
   /** What add_component takes for it (chat, MCP, exec), field by field, when it takes more than a topic. */
   add?: { kind: string; fields: Record<string, string> }
+  /**
    * What a team uses it for on its own slate, past a course (round 2's standing rule: every interaction is useful after
    * the course): "Prioritization, a retro's what to fix first, forced-order voting".
    */
