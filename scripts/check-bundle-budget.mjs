@@ -89,6 +89,9 @@ const ceilings = {
   // time a host asks for a pile or a drill. 2,675 / 1,200 (canvas) and 2,718 / 1,230 (main) at their first build, plus a little.
   'canvas-drillNav-*.mjs': { raw: 3000, gzip: 1400 },
   'drillNav-*.mjs': { raw: 3000, gzip: 1400 },
+  // Transient note effects (core/effects.ts: ripple, pulse, glow, shake): fetched the first time a note asks for one
+  // (Slate.effect / preloadEffects). Set from its first build, plus a little.
+  'canvas-effects-*.mjs': { raw: 5000, gzip: 2000 },
   // The rule controls a board draws for its editors (library spec §4.3): loaded only when a board shows them.
   // First build 30927 / 9276, plus a little.
   'workshop-controls.mjs': { raw: 33000, gzip: 10000 },

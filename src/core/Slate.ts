@@ -15,7 +15,12 @@ import type { UndoRedo, HostStep, UndoRedoListener, UndoRedoState } from "./Undo
 import type { InlineDraft } from "./Editor";
 import { MultiSelection } from "./MultiSelection";
 import { Grid } from "./Grid";
-import { playNodeEffect, type NodeEffectKind, type NodeEffectOptions } from "./effects";
+import type { NodeEffectKind, NodeEffectOptions } from "./effects";
+// core/effects is fetched the first time a note asks for an effect (its own chunk in the canvas entry, like drillNav).
+type EffectsModule = typeof import("./effects");
+let effectsModule: EffectsModule | null = null;
+let effectsLoading: Promise<EffectsModule> | null = null;
+const loadEffects = (): Promise<EffectsModule> => (effectsLoading ??= import("./effects").then((m) => (effectsModule = m)));
 import type { Keyboard } from "./Keyboard";
 import type { MediaInput, MediaRequest } from "./MediaInput";
 import type { ContextMenu } from "./ContextMenu";
@@ -3422,7 +3427,19 @@ export class Slate {
    */
   public effect(nodeId: string, kind: NodeEffectKind, options: NodeEffectOptions = {}): boolean {
     const node = typeof nodeId === "string" ? this.nodes?.one?.(nodeId) : null;
-    return playNodeEffect(node as any, kind, options);
+    if (effectsModule) return effectsModule.playNodeEffect(node as any, kind, options);
+    // First effect on this page: the module is fetched, and this effect plays once it has arrived (never dropped).
+    // Answers whether the note can show one: drawn, with a size, and a known kind.
+    const w = Number((node as any)?.options?.width), h = Number((node as any)?.options?.height);
+    const drawable = Boolean((node as any)?.svgGroup?.node) && w > 0 && h > 0 && ["ripple", "pulse", "glow", "shake"].includes(kind);
+    if (!drawable) return false;
+    loadEffects().then((m) => m.playNodeEffect(node as any, kind, options)).catch(() => {});
+    return true;
+  }
+
+  /** Fetch the effects module ahead of the first effect (a host that is about to give feedback calls this). */
+  public preloadEffects(): Promise<void> {
+    return loadEffects().then(() => undefined);
   }
 
   /** Whether the note an element of the canvas belongs to (its [data-node-id] group) may be dragged on a view-only slate. */

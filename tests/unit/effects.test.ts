@@ -68,3 +68,19 @@ describe("playNodeEffect", () => {
     expect(playNodeEffect(note(), "boom" as any)).toBe(false);
   });
 });
+
+describe("Slate.effect fetches core/effects on first use", () => {
+  it("answers at once for a drawable note and plays once the module arrives; nothing for one that cannot show it", async () => {
+    const { Slate } = await import("../../src/core/Slate");
+    const n = note();
+    const fake: any = { nodes: { one: (id: string) => (id === "a" ? n : null) } };
+    expect(Slate.prototype.effect.call(fake, "a", "ripple")).toBe(true);
+    expect(Slate.prototype.effect.call(fake, "missing", "ripple")).toBe(false);
+    expect(Slate.prototype.effect.call(fake, "a", "boom" as any)).toBe(false);
+    await Slate.prototype.preloadEffects.call(fake);
+    await Promise.resolve(); await Promise.resolve();
+    expect(effects(n).length).toBeGreaterThan(0);
+    // once loaded, it answers from the module itself
+    expect(Slate.prototype.effect.call(fake, "a", "glow")).toBe(true);
+  });
+});
