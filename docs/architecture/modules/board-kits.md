@@ -1,12 +1,12 @@
-<!-- Kept by Slatebox (Living architecture) from the slates of "Slatebox Application". Change the code or the slates, not this file: the next update replaces it. -->
+<!-- Kept by Slatebox (Living architecture) from the slates of "Slatebox Software System". Change the code or the slates, not this file: the next update replaces it. -->
 
-Up: [Main Program Area](../components/main-program-area.md)
+Up: [Main Code Area](../components/main-code-area.md)
 
-Path: [Slatebox Application](../README.md) › [Containers](../containers.md) › [Main Program Area](../components/main-program-area.md) › Board Kits modules
+Path: [Slatebox Software System](../README.md) › [Containers](../containers.md) › [Main Code Area](../components/main-code-area.md) › Board Kits modules
 
 # Board Kits: modules
 
-Provides reusable board kits and grid helpers such as the budget kit, launch plan kit and nested grid layouts.
+Provides reusable kits for building boards with budgets, grids, launch plans and nested layouts.
 
 [Open the live slate](https://app.slatebox.com/canvas/6b453d579d): click through, drill in and change it on the canvas.
 

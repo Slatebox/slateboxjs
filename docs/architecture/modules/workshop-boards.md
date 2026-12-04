@@ -1,12 +1,12 @@
-<!-- Kept by Slatebox (Living architecture) from the slates of "Slatebox Application". Change the code or the slates, not this file: the next update replaces it. -->
+<!-- Kept by Slatebox (Living architecture) from the slates of "Slatebox Software System". Change the code or the slates, not this file: the next update replaces it. -->
 
-Up: [Main Program Area](../components/main-program-area.md)
+Up: [Main Code Area](../components/main-code-area.md)
 
-Path: [Slatebox Application](../README.md) › [Containers](../containers.md) › [Main Program Area](../components/main-program-area.md) › Workshop Boards modules
+Path: [Slatebox Software System](../README.md) › [Containers](../containers.md) › [Main Code Area](../components/main-code-area.md) › Workshop Boards modules
 
 # Workshop Boards: modules
 
-Contains the workshop example boards such as the listening room, moon gallery, native map and startup workshop boards.
+Contains interactive workshop board scenes such as the listening room, moon gallery and startup workshop.
 
 [Open the live slate](https://app.slatebox.com/canvas/325eb829d6): click through, drill in and change it on the canvas.
 
@@ -29,7 +29,6 @@ flowchart LR
   ga_4fbuxcx72adx <-->|"uses"| ga_hrntmojih66b
   ga_g23ntqcewz2a <-->|"uses"| ga_hrntmojih66b
   ga_hrntmojih66b -->|"uses"| ga_4xol6kzzacv5
-  ga_hrntmojih66b <-->|"uses"| ga_6ofwuefortth
   ga_hrntmojih66b -->|"uses"| ga_7yst3bdlnzst
   ga_hrntmojih66b -->|"uses"| ga_dpbcevgtweub
   ga_hrntmojih66b -->|"uses"| ga_jivjpb75czq4

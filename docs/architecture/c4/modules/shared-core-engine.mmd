@@ -1,33 +1,35 @@
-%% slatebox:8f0fc1b46f rev:2 hash:5b294fac60ae463f
+%% slatebox:8f0fc1b46f rev:8 hash:5898a8dac3aa4860
 flowchart LR
-  subgraph ga_53ynn4ypeisi[" "]
-    ga_6jb6ffnq43nd["Modules: Shared Core Engine"]
-    ga_6n7av7y7zmqf["System context: Slatebox Application ›"]
-    ga_7qi2wow6xl4l["Icons from Noun Project (public domain): Cloud by Khulqi Rosyid, Lightning Bolt by Robin Locksley, Server by YOSHA, bucket by OCHA Visual."]
-    ga_ishftbkfeffv["As of Slatebox/slateboxjs @ f40efe7"]
-    ga_lah3nxml4m5r["Shared Core Engine: Holds the shared core logic used across the package, including agent presence, camera, animations and card styling. Each box is one area of its code, with what it holds, and links to its folder on GitHub."]
-    ga_qzd4nyyqt3cm["Containers: Slatebox Application ›"]
-    ga_wkv3fycacrm2["Up: Components: Main Program Area ›"]
-  end
+  ga_53ynn4ypeisi["Modules: Shared Core Engine<br>As of Slatebox/slateboxjs @ 29e34dc<br>Shared Core Engine: Holds the main canvas logic for agent presence and suggestions, animations, artwork and scene overview. Each box is one area of its code, with what it holds, and links to its folder on GitHub.<br>Not drawn: more imports between these folders.<br>Icons from Noun Project (public domain): Cloud by Khulqi Rosyid, Lightning Bolt by Robin Locksley, Server by YOSHA, bucket by OCHA Visual.<br>Up: Components: Main Code Area ›"]
   subgraph ga_ymyxors7oct5["Shared Core Engine"]
-    ga_4wp4iyhaaifs("Slate Operations<br>Slate document operations and parts")
-    ga_aibw2qqofguy["Media Input Notes<br>Media input and note handling"]
-    ga_lexv46cue6sn("Line Drawing Tools<br>Line ends, tool, and layer handling")
-    ga_pdgnck2vp2m7["Agent Presence<br>Agent presence and suggestions handling"]
-    ga_x3ibare6msfb["Shared Core Features<br>Camera, animations, card styling…"]
+    ga_2u7w52ixjui5("Artwork<br>Artwork creation and drawing")
+    ga_4wp4iyhaaifs["Slate Editing Model<br>Deltas operations packages lines and parts"]
+    ga_6wrfi5boxocs("Paint<br>Paint implementation with lazy variant")
+    ga_aibw2qqofguy["Media<br>Media input and notes"]
+    ga_i7ic2im3catt("Export<br>Export modes and font handling")
+    ga_jozncxzu4mdv("Note<br>Note defaults and extra content")
+    ga_lexv46cue6sn("Line<br>Line ends tool and layer")
+    ga_pdgnck2vp2m7["Agent<br>Presence and suggestion text displays"]
+    ga_x3ibare6msfb["General Canvas Tools<br>Animations camera collaboration comments…"]
   end
+  ga_2u7w52ixjui5 <-->|"uses"| ga_4wp4iyhaaifs
   ga_4wp4iyhaaifs -->|"reads and writes"| ga_aibw2qqofguy
+  ga_4wp4iyhaaifs -->|"uses"| ga_i7ic2im3catt
   ga_4wp4iyhaaifs -->|"uses"| ga_lexv46cue6sn
   ga_4wp4iyhaaifs <-->|"uses"| ga_x3ibare6msfb
+  ga_6wrfi5boxocs -->|"uses"| ga_4wp4iyhaaifs
+  ga_jozncxzu4mdv -->|"uses"| ga_4wp4iyhaaifs
+  ga_x3ibare6msfb <-->|"uses"| ga_6wrfi5boxocs
   ga_x3ibare6msfb <-->|"reads and writes / uses"| ga_aibw2qqofguy
+  ga_x3ibare6msfb <-->|"uses"| ga_jozncxzu4mdv
   ga_x3ibare6msfb -->|"uses"| ga_lexv46cue6sn
+  click ga_2u7w52ixjui5 "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
   click ga_4wp4iyhaaifs "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
-  click ga_6n7av7y7zmqf "https://app.slatebox.com/canvas/e0e8065bd9" _blank
-  click ga_7qi2wow6xl4l "https://thenounproject.com" _blank
+  click ga_53ynn4ypeisi "https://app.slatebox.com/canvas/9897357137" _blank
+  click ga_6wrfi5boxocs "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
   click ga_aibw2qqofguy "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
-  click ga_ishftbkfeffv "https://github.com/Slatebox/slateboxjs/commit/f40efe7d0f44fff7ba4f9421702d6729ec108109" _blank
+  click ga_i7ic2im3catt "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
+  click ga_jozncxzu4mdv "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
   click ga_lexv46cue6sn "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
   click ga_pdgnck2vp2m7 "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
-  click ga_qzd4nyyqt3cm "https://app.slatebox.com/canvas/12bb3b7c43" _blank
-  click ga_wkv3fycacrm2 "https://app.slatebox.com/canvas/9897357137" _blank
   click ga_x3ibare6msfb "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
