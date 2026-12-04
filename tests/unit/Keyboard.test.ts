@@ -172,6 +172,69 @@ describe("Keyboard", () => {
       fireKey("ArrowRight");
       expect(node.position).toHaveBeenCalledWith(105, 200);
     });
+
+    it("gives the arrows to a host that took them over: true keeps the key, false leaves it to the canvas", () => {
+      const node = { id: "n1", options: { x: 100, y: 200 }, position: vi.fn() };
+      mockSlate.getSelectedNodes.mockReturnValue([node]);
+      const seen: string[] = [];
+      let claim: ((e: KeyboardEvent) => boolean | void) | null = (e) => { seen.push(e.key); return e.key !== "ArrowUp"; };
+      mockSlate.arrowKeysClaim = () => claim;
+
+      fireKey("ArrowRight");
+      fireKey("ArrowLeft");
+      expect(seen).toEqual(["ArrowRight", "ArrowLeft"]);
+      expect(node.position).not.toHaveBeenCalled();
+
+      // false (here for ArrowUp): the canvas nudges as before
+      fireKey("ArrowUp");
+      expect(node.position).toHaveBeenCalledWith(100, 195);
+
+      // given back: the canvas has every arrow again, and the handler hears nothing
+      claim = null;
+      seen.length = 0;
+      fireKey("ArrowDown");
+      expect(seen).toEqual([]);
+      expect(node.position).toHaveBeenCalledWith(100, 205);
+    });
+
+    it("a claimed arrow does not move the keyboard focus between notes, and other keys are not offered", () => {
+      const a = document.createElement("div");
+      a.tabIndex = 0;
+      canvasHost.appendChild(a);
+      const nodes = [{ id: "a", svgGroup: { node: a }, options: {} }];
+      mockSlate.getAllNodes = vi.fn().mockReturnValue(nodes);
+      const claim = vi.fn().mockReturnValue(true);
+      mockSlate.arrowKeysClaim = () => claim;
+
+      fireKey("ArrowRight");
+      expect(document.activeElement).not.toBe(a);
+      fireKey("Escape");
+      fireKey("Enter");
+      expect(claim).toHaveBeenCalledTimes(1);
+      expect(mockSlate.clearSelection).toHaveBeenCalled();
+    });
+
+    it("a host handler that throws still keeps the key from the canvas", () => {
+      const node = { id: "n1", options: { x: 100, y: 200 }, position: vi.fn() };
+      mockSlate.getSelectedNodes.mockReturnValue([node]);
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      mockSlate.arrowKeysClaim = () => () => { throw new Error("boom"); };
+      fireKey("ArrowUp");
+      expect(node.position).not.toHaveBeenCalled();
+      expect(warn).toHaveBeenCalled();
+    });
+
+    it("a selected governed note's own keys still come before the host's", () => {
+      const node = { id: "card", options: { x: 0, y: 0 }, position: vi.fn() };
+      mockSlate.getSelectedNodes.mockReturnValue([node]);
+      const onKeyDown = vi.fn().mockReturnValue(true);
+      mockSlate.governanceOf = () => ({ policy: { onKeyDown } });
+      const claim = vi.fn().mockReturnValue(true);
+      mockSlate.arrowKeysClaim = () => claim;
+      fireKey("ArrowLeft");
+      expect(onKeyDown).toHaveBeenCalledTimes(1);
+      expect(claim).not.toHaveBeenCalled();
+    });
   });
 
   describe("enable/disable", () => {

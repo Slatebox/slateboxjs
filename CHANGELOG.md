@@ -11,6 +11,17 @@
   sanitized tree (`artworkMarkup`), and legacy `svgContent` that holds a script, an event attribute,
   `foreignObject`, animation, an entity or a `javascript:` address is not drawn (in the ghost or on the note).
 
+### Added
+
+- `camera.bounds(box | null)` keeps the view inside a box (world units) while a host lets people explore, for
+  example a course stop: every pan and zoom (wheel, drag, pinch, touch, the zoom calls) stops at the box's edges, and
+  zooming out stops at the whole box. `null` restores free movement; `camera.bounds()` reads the box. The camera's own
+  flights are not held. `viewboxWithin(vb, box, view, side?)` is the maths behind it. A slate that never sets a box
+  is unchanged.
+- `slate.claimArrowKeys(handler | null)` lets a host take the arrow keys over from the canvas (a presenter's Next and
+  Back). The handler gets each arrow first; returning true keeps the key from the canvas (no focus walk, no nudge),
+  anything else leaves it to the canvas as before. A selected governed note's own keys still come first.
+
 ### Changed
 
 - TypeScript: `ValueSpec` (operations keys) gains a `custom` member. A consumer that switches over `ValueSpec.type`

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { Camera, cameraBetween, cameraFor, viewboxFor } from "../../src/core/Camera";
+import { Camera, cameraBetween, cameraFor, viewboxFor, viewboxWithin } from "../../src/core/Camera";
 import { Images } from "../../src/core/Images";
 
 // A slate whose canvas records every viewbox write, in a 1000×600 host.
@@ -175,5 +175,127 @@ describe("imageFit", () => {
     node.options.imageFit = undefined;
     new Images(node).set("https://example.com/a.png", 100, 60);
     expect(attrs).toContainEqual({ preserveAspectRatio: "xMidYMid meet" });
+  });
+});
+
+describe("camera bounds", () => {
+  const BOX = { x: 1000, y: 500, width: 1200, height: 800 };
+  const view = { w: 1000, h: 600 };
+
+  it("viewboxWithin: a pan stops at the box's edges, the size kept", () => {
+    expect(viewboxWithin({ x: 5000, y: -900, width: 500, height: 300 }, BOX, view)).toEqual({ x: 1700, y: 500, width: 500, height: 300 });
+    expect(viewboxWithin({ x: 1100, y: 600, width: 500, height: 300 }, BOX, view)).toEqual({ x: 1100, y: 600, width: 500, height: 300 });
+  });
+
+  it("viewboxWithin: zooming out stops at the whole box, centred across the axis it does not fill", () => {
+    // 1000×600 shows the 1200×800 box height-bound: 1333.3×800.
+    const vb = viewboxWithin({ x: -4000, y: -4000, width: 10000, height: 6000 }, BOX, view);
+    expect(vb.height).toBeCloseTo(800);
+    expect(vb.width).toBeCloseTo(1333.33, 1);
+    expect(vb.y).toBeCloseTo(500);
+    expect(vb.x + vb.width / 2).toBeCloseTo(1600);
+    // A wide box is width-bound instead.
+    const wide = viewboxWithin({ x: 0, y: 0, width: 9000, height: 5400 }, { x: 0, y: 0, width: 2000, height: 300 }, view);
+    expect(wide.width).toBeCloseTo(2000);
+    expect(wide.x).toBeCloseTo(0);
+    expect(wide.y + wide.height / 2).toBeCloseTo(150);
+  });
+
+  it("viewboxWithin: in a square roll host the screen (the middle of the canvas) is what stays inside", () => {
+    const side = 1200;
+    // The canvas shows a side×side viewbox; the 1000×600 screen sees its middle.
+    const vb = viewboxWithin({ x: 9000, y: 9000, width: 600, height: 600 }, BOX, view, side);
+    const scale = side / vb.width;
+    const w = view.w / scale;
+    const h = view.h / scale;
+    const cx = vb.x + vb.width / 2;
+    const cy = vb.y + vb.height / 2;
+    expect(cx + w / 2).toBeCloseTo(BOX.x + BOX.width);
+    expect(cy + h / 2).toBeCloseTo(BOX.y + BOX.height);
+    expect(vb.width).toBeCloseTo(600);
+  });
+
+  it("holds every viewbox write while a box is set, in each form svg.js takes, and null frees it", () => {
+    const slate = fakeSlate();
+    const cam = new Camera(slate);
+    const canvas: any = slate.canvas;
+    const original = canvas.viewbox;
+    expect(cam.bounds()).toBeNull();
+    expect(Object.prototype.hasOwnProperty.call(canvas, "viewbox")).toBe(true); // the fake's own method
+    canvas.viewbox(1200, 600, 500, 300);
+    expect(cam.bounds(BOX)).toEqual(BOX);
+    expect(cam.bounds()).toEqual(BOX);
+    canvas.viewbox(9000, 9000, 500, 300);
+    expect(canvas.viewbox()).toEqual({ x: 1700, y: 1000, width: 500, height: 300 });
+    canvas.viewbox({ x: -9000, y: -9000, width: 500, height: 300 });
+    expect(canvas.viewbox()).toEqual({ x: 1000, y: 500, width: 500, height: 300 });
+    canvas.viewbox([9000, -9000, 500, 300]);
+    expect(canvas.viewbox()).toEqual({ x: 1700, y: 500, width: 500, height: 300 });
+    canvas.viewbox("-9000 9000 500 300");
+    expect(canvas.viewbox()).toEqual({ x: 1000, y: 1000, width: 500, height: 300 });
+    expect(cam.bounds(null)).toBeNull();
+    expect(canvas.viewbox).toBe(original);
+    canvas.viewbox(9000, 9000, 500, 300);
+    expect(canvas.viewbox()).toEqual({ x: 9000, y: 9000, width: 500, height: 300 });
+  });
+
+  it("removes the hold from a canvas whose viewbox is its prototype's, leaving no own property", () => {
+    class Canvas { vb = { x: 0, y: 0, width: 1000, height: 600 }; viewbox(...a: any[]) { if (!a.length) return this.vb; this.vb = { x: a[0], y: a[1], width: a[2], height: a[3] }; return this; } }
+    const canvas: any = new Canvas();
+    const cam = new Camera({ canvas, panZoom: { getViewportSize: () => view } });
+    cam.bounds(BOX);
+    expect(Object.prototype.hasOwnProperty.call(canvas, "viewbox")).toBe(true);
+    expect(canvas.viewbox().x).toBe(1000); // moved inside at once
+    cam.bounds(null);
+    expect(Object.prototype.hasOwnProperty.call(canvas, "viewbox")).toBe(false);
+  });
+
+  it("setting the box brings the present view inside at once; changing it keeps one hold", () => {
+    const slate = fakeSlate();
+    const cam = new Camera(slate);
+    slate.canvas.viewbox(0, 0, 1000, 600);
+    cam.bounds(BOX);
+    expect(slate.canvas.viewbox()).toEqual({ x: 1000, y: 500, width: 1000, height: 600 });
+    const held = (slate.canvas as any).viewbox;
+    cam.bounds({ x: 0, y: 0, width: 4000, height: 4000 });
+    expect((slate.canvas as any).viewbox).toBe(held);
+    slate.canvas.viewbox(-50, 3800, 1000, 600);
+    expect(slate.canvas.viewbox()).toEqual({ x: 0, y: 3400, width: 1000, height: 600 });
+  });
+
+  it("the camera's own flights and cuts are not held", () => {
+    const slate = fakeSlate();
+    const cam = new Camera(slate);
+    cam.bounds(BOX);
+    cam.apply({ cx: 0, cy: 0, scale: 1, roll: 0, dy: 0 });
+    expect(slate.canvas.viewbox()).toEqual({ x: -500, y: -300, width: 1000, height: 600 });
+    // A pan afterwards is held again.
+    slate.canvas.viewbox(-400, -300, 1000, 600);
+    expect(slate.canvas.viewbox()).toEqual({ x: 1000, y: 500, width: 1000, height: 600 });
+  });
+
+  it("refuses a box it cannot keep to", () => {
+    const cam = new Camera(fakeSlate());
+    expect(() => cam.bounds({ x: 0, y: 0, width: 0, height: 10 })).toThrow(RangeError);
+    expect(() => cam.bounds({ x: NaN, y: 0, width: 10, height: 10 })).toThrow(RangeError);
+    expect(cam.bounds()).toBeNull();
+  });
+
+  it("destroy lets the view go", () => {
+    const slate = fakeSlate();
+    const cam = new Camera(slate);
+    const original = (slate.canvas as any).viewbox;
+    cam.bounds(BOX);
+    cam.destroy();
+    expect((slate.canvas as any).viewbox).toBe(original);
+  });
+
+  it("a slate that never sets a box keeps its canvas's viewbox untouched", () => {
+    const slate = fakeSlate();
+    const original = (slate.canvas as any).viewbox;
+    const cam = new Camera(slate);
+    cam.apply({ cx: 0, cy: 0, scale: 2, roll: 0, dy: 0 });
+    expect((slate.canvas as any).viewbox).toBe(original);
+    expect(cam.bounds()).toBeNull();
   });
 });

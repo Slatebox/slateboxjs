@@ -162,7 +162,7 @@ export type { LayoutMove } from './core/Layout'
 export type { CommentOptions } from './core/Comments'
 export type { PresentationStep } from './core/Presentation'
 // Eased camera flights (Prezi arcs, roll, cuts) and the maths behind them.
-export { Camera, cameraFor, cameraBetween, viewboxFor, flightDuration } from './core/Camera'
+export { Camera, cameraFor, cameraBetween, viewboxFor, viewboxWithin, flightDuration } from './core/Camera'
 export type { CameraState, CameraBox, CameraTarget, CameraViewport, CameraArc, FlyOptions } from './core/Camera'
 // The drill between a note and the slate it opens (the pile a drill-in note is drawn as, the zoom's frames).
 export type { DrillInput, DrillKind, DrillPlan } from './core/drillNav'

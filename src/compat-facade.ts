@@ -544,6 +544,11 @@ class slate {
     return this.v2?.camera;
   }
 
+  /** Take the arrow keys over from the canvas, or give them back with null (Slate.claimArrowKeys). */
+  public claimArrowKeys(handler: ((event: KeyboardEvent) => boolean | void) | null): void {
+    this.v2?.claimArrowKeys?.(handler);
+  }
+
   constructor(options: Record<string, any> = {}, events: V1Events = {}) {
     // Spread FIRST: hosts pass `id: undefined` for new slates, and spreading
     // after the default would clobber the generated guid with undefined —

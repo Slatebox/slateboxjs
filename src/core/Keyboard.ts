@@ -8,7 +8,7 @@
  * - Ctrl+A / Cmd+A: select all
  * - Ctrl+C / Ctrl+V: copy / paste selected nodes
  * - Ctrl+D: duplicate selected nodes in place (offset)
- * - Arrow keys: nudge selected nodes
+ * - Arrow keys: nudge selected nodes (a host that took them over, slate.claimArrowKeys, gets them first)
  * - Escape: deselect all
  * - Enter, or simply typing, with one note selected: edit its text on the canvas
  */
@@ -237,8 +237,21 @@ export class Keyboard {
       case "ArrowDown":
       case "ArrowLeft":
       case "ArrowRight":
+        if (this.offerArrowToHost(e)) break;
         this.handleArrowKey(e);
         break;
+    }
+  }
+
+  /** A host that took the arrows over (slate.claimArrowKeys) gets them first; true means it kept the key. */
+  private offerArrowToHost(e: KeyboardEvent): boolean {
+    const claim = this.slate.arrowKeysClaim?.();
+    if (typeof claim !== "function") return false;
+    try {
+      return claim(e) === true;
+    } catch (error) {
+      console.warn("KEYBOARD: the host's arrow-key handler failed", error);
+      return true;
     }
   }
 

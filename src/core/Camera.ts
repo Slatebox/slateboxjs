@@ -124,6 +124,49 @@ export function viewboxFor(cam: CameraState, view: CameraViewport, side?: number
   return { x: cx - w / 2, y: cy - h / 2, width: w, height: h };
 }
 
+/**
+ * The viewbox nearest `vb` whose part on screen stays inside `bounds`. The screen shows the middle `view` pixels of
+ * the canvas, which is `side` pixels square in a roll host, else the viewport's size; the canvas draws its viewbox
+ * "meet" (whole, centred). Zooming out stops where the whole box fits the screen (the box is centred across the
+ * axis it does not fill); zooming in is free; a pan stops at the box's edges. Roll is not taken into account.
+ */
+export function viewboxWithin(vb: CameraBox, bounds: CameraBox, view: CameraViewport, side?: number): CameraBox {
+  const vw = Math.max(1, view.w);
+  const vh = Math.max(1, view.h);
+  const ew = side ?? vw;
+  const eh = side ?? vh;
+  const width = Math.max(1e-9, vb.width);
+  const height = Math.max(1e-9, vb.height);
+  // Screen pixels per world unit, and the world the screen shows.
+  const scale = Math.min(ew / width, eh / height);
+  let w = vw / scale;
+  let h = vh / scale;
+  // The widest the screen may show: the whole box, fitted.
+  const fitW = Math.max(bounds.width, (bounds.height * vw) / vh);
+  const k = w > fitW ? fitW / w : 1;
+  w *= k;
+  h *= k;
+  const within = (c: number, size: number, start: number, length: number) =>
+    size >= length ? start + length / 2 : Math.min(start + length - size / 2, Math.max(start + size / 2, c));
+  const cx = within(vb.x + width / 2, w, bounds.x, bounds.width);
+  const cy = within(vb.y + height / 2, h, bounds.y, bounds.height);
+  return { x: cx - (width * k) / 2, y: cy - (height * k) / 2, width: width * k, height: height * k };
+}
+
+/** A viewbox written as svg.js takes it (x, y, width, height; a Box; an array or a string of four), else null. */
+function boxFromArgs(args: any[]): CameraBox | null {
+  let v: any = args;
+  if (args.length === 1) {
+    const a = args[0];
+    if (typeof a === "string") v = a.trim().split(/[\s,]+/);
+    else if (Array.isArray(a)) v = a;
+    else if (a && typeof a === "object") v = [a.x, a.y, a.width, a.height];
+  }
+  if (!v || v.length < 4) return null;
+  const n = [0, 1, 2, 3].map((i) => Number(v[i]));
+  return n.every(Number.isFinite) && n[2] > 0 && n[3] > 0 ? { x: n[0], y: n[1], width: n[2], height: n[3] } : null;
+}
+
 /** A flight's length: longer for a longer trip, 900-2000 ms. */
 export function flightDuration(a: CameraState, b: CameraState, view: CameraViewport): number {
   const travel = (Math.hypot(b.cx - a.cx, b.cy - a.cy) * Math.min(a.scale, b.scale)) / Math.max(1, Math.min(view.w, view.h));
@@ -145,6 +188,11 @@ export class Camera {
   private viewportFn: (() => CameraViewport) | null = null;
   private raf: number | null = null;
   private cancelCurrent: (() => void) | null = null;
+  /** The box the view keeps inside (see bounds), and what puts the canvas's own viewbox back. */
+  private limits: CameraBox | null = null;
+  private unhold: (() => void) | null = null;
+  /** True while the camera itself writes the viewbox: its flights are the host's and are not held. */
+  private writing = false;
 
   constructor(slate: any) {
     this.slate = slate;
@@ -216,10 +264,13 @@ export class Camera {
   /** Show `cam` at once. */
   public apply(cam: CameraState): void {
     const vb = viewboxFor(cam, this.viewport(), this.hostSide);
+    this.writing = true;
     try {
       this.slate.canvas.viewbox(vb.x, vb.y, vb.width, vb.height);
     } catch {
       /* a detached canvas: nothing to show */
+    } finally {
+      this.writing = false;
     }
     if (this.rollHost) this.rollHost.style.transform = `rotate(${Math.round(cam.roll * 100) / 100}deg)`;
     this.state = { ...cam };
@@ -302,7 +353,58 @@ export class Camera {
     return this.flyTo({ state: plan.to }, { arc: plan.arc, duration: plan.duration, reduced: plan.arc === "cut", signal: opts.signal, onFrame: opts.onFrame });
   }
 
+  /**
+   * Keep the view inside `box` (world units), or with null let it go anywhere again; with no argument, only read
+   * the box kept to. While a box is set every pan and zoom (the wheel, a drag, a pinch, a touch, the zoom calls) is
+   * held so the screen shows nothing outside it: zooming out stops at the whole box, a pan stops at its edges (see
+   * viewboxWithin). The view moves inside at once when the box is set. The camera's own flights and cuts are the
+   * host's and are not held (a presenter clears or changes the box as it moves to another stop). A slate that never
+   * sets a box is untouched: the hold wraps the canvas's viewbox only while a box is set.
+   */
+  public bounds(box?: CameraBox | null): CameraBox | null {
+    if (box === undefined) return this.limits ? { ...this.limits } : null;
+    if (box === null) {
+      this.limits = null;
+      this.unhold?.();
+      this.unhold = null;
+      return null;
+    }
+    const kept = boxFromArgs([box]);
+    if (!kept) throw new RangeError("camera.bounds takes a box with a finite x and y and a width and height above 0, or null.");
+    this.limits = kept;
+    const canvas = this.slate?.canvas;
+    if (!canvas || typeof canvas.viewbox !== "function") return { ...kept };
+    if (!this.unhold) {
+      const own = Object.prototype.hasOwnProperty.call(canvas, "viewbox");
+      const original = canvas.viewbox;
+      const camera = this;
+      const held = function (this: any, ...args: any[]) {
+        // Read (no arguments, or a null x as svg.js reads it), the camera's own write, or no box: as before.
+        if (!args.length || args[0] == null || camera.writing || !camera.limits) return original.apply(this, args);
+        const asked = boxFromArgs(args);
+        if (!asked) return original.apply(this, args);
+        const vb = viewboxWithin(asked, camera.limits, camera.viewport(), camera.hostSide);
+        return original.call(this, vb.x, vb.y, vb.width, vb.height);
+      };
+      canvas.viewbox = held;
+      this.unhold = () => {
+        if (canvas.viewbox !== held) return;
+        if (own) canvas.viewbox = original;
+        else delete canvas.viewbox;
+      };
+    }
+    // The view moves inside now (through the hold).
+    try {
+      const vb = canvas.viewbox();
+      if (vb?.width > 0 && vb?.height > 0) canvas.viewbox(vb.x, vb.y, vb.width, vb.height);
+    } catch {
+      /* a detached canvas: nothing to show */
+    }
+    return { ...kept };
+  }
+
   public destroy(): void {
+    this.bounds(null);
     this.stop();
     this.rollHost = null;
     this.slate = null;

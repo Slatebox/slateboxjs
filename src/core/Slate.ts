@@ -871,6 +871,26 @@ export class Slate {
     }
   }
 
+  /** The host's hold on the arrow keys (claimArrowKeys), or null when the canvas has them. */
+  private _arrowKeys: ((event: KeyboardEvent) => boolean | void) | null = null;
+
+  /**
+   * Take the arrow keys over from the canvas (a presenter's Next and Back), or give them back with null. Every arrow
+   * the canvas would act on (moving the keyboard focus between notes, nudging the selection) goes to `handler` first;
+   * when it returns true the canvas leaves that key alone, otherwise it acts as before. A governed note's own keys
+   * (a workshop card staged by the arrows while it is the selection) still come first, and a control outside the
+   * canvas keeps its keys as always. The canvas does not call preventDefault for the handler: `() => true` simply
+   * steps the canvas aside for a host that listens to the keys itself. Nothing is saved.
+   */
+  public claimArrowKeys(handler: ((event: KeyboardEvent) => boolean | void) | null): void {
+    this._arrowKeys = typeof handler === "function" ? handler : null;
+  }
+
+  /** The host's hold on the arrow keys, or null (see claimArrowKeys). */
+  public arrowKeysClaim(): ((event: KeyboardEvent) => boolean | void) | null {
+    return this._arrowKeys;
+  }
+
   /**
    * Announce a message to screen readers via the hidden aria-live region.
    * Used for state changes: node add/remove, selection changes, zoom changes.
