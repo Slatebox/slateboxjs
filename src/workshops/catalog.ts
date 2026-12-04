@@ -52,6 +52,15 @@ export interface CatalogEntry {
   loop: { src: string; alt: string; caption: string; steps: string[] }
   /** A slate holds several boards side by side (up to maxBoardsPerSlate), this one among them. */
   multiPerSlate: true
+  /**
+   * Round 2 (courses): what it shows that sorting chips into columns cannot, in a sentence: the reason a course or a
+   * builder picks it for a concept (the "better than a column" rule).
+   */
+  teaches?: string
+  /** How a team uses it on its own slate, after any course: the "useful after the course" rule. */
+  teamUse?: string
+  /** What add_component takes for it (chat, MCP, exec), field by field, when it takes more than a topic. */
+  add?: { kind: string; fields: Record<string, string> }
 }
 
 const preset = (by = 'Slatebox'): BehaviourRule['set'] => ({ by, at: '2026-11-21T00:00:00.000Z', via: 'preset' })
@@ -299,7 +308,39 @@ export const catalog: readonly CatalogEntry[] = [
     'The card in Your reflection is yours to write in, up to 500 characters; only you see it.', ['Tap the card and write your answer.', 'Your words are kept for you alone.'], 'Up to 500 characters, kept for you alone.', reflectMoves),
   learnEntry('graded-sort', 'learn', 'Sorting quiz', 'Sort cards into groups, then check how many are right', ['sort', 'sorting', 'categorize', 'categorise', 'classify', 'group', 'quiz', 'knowledge check'],
     'Grades 1 question. The answers are kept apart from the board.', ['Drag each card into its group.', 'Right cards get a tick, wrong ones a cross.'], 'Up to 8 cards in 2 to 5 groups. The answers are kept apart from the board.'),
+  // ── Round 2, engine unit 1: axis boards (axis.ts). Engine unit 2 adds rank, tree and pipeline in a block of their own below.
+  ...axisEntries(),
 ]
+
+/** The axis boards' entries (round 2): a timeline, an estimate, a spectrum. */
+function axisEntries(): CatalogEntry[] {
+  const axisMoves = (place: string) => [move('place_card', 'Place a chip', place), move('rename_card', 'Rename a chip', 'Rename {card} to Review notes'),
+    move('rename_workshop', 'Rename the board', 'Rename the board to Team review')]
+  const entry = (id: 'timeline' | 'estimate' | 'spectrum', name: string, line: string, synonyms: string[], caption: string, steps: string[], limit: string, moves: CatalogMove[],
+    teaches: string, teamUse: string, add: CatalogEntry['add']): CatalogEntry => ({
+    id, group: 'learn', name, line, synonyms, build: { kind: 'axis', sample: id }, addSay: ['Add ' + article(name) + name.toLowerCase(), 'Add ' + article(name) + name.toLowerCase() + ' about {topic}'],
+    ...withMoves(moves), limits: [laneLimits[0], limit], loop: { src: '/library/' + id + '.svg', alt: name + ': ' + steps.join(' '), caption, steps }, multiPerSlate: true, teaches, teamUse, add })
+  return [
+    entry('timeline', 'Timeline', 'Place events on a timeline; see how far apart they really are', ['timeline', 'place on a timeline', 'when did it happen', 'history', 'chronology', 'dates', 'years', 'order events'],
+      'Values snap to every 1 year.', ['Drag a chip onto its year: it stands on the line.', 'Once graded, the true years drop in with a line from each guess.'], 'Up to 12 chips on one line, with up to 6 rows.',
+      [move('place_card', 'Place a chip', 'Put {card} at 2012'), ...axisMoves('Put {card} at 2012').slice(1)],
+      'It shows distance in time, not just order: a crowded few years and a quiet decade look different, and two events can share a year.',
+      'Project history, a release retro, roadmap guesses against what really happened.',
+      { kind: 'timeline', fields: { title: 'What the timeline asks.', range: '[start, end] of the line.', unit: 'year, month or day.', chips: 'The events to place (up to 12).', rows: 'Optional rows, one per lab or team (2 to 6).' } }),
+    entry('estimate', 'Estimate', 'Commit to a number on a line, or a range; see how close you were', ['estimate', 'guess the number', 'how many', 'how much', 'number line', 'calibration', 'planning poker', 'sizing', 'guess the metric'],
+      'Under the line, everyone’s answers show as a spread, once you have answered.', ['Drag your marker to a number (a log line for big ones).', 'The true number lands; the class’s spread shows under the line.'], 'One marker, or a low and a high end. Linear or log.',
+      [move('set_value', 'Set your estimate', 'Set my guess to 175 billion'), ...axisMoves('').slice(1)],
+      'You commit to a size with no options to rule out; a log line makes a hundredfold jump felt, and a range teaches calibration.',
+      'Estimation calibration, planning-poker style sizing, a guess-the-metric kickoff.',
+      { kind: 'estimate', fields: { title: 'What to estimate.', scale: 'linear or log.', min: 'Where the line starts.', max: 'Where it ends.', unit: 'number, percent, year, month or day.', range: 'True for a low and a high end.', anchors: 'Optional known marks, [{label, at}].' } }),
+    entry('spectrum', 'Spectrum', 'Say where you stand between two ends; see where the room stands', ['spectrum', 'where do you stand', 'fist of five', 'alignment', 'agree disagree', 'slider', 'stance', 'opinion scale'],
+      'Under the line, everyone’s answers show as a spread, once you have answered.', ['Drag your marker between the two ends.', 'The room’s spread appears; asked again later, an arrow shows how far you moved.'], 'One marker between two ends; no right answer.',
+      [move('set_value', 'Say where you stand', 'Set my answer to 70'), ...axisMoves('').slice(1)],
+      'Opinions are continuous: a few columns hide where people really are, and asked twice it shows how far each person moved.',
+      'Fist-of-five, alignment checks, where the team stands in a meeting (the host alone can see the spread live).',
+      { kind: 'spectrum', fields: { title: 'What to ask.', labels: 'The words at its two ends.' } }),
+  ]
+}
 
 export function catalogEntry(id: string): CatalogEntry | undefined {
   return catalog.find(entry => entry.id === id)
@@ -312,7 +353,7 @@ export function catalogList(group: CatalogGroup | 'all' = 'all'): CatalogEntry[]
 
 /** The samples a business entry adds: from slateboxjs/workshops/samples (catalogSamples), so this chunk keeps no rules. */
 export type CatalogSample = 'launch-plan' | 'go-live' | 'hiring-plan' | 'pipeline' | 'budget' | 'sort-evidence' | 'discovery-tree' | 'break-down' | 'incident-review'
-  | 'impact-effort' | 'reorg' | 'goals' | 'worksheet' | 'bingo' | 'flashcards'
+  | 'impact-effort' | 'reorg' | 'goals' | 'worksheet' | 'bingo' | 'flashcards' | 'timeline' | 'estimate' | 'spectrum'
 export type CatalogSamples = Partial<Record<CatalogSample, () => Workshop>>
 
 /** The board an entry adds, as data, named after the topic when one is given. A business board needs its sample. */
