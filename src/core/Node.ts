@@ -2232,6 +2232,19 @@ export class Node {
     // A finger reports cancellation as touchcancel; a mouse or pen as pointercancel.
     if (pointerType === "touch") window.addEventListener("touchcancel", onTouchCancel, true);
     else window.addEventListener("pointercancel", onPointerCancel, true);
+    // A finger's events keep going to the element it first touched. A board redraws a held
+    // card's words, which takes that element out of the page: its later touchmove and
+    // touchend then reach nothing on the window, so the card stopped following the finger
+    // and was never dropped. Once the element is out of the page they are taken from it.
+    const touched: EventTarget | null = pointerType === "touch" && typeof source?.target?.addEventListener === "function" ? source.target : null;
+    const handler = event?.detail?.handler;
+    const lost = (fn: (e: Event) => void) => (e: Event) => { if (!(e.currentTarget as any)?.isConnected) fn(e); };
+    const onLostMove = lost(onPointerMove);
+    const onLostEnd = lost((e) => (typeof handler?.endDrag === "function" ? handler.endDrag(e) : cancel("touchcancel")));
+    const onLostCancel = lost(onTouchCancel);
+    touched?.addEventListener("touchmove", onLostMove);
+    touched?.addEventListener("touchend", onLostEnd);
+    touched?.addEventListener("touchcancel", onLostCancel);
     this._governed = {
       policy,
       origin: { x: this.options.x ?? 0, y: this.options.y ?? 0 },
@@ -2250,6 +2263,9 @@ export class Node {
         window.removeEventListener("blur", onBlur);
         window.removeEventListener("touchcancel", onTouchCancel, true);
         window.removeEventListener("pointercancel", onPointerCancel, true);
+        touched?.removeEventListener("touchmove", onLostMove);
+        touched?.removeEventListener("touchend", onLostEnd);
+        touched?.removeEventListener("touchcancel", onLostCancel);
       },
     };
     (this.slate as any)._governedDragNode = this;
