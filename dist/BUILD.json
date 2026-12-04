@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "875156432abc50a59a3fc7abc3f14c87b275619f",
-  "branch": "engine/r2-polish-on-main",
+  "commit": "7c0da2654d40a4ee7fa211365eeeebaced56c0a1",
+  "branch": "engine/phone-layout",
   "dirty": false,
-  "builtAt": "2026-12-04T20:25:34.605Z"
+  "builtAt": "2026-12-04T22:37:02.527Z"
 }
