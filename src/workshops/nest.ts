@@ -280,7 +280,8 @@ export function checkNest(before: Board, after: Board): BehaviourVerdict {
     let found: { sentence: string; card: WorkshopCard } | null = null
     if (rule.kind === 'nests') {
       const card = arrived.find(item => item.role === rule.role && !rule.under.includes(byId(after, item.parentId)?.role ?? ''))
-      if (card) found = { sentence: nestSentence({ ...rule, severity: 'refuse' }, before), card }
+      // At the top of the board (no card above it), a refusal says what to put there first, by name when it is on the board.
+      if (card) found = { sentence: card.parentId === undefined && rule.severity !== 'warn' ? nestTopSentence(rule, after) : nestSentence({ ...rule, severity: 'refuse' }, before), card }
     } else if (rule.kind === 'depth') {
       const card = arrived.find(item => nestDepth(after, item.id) + nestHeight(after, item.id) > rule.max)
       if (card) found = { sentence: nestSentence({ ...rule, severity: 'refuse' }, before) + ' ' + card.label + ' would be ' + (nestDepth(after, card.id) + nestHeight(after, card.id)) + ' deep.', card }
@@ -297,6 +298,21 @@ export function checkNest(before: Board, after: Board): BehaviourVerdict {
     return { refused: { sentence: found.sentence, ruleId: rule.id, set: rule.set, cardId: found.card.id, laneId: found.card.laneId } }
   }
   return plus?.check(before, after, warnings) ?? { ok: true, warnings }
+}
+
+/**
+ * Why a card may not stand at the top of the board, said as what to do: put the card it sits under there first (by
+ * name: on the board already, or waiting in the tray), or one of the roles it sits under. "Put Sign-in outage in The
+ * incident first: causes sit under it."
+ */
+function nestTopSentence(rule: Extract<Rule, { kind: 'nests' }>, board: Board): string {
+  const { main } = nestAreas(board)
+  const parents = board.cards.filter(card => rule.under.includes(card.role ?? ''))
+  const placed = parents.find(card => card.laneId === main)
+  if (placed) return cap(plural(rule.role)) + ' sit under ' + or(rule.under.map(an)) + '. Put it under ' + placed.label + '.'
+  const area = board.lanes[0].label
+  if (parents.length) return 'Put ' + parents[0].label + ' in ' + area + ' first: ' + plural(rule.role) + ' sit under it.'
+  return 'Put ' + or(rule.under.map(an)) + ' in ' + area + ' first: ' + plural(rule.role) + ' sit under one.'
 }
 
 /** The least depth a role can be placed at under the rules that refuse (Infinity: never). */

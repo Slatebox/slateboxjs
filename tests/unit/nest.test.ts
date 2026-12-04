@@ -2,7 +2,7 @@
 // order), its rules as data (nests, children, depth, rank, emptyDrop), its edits, exec's check, and the kit's
 // three layouts and Dragology chooser.
 import { describe, expect, it } from 'vitest'
-import { applyWorkshopEdits, attachWorkshop, checkWorkshopReplacement, validateWorkshop, workshopCardAsNoteRefusal, workshopNoteCandidate, type Workshop, type WorkshopEdit } from '../../src/workshops/model'
+import { applyWorkshopEdits, attachWorkshop, checkWorkshopReplacement, validateWorkshop, workshopCandidate, workshopCardAsNoteRefusal, workshopDestinations, workshopNoteCandidate, workshopRefusal, type Workshop, type WorkshopEdit } from '../../src/workshops/model'
 import { behaviourLines } from '../../src/workshops/behaviour'
 import {
   byOrder, checkNest, checkNestMove, nestDrags, nestEmptyDrop, nestKids, nestLegal, nestMeasure, nestPlace, nestRoots, orderBetween, orderKeys, behaviourEditsBetween,
@@ -451,6 +451,115 @@ describe('the kit', () => {
   })
 })
 
+describe('a board emptied into its tray takes every card back (owner, 2026-12-04)', () => {
+  // The owner's sequence on the library's Incident review: every card dragged into Not placed yet (the cards under
+  // others first, as the tray holds loose cards only), the incident itself too; then each card back to The incident.
+  const intoTray = (board: Workshop) => {
+    let next = board
+    for (let left = 0; left < 12 && next.cards.some(card => card.laneId !== next.lanes[1].id); left++) {
+      for (const card of next.cards.filter(item => item.laneId !== next.lanes[1].id && !next.cards.some(other => other.parentId === item.id))) {
+        next = ok(next, [{ kind: 'nest_card', card: { id: card.id }, lane: { id: next.lanes[1].id } }])
+      }
+    }
+    expect(next.cards.every(card => card.laneId === next.lanes[1].id)).toBe(true)
+    return next
+  }
+  const incidents = () => intoTray(validateWorkshop(incidentReviewSample()))
+  /** Points across the empty board: its middle, its foot, its far side, under its name. */
+  const across = (board: Workshop, layout = {}) => {
+    const main = nestLayout(board, layout).parts.find(part => part.name === 'column-' + board.lanes[0].id)!
+    return [{ x: main.x + main.width / 2, y: main.y + main.height / 2 }, { x: main.x + 40, y: main.y + main.height - 20 },
+      { x: main.x + main.width - 30, y: main.y + 120 }, { x: main.x + 60, y: main.y + 60 }]
+  }
+  const laneOf = (board: Workshop, id: string) => board.cards.find(card => card.id === id)!.laneId
+
+  it('every card, the incident first, lands anywhere on the empty board, with no refusal; the edits are the reducer’s', () => {
+    const board = incidents()
+    for (const card of board.cards) {
+      const choose = nestKit.chooser(board, card.id, { x: 20, y: 20 }, {})!
+      for (const point of across(board)) {
+        const next = choose(point)
+        expect([card.id, point, laneOf(next, card.id)]).toEqual([card.id, point, 'tree'])
+        expect(parentOf(next, card.id)).toBeUndefined()
+        expect(nestKit.refusalAt(board, card.id, { x: 20, y: 20 }, point, {})).toBeNull()
+        const edits = nestKit.editsBetween(board, next)
+        expect(edits).toEqual([{ kind: 'nest_card', card: { id: card.id }, lane: { id: 'tree' } }])
+        expect(ok(board, edits).cards).toEqual(next.cards)
+      }
+    }
+  })
+
+  it('then each back in turn: the incident onto the empty board, and every other card after it', () => {
+    let board = incidents()
+    for (const id of ['outage', 'certificate', 'rollback', 'alert-inbox', 'rota-alerts', 'script-rollback', 'status-page']) {
+      const choose = nestKit.chooser(board, id, { x: 20, y: 20 }, {})!
+      const main = nestLayout(board, {}).parts.find(part => part.name === 'column-tree')!
+      const next = choose({ x: main.x + main.width - 30, y: main.y + main.height - 20 })
+      expect([id, laneOf(next, id)]).toEqual([id, 'tree'])
+      board = ok(board, nestKit.editsBetween(board, next))
+    }
+    expect(board.cards.every(card => card.laneId === 'tree')).toBe(true)
+    // And a cause let go on the incident goes under it, as before.
+    const cause = centre(board, 'outage')
+    const under = nestKit.chooser(board, 'certificate', { x: 20, y: 20 }, {})!({ x: cause.x, y: cause.y })
+    expect(parentOf(under, 'certificate')).toBe('outage')
+  })
+
+  it('Move to lists The incident for every card in the tray, and moves it there', () => {
+    const board = incidents()
+    for (const card of board.cards) {
+      expect([card.id, workshopDestinations(board, card.id).map(lane => lane.label)]).toEqual([card.id, ['The incident', 'Not placed yet']])
+      expect(laneOf(workshopCandidate(board, card.id, 'tree')!, card.id)).toBe('tree')
+      expect(workshopRefusal(board, card.id, 'tree')).toBeNull()
+    }
+  })
+
+  it('on a phone (an outline), a card from the tray let go on the empty board lands there', () => {
+    const board = incidents()
+    const layout = { narrow: true, width: 358 }
+    const main = nestLayout(board, layout).parts.find(part => part.name === 'column-tree')!
+    for (const card of board.cards) {
+      const next = nestKit.chooser(board, card.id, { x: 10, y: 10 }, layout)!({ x: main.x + main.width / 2, y: main.y + main.height - 10 })
+      expect([card.id, laneOf(next, card.id)]).toEqual([card.id, 'tree'])
+    }
+  })
+
+  it('a board whose rules refuse the top says what to put there first, by name; never a silent snap back', () => {
+    // Discovery tree: opportunities sit under the outcome, solutions under an opportunity (refusals).
+    const board = intoTray(tree())
+    const point = across(board)[0]
+    const refusal = nestKit.refusalAt(board, 'data-trust', { x: 20, y: 20 }, point, {})
+    expect(refusal).toEqual({ laneId: 'tree', reason: 'Put Activation to 40% in Discovery tree first: opportunities sit under it.',
+      override: { edit: { kind: 'nest_card', card: { id: 'data-trust' }, lane: { id: 'tree' } }, to: 'to Discovery tree' } })
+    expect(nestKit.chooser(board, 'data-trust', { x: 20, y: 20 }, {})!(point)).toEqual(board)
+    // Move to and chat say the same sentence; Move to still lists the board, as "asks first".
+    expect(workshopRefusal(board, 'data-trust', 'tree')).toBe(refusal!.reason)
+    expect(refused(board, [{ kind: 'nest_card', card: { id: 'data-trust' }, lane: { id: 'tree' } }])).toBe(refusal!.reason)
+    // The outcome goes back anywhere on the empty board.
+    const outcome = nestKit.chooser(board, 'outcome', { x: 20, y: 20 }, {})!(point)
+    expect(laneOf(outcome, 'outcome')).toBe('tree')
+    const placed = ok(board, nestKit.editsBetween(board, outcome))
+    // With the outcome on the board, empty space is still no place for an opportunity: the sentence names the card to go under.
+    const space = { x: across(placed)[2].x, y: across(placed)[1].y }
+    expect(nestKit.refusalAt(placed, 'data-trust', { x: 20, y: 20 }, space, {})?.reason).toBe('Opportunities sit under an outcome. Put it under Activation to 40%.')
+    const on = centre(placed, 'outcome')
+    expect(parentOf(nestKit.chooser(placed, 'data-trust', { x: 20, y: 20 }, {})!({ x: on.x, y: on.y }), 'data-trust')).toBe('outcome')
+  })
+
+  it('a far drop rule that sends cards back to the tray still lets an empty board take its first card, and says so otherwise', () => {
+    // As a course tree is made (round 2): far drops go back to the tray.
+    const ruled = ok(tree(), [{ kind: 'add_rule', rule: { kind: 'emptyDrop', drop: 'unsorted' } as never }])
+    const board = intoTray(ruled)
+    const point = across(board)[0]
+    const first = nestKit.chooser(board, 'outcome', { x: 20, y: 20 }, {})!(point)
+    expect(laneOf(first, 'outcome')).toBe('tree')
+    const placed = ok(board, nestKit.editsBetween(board, first))
+    const space = { x: across(placed)[2].x, y: across(placed)[1].y }
+    expect(nestKit.refusalAt(placed, 'templates', { x: 20, y: 20 }, space, {})?.reason).toBe('A card let go on empty space goes back to Parked ideas. Let go on the card it goes under.')
+    expect(nestKit.chooser(placed, 'templates', { x: 20, y: 20 }, {})!(space)).toEqual(placed)
+  })
+})
+
 describe('bench 0 (headless): drag start and per-move cost at the cap', () => {
   const big = (n: number) => {
     const board = sortEvidenceSample()
@@ -578,6 +687,23 @@ describe('a nest board attached to a slate, played through its drag policy', () 
     t.drag('card-csv-import', { x: 20, y: 20 }, { x: again.x + 60, y: again.y + 30 })
     expect(parentOf(t.attached.value, 'csv-import')).toBe('outcome')
     expect(t.changes.at(-1)!.change.edits[0]).toMatchObject({ kind: 'nest_card', card: { id: 'csv-import' }, under: { id: 'outcome' } })
+    t.attached.destroy()
+  })
+
+  it('a refused drop shakes the card and says why (never silent); a card from the tray lands on the empty board', async () => {
+    let board = validateWorkshop(discoveryTreeSample())
+    for (const id of ['guided-setup', 'csv-import', 'reconcile', 'slow-onboarding', 'data-trust', 'sharing', 'outcome']) board = ok(board, [{ kind: 'nest_card', card: { id }, lane: { id: 'parked' } }])
+    const t = await attach(board)
+    const effects: [string, string][] = []
+    t.slate.effect = (id: string, kind: string) => { effects.push([id, kind]); return true }
+    const main = t.box('column-tree')
+    t.drag('card-data-trust', { x: 20, y: 20 }, { x: main.x + main.width / 2, y: main.y + main.height / 2 })
+    expect(t.refusals.at(-1)).toBe('Put Activation to 40% in Discovery tree first: opportunities sit under it.')
+    await new Promise(resolve => setTimeout(resolve, 260))
+    expect(effects).toEqual([['card-data-trust', 'shake']])
+    t.drag('card-outcome', { x: 20, y: 20 }, { x: main.x + main.width / 2, y: main.y + main.height / 2 })
+    expect(t.attached.value.cards.find(card => card.id === 'outcome')!.laneId).toBe('tree')
+    expect(t.changes.at(-1)!.change.edits).toEqual([{ kind: 'nest_card', card: { id: 'outcome' }, lane: { id: 'tree' } }])
     t.attached.destroy()
   })
 
