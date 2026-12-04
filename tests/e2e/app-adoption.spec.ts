@@ -131,7 +131,7 @@ async function verifyInvitation(browser: Browser, recipient: "existing" | "signe
     // A live Yjs room can also restore a node after reload. Verify the same
     // owner-scoped document that the editor fetches from Meteor has the edit.
     await expect.poll(()=>owner.evaluate(async ({shareId,nodeId})=>{
-      const saved = await (window as any).Meteor.callAsync('slates.get',{shareId});
+      const saved = await (window as any).Meteor.callAsync('slates.open',{shareId});
       const node = saved?.slateBase?.nodes?.find((n:any)=>(n.options?.id ?? n.id)===nodeId);
       return node?.options?.text ?? node?.text ?? null;
     },{shareId:new URL(original).pathname.split('/').pop(),nodeId:id}),{timeout:25_000}).toBe(note);
@@ -158,7 +158,7 @@ async function verifyInvitation(browser: Browser, recipient: "existing" | "signe
         if (invite && recipient === "signed-out") {
           const shareId = invite.pathname.split("/").pop();
           await expect.poll(()=>peer.evaluate(async id=>
-            (await (window as any).Meteor.callAsync("slates.get",{shareId:id}))?.accessLevel ?? null, shareId
+            (await (window as any).Meteor.callAsync("slates.open",{shareId:id}))?.accessLevel ?? null, shareId
           )).toBeNull();
           await peer.reload({waitUntil:"domcontentloaded"});
           await expect(peer.getByText("This slate is not accessible.", {exact:true})).toBeVisible();
