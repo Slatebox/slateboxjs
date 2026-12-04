@@ -240,6 +240,45 @@ function spotAt(board: Workshop, shape: Shape, hit: string, point: { x: number; 
 
 const same = (a: Workshop, b: Workshop) => a === b || JSON.stringify(a.cards) === JSON.stringify(b.cards)
 
+type TrayDrop = { board: Workshop } | { refused: string; override?: { edit: WorkshopEdit; to: string } }
+
+/**
+ * Whether a point is on the board's area but on none of its cards, for a card held from the tray: where it goes is
+ * nestTrayDrop's answer. In an outline the rows are the drop targets, so only an empty board counts there.
+ */
+function onEmptyBoard(board: Workshop, shape: Shape, parts: PartPlace[], cardId: string, point: { x: number; y: number }): boolean {
+  const { main, tray } = nestAreas(board)
+  if (board.cards.find(item => item.id === cardId)?.laneId !== tray) return false
+  if (shape === 'outline' && nestKids(board, null, main).length) return false
+  return inside(parts.find(part => part.name === 'column-' + main), point) && !cardAt(parts, point, new Set())
+}
+
+/**
+ * A card from the tray let go on the board but on no card. The empty-drop rule says first (a new pile); otherwise it
+ * goes to the top of the board, last, when the rules let it stand there, and an empty board always takes such a card
+ * (owner, 2026-12-04: an incident review with every card in the tray took none of them back, silently). When the
+ * rules refuse, the refusal says what to put there first; a board whose empty-drop rule sends far drops to the tray
+ * says to let go on a card instead. Never silent: a board, or a sentence.
+ */
+export function nestTrayDrop(board: Workshop, cardId: string): TrayDrop | null {
+  const { main, tray } = nestAreas(board)
+  const card = board.cards.find(item => item.id === cardId)
+  if (!card || card.laneId !== tray) return null
+  const far = nestEmptyDrop(board, cardId)
+  if (far) return { board: far }
+  const rule = (board.behaviour?.rules ?? []).find(item => item.on && item.kind === 'emptyDrop') as { drop: string } | undefined
+  if (rule?.drop === 'unsorted' && nestKids(board, null, main).length) {
+    return { refused: 'A card let go on empty space goes back to ' + board.lanes[1].label + '. Let go on the card it goes under.' }
+  }
+  const top = nestPlace(board, cardId, { laneId: main, under: null, before: null })
+  if (!top) return null
+  const verdict = board.behaviour ? checkNest(board, top) : null
+  if (verdict && 'refused' in verdict) {
+    return { refused: verdict.refused.sentence, override: { edit: { kind: 'nest_card', card: { id: cardId }, lane: { id: main } }, to: 'to ' + board.lanes[0].label } }
+  }
+  return { board: top }
+}
+
 /**
  * The edits that turn one nest board into another: what a drag, a far drop, a key, a rename or a kept chat
  * change made. The server makes a whole save again from these, by the reducer, so they say everything an
@@ -450,6 +489,7 @@ export const nestKit: WorkshopBoardKit = {
     const { parts } = nestLayout(board, layout)
     const moving = new Set(nestSubtree(board, cardId))
     let far: Workshop | null | undefined
+    let fromTray: TrayDrop | null | undefined
     return point => {
       // Held over a team: the card goes to that team (and, under carry, what is under it).
       const owned = ownerAt(point)
@@ -460,6 +500,15 @@ export const nestKit: WorkshopBoardKit = {
         const spot = spotAt(board, shape, hit, point, parts.find(part => part.name === 'card-' + hit)!, cardId)
         const found = places.find(item => item.spot.laneId === spot.laneId && item.spot.under === spot.under && item.spot.before === spot.before)
         if (found) return found.next
+      }
+      // From the tray, let go on the board but on no card: the nearest place on the board Dragology finds, else the top
+      // of the board (nestTrayDrop); never back in the tray. Refused, it stays, and refusalAt says why.
+      if (onEmptyBoard(board, shape, parts, cardId, point)) {
+        if (fromTray === undefined) fromTray = nestTrayDrop(board, cardId)
+        if (fromTray && 'refused' in fromTray) return board
+        const near = choose ? choose(point) : board
+        if (near.cards.find(item => item.id === cardId)?.laneId === main) return near
+        if (fromTray) return fromTray.board
       }
       const chosen = choose ? choose(point) : board
       if (!same(chosen, board)) return chosen
@@ -486,8 +535,13 @@ export const nestKit: WorkshopBoardKit = {
       const made = applyWorkshopEdits(board, [{ kind: 'set_owner', card: { id: cardId }, owner: team }])
       return 'refused' in made ? { laneId: nestAreas(board).main, reason: made.refused.reason } : null
     }
-    if (shape === 'outline') return null
     const { parts } = nestLayout(board, layout)
+    // From the tray onto the board's empty space: refused only when nestTrayDrop refuses (the chooser keeps it then).
+    if (onEmptyBoard(board, shape, parts, cardId, point)) {
+      const drop = nestTrayDrop(board, cardId)
+      return drop && 'refused' in drop ? { laneId: nestAreas(board).main, reason: drop.refused, ...(drop.override && { override: drop.override }) } : null
+    }
+    if (shape === 'outline') return null
     const hit = cardAt(parts, point, new Set(nestSubtree(board, cardId)))
     const under = hit && underFor(board, shape, hit)
     const card = board.cards.find(item => item.id === cardId)!

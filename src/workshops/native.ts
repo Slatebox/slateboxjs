@@ -817,6 +817,10 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
         // words are the kit's ("to start Tue 1 Dec"), never "to Engineering".
         const words = outcome.override ? outcome.override.to ?? kit?.overrideWords?.(value, outcome.override.edit) : undefined
         refuse(cardName(card), { cardId, laneId: outcome.laneId, reason: outcome.reason }, words ?? (kit && outcome.laneId === card.laneId ? 'there' : undefined))
+        // A refused drop is never silent: once the card has glided back (180 ms), it shakes (core/effects: nothing when
+        // motion is reduced, nor on a slate without effect()), and the lane says the rule's sentence.
+        const shaken = node?.id
+        if (shaken) setTimeout(() => { if (!destroyed) slate.effect?.(shaken, 'shake') }, 200)
         // A plan's bar that could go nowhere its rules let it: the rule says why beside the bar.
         if (outcome.near) showGripRefusal('card-' + cardId, outcome.reason)
         // A rule the person may break once they say so: asked, with the rule's sentence. A board kit says which edit
