@@ -2796,7 +2796,11 @@ function Yd(e, t, n = {}) {
       }
       if (g.kind === "refused") {
         const y = g.override ? g.override.to ?? i?.overrideWords?.(o, g.override.edit) : void 0;
-        Js(te(h), { cardId: f, laneId: g.laneId, reason: g.reason }, y ?? (i && g.laneId === h.laneId ? "there" : void 0)), g.near && jt("card-" + f, g.reason), i ? g.override && pn(f, g.laneId, g.reason, g.override) : g.near || pn(f, g.laneId, g.reason);
+        Js(te(h), { cardId: f, laneId: g.laneId, reason: g.reason }, y ?? (i && g.laneId === h.laneId ? "there" : void 0));
+        const k = s?.id;
+        k && setTimeout(() => {
+          M || e.effect?.(k, "shake");
+        }, 200), g.near && jt("card-" + f, g.reason), i ? g.override && pn(f, g.laneId, g.reason, g.override) : g.near || pn(f, g.laneId, g.reason);
       } else if (g.kind === "outside" && qo() && !Ze() && !O) {
         const y = Qn(o, f);
         if (!y) {

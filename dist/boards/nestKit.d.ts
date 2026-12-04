@@ -5,6 +5,23 @@ export declare function nestLayout(board: Workshop, layout?: WorkshopBoardLayout
     width: number;
     height: number;
 };
+type TrayDrop = {
+    board: Workshop;
+} | {
+    refused: string;
+    override?: {
+        edit: WorkshopEdit;
+        to: string;
+    };
+};
+/**
+ * A card from the tray let go on the board but on no card. The empty-drop rule says first (a new pile); otherwise it
+ * goes to the top of the board, last, when the rules let it stand there, and an empty board always takes such a card
+ * (owner, 2026-12-04: an incident review with every card in the tray took none of them back, silently). When the
+ * rules refuse, the refusal says what to put there first; a board whose empty-drop rule sends far drops to the tray
+ * says to let go on a card instead. Never silent: a board, or a sentence.
+ */
+export declare function nestTrayDrop(board: Workshop, cardId: string): TrayDrop | null;
 /**
  * The edits that turn one nest board into another: what a drag, a far drop, a key, a rename or a kept chat
  * change made. The server makes a whole save again from these, by the reducer, so they say everything an
@@ -15,3 +32,4 @@ export declare function nestLayout(board: Workshop, layout?: WorkshopBoardLayout
  */
 export declare function nestEditsBetween(before: Workshop, after: Workshop): WorkshopEdit[];
 export declare const nestKit: WorkshopBoardKit;
+export {};
