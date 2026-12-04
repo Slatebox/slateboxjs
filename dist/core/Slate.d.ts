@@ -402,6 +402,19 @@ export declare class Slate {
      * Follows the PanZoom.ts pattern: clear timers → remove listeners → chain to owned objects.
      */
     destroy(): void;
+    /** The host's hold on the arrow keys (claimArrowKeys), or null when the canvas has them. */
+    private _arrowKeys;
+    /**
+     * Take the arrow keys over from the canvas (a presenter's Next and Back), or give them back with null. Every arrow
+     * the canvas would act on (moving the keyboard focus between notes, nudging the selection) goes to `handler` first;
+     * when it returns true the canvas leaves that key alone, otherwise it acts as before. A governed note's own keys
+     * (a workshop card staged by the arrows while it is the selection) still come first, and a control outside the
+     * canvas keeps its keys as always. The canvas does not call preventDefault for the handler: `() => true` simply
+     * steps the canvas aside for a host that listens to the keys itself. Nothing is saved.
+     */
+    claimArrowKeys(handler: ((event: KeyboardEvent) => boolean | void) | null): void;
+    /** The host's hold on the arrow keys, or null (see claimArrowKeys). */
+    arrowKeysClaim(): ((event: KeyboardEvent) => boolean | void) | null;
     /**
      * Announce a message to screen readers via the hidden aria-live region.
      * Used for state changes: node add/remove, selection changes, zoom changes.
@@ -988,6 +1001,13 @@ export declare class Slate {
     effect(nodeId: string, kind: NodeEffectKind, options?: NodeEffectOptions): boolean;
     /** Fetch the effects module ahead of the first effect (a host that is about to give feedback calls this). */
     preloadEffects(): Promise<void>;
+    /**
+     * Whether `node`'s text may be edited in place although the slate is view-only: a governed note whose policy says so
+     * (viewOnlyEdit with canEditText), such as a learner's written answer. Never an ordinary note.
+     */
+    editsWhileViewOnly(node: Node | null | undefined): boolean;
+    /** Whether the note an element of the canvas belongs to may be written in on a view-only slate (editsWhileViewOnly). */
+    viewOnlyEditorAt(target: EventTarget | null | undefined): boolean;
     /** Whether the note an element of the canvas belongs to (its [data-node-id] group) may be dragged on a view-only slate. */
     viewOnlyMoverAt(target: EventTarget | null | undefined): boolean;
     /** The policy governing `node` and the note's capabilities, or null for an ordinary note. */

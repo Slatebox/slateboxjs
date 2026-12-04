@@ -72,6 +72,8 @@ export type LayerShape = {
     role?: string;
     lines?: string[];
     lineHeight?: number;
+    /** A face of its own (a CSS font-family, custom properties allowed); left out, the board's. */
+    font?: string;
     /** A ring of `halo` (the canvas's colour) behind the words, so a line or an arrow under them never cuts a letter. */
     halo?: string;
 };

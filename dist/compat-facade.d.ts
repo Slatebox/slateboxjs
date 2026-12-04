@@ -175,6 +175,8 @@ declare class slate {
     get presentation(): any;
     /** The eased camera (Prezi flights, roll, cuts) of the live slate. */
     get camera(): any;
+    /** Take the arrow keys over from the canvas, or give them back with null (Slate.claimArrowKeys). */
+    claimArrowKeys(handler: ((event: KeyboardEvent) => boolean | void) | null): void;
     constructor(options?: Record<string, any>, events?: V1Events);
     /** Resolve v1 `options.container` (id string or element) to an HTMLElement. */
     private resolveContainer;

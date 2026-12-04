@@ -62,7 +62,7 @@ export type { ExportOptions } from './core/Export';
 export type { LayoutMove } from './core/Layout';
 export type { CommentOptions } from './core/Comments';
 export type { PresentationStep } from './core/Presentation';
-export { Camera, cameraFor, cameraBetween, viewboxFor, flightDuration } from './core/Camera';
+export { Camera, cameraFor, cameraBetween, viewboxFor, viewboxWithin, flightDuration } from './core/Camera';
 export type { CameraState, CameraBox, CameraTarget, CameraViewport, CameraArc, FlyOptions } from './core/Camera';
 export type { DrillInput, DrillKind, DrillPlan } from './core/drillNav';
 export type { FilterDef } from './core/Filters';

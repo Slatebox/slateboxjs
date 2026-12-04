@@ -172,6 +172,11 @@ export interface NodeOptions {
     customRender?: (group: G, options: NodeOptions) => void;
 }
 /**
+ * Whether a note's outline takes its link badge in the top-right corner: a named box, or an outline drawn as a box
+ * (a rounded rectangle's path, "M r 0 H …", as a board's notes and a course's are drawn).
+ */
+export declare function cornerBadged(name: string): boolean;
+/**
  * Where a note's link badge (radius `r`) is centred, in note pixels: inside the
  * top-right corner of a rectangle, a rounded rectangle or a sticky note (every
  * named shape is drawn through the path pipeline, so the shape's name decides,
@@ -283,6 +288,8 @@ export declare class Node {
      * (events.linkStack, drillNav.ts), or a web link's badge outlined
      * (events.linkBadgeLook). */
     private _linkBadge?;
+    /** The link badge's room the words were last wrapped around (linkBadgeRoom). */
+    private _wrappedLinkRoom;
     updateLinkIndicator(): void;
     private createBackground;
     /**
@@ -299,6 +306,18 @@ export declare class Node {
      * slider), which otherwise only updated options.
      */
     applyOpacity(): void;
+    /** What setNoteOpacity has drawn the whole note at (1 when it has never been called). */
+    private _noteOpacity;
+    /**
+     * Draw the whole note (its fill, border, words, picture and link badge) at an opacity, for this screen only: never
+     * saved, sent or undone. 0 hides it from the pointer and from a screen reader as well; 1 is the note as drawn. A host
+     * shows a note to one person (a predict-then-reveal answer, workshops/learnRules.ts). `duration` fades to it.
+     */
+    setNoteOpacity(value: number, options?: {
+        duration?: number;
+    }): void;
+    /** The opacity setNoteOpacity drew the note at. */
+    get noteOpacity(): number;
     /**
      * Re-apply font (size / family / color / opacity) from options to the text
      * element and re-center for alignment. The text pane sends font changes via
@@ -347,6 +366,11 @@ export declare class Node {
         h: number;
         custom: boolean;
     };
+    /**
+     * The room (node pixels, each side) a link's badge takes from a corner-badged note's words: none without a shown
+     * link, for artwork, for a pile drawn in place of the badge (a drill link), or on a note too narrow to give any.
+     */
+    private linkBadgeRoom;
     /**
      * The box text is placed in: a custom outline's text area, otherwise the
      * whole box; either one narrowed by options.textInset.

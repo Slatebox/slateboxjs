@@ -213,6 +213,10 @@ export type WorkshopEdit = {
     rows?: number;
     cols?: number;
     questions?: unknown[];
+    show?: 'after-answer' | 'always' | 'host';
+    notes?: string[];
+    maxChars?: number;
+    private?: boolean;
 } | {
     kind: 'remove_rule';
     rule: string;

@@ -8,7 +8,7 @@
  * - Ctrl+A / Cmd+A: select all
  * - Ctrl+C / Ctrl+V: copy / paste selected nodes
  * - Ctrl+D: duplicate selected nodes in place (offset)
- * - Arrow keys: nudge selected nodes
+ * - Arrow keys: nudge selected nodes (a host that took them over, slate.claimArrowKeys, gets them first)
  * - Escape: deselect all
  * - Enter, or simply typing, with one note selected: edit its text on the canvas
  */
@@ -36,6 +36,8 @@ export declare class Keyboard {
     /** Disable keyboard shortcuts (keeps bindings, ignores events) */
     disable(): void;
     private handleKeyDown;
+    /** A host that took the arrows over (slate.claimArrowKeys) gets them first; true means it kept the key. */
+    private offerArrowToHost;
     private deleteSelected;
     /** What may be done to `node` (everything, unless a host policy governs it). */
     private caps;

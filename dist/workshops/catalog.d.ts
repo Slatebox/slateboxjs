@@ -2,7 +2,7 @@ import type { Workshop } from './model';
 import type { WorkshopBoardKind, WorkshopEditKindName } from './edits';
 import type { RuleKindId } from './behaviour';
 export declare const catalogVersion = "1.0";
-export type CatalogGroup = 'plan' | 'decide' | 'meetings' | 'track' | 'map' | 'make';
+export type CatalogGroup = 'plan' | 'decide' | 'meetings' | 'track' | 'map' | 'make' | 'learn';
 export declare const catalogGroups: {
     id: CatalogGroup | 'all';
     label: string;
@@ -54,6 +54,11 @@ export interface CatalogEntry {
     /** A slate holds several boards side by side (up to maxBoardsPerSlate), this one among them. */
     multiPerSlate: true;
 }
+/**
+ * A board with a reveal rule naming slate notes (learnRules.ts): the notes beside a prediction that show what really
+ * happened once the guess is in. The host adds the notes; this names them. A board that has a reveal adds them to it.
+ */
+export declare function withRevealNotes(board: Workshop, noteIds: string[], by?: string): Workshop;
 export declare const catalog: readonly CatalogEntry[];
 export declare function catalogEntry(id: string): CatalogEntry | undefined;
 /** The entries of a group (or all), in catalogue order. */

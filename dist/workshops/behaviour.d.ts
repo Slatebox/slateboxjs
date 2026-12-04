@@ -1,8 +1,9 @@
 import type { Workshop } from './model';
 import type { WorkshopEdit, WorkshopRef } from './edits';
 import type { BusinessEditStep, BusinessEditTools } from './kinds';
+import { type TallyShow } from './tally';
 import { type AnswerQuestion } from './quiz';
-export type RuleKindId = 'capacity' | 'path' | 'gate' | 'bin' | 'answer' | TimeRuleKindId | NestRuleKindId | GridRuleKindId;
+export type RuleKindId = 'capacity' | 'path' | 'gate' | 'bin' | 'answer' | 'tally' | 'reveal' | 'write' | TimeRuleKindId | NestRuleKindId | GridRuleKindId;
 export declare const ruleKindIds: readonly RuleKindId[];
 /** A plan's rule kinds (timeRules.ts, with the plans' rules): a launch plan's and a hiring plan's. */
 export type TimeRuleKindId = 'deadline' | 'overlap' | 'snap' | 'workdays' | 'blackout' | 'cascade' | 'locked';
@@ -35,6 +36,18 @@ export type RuleBody = {
 } | {
     kind: 'answer';
     questions: AnswerQuestion[];
+} | {
+    kind: 'tally';
+    show: TallyShow;
+} | {
+    kind: 'reveal';
+    after: 'answer';
+    notes: string[];
+} | {
+    kind: 'write';
+    card: string;
+    maxChars: number;
+    private: boolean;
 } | {
     kind: 'deadline';
     at: 'launch' | 'runway';
@@ -136,6 +149,8 @@ export declare function behaviourOf(board: Pick<Workshop, 'behaviour'>): Behavio
 export declare function validateBehaviour(input: unknown, board: Workshop): Behaviour;
 /** A rulebook that contradicts itself, as a sentence; null when it holds together. */
 export declare function behaviourContradiction(behaviour: Behaviour, board: Workshop): string | null;
+/** The rules that never refuse a move (their severity is always warn): what they do is not a warning. */
+export declare const warnOnly: ReadonlySet<string>;
 /** A rule's sentence: its caption, its line in the note, and the loop's caption in the library. */
 export declare function ruleSentence(rule: BehaviourRule, board: Workshop): string;
 /** The lines of the "How this board behaves" note: built-in rules, lane limits, then the rulebook's rules that are on. */

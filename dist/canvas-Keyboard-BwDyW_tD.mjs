@@ -1,4 +1,4 @@
-import { v as f, j as u } from "./canvas-canvas-Dt3dzOZ5.mjs";
+import { v as f, j as u } from "./canvas-canvas-DqMX1w05.mjs";
 const c = class c {
   constructor(e, t = {}) {
     this.boundHandler = null, this.clipboard = [], this.clipboardEdges = [], this.pasteCount = 0, this.nudgeFrom = null, this.nudgeTimer = null, this.slate = e, this.options = {
@@ -29,15 +29,15 @@ const c = class c {
     const t = e.target;
     if (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)
       return;
-    const n = c.isTypingKey(e), s = e.ctrlKey || e.metaKey;
-    if (!(t instanceof Element && t !== document.body && t !== document.documentElement && !this.slate.element.contains(t) && (!s || t.closest(c.MODAL_SURFACES))) && !this.offerKeyToPolicy(e) && !(n && e.key !== "?" && this.typeIntoSelected(e))) {
-      if (s && !e.altKey) {
-        const a = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : e.code === "KeyZ" ? "z" : e.code === "KeyY" ? "y" : "";
-        if (a === "z") {
+    const s = c.isTypingKey(e), n = e.ctrlKey || e.metaKey;
+    if (!(t instanceof Element && t !== document.body && t !== document.documentElement && !this.slate.element.contains(t) && (!n || t.closest(c.MODAL_SURFACES))) && !this.offerKeyToPolicy(e) && !(s && e.key !== "?" && this.typeIntoSelected(e))) {
+      if (n && !e.altKey) {
+        const r = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : e.code === "KeyZ" ? "z" : e.code === "KeyY" ? "y" : "";
+        if (r === "z") {
           e.shiftKey ? this.redo(e) : this.undo(e);
           return;
         }
-        if (a === "y" && !e.shiftKey) {
+        if (r === "y" && !e.shiftKey) {
           this.redo(e);
           return;
         }
@@ -48,26 +48,26 @@ const c = class c {
           this.deleteSelected(e);
           break;
         case "a":
-          s && this.selectAll(e);
+          n && this.selectAll(e);
           break;
         case "c":
-          s && this.copySelected(e);
+          n && this.copySelected(e);
           break;
         case "v":
-          s && this.pasteClipboard(e);
+          n && this.pasteClipboard(e);
           break;
         case "d":
-          s && this.duplicateSelected(e);
+          n && this.duplicateSelected(e);
           break;
         case "g":
         case "G":
-          s && (e.preventDefault(), e.shiftKey ? this.slate.ungroupNodes?.() : this.slate.groupNodes?.());
+          n && (e.preventDefault(), e.shiftKey ? this.slate.ungroupNodes?.() : this.slate.groupNodes?.());
           break;
         case "]":
-          s && this.bringToFront(e);
+          n && this.bringToFront(e);
           break;
         case "[":
-          s && this.sendToBack(e);
+          n && this.sendToBack(e);
           break;
         case "Escape":
           if (this.stopPlayingMedia()) {
@@ -91,27 +91,38 @@ const c = class c {
           break;
         case "Tab":
           if (!e.shiftKey) {
-            const a = this.slate.getSelectedNodes()[0];
-            a?.svgGroup.node === t && a.focusFirstConnectionHandle() && e.preventDefault();
+            const r = this.slate.getSelectedNodes()[0];
+            r?.svgGroup.node === t && r.focusFirstConnectionHandle() && e.preventDefault();
           }
           break;
         case "ArrowUp":
         case "ArrowDown":
         case "ArrowLeft":
         case "ArrowRight":
+          if (this.offerArrowToHost(e)) break;
           this.handleArrowKey(e);
           break;
       }
+    }
+  }
+  /** A host that took the arrows over (slate.claimArrowKeys) gets them first; true means it kept the key. */
+  offerArrowToHost(e) {
+    const t = this.slate.arrowKeysClaim?.();
+    if (typeof t != "function") return !1;
+    try {
+      return t(e) === !0;
+    } catch (s) {
+      return console.warn("KEYBOARD: the host's arrow-key handler failed", s), !0;
     }
   }
   deleteSelected(e) {
     const t = this.slate.getSelectedNodes();
     if (t.length === 0 || this.slate.isReadOnly?.() || this.slate.isCommentOnly?.()) return;
     e.preventDefault();
-    const n = [...t].filter((s) => this.slate.mayDelete?.(s) ?? this.caps(s).canDelete !== !1);
-    if (n.length !== 0) {
-      for (const s of n)
-        s.options?.isComment && !this.slate.canRemoveComments?.() || this.slate.removeNode(s.id);
+    const s = [...t].filter((n) => this.slate.mayDelete?.(n) ?? this.caps(n).canDelete !== !1);
+    if (s.length !== 0) {
+      for (const n of s)
+        n.options?.isComment && !this.slate.canRemoveComments?.() || this.slate.removeNode(n.id);
       this.slate.clearSelection();
     }
   }
@@ -127,14 +138,14 @@ const c = class c {
   offerKeyToPolicy(e) {
     const t = this.slate.getSelectedNodes?.() ?? [];
     if (t.length !== 1) return !1;
-    const n = t[0], s = this.slate.governanceOf?.(n);
-    if (!s?.policy?.onKeyDown || n.editor?.isInlineEditing?.()) return !1;
-    const i = this.slate;
-    if (i.options?.enabled === !1 || i.isReadOnly?.() || i.isCommentOnly?.()) return !1;
+    const s = t[0], n = this.slate.governanceOf?.(s);
+    if (!n?.policy?.onKeyDown || s.editor?.isInlineEditing?.()) return !1;
+    const o = this.slate;
+    if (o.options?.enabled === !1 || o.isReadOnly?.() || o.isCommentOnly?.()) return !1;
     try {
-      return s.policy.onKeyDown(n, e) === !0;
-    } catch (a) {
-      return console.warn("DRAG_POLICY: onKeyDown threw", a), !1;
+      return n.policy.onKeyDown(s, e) === !0;
+    } catch (r) {
+      return console.warn("DRAG_POLICY: onKeyDown threw", r), !1;
     }
   }
   undo(e) {
@@ -174,8 +185,8 @@ const c = class c {
     } catch {
       t = { ...e.options || {} };
     }
-    const n = t.id;
-    return delete t.id, delete t.parentArrowForChildren, delete t.noChildArrowForChildren, delete t.associations, delete t.relationships, n && (t.__srcId = n), t;
+    const s = t.id;
+    return delete t.id, delete t.parentArrowForChildren, delete t.noChildArrowForChildren, delete t.associations, delete t.relationships, s && (t.__srcId = s), t;
   }
   /**
    * Capture the connectors whose BOTH endpoints are within `nodes` — the internal
@@ -183,30 +194,30 @@ const c = class c {
    * between the copies (Miro parity), or the copies come out disconnected.
    */
   internalEdges(e) {
-    const t = new Set(e.map((s) => s.id)), n = [];
-    for (const s of e) {
-      const i = s.relationships?.assocMap;
-      if (i) {
-        for (const a of i.values())
-          if (t.has(a.childId)) {
-            let o = {};
+    const t = new Set(e.map((n) => n.id)), s = [];
+    for (const n of e) {
+      const o = n.relationships?.assocMap;
+      if (o) {
+        for (const r of o.values())
+          if (t.has(r.childId)) {
+            let i = {};
             try {
-              o = JSON.parse(JSON.stringify(a));
+              i = JSON.parse(JSON.stringify(r));
             } catch {
-              o = { ...a };
+              i = { ...r };
             }
-            delete o.id, delete o.childId, delete o.parentId, n.push({ parentSrcId: s.id, childSrcId: a.childId, data: o });
+            delete i.id, delete i.childId, delete i.parentId, s.push({ parentSrcId: n.id, childSrcId: r.childId, data: i });
           }
       }
     }
-    return n;
+    return s;
   }
   /** Ctrl/Cmd+C — copy the selected nodes to the internal clipboard. */
   copySelected(e) {
     const t = (this.slate.getSelectedNodes?.() || []).filter(
-      (n) => this.caps(n).canDuplicate !== !1
+      (s) => this.caps(s).canDuplicate !== !1
     );
-    t.length !== 0 && (e.preventDefault(), this.clipboard = t.map((n) => this.snapshotNode(n)), this.clipboardEdges = this.internalEdges(t), this.pasteCount = 0, this.slate.announce?.(`Copied ${this.clipboard.length} node(s)`));
+    t.length !== 0 && (e.preventDefault(), this.clipboard = t.map((s) => this.snapshotNode(s)), this.clipboardEdges = this.internalEdges(t), this.pasteCount = 0, this.slate.announce?.(`Copied ${this.clipboard.length} node(s)`));
   }
   /** Ctrl/Cmd+V — paste the clipboard nodes (offset), then select the copies. */
   pasteClipboard(e) {
@@ -214,115 +225,115 @@ const c = class c {
   }
   /** Ctrl/Cmd+] — bring the selected node(s) to the front of the z-order. */
   bringToFront(e) {
-    const t = (this.slate.getSelectedNodes?.() || []).filter((n) => !this.governed(n));
+    const t = (this.slate.getSelectedNodes?.() || []).filter((s) => !this.governed(s));
     if (t.length !== 0) {
       e.preventDefault();
-      for (const n of t) n.toFront?.();
+      for (const s of t) s.toFront?.();
     }
   }
   /** Ctrl/Cmd+[ — send the selected node(s) to the back of the z-order. */
   sendToBack(e) {
-    const t = (this.slate.getSelectedNodes?.() || []).filter((n) => !this.governed(n));
+    const t = (this.slate.getSelectedNodes?.() || []).filter((s) => !this.governed(s));
     if (t.length !== 0) {
       e.preventDefault();
-      for (const n of t) n.toBack?.();
+      for (const s of t) s.toBack?.();
     }
   }
   /** Ctrl/Cmd+D — duplicate the current selection in place (offset). */
   duplicateSelected(e) {
     const t = (this.slate.getSelectedNodes?.() || []).filter(
-      (s) => this.caps(s).canDuplicate !== !1
+      (n) => this.caps(n).canDuplicate !== !1
     );
     if (t.length === 0) return;
     e.preventDefault();
-    const n = t.map((s) => this.snapshotNode(s));
-    this.createCopies(n, 20, this.internalEdges(t));
+    const s = t.map((n) => this.snapshotNode(n));
+    this.createCopies(s, 20, this.internalEdges(t));
   }
   /**
    * Create fresh nodes from option snapshots, offset by (offset,offset) and each
    * given a new id, then select the new nodes. addNode() broadcasts onNodeAdded,
    * so copies persist + sync to collab peers like any other added node.
    */
-  createCopies(e, t, n = []) {
+  createCopies(e, t, s = []) {
     if (this.slate.isReadOnly?.() || this.slate.isCommentOnly?.()) return;
-    const s = [], i = /* @__PURE__ */ new Map();
-    for (const a of e) {
-      const o = { ...a }, l = o.__srcId;
-      delete o.__srcId, o.id = u(), o.x = (o.x || 0) + t, o.y = (o.y || 0) + t;
+    const n = [], o = /* @__PURE__ */ new Map();
+    for (const r of e) {
+      const i = { ...r }, a = i.__srcId;
+      delete i.__srcId, i.id = u(), i.x = (i.x || 0) + t, i.y = (i.y || 0) + t;
       try {
-        const r = this.slate.addNode(o);
-        r && (s.push(r), l && i.set(l, r));
+        const l = this.slate.addNode(i);
+        l && (n.push(l), a && o.set(a, l));
       } catch {
       }
     }
-    if (s.length > 0) {
-      const a = () => {
-        this.slate.selectNodes?.(s, !1);
-        for (const l of n) {
-          const r = i.get(l.parentSrcId), d = i.get(l.childSrcId);
-          if (r && d)
+    if (n.length > 0) {
+      const r = () => {
+        this.slate.selectNodes?.(n, !1);
+        for (const a of s) {
+          const l = o.get(a.parentSrcId), d = o.get(a.childSrcId);
+          if (l && d)
             try {
-              r.relationships?.addAssociation?.(d, l.data);
+              l.relationships?.addAssociation?.(d, a.data);
             } catch {
             }
         }
-      }, o = s.map((l) => l?.ready).filter(Boolean);
-      o.length ? Promise.all(o).then(a).catch(a) : setTimeout(a, 120), this.slate.announce?.(`Pasted ${s.length} node(s)`);
+      }, i = n.map((a) => a?.ready).filter(Boolean);
+      i.length ? Promise.all(i).then(r).catch(r) : setTimeout(r, 120), this.slate.announce?.(`Pasted ${n.length} node(s)`);
     }
   }
-  nudge(e, t, n) {
-    const s = this.slate.getSelectedNodes().filter((i) => !this.governed(i) && this.slate.mayMove?.(i) !== !1);
-    if (s.length === 0) {
-      n.preventDefault();
+  nudge(e, t, s) {
+    const n = this.slate.getSelectedNodes().filter((o) => !this.governed(o) && this.slate.mayMove?.(o) !== !1);
+    if (n.length === 0) {
+      s.preventDefault();
       return;
     }
-    n.preventDefault(), this.nudgeTimer || (this.nudgeFrom = new Map(s.map((i) => [i, { x: i.options.x || 0, y: i.options.y || 0 }])));
-    for (const i of s) {
-      const a = (i.options.x || 0) + e, o = (i.options.y || 0) + t;
-      i.position(a, o);
+    s.preventDefault(), this.nudgeTimer || (this.nudgeFrom = new Map(n.map((o) => [o, { x: o.options.x || 0, y: o.options.y || 0 }])));
+    for (const o of n) {
+      const r = (o.options.x || 0) + e, i = (o.options.y || 0) + t;
+      o.position(r, i);
     }
     this.nudgeTimer && clearTimeout(this.nudgeTimer), this.nudgeTimer = setTimeout(() => {
       this.nudgeTimer = null;
-      const i = (this.slate.getSelectedNodes?.() || []).filter((l) => !this.governed(l)), a = this.nudgeFrom;
+      const o = (this.slate.getSelectedNodes?.() || []).filter((a) => !this.governed(a)), r = this.nudgeFrom;
       this.nudgeFrom = null;
-      const o = i.length === 1 ? a?.get(i[0]) : void 0;
-      if (o) {
-        const l = i[0], r = { x: (l.options.x || 0) + (l.options.width || 0) / 2, y: (l.options.y || 0) + (l.options.height || 0) / 2 }, d = this.slate.offerFreeDrop?.(l, r, o);
-        if (d === "refused" && l.position(o.x, o.y, () => this.slate.updateSelectionResizeRotate?.()), d) return;
+      const i = o.length === 1 ? r?.get(o[0]) : void 0;
+      if (i) {
+        const a = o[0], l = { x: (a.options.x || 0) + (a.options.width || 0) / 2, y: (a.options.y || 0) + (a.options.height || 0) / 2 }, d = this.slate.offerFreeDrop?.(a, l, i);
+        if (d === "refused" && a.position(i.x, i.y, () => this.slate.updateSelectionResizeRotate?.()), d) return;
       }
-      i.length > 0 && this.slate.broadcast?.("onNodesMove", {
-        nodeOptions: i.map((l) => f(l.options))
+      o.length > 0 && this.slate.broadcast?.("onNodesMove", {
+        nodeOptions: o.map((a) => f(a.options))
       });
     }, 250);
   }
   handleArrowKey(e) {
     if (this.slate.getSelectedNodes().length > 0) {
-      const n = this.options.nudgeDistance, s = e.shiftKey ? n * 4 : n;
+      const s = this.options.nudgeDistance, n = e.shiftKey ? s * 4 : s;
       switch (e.key) {
         case "ArrowUp":
-          this.nudge(0, -s, e);
+          this.nudge(0, -n, e);
           break;
         case "ArrowDown":
-          this.nudge(0, s, e);
+          this.nudge(0, n, e);
           break;
         case "ArrowLeft":
-          this.nudge(-s, 0, e);
+          this.nudge(-n, 0, e);
           break;
         case "ArrowRight":
-          this.nudge(s, 0, e);
+          this.nudge(n, 0, e);
           break;
       }
     } else {
-      const n = this.slate.getAllNodes().filter((o) => this.caps(o).canSelect !== !1);
-      if (n.length === 0) return;
-      const s = document.activeElement, i = n.findIndex((o) => o.svgGroup?.node === s);
-      let a = i;
-      e.key === "ArrowRight" || e.key === "ArrowDown" ? a = i < 0 ? 0 : Math.min(i + 1, n.length - 1) : a = i < 0 ? n.length - 1 : Math.max(i - 1, 0), a >= 0 && a < n.length && (e.preventDefault(), n[a].svgGroup?.node?.focus());
+      const s = this.slate.getAllNodes().filter((i) => this.caps(i).canSelect !== !1);
+      if (s.length === 0) return;
+      const n = document.activeElement, o = s.findIndex((i) => i.svgGroup?.node === n);
+      let r = o;
+      e.key === "ArrowRight" || e.key === "ArrowDown" ? r = o < 0 ? 0 : Math.min(o + 1, s.length - 1) : r = o < 0 ? s.length - 1 : Math.max(o - 1, 0), r >= 0 && r < s.length && (e.preventDefault(), s[r].svgGroup?.node?.focus());
     }
   }
   selectFocused(e) {
-    const t = document.activeElement, s = this.slate.getAllNodes().find((i) => i.svgGroup?.node === t);
-    s && (e.preventDefault(), this.slate.selectNodes([s], !1));
+    const t = document.activeElement, n = this.slate.getAllNodes().find((o) => o.svgGroup?.node === t);
+    n && (e.preventDefault(), this.slate.selectNodes([n], !1));
   }
   /** A key press that produces one character of text, with no Ctrl/Cmd/Alt chord. */
   static isTypingKey(e) {
@@ -341,10 +352,10 @@ const c = class c {
     if (e.defaultPrevented) return !1;
     const t = this.slate.getSelectedNodes?.() ?? this.slate.selectedNodes ?? [];
     if (t.length !== 1) return !1;
-    const n = t[0];
-    if (!n?.canEditTextInline?.() || n.editor?.isInlineEditing?.()) return !1;
-    const s = e.target, i = n.svgGroup?.node, a = !!i && i.contains(s), o = s === document.body || s === document.documentElement || s === this.slate.element || s === this.slate.canvas?.node;
-    return !a && !o || e.key === " " && !o ? !1 : (e.preventDefault(), n.editor.startInline({ caret: "end", insert: e.key, heldKey: e.key }) === !0);
+    const s = t[0];
+    if (!s?.canEditTextInline?.() || s.editor?.isInlineEditing?.()) return !1;
+    const n = e.target, o = s.svgGroup?.node, r = !!o && o.contains(n), i = n === document.body || n === document.documentElement || n === this.slate.element || n === this.slate.canvas?.node;
+    return !r && !i || e.key === " " && !i ? !1 : (e.preventDefault(), s.editor.startInline({ caret: "end", insert: e.key, heldKey: e.key }) === !0);
   }
   /**
    * If exactly one node is selected, begin inline text editing on it.
@@ -354,12 +365,12 @@ const c = class c {
   startInlineEditSelected(e) {
     const t = this.slate.selectedNodes || [];
     if (t.length !== 1) return !1;
-    const n = t[0];
-    if (n?.media?.hasMedia?.())
-      return e.preventDefault(), n.media.play(), !0;
-    if (!n?.editor?.startInline || n.nestedSvg) return !1;
-    const s = this.slate;
-    return n.options?.isLocked || s?.capabilitiesOf?.(n).canEditText === !1 || s?.options?.enabled === !1 || s?.isReadOnly?.() || s?.isCommentOnly?.() && !n.options?.isComment ? !1 : (e.preventDefault(), n.editor.startInline(), !0);
+    const s = t[0];
+    if (s?.media?.hasMedia?.())
+      return e.preventDefault(), s.media.play(), !0;
+    if (!s?.editor?.startInline || s.nestedSvg) return !1;
+    const n = this.slate;
+    return s.options?.isLocked || n?.capabilitiesOf?.(s).canEditText === !1 || n?.options?.enabled === !1 || n?.isReadOnly?.() || n?.isCommentOnly?.() && !s.options?.isComment ? !1 : (e.preventDefault(), s.editor.startInline(), !0);
   }
 };
 c.MODAL_SURFACES = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [aria-modal="true"]';

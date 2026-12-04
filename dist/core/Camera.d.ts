@@ -74,6 +74,13 @@ export declare function cameraBetween(a: CameraState, b: CameraState, t: number,
  * square roll host, else the viewport's size.
  */
 export declare function viewboxFor(cam: CameraState, view: CameraViewport, side?: number): CameraBox;
+/**
+ * The viewbox nearest `vb` whose part on screen stays inside `bounds`. The screen shows the middle `view` pixels of
+ * the canvas, which is `side` pixels square in a roll host, else the viewport's size; the canvas draws its viewbox
+ * "meet" (whole, centred). Zooming out stops where the whole box fits the screen (the box is centred across the
+ * axis it does not fill); zooming in is free; a pan stops at the box's edges. Roll is not taken into account.
+ */
+export declare function viewboxWithin(vb: CameraBox, bounds: CameraBox, view: CameraViewport, side?: number): CameraBox;
 /** A flight's length: longer for a longer trip, 900-2000 ms. */
 export declare function flightDuration(a: CameraState, b: CameraState, view: CameraViewport): number;
 export declare class Camera {
@@ -84,6 +91,11 @@ export declare class Camera {
     private viewportFn;
     private raf;
     private cancelCurrent;
+    /** The box the view keeps inside (see bounds), and what puts the canvas's own viewbox back. */
+    private limits;
+    private unhold;
+    /** True while the camera itself writes the viewbox: its flights are the host's and are not held. */
+    private writing;
     constructor(slate: any);
     /**
      * Where the camera looks from: `viewport` is the visible stage's size (it
@@ -132,5 +144,14 @@ export declare class Camera {
         signal?: AbortSignal;
         onFrame?: FlyOptions["onFrame"];
     }): Promise<CameraState>;
+    /**
+     * Keep the view inside `box` (world units), or with null let it go anywhere again; with no argument, only read
+     * the box kept to. While a box is set every pan and zoom (the wheel, a drag, a pinch, a touch, the zoom calls) is
+     * held so the screen shows nothing outside it: zooming out stops at the whole box, a pan stops at its edges (see
+     * viewboxWithin). The view moves inside at once when the box is set. The camera's own flights and cuts are the
+     * host's and are not held (a presenter clears or changes the box as it moves to another stop). A slate that never
+     * sets a box is untouched: the hold wraps the canvas's viewbox only while a box is set.
+     */
+    bounds(box?: CameraBox | null): CameraBox | null;
     destroy(): void;
 }

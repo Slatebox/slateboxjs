@@ -39,6 +39,22 @@ export interface LegendItem {
 export declare function boardLegend(board: Workshop): LegendItem[];
 /** The width of words at a type size (the layer measures nothing: an average glyph is about half an em). */
 export declare const chromeTextWidth: (text: string, size: number, bold?: boolean) => number;
+/** The chrome's colors for one board: the host's tokens, or on a designed slate the board's palette (appearance.palette). */
+interface BoardInk {
+    title: string;
+    chip: string;
+    chipInk: string;
+    kicker: string;
+    kickerInk: string;
+    badge: string;
+    badgeInk: string;
+    badgeLine: string;
+}
+export declare function boardInk(board: Pick<Workshop, 'appearance'>): BoardInk;
+/** The callout's prompt type: the host's display face when it sets one (a course's serif), else the board font. */
+export declare const CALLOUT_FONT = "var(--slatebox-board-display-font, var(--slatebox-board-font, system-ui, sans-serif))";
+/** Words wrapped to a width at a type size (the chrome's measure), at most `most` lines; the last is cut with "…". */
+export declare function chromeWrap(text: string, size: number, width: number, most: number, bold?: boolean): string[];
 export interface ChromeOptions {
     /** The board's layout (columns per row), as it is drawn: where a badge stands. */
     layout?: WorkshopBoardLayout;
@@ -100,6 +116,7 @@ export declare function boardChromeLayout(board: Workshop, size: {
     }[];
     rows: number;
     title: string;
+    titleShown: boolean;
     titleY: number;
     titleSize: number;
     titleRight: number;
@@ -111,6 +128,17 @@ export declare function boardChromeLayout(board: Workshop, size: {
         height: number;
     } | null;
     top: number;
+    callout: {
+        kicker: string;
+        y: number;
+        kickerK: number;
+        kickerH: number;
+        kickerWidth: number;
+        prompt: string[];
+        promptSize: number;
+        promptLead: number;
+        promptScale: number;
+    } | null;
 };
 /**
  * The box the chrome fills with the board, in board coordinates: the board's drawn box grown by the title row and
@@ -158,9 +186,13 @@ export interface BoardChromeState extends ChromeOptions {
     under?: Element | null;
     /** A person pressed "Done" on the focus frame. */
     onDone?: () => void;
+    /** The most the chrome grows zoomed out (attachWorkshop's chromeMaxScale; 1 for a still): its box at a zoom too. */
+    maxScale?: number;
 }
 export interface BoardChrome {
     draw(state: BoardChromeState): void;
+    /** Pulse the board's callout (or its title): the eye is drawn to its question. False under reduced motion or with nothing drawn. */
+    pulse(): boolean;
     destroy(): void;
 }
 /**
@@ -194,3 +226,4 @@ export interface BoardChromeEntry {
 export declare function boardChromesOf(slate: any): Set<BoardChromeEntry>;
 /** The chrome of one attached board: a group under the board's notes (title, legend, frame) and one above them (badges). */
 export declare function createBoardChrome(slate: any): BoardChrome;
+export {};

@@ -1,15 +1,15 @@
 import type { Workshop, WorkshopCard } from './model';
-export type QuizQuestionType = 'single' | 'multi' | 'truefalse' | 'order' | 'match';
+export type QuizQuestionType = 'single' | 'multi' | 'truefalse' | 'order' | 'match' | 'sort';
 export declare const quizQuestionTypes: readonly QuizQuestionType[];
 /** One question as the board shows it (its stage): the question, its columns with what each says here, and its answer chips. */
 export interface QuizStage {
     qid: string;
     prompt: string;
-    /** The columns that are this question's choices, slots (in order) or targets: 2 to 4, never the tray. */
+    /** The columns that are this question's choices, slots (in order), targets or groups: 2 to 5, never the tray. */
     lanes: string[];
     /** What each of those columns says on this stage ("Ada Lovelace", "True", "1st"), in the same order. */
     labels?: string[];
-    /** Its answer chips: one for single and true/false, one per column for multi and order, 1 to 6 for match. */
+    /** Its answer chips: one for single and true/false, one per column for multi and order, 1 to 6 for match, 2 to 8 for sort. */
     cards: string[];
 }
 export interface WorkshopQuiz {
@@ -26,7 +26,10 @@ export interface AnswerQuestion {
     keyRef: string;
     explain?: string;
 }
-/** One question's answer, as the key store keeps it (never on the board). */
+/**
+ * One question's answer, as the key store keeps it (never on the board). A sort's is each chip's group, by card id
+ * ({ lanes: { chip: column } }); a choose-all's is the columns to choose ({ lanes: [column] }).
+ */
 export type QuizKeyEntry = {
     lane: string;
 } | {
@@ -35,6 +38,8 @@ export type QuizKeyEntry = {
     order: string[];
 } | {
     pairs: Record<string, string>;
+} | {
+    lanes: Record<string, string>;
 };
 /** A board's answers, by keyRef. */
 export type QuizKey = Record<string, QuizKeyEntry>;
@@ -65,10 +70,12 @@ export declare const quizLimits: Readonly<{
     explain: 300;
     label: 60;
     matchCards: 6;
+    sortCards: 8;
+    columns: 5;
 }>;
 /**
  * A board's questions, read: every column and card they name is on the board, each chip answers one question, and
- * a question's columns are 2 to 4 of the board's, never the tray. Throws the sentence a person is given.
+ * a question's columns are 2 to 5 of the board's, never the tray. Throws the sentence a person is given.
  */
 export declare function readQuiz(input: unknown, laneIds: string[], cardIds: string[]): WorkshopQuiz;
 /** The answer rule's questions, read against the board's stages (behaviour.ts calls it for an `answer` rule). */
@@ -97,7 +104,7 @@ export declare function quizStageBoard(board: Workshop, qid: string): Workshop;
 /**
  * Grade a learner's placements against the key. Ids only: which chip is in which column (and, for order, which slot).
  * Each question is worth its own points: single and true/false 1, multi one per choice judged (chosen or left), order
- * one per chip in its slot, match one per chip on its target. A question is correct when it earns all of them. The
+ * one per chip in its slot, match one per chip on its target, sort one per chip in its group. A question is correct when it earns all of them. The
  * sentence is made from the rule and its explanation; it never names the right answer, so trying again still teaches.
  */
 export declare function gradeQuiz(board: Workshop, placements: QuizPlacement[], key: QuizKey): QuizGrade;

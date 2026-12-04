@@ -15,6 +15,19 @@ export interface WorkshopAppearance {
     density?: 'compact';
     /** A column's color from the palette, by lane id (on a 2 by 2, also a quadrant's key, q-do-now). */
     colors?: Record<string, string>;
+    /**
+     * The slate's own colors, for a board that sits on a designed slate (a course's era, a dark team slate): its ink (the
+     * words), its paper (the slate's background) and its accent. The board takes them for its columns, headers, counters,
+     * cards and chrome (title, callout, chips), so every word stays readable on a dark slate as on a light one
+     * (boardPalette). Set as data by whoever designs the slate; a column's own color is then left out.
+     */
+    palette?: WorkshopPalette;
+}
+/** A designed slate's colors, as #rrggbb. */
+export interface WorkshopPalette {
+    ink: string;
+    paper: string;
+    accent: string;
 }
 /** A board's appearance, checked. A color for a column that is gone is dropped; anything unknown is left out. */
 export declare function readAppearance(input: unknown, keys: string[]): WorkshopAppearance | undefined;
@@ -30,6 +43,40 @@ export declare function appearanceKeys(board: {
 }): string[];
 /** Blend a #rrggbb color toward white (amount > 0) or black (amount < 0); anything else is kept. */
 export declare function blend(color: string | undefined, amount: number): string | undefined;
+/** Mix two #rrggbb colors: `amount` of the way from `a` to `b`. */
+export declare function mix(a: string, b: string, amount: number): string;
+/** A #rrggbb color's relative luminance (WCAG), 0 to 1. */
+export declare function luminance(color: string): number;
+/** The WCAG contrast ratio of two #rrggbb colors (1 to 21). */
+export declare function contrast(a: string, b: string): number;
+/** Of `choices`, the color that reads best on `fill`. */
+export declare function readableOn(fill: string, ...choices: string[]): string;
+/**
+ * A board's colors on a designed slate (appearance.palette): every fill and the words drawn on it, worked out so the
+ * words keep at least 4.5:1 (the counters' and the chrome's too). Dark paper lifts the columns a little toward the ink
+ * and gives the cards the ink as their paper; light paper tints the columns with the accent and keeps white cards.
+ */
+export declare function boardPalette(palette: WorkshopPalette): {
+    dark: boolean;
+    column: string;
+    columnLine: string;
+    header: string;
+    headerInk: string;
+    headerLine: string;
+    counter: string;
+    counterInk: string;
+    card: string;
+    cardInk: string;
+    cardLine: string;
+    title: string;
+    chip: string;
+    chipInk: string;
+    kicker: string;
+    kickerInk: string;
+    badge: string;
+    badgeInk: string;
+    badgeLine: string;
+};
 /** The look of one drawn part that an appearance changes. */
 export interface AppearanceLook {
     fill?: string;
@@ -38,6 +85,7 @@ export interface AppearanceLook {
     fontSize?: number;
     weight?: 'bold';
     height?: number;
+    ink?: string;
 }
 /**
  * One part's look under a board's appearance, by the part's name (column-, lane-, caption-, card-, unscoped). The same

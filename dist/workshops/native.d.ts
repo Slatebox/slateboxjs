@@ -60,6 +60,14 @@ export interface WorkshopChangeEvent {
      */
     edits?: WorkshopEdit[];
     via?: 'undo';
+    /**
+     * A person wrote in a card a write rule names (learnRules.ts) while answering: its words, cut to the rule's room. A
+     * private answer is the host's to keep for that person alone; the board (`next`) is unchanged.
+     */
+    write?: {
+        cardId: string;
+        text: string;
+    };
     /** A move a rule refused, made anyway once the person confirmed it (confirmOverride): the server marks who and when. */
     override?: true;
     /**
@@ -339,6 +347,11 @@ export interface AttachWorkshopOptions {
      * becomes a note, no note becomes a card, no line is drawn and no rule control or "move anyway" is offered.
      */
     answering?: boolean;
+    /**
+     * While answering: what this person already wrote in the board's write cards (learnRules.ts), by card id, so a
+     * learner who comes back sees their own words. A card with nothing written shows its own label as the invitation.
+     */
+    written?: Record<string, string>;
     /** Top-left corner of the artwork in world units. Defaults to the right of what the slate already holds. */
     origin?: {
         x: number;
@@ -387,6 +400,13 @@ export interface AttachWorkshopOptions {
      * growing it to stay readable as the live canvas does when zoomed out. Not redrawn as the view changes.
      */
     still?: boolean;
+    /**
+     * The most the board's chrome (its title row and legend) grows as the view zooms out (chromeScaleAt): 1 keeps it at
+     * the board's own size, as a still's, while the board stays live. For a board that sits among its own slate's notes
+     * (a course stop's callout and question stand just above it), where a title grown for an overview of many boards
+     * would run under those notes. CHROME_MAX_SCALE unless given; a still's is 1 whatever is given.
+     */
+    chromeMaxScale?: number;
     /**
      * Draw the board's chrome: its title and its rules as a legend above it, badges where the rules act, and the
      * frame of a board in focus or of a draft (boardChrome.ts). Drawn from data, never saved. On unless false.
@@ -517,6 +537,13 @@ export interface AttachedWorkshop {
     readonly focused: boolean;
     /** When the board shows its rule controls (AttachWorkshopOptions.controls). */
     setControls(mode: RuleControlsMode): void;
+    /**
+     * Draw the eye to the board's question: its callout (Workshop.callout) pulses, or its title when it has none. A host
+     * calls it when a person tries to go on before answering. Nothing moves under reduced motion; answers whether it drew.
+     */
+    pulse(): boolean;
+    /** What this person wrote in the board's write cards (learnRules.ts), by card id. */
+    readonly written: Record<string, string>;
 }
 /**
  * Draw `workshop` on `slate` as native notes and let people play it.

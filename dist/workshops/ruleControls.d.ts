@@ -2,7 +2,7 @@ import { type Workshop } from './model';
 import type { WorkshopEdit } from './edits';
 import { type HeaderBox } from './laneHeader';
 export { ruleControlsLayoutOf } from './laneHeader';
-export type RuleControlPrimitive = 'capacity' | 'path' | 'bin' | 'gate' | 'deadline' | 'blackout' | 'snap' | 'locked' | 'cascade' | 'depth' | 'children' | 'nests' | 'emptyDrop' | 'rank' | 'quadrant' | 'addLane' | 'look';
+export type RuleControlPrimitive = 'capacity' | 'path' | 'bin' | 'gate' | 'deadline' | 'blackout' | 'snap' | 'locked' | 'cascade' | 'depth' | 'children' | 'nests' | 'emptyDrop' | 'rank' | 'quadrant' | 'addLane' | 'look' | 'tally' | 'reveal' | 'write';
 /** A box in board (chrome) coordinates; at least 44 by 44 at a finger's chrome scale. */
 export interface RuleControlBox {
     x: number;

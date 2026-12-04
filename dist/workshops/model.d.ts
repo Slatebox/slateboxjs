@@ -5,6 +5,7 @@ import { type WorkshopAppearance } from './appearance';
 export { releaseLoad, releasePlan } from './release';
 import type { Behaviour } from './behaviour';
 import { type WorkshopQuiz } from './quiz';
+import { type WorkshopTally } from './tally';
 export { readQuiz, readAnswerQuestions, readQuizKey, readQuizKeyEntry, readPlacements, applyPlacements, gradeQuiz, quizStageBoard, quizAnswerRule, quizScoreText, markQuizResults, quizMarkLook, quizLimits, quizQuestionTypes, type WorkshopQuiz, type QuizStage, type AnswerQuestion, type QuizKey, type QuizKeyEntry, type QuizPlacement, type QuizGrade, type QuizQuestionResult, type QuizQuestionType } from './quiz';
 import type { GridCell, GridFields } from './gridGeometry';
 export type { GridCell, GridFields, GridPageSize, GridOrientation } from './gridGeometry';
@@ -263,7 +264,25 @@ export interface Workshop {
      * grading is the board's answer rule; its answers are never on the board. A board of plain columns only.
      */
     quiz?: WorkshopQuiz;
+    /**
+     * How everyone answered a poll or a scale (tally.ts), by column: counts the host passes for its tally rule (a
+     * course's class, aggregates only, never who). Derived and drawn only: never saved with the board.
+     */
+    tally?: WorkshopTally;
+    /**
+     * The board's own callout (a station on a course, a poll in a meeting): a short kicker ("Your turn", "Predict") drawn
+     * as a pill above the board, and the prompt under it in large type (`text`, else the board's title). Drawn in the
+     * board's chrome (boardChrome.ts), never a note: the board itself asks the question.
+     */
+    callout?: WorkshopCallout;
 }
+/** A board's callout: its kicker and, when the title is not the question, the prompt. */
+export interface WorkshopCallout {
+    kicker: string;
+    text?: string;
+}
+/** A board's callout, checked: a kicker of 1 to 24 characters and a prompt of up to 300. */
+export declare function readCallout(input: unknown): WorkshopCallout | undefined;
 /** The two columns a board weighs against each other, by lane id. */
 export interface WorkshopWeigh {
     for: string;
@@ -792,6 +811,8 @@ export declare const industrialWorkshop: Workshop;
 export * from './moonGallery';
 export * from './darkroom/model';
 export * from './edits';
+export { readTally, readTallyShow, tallyCaption, tallyCounts, tallyAnswered, tallyRule, tallyRuleSentence, tallyShows, type TallyShow, type WorkshopTally } from './tally';
+export { readRevealBody, readWriteBody, revealRule, revealRuleSentence, writeRules, writeRuleSentence, writtenText, learnRuleLimits, type RevealRuleBody, type WriteRuleBody } from './learnRules';
 export { said, listed, unquoted, named, countWord, pointing, workshopFinder, WorkshopReferenceError, type WorkshopFinder } from './names';
 export { attachWorkshop, type AttachWorkshopOptions, type AttachedWorkshop, type WorkshopCandidateChooser, type WorkshopChangeEvent, type WorkshopRefusalEvent, type WorkshopSelection, type WorkshopOverrideAsk, type WorkshopOverrideOffer, type WorkshopBoardKit, type PartPlace, type BoardLayer, type BoardLayerState, type HandleResult, registerRuleControls, type RuleControlsMode, type RuleControlsHooks } from './native';
 export { createBoardLayer, layerInk, renderLayerShapes, type LayerShape } from './boardLayer';
