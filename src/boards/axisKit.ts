@@ -129,8 +129,10 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
       const x1 = axisX(board, card.range[0], width, pad), x2 = axisX(board, card.range[1], width, pad)
       const left = Math.min(x1, x2 - 64 / 2), w = Math.max(64, x2 - x1)
       parts.push({ name: 'card-' + card.id, x: Math.min(left, width - pad - w), y: top, width: w, height: chipH, text: card.label + '\n' + axisText(board, card.range[0]) + ' to ' + axisText(board, card.range[1]), fontSize: chipFont })
-      parts.push({ name: 'handle-lo-' + card.id, x: x1 - 22, y: top - 4, width: 44, height: chipH + 8 })
-      parts.push({ name: 'handle-hi-' + card.id, x: x2 - 22, y: top - 4, width: 44, height: chipH + 8 })
+      // Each grip reaches from the chip's end down past the line: the bar's end on the line is pulled as well as the chip's.
+      const gripH = lineY + 18 - (top - 4)
+      parts.push({ name: 'handle-lo-' + card.id, x: x1 - 22, y: top - 4, width: 44, height: gripH })
+      parts.push({ name: 'handle-hi-' + card.id, x: x2 - 22, y: top - 4, width: 44, height: gripH })
       continue
     }
     const x = axisX(board, card.at!, width, pad)
@@ -295,10 +297,12 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
     if (card.at === undefined) continue
     if (card.range) {
       out.push({ t: 'rect', x: x(card.range[0]), y: lineY - 6, w: Math.max(2, x(card.range[1]) - x(card.range[0])), h: 12, rx: 6, color: ink.bar, opacity: 0.55, role: 'axis-range' })
-      // Its two grips, drawn on the chip's ends (above the notes) so a person sees what to pull.
+      // Its two grips, drawn on the chip's ends (above the notes) and on the bar's ends on the line, so a person sees what to pull.
       for (const end of ['lo', 'hi'] as const) {
         const grip = g.parts.find(item => item.name === 'handle-' + end + '-' + card.id)
-        if (grip) out.push({ t: 'rect', x: grip.x + grip.width / 2 - 5, y: grip.y + 12, w: 10, h: grip.height - 24, rx: 5, color: ink.bar, role: 'grip-' + end })
+        if (!grip) continue
+        out.push({ t: 'rect', x: grip.x + grip.width / 2 - 5, y: part.y + 8, w: 10, h: part.height - 16, rx: 5, color: ink.bar, role: 'grip-' + end })
+        out.push({ t: 'rect', x: x(card.range[end === 'lo' ? 0 : 1]) - 5, y: lineY - 11, w: 10, h: 22, rx: 5, color: ink.bar, role: 'grip-' + end + '-line' })
       }
       continue
     }

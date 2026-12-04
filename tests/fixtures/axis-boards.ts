@@ -2,6 +2,7 @@
 // and a spectrum, each drawn by its kit (slateboxjs/boards/axis) and answered as a learner answers on a course slate.
 //   ?board=timeline | estimate | range | spectrum | effects
 //   ?theme=dark (a course era's navy) | light (a team slate's paper)
+//   ?lesson (drawn as a course draws it: learn mode's chips, bands and words a size up)
 // window.axis exposes the slate, the board, a log of changes, grade(key) (grades this learner's answer with the
 // engine's gradeResponse, plays the reveal delight and hands the truth to the board as the host's release), and the
 // screen box of a note. ?board=effects draws a row of notes joined by lines for the path effects (flow, travel, sweep).
@@ -76,10 +77,17 @@ const api: any = {
   /** The screen point of `value` on the line, in the band of `row` (the first when left out), as a chip's middle would sit. */
   pointFor(value: number, row?: string, dy = 0) {
     const board = api.board.value as Workshop
-    const g = axisLayout(board)
+    const g = axisLayout(board, params.has('lesson') ? { lesson: true } : {})
     const band = g.bands.find(item => item.id === (row ?? '')) ?? g.bands[0]
     const o = api.board.origin
     return (slate as any).worldToClient({ x: o.x + axisX(board, value, g.width, g.pad), y: o.y + band.top + band.height - 56 + dy })
+  },
+  /** The screen point of `value` on the line itself (where a range's bar is drawn). */
+  linePoint(value: number) {
+    const board = api.board.value as Workshop
+    const g = axisLayout(board, params.has('lesson') ? { lesson: true } : {})
+    const o = api.board.origin
+    return (slate as any).worldToClient({ x: o.x + axisX(board, value, g.width, g.pad), y: o.y + g.lineY })
   },
   /** The screen point of a range's grip. */
   gripPoint(name: string) {
@@ -151,7 +159,7 @@ const api: any = {
   }
   const spec = boards[which]()
   api.board = attachWorkshop(slate, spec.board, {
-    kit: kitFor('axis'), origin: { x: 0, y: 0 }, style, answering: true, written: {}, earlier: spec.earlier ?? null,
+    kit: kitFor('axis'), origin: { x: 0, y: 0 }, style, answering: true, lesson: params.has('lesson'), written: {}, earlier: spec.earlier ?? null,
     onChange: next => {
       const before = api.board.value as Workshop
       log.changes.push(next)
