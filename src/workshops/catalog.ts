@@ -266,7 +266,7 @@ export const catalog: readonly CatalogEntry[] = [
     'Weighs Pros against Cons.', ['Drag a note in: it becomes a point.', 'Give a point a weight: the lean follows.'], { addSay: ['Add pros and cons', 'Add pros and cons for {topic}'],
       ...withMoves([move('set_card_points', 'Weigh a point', 'Weigh {card} 3'), move('set_weighing', 'Weigh other columns', 'Weigh {lane} against {other}'), ...laneMoves()]),
       limits: [...laneLimits, 'A point weighs 1 to 5; one with no weight counts 1.'] }),
-  lanesEntry('must-should-could', 'decide', 'Must / Should / Could', 'Prioritise with limits', ['moscow', 'prioritise', 'prioritize', 'priorities', 'features', 'scope'],
+  lanesEntry('must-should-could', 'decide', 'Must / Should / Could', 'Prioritize with limits', ['moscow', 'prioritise', 'prioritize', 'priorities', 'features', 'scope'],
     'Could holds 2.', ['Drop a card in Must or Could.', 'A full column refuses, in its own words.'], { addSay: ['Add a Must / Should / Could board', 'Add a Must / Should / Could board about {topic}'] }),
   { id: 'decision-path', group: 'decide', name: 'Decision path', line: 'Walk through a choice step by step', synonyms: ['decision tree', 'walk through', 'flow', 'choice', 'path', 'decide'],
     build: { kind: 'map' }, addSay: ['Add a decision path', 'Add a decision path about {topic}'],
