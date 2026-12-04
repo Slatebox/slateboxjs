@@ -25,7 +25,11 @@ export interface WorkshopRank { lane: string; top?: number }
  */
 export type WorkshopTruth = QuizTruth
 
-export const rankLimits = Object.freeze({ items: 12, top: 12 })
+/**
+ * `minClass`: the fewest answers a class order is drawn from. Fewer, and a learner could read another person's own order
+ * off the board (a class of 2 is you and one other): the order and its count stay hidden until there are this many.
+ */
+export const rankLimits = Object.freeze({ items: 12, top: 12, minClass: 3 })
 export const pipelineLimits = Object.freeze({ slots: 6, columns: 6, pieces: 10, caption: 160 })
 
 const slug = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/
@@ -122,7 +126,9 @@ export function rankLaneCaption(board: Workshop, laneId: string, limit: number |
   const n = rankClassOrder(board).length ? (board.tally as { n?: number } | undefined)?.n ?? 0 : 0
   const held = limit !== undefined ? count + (spoken ? ' of ' : ' / ') + limit : String(count)
   if (!n) return spoken ? held + ' ranked' : held
-  return spoken ? held + ' ranked; the class order is from ' + n + ' answers' : held + ' · class of ' + n
+  // The pill is small ("3 / 3 · class of 6" wrapped out of it): once the class order shows, the ranking is complete,
+  // so the pill says only how many answers the order is from.
+  return spoken ? held + ' ranked; the class order is from ' + n + ' answers' : 'class of ' + n
 }
 
 /**
@@ -149,10 +155,23 @@ export function rankClassOrder(board: Workshop): string[] {
   if (!rule) return []
   const host = tally.viewer === 'host'
   if (rule.show === 'host' && !host) return []
-  if (rule.show === 'after-answer' && !host && !rankOrder(board).length) return []
+  if (((tally as { n?: number }).n ?? 0) < rankLimits.minClass) return []
+  if (rule.show === 'after-answer' && !host && !rankAnswered(board)) return []
   const points = tally.points
   const items = board.cards.filter(card => points[card.id] !== undefined).map(card => card.id)
   return items.map((id, i) => ({ id, i, p: points[id] })).sort((a, b) => b.p - a.p || a.i - b.i).map(item => item.id)
+}
+
+/**
+ * Whether a learner has answered a ranking, for a class order shown after answering. One card placed is not an answer:
+ * the order would show after the first move and could simply be copied. Practice: every place counts (a top n full, else
+ * every item ranked). Graded: only once graded (the truth is in), so the class's order never stands in for the key.
+ */
+export function rankAnswered(board: Pick<Workshop, 'rank' | 'cards' | 'quiz' | 'truth'>): boolean {
+  if (!board.rank) return false
+  if (board.quiz?.mode === 'graded') return board.truth?.t === 'order'
+  const items = board.quiz ? new Set(board.quiz.questions.flatMap(question => question.cards)).size : board.cards.length
+  return rankOrder(board).length >= Math.min(items, board.rank.top ?? items)
 }
 
 const ordinal = (n: number) => n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th')
@@ -227,7 +246,7 @@ export function readTruth(input: unknown, board: Pick<Workshop, 'lanes' | 'cards
     if (raw.captions !== undefined) {
       out.captions = {}
       for (const [key, text] of object(raw.captions, 'A slot’s caption is plain words.')) {
-        if (!lanes.has(key) || typeof text !== 'string' || !text.trim() || text.length > pipelineLimits.caption || /[ -<>]/.test(text)) fail('A slot’s caption is 1 to ' + pipelineLimits.caption + ' characters of plain words.')
+        if (!lanes.has(key) || typeof text !== 'string' || !text.trim() || text.length > pipelineLimits.caption || /[\u0000-\u001f<>]/.test(text)) fail('A slot’s caption is 1 to ' + pipelineLimits.caption + ' characters of plain words.')
         out.captions[key] = (text as string).trim()
       }
     }

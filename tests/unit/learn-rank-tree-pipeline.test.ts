@@ -10,7 +10,7 @@ import {
 import { behaviourLines, checkBehaviour, slotsWhere } from '../../src/workshops/behaviour'
 import {
   bordaOrder, buildLearnComponent, pipelineBoard, pipelineDelight, pipelineOutline, pipelineResponse, pipelineRun, rankBoard, rankCompare, rankDelight,
-  rankOutline, rankResponse, rankTally, treeBoard, treeDelight, treeKeptSubtree, treeOutline, treeResponse, truthFromKey, learnComponentKinds,
+  rankOutline, rankResponse, rankTally, treeBoard, treeDelight, treeKeptSubtree, treeOutline, treeResponse, treeTruthSpoken, truthFromKey, learnComponentKinds,
 } from '../../src/workshops/rules'
 import { readQuizKey } from '../../src/workshops/model'
 import { catalog, catalogAddRequest, catalogEntry, catalogMatch, catalogPreset } from '../../src/workshops/catalog'
@@ -104,14 +104,36 @@ describe('rank: an ordered column, the class order beside yours', () => {
     // On the board: the class order shows once you have ranked (tally after-answer), as Class: 1st (▲2).
     let board = made()
     const ids = board.cards.map(card => card.id)
-    const withTally = (b: Workshop) => validateWorkshop({ ...b, tally: rankTally([[ids[1], ids[0], ids[2]], [ids[1], ids[2], ids[0]]], ids, 3) } as unknown as Workshop)
+    const orders = [[ids[1], ids[0], ids[2]], [ids[1], ids[2], ids[0]], [ids[1], ids[0], ids[2]]]
+    const withTally = (b: Workshop, from = orders) => validateWorkshop({ ...b, tally: rankTally(from, ids, 3) } as unknown as Workshop)
     expect(rankClassOrder(withTally(board))).toEqual([])
-    board = ok(board, move(ids[0], 'ranked'), move(ids[2], 'ranked'), move(ids[1], 'ranked'))
+    // One card placed is not an answer: the class order would show after the first move and could just be copied.
+    board = ok(board, move(ids[0], 'ranked'))
+    expect(rankClassOrder(withTally(board))).toEqual([])
+    expect(workshopLaneCaption(withTally(board), 'ranked')).toBe('1 / 3')
+    board = ok(board, move(ids[2], 'ranked'), move(ids[1], 'ranked'))
+    // A class of 2 is you and one other: their own order would be on the board. Nothing shows under 3 answers.
+    expect(rankClassOrder(withTally(board, orders.slice(0, 2)))).toEqual([])
     const shown = withTally(board)
     expect(rankClassOrder(shown).slice(0, 3)).toEqual([ids[1], ids[0], ids[2]])
     expect(workshopCardText(shown, shown.cards.find(card => card.id === ids[1])!)).toBe('3. No SSO\nClass: 1st (▲2)')
     expect(workshopCardText(shown, shown.cards.find(card => card.id === ids[0])!)).toBe('1. Slow search\nClass: 2nd (▼1)')
     expect(workshopCardText(shown, shown.cards.find(card => card.id === ids[2])!)).toBe('2. Exports\nClass: 3rd (▼1)')
+    // The pill fits: once the order shows the column is full, so it says how many answers it is from.
+    expect(workshopLaneCaption(shown, 'ranked')).toBe('class of 3')
+    expect(workshopLaneSpoken(shown, 'ranked')).toMatch(/3 of 3 ranked; the class order is from 3 answers/)
+  })
+
+  it('a graded ranking shows the class order only once graded, so the class never stands in for the key', () => {
+    const { board: raw, key } = rankBoard({ title: 'Oldest first', items: ['ELIZA', 'Deep Blue', 'AlexNet', 'GPT-3'], graded: true })
+    let board = validateWorkshop(raw)
+    const ids = board.cards.map(card => card.id)
+    for (const id of ids) board = ok(board, move(id, 'ranked'))
+    const tally = rankTally([ids, ids, ids], ids)
+    const done = validateWorkshop({ ...board, tally } as unknown as Workshop)
+    expect(rankClassOrder(done)).toEqual([])
+    const graded = validateWorkshop({ ...board, tally, truth: truthFromKey('rank', key!.rank) } as unknown as Workshop)
+    expect(rankClassOrder(graded)).toEqual(ids)
   })
 
   it('earns a tick on a swap, glows where you match the class, a small burst when your top pick is theirs', () => {
@@ -229,6 +251,48 @@ describe('tree: sort into a tree, a parent carries its branch', () => {
     const back = ok(indented, treeOutline(indented).find(row => row.cardId === 'card-vishing')!.outdent!)
     expect(back.cards.find(card => card.id === 'card-vishing')!.parentId).toBe('node-social-engineering')
   })
+
+  it('on a phone a card in the tray is placed from Put it under…, and every offer is one the rules allow', () => {
+    let { board } = made()
+    const rows = treeOutline(board)
+    const smishing = rows.find(row => row.cardId === 'card-smishing')!
+    expect(smishing.depth).toBe(-1)
+    expect(smishing.under.map(choice => choice.cardId)).toEqual(['node-social-engineering', 'node-phishing', 'node-pretexting'])
+    board = ok(board, smishing.under.find(choice => choice.cardId === 'node-phishing')!.edit)
+    expect(board.cards.find(card => card.id === 'card-smishing')!.parentId).toBe('node-phishing')
+    // Physical (a kind to place) may sit under the root or a group, never under an item; every offer goes through.
+    board = ok(board, { kind: 'nest_card', card: { id: 'node-physical' }, under: { id: 'node-social-engineering' } })
+    for (const row of treeOutline(board)) {
+      for (const edit of [row.indent, row.outdent, ...row.under.map(choice => choice.edit)]) if (edit) ok(board, edit)
+    }
+    const physical = treeOutline(board).find(row => row.cardId === 'node-physical')!
+    expect(physical.under.map(choice => choice.cardId)).not.toContain('card-smishing')
+    // An item never offers to sit under another item.
+    const vishing = treeOutline(board).find(row => row.cardId === 'card-vishing')!
+    expect(vishing.under.map(choice => choice.cardId)).not.toContain('card-smishing')
+  })
+
+  it('says the expert tree in words once graded, for a screen reader', () => {
+    const { board, key } = made(true)
+    const answered = ok(board, { kind: 'nest_card', card: { id: 'card-vishing' }, under: { id: 'node-phishing' } },
+      { kind: 'nest_card', card: { id: 'card-smishing' }, under: { id: 'node-pretexting' } })
+    expect(treeTruthSpoken(answered)).toEqual([])
+    const truth = validateWorkshop({ ...answered, truth: truthFromKey('tree', key!.tree) } as unknown as Workshop)
+    expect(treeTruthSpoken(truth)).toContain('Smishing belongs under Phishing.')
+    expect(treeTruthSpoken(truth).join(' ')).not.toMatch(/Vishing belongs/)
+  })
+
+  it('builds only trees its own rules accept: given parents under the root, a parent to place under a given one', () => {
+    const placed = validateWorkshop(treeBoard({ ...spec, parents: [{ label: 'Phishing' }, { label: 'Pretexting' }, { label: 'Physical', place: true, under: 'Pretexting' }] }).board)
+    expect(placed.cards.find(card => card.id === 'node-physical')!.laneId).toBe('tray')
+    expect(() => treeBoard({ ...spec, parents: [{ label: 'Phishing' }, { label: 'Email', under: 'Phishing' }] }))
+      .toThrow('Email is given, so it sits under Social engineering. To have it placed under another parent, say place.')
+    expect(() => treeBoard({ ...spec, parents: [{ label: 'Physical', place: true }, { label: 'Badges', place: true, under: 'Physical' }, { label: 'Phishing' }, { label: 'Pretexting' }] }))
+      .toThrow('Badges sits under Social engineering or a parent that is already on the tree.')
+    expect(() => treeBoard({ ...spec, parents: [{ label: 'Phishing' }, { label: 'phishing' }] })).toThrow(/is there twice/)
+    expect(() => treeBoard({ ...spec, cards: [...spec.cards, { label: 'Vishing', under: 'Pretexting' }] })).toThrow(/is there twice/)
+  })
+
 })
 
 describe('pipeline: stations with fixed arrows, one piece per slot, captions after grading', () => {
