@@ -161,6 +161,23 @@ describe('the write rule', () => {
     expect(view.written).toEqual({})
     view.destroy()
   })
+  it('an unwritten card’s label only invites writing (placeholderOf): typing replaces it; written words, or a team board, have none', async () => {
+    const { slate, notes, policies } = teamSlate({ readOnly: true })
+    const view = attachWorkshop(slate, preset('reflect'), { origin: { x: 0, y: 0 }, answering: true })
+    await view.whenDrawn()
+    const card = notes.get(workshopNodeIds.card('reflection'))
+    expect(card.options.text).toBe('Write your answer here')
+    expect(policies[0].placeholderOf(card)).toBe('Write your answer here')
+    expect(policies[0].placeholderOf(notes.get(workshopNodeIds.lane('reflection-lane')))).toBeNull()
+    policies[0].onTextCommit(card, 'AlphaGo surprised me most.', 'Write your answer here')
+    expect(policies[0].placeholderOf(card)).toBeNull()
+    view.destroy()
+    const team = teamSlate()
+    const board = attachWorkshop(team.slate, preset('reflect'), { origin: { x: 0, y: 0 } })
+    await board.whenDrawn()
+    expect(team.policies[0].placeholderOf(team.notes.get(workshopNodeIds.card('reflection')))).toBeNull()
+    board.destroy()
+  })
   it('on a team board (not answering) the card is renamed as any card is, within the rule’s room and a card’s 80', async () => {
     const { slate, notes, policies } = teamSlate()
     const changes: any[] = []

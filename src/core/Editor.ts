@@ -60,6 +60,21 @@ export function inlineEditorAlignment(options: { textXAlign?: string; textYAlign
   ];
 }
 
+/**
+ * The words a governed note shows only to invite writing, while it shows exactly them: its policy's
+ * placeholderOf (DragPolicy). Null for an ordinary note, or once the note holds words of its own.
+ */
+function inlinePlaceholderOf(node: Node): string | null {
+  try {
+    const governance = (node.slate as any)?.governanceOf?.(node);
+    const words = governance?.policy?.placeholderOf?.(node);
+    if (typeof words !== "string" || !words) return null;
+    return (node.options.text || "") === words ? words : null;
+  } catch {
+    return null;
+  }
+}
+
 export class Editor {
   private node: Node;
   private _inlineEditing = false;
@@ -145,10 +160,15 @@ export class Editor {
     fo.setAttribute("height", String(h));
     fo.style.overflow = "visible";
 
+    // A governed note may show words that only invite writing (a learner's unwritten reflection card): the
+    // editor opens empty with those words shown faintly behind it, and the first input of any kind (a key,
+    // an IME composition, a paste or a drop) is the answer, never added after them.
+    const placeholder = options.text === undefined ? inlinePlaceholderOf(node) : null;
     const div = document.createElement("div");
     div.setAttribute("contenteditable", "true");
     div.className = "sb-inline-editor";
-    div.textContent = options.text ?? (node.options.text || "") + (options.insert ?? "");
+    div.textContent = options.text ?? (placeholder ? "" : node.options.text || "") + (options.insert ?? "");
+    if (placeholder) div.setAttribute("aria-placeholder", placeholder);
     div.style.cssText = [
       `width:${w}px`,
       `height:${h}px`,
@@ -166,7 +186,30 @@ export class Editor {
       `font-weight:${node.options.fontWeight === "bold" ? "bold" : "normal"}`,
       `color:${node.options.fontColor || "#000000"}`,
     ].join(";");
-    fo.appendChild(div);
+    if (placeholder) {
+      // The invitation sits under the editable box, the same size, type and alignment, and goes the moment
+      // the box holds anything (input fires for typing, composition and paste alike).
+      const wrap = document.createElement("div");
+      wrap.style.cssText = `position:relative;width:${w}px;height:${h}px`;
+      const hint = document.createElement("div");
+      hint.className = "sb-inline-placeholder";
+      hint.setAttribute("aria-hidden", "true");
+      hint.textContent = placeholder;
+      hint.style.cssText = div.style.cssText + ";position:absolute;left:0;top:0;pointer-events:none;opacity:0.62";
+      div.style.position = "relative";
+      const sync = () => {
+        hint.style.display = (div.textContent || "") === "" ? "" : "none";
+      };
+      div.addEventListener("input", sync);
+      div.addEventListener("compositionstart", () => { hint.style.display = "none"; });
+      div.addEventListener("compositionend", sync);
+      sync();
+      wrap.appendChild(hint);
+      wrap.appendChild(div);
+      fo.appendChild(wrap);
+    } else {
+      fo.appendChild(div);
+    }
     group.appendChild(fo);
     this._inlineFO = fo;
     this._inlineDiv = div;
