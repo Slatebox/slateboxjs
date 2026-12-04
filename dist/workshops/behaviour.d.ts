@@ -138,7 +138,7 @@ export interface Behaviour {
 export declare const maxBehaviourRules = 12;
 type Family = 'lanes' | 'pipeline' | 'time' | null;
 /** Which boards take rules: lane boards, the sales pipeline and the plans (null for every other). */
-export declare function behaviourFamily(board: Pick<Workshop, 'kind' | 'lanes' | 'experience'>): Family;
+export declare function behaviourFamily(board: Pick<Workshop, 'kind' | 'lanes' | 'experience'> & Partial<Pick<Workshop, 'quiz'>>): Family;
 export declare const emptyBehaviour: () => Behaviour;
 /** The board's rulebook, or an empty one. */
 export declare function behaviourOf(board: Pick<Workshop, 'behaviour'>): Behaviour;
@@ -215,4 +215,6 @@ export type WorkshopMoveCheck = {
 export declare function checkWorkshopMove(input: Workshop, cardRef: WorkshopRef, laneRef: WorkshopRef): WorkshopMoveCheck;
 /** A lane whose limit is a rule: set_lane_capacity changes the rule (a new limit never moves a card). Null for a lane without one. */
 export declare function setRuledLimit(board: Workshop, laneId: string, capacity: number | null, audit: RuleAudit): Workshop | string | null;
+/** The capacity rule's selector for every slot of a pipeline (learnBoards.ts): one rule holds them all to one number. */
+export declare const slotsWhere = "*slots";
 export {};

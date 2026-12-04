@@ -58,6 +58,7 @@ export type WorkshopEdit = {
     card: WorkshopRef;
     lane: WorkshopRef;
     override?: boolean;
+    index?: number;
 } | {
     kind: 'advance_card';
     card: WorkshopRef;

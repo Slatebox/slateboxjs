@@ -1,17 +1,18 @@
-import { planSamples as p } from "./workshop-rules.mjs";
-import { gridSamples as u } from "./workshop-grid.mjs";
-import { orderKeys as m } from "./workshop-nest.mjs";
-function r(e, t, o) {
+import { planSamples as p, treeBoard as u } from "./workshop-rules.mjs";
+import { gridSamples as g } from "./workshop-grid.mjs";
+import { o as m } from "./workshop-model.mjs";
+import "./workshop-nest.mjs";
+function r(e, t, a) {
   const i = m(t.length);
-  return t.map(([l, s, d], c) => ({ id: l, label: s, laneId: e, order: i[c], ...o && { parentId: o }, ...d }));
+  return t.map(([l, s, d], c) => ({ id: l, label: s, laneId: e, order: i[c], ...a && { parentId: a }, ...d }));
 }
-const a = (e) => ({
+const o = (e) => ({
   version: 1,
   rev: 0,
-  rules: e.map((t, o) => ({ id: "rule-" + (o + 1), on: !0, severity: "refuse", set: { by: "Slatebox", at: "2026-11-21T00:00:00.000Z", via: "preset" }, ...t }))
+  rules: e.map((t, a) => ({ id: "rule-" + (a + 1), on: !0, severity: "refuse", set: { by: "Slatebox", at: "2026-11-21T00:00:00.000Z", via: "preset" }, ...t }))
 });
-function g() {
-  const e = (t, o) => ({ role: "note", source: t, fields: { arr: o } });
+function b() {
+  const e = (t, a) => ({ role: "note", source: t, fields: { arr: a } });
   return {
     version: 1,
     kind: "nest",
@@ -29,10 +30,10 @@ function g() {
       ...r("piles", [["seats", "Seats are too expensive", e("Initech", 12e3)], ["annual", "Want annual billing", e("Hooli", 3e4)]], "pricing"),
       ...r("unsorted", [["trust", "I don’t trust the numbers", e("Umbrella", 6e4)], ["mobile", "Mobile app please", e("Hooli", 3e4)]])
     ],
-    behaviour: a([{ kind: "nests", role: "note", under: ["pile"] }, { kind: "depth", max: 1 }, { kind: "rank", by: "sources" }, { kind: "emptyDrop", drop: "new-pile" }])
+    behaviour: o([{ kind: "nests", role: "note", under: ["pile"] }, { kind: "depth", max: 1 }, { kind: "rank", by: "sources" }, { kind: "emptyDrop", drop: "new-pile" }])
   };
 }
-function b() {
+function h() {
   return {
     version: 1,
     kind: "nest",
@@ -50,7 +51,7 @@ function b() {
       ...r("tree", [["reconcile", "Reconcile with finance", { role: "solution" }]], "data-trust"),
       ...r("parked", [["templates", "Templates gallery", { role: "solution" }], ["digest", "Slack digest", { role: "solution" }]])
     ],
-    behaviour: a([
+    behaviour: o([
       { kind: "nests", role: "opportunity", under: ["outcome"] },
       { kind: "nests", role: "solution", under: ["opportunity"] },
       { kind: "depth", max: 3 },
@@ -58,7 +59,7 @@ function b() {
     ])
   };
 }
-const n = () => a([{ kind: "nests", role: "action", under: ["cause"], severity: "warn" }, { kind: "depth", max: 6, severity: "warn" }]);
+const n = () => o([{ kind: "nests", role: "action", under: ["cause"], severity: "warn" }, { kind: "depth", max: 6, severity: "warn" }]);
 function f() {
   return {
     version: 1,
@@ -80,7 +81,7 @@ function f() {
     behaviour: n()
   };
 }
-function v() {
+function k() {
   return {
     version: 1,
     kind: "nest",
@@ -98,8 +99,8 @@ function v() {
     behaviour: n()
   };
 }
-function k() {
-  const e = (t, o) => ({ fields: { effort: t, impact: o } });
+function v() {
+  const e = (t, a) => ({ fields: { effort: t, impact: a } });
   return {
     version: 1,
     kind: "nest",
@@ -118,11 +119,11 @@ function k() {
       ]),
       ...r("unscored", [["alerts", "Slack alerts"], ["audit", "Audit log"]])
     ],
-    behaviour: a([{ kind: "quadrant", quadrant: "do-now", max: 3 }])
+    behaviour: o([{ kind: "quadrant", quadrant: "do-now", max: 3 }])
   };
 }
-function h() {
-  const e = (t, o = !1) => ({ role: t, ...o && { fields: { contractor: 1 } } });
+function y() {
+  const e = (t, a = !1) => ({ role: t, ...a && { fields: { contractor: 1 } } });
   return {
     version: 1,
     kind: "nest",
@@ -138,7 +139,7 @@ function h() {
       ...r("org", [["tom", "Tom Berg", e("engineer")], ["ivy", "Ivy Moss", e("engineer")]], "kai"),
       ...r("unplaced", [["ae-1", "Account exec 1", e("open role")], ["ae-2", "Account exec 2", e("open role")]])
     ],
-    behaviour: a([
+    behaviour: o([
       { kind: "children", role: "manager", max: 6 },
       { kind: "parent", not: "open role" },
       { kind: "parent", not: "contractor" },
@@ -147,8 +148,8 @@ function h() {
     ])
   };
 }
-function y() {
-  const e = (t, o) => ({ role: t, owner: o });
+function w() {
+  const e = (t, a) => ({ role: t, owner: a });
   return {
     version: 1,
     kind: "nest",
@@ -164,7 +165,7 @@ function y() {
       ...r("goals", [["cache", "Cache the hot paths", e("initiative", "platform")]], "latency"),
       ...r("unplaced", [["partners", "Partner channel live", e("key result", "sales")]])
     ],
-    behaviour: a([
+    behaviour: o([
       { kind: "nests", role: "key result", under: ["objective"] },
       { kind: "nests", role: "initiative", under: ["key result"] },
       { kind: "sameOwnerAs", mode: "warn", severity: "warn" },
@@ -172,24 +173,40 @@ function y() {
     ])
   };
 }
-const P = {
+function S() {
+  return u({
+    title: "Kinds of social engineering",
+    root: "Social engineering",
+    parents: [{ label: "Phishing" }, { label: "Pretexting" }, { label: "Physical", place: !0 }],
+    cards: [
+      { label: "Vishing (voice calls)", under: "Phishing" },
+      { label: "Smishing (texts)", under: "Phishing" },
+      { label: "Fake IT support call", under: "Pretexting" },
+      { label: "Tailgating", under: "Physical" },
+      { label: "Dropped USB stick", under: "Physical" }
+    ]
+  }).board;
+}
+const R = {
   ...p,
-  "sort-evidence": g,
-  "discovery-tree": b,
+  "sort-evidence": b,
+  "discovery-tree": h,
   "break-down": f,
-  "incident-review": v,
-  "impact-effort": k,
-  reorg: h,
-  goals: y,
-  ...u
+  "incident-review": k,
+  "impact-effort": v,
+  reorg: y,
+  goals: w,
+  "sort-tree": S,
+  ...g
 };
 export {
   f as breakDownSample,
-  P as catalogSamples,
-  b as discoveryTreeSample,
-  y as goalsSample,
-  k as impactEffortSample,
-  v as incidentReviewSample,
-  h as reorgSample,
-  g as sortEvidenceSample
+  R as catalogSamples,
+  h as discoveryTreeSample,
+  w as goalsSample,
+  v as impactEffortSample,
+  k as incidentReviewSample,
+  y as reorgSample,
+  b as sortEvidenceSample,
+  S as sortTreeSample
 };

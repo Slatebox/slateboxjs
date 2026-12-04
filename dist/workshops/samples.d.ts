@@ -17,6 +17,11 @@ export declare function impactEffortSample(): Board;
 export declare function reorgSample(): Board;
 /** Goals & owners: objectives, key results and initiatives, each owned by a team; a key result owned outside its objective's team is flagged. */
 export declare function goalsSample(): Board;
+/**
+ * Sort into a tree (learnKinds.ts): social engineering, two kinds given, one to place with its own cards, and cards
+ * that wait in the tray. Ungraded: on a team slate it is a taxonomy to argue over; a course grades it with a key.
+ */
+export declare function sortTreeSample(): Board;
 /** The boards the library's business entries add (catalogPreset's samples), each made fresh, dated from the next Monday. */
 export declare const catalogSamples: {
     worksheet: typeof import("./grid").worksheetSample;
@@ -29,6 +34,7 @@ export declare const catalogSamples: {
     'impact-effort': typeof impactEffortSample;
     reorg: typeof reorgSample;
     goals: typeof goalsSample;
+    'sort-tree': typeof sortTreeSample;
     'launch-plan': typeof import("./launchPlan").launchPlanSample;
     'go-live': typeof import("./launchPlan").goLiveSample;
     'hiring-plan': typeof import("./hiringPlan").hiringPlanSample;
