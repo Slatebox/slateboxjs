@@ -3,6 +3,7 @@ import type { BusinessBoardRules, RuleFamily } from './kinds';
 import type { BehaviourRule, BehaviourVerdict } from './behaviour';
 import { type AxisScale, type AxisUnit } from './axisScale';
 import { type QuizResponse } from './quiz';
+import './learnModel';
 export type AxisRuleKindId = 'axisSnap' | 'axisRows' | 'axisSpacing' | 'rangeWidth';
 export declare const axisRuleKindIds: readonly string[];
 export declare const axisLimits: Readonly<{

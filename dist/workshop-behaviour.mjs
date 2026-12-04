@@ -1,6 +1,7 @@
-import { workshopRules as W, isPipeline as M, readAnswerQuestions as H, readWriteBody as P, readRevealBody as U, readTallyBody as K, a as Z, b as $, writeRuleSentence as J, revealRuleSentence as Q, tallyRuleSentence as Y, pipelineSlots as _, validateWorkshop as G, workshopReferences as V, workshopCandidate as R, workshopRefusal as X, workshopHardLimit as ee, workshopRulesLoaded as ne, workshopLaneHeld as T, said as re, registerRulebook as te, roundedBox as ie } from "./workshop-model.mjs";
+import { workshopRules as W, isPipeline as M, readAnswerQuestions as H, readWriteBody as P, readRevealBody as U, a as K, b as Z, writeRuleSentence as $, revealRuleSentence as J, tallyRuleSentence as Q, validateWorkshop as Y, workshopReferences as G, workshopCandidate as R, workshopRefusal as V, workshopHardLimit as X, workshopRulesLoaded as ee, workshopLaneHeld as T, said as ne, registerRulebook as re, roundedBox as te } from "./workshop-model.mjs";
+import { readTallyBody as ie, pipelineSlots as _ } from "./workshop-learn.mjs";
 import { D as L } from "./NoteDefaults-BjVBa8YH.mjs";
-const Oe = ["capacity", "path", "gate", "bin"], se = 12, j = { pipeline: [{ id: "amount", noun: "an amount" }] }, O = (e) => Object.values(j).flat().find((n) => n.id === e)?.noun ?? e, oe = /* @__PURE__ */ new Set(["label", "text", "title", "name", "words"]), x = (e) => ne(e.kind) ? W(e.kind).rulebook : void 0;
+const Ie = ["capacity", "path", "gate", "bin"], se = 12, j = { pipeline: [{ id: "amount", noun: "an amount" }] }, O = (e) => Object.values(j).flat().find((n) => n.id === e)?.noun ?? e, oe = /* @__PURE__ */ new Set(["label", "text", "title", "name", "words"]), x = (e) => ee(e.kind) ? W(e.kind).rulebook : void 0;
 function I(e) {
   return e.kind === "pipeline" ? "pipeline" : x(e) ? "time" : !e.kind && !e.experience && M(e) ? "lanes" : e.kind || e.experience || e.lanes.some((n) => n.station) ? null : "lanes";
 }
@@ -78,7 +79,7 @@ function z(e, n) {
         return f(["lane"]), { ...w, kind: "bin", lane: a(t.lane) };
       case "tally": {
         if (f(["show", "as"]), w.severity !== "warn") throw new Error("A tally never refuses a move: it only counts.");
-        return { ...w, kind: "tally", ...K(t, "lanes") };
+        return { ...w, kind: "tally", ...ie(t, "lanes") };
       }
       case "reveal": {
         if (f(["after", "notes", "truth"]), w.severity !== "warn") throw new Error("A reveal never refuses a move: it only shows notes once you answer.");
@@ -202,20 +203,20 @@ const E = {
     check: () => null
   },
   tally: {
-    sentence: (e) => Y(e),
-    check: () => null
-  },
-  reveal: {
     sentence: (e) => Q(e),
     check: () => null
   },
+  reveal: {
+    sentence: (e) => J(e),
+    check: () => null
+  },
   write: {
-    sentence: (e, n) => J(e, n),
+    sentence: (e, n) => $(e, n),
     check: () => null
   },
   answer: {
-    sentence: (e) => $(e),
-    check: (e, n, o, r) => Z(n, o, r)
+    sentence: (e) => Z(e),
+    check: (e, n, o, r) => K(n, o, r)
   }
 }, de = ["path", "gate", "capacity", "bin", "answer", "tally", "reveal", "write"], he = (e) => de.flatMap((n) => e.filter((o) => o.kind === n)), S = /* @__PURE__ */ new Set(["answer", "tally", "reveal", "write"]);
 function A(e, n) {
@@ -322,7 +323,7 @@ function ve(e, n, o, r) {
       return r.refuse(m instanceof Error ? m.message : String(m));
     }
     return r.done({ ...e, behaviour: h }, f);
-  }, u = (c) => a.rules.find((f) => f.id === c) ?? r.refuse("There is no rule " + re(c) + " on this board.", { code: "unknown_reference" }), s = (c) => c === "any" ? "any" : typeof c != "string" && !(c && typeof c == "object") ? r.refuse("Name the column the rule is about.", { code: "invalid_edit" }) : r.lane(c).id;
+  }, u = (c) => a.rules.find((f) => f.id === c) ?? r.refuse("There is no rule " + ne(c) + " on this board.", { code: "unknown_reference" }), s = (c) => c === "any" ? "any" : typeof c != "string" && !(c && typeof c == "object") ? r.refuse("Name the column the rule is about.", { code: "invalid_edit" }) : r.lane(c).id;
   if (n.kind === "remove_rule") {
     const c = u(n.rule);
     return c.kind === "write" && e.lanes.length < 2 ? r.refuse("This board is one column for its card to write in. Add a column before you remove that rule.") : l({ ...a, rev: a.rev + 1, rules: a.rules.filter((f) => f !== c) }, "Removed the rule: " + A(c, e));
@@ -356,14 +357,14 @@ function ve(e, n, o, r) {
   return l({ ...a, rev: a.rev + 1, rules: [...a.rules, w] }, "New rule: " + A(w, e));
 }
 function ge(e, n, o) {
-  const r = G(e), a = V(r), l = (h, m, k) => typeof k == "object" ? h.find((v) => v.id === k.id) : h.find((v) => v.id === k) ?? m.attempt(k), u = l(r.cards, a.cards, n), s = l(r.lanes, a.lanes, o);
+  const r = Y(e), a = G(r), l = (h, m, k) => typeof k == "object" ? h.find((v) => v.id === k.id) : h.find((v) => v.id === k) ?? m.attempt(k), u = l(r.cards, a.cards, n), s = l(r.lanes, a.lanes, o);
   if (!u || !s) return { refused: { sentence: u ? "There is no such column on this board." : "There is no such card on this board.", ruleId: null, nearest: null, overridable: !1 } };
   const i = r.lanes.map((h) => h.id), t = () => r.lanes.filter((h) => h.id !== u.laneId && h.id !== s.id && R(r, u.id, h.id)).sort((h, m) => Math.abs(i.indexOf(h.id) - i.indexOf(s.id)) - Math.abs(i.indexOf(m.id) - i.indexOf(s.id)))[0]?.label ?? null, d = R(r, u.id, s.id);
   if (d) {
     const h = d === r || !r.behaviour ? null : C(r, d);
     return { ok: !0, warnings: h && "ok" in h ? h.warnings : [] };
   }
-  const w = X(r, u.id, s.id) ?? "That move is not available.", c = y(r).rules.find((h) => h.on && w === xe(r, u.id, s.id, h)), f = ee(r, u.id, s.id) === null;
+  const w = V(r, u.id, s.id) ?? "That move is not available.", c = y(r).rules.find((h) => h.on && w === xe(r, u.id, s.id, h)), f = X(r, u.id, s.id) === null;
   return { refused: { sentence: w, ruleId: c?.id ?? null, nearest: t(), overridable: f, ...c && { set: c.set } } };
 }
 function xe(e, n, o, r) {
@@ -384,7 +385,7 @@ function Ae(e, n, o = {}) {
     width: n.width,
     height: i,
     shapeHint: "rectangle",
-    vectorPath: ie(n.width, i, o.cornerRadius ?? 0),
+    vectorPath: te(n.width, i, o.cornerRadius ?? 0),
     backgroundColor: "#f4f1e8",
     foregroundColor: o.textColor ?? L.fontColor,
     borderColor: "#b8b2a0",
@@ -410,7 +411,7 @@ function Ee(e, n) {
   const u = e.behaviour ? C(e, n) : null;
   return u && "refused" in u ? u.refused.sentence : null;
 }
-te({
+re({
   replacement: Ee,
   move: ge,
   diff: me,
@@ -446,7 +447,7 @@ export {
   ae as emptyBehaviour,
   se as maxBehaviourRules,
   ye as nextRuleId,
-  Oe as ruleKindIds,
+  Ie as ruleKindIds,
   A as ruleSentence,
   Se as setRuledLimit,
   g as slotsWhere,

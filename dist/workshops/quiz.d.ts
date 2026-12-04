@@ -9,6 +9,8 @@ export type QuizQuestionType = ClassicQuestionType | ResponseQuestionType | Late
 export declare const quizQuestionTypes: readonly ClassicQuestionType[];
 export declare const responseQuestionTypes: readonly ResponseQuestionType[];
 export declare const laterQuestionTypes: readonly LaterQuestionType[];
+export declare const isClassic: (type: QuizQuestionType) => type is ClassicQuestionType;
+export declare const isResponse: (type: QuizQuestionType) => type is ResponseQuestionType;
 /** One question as the board shows it (its stage): the question, its columns with what each says here, and its answer chips. */
 export interface QuizStage {
     qid: string;
@@ -171,22 +173,27 @@ export declare const quizLimits: Readonly<{
     sortCards: 8;
     columns: 5;
 }>;
+export declare const fail: (sentence: string) => never;
+export declare const rec: (value: unknown, sentence: string) => Record<string, unknown>;
+export declare const idOf: (value: unknown, sentence: string) => string;
+export declare function words(value: unknown, limit: number, what: string): string;
+export declare const only: (raw: Record<string, unknown>, keys: string[], what: string) => void;
 /**
  * A board's questions, read: every column and card they name is on the board, each chip answers one question, and
  * a question's columns are 2 to 5 of the board's, never the tray. Throws the sentence a person is given.
  */
 export declare function readQuiz(input: unknown, laneIds: string[], cardIds: string[]): WorkshopQuiz;
-/** The answer rule's questions, read against the board's stages (behaviour.ts calls it for an `answer` rule). */
-export declare function readAnswerQuestions(input: unknown, board: Pick<Workshop, 'quiz'> & Partial<Pick<Workshop, 'kind' | 'axis' | 'nest' | 'lanes' | 'cards'>>): AnswerQuestion[];
-/** One question's answer, checked against its stage: only its own columns and chips. Throws the sentence. */
-export declare function readQuizKeyEntry(stage: QuizStage, type: ClassicQuestionType, input: unknown): QuizKeyEntry;
+/** The answer rule's questions, read against the board's stages (quizResponse.ts, loaded with the rulebook). */
+export declare const readAnswerQuestions: (input: unknown, board: AnyBoard) => AnswerQuestion[];
+/** One question's answer, checked against its stage (quizResponse.ts, loaded with the rulebook). Throws the sentence. */
+export declare const readQuizKeyEntry: (stage: QuizStage, type: ClassicQuestionType, input: unknown) => QuizKeyEntry;
 /** The board's answer rule, or null. */
 export declare function quizAnswerRule(board: Pick<Workshop, 'behaviour'>): {
     id: string;
     questions: AnswerQuestion[];
 } | null;
-/** A whole key, checked against the board: every answer under a keyRef the answer rule names. Missing ones are left out. */
-export declare function readQuizKey(board: Workshop, input: unknown): QuizKey;
+/** A whole key, checked against the board (quizResponse.ts, loaded with the rulebook). Missing answers are left out. */
+export declare const readQuizKey: (board: Workshop, input: unknown) => QuizKey;
 /**
  * A learner's placements, read against the board: each chip of a question, once, in the tray or one of that
  * question's own columns, at a whole place. Throws the sentence.
@@ -199,6 +206,7 @@ export declare function readPlacements(board: Workshop, input: unknown): QuizPla
 export declare function applyPlacements(board: Workshop, placements: QuizPlacement[]): Workshop;
 /** One question's stage, as a board to draw: its prompt as the title, its columns as this stage names them, its own chips. */
 export declare function quizStageBoard(board: Workshop, qid: string): Workshop;
+export declare const count: (n: number, one: string, many?: string) => string;
 /**
  * Grade a learner's placements against the key. Ids only: which chip is in which column (and, for order, which slot).
  * Each question is worth its own points: single and true/false 1, multi one per choice judged (chosen or left), order
@@ -226,42 +234,22 @@ export declare const quizMarkLook: Readonly<{
  * draws (card.look). Derived only, for the learner's own view: never saved.
  */
 export declare function markQuizResults(board: Workshop, grade: QuizGrade): Workshop;
-/** The rulebook's line for the answer rule: what it grades, never the answers. */
-export declare function answerRuleSentence(rule: {
+/** The rulebook's line for the answer rule, and its check of one move (quizResponse.ts, loaded with the rulebook). */
+export declare const answerRuleSentence: (rule: {
     questions: AnswerQuestion[];
-}): string;
-/**
- * The answer rule's check of one move: while practicing, a warning when a chip goes to a column that is not one of
- * its question's own, or to an order or match slot another chip of that question already holds. Graded: nothing.
- * It never refuses (its severity is always warn).
- */
-export declare function answerRuleCheck(before: Workshop, after: Workshop, move: {
+}) => string;
+export declare const answerRuleCheck: (before: Workshop, after: Workshop, move: {
     card: WorkshopCard;
     to: string;
-}): {
+}) => {
     sentence: string;
 } | null;
-type AnyBoard = Pick<Workshop, 'quiz'> & Partial<Pick<Workshop, 'kind' | 'axis' | 'nest' | 'lanes' | 'cards' | 'behaviour'>>;
+export type AnyBoard = Pick<Workshop, 'quiz'> & Partial<Pick<Workshop, 'kind' | 'axis' | 'nest' | 'lanes' | 'cards' | 'behaviour'>>;
 /** The cards an axis question places: every card but a locked anchor (axis.ts reuses the locked rule for those). */
 export declare function axisAnswerCards(board: AnyBoard): string[];
-/** A round 2 question's answer, checked against its board: only its own cards, slots and values on its axis. */
+/** A round 2 question's answer, checked against its board: only its own cards, slots and values on its axis (quizResponse.ts). */
 export declare function readResponseKeyEntry(board: AnyBoard, question: AnswerQuestion, input: unknown): QuizKeyEntry;
-/**
- * A learner's answer, read against the board: the ids it names are on the board, its numbers on the board's axis, a
- * range's ends in order and within the board's rangeWidth, a tree with no loops. A bare list of placements (the
- * stored shape before round 2) reads as { t: 'placements' }. Wave B's answers are refused until their boards land.
- * Throws the sentence a person is given.
- */
+/** A learner's answer, read against the board (quizResponse.ts readResponse). Throws the sentence a person is given. */
 export declare function readResponse(board: Workshop, input: unknown): QuizResponse;
-/**
- * Grade a learner's answer against the key. Ids and numbers only, never words. Placements on a quiz are graded as
- * they always were (gradeQuiz). Round 2's questions each earn partial credit: a timeline 1 per chip within the full
- * mark and 0.5 within the half mark; an estimate 1, 0.5 or 0 (a range by whether it holds the truth and how wide it
- * is); a ranking n less its Kendall-tau distance in share of pairs; a tree 1 per card under its parent and 0.5 under
- * the right grandparent; a flow 1 per slot. Each result carries `partial` (0..1) and `truth` (for the reveal). The
- * sentence never names the right answer.
- */
+/** Grade a learner's answer against the key, ids and numbers only (quizResponse.ts, loaded with the rulebook). */
 export declare function gradeResponse(board: Workshop, response: QuizResponse | QuizPlacement[], key: QuizKey): QuizGrade;
-/** Kendall-tau distance: the pairs of `truth` the learner put the other way round (a card they left out loses its pairs). */
-export declare function kendallTauDistance(order: string[], truth: string[]): number;
-export {};

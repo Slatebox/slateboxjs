@@ -22,14 +22,12 @@ export interface EffectTarget {
         shapeHint?: string;
     } | null;
 }
+export declare const SVG_NS = "http://www.w3.org/2000/svg";
 export declare const EFFECT_COLORS: Readonly<{
     ripple: "#2d6cdf";
     pulse: "#2d6cdf";
     glow: "#2e7d32";
     shake: "#c62828";
-    flow: "#2d6cdf";
-    travel: "#f59e0b";
-    sweep: "#2e7d32";
 }>;
 /** The marker every effect element carries, so exports and readers of the canvas can leave them out. */
 export declare const EFFECT_ATTR = "data-sb-effect";
@@ -38,16 +36,3 @@ export declare const EFFECT_ATTR = "data-sb-effect";
  * shape, a note already gone), or a shake when motion is reduced.
  */
 export declare function playNodeEffect(node: EffectTarget | null | undefined, kind: NodeEffectKind, opts?: NodeEffectOptions): boolean;
-/** What playPathEffect needs of a slate: its notes by id (with their place on the canvas). */
-export interface PathEffectSlate {
-    nodes?: {
-        one?: (id: string) => any;
-        allNodes?: any[];
-    } | null;
-}
-/**
- * Play an effect across several notes: flow along a connector (`id` is its connection id, or a note's with `to`),
- * travel along `[id, ...path]` or a sweep over them. Answers whether anything was drawn. With less motion asked for,
- * the end note shows one still glow instead. Never saved; every element carries EFFECT_ATTR and goes on its own.
- */
-export declare function playPathEffect(slate: PathEffectSlate | null | undefined, id: string, kind: NodeEffectKind, opts?: NodeEffectOptions): boolean;

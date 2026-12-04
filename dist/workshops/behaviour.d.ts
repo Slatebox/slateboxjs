@@ -2,6 +2,7 @@ import type { Workshop } from './model';
 import type { WorkshopEdit, WorkshopRef } from './edits';
 import type { BusinessEditStep, BusinessEditTools } from './kinds';
 import { type TallyAs, type TallyShow } from './tally';
+import './learnModel';
 import { type RevealAfter } from './learnRules';
 import { type AnswerQuestion } from './quiz';
 export type RuleKindId = 'capacity' | 'path' | 'gate' | 'bin' | 'answer' | 'tally' | 'reveal' | 'write' | TimeRuleKindId | NestRuleKindId | GridRuleKindId | AxisRuleKindId;

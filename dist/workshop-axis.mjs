@@ -1,5 +1,6 @@
-import { registerWorkshopRules as K, axisValueText as v, said as m, axisValueAt as j, axisAnswerCards as E, readAnswerQuestions as F, axisSnapValue as D, axisDistance as N, revealRuleSentence as Z, tallyRuleSentence as H, b as X, readRevealBody as Q, readTallyBody as U, workshopEditKinds as P, workshopRuleSchema as _, axisFraction as ee, validateWorkshop as ae } from "./workshop-model.mjs";
-const ye = ["axisSnap", "axisRows", "axisSpacing", "rangeWidth", "locked", "answer", "tally", "reveal"], f = Object.freeze({ chips: 12, rows: 6, anchors: 6, label: 40, cards: 16 }), B = ["year", "month", "day", "number", "percent"], ne = ["percent", "count", "money", "plain"], c = (e) => {
+import { registerWorkshopRules as K, said as m, axisAnswerCards as j, readAnswerQuestions as F, revealRuleSentence as Z, tallyRuleSentence as H, b as X, readRevealBody as Q, workshopEditKinds as P, workshopRuleSchema as _, validateWorkshop as U } from "./workshop-model.mjs";
+import { axisValueText as v, axisValueAt as E, axisSnapValue as D, axisDistance as N, readTallyBody as ee, axisFraction as ae } from "./workshop-learn.mjs";
+const ke = ["axisSnap", "axisRows", "axisSpacing", "rangeWidth", "locked", "answer", "tally", "reveal"], f = Object.freeze({ chips: 12, rows: 6, anchors: 6, label: 40, cards: 16 }), B = ["year", "month", "day", "number", "percent"], ne = ["percent", "count", "money", "plain"], c = (e) => {
   throw new Error(e);
 }, x = (e, a) => typeof e == "number" && Number.isFinite(e) ? e : c(a), w = (e, a, n) => ((typeof e != "string" || !e.trim() || e.trim().length > a || /[<>\u0000-\u001f\u007f]/.test(e)) && c(n + " has 1 to " + a + " characters of plain text."), e.replace(/\s+/g, " ").trim());
 function L(e) {
@@ -119,7 +120,7 @@ function te(e, a, n) {
       return { ...a, kind: "answer", questions: l };
     }
     case "tally":
-      return o("A tally never refuses a move: it only counts."), { ...a, kind: "tally", ...U(e, "axis") };
+      return o("A tally never refuses a move: it only counts."), { ...a, kind: "tally", ...ee(e, "axis") };
     case "reveal":
       return o("A reveal never refuses a move: it only shows notes once you answer."), { ...a, kind: "reveal", ...Q(e) };
   }
@@ -221,12 +222,12 @@ function ue(e, a, n, s) {
   const { line: t } = L(e), [o, i] = [I(e, Math.min(n, s)), I(e, Math.max(n, s))];
   return { ...e, cards: e.cards.map((l) => l.id === a ? { ...l, laneId: t, at: o, range: [o, i] } : l) };
 }
-function ke(e) {
-  const a = new Set(E(e)), n = e.cards.filter((s) => a.has(s.id) && s.at !== void 0);
+function ve(e) {
+  const a = new Set(j(e)), n = e.cards.filter((s) => a.has(s.id) && s.at !== void 0);
   return e.axis?.range ? { t: "ranges", at: Object.fromEntries(n.map((s) => [s.id, s.range ?? [s.at, s.at]])) } : { t: "values", at: Object.fromEntries(n.map((s) => [s.id, s.at])) };
 }
-function ve(e) {
-  const a = E(e);
+function be(e) {
+  const a = j(e);
   return a.length > 0 && a.every((n) => e.cards.find((s) => s.id === n)?.at !== void 0);
 }
 function W(e, a, n) {
@@ -249,7 +250,7 @@ function W(e, a, n) {
     return n.done(i, m(t.label) + " is at " + h(i, l.at) + (l.row && s.rows ? " on " + m(s.rows.find((r) => r.id === l.row).label) : "") + ".", { cardId: t.id, laneId: e.lanes[0].id });
   }
   if (a.kind === "set_value") {
-    const t = E(e), o = a.card !== void 0 ? n.card(a.card) : t.length === 1 ? e.cards.find((r) => r.id === t[0]) : n.refuse("Say which chip.", { code: "invalid_edit" });
+    const t = j(e), o = a.card !== void 0 ? n.card(a.card) : t.length === 1 ? e.cards.find((r) => r.id === t[0]) : n.refuse("Say which chip.", { code: "invalid_edit" });
     k(e).has(o.id) && n.refuse(m(o.label) + " is an anchor: it stays put.", { cardId: o.id });
     const i = (r) => r >= s.min && r <= s.max && (s.scale !== "log" || r > 0);
     if (s.range) {
@@ -285,7 +286,7 @@ function W(e, a, n) {
   }
   if (a.kind === "move_card") {
     const t = n.card(a.card);
-    return n.lane(a.lane).id === e.lanes[1].id ? W(e, { kind: "place_card", card: { id: t.id }, tray: !0 }, n) : t.at !== void 0 ? n.done(e, m(t.label) + " is on the line already. Say where: place it at a value.", { cardId: t.id }) : W(e, { kind: "place_card", card: { id: t.id }, at: j(s, 0.5) }, n);
+    return n.lane(a.lane).id === e.lanes[1].id ? W(e, { kind: "place_card", card: { id: t.id }, tray: !0 }, n) : t.at !== void 0 ? n.done(e, m(t.label) + " is on the line already. Say where: place it at a value.", { cardId: t.id }) : W(e, { kind: "place_card", card: { id: t.id }, at: E(s, 0.5) }, n);
   }
   return null;
 }
@@ -309,7 +310,7 @@ const he = {
   validate: ie,
   planMove(e, a, n) {
     const s = e.cards.find((t) => t.id === a);
-    return !s || !e.lanes.some((t) => t.id === n) || k(e).has(a) ? s && s.laneId === n ? e : null : s.laneId === n ? e : S(e, a, n === e.lanes[1].id ? null : j(e.axis, 0.5));
+    return !s || !e.lanes.some((t) => t.id === n) || k(e).has(a) ? s && s.laneId === n ? e : null : s.laneId === n ? e : S(e, a, n === e.lanes[1].id ? null : E(e.axis, 0.5));
   },
   refusal(e, a) {
     const n = e.cards.find((s) => s.id === a);
@@ -444,7 +445,7 @@ function C() {
     behaviour: { version: 1, rev: 0, rules: [g(1, { kind: "axisSnap", step: 5 }, "refuse"), g(2, { kind: "tally", show: "after-answer", as: "distribution" })] }
   };
 }
-const be = { timeline: xe, estimate: pe, spectrum: C }, z = (e, a, n) => {
+const Ae = { timeline: xe, estimate: pe, spectrum: C }, z = (e, a, n) => {
   const s = e.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || n;
   let t = /^[a-z0-9]/.test(s) ? s : n + "-" + s, o = 2;
   for (; a.has(t); ) t = s + "-" + o++;
@@ -458,7 +459,7 @@ function ge(e) {
   for (let t = 1; t <= Math.min(a, Math.ceil(n * 3)); t++) a % t === 0 && Math.abs(t - n) <= Math.abs(s - n) && (s = t);
   return { tick: s, step: 1 };
 }
-function Ae(e) {
+function Se(e) {
   const a = w(e.title, 120, "A title");
   if (e.kind === "timeline") {
     const [n, s] = Array.isArray(e.range) ? e.range : c("A timeline needs its range: [start, end]."), t = s - n, o = e.unit === "year" ? Math.max(1, Math.ceil(t / 20)) : e.unit === "month" ? t > 36 ? 12 : t > 12 ? 3 : 1 : Math.max(1, Math.ceil(t / 30)), i = /* @__PURE__ */ new Set(), l = (e.chips ?? []).slice(0, f.chips).map((u) => ({ id: z(u, i, "chip"), label: w(u, 80, "A chip"), laneId: "tray" })), r = /* @__PURE__ */ new Set(), d = e.rows?.length ? e.rows.map((u) => ({ id: z(u, r, "row"), label: w(u, f.label, "A row") })) : void 0;
@@ -497,14 +498,14 @@ function Ae(e) {
   }
   return c("An axis component is a timeline, an estimate or a spectrum.");
 }
-const R = (e) => ae(e);
-function Se(e, a, n, s) {
-  return s + ee(e.axis, a) * (n - 2 * s);
-}
+const R = (e) => U(e);
 function Ie(e, a, n, s) {
-  return j(e.axis, (a - s) / (n - 2 * s));
+  return s + ae(e.axis, a) * (n - 2 * s);
 }
-function _e(e) {
+function _e(e, a, n, s) {
+  return E(e.axis, (a - s) / (n - 2 * s));
+}
+function Me(e) {
   const a = e.axis, n = [];
   if (a.scale === "log") {
     for (let i = Math.ceil(Math.log10(a.min) - 1e-9); 10 ** i <= a.max * (1 + 1e-9); i++) n.push({ at: 10 ** i, text: v(a, 10 ** i), major: !0 });
@@ -515,36 +516,36 @@ function _e(e) {
   for (let i = s; i <= a.max + 1e-9; i += a.tick, o++) n.push({ at: Number(i.toPrecision(12)), text: v(a, i), major: o % t === 0 });
   return n;
 }
-function Me(e, a, n, s) {
+function Te(e, a, n, s) {
   const t = e.tally;
   if (!t || t.as !== "distribution") return [];
   const o = t.bins, i = Math.max(1, ...o), l = a - 2 * n;
   return o.map((r, d) => ({ x: n + d / o.length * l, w: l / o.length, h: r / i * s, n: r }));
 }
-const Te = Object.freeze({ full: "var(--slatebox-board-accept, #1f7a5c)", half: "var(--slatebox-board-half, #b45309)", off: "var(--slatebox-board-refuse, #c2410c)" });
+const Oe = Object.freeze({ full: "var(--slatebox-board-accept, #1f7a5c)", half: "var(--slatebox-board-half, #b45309)", off: "var(--slatebox-board-refuse, #c2410c)" });
 export {
-  ve as axisAnswered,
+  be as axisAnswered,
   L as axisAreas,
   ce as axisFamily,
-  Me as axisHistogram,
+  Te as axisHistogram,
   f as axisLimits,
   k as axisLocked,
   S as axisPlace,
-  ke as axisResponse,
-  ye as axisRuleKindIds,
+  ve as axisResponse,
+  ke as axisRuleKindIds,
   T as axisRuleSentence,
   he as axisRules,
-  be as axisSamples,
+  Ae as axisSamples,
   ue as axisSetRange,
   I as axisSnap,
   se as axisStep,
   h as axisText,
-  _e as axisTicks,
-  Ie as axisValueOfX,
-  Se as axisX,
-  Ae as buildAxisComponent,
+  Me as axisTicks,
+  _e as axisValueOfX,
+  Ie as axisX,
+  Se as buildAxisComponent,
   le as checkAxis,
-  Te as closenessInk,
+  Oe as closenessInk,
   ge as estimateLine,
   pe as estimateSample,
   C as spectrumSample,

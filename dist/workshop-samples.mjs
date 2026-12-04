@@ -1,7 +1,7 @@
 import { planSamples as p, treeBoard as u } from "./workshop-rules.mjs";
 import { axisSamples as g } from "./workshop-axis.mjs";
 import { gridSamples as m } from "./workshop-grid.mjs";
-import { o as b } from "./workshop-model.mjs";
+import { o as b } from "./order-hqAVKycC.mjs";
 import "./workshop-nest.mjs";
 function r(e, t, a) {
   const i = b(t.length);

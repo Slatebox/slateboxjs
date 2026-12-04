@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "b226a1dc9fbbd8810e0f3ea3c5df0dd87133fada",
+  "commit": "6551879a396112d0f7bfa310c11b08bd3122a3fe",
   "branch": "engine/course-interactions-r2",
-  "dirty": false,
-  "builtAt": "2026-12-04T13:58:04.786Z"
+  "dirty": true,
+  "builtAt": "2026-12-04T14:56:29.218Z"
 }

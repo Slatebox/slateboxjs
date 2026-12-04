@@ -1,4 +1,5 @@
-import { registerWorkshopRules as me, workshopEditKinds as G, workshopRuleSchema as Q, said as g, i as we, c as O, workshopOverrideMark as ge, workshopShedMark as Ie, d as re, workshopHasMarks as ke, workshopFreshOverride as be, o as se, applyWorkshopEdits as Z, validateWorkshop as ve, workshopReferences as xe } from "./workshop-model.mjs";
+import { registerWorkshopRules as me, workshopEditKinds as G, workshopRuleSchema as Q, said as g, workshopOverrideMark as we, workshopShedMark as ge, workshopHasMarks as Ie, workshopFreshOverride as ke, applyWorkshopEdits as Z, validateWorkshop as be, workshopReferences as ve } from "./workshop-model.mjs";
+import { i as xe, a as O, b as re, o as se } from "./order-hqAVKycC.mjs";
 const $ = 6, T = (e) => /[^aeiou]y$/.test(e) ? e.slice(0, -1) + "ies" : /(?:s|sh|ch|x)$/.test(e) ? e + "es" : e + "s", z = (e) => e.charAt(0).toUpperCase() + e.slice(1), ee = (e) => (/^[aeiou]/i.test(e) ? "an " : "a ") + e, Ae = (e) => e.length > 1 ? e.slice(0, -1).join(", ") + " or " + e.at(-1) : e[0] ?? "";
 function j(e) {
   const r = typeof e == "string" ? e.trim().toLowerCase().replace(/\s+/g, " ") : "";
@@ -11,7 +12,7 @@ const oe = (e, r) => r + (e >= 1e6 ? Math.round(e / 1e5) / 10 + "M" : e >= 1e3 ?
   return "card-" + r;
 };
 let x = null;
-function We(e) {
+function Ke(e) {
   x = e, Object.assign(te, e.keys);
 }
 const D = (e, r, t) => {
@@ -151,9 +152,9 @@ const Y = ["nests", "depth", "children"];
 function L(e, r) {
   const t = (e.behaviour?.rules ?? []).filter((c) => c.on && Y.includes(c.kind)).sort((c, m) => Y.indexOf(c.kind) - Y.indexOf(m.kind)), n = [];
   if (!t.length) return x?.check(e, r, n) ?? { ok: !0, warnings: n };
-  const o = new Map(e.cards.map((c) => [c.id, c])), { tray: a } = _(r), i = ke(e, r), l = r.cards.filter((c) => {
+  const o = new Map(e.cards.map((c) => [c.id, c])), { tray: a } = _(r), i = Ie(e, r), l = r.cards.filter((c) => {
     const m = o.get(c.id);
-    return i && be(e, c) ? !1 : c.laneId !== a && (!m || m.parentId !== c.parentId || m.laneId !== c.laneId || m.role !== c.role);
+    return i && ke(e, c) ? !1 : c.laneId !== a && (!m || m.parentId !== c.parentId || m.laneId !== c.laneId || m.role !== c.role);
   }), y = (c, m) => c.cards.filter((s) => s.parentId === m).length;
   for (const c of t) {
     let m = null;
@@ -265,7 +266,7 @@ function ue(e, r) {
   }
   return n;
 }
-function Ke(e, r) {
+function Fe(e, r) {
   const t = b(e, r);
   if (!t) return null;
   const n = W(e, "emptyDrop")[0], { main: o, tray: a } = _(e), i = n?.drop ?? (e.nest?.layout === "clusters" ? "new-pile" : null);
@@ -295,8 +296,8 @@ function fe(e, r) {
   }
   return b(e, t) ? t : null;
 }
-function Fe(e, r, t) {
-  const n = ve(e), o = xe(n), a = (u) => typeof u == "object" ? b(n, fe(n, u.id) ?? "") : b(n, u) ?? o.cards.attempt(u) ?? void 0, i = a(r), l = t.under === void 0 ? null : a(t.under);
+function Be(e, r, t) {
+  const n = be(e), o = ve(n), a = (u) => typeof u == "object" ? b(n, fe(n, u.id) ?? "") : b(n, u) ?? o.cards.attempt(u) ?? void 0, i = a(r), l = t.under === void 0 ? null : a(t.under);
   if (!i || l === void 0) return { refused: { sentence: "There is no such card on this board.", ruleId: null, nearest: null, overridable: !1 } };
   const y = { kind: "nest_card", card: { id: i.id }, ...l ? { under: { id: l.id } } : t.lane ? { lane: t.lane } : {} }, c = Z(n, [y]);
   if (!("refused" in c)) {
@@ -460,12 +461,12 @@ function De(e, r, t) {
       const s = t.card(r.card), d = r.under === void 0 ? null : c(r.under), p = d?.laneId ?? (r.lane === void 0 ? s.laneId : t.lane(r.lane).id), h = r.before === void 0 ? null : t.card(r.before).id;
       let f = m(s, { laneId: p, under: d?.id ?? null, before: h });
       if (f === n) return t.done(n, g(s.label) + " is there already.", { laneId: p, cardId: s.id });
-      const u = d ? "under " + g(d.label) : p === a ? "to " + g(i) : "to the top of " + g(n.lanes[0].label), w = r.override === !0 ? L(n, f) : null, k = w && "refused" in w ? ge(s, w.refused.sentence, t.who ?? { by: "an agent", at: (/* @__PURE__ */ new Date()).toISOString() }, { parentId: s.parentId ?? null }) : null;
+      const u = d ? "under " + g(d.label) : p === a ? "to " + g(i) : "to the top of " + g(n.lanes[0].label), w = r.override === !0 ? L(n, f) : null, k = w && "refused" in w ? we(s, w.refused.sentence, t.who ?? { by: "an agent", at: (/* @__PURE__ */ new Date()).toISOString() }, { parentId: s.parentId ?? null }) : null;
       return f = k ? { ...f, cards: f.cards.map((I) => {
         if (I.id !== s.id) return I;
         const { override: M, ...S } = I;
         return { ...S, override: k };
-      }) } : Ie(n, f, s.id), f = l(f, p, s.id), t.done(f, "Moved " + g(s.label) + " " + u + (k ? " anyway. " + k.sentence : "."), { laneId: p, cardId: s.id });
+      }) } : ge(n, f, s.id), f = l(f, p, s.id), t.done(f, "Moved " + g(s.label) + " " + u + (k ? " anyway. " + k.sentence : "."), { laneId: p, cardId: s.id });
     }
     case "start_pile": {
       const s = t.card(r.card);
@@ -597,7 +598,7 @@ const ze = {
   order: (e, r) => de(e, r).map((t) => t.id),
   readCard(e, r, t) {
     if (e.parentId !== void 0 && (r.parentId = t.id(e.parentId)), e.role !== void 0 && (r.role = j(e.role)), e.order !== void 0) {
-      if (!we(e.order)) throw new Error("A card’s place is a short key.");
+      if (!xe(e.order)) throw new Error("A card’s place is a short key.");
       r.order = e.order;
     }
     e.source !== void 0 && (r.source = D(e.source, 60, "Say who said it in plain words."));
@@ -666,15 +667,15 @@ me(ze);
 export {
   re as byOrder,
   L as checkNest,
-  Fe as checkNestMove,
+  Be as checkNestMove,
   Se as extend,
-  we as isOrderKey,
+  xe as isOrderKey,
   fe as nestAlias,
   _ as nestAreas,
   je as nestCardText,
   B as nestDepth,
   Te as nestDrags,
-  Ke as nestEmptyDrop,
+  Fe as nestEmptyDrop,
   Oe as nestFamily,
   v as nestKids,
   ue as nestLegal,
@@ -687,7 +688,7 @@ export {
   R as nestSubtree,
   O as orderBetween,
   se as orderKeys,
-  We as registerNestPlus,
+  Ke as registerNestPlus,
   j as roleOf,
   ie as tidyKeys,
   _e as validateNest

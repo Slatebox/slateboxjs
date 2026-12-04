@@ -1,4 +1,6 @@
-import type { QuizTruth, Workshop, WorkshopCard } from './model';
+import type { QuizTruth, Workshop, WorkshopCard, WorkshopLane } from './model';
+import { freeOfPaths, isPipeline, pipelineLimits } from './learnHooks';
+export { freeOfPaths, isPipeline, pipelineLimits };
 /** A rank board's ordered column, and how many of its places count ("your top 3"). */
 export interface WorkshopRank {
     lane: string;
@@ -18,14 +20,10 @@ export declare const rankLimits: Readonly<{
     top: 12;
     minClass: 3;
 }>;
-export declare const pipelineLimits: Readonly<{
-    slots: 6;
-    columns: 6;
-    pieces: 10;
-    caption: 160;
-}>;
-/** A stored rank, read against the board's lanes (and its tray, when it is a knowledge check). */
-export declare function readRank(input: unknown, laneIds: string[], tray?: string): WorkshopRank;
+/** A stored rank, read against the board's lanes (and its tray, when it is a knowledge check); `fancy` for any board but plain columns. */
+export declare function readRank(input: unknown, laneIds: string[], tray?: string, fancy?: boolean): WorkshopRank;
+/** A top n ranking's column holds n: its capacity rule (or its column's limit) says so. */
+export declare function checkRankTop(board: Workshop): void;
 /** A card's order key on a rank board, read. */
 export declare function readRankKey(value: unknown): string;
 /** The ranked column's cards, first to last: by their keys (then ids, so every copy agrees). */
@@ -43,6 +41,35 @@ export declare function rankRemove(board: Workshop, cardId: string, laneId: stri
 export declare function rankArranged(cards: WorkshopCard[], lane: string): WorkshopCard[];
 /** The ranked column's place a drop at height `y` (board units, from the column's first card) means. */
 export declare function rankIndexAt(y: number, row: number, count: number): number;
+/** The keyboard's (and a phone's) reorder: the ranked card one place up (-1) or down (1), and what is said after its name. */
+export declare function rankStep(board: Workshop, cardId: string, by: number): {
+    board?: Workshop;
+    at: number;
+    said: string;
+};
+/**
+ * A ranking's board (`into`: with the card in the ranked column) with the card at the place a drop at height `y` means
+ * (board units from the column's first card, one `row` per card): the cards around it spring aside as the preview is
+ * drawn, and only the held card's order key changes.
+ */
+export declare function rankDropped(board: Workshop, into: Workshop, cardId: string, y: number, row: number): Workshop;
+/**
+ * When a reveal's notes are due for a round 2 board or rule: when the host releases them, once every chip is placed,
+ * or after this person answered (an axis board: every chip placed; any other: tally.ts tallyAnswered). On arrival (a
+ * scenario's host sends a branch's text only then) they show as after an answer.
+ */
+export declare function revealDue(board: Workshop, after: string | undefined, released: boolean): boolean;
+/**
+ * A move_card edit with an index on a ranking (edits.ts): the place in the ranked column is the card's order key, so
+ * only its key changes; a card from another column moves in (`moveTo`, with its rules) and takes that place.
+ */
+export declare function rankMove<Step extends {
+    board: Workshop;
+    said: string;
+}>(input: Workshop, subject: WorkshopCard, destination: WorkshopLane, index: number, said: (text: string) => string, moveTo: () => Step, done: (next: Workshop, sentence: string, ids: {
+    laneId?: string;
+    cardId?: string;
+}, changed: boolean) => Step): Step;
 /** What a ranked card says on the board: its place in the gutter ("2  Faster search"), and how the class differs. */
 export declare function rankCardText(board: Workshop, card: WorkshopCard, text: string): string;
 /**
@@ -67,15 +94,8 @@ export declare function rankClassOrder(board: Workshop): string[];
  * every item ranked). Graded: only once graded (the truth is in), so the class's order never stands in for the key.
  */
 export declare function rankAnswered(board: Pick<Workshop, 'rank' | 'cards' | 'quiz' | 'truth'>): boolean;
-/** Whether a board is a pipeline: a map that is a knowledge check (its stations are slots for its chips). */
-export declare function isPipeline(board: Pick<Workshop, 'lanes' | 'quiz'>): boolean;
 /** A pipeline’s slots: every station a question names (the tray is a station with no arrows, never a slot). */
 export declare function pipelineSlots(board: Pick<Workshop, 'lanes' | 'quiz'>): string[];
-/**
- * Whether a card is free of a map's paths: a card made from a note, or a pipeline’s chip (its stations are slots it
- * may go to in any order; the arrows are the flow it is learning, not a path it walks).
- */
-export declare function freeOfPaths(board: Pick<Workshop, 'lanes' | 'quiz'>, card: Pick<WorkshopCard, 'id' | 'free'>): boolean;
 /** A slot’s caption: what it really does ("Pre-train: learn from lots of text"), only once the truth has come back. */
 export declare function pipelineCaption(board: Pick<Workshop, 'truth' | 'lanes' | 'quiz'>, laneId: string): string;
 /** The truth a host hands in, read against the board: only its own cards and lanes, plain words. */

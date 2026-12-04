@@ -34,18 +34,11 @@ export interface WorkshopDistributionTally {
 }
 export declare function readTallyShow(value: unknown): TallyShow;
 export declare function readTally(input: unknown, laneIds: string[]): WorkshopTally;
-/**
- * A tally rule's body: when it shows, and what (counts, the default, or a distribution on an axis board). Rank, heat
- * and edges are named and refused until their boards land.
- */
-export declare function readTallyBody(rule: Record<string, unknown>, family: 'lanes' | 'axis'): {
+/** The rulebook's line for a tally rule (learnTally.ts, loaded with the rulebook). */
+export declare const tallyRuleSentence: (rule: {
     show: TallyShow;
     as?: TallyAs;
-};
-export declare function tallyRuleSentence(rule: {
-    show: TallyShow;
-    as?: TallyAs;
-}): string;
+}) => string;
 /** The board's tally rule when it is on, or null. */
 export declare function tallyRule(board: Pick<Workshop, 'behaviour'>): {
     show: TallyShow;

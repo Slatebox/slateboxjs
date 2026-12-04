@@ -6,11 +6,12 @@ export { releaseLoad, releasePlan } from './release';
 import type { Behaviour } from './behaviour';
 import { type WorkshopQuiz } from './quiz';
 import { type WorkshopTally } from './tally';
-import { type WorkshopRank, type WorkshopTruth } from './learnBoards';
-export { freeOfPaths, isPipeline, pipelineCaption, pipelineLimits, pipelineSlots, rankArranged, rankCardText, rankClassOrder, rankIndexAt, rankLimits, rankOrder, rankPlace, rankRemove, rankVersus, readRank, readTruth, type WorkshopRank, type WorkshopTruth } from './learnBoards';
-export { readQuiz, readAnswerQuestions, readQuizKey, readQuizKeyEntry, readPlacements, applyPlacements, gradeQuiz, quizStageBoard, quizAnswerRule, quizScoreText, markQuizResults, quizMarkLook, quizLimits, quizQuestionTypes, type WorkshopQuiz, type QuizStage, type AnswerQuestion, type QuizKey, type QuizKeyEntry, type QuizPlacement, type QuizGrade, type QuizQuestionResult, type QuizQuestionType, readResponse, gradeResponse, readResponseKeyEntry, kendallTauDistance, axisAnswerCards, responseQuestionTypes, laterQuestionTypes, quizResponseTags, type QuizResponse, type QuizTruth, type QuizCloseness, type PlaceKey, type EstimateKey, type ClassicQuestionType, type ResponseQuestionType, type LaterQuestionType } from './quiz';
+import type { WorkshopRank, WorkshopTruth } from './learnBoards';
+export { freeOfPaths, isPipeline, learnModelLoaded, pipelineLimits } from './learnHooks';
+export type { WorkshopRank, WorkshopTruth } from './learnBoards';
+export { readQuiz, readAnswerQuestions, readQuizKey, readQuizKeyEntry, readPlacements, applyPlacements, gradeQuiz, quizStageBoard, quizAnswerRule, quizScoreText, markQuizResults, quizMarkLook, quizLimits, quizQuestionTypes, type WorkshopQuiz, type QuizStage, type AnswerQuestion, type QuizKey, type QuizKeyEntry, type QuizPlacement, type QuizGrade, type QuizQuestionResult, type QuizQuestionType, readResponse, gradeResponse, readResponseKeyEntry, axisAnswerCards, responseQuestionTypes, laterQuestionTypes, quizResponseTags, type QuizResponse, type QuizTruth, type QuizCloseness, type PlaceKey, type EstimateKey, type ClassicQuestionType, type ResponseQuestionType, type LaterQuestionType } from './quiz';
 import type { GridCell, GridFields } from './gridGeometry';
-import type { AxisFormat, AxisScale, AxisUnit } from './axisScale';
+import type { AxisFormat, AxisNumbers, AxisScale, AxisUnit } from './axisScale';
 export type { GridCell, GridFields, GridPageSize, GridOrientation } from './gridGeometry';
 export type { Behaviour, BehaviourRule, BehaviourVerdict, RuleAudit, RuleBody, RuleInput, RuleKindId, WorkshopMoveCheck } from './behaviour';
 export { registerRulebook, rulebook, rulebookLoaded, registerWorkshopRules, workshopRulesLoaded, workshopRules, workshopNewCardName, type RulebookHooks, type BusinessBoardRules, type BusinessEditStep, type BusinessEditTools, type WorkshopFieldReader, type WorkshopLimits } from './kinds';
@@ -379,7 +380,8 @@ export interface AxisFields {
     }[];
 }
 export type { AxisScale, AxisUnit, AxisFormat } from './axisScale';
-export { axisFraction, axisValueAt, axisSnapValue, axisValueText, axisDistance } from './axisScale';
+/** Where a value sits along an axis board's line, 0 to 1 (axisScale.ts, loaded with the rulebook). */
+export declare const axisFraction: (axis: AxisNumbers, value: number) => number;
 export declare function businessKind(board: Pick<Workshop, 'kind'>): BusinessBoardKind | undefined;
 /** The id of the note a card stands for: the note it was made from, when that note's id is not the card's. */
 export declare function workshopNoteIdOf(card: Pick<WorkshopCard, 'id' | 'noteId'>): string;
@@ -879,7 +881,7 @@ export declare const industrialWorkshop: Workshop;
 export * from './moonGallery';
 export * from './darkroom/model';
 export * from './edits';
-export { readTally, readTallyShow, readTallyBody, tallyCaption, tallyCounts, tallyAnswered, tallyRule, tallyRuleSentence, tallyShows, tallyAses, type TallyShow, type TallyAs, type WorkshopTally, type WorkshopCountsTally, type WorkshopDistributionTally } from './tally';
+export { readTally, readTallyShow, tallyCaption, tallyCounts, tallyAnswered, tallyRule, tallyRuleSentence, tallyShows, tallyAses, type TallyShow, type TallyAs, type WorkshopTally, type WorkshopCountsTally, type WorkshopDistributionTally } from './tally';
 export { readRevealBody, readWriteBody, revealRule, revealRuleSentence, writeRules, writeRuleSentence, writtenText, learnRuleLimits, revealAfters, type RevealAfter, type RevealRuleBody, type WriteRuleBody } from './learnRules';
 export { said, listed, unquoted, named, countWord, pointing, workshopFinder, WorkshopReferenceError, type WorkshopFinder } from './names';
 export { attachWorkshop, type AttachWorkshopOptions, type AttachedWorkshop, type WorkshopCandidateChooser, type WorkshopChangeEvent, type WorkshopRefusalEvent, type WorkshopSelection, type WorkshopOverrideAsk, type WorkshopOverrideOffer, type WorkshopBoardKit, type PartPlace, type BoardLayer, type BoardLayerState, type HandleResult, registerRuleControls, type RuleControlsMode, type RuleControlsHooks, type WorkshopRelease } from './native';
