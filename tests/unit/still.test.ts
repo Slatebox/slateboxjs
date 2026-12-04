@@ -169,6 +169,17 @@ describe('the renderer stays out of a first visit', () => {
     expect(loaded).toContain('grid')
     expect(loaded).not.toContain('nest')
   })
+  it('fetches the rulebook for a ranking without rules: its order is read by the code that loads with it', async () => {
+    const model = await import('../../src/workshops/model')
+    const r = createStillRenderer({ ...modules, model: async () => ({ ...model, rulebookLoaded: () => false }) })
+    loaded.length = 0
+    await r.loadBoardKit({ version: 1, title: 'Hand made', lanes: [{ id: 't', label: 'Tray' }, { id: 'r', label: 'Ranked' }],
+      cards: [{ id: 'a', label: 'A', laneId: 'r' }], rank: { lane: 'r' } })
+    expect(loaded).toContain('behaviour')
+    loaded.length = 0
+    await r.loadBoardKit({ version: 1, title: 'Plain', lanes: [{ id: 'a', label: 'A' }], cards: [] })
+    expect(loaded).not.toContain('behaviour')
+  })
   it('a still is read-only and laid out as a desktop canvas shows it; a draft wears its frame', () => {
     expect(source).toMatch(/readOnly: true/)
     expect(source).toMatch(/how === 'draft' \? \{ draft: true \} : \{ still: true \}/)
