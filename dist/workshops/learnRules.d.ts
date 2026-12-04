@@ -1,7 +1,16 @@
 import type { Workshop } from './model';
+/**
+ * When a reveal shows (round 2): after this person answers (today's), as a token arrives at a station (a scenario's
+ * branch, sent by the host only then), once every chip is placed, or when the host says. `notes` are slate notes it
+ * shows; `truth` draws the key's overlay for this person once graded (true spots, the right order, the expert tree),
+ * from the host's release (release.truth), never from the board.
+ */
+export type RevealAfter = 'answer' | 'arrive' | 'all-placed' | 'host';
+export declare const revealAfters: readonly RevealAfter[];
 export interface RevealRuleBody {
-    after: 'answer';
-    notes: string[];
+    after: RevealAfter;
+    notes?: string[];
+    truth?: boolean;
 }
 export interface WriteRuleBody {
     card: string;
@@ -14,10 +23,10 @@ export declare const learnRuleLimits: Readonly<{
     writeMax: 2000;
     cardLabel: 80;
 }>;
-export declare function readRevealBody(rule: Record<string, unknown>): RevealRuleBody;
-export declare function readWriteBody(rule: Record<string, unknown>, board: Pick<Workshop, 'cards' | 'quiz'>): WriteRuleBody;
-export declare function revealRuleSentence(rule: RevealRuleBody): string;
-export declare function writeRuleSentence(rule: WriteRuleBody, board: Pick<Workshop, 'cards' | 'lanes'>): string;
+export declare const readRevealBody: (rule: Record<string, unknown>) => RevealRuleBody;
+export declare const readWriteBody: (rule: Record<string, unknown>, board: Pick<Workshop, "cards" | "quiz">) => WriteRuleBody;
+export declare const revealRuleSentence: (rule: RevealRuleBody) => string;
+export declare const writeRuleSentence: (rule: WriteRuleBody, board: Pick<Workshop, "cards" | "lanes">) => string;
 /** The board's reveal rule when it is on, or null. */
 export declare function revealRule(board: Pick<Workshop, 'behaviour'>): (RevealRuleBody & {
     id: string;

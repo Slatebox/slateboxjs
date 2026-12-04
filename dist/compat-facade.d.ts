@@ -21,6 +21,7 @@ import { Slate } from "./core/Slate";
 import type { Node as V2Node } from "./core/Node";
 import * as utilsModule from "./utils";
 import { type AnimationDef } from "./core/Animations";
+import type { NodeEffectKind, NodeEffectOptions } from "./core/effects";
 /** v1-style events object passed as the 2nd constructor argument. */
 export type V1Events = Record<string, ((...args: any[]) => any) | undefined>;
 /**
@@ -182,6 +183,10 @@ declare class slate {
     private resolveContainer;
     /** v1: async init resolving to the slate itself. */
     init(): Promise<this>;
+    /** A transient effect on a note or path (Slate.effect), as on the v2 slate; false before init. */
+    effect(nodeId: string, kind: NodeEffectKind, options?: NodeEffectOptions): boolean;
+    /** Slate.preloadEffects. */
+    preloadEffects(): Promise<void>;
     /** v1: `slate.exportJSON()` → JSON string */
     exportJSON(): string;
     /** v1: `slate.loadJSON(jsonString)` */

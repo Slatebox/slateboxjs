@@ -13,6 +13,7 @@
 import type { NodeJSON } from '../core/Serialization';
 import { type Workshop, type WorkshopBoardLayout, type WorkshopCardAsNote, type WorkshopCardLook, type WorkshopLine, type WorkshopNoteStyle } from './model';
 import { type WorkshopEdit } from './edits';
+import { type QuizTruth } from './quiz';
 /**
  * What a person changed. A move names the card and its new lane; a rename names the lane or
  * card and its new label. `noteToCard`: an ordinary note became card `cardId` at the foot of
@@ -28,6 +29,8 @@ import { type WorkshopEdit } from './edits';
 export interface WorkshopChangeEvent {
     cardId?: string;
     laneId?: string;
+    /** A ranking (learnBoards.ts): the place the card took in the ranked column, 0 first (move_card index). */
+    index?: number;
     rename?: {
         laneId?: string;
         cardId?: string;
@@ -152,6 +155,19 @@ export interface BoardLayerState {
     gripSize?: number;
     /** A person picked a map's path (outside focus). */
     onPick?(key: string): void;
+    /**
+     * What the host released to this person once graded (round 2): the truth a reveal with truth draws (true spots,
+     * drift lines). Never from the board: only what the host passes (AttachWorkshopOptions.release, setRelease).
+     */
+    release?: WorkshopRelease | null;
+    /** This person's own earlier values (a paired spectrum's shift arrow), by chip id, as the host passes them. */
+    earlier?: Record<string, number> | null;
+    /** A learner answering (AttachWorkshopOptions.answering). */
+    answering?: boolean;
+}
+/** What a host releases to one person once their answer is graded: the truth to draw (quiz.ts QuizTruth). */
+export interface WorkshopRelease {
+    truth?: QuizTruth;
 }
 export interface BoardLayer {
     draw(board: Workshop, preview: Workshop | null, state: BoardLayerState): void;
@@ -243,6 +259,8 @@ export interface WorkshopBoardKit {
     }[] | string | null;
     /** What a screen reader is told a focused card's keys do, after its name. */
     cardKeys?: string;
+    /** What a screen reader calls one of this board's cards, when its column alone does not say where it is (an axis chip's value). */
+    cardName?: (board: Workshop, cardId: string) => string | null;
     /** Outline the lanes a held card may go to. Off for a launch plan, where every team takes every task. */
     laneCues: boolean;
     /** The card a part belongs to (a card, or one of its grips); null for any other part. Left out, only a card's own note. */
@@ -352,6 +370,13 @@ export interface AttachWorkshopOptions {
      * learner who comes back sees their own words. A card with nothing written shows its own label as the invitation.
      */
     written?: Record<string, string>;
+    /**
+     * While answering: what the host released once this person's answer was graded (round 2): `truth` for a reveal
+     * with truth (an axis board's true spots and drift lines). The board never holds it. Change it with setRelease.
+     */
+    release?: WorkshopRelease | null;
+    /** While answering: this person's own earlier values by chip id (a paired spectrum draws how far they moved). */
+    earlier?: Record<string, number> | null;
     /** Top-left corner of the artwork in world units. Defaults to the right of what the slate already holds. */
     origin?: {
         x: number;
@@ -544,6 +569,16 @@ export interface AttachedWorkshop {
     pulse(): boolean;
     /** What this person wrote in the board's write cards (learnRules.ts), by card id. */
     readonly written: Record<string, string>;
+    /**
+     * The host released this person's graded result (round 2): a reveal with truth draws it (an axis board's true spots,
+     * drift lines and the class's spread labels); null takes it away. A reveal after the host shows its notes now.
+     */
+    setRelease(release: WorkshopRelease | null): void;
+    /**
+     * While answering: this person's own earlier values by chip id (a paired spectrum draws how far they moved), as the
+     * host learns them after the board was attached (the earlier answer was made on another board); null takes them away.
+     */
+    setEarlier(earlier: Record<string, number> | null): void;
 }
 /**
  * Draw `workshop` on `slate` as native notes and let people play it.

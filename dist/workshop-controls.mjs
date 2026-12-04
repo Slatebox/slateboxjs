@@ -343,7 +343,7 @@ function He(i, p, f) {
   }
   const s = p.find((a) => a.kind === "reveal");
   if (s) {
-    const a = s.on !== !1, c = s.notes.length, l = c === 1 ? "One note" : c + " notes";
+    const a = s.on !== !1, c = (s.notes ?? []).length, l = c === 1 ? "One note" : c + " notes";
     f({
       id: "reveal",
       primitive: "reveal",

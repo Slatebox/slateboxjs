@@ -1,9 +1,11 @@
 import type { Workshop } from './model';
 import type { WorkshopEdit, WorkshopRef } from './edits';
 import type { BusinessEditStep, BusinessEditTools } from './kinds';
-import { type TallyShow } from './tally';
+import { type TallyAs, type TallyShow } from './tally';
+import './learnModel';
+import { type RevealAfter } from './learnRules';
 import { type AnswerQuestion } from './quiz';
-export type RuleKindId = 'capacity' | 'path' | 'gate' | 'bin' | 'answer' | 'tally' | 'reveal' | 'write' | TimeRuleKindId | NestRuleKindId | GridRuleKindId;
+export type RuleKindId = 'capacity' | 'path' | 'gate' | 'bin' | 'answer' | 'tally' | 'reveal' | 'write' | TimeRuleKindId | NestRuleKindId | GridRuleKindId | AxisRuleKindId;
 export declare const ruleKindIds: readonly RuleKindId[];
 /** A plan's rule kinds (timeRules.ts, with the plans' rules): a launch plan's and a hiring plan's. */
 export type TimeRuleKindId = 'deadline' | 'overlap' | 'snap' | 'workdays' | 'blackout' | 'cascade' | 'locked';
@@ -11,6 +13,8 @@ export type TimeRuleKindId = 'deadline' | 'overlap' | 'snap' | 'workdays' | 'bla
 export type NestRuleKindId = 'nests' | 'children' | 'depth' | 'rank' | 'emptyDrop' | 'quadrant' | 'parent' | 'contains' | 'sameOwnerAs';
 /** A grid sheet's rule kinds (grid.ts): the tiles it uses, how many of a kind, what every page needs, how big a kind spans. */
 export type GridRuleKindId = 'tileTypes' | 'tileMax' | 'tileNeeds' | 'tileSpan';
+/** An axis board's rule kinds (axis.ts): the step values snap to, a chip on any row or its own, chips that fan out, a range's width. */
+export type AxisRuleKindId = 'axisSnap' | 'axisRows' | 'axisSpacing' | 'rangeWidth';
 /** Who set a rule, when, and from where (canvas: a rule control drawn on the board). Shown when a refusal is explained. */
 export interface RuleAudit {
     by: string;
@@ -39,10 +43,12 @@ export type RuleBody = {
 } | {
     kind: 'tally';
     show: TallyShow;
+    as?: TallyAs;
 } | {
     kind: 'reveal';
-    after: 'answer';
-    notes: string[];
+    after: RevealAfter;
+    notes?: string[];
+    truth?: boolean;
 } | {
     kind: 'write';
     card: string;
@@ -122,6 +128,19 @@ export type RuleBody = {
     type: string;
     rows: number;
     cols: number;
+} | {
+    kind: 'axisSnap';
+    step: number;
+} | {
+    kind: 'axisRows';
+    cards: 'any' | 'own';
+} | {
+    kind: 'axisSpacing';
+    min: number;
+} | {
+    kind: 'rangeWidth';
+    min?: number;
+    max?: number;
 };
 export type BehaviourRule = RuleBody & {
     id: string;
@@ -138,7 +157,7 @@ export interface Behaviour {
 export declare const maxBehaviourRules = 12;
 type Family = 'lanes' | 'pipeline' | 'time' | null;
 /** Which boards take rules: lane boards, the sales pipeline and the plans (null for every other). */
-export declare function behaviourFamily(board: Pick<Workshop, 'kind' | 'lanes' | 'experience'>): Family;
+export declare function behaviourFamily(board: Pick<Workshop, 'kind' | 'lanes' | 'experience'> & Partial<Pick<Workshop, 'quiz'>>): Family;
 export declare const emptyBehaviour: () => Behaviour;
 /** The board's rulebook, or an empty one. */
 export declare function behaviourOf(board: Pick<Workshop, 'behaviour'>): Behaviour;
@@ -215,4 +234,6 @@ export type WorkshopMoveCheck = {
 export declare function checkWorkshopMove(input: Workshop, cardRef: WorkshopRef, laneRef: WorkshopRef): WorkshopMoveCheck;
 /** A lane whose limit is a rule: set_lane_capacity changes the rule (a new limit never moves a card). Null for a lane without one. */
 export declare function setRuledLimit(board: Workshop, laneId: string, capacity: number | null, audit: RuleAudit): Workshop | string | null;
+/** The capacity rule's selector for every slot of a pipeline (learnBoards.ts): one rule holds them all to one number. */
+export declare const slotsWhere = "*slots";
 export {};

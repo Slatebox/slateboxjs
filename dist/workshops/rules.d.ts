@@ -2,6 +2,7 @@ export * from './plans';
 export * from './nest';
 export * from './nestPlus';
 export * from './grid';
+export * from './axis';
 export * from './pipeline';
 export * from './budget';
 export * from './numbers';
@@ -17,3 +18,5 @@ export declare const planSamples: {
     pipeline: typeof samplePipeline;
     budget: typeof sampleBudget;
 };
+export * from './learnKinds';
+import './learnModel';

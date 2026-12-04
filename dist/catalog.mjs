@@ -1,4 +1,4 @@
-const $ = "1.0", G = [
+const G = "1.0", Y = [
   { id: "all", label: "All" },
   { id: "plan", label: "Plan" },
   { id: "decide", label: "Decide" },
@@ -7,7 +7,7 @@ const $ = "1.0", G = [
   { id: "map", label: "Map" },
   { id: "make", label: "Make & print" },
   { id: "learn", label: "Learn" }
-], D = (a = "Slatebox") => ({ by: a, at: "2026-11-21T00:00:00.000Z", via: "preset" }), L = {
+], P = (a = "Slatebox") => ({ by: a, at: "2026-11-21T00:00:00.000Z", via: "preset" }), O = {
   "now-next-later": {
     title: "Now, next, later",
     lanes: [{ id: "now", label: "Now" }, { id: "next", label: "Next" }, { id: "later", label: "Later" }],
@@ -47,12 +47,12 @@ const $ = "1.0", G = [
     ],
     rules: [{ kind: "path", from: "any", noSkip: !0 }, { kind: "capacity", where: "doing", max: 3 }, { kind: "bin", lane: "wont" }]
   }
-}, W = () => ({ version: 1, title: "Decision path", lanes: [
+}, z = () => ({ version: 1, title: "Decision path", lanes: [
   { id: "question", label: "The question", station: { column: 0, row: 0, next: ["option-a", "option-b"], outcome: "Say what you are deciding." } },
   { id: "option-a", label: "Option A", station: { column: 1, row: 0, next: ["decide"], outcome: "Weigh the first option." } },
   { id: "option-b", label: "Option B", station: { column: 1, row: 1, next: ["decide"], outcome: "Weigh the second option." } },
   { id: "decide", label: "Decide", station: { column: 2, row: 0, next: [], outcome: "Write down what you chose and why." } }
-], cards: [{ id: "token", label: "Our choice", laneId: "question" }] }), e = (a, t, r, s) => ({ edit: a, words: t, say: r, ...s && { rule: s } }), b = (a = e("add_rule", "Cards move one column at a time", "Cards move one column at a time", "path"), t = []) => [
+], cards: [{ id: "token", label: "Our choice", laneId: "question" }] }), e = (a, t, r, s) => ({ edit: a, words: t, say: r, ...s && { rule: s } }), f = (a = e("add_rule", "Cards move one column at a time", "Cards move one column at a time", "path"), t = []) => [
   e("add_rule", "Limit a column", "Let {busy} hold 1", "capacity"),
   a,
   ...t,
@@ -64,7 +64,7 @@ const $ = "1.0", G = [
   e("rename_workshop", "Rename the board", "Rename the board to Team review"),
   e("set_rule", "Warn instead of refusing", "Just warn me when {ruled} is full"),
   e("remove_rule", "Remove a rule", "Remove the {ruled} rule")
-], u = ["Up to 8 boards on one slate, side by side; past that, it opens on a new slate.", "Up to 5 columns and 24 cards."], P = (a) => [...new Set(a.map((t) => t.edit))], C = (a) => [...new Set(a.flatMap((t) => t.rule ? [t.rule] : []))], m = (a, t, r, s, i, l, o, n = {}) => ({
+], c = ["Up to 8 boards on one slate, side by side; past that, it opens on a new slate.", "Up to 5 columns and 24 cards."], T = (a) => [...new Set(a.map((t) => t.edit))], D = (a) => [...new Set(a.flatMap((t) => t.rule ? [t.rule] : []))], g = (a, t, r, s, i, l, o, n = {}) => ({
   id: a,
   group: t,
   name: r,
@@ -72,14 +72,14 @@ const $ = "1.0", G = [
   synonyms: i,
   build: { kind: "lanes" },
   addSay: ["Add " + h(r) + r.toLowerCase(), "Add " + h(r) + r.toLowerCase() + " about {topic}"],
-  edits: P(n.moves ?? b()),
-  rules: C(n.moves ?? b()),
-  moves: b(),
-  limits: u,
+  edits: T(n.moves ?? f()),
+  rules: D(n.moves ?? f()),
+  moves: f(),
+  limits: c,
   loop: { src: "/library/" + a + ".svg", alt: r + ": " + o.join(" "), caption: l, steps: o },
   multiPerSlate: !0,
   ...n
-}), c = (a) => ({ moves: a, edits: P(a), rules: C(a) }), N = (a) => a ? [
+}), u = (a) => ({ moves: a, edits: T(a), rules: D(a) }), U = (a) => a ? [
   e("add_rule", "Let a task slip, in red", "Let things slip past " + a + " but show them in red", "deadline"),
   e("set_rule", "Stop a slip at what waits on it", "Stop me instead of pushing dependent tasks", "cascade"),
   e("add_rule", "Add a freeze", "Nothing ships in code freeze, {dates}", "blackout"),
@@ -108,11 +108,11 @@ const $ = "1.0", G = [
   synonyms: s,
   build: { kind: n, sample: o },
   addSay: ["Add " + h(t) + t.toLowerCase(), "Add " + h(t) + t.toLowerCase() + " about {topic}"],
-  ...c(N(n === "hiring-plan" ? "" : o === "go-live" ? "go-live" : "launch")),
-  limits: [n === "hiring-plan" ? "Cost is per role band, never per person. On a phone it is read-only." : "Up to 12 tasks on 2 to 4 teams.", u[0]],
+  ...u(U(n === "hiring-plan" ? "" : o === "go-live" ? "go-live" : "launch")),
+  limits: [n === "hiring-plan" ? "Cost is per role band, never per person. On a phone it is read-only." : "Up to 12 tasks on 2 to 4 teams.", c[0]],
   loop: { src: "/library/" + a + ".svg", alt: t + ": " + l.join(" "), caption: i, steps: l },
   multiPerSlate: !0
-}), f = (a, t) => [...a ? [
+}), v = (a, t) => [...a ? [
   e("add_rule", "Weight piles by ARR", "Weight by ARR", "rank"),
   e("add_rule", "Cap a pile", "Piles hold at most 2", "children"),
   e("add_rule", "Send far drops to Unsorted", "Drops in empty space go to Unsorted", "emptyDrop"),
@@ -125,7 +125,7 @@ const $ = "1.0", G = [
 ] : [
   ...t,
   e("nest_card", "Move a card under another", "Move {item} under {parent}")
-], e("rename_card", "Rename a card", "Rename {item} to Self-serve import"), e("remove_card", "Remove a card", "Remove {item}")], R = [e("set_rule", "Make a warning a rule", "Stop me when an action is not under a cause", "nests"), e("add_card", "Ask why once more", "Add a cause called Unclear pricing page under {parent}")], v = (a, t, r, s, i, l, o, n, d) => (
+], e("rename_card", "Rename a card", "Rename {item} to Self-serve import"), e("remove_card", "Remove a card", "Remove {item}")], x = [e("set_rule", "Make a warning a rule", "Stop me when an action is not under a cause", "nests"), e("add_card", "Ask why once more", "Add a cause called Unclear pricing page under {parent}")], b = (a, t, r, s, i, l, o, n, d) => (
   // A name that is a verb ("Sort the evidence") is added as a board to do it.
   {
     id: a,
@@ -135,12 +135,12 @@ const $ = "1.0", G = [
     synonyms: i,
     build: { kind: "nest", sample: l },
     addSay: [0, 1].map((p) => "Add " + (/^(?:sort|break)\b/i.test(r) ? "a board to " : h(r)) + r.toLowerCase() + (p ? " about {topic}" : "")),
-    ...c(d),
-    limits: ["Up to 40 cards. On a phone it is an outline.", u[0]],
+    ...u(d),
+    limits: ["Up to 40 cards. On a phone it is an outline.", c[0]],
     loop: { src: "/library/" + a + ".svg", alt: r + ": " + n.join(" "), caption: o, steps: n },
     multiPerSlate: !0
   }
-), O = [
+), E = [
   e("add_rule", "Limit a square", "Plan it holds 2", "quadrant"),
   e("set_rule", "Make room in Do now", "Do now holds 4", "quadrant"),
   e("score_card", "Move an idea to a square", "Move {scored} to Later"),
@@ -149,7 +149,7 @@ const $ = "1.0", G = [
   e("add_card", "Add an idea", "Add a card called Webhooks"),
   e("rename_card", "Rename an idea", "Rename {scored} to Self-serve import"),
   e("remove_card", "Remove an idea", "Remove {scored}")
-], U = [
+], N = [
   e("set_rule", "Change the span of control", "No manager over 3 reports", "children"),
   e("add_rule", "Keep a role from managing", "Engineers don’t manage", "parent"),
   e("set_rule", "Make a warning a rule", "Stop me when a manager has no designer", "contains"),
@@ -160,7 +160,7 @@ const $ = "1.0", G = [
   e("set_field", "Mark a contractor", "{person} is a contractor"),
   e("rename_card", "Rename someone", "Rename {person} to Ravi Shah, Staff"),
   e("remove_card", "Remove someone", "Remove {person}")
-], z = [
+], I = [
   e("set_rule", "Bring what is under a card along", "When I move a key result, bring its initiatives along", "sameOwnerAs"),
   e("set_rule", "Refuse a cross-team owner", "Stop me when a key result is owned outside its objective’s team", "sameOwnerAs"),
   e("set_rule", "Ask about what is under it", "Ask before moving what is under a card"),
@@ -170,7 +170,7 @@ const $ = "1.0", G = [
   e("add_card", "Add an initiative", "Add an initiative called Status page under {kr}"),
   e("rename_card", "Rename a card", "Rename {kr} to Activation in a week"),
   e("remove_card", "Remove a card", "Remove {kr}")
-], A = (a, t, r, s, i, l, o, n, d, p, k) => ({
+], S = (a, t, r, s, i, l, o, n, d, p, y) => ({
   id: a,
   group: t,
   name: r,
@@ -178,11 +178,11 @@ const $ = "1.0", G = [
   synonyms: i,
   build: { kind: "nest", sample: l },
   addSay: [p, p + " about {topic}"],
-  ...c(d),
-  limits: [k, u[0]],
+  ...u(d),
+  limits: [y, c[0]],
   loop: { src: "/library/" + a + ".svg", alt: r + ": " + n.join(" "), caption: o, steps: n },
   multiPerSlate: !0
-}), I = [
+}), j = [
   e("add_rule", "Limit a kind of tile", "At most 4 questions per page", "tileMax"),
   e("add_rule", "Let pictures be big", "Pictures can be 2 by 2", "tileSpan"),
   e("add_rule", "Ask every page for a tile", "Every page needs a word bank", "tileNeeds"),
@@ -195,12 +195,12 @@ const $ = "1.0", G = [
   e("add_page", "Add a page like this one", "Duplicate Page 1"),
   e("rename_card", "Rename a tile", "Rename {card} to Review notes"),
   e("remove_card", "Remove a tile", "Remove {card}")
-], h = (a) => /^pros/i.test(a) ? "" : /^[aeiou]/i.test(a) ? "an " : "a ", T = [
+], h = (a) => /^pros/i.test(a) ? "" : /^[aeiou]/i.test(a) ? "an " : "a ", C = [
   e("move_card", "Move a chip", "Move {card} to {other}"),
   e("rename_lane", "Rename a choice", "Rename {lane} to Blocked"),
   e("rename_card", "Rename a chip", "Rename {card} to Review notes"),
   e("rename_workshop", "Rename the board", "Rename the board to Team review")
-], B = T.filter((a) => a.edit !== "move_card"), g = (a, t, r, s, i, l, o, n, d = T) => ({
+], B = C.filter((a) => a.edit !== "move_card"), w = (a, t, r, s, i, l, o, n, d = C) => ({
   id: a,
   group: t,
   name: r,
@@ -208,11 +208,11 @@ const $ = "1.0", G = [
   synonyms: i,
   build: { kind: "lanes" },
   addSay: ["Add " + h(r) + r.toLowerCase(), "Add " + h(r) + r.toLowerCase() + " about {topic}"],
-  ...c(d),
-  limits: [u[0], n],
+  ...u(d),
+  limits: [c[0], n],
   loop: { src: "/library/" + a + ".svg", alt: r + ": " + o.join(" "), caption: l, steps: o },
   multiPerSlate: !0
-}), M = {
+}), R = {
   "quick-poll": () => ({
     version: 1,
     title: "Quick poll",
@@ -220,7 +220,7 @@ const $ = "1.0", G = [
     lanes: [{ id: "vote-tray", label: "Your vote" }, { id: "option-a", label: "Option A" }, { id: "option-b", label: "Option B" }, { id: "option-c", label: "Option C" }, { id: "not-sure", label: "Not sure yet" }],
     cards: [{ id: "vote", label: "My vote", laneId: "vote-tray" }],
     quiz: { mode: "practice", tray: "vote-tray", questions: [{ qid: "poll", prompt: "Which would you choose?", lanes: ["option-a", "option-b", "option-c", "not-sure"], cards: ["vote"] }] },
-    behaviour: { version: 1, rev: 0, rules: [w(1, { kind: "tally", show: "after-answer" })] }
+    behaviour: { version: 1, rev: 0, rules: [m(1, { kind: "tally", show: "after-answer" })] }
   }),
   "confidence-scale": () => ({
     version: 1,
@@ -236,7 +236,7 @@ const $ = "1.0", G = [
     ],
     cards: [{ id: "confidence", label: "My answer", laneId: "answer-tray" }],
     quiz: { mode: "practice", tray: "answer-tray", questions: [{ qid: "confidence", prompt: "How sure are you about this?", lanes: ["level-1", "level-2", "level-3", "level-4", "level-5"], cards: ["confidence"] }] },
-    behaviour: { version: 1, rev: 0, rules: [w(1, { kind: "tally", show: "after-answer" })] }
+    behaviour: { version: 1, rev: 0, rules: [m(1, { kind: "tally", show: "after-answer" })] }
   }),
   // Its answer is kept apart from the board (the app's key store, under keyRef); a reveal rule names the note beside it
   // that shows what really happened once the guess is in (withRevealNote).
@@ -247,7 +247,7 @@ const $ = "1.0", G = [
     lanes: [{ id: "guess-tray", label: "Your guess" }, { id: "choice-a", label: "Choice A" }, { id: "choice-b", label: "Choice B" }, { id: "choice-c", label: "Choice C" }],
     cards: [{ id: "guess", label: "My guess", laneId: "guess-tray" }],
     quiz: { mode: "practice", tray: "guess-tray", questions: [{ qid: "predict", prompt: "What do you think happens next?", lanes: ["choice-a", "choice-b", "choice-c"], cards: ["guess"] }] },
-    behaviour: { version: 1, rev: 0, rules: [w(1, { kind: "answer", questions: [{ qid: "predict", type: "single", keyRef: "predict" }] })] }
+    behaviour: { version: 1, rev: 0, rules: [m(1, { kind: "answer", questions: [{ qid: "predict", type: "single", keyRef: "predict" }] })] }
   }),
   reflect: () => ({
     version: 1,
@@ -255,7 +255,36 @@ const $ = "1.0", G = [
     callout: { kicker: "Reflect", text: "What will you do differently because of this?" },
     lanes: [{ id: "reflection-lane", label: "Your reflection" }],
     cards: [{ id: "reflection", label: "Write your answer here", laneId: "reflection-lane" }],
-    behaviour: { version: 1, rev: 0, rules: [w(1, { kind: "write", card: "reflection", maxChars: 500, private: !0 })] }
+    behaviour: { version: 1, rev: 0, rules: [m(1, { kind: "write", card: "reflection", maxChars: 500, private: !0 })] }
+  }),
+  // A ranking (learnBoards.ts): items wait in To rank, Your top 3 holds three in order, the class's order shows once
+  // you have ranked. Ungraded (an opinion); add_component's rank { graded } grades it against a key.
+  rank: () => ({
+    version: 1,
+    title: "Ranking",
+    callout: { kicker: "Rank it", text: "Pick your top 3, most important first." },
+    lanes: [{ id: "rank-tray", label: "To rank" }, { id: "ranked", label: "Your top 3" }],
+    cards: [["item-speed", "Faster search"], ["item-sso", "Single sign-on"], ["item-export", "Exports"], ["item-mobile", "Mobile app"], ["item-alerts", "Slack alerts"]].map(([a, t]) => ({ id: a, label: t, laneId: "rank-tray" })),
+    quiz: { mode: "practice", tray: "rank-tray", questions: [{ qid: "rank", prompt: "Pick your top 3, most important first.", lanes: ["ranked"], cards: ["item-speed", "item-sso", "item-export", "item-mobile", "item-alerts"] }] },
+    rank: { lane: "ranked", top: 3 },
+    behaviour: { version: 1, rev: 0, rules: [m(1, { kind: "tally", show: "after-answer" }), { ...m(2, { kind: "capacity", where: "ranked", max: 3 }), severity: "refuse" }] }
+  }),
+  // A pipeline (learnBoards.ts): stations left to right with fixed arrows, each a slot that holds one piece, the
+  // pieces in a tray. Its key (which piece goes where) and slot captions are kept apart from the board.
+  pipeline: () => ({
+    version: 1,
+    title: "Assemble the flow",
+    callout: { kicker: "Assemble the flow", text: "Put each step in its place in the flow." },
+    lanes: [
+      { id: "slot-1", label: "Step 1", station: { column: 0, row: 0, next: ["slot-2"], outcome: "Step 1 of 4." } },
+      { id: "slot-2", label: "Step 2", station: { column: 1, row: 0, next: ["slot-3"], outcome: "Step 2 of 4." } },
+      { id: "slot-3", label: "Step 3", station: { column: 2, row: 0, next: ["slot-4"], outcome: "Step 3 of 4." } },
+      { id: "slot-4", label: "Step 4", station: { column: 3, row: 0, next: [], outcome: "Step 4 of 4." } },
+      { id: "pieces", label: "Pieces", station: { column: 0, row: 1, next: [], outcome: "The pieces to place." } }
+    ],
+    cards: [["piece-review", "Review"], ["piece-plan", "Plan"], ["piece-ship", "Ship"], ["piece-build", "Build"]].map(([a, t]) => ({ id: a, label: t, laneId: "pieces" })),
+    quiz: { mode: "practice", tray: "pieces", questions: [{ qid: "flow", prompt: "Put each step in its place in the flow.", lanes: ["slot-1", "slot-2", "slot-3", "slot-4"], cards: ["piece-review", "piece-plan", "piece-ship", "piece-build"] }] },
+    behaviour: { version: 1, rev: 0, rules: [{ ...m(1, { kind: "capacity", where: "*slots", max: 1 }), severity: "refuse" }] }
   }),
   "graded-sort": () => ({
     version: 1,
@@ -269,22 +298,22 @@ const $ = "1.0", G = [
       { id: "item-4", label: "Fourth item", laneId: "sort-tray" }
     ],
     quiz: { mode: "graded", tray: "sort-tray", questions: [{ qid: "sort", prompt: "Sort each card into its group.", lanes: ["group-a", "group-b"], cards: ["item-1", "item-2", "item-3", "item-4"] }] },
-    behaviour: { version: 1, rev: 0, rules: [w(1, { kind: "answer", questions: [{ qid: "sort", type: "sort", keyRef: "sort" }] })] }
+    behaviour: { version: 1, rev: 0, rules: [m(1, { kind: "answer", questions: [{ qid: "sort", type: "sort", keyRef: "sort" }] })] }
   })
 };
-function w(a, t) {
-  return { id: "rule-" + a, on: !0, severity: "warn", set: D(), ...t };
+function m(a, t) {
+  return { id: "rule-" + a, on: !0, severity: "warn", set: P(), ...t };
 }
-function j(a, t, r = "Slatebox") {
-  const s = a.behaviour ?? { version: 1, rev: 0, rules: [] }, i = s.rules.find((n) => n.kind === "reveal"), l = { by: r, at: (/* @__PURE__ */ new Date()).toISOString(), via: "preset" }, o = i ? s.rules.map((n) => n === i ? { ...i, notes: [.../* @__PURE__ */ new Set([...i.notes, ...t])], set: l } : n) : [...s.rules, { id: E(s.rules), kind: "reveal", after: "answer", notes: [...new Set(t)], on: !0, severity: "warn", set: l }];
+function H(a, t, r = "Slatebox") {
+  const s = a.behaviour ?? { version: 1, rev: 0, rules: [] }, i = s.rules.find((n) => n.kind === "reveal"), l = { by: r, at: (/* @__PURE__ */ new Date()).toISOString(), via: "preset" }, o = i ? s.rules.map((n) => n === i ? { ...i, notes: [.../* @__PURE__ */ new Set([...i.notes ?? [], ...t])], set: l } : n) : [...s.rules, { id: F(s.rules), kind: "reveal", after: "answer", notes: [...new Set(t)], on: !0, severity: "warn", set: l }];
   return { ...a, behaviour: { ...s, rev: s.rev + 1, rules: o } };
 }
-const E = (a) => {
+const F = (a) => {
   let t = 1;
   for (; a.some((r) => r.id === "rule-" + t); ) t++;
   return "rule-" + t;
-}, y = [
-  m(
+}, k = [
+  g(
     "now-next-later",
     "plan",
     "Now / Next / Later",
@@ -294,7 +323,7 @@ const E = (a) => {
     ["Drag a note into a column: it becomes a card.", "A full column dims and says why."],
     { addSay: ["Add a Now / Next / Later board", "Add a Now / Next / Later board about {topic}"] }
   ),
-  m(
+  g(
     "pros-cons",
     "decide",
     "Pros and cons",
@@ -304,11 +333,11 @@ const E = (a) => {
     ["Drag a note in: it becomes a point.", "Give a point a weight: the lean follows."],
     {
       addSay: ["Add pros and cons", "Add pros and cons for {topic}"],
-      ...c([e("set_card_points", "Weigh a point", "Weigh {card} 3"), e("set_weighing", "Weigh other columns", "Weigh {lane} against {other}"), ...b()]),
-      limits: [...u, "A point weighs 1 to 5; one with no weight counts 1."]
+      ...u([e("set_card_points", "Weigh a point", "Weigh {card} 3"), e("set_weighing", "Weigh other columns", "Weigh {lane} against {other}"), ...f()]),
+      limits: [...c, "A point weighs 1 to 5; one with no weight counts 1."]
     }
   ),
-  m(
+  g(
     "must-should-could",
     "decide",
     "Must / Should / Could",
@@ -326,17 +355,17 @@ const E = (a) => {
     synonyms: ["decision tree", "walk through", "flow", "choice", "path", "decide"],
     build: { kind: "map" },
     addSay: ["Add a decision path", "Add a decision path about {topic}"],
-    ...c([
+    ...u([
       e("add_station", "Add a step", "Add Follow-up after {lane}"),
       e("connect_stations", "Connect two steps", "Connect {lane} to {other}"),
       e("move_card", "Move the token", "Move {card} to {other}"),
       e("rename_lane", "Rename a step", "Rename {lane} to Build it")
     ]),
-    limits: ["Up to 5 steps on a 3 by 3 grid.", u[0]],
+    limits: ["Up to 5 steps on a 3 by 3 grid.", c[0]],
     loop: { src: "/library/decision-path.svg", alt: "Decision path: the token moves only along connected steps.", caption: "Not connected", steps: ["Drag the token along a path.", "A step with no path to it dims."] },
     multiPerSlate: !0
   },
-  m(
+  g(
     "retro",
     "meetings",
     "Retro",
@@ -345,7 +374,7 @@ const E = (a) => {
     "Try holds 3.",
     ["A note turns into a card and back.", "Each column holds 3; the fourth is refused."]
   ),
-  m(
+  g(
     "triage",
     "track",
     "Triage",
@@ -355,7 +384,7 @@ const E = (a) => {
     ["A card goes into Today.", "A full Today refuses."],
     { addSay: ["Add a triage board", "Add a triage board about {topic}"] }
   ),
-  m(
+  g(
     "team-board",
     "track",
     "Team board",
@@ -365,7 +394,7 @@ const E = (a) => {
     ["A full Doing shows 3 of 3 and dims.", "The next card dragged to Doing is refused with that sentence."],
     {
       addSay: ["Add a team board", "Add a team board about {topic}"],
-      ...c(b(e("add_rule", "Send cards one way", "From {busy} cards go only to {other}", "path"), [e("add_rule", "Add a bin", "Make {lane} a bin", "bin")]))
+      ...u(f(e("add_rule", "Send cards one way", "From {busy} cards go only to {other}", "path"), [e("add_rule", "Add a bin", "Make {lane} a bin", "bin")]))
     }
   ),
   _(
@@ -395,7 +424,7 @@ const E = (a) => {
     "hiring-plan",
     "hiring-plan"
   ),
-  v(
+  b(
     "sort-evidence",
     "decide",
     "Sort the evidence",
@@ -404,9 +433,9 @@ const E = (a) => {
     "sort-evidence",
     "Piles rank by number of customers.",
     ["Drag a note to another pile: the counts change and the piles re-rank.", "Let go in empty space: a new pile."],
-    f(!0, [])
+    v(!0, [])
   ),
-  v(
+  b(
     "discovery-tree",
     "decide",
     "Discovery tree",
@@ -415,14 +444,14 @@ const E = (a) => {
     "discovery-tree",
     "Solutions sit under an opportunity.",
     ["Drag a solution under the outcome: refused, in the rule’s words.", "Say “Let solutions sit under the outcome for now”: it lands."],
-    f(!1, [
+    v(!1, [
       e("add_rule", "Let a card sit elsewhere", "Let solutions sit under the outcome for now", "nests"),
       e("set_rule", "Warn instead of blocking", "Warn instead of blocking", "nests"),
       e("add_rule", "Cap an opportunity", "An opportunity holds at most 2 solutions", "children"),
       e("add_card", "Add a solution", "Add a solution called Sample data under {opportunity}")
     ])
   ),
-  v(
+  b(
     "break-down-problem",
     "decide",
     "Break down a problem",
@@ -431,9 +460,9 @@ const E = (a) => {
     "break-down",
     "Actions sit under a cause (a warning only).",
     ["Drag a cause under another: why, once more.", "An action off a cause is flagged, never refused."],
-    f(!1, R)
+    v(!1, x)
   ),
-  v(
+  b(
     "incident-review",
     "meetings",
     "Incident review",
@@ -442,9 +471,9 @@ const E = (a) => {
     "incident-review",
     "Actions sit under a cause (a warning only).",
     ["Drag a cause under the incident.", "An action off a cause is flagged."],
-    f(!1, R)
+    v(!1, x)
   ),
-  A(
+  S(
     "impact-effort",
     "decide",
     "Impact × effort",
@@ -453,11 +482,11 @@ const E = (a) => {
     "impact-effort",
     "Do now holds 3.",
     ["Drag an idea across the square: its scores follow.", "A fourth into Do now is refused, naming the weakest there."],
-    O,
+    E,
     "Add an impact × effort board",
     "Up to 40 cards, scored 0 to 10. On a phone it is a 358 px square."
   ),
-  A(
+  S(
     "reorg-sandbox",
     "plan",
     "Reorg & hiring sandbox",
@@ -466,11 +495,11 @@ const E = (a) => {
     "reorg",
     "Open roles don’t manage.",
     ["Drag a manager: the whole team comes along.", "Under an open role it is refused."],
-    U,
+    N,
     "Add a reorg & hiring sandbox",
     "Up to 40 people. Roles and yes/no fields only, never salaries. Paste a list of name, role, manager to fill it. On a phone it is an outline; move people by chat."
   ),
-  A(
+  S(
     "goals-owners",
     "plan",
     "Goals & owners",
@@ -479,7 +508,7 @@ const E = (a) => {
     "goals",
     "A card is owned by the team that owns what it sits under (a warning only).",
     ["Drop a key result on another team.", "It lands, flagged cross-team."],
-    z,
+    I,
     "Add a goals & owners board",
     "Up to 40 cards and 8 teams. On a phone it is an outline; change teams by chat."
   ),
@@ -491,8 +520,8 @@ const E = (a) => {
     synonyms: ["worksheet", "printable", "print", "handout", "flashcards", "bingo", "sticker sheet", "comic page", "layout", "compose a page", "pdf", "page builder", "snap"],
     build: { kind: "grid", sample: "worksheet" },
     addSay: ["Add a printable page", "Add a printable page about {topic}"],
-    ...c(I),
-    limits: ["Letter or A4, 1 to 12 rows and 1 to 8 columns of cells, up to 4 pages and 120 tiles.", u[0]],
+    ...u(j),
+    limits: ["Letter or A4, 1 to 12 rows and 1 to 8 columns of cells, up to 4 pages and 120 tiles.", c[0]],
     loop: {
       src: "/library/printable-page.svg",
       alt: "Printable page: drag a tile from the tray onto a cell; it snaps there, and a taken cell refuses.",
@@ -509,7 +538,7 @@ const E = (a) => {
     synonyms: ["deals", "sales", "pipeline", "crm", "track deals", "forecast", "customers"],
     build: { kind: "pipeline", sample: "pipeline" },
     addSay: ["Add a sales pipeline", "Add a sales pipeline about {topic}"],
-    ...c([
+    ...u([
       e("move_card", "Carry a deal on", "Move {card} to {other}"),
       e("set_amount", "Price a deal", "Make {card} $40k"),
       e("set_target", "Set the target", "Set the target to $300k"),
@@ -517,7 +546,7 @@ const E = (a) => {
       e("add_rule", "Ask for an amount", "{lane} needs an amount", "gate"),
       e("add_rule", "Limit a stage", "Let {busy} hold 1", "capacity")
     ]),
-    limits: ["Up to 16 deals.", u[0]],
+    limits: ["Up to 16 deals.", c[0]],
     loop: { src: "/library/sales-pipeline.svg", alt: "Sales pipeline: carry a deal on; stages it cannot skip dim; the forecast moves.", caption: "Proposal holds 3.", steps: ["Carry a deal to the next stage.", "A full stage refuses."] },
     multiPerSlate: !0
   },
@@ -529,16 +558,16 @@ const E = (a) => {
     synonyms: ["budget", "money", "spend", "allocate", "costs"],
     build: { kind: "budget", sample: "budget" },
     addSay: ["Add a budget", "Add a budget about {topic}"],
-    ...c([
+    ...u([
       e("shift_budget", "Move money between teams", "Move $10k from {lane} to {other}"),
       e("set_amount", "Price a line item", "Make {card} $20k"),
       e("add_card", "Add a line item", "Add a line item called Events for $10k to {lane}")
     ]),
-    limits: ["The total stays fixed.", u[0]],
+    limits: ["The total stays fixed.", c[0]],
     loop: { src: "/library/budget.svg", alt: "Budget: move money between teams; the total stays fixed.", caption: "The total stays fixed.", steps: ["Move a divider between teams.", "The total stays the same."] },
     multiPerSlate: !0
   },
-  g(
+  w(
     "quick-poll",
     "meetings",
     "Quick poll",
@@ -548,7 +577,7 @@ const E = (a) => {
     ["Drag your vote into a column.", "The columns show how everyone chose."],
     "Up to 5 choices, each with its share."
   ),
-  g(
+  w(
     "confidence-scale",
     "meetings",
     "Confidence scale",
@@ -558,7 +587,7 @@ const E = (a) => {
     ["Drag your answer to how sure you are.", "The steps show how sure everyone is."],
     "Five steps, each with its share."
   ),
-  g(
+  w(
     "predict",
     "learn",
     "Prediction",
@@ -568,7 +597,7 @@ const E = (a) => {
     ["Drag your guess into a choice.", "What really happened appears beside it."],
     "Up to 5 choices. The answer is kept apart from the board."
   ),
-  g(
+  w(
     "reflect",
     "learn",
     "Reflection",
@@ -579,7 +608,7 @@ const E = (a) => {
     "Up to 500 characters, kept for you alone.",
     B
   ),
-  g(
+  w(
     "graded-sort",
     "learn",
     "Sorting quiz",
@@ -588,15 +617,126 @@ const E = (a) => {
     "Grades 1 question. The answers are kept apart from the board.",
     ["Drag each card into its group.", "Right cards get a tick, wrong ones a cross."],
     "Up to 8 cards in 2 to 5 groups. The answers are kept apart from the board."
-  )
+  ),
+  ...$(),
+  // Round 2 (learnBoards.ts, learnKinds.ts): each says in its line what it shows that a column of chips can't.
+  {
+    ...w(
+      "rank",
+      "learn",
+      "Ranking",
+      "Rank them, then see the class’s order: you can’t put everything first",
+      ["rank", "ranking", "prioritize", "prioritise", "priorities", "top 3", "forced ranking", "order", "stack rank", "vote", "what to fix first"],
+      "Your top 3 holds 3.",
+      ["Drag the cards into your order: the others spring aside.", "The class’s order appears beside yours, up or down by how many places."],
+      "Up to 12 items; a top 1 to 12 counts. The class’s order is counted from everyone’s answers, never who."
+    ),
+    teams: "Prioritization, a retro’s what to fix first, feature voting with a forced order."
+  },
+  {
+    ...b(
+      "tree",
+      "learn",
+      "Sort into a tree",
+      "Shows what is a kind of what, the hierarchy a column flattens",
+      ["tree", "taxonomy", "hierarchy", "classify", "categorize", "categorise", "kind of", "breakdown", "ownership", "org chart", "sort into a tree"],
+      "sort-tree",
+      "A card sits under its own kind.",
+      ["Drag a card under the kind it belongs to: a group carries its cards with it.", "After checking, the expert tree shows as ghost lines."],
+      [
+        e("nest_card", "Move a card under another", "Move {item} under {parent}"),
+        e("rename_card", "Rename a card", "Rename {item} to Self-serve import"),
+        e("rename_workshop", "Rename the board", "Rename the board to Team review")
+      ]
+    ),
+    limits: ["Up to 8 groups and 12 cards to place. On a phone it is an outline with indent buttons.", c[0]],
+    teams: "Taxonomies, ownership maps, feature breakdowns."
+  },
+  {
+    ...w(
+      "pipeline",
+      "learn",
+      "Assemble the flow",
+      "The arrows show what feeds what, not just the order a column gives",
+      ["pipeline", "flow", "process", "process map", "how we ship", "steps", "sequence", "workflow", "incident flow", "assemble the flow"],
+      "Each slot holds 1.",
+      ["Drop each piece on its slot: a full slot refuses.", "Right and complete: a packet runs along the arrows."],
+      "Up to 6 slots and 10 pieces, decoys included. Slot captions show only after checking."
+    ),
+    build: { kind: "map" },
+    teams: "Process mapping, onboarding’s how we ship, an incident’s flow."
+  }
 ];
+function $() {
+  const a = (r) => [
+    e("place_card", "Place a chip", r),
+    e("rename_card", "Rename a chip", "Rename {card} to Review notes"),
+    e("rename_workshop", "Rename the board", "Rename the board to Team review")
+  ], t = (r, s, i, l, o, n, d, p, y, L, W) => ({
+    id: r,
+    group: "learn",
+    name: s,
+    line: i,
+    synonyms: l,
+    build: { kind: "axis", sample: r },
+    addSay: ["Add " + h(s) + s.toLowerCase(), "Add " + h(s) + s.toLowerCase() + " about {topic}"],
+    ...u(p),
+    limits: [c[0], d],
+    loop: { src: "/library/" + r + ".svg", alt: s + ": " + n.join(" "), caption: o, steps: n },
+    multiPerSlate: !0,
+    teaches: y,
+    teamUse: L,
+    add: W
+  });
+  return [
+    t(
+      "timeline",
+      "Timeline",
+      "Place events on a timeline; see how far apart they really are",
+      ["timeline", "place on a timeline", "when did it happen", "history", "chronology", "dates", "years", "order events"],
+      "Values snap to every year.",
+      ["Drag a chip onto its year: it stands on the line.", "Once graded, the true years drop in with a line from each guess."],
+      "Up to 12 chips on one line, with up to 6 rows.",
+      [e("place_card", "Place a chip", "Put {card} at 2012"), ...a("Put {card} at 2012").slice(1)],
+      "It shows distance in time, not just order: a crowded few years and a quiet decade look different, and two events can share a year.",
+      "Project history, a release retro, roadmap guesses against what really happened.",
+      { kind: "timeline", fields: { title: "What the timeline asks.", range: "[start, end] of the line.", unit: "year, month or day.", chips: "The events to place (up to 12).", rows: "Optional rows, one per lab or team (2 to 6)." } }
+    ),
+    t(
+      "estimate",
+      "Estimate",
+      "Commit to a number on a line, or a range; see how close you were",
+      ["estimate", "guess the number", "how many", "how much", "number line", "calibration", "planning poker", "sizing", "guess the metric"],
+      "Under the line, everyone’s answers show as a spread, once you have answered.",
+      ["Drag your marker to a number (a log line for big ones).", "The true number lands; the class’s spread shows under the line."],
+      "One marker, or a low and a high end. Linear or log.",
+      [e("set_value", "Set your estimate", "Set my guess to 175 billion"), ...a("").slice(1)],
+      "You commit to a size with no options to rule out; a log line makes a hundredfold jump felt, and a range teaches calibration.",
+      "Estimation calibration, planning-poker style sizing, a guess-the-metric kickoff.",
+      { kind: "estimate", fields: { title: "What to estimate.", scale: "linear or log.", min: "Where the line starts.", max: "Where it ends.", unit: "number, percent, year, month or day.", range: "True for a low and a high end.", anchors: "Optional known marks, [{label, at}]." } }
+    ),
+    t(
+      "spectrum",
+      "Spectrum",
+      "Say where you stand between two ends; see where the room stands",
+      ["spectrum", "where do you stand", "fist of five", "alignment", "agree disagree", "slider", "stance", "opinion scale"],
+      "Under the line, everyone’s answers show as a spread, once you have answered.",
+      ["Drag your marker between the two ends.", "The room’s spread appears; asked again later, an arrow shows how far you moved."],
+      "One marker between two ends; no right answer.",
+      [e("set_value", "Say where you stand", "Set my answer to 70"), ...a("").slice(1)],
+      "Opinions are continuous: a few columns hide where people really are, and asked twice it shows how far each person moved.",
+      "Fist-of-five, alignment checks, where the team stands in a meeting (the host alone can see the spread live).",
+      { kind: "spectrum", fields: { title: "What to ask.", labels: "The words at its two ends." } }
+    )
+  ];
+}
 function q(a) {
-  return y.find((t) => t.id === a);
+  return k.find((t) => t.id === a);
 }
-function F(a = "all") {
-  return y.filter((t) => a === "all" || t.group === a);
+function K(a = "all") {
+  return k.filter((t) => a === "all" || t.group === a);
 }
-function H(a, t, r = {}) {
+function Q(a, t, r = {}) {
   const s = q(a);
   if (!s) throw new Error("There is nothing called " + a + " in the library.");
   const i = (o) => {
@@ -609,28 +749,28 @@ function H(a, t, r = {}) {
     const n = o();
     return { ...n, title: t ? i(s.name) : n.title };
   }
-  if (s.build.kind === "map") return { ...W(), title: i("Decision path") };
-  if (M[a]) {
-    const o = M[a]();
+  if (R[a]) {
+    const o = R[a]();
     return { ...o, title: t ? i(o.title) : o.title };
   }
-  const l = L[a];
+  if (s.build.kind === "map") return { ...z(), title: i("Decision path") };
+  const l = O[a];
   return {
     version: 1,
     title: i(l.title),
     lanes: l.lanes.map((o) => ({ ...o })),
     cards: [],
     ...l.weigh && { weigh: { ...l.weigh } },
-    behaviour: { version: 1, rev: 0, rules: (l.rules ?? []).map((o, n) => ({ id: "rule-" + (n + 1), on: !0, severity: "refuse", set: D(), ...o })) }
+    behaviour: { version: 1, rev: 0, rules: (l.rules ?? []).map((o, n) => ({ id: "rule-" + (n + 1), on: !0, severity: "refuse", set: P(), ...o })) }
   };
 }
-const S = (a) => a.toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9/ ]+/g, " ").replace(/\s+/g, " ").trim();
-function Y(a) {
+const A = (a) => a.toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9/ ]+/g, " ").replace(/\s+/g, " ").trim();
+function V(a) {
   if (typeof a != "string" || a.length > 300) return null;
   const t = a.trim().replace(/[.!]+$/, ""), r = /^(?:please\s+)?(?:add|start|set up|make|create|open)\s+(?:(?:a|an|the|some|our|my)\s+)?(?:new\s+)?/i.exec(t);
   if (!r) return null;
   const s = t.slice(r[0].length);
-  for (const i of [...y].sort((l, o) => o.name.length - l.name.length)) {
+  for (const i of [...k].sort((l, o) => o.name.length - l.name.length)) {
     const l = [i.name, ...i.addSay.map((o) => o.replace(/^Add (?:an? )?/i, "").replace(/ (?:about|for) \{topic\}$/, ""))];
     for (const o of l) {
       const n = o.toLowerCase().replace(/\s*\/\s*/g, "\\s*/?\\s*").replace(/ /g, "\\s+"), d = new RegExp("^" + n + "(?:\\s+(?:board|component))?(?:\\s+(?:about|for|on)\\s+(.+))?$", "i").exec(s);
@@ -640,35 +780,35 @@ function Y(a) {
   }
   return null;
 }
-function K(a) {
-  const t = S(a);
+function J(a) {
+  const t = A(a);
   if (!t || t.length > 200) return null;
   if (/^(?:what|which)\s+(?:can|could)\s+(?:i|we|you)\s+(?:add|make|build|put)\b|^(?:show|list|browse)\s+(?:me\s+)?(?:the\s+)?(?:library|components|boards|everything)|^what\s+(?:is|s)\s+in\s+the\s+library/.test(t))
-    return { all: !0, entries: y.map((o) => o.id) };
+    return { all: !0, entries: k.map((o) => o.id) };
   const r = "(?:a |an |some |any )?(?:board|template|component|tool|way|something|anything|starter|preset)s? (?:to|for|that)\\b", s = new RegExp("^(?:(?:something|anything) (?:to|for)\\b|(?:a|an|any) " + r + "|(?:i|we) (?:want|need|would like|d like) " + r + "|(?:is there|do you have|have you got) " + r + "|help (?:me|us) (?:pick|choose|find) " + r + "|how (?:do|can|could|should) (?:i|we) (?:run|track|plan|weigh|prioriti[sz]e|sort|triage|budget|organi[sz]e|decide)\\b)").exec(t);
   if (!s || /\b(?:draw|diagram|chart|flowchart|sketch|mind map)\b/.test(t)) return null;
-  const i = new Set(t.slice(s[0].length).split(" ").filter((o) => o.length > 2 && !["the", "and", "for", "our", "with"].includes(o))), l = y.map((o) => {
-    const n = [o.name, o.line, ...o.synonyms].map(S).join(" ");
+  const i = new Set(t.slice(s[0].length).split(" ").filter((o) => o.length > 2 && !["the", "and", "for", "our", "with"].includes(o))), l = k.map((o) => {
+    const n = [o.name, o.line, ...o.synonyms].map(A).join(" ");
     let d = 0;
-    for (const p of i) (n.includes(p) || n.includes(p.replace(/s$/, ""))) && (d += o.synonyms.some((k) => S(k).includes(p.replace(/s$/, ""))) ? 2 : 1);
+    for (const p of i) (n.includes(p) || n.includes(p.replace(/s$/, ""))) && (d += o.synonyms.some((y) => A(y).includes(p.replace(/s$/, ""))) ? 2 : 1);
     return { id: o.id, score: d };
   }).filter((o) => o.score > 0).sort((o, n) => n.score - o.score);
   return l.length ? { all: !1, entries: l.slice(0, 3).map((o) => o.id) } : null;
 }
-const x = 8;
-function Q(a, t) {
-  return q(a) ? t.many ? (t.boards ?? (t.hasBoard ? 1 : 0)) >= x ? { ok: !1, reason: `This slate holds ${x} boards, the most for now. Add it on a new slate?` } : { ok: !0 } : t.hasBoard ? { ok: !1, reason: "This slate already has a board, so this opens on a new slate." } : { ok: !0 } : { ok: !1, reason: "That is not in the library." };
+const M = 8;
+function Z(a, t) {
+  return q(a) ? t.many ? (t.boards ?? (t.hasBoard ? 1 : 0)) >= M ? { ok: !1, reason: `This slate holds ${M} boards, the most for now. Add it on a new slate?` } : { ok: !0 } : t.hasBoard ? { ok: !1, reason: "This slate already has a board, so this opens on a new slate." } : { ok: !0 } : { ok: !1, reason: "That is not in the library." };
 }
 export {
-  y as catalog,
-  Y as catalogAddRequest,
+  k as catalog,
+  V as catalogAddRequest,
   q as catalogEntry,
-  Q as catalogFits,
-  G as catalogGroups,
-  F as catalogList,
-  K as catalogMatch,
-  H as catalogPreset,
-  $ as catalogVersion,
-  x as maxBoardsPerSlate,
-  j as withRevealNotes
+  Z as catalogFits,
+  Y as catalogGroups,
+  K as catalogList,
+  J as catalogMatch,
+  Q as catalogPreset,
+  G as catalogVersion,
+  M as maxBoardsPerSlate,
+  H as withRevealNotes
 };
