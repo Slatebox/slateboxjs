@@ -198,8 +198,9 @@ describe('learn mode: headers and counters in the era look, a kit a size up', ()
     const out = pipelineBoard(spec)
     const base = designed(out.board as Workshop)
     const slots = base.lanes.filter(lane => lane.id !== base.quiz!.tray)
-    // every piece in its slot, then the truth handed back
-    const placed = validateWorkshop({ ...base, cards: base.cards.map((card, i) => ({ ...card, laneId: slots[i % slots.length].id })) })
+    // every piece in its own slot (the key says which), then the truth handed back
+    const home = Object.fromEntries(Object.entries(out.key!.flow.slot).map(([slotId, cardId]) => [cardId, slotId]))
+    const placed = validateWorkshop({ ...base, cards: base.cards.map(card => ({ ...card, laneId: home[card.id] ?? card.laneId })) })
     const shown = validateWorkshop({ ...placed, truth: truthFromKey('slot', out.key!.flow) } as unknown as Workshop)
     const style = { captionFontSize: 20, laneFontSize: 26, fontSize: 26 }
     const draw = (lesson: boolean) => workshopToSlate(shown, { native: true, layout: lesson ? { lesson: true } : {}, style: lesson ? { ...style, lesson: true } : style }).nodes
