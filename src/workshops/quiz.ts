@@ -794,10 +794,17 @@ function gradeEstimate(board: Workshop, answer: Extract<QuizResponse, { t: 'valu
   } else {
     const [lo, hi] = answer.at[id]
     const holds = lo <= key.value + 1e-9 && key.value <= hi + 1e-9
-    const narrow = rangeWidth(axis, tol.kind, lo, hi, key.value) <= tol.full + 1e-9
-    close = holds ? (narrow ? 'full' : 'half') : 'off'
+    const width = rangeWidth(axis, tol.kind, lo, hi, key.value)
+    const narrow = width <= tol.full + 1e-9
+    // Half credit asks for a range whose middle is within the half mark: twice the half mark wide at most (a factor of
+    // (1 + half) each way on a log line). Without it the whole line always holds the truth and always earned half: a
+    // range then taught nothing about calibration.
+    const halfWidth = tol.kind === 'ratio' && axis.scale === 'log' ? (1 + tol.half) ** 2 - 1 : 2 * tol.half
+    const committed = width <= halfWidth + 1e-9
+    close = holds ? (narrow ? 'full' : committed ? 'half' : 'off') : 'off'
     points = close === 'full' ? 1 : close === 'half' ? 0.5 : 0
-    note = !holds ? 'The answer was outside your range. Widen it when you are unsure.' : narrow ? 'Your range held the answer, and it was narrow: well calibrated.' : 'Your range held the answer. Narrower next time?'
+    note = !holds ? 'The answer was outside your range. Widen it when you are unsure.' : narrow ? 'Your range held the answer, and it was narrow: well calibrated.'
+      : committed ? 'Your range held the answer. Narrower next time?' : 'Your range held the answer, but it was too wide to count. Commit to a narrower band.'
     marks[id] = close === 'full'
   }
   return { points, max: 1, note, marks, truth: { t: 'values', at: { [id]: key.value }, close: { [id]: close } } }

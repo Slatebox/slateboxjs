@@ -217,6 +217,9 @@ describe('gradeResponse: partial credit, a truth for the reveal, never the answe
     expect(at(20, 30)).toMatchObject({ points: 0, sentence: 'Question 1: not quite. The answer was outside your range. Widen it when you are unsure.' })
     expect(at(15.3, 15.3).points).toBe(1)                             // the truth on a zero-width range still counts
     expect(at(5.3, 15.3).points).toBe(1)                              // width 10 = the full bound
+    // A range as wide as the line always holds the truth: it earns nothing, or a range would teach no calibration.
+    expect(at(0, 60)).toMatchObject({ points: 0, sentence: 'Question 1: not quite. Your range held the answer, but it was too wide to count. Commit to a narrower band.' })
+    expect(at(0, 41).points).toBe(0)                                  // past twice the half mark
   })
 
   it('estimate, range mode on a log axis: width is the factor between the ends', () => {
@@ -225,6 +228,7 @@ describe('gradeResponse: partial credit, a truth for the reveal, never the answe
     expect(at(1e11, 5e11)).toBe(1)   // ×5 wide
     expect(at(1e10, 1e12)).toBe(0.5) // ×100 wide
     expect(at(1e9, 1e10)).toBe(0)
+    expect(at(1e8, 1e13)).toBe(0)    // the whole line: holds the truth, commits to nothing
   })
 
   it('rank: Kendall-tau distance in share of pairs; exact is full marks', () => {

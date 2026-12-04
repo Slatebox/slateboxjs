@@ -44,8 +44,9 @@ const ceilings = {
   // its first build (31,590 / 9,758), plus a little.
   'workshop-axis.mjs': { raw: 33000, gzip: 10300 },
   // The axis boards' kit: its own chunk, loaded with the boards only for a slate that holds an axis board. Measured at
-  // its first build (16,222 / 5,666), plus a little.
-  'boards-axis.mjs': { raw: 17000, gzip: 6000 },
+  // its first build (16,222 / 5,666); the review (2026-12-04) added the palette-drawn layer for dark course eras, chip
+  // names for screen readers and the coarse log step (18,453 / 6,434, no shared code copied in), plus a little.
+  'boards-axis.mjs': { raw: 19500, gzip: 6800 },
   // The grid sheet's kit, with its QR encoder (uqr, vendored): its own chunk, loaded with the boards only for a slate that
   // holds a grid sheet. Measured at its first build (36939 / 12020), plus a little.
   'boards-grid.mjs': { raw: 38500, gzip: 12600 },

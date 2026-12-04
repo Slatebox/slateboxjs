@@ -15,6 +15,8 @@ import { revealRule } from '../workshops/learnRules'
 import { tallyRule } from '../workshops/tally'
 import type { BoardLayerState, HandleResult, PartPlace, Workshop, WorkshopBoardKit, WorkshopBoardLayout, WorkshopCard, WorkshopEdit } from '../workshops/model'
 import { createBoardLayer, layerInk, type LayerShape } from '../workshops/boardLayer'
+import { boardPalette, contrast, mix, readableOn } from '../workshops/appearance'
+import type { QuizCloseness } from '../workshops/quiz'
 import { partNotes, workshopEditsBetween } from './readouts'
 
 /** The board's geometry: a wide strip. Rows add a band each; the class's spread adds room under the line. */
@@ -23,6 +25,37 @@ const SHIFT = 'var(--slatebox-board-shift, #a855f7)'
 /** The class's spread: a soft blue that reads on paper and on navy. */
 const BIN = 'var(--slatebox-board-bin, #7fa6c4)'
 const WIDE = 1600, PAD = 90, BAND = 120, CHIP_W = 168, CHIP_H = 60, TRAY_H = 104, HIST_H = 86, NAME_H = 40
+
+/** The colors an axis board's layer draws in. */
+export interface AxisInk { ink: string; week: string; bar: string; faint: string; halo: string; bin: string; shift: string; close: Record<QuizCloseness, string> }
+
+/**
+ * The layer's colors for one board. A board on a designed slate (appearance.palette: a course era's navy, aubergine or
+ * paper) draws its line, ticks, words, truth and spread from that palette, against the column fill the palette gives
+ * (boardPalette): its notes already follow it, and the host never sets the board's custom properties on a slate with
+ * its own background, so the defaults' dark green ink would vanish on a dark era. Words keep 4.5:1, marks 3:1.
+ * Elsewhere, the board's custom properties (the app's dark canvas sets them), with the light defaults.
+ */
+export function axisInk(board: Pick<Workshop, 'appearance'>): AxisInk {
+  const palette = board.appearance?.palette
+  if (!palette) return { ink: layerInk.canvasInk, week: layerInk.week, bar: layerInk.bar, faint: layerInk.faint, halo: layerInk.halo, bin: BIN, shift: SHIFT, close: { ...closenessInk } }
+  const p = boardPalette(palette)
+  const fill = p.column
+  const words = (...choices: string[]) => {
+    const best = readableOn(fill, ...choices)
+    return contrast(best, fill) >= 4.5 ? best : readableOn(fill, '#111111', '#ffffff')
+  }
+  const mark = (...choices: string[]) => {
+    const best = readableOn(fill, ...choices)
+    return contrast(best, fill) >= 3 ? best : words(palette.ink, palette.paper)
+  }
+  const ink = words(palette.ink, palette.paper)
+  return {
+    ink, halo: fill, faint: mix(fill, ink, 0.25), week: mix(fill, ink, 0.5),
+    bar: mark(palette.accent, ink), bin: mark('#7fa6c4', '#3f6f8e'), shift: words('#c4a1ff', '#7e22ce'),
+    close: { full: words('#6fd0a4', '#1f7a5c'), half: words('#f6cf86', '#a15c07'), off: words('#ff9a62', '#b93c0b') },
+  }
+}
 
 export interface AxisGeometry { parts: PartPlace[]; width: number; height: number; lineY: number; pad: number; bands: { id: string; top: number; height: number }[]; histTop: number | null; trayTop: number }
 
@@ -93,7 +126,7 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
     }
     const x = axisX(board, card.at!, width, pad)
     parts.push({ name: 'card-' + card.id, x: x - chipW / 2, y: top, width: chipW, height: chipH, text: card.label + '\n' + axisText(board, card.at!), fontSize: narrow ? 12 : 14,
-      ...(axisLocked(board).has(card.id) && { fill: '#ece7da', borderStyle: 'dashed' as const }) })
+      ...(axisLocked(board).has(card.id) && { fill: '#ece7da', ink: '#1d2b2a', borderStyle: 'dashed' as const }) })
   }
   steppers.forEach((card, i) => {
     const top = stepTop + i * 56
@@ -119,7 +152,19 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
 const stepOf = (board: Workshop) => axisStep(board)
 const nudge = (board: Workshop, value: number, steps: number) => {
   const axis = board.axis!
-  if (axis.scale === 'log') return axisSnap(board, value * 10 ** (steps * 0.05))
+  if (axis.scale === 'log') {
+    // A twentieth of a decade per step, carried on until the snapped value moves: on a coarse snap (one figure) a single
+    // twentieth rounds back to where it was, and Left, Right and the phone's stepper would do nothing.
+    const start = axisSnap(board, value), dir = Math.sign(steps)
+    let v = value, out = start, moved = 0
+    for (let i = 0; i < 400 && moved < Math.abs(steps); i++) {
+      v *= 10 ** (dir * 0.05)
+      const next = axisSnap(board, v)
+      if (next !== out) { out = next; moved++ }
+      if (v <= axis.min || v >= axis.max) break
+    }
+    return out
+  }
   return axisSnap(board, value + steps * stepOf(board))
 }
 
@@ -213,21 +258,22 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
   const x = (value: number) => axisX(board, value, width, pad)
   const out: LayerShape[] = []
   const answer = answerSet(board)
+  const ink = axisInk(board)
   // The line and its ticks.
-  out.push({ t: 'line', x1: pad, y1: lineY, x2: width - pad, y2: lineY, color: layerInk.canvasInk, width: 4, role: 'axis-line' })
+  out.push({ t: 'line', x1: pad, y1: lineY, x2: width - pad, y2: lineY, color: ink.ink, width: 4, role: 'axis-line' })
   for (const tick of axisTicks(board)) {
-    out.push({ t: 'line', x1: x(tick.at), y1: lineY - (tick.major ? 10 : 6), x2: x(tick.at), y2: lineY + (tick.major ? 10 : 6), color: layerInk.canvasInk, width: tick.major ? 2 : 1 })
-    if (tick.major) out.push({ t: 'text', x: x(tick.at), y: lineY + 34, text: tick.text, color: layerInk.canvasInk, size: state.layout?.narrow ? 12 : 15, anchor: 'middle', role: 'axis-tick' })
+    out.push({ t: 'line', x1: x(tick.at), y1: lineY - (tick.major ? 10 : 6), x2: x(tick.at), y2: lineY + (tick.major ? 10 : 6), color: ink.ink, width: tick.major ? 2 : 1 })
+    if (tick.major) out.push({ t: 'text', x: x(tick.at), y: lineY + 34, text: tick.text, color: ink.ink, size: state.layout?.narrow ? 12 : 15, anchor: 'middle', role: 'axis-tick' })
   }
   if (axis.labels) {
-    out.push({ t: 'text', x: pad, y: lineY - 18, text: axis.labels[0], color: layerInk.canvasInk, size: 16, anchor: 'start', bold: true, role: 'axis-end' })
-    out.push({ t: 'text', x: width - pad, y: lineY - 18, text: axis.labels[1], color: layerInk.canvasInk, size: 16, anchor: 'end', bold: true, role: 'axis-end' })
+    out.push({ t: 'text', x: pad, y: lineY - 18, text: axis.labels[0], color: ink.ink, size: 16, anchor: 'start', bold: true, role: 'axis-end' })
+    out.push({ t: 'text', x: width - pad, y: lineY - 18, text: axis.labels[1], color: ink.ink, size: 16, anchor: 'end', bold: true, role: 'axis-end' })
   }
   // Anchors: sourced marks shown from the start ("GPT-2: 1.5 billion").
   for (const anchor of axis.anchors ?? []) {
-    out.push({ t: 'line', x1: x(anchor.at), y1: NAME_H + 22, x2: x(anchor.at), y2: lineY, color: layerInk.week, width: 2, dash: '5 5', role: 'axis-anchor' })
-    out.push({ t: 'rect', x: x(anchor.at) - 7, y: lineY - 7, w: 14, h: 14, rx: 3, color: layerInk.week })
-    out.push({ t: 'text', x: x(anchor.at), y: NAME_H + 14, text: anchor.label, color: layerInk.canvasInk, size: 14, anchor: 'middle', halo: layerInk.halo })
+    out.push({ t: 'line', x1: x(anchor.at), y1: NAME_H + 22, x2: x(anchor.at), y2: lineY, color: ink.week, width: 2, dash: '5 5', role: 'axis-anchor' })
+    out.push({ t: 'rect', x: x(anchor.at) - 7, y: lineY - 7, w: 14, h: 14, rx: 3, color: ink.week })
+    out.push({ t: 'text', x: x(anchor.at), y: NAME_H + 14, text: anchor.label, color: ink.ink, size: 14, anchor: 'middle', halo: ink.halo })
   }
   // Stems: each placed chip stands on its value.
   for (const part of g.parts) {
@@ -235,16 +281,16 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
     const card = board.cards.find(item => 'card-' + item.id === part.name)!
     if (card.at === undefined) continue
     if (card.range) {
-      out.push({ t: 'rect', x: x(card.range[0]), y: lineY - 6, w: Math.max(2, x(card.range[1]) - x(card.range[0])), h: 12, rx: 6, color: layerInk.bar, opacity: 0.55, role: 'axis-range' })
+      out.push({ t: 'rect', x: x(card.range[0]), y: lineY - 6, w: Math.max(2, x(card.range[1]) - x(card.range[0])), h: 12, rx: 6, color: ink.bar, opacity: 0.55, role: 'axis-range' })
       // Its two grips, drawn on the chip's ends (above the notes) so a person sees what to pull.
       for (const end of ['lo', 'hi'] as const) {
         const grip = g.parts.find(item => item.name === 'handle-' + end + '-' + card.id)
-        if (grip) out.push({ t: 'rect', x: grip.x + grip.width / 2 - 5, y: grip.y + 12, w: 10, h: grip.height - 24, rx: 5, color: layerInk.bar, role: 'grip-' + end })
+        if (grip) out.push({ t: 'rect', x: grip.x + grip.width / 2 - 5, y: grip.y + 12, w: 10, h: grip.height - 24, rx: 5, color: ink.bar, role: 'grip-' + end })
       }
       continue
     }
-    out.push({ t: 'line', x1: x(card.at), y1: part.y + part.height, x2: x(card.at), y2: lineY, color: layerInk.canvasInk, width: 2, role: 'axis-stem' })
-    out.push({ t: 'rect', x: x(card.at) - 6, y: lineY - 6, w: 12, h: 12, rx: 6, color: answer.has(card.id) ? layerInk.bar : layerInk.week })
+    out.push({ t: 'line', x1: x(card.at), y1: part.y + part.height, x2: x(card.at), y2: lineY, color: ink.ink, width: 2, role: 'axis-stem' })
+    out.push({ t: 'rect', x: x(card.at) - 6, y: lineY - 6, w: 12, h: 12, rx: 6, color: answer.has(card.id) ? ink.bar : ink.week })
   }
   // The class's spread (a distribution tally): shown when the rule says, labelled you, class median and truth.
   const rule = tallyRule(board)
@@ -253,33 +299,33 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
   if (g.histTop !== null && board.tally?.as === 'distribution' && due) {
     const top = g.histTop
     for (const bar of axisHistogram(board, width, pad, HIST_H)) {
-      if (bar.h > 0) out.push({ t: 'rect', x: bar.x + 2, y: top + HIST_H - bar.h, w: Math.max(1, bar.w - 4), h: bar.h, rx: 3, color: BIN, opacity: 0.6, role: 'axis-bin', anim: { kind: 'drop', key: 'bin-' + bar.x, delay: 30 } })
+      if (bar.h > 0) out.push({ t: 'rect', x: bar.x + 2, y: top + HIST_H - bar.h, w: Math.max(1, bar.w - 4), h: bar.h, rx: 3, color: ink.bin, opacity: 0.6, role: 'axis-bin', anim: { kind: 'drop', key: 'bin-' + bar.x, delay: 30 } })
     }
-    out.push({ t: 'line', x1: pad, y1: top + HIST_H, x2: width - pad, y2: top + HIST_H, color: layerInk.faint, width: 1 })
+    out.push({ t: 'line', x1: pad, y1: top + HIST_H, x2: width - pad, y2: top + HIST_H, color: ink.faint, width: 1 })
     const labels: { at: number; text: string; color: string }[] = []
     const mine = board.cards.find(card => answer.has(card.id) && card.at !== undefined)
-    if (mine) labels.push({ at: mine.range ? (mine.range[0] + mine.range[1]) / 2 : mine.at!, text: 'you', color: SHIFT })
-    if (board.tally.median !== undefined) labels.push({ at: board.tally.median, text: 'class median', color: layerInk.canvasInk })
+    if (mine) labels.push({ at: mine.range ? (mine.range[0] + mine.range[1]) / 2 : mine.at!, text: 'you', color: ink.shift })
+    if (board.tally.median !== undefined) labels.push({ at: board.tally.median, text: 'class median', color: ink.ink })
     const truth = state.release?.truth
-    if (truth?.t === 'values' && revealRule(board)?.truth) for (const value of Object.values(truth.at)) labels.push({ at: value, text: 'truth', color: closenessInk.full })
+    if (truth?.t === 'values' && revealRule(board)?.truth) for (const value of Object.values(truth.at)) labels.push({ at: value, text: 'truth', color: ink.close.full })
     labels.forEach((label, i) => {
       out.push({ t: 'line', x1: x(label.at), y1: top - 4 - i * 17 + 2, x2: x(label.at), y2: top + HIST_H, color: label.color, width: 2, dash: label.text === 'class median' ? '6 4' : undefined, role: 'axis-mark-' + label.text.replace(' ', '-') })
-      out.push({ t: 'text', x: x(label.at), y: top - 8 - i * 17, text: label.text, color: label.color, size: 14, anchor: 'middle', bold: true, halo: layerInk.halo, role: 'axis-label' })
+      out.push({ t: 'text', x: x(label.at), y: top - 8 - i * 17, text: label.text, color: label.color, size: 14, anchor: 'middle', bold: true, halo: ink.halo, role: 'axis-label' })
     })
-    out.push({ t: 'text', x: width - pad, y: top + HIST_H + 20, text: board.tally.n + (board.tally.n === 1 ? ' answer' : ' answers'), color: layerInk.canvasInk, size: 13, anchor: 'end' })
+    out.push({ t: 'text', x: width - pad, y: top + HIST_H + 20, text: board.tally.n + (board.tally.n === 1 ? ' answer' : ' answers'), color: ink.ink, size: 13, anchor: 'end' })
   }
   // A paired spectrum: how far this person moved since their earlier answer (the host passes only their own).
   for (const [id, was] of Object.entries(state.earlier ?? {})) {
     const card = board.cards.find(item => item.id === id)
     if (!card || card.at === undefined || !Number.isFinite(was)) continue
     const a = x(was), b = x(card.at), y = lineY - 40
-    out.push({ t: 'rect', x: a - 7, y: lineY - 7, w: 14, h: 14, rx: 7, color: layerInk.week, role: 'axis-earlier' })
+    out.push({ t: 'rect', x: a - 7, y: lineY - 7, w: 14, h: 14, rx: 7, color: ink.week, role: 'axis-earlier' })
     if (Math.abs(b - a) > 8) {
       const d = 'M' + a + ' ' + (lineY - 8) + ' C' + a + ' ' + y + ' ' + b + ' ' + y + ' ' + (b - Math.sign(b - a) * 10) + ' ' + (lineY - 14)
-      out.push({ t: 'path', d, color: SHIFT, width: 3, role: 'axis-shift', arrow: { x: b - Math.sign(b - a) * 6, y: lineY - 10, angle: b > a ? 60 : 120 }, anim: { kind: 'draw', key: 'shift-' + id + '-' + was + '-' + card.at } })
+      out.push({ t: 'path', d, color: ink.shift, width: 3, role: 'axis-shift', arrow: { x: b - Math.sign(b - a) * 6, y: lineY - 10, angle: b > a ? 60 : 120 }, anim: { kind: 'draw', key: 'shift-' + id + '-' + was + '-' + card.at } })
     }
     const moved = axis.scale === 'log' ? '×' + Number((card.at / was).toPrecision(2)) : (card.at - was >= 0 ? '+' : '−') + Number(Math.abs(card.at - was).toPrecision(3))
-    out.push({ t: 'text', x: (a + b) / 2, y: y - 6, text: Math.abs(b - a) > 8 ? 'You moved ' + moved : 'You stayed put', color: SHIFT, size: 15, anchor: 'middle', bold: true, halo: layerInk.halo, role: 'axis-shift-label' })
+    out.push({ t: 'text', x: (a + b) / 2, y: y - 6, text: Math.abs(b - a) > 8 ? 'You moved ' + moved : 'You stayed put', color: ink.shift, size: 15, anchor: 'middle', bold: true, halo: ink.halo, role: 'axis-shift-label' })
   }
   // The truth, for this person once graded: only from the host's release, never from the board.
   const truth = state.release?.truth
@@ -289,15 +335,15 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
       const value = truth.at[id]
       const tx = x(value)
       const close = truth.close[id] ?? 'off'
-      const ink = closenessInk[close]
+      const tone = ink.close[close]
       const card = board.cards.find(item => item.id === id)
       const guess = card?.range ? undefined : card?.at
       if (guess !== undefined && Math.abs(x(guess) - tx) > 2) {
-        out.push({ t: 'path', d: 'M' + x(guess) + ' ' + (lineY + 16) + ' Q' + (x(guess) + tx) / 2 + ' ' + (lineY + 40) + ' ' + tx + ' ' + (lineY + 16), color: ink, width: 3, role: 'axis-drift-' + close,
+        out.push({ t: 'path', d: 'M' + x(guess) + ' ' + (lineY + 16) + ' Q' + (x(guess) + tx) / 2 + ' ' + (lineY + 40) + ' ' + tx + ' ' + (lineY + 16), color: tone, width: 3, role: 'axis-drift-' + close,
           arrow: { x: tx, y: lineY + 16, angle: tx > x(guess) ? -30 : 210 }, anim: { kind: 'draw', key: 'drift-' + id + '-' + guess + '-' + value, delay: 160 + i * 140 } })
       }
-      out.push({ t: 'rect', x: tx - 9, y: lineY - 9, w: 18, h: 18, rx: 9, color: ink, role: 'axis-truth', anim: { kind: board.axis!.mode === 'estimate' ? 'pulse' : 'drop', key: 'truth-' + id + '-' + value, delay: i * 140 } })
-      out.push({ t: 'text', x: tx, y: lineY - 18, text: axisText(board, value), color: ink, size: 14, anchor: 'middle', bold: true, halo: layerInk.halo, role: 'axis-truth-label' })
+      out.push({ t: 'rect', x: tx - 9, y: lineY - 9, w: 18, h: 18, rx: 9, color: tone, role: 'axis-truth', anim: { kind: board.axis!.mode === 'estimate' ? 'pulse' : 'drop', key: 'truth-' + id + '-' + value, delay: i * 140 } })
+      out.push({ t: 'text', x: tx, y: lineY - 18, text: axisText(board, value), color: tone, size: 14, anchor: 'middle', bold: true, halo: ink.halo, role: 'axis-truth-label' })
     })
   }
   return out
@@ -349,6 +395,19 @@ export const axisKit: WorkshopBoardKit = {
   },
   keyEdit,
   cardKeys: 'Left and Right move it along the line, Shift for ten steps; Up and Down change its row; Escape takes it back to the tray.',
+  cardName(board, cardId) {
+    const card = board.cards.find(item => item.id === cardId)
+    if (!card) return null
+    const label = card.label || 'Empty chip'
+    const anchor = axisLocked(board).has(card.id)
+    const row = card.row && board.axis?.rows?.find(item => item.id === card.row)?.label
+    if (card.range) return label + ', ' + axisText(board, card.range[0]) + ' to ' + axisText(board, card.range[1]) + '. Left and Right move the range; its two ends move on their own.'
+    if (card.at !== undefined) {
+      return label + ', at ' + axisText(board, card.at) + (row ? ' on ' + row : '') + (anchor ? ': an anchor, it stays put.'
+        : '. Left and Right move it along the line, Shift for ten steps' + (board.axis?.rows ? '; Up and Down change its row' : '') + '; Escape takes it back to the tray.')
+    }
+    return label + ', in ' + board.lanes[1].label + '. Enter puts it on the middle of the line.'
+  },
   cardOfPart: (board, part) => {
     const m = /^(?:card|handle-(?:lo|hi|dec|inc))-(.+)$/.exec(part)
     return m && board.cards.some(card => card.id === m[1]) ? m[1] : null

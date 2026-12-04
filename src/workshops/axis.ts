@@ -684,6 +684,10 @@ export function axisHistogram(board: Workshop, width: number, pad: number, heigh
   return bins.map((n, i) => ({ x: pad + (i / bins.length) * inner, w: inner / bins.length, h: (n / most) * height, n }))
 }
 
-/** How near a guess came, as the drift line is colored: within the key's full mark, its half mark, or off. */
-export const closenessInk = Object.freeze({ full: '#1f7a5c', half: '#d97706', off: '#c2410c' })
+/**
+ * How near a guess came, as the drift line is colored: within the key's full mark, its half mark, or off. The board's
+ * accept and refuse inks (the app's dark canvas lifts them), so the truth reads in light and dark mode alike; a board
+ * on a designed slate takes its own from its palette (the kit's axisInk).
+ */
+export const closenessInk = Object.freeze({ full: 'var(--slatebox-board-accept, #1f7a5c)', half: 'var(--slatebox-board-half, #b45309)', off: 'var(--slatebox-board-refuse, #c2410c)' })
 
