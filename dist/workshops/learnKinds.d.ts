@@ -95,12 +95,25 @@ export interface TreeOutlineRow {
     fixed: boolean;
     indent: WorkshopEdit | null;
     outdent: WorkshopEdit | null;
+    /** Put it under…: every card on the tree it may sit under by the board's rules (a card waiting in the tray included). */
+    under: {
+        cardId: string;
+        label: string;
+        edit: WorkshopEdit;
+    }[];
 }
 /**
  * The phone's tree: an outline, each card with Indent (under the card above it at its depth) and Outdent (beside its
- * parent, under its grandparent), as nest_card edits. Fixed cards (the root, the given parents) have neither.
+ * parent, under its grandparent), and a Put it under… list, as nest_card edits. A card still in the tray has only the
+ * list (it is how a phone, or a screen reader, places it). Fixed cards (the root, the given parents) have none. Only
+ * what the board's rules let a card of its kind sit under is offered (nests rules), never a card in its own branch.
  */
 export declare function treeOutline(board: Workshop): TreeOutlineRow[];
+/**
+ * The expert tree in words, for a screen reader and the grade's caption (the ghost lines and dashed hints are drawn
+ * only): "Smishing (texts) belongs under Phishing." for each card not under its right parent. Empty without the truth.
+ */
+export declare function treeTruthSpoken(board: Workshop): string[];
 /** Whether a move kept a card's subtree with it: every card under it before is under it after (Lists in Lists). */
 export declare function treeKeptSubtree(before: Workshop, after: Workshop, cardId: string): boolean;
 /**

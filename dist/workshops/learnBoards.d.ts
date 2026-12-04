@@ -9,9 +9,14 @@ export interface WorkshopRank {
  * truth (quiz.ts QuizTruth), a pipeline’s with its slot captions.
  */
 export type WorkshopTruth = QuizTruth;
+/**
+ * `minClass`: the fewest answers a class order is drawn from. Fewer, and a learner could read another person's own order
+ * off the board (a class of 2 is you and one other): the order and its count stay hidden until there are this many.
+ */
 export declare const rankLimits: Readonly<{
     items: 12;
     top: 12;
+    minClass: 3;
 }>;
 export declare const pipelineLimits: Readonly<{
     slots: 6;
@@ -56,6 +61,12 @@ export declare function rankVersus(board: Workshop, cardId: string, order?: stri
  * board's own card order. Empty without a rank tally, or before the tally rule lets this person see it.
  */
 export declare function rankClassOrder(board: Workshop): string[];
+/**
+ * Whether a learner has answered a ranking, for a class order shown after answering. One card placed is not an answer:
+ * the order would show after the first move and could simply be copied. Practice: every place counts (a top n full, else
+ * every item ranked). Graded: only once graded (the truth is in), so the class's order never stands in for the key.
+ */
+export declare function rankAnswered(board: Pick<Workshop, 'rank' | 'cards' | 'quiz' | 'truth'>): boolean;
 /** Whether a board is a pipeline: a map that is a knowledge check (its stations are slots for its chips). */
 export declare function isPipeline(board: Pick<Workshop, 'lanes' | 'quiz'>): boolean;
 /** A pipeline’s slots: every station a question names (the tray is a station with no arrows, never a slot). */
