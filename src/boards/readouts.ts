@@ -126,6 +126,8 @@ export function partNotes(parts: PartPlace[], board: Workshop, origin: { x: numb
       Object.assign(part, { width: w, textXAlign: undefined, vectorPath: roundedBox(w, part.height, part.height / 2) })
     }
     const header = Boolean(style.lesson && style.headerFontFamily && part.name.startsWith('lane-'))
+    // a kit's header reads from the left in learn mode, as the board's title above it does
+    if (header) part.textXAlign = 'left'
     const handle = part.name.startsWith('handle-')
     // A card the kit leaves plain (no edge of its own, no picture) is drawn as the slate's own notes are (style.card),
     // else in the host's colors, else in the card look (DEFAULT_CARD_LOOK: the sticky paper, dark words, rounded
