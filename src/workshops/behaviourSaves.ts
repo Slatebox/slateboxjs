@@ -4,11 +4,12 @@ import type { Workshop } from './model'
 import type { WorkshopEdit, WorkshopRef } from './edits'
 import type { Behaviour, BehaviourRule, RuleInput, RuleKindId } from './behaviour'
 
-const bodyKeys: Record<RuleKindId, string[]> = { capacity: ['where', 'max'], path: ['from', 'to', 'noSkip'], gate: ['into', 'needs'], bin: ['lane'], answer: ['questions'], tally: ['show'], reveal: ['after', 'notes'], write: ['card', 'maxChars', 'private'],
+const bodyKeys: Record<RuleKindId, string[]> = { capacity: ['where', 'max'], path: ['from', 'to', 'noSkip'], gate: ['into', 'needs'], bin: ['lane'], answer: ['questions'], tally: ['show', 'as'], reveal: ['after', 'notes', 'truth'], write: ['card', 'maxChars', 'private'],
   deadline: ['at', 'floor'], overlap: ['lane'], snap: ['unit'], workdays: [], blackout: ['start', 'end', 'label'], cascade: ['onConflict'], locked: ['cards'],
   nests: ['role', 'under'], children: ['max', 'role'], depth: ['max'], rank: ['by'], emptyDrop: ['drop'],
   quadrant: ['quadrant', 'max'], parent: ['not'], contains: ['role', 'of', 'atLeast'], sameOwnerAs: ['mode', 'role'],
-  tileTypes: ['types'], tileMax: ['type', 'max', 'per'], tileNeeds: ['type', 'atLeast', 'per'], tileSpan: ['type', 'rows', 'cols'] }
+  tileTypes: ['types'], tileMax: ['type', 'max', 'per'], tileNeeds: ['type', 'atLeast', 'per'], tileSpan: ['type', 'rows', 'cols'],
+  axisSnap: ['step'], axisRows: ['cards'], axisSpacing: ['min'], rangeWidth: ['min', 'max'] }
 /** What set_rule changes on a rule; every other key is fixed under its id. */
 const settable = ['max', 'to', 'floor', 'onConflict', 'unit', 'under', 'by', 'drop', 'mode', 'types', 'per', 'atLeast', 'rows', 'cols', 'questions', 'show', 'notes', 'maxChars', 'private']
 const rulesOf = (board: Pick<Workshop, 'behaviour'>): Behaviour => board.behaviour ?? { version: 1, rev: 0, rules: [] }

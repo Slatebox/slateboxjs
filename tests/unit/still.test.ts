@@ -7,6 +7,7 @@ import { catalogSamples } from '../../src/workshops/samples'
 import { kitFor } from '../../src/boards'
 import '../../src/boards/nest'
 import '../../src/boards/grid'
+import '../../src/boards/axis'
 import '../../src/workshops/behaviour'
 import { componentSlate, createStillRenderer, drawnBox, fitViewbox, KIT_KINDS, lanesPerRow, notesBox, slateBoards, workshopOrigin } from '../../src/boards/still'
 
@@ -18,6 +19,7 @@ const modules = {
   boards: loader('boards', () => import('../../src/boards')),
   nest: loader('nest', () => import('../../src/boards/nest')),
   grid: loader('grid', () => import('../../src/boards/grid')),
+  axis: loader('axis', () => import('../../src/boards/axis')),
   behaviour: loader('behaviour', () => import('../../src/workshops/behaviour')),
 }
 const { drawBoard, renderStill } = createStillRenderer({ ...modules, Slate: async () => (globalThis as any).__stillSlate })
@@ -171,7 +173,7 @@ describe('the renderer stays out of a first visit', () => {
     expect(source).toMatch(/readOnly: true/)
     expect(source).toMatch(/how === 'draft' \? \{ draft: true \} : \{ still: true \}/)
     expect(source).toMatch(/width = 1440/)
-    expect(KIT_KINDS).toEqual(['launch-plan', 'hiring-plan', 'pipeline', 'budget', 'nest', 'grid'])
+    expect(KIT_KINDS).toEqual(['launch-plan', 'hiring-plan', 'pipeline', 'budget', 'nest', 'grid', 'axis'])
   })
 })
 

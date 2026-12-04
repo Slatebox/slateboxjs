@@ -1,0 +1,11 @@
+// slateboxjs/boards/axis: the axis boards' kit (a timeline, an estimate, a spectrum), its own chunk so a slate without
+// one never downloads it. Load it after slateboxjs/boards, only for a slate that holds an axis board; loading it gives
+// kitFor('axis') its kit and plugs the axis rules into the one gate.
+//
+//   const [{ kitFor }] = await Promise.all([import('slateboxjs/boards'), import('slateboxjs/boards/axis')])
+import { registerBoardKit } from './index'
+import { axisKit } from './axisKit'
+
+export { axisKit, axisLayout, axisDragBehavior, axisEditsBetween, paintAxis, type AxisGeometry } from './axisKit'
+
+registerBoardKit('axis', axisKit)

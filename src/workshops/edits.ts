@@ -18,9 +18,9 @@ import type { RuleAudit, RuleInput } from './behaviour'
 import { appearancePalette, appearanceQuadrants, withAppearance, type AppearanceEdit } from './appearance'
 
 /** The kinds of board, each with its own rules. */
-export type WorkshopBoardKind = 'lanes' | 'release-plan' | 'customer-interviews' | 'experiment-budget' | 'map' | 'launch-plan' | 'pipeline' | 'budget' | 'hiring-plan' | 'nest' | 'grid'
+export type WorkshopBoardKind = 'lanes' | 'release-plan' | 'customer-interviews' | 'experiment-budget' | 'map' | 'launch-plan' | 'pipeline' | 'budget' | 'hiring-plan' | 'nest' | 'grid' | 'axis'
 /** Every kind of board, for a schema that names them (the app's Workshop record, an MCP tool). */
-export const WORKSHOP_BOARD_KINDS: readonly WorkshopBoardKind[] = ['lanes', 'release-plan', 'customer-interviews', 'experiment-budget', 'map', 'launch-plan', 'pipeline', 'budget', 'hiring-plan', 'nest', 'grid']
+export const WORKSHOP_BOARD_KINDS: readonly WorkshopBoardKind[] = ['lanes', 'release-plan', 'customer-interviews', 'experiment-budget', 'map', 'launch-plan', 'pipeline', 'budget', 'hiring-plan', 'nest', 'grid', 'axis']
 const everyBoard = [...WORKSHOP_BOARD_KINDS]
 const laneBoards: WorkshopBoardKind[] = ['lanes', 'release-plan', 'customer-interviews', 'experiment-budget']
 const business = WORKSHOP_BOARD_KINDS.slice(5)
@@ -114,6 +114,10 @@ export type WorkshopEdit =
   | { kind: 'place_tile'; card: WorkshopRef; page: WorkshopRef; row: number; col: number; rows?: number; cols?: number; override?: boolean }
   | { kind: 'set_tile'; card: WorkshopRef; body?: string; words?: string[]; image?: StationImage | null; alt?: string; link?: string | null; type?: GridTileType }
   | { kind: 'add_page'; copyOf?: WorkshopRef; shuffle?: boolean; label?: string }
+  // An axis board's (timeline, estimate, spectrum: slateboxjs/workshops/axis adds them to the table as it loads).
+  | { kind: 'place_card'; card: WorkshopRef; at?: number; row?: WorkshopRef; tray?: boolean }
+  | { kind: 'set_value'; card?: WorkshopRef; value?: number; low?: number; high?: number }
+  | { kind: 'set_axis'; min?: number; max?: number; tick?: number; unit?: 'year' | 'month' | 'day' | 'number' | 'percent'; scale?: 'linear' | 'log' }
 
 export type WorkshopEditKindName = WorkshopEdit['kind']
 
@@ -1165,7 +1169,7 @@ function fixedBusinessField(before: Workshop, after: Workshop): string | null {
 
 const boardNames: Record<WorkshopBoardKind, string> = {
   lanes: 'lane workshop', 'release-plan': 'release plan', 'customer-interviews': 'interview workshop',
-  'experiment-budget': 'budget workshop', map: 'map', 'launch-plan': 'launch plan', pipeline: 'sales pipeline', budget: 'budget', 'hiring-plan': 'hiring plan', nest: 'nested board', grid: 'grid sheet',
+  'experiment-budget': 'budget workshop', map: 'map', 'launch-plan': 'launch plan', pipeline: 'sales pipeline', budget: 'budget', 'hiring-plan': 'hiring plan', nest: 'nested board', grid: 'grid sheet', axis: 'axis board',
 }
 
 /**

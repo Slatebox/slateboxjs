@@ -219,7 +219,7 @@ export function withRevealNotes(board: Workshop, noteIds: string[], by = 'Slateb
   const had = behaviour.rules.find(rule => rule.kind === 'reveal') as (BehaviourRule & { notes: string[] }) | undefined
   const set = { by, at: new Date().toISOString(), via: 'preset' as const }
   const rules = had
-    ? behaviour.rules.map(rule => rule === had ? { ...had, notes: [...new Set([...had.notes, ...noteIds])], set } as BehaviourRule : rule)
+    ? behaviour.rules.map(rule => rule === had ? { ...had, notes: [...new Set([...(had.notes ?? []), ...noteIds])], set } as BehaviourRule : rule)
     : [...behaviour.rules, { id: nextId(behaviour.rules), kind: 'reveal', after: 'answer', notes: [...new Set(noteIds)], on: true, severity: 'warn', set } as unknown as BehaviourRule]
   return { ...board, behaviour: { ...behaviour, rev: behaviour.rev + 1, rules } }
 }

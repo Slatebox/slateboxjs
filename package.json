@@ -76,6 +76,11 @@
       "import": "./dist/boards-nest.mjs",
       "require": "./dist/boards-nest.cjs"
     },
+    "./boards/axis": {
+      "types": "./dist/boards/axis.d.ts",
+      "import": "./dist/boards-axis.mjs",
+      "require": "./dist/boards-axis.cjs"
+    },
     "./boards/grid": {
       "types": "./dist/boards/grid.d.ts",
       "import": "./dist/boards-grid.mjs",

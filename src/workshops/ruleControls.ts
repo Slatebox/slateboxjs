@@ -496,7 +496,7 @@ function learnControls(board: Workshop, rules: Rule[], rail: (control: Omit<Rule
   }
   const reveal = rules.find(item => item.kind === 'reveal')
   if (reveal) {
-    const on = reveal.on !== false, count = (reveal.notes as string[]).length
+    const on = reveal.on !== false, count = ((reveal.notes as string[] | undefined) ?? []).length
     const notes = count === 1 ? 'One note' : count + ' notes'
     rail({ id: 'reveal', primitive: 'reveal', anchor: { kind: 'board' }, pressed: on,
       state: { value: on, sentence: on ? notes + ' stay hidden until you answer' : notes + ' show from the start', ruleId: reveal.id },

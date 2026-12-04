@@ -28,6 +28,7 @@ import { ruleControlsLayoutOf } from './laneHeader'
 import { mapEditsBetween, mapGripLabel, mapGripNotes, mapGripOf, mapGripSize, mapPathDrop, mapStationAt, paintMap } from './mapPaths'
 import { revealRule, writeRules, writtenText } from './learnRules'
 import { tallyAnswered } from './tally'
+import { axisAnswerCards, type QuizTruth } from './quiz'
 
 /**
  * What a person changed. A move names the card and its new lane; a rename names the lane or
@@ -136,7 +137,19 @@ export interface BoardLayerState {
   gripSize?: number
   /** A person picked a map's path (outside focus). */
   onPick?(key: string): void
+  /**
+   * What the host released to this person once graded (round 2): the truth a reveal with truth draws (true spots,
+   * drift lines). Never from the board: only what the host passes (AttachWorkshopOptions.release, setRelease).
+   */
+  release?: WorkshopRelease | null
+  /** This person's own earlier values (a paired spectrum's shift arrow), by chip id, as the host passes them. */
+  earlier?: Record<string, number> | null
+  /** A learner answering (AttachWorkshopOptions.answering). */
+  answering?: boolean
 }
+
+/** What a host releases to one person once their answer is graded: the truth to draw (quiz.ts QuizTruth). */
+export interface WorkshopRelease { truth?: QuizTruth }
 
 export interface BoardLayer {
   draw(board: Workshop, preview: Workshop | null, state: BoardLayerState): void
@@ -279,6 +292,13 @@ export interface AttachWorkshopOptions {
    * learner who comes back sees their own words. A card with nothing written shows its own label as the invitation.
    */
   written?: Record<string, string>
+  /**
+   * While answering: what the host released once this person's answer was graded (round 2): `truth` for a reveal
+   * with truth (an axis board's true spots and drift lines). The board never holds it. Change it with setRelease.
+   */
+  release?: WorkshopRelease | null
+  /** While answering: this person's own earlier values by chip id (a paired spectrum draws how far they moved). */
+  earlier?: Record<string, number> | null
   /** Top-left corner of the artwork in world units. Defaults to the right of what the slate already holds. */
   origin?: { x: number; y: number }
   /** Replace how a pointer position picks among the legal boards (see dragologyCandidates). */
@@ -427,6 +447,11 @@ export interface AttachedWorkshop {
   pulse(): boolean
   /** What this person wrote in the board's write cards (learnRules.ts), by card id. */
   readonly written: Record<string, string>
+  /**
+   * The host released this person's graded result (round 2): a reveal with truth draws it (an axis board's true spots,
+   * drift lines and the class's spread labels); null takes it away. A reveal after the host shows its notes now.
+   */
+  setRelease(release: WorkshopRelease | null): void
 }
 
 type Kind = 'lane' | 'card' | 'caption' | 'column' | 'image' | 'handle' | 'gauge'
@@ -518,7 +543,13 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
   let wantedReadOnly = Boolean(options.readOnly) || draft || still
   const answering = Boolean(options.answering)
   /** An answer chip of the check: the only cards that move while answering. */
-  const isChip = (cardId: string) => Boolean(value.quiz?.questions.some(question => question.cards.includes(cardId)))
+  const isChip = (cardId: string) => Boolean(value.quiz?.questions.some(question => question.cards.includes(cardId))) ||
+    (value.kind === 'axis' && axisAnswerCards(value).includes(cardId))
+  /** What the host released to this person (round 2: the truth a reveal draws), and their own earlier values. */
+  let released: WorkshopRelease | null = options.release ?? null
+  const earlier = options.earlier ?? null
+  /** A grip that belongs to an answer chip (a range estimate's low and high ends): it moves while answering. */
+  const isChipGrip = (name: string) => answering && Boolean(kit?.cardOfPart) && isChip(kit!.cardOfPart!(value, name) ?? '')
   /** A card this person writes in while answering (a write rule's): the only text they can edit. */
   const isWritten = (cardId: string) => answering && writeRules(value).has(cardId)
   /** What this person wrote in the board's write cards, by card id (kept here, never on the board). */
@@ -727,6 +758,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
       // A grip pulled sideways (a plan's edge, launch day, a budget's divider on a laptop) says so under the pointer.
       // On a phone a board is laid out to the screen's width, so a grip never needs to pan the canvas: a finger that
       // stops near the edge would otherwise keep the grip going (a plan's bar losing days it was not dragged).
+      if (kind === 'handle' && answering) return isChipGrip(nameOf(node.id)!) ? { canMove: !readOnly && !proposal, canEditText: false, canConnect: false, viewOnlyMove: true, cursor: 'ew-resize', edgePan: false } : decoration
       if (kind === 'handle') return { canMove: !readOnly && !proposal && !answering, canEditText: false, ...(!layout.narrow && { cursor: kit ? 'ew-resize' : 'grab' }), ...(layout.narrow && { edgePan: false }) }
       return decoration
     },
@@ -1226,7 +1258,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
   policy.onNodeAdded = (node: any) => {
     if (destroyed || owned.get(node.id) === node) return
     // A note the reveal rule names, drawn after the board (the drawing loaded later): hidden or shown as the rule says.
-    if (revealRule(value)?.notes.includes(node.id)) {
+    if (revealRule(value)?.notes?.includes(node.id)) {
       revealed.delete(node.id)
       queueMicrotask(() => { if (!destroyed) Promise.resolve(node.ready).then(() => { if (!destroyed) syncReveal(chromeShown ?? value) }, () => {}) })
     }
@@ -2329,7 +2361,12 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     const rule = revealRule(model)
     const ids = new Set(destroyed ? [] : rule?.notes ?? [])
     const learner = answering || readOnly
-    const answered = tallyAnswered(model)
+    // When the notes are due: after this person answered (every question has a chip out, or every axis chip is placed),
+    // once every chip is placed, when the host releases them, or on arrival (a scenario's host sends a branch's text then).
+    const placedAll = model.kind === 'axis' ? axisAnswerCards(model).every(id => model.cards.find(card => card.id === id)?.at !== undefined)
+      : model.quiz ? model.quiz.questions.every(question => question.cards.every(id => model.cards.find(card => card.id === id)?.laneId !== model.quiz!.tray)) : true
+    const answered = rule?.after === 'host' ? Boolean(released) : rule?.after === 'all-placed' ? placedAll
+      : model.kind === 'axis' ? axisAnswerCards(model).some(id => model.cards.find(card => card.id === id)?.at !== undefined) && placedAll : tallyAnswered(model)
     const said: string[] = []
     for (const id of new Set([...revealed.keys(), ...ids])) {
       const node = slate.nodes?.one?.(id)
@@ -2746,7 +2783,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
       const view = seen && [seen.x, seen.y, seen.width, seen.height].every(Number.isFinite)
         ? { x: seen.x - origin.x, y: seen.y - origin.y, width: seen.width, height: seen.height } : null
       layer.draw(value, shown === value ? null : shown, { origin, layout: drawnLayout, above, view, announce: text => slate.announce?.(text), focus: layerFocus,
-        boardFocused: focused, picked, onPick: pickPath, gripSize,
+        boardFocused: focused, picked, onPick: pickPath, gripSize, release: released, earlier, answering,
         clamp: grip?.last?.clampedReason ? { name: grip.name, text: grip.last.clampedReason }
           : held?.outcome.kind === 'candidate' && held.outcome.said ? { name: 'card-' + held.cardId, text: held.outcome.said }
           : !grip && gripRefusal ? { name: gripRefusal.name, text: gripRefusal.reason } : null,
@@ -2968,6 +3005,12 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
       return { x: origin.x + box.x, y: origin.y + box.y, width: box.width, height: box.height }
     },
     get focused() { return focused },
+    setRelease(next) {
+      if (destroyed) return
+      released = next ?? null
+      syncReveal(chromeShown ?? value)
+      if (layerShown) paintLayer(layerShown)
+    },
     setFocused(next) {
       if (destroyed) return
       const was = focused
