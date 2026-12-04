@@ -352,6 +352,13 @@ export interface AttachWorkshopOptions {
    */
   chromeMaxScale?: number
   /**
+   * Learn mode: the board as a learner takes it on a course stop (the course player's). Its chrome keeps one plain
+   * instruction line (its title, in the host's display face) and leaves out the rule chips an editor reads; a tray with
+   * nothing left in it folds to its header, still a place to drop a card back; headers and counters take the era's
+   * look (appearance.ts lessonLook) and a kit draws its words a size up. Present mode and ordinary slates leave it out.
+   */
+  lesson?: boolean
+  /**
    * Draw the board's chrome: its title and its rules as a legend above it, badges where the rules act, and the
    * frame of a board in focus or of a draft (boardChrome.ts). Drawn from data, never saved. On unless false.
    */
@@ -552,6 +559,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
   const chromeCap = still ? 1 : Math.min(CHROME_MAX_SCALE, Math.max(1, Number.isFinite(asked) ? asked : CHROME_MAX_SCALE))
   let wantedReadOnly = Boolean(options.readOnly) || draft || still
   const answering = Boolean(options.answering)
+  const lesson = Boolean(options.lesson)
   /** An answer chip of the check: the only cards that move while answering. */
   const isChip = (cardId: string) => Boolean(value.quiz?.questions.some(question => question.cards.includes(cardId))) ||
     (value.kind === 'axis' && axisAnswerCards(value).includes(cardId))
@@ -600,10 +608,10 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
   }
   let pending: Promise<void> = Promise.resolve()
   let wanted: { model: Workshop; skip?: string; grip?: string; animate: boolean } | null = null
-  let layout: WorkshopBoardLayout = layoutOf(options.layout)
+  let layout: WorkshopBoardLayout = layoutOf(options.layout, lesson)
   /** The layout the board on show is drawn in: the board's own, or a held grip's (a plan growing under a dragged line). */
   let drawnLayout: WorkshopBoardLayout = layout
-  const style: WorkshopNoteStyle = { ...options.style }
+  const style: WorkshopNoteStyle = { ...options.style, ...(lesson && { lesson: true }) }
   /** What each lane's column says of a drop while a card is held or staged (see the data-workshop-drop attribute). */
   let drops = new Map<string, 'open' | 'over' | 'refused' | 'closed'>()
   // The notes a shown proposal adds or changes (drawn dashed, and tagged for assistive tools and tests).
@@ -2696,7 +2704,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     // The room the board keeps on its slate (the widest it can become): its name may use that before it is shortened.
     let room: number | undefined
     try { room = workshopReserve(value, {}, kit).width } catch { room = undefined }
-    return { layout: drawnLayout, focused, draft, scale: chromeScale, tagScale: chromeTagScale, narrow: narrowNow(), room }
+    return { layout: drawnLayout, focused, draft, scale: chromeScale, tagScale: chromeTagScale, narrow: narrowNow(), room, ...(lesson && { lesson }) }
   }
   /** The chrome's scale and its frame's tags' scale at the zoom now (boardChrome.ts). */
   function chromeScalesNow() {
@@ -3075,7 +3083,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     },
     setLayout(next) {
       if (destroyed) throw new Error('This workshop has been detached.')
-      const wantedLayout = layoutOf(next)
+      const wantedLayout = layoutOf(next, lesson)
       if (kit) kit.places(value, wantedLayout)
       else workshopLanePlaces(value, { layout: wantedLayout })
       if (JSON.stringify(wantedLayout) === JSON.stringify(layout)) return
@@ -3219,8 +3227,8 @@ function sameOutcome(a: Outcome, b: Outcome) {
 }
 
 /** Only the layout fields a board uses. */
-function layoutOf(input?: WorkshopBoardLayout): WorkshopBoardLayout {
-  const out: WorkshopBoardLayout = {}
+function layoutOf(input?: WorkshopBoardLayout, lesson = false): WorkshopBoardLayout {
+  const out: WorkshopBoardLayout = lesson ? { lesson: true } : {}
   if (input?.lanesPerRow !== undefined) out.lanesPerRow = input.lanesPerRow
   if (input?.narrow) out.narrow = true
   if (input?.width !== undefined) out.width = input.width

@@ -214,6 +214,11 @@ export interface ChromeOptions {
    * many boards (chromeScaleAt). Past CHROME_CHIPS_MAX_SCALE the chips are left out.
    */
   scale?: number
+  /**
+   * Learn mode (attachWorkshop's `lesson`): the rule chips are an editor's to read and are left out; the title stays as
+   * the one plain instruction line, a size up in the host's display face (CALLOUT_FONT).
+   */
+  lesson?: boolean
   /** The scale of the frame's tags (chromeTagScaleAt): at least `scale`. */
   tagScale?: number
   /** A phone: the legend starts on the row under the title. */
@@ -230,6 +235,8 @@ export interface ChromeOptions {
 /** The words of the draft tag. */
 export const DRAFT_TAG = 'Preview · not added yet'
 
+/** The size of a board's title in learn mode, where it is the learner's one instruction line (18 elsewhere). */
+export const LESSON_TITLE = 24
 /** The largest the chrome's type grows when zoomed out: a board's name stays about 12px on screen down to an 11% overview. */
 export const CHROME_MAX_SCALE = 6
 /** Past this scale (a zoom under 30%) the legend's chips are left out and the board's name alone is drawn. */
@@ -247,14 +254,16 @@ export function boardChromeLayout(board: Workshop, size: { x?: number; y?: numbe
   const left = size.x ?? 0, top = size.y ?? 0
   const k = Math.min(CHROME_MAX_SCALE, Math.max(1, options.scale ?? 1))
   // Zoomed far out the chips would be specks: the board's name alone says which board it is.
-  const legend = k > CHROME_CHIPS_MAX_SCALE ? [] : boardLegend(board)
-  const titleSize = 18 * k, rowH = 30 * k
+  const legend = k > CHROME_CHIPS_MAX_SCALE || options.lesson ? [] : boardLegend(board)
+  // A learner's one instruction line is a size up (it is all the chrome says in learn mode).
+  const base = options.lesson ? LESSON_TITLE : 18
+  const titleSize = base * k, rowH = (options.lesson ? LESSON_TITLE + 12 : 30) * k
   // A name longer than its room is shortened to fit it (with "…"), so it never runs into the next board. On a phone at
   // full size the room is the board's own width (the screen's); zoomed out, and on a wider screen, the room the board keeps.
   const shorten = (name: string, scale: number) => {
     const room = (options.narrow && scale <= 1 ? size.width : Math.max(size.width, options.room ?? 0)) - 4
-    if (chromeTextWidth(name, 18 * scale, true) <= room) return name
-    const fits = Math.max(3, Math.floor(room / (18 * scale * 0.58)) - 1)
+    if (chromeTextWidth(name, base * scale, true) <= room) return name
+    const fits = Math.max(3, Math.floor(room / (base * scale * 0.58)) - 1)
     return name.slice(0, fits).replace(/\s+\S*$/, '').replace(/[\s,.;:–-]+$/, '') + '…'
   }
   // A board with a callout (Workshop.callout) asks its question above its title row: a kicker pill, then the prompt in
@@ -275,7 +284,7 @@ export function boardChromeLayout(board: Workshop, size: { x?: number; y?: numbe
   const maxX1 = Math.max(size.width, options.narrow ? 0 : Math.min(640, size.width + 120))
   const placed1: { x: number; row: number; item: LegendItem; width: number }[] = []
   // Each row's next free x (from the board's left edge, at full size); a phone starts the chips on the row under the name.
-  const ends: number[] = [titleShown ? 2 + chromeTextWidth(shorten(board.title, 1), 18, true) + 14 : 2]
+  const ends: number[] = [titleShown ? 2 + chromeTextWidth(shorten(board.title, 1), base, true) + 14 : 2]
   if (options.narrow && legend.length) { ends[0] = Infinity; ends.push(2) }
   for (const item of legend) {
     const width = chipWidth(item, 1)
@@ -324,6 +333,7 @@ export function boardChromeBox(board: Workshop, size: { width: number; height: n
 /** The chrome of one board in board coordinates: its title row, and in focus or as a draft its frame and tags. */
 export function boardChromeShapes(board: Workshop, size: { x?: number; y?: number; width: number; height: number }, options: ChromeOptions = {}): LayerShape[] {
   const { k, tagK, placed, title, titleShown, titleY, titleSize, rowH, frame, callout } = boardChromeLayout(board, size, options)
+  const lesson = Boolean(options.lesson)
   const left = size.x ?? 0
   const ink = boardInk(board)
   const shapes: LayerShape[] = []
@@ -342,7 +352,8 @@ export function boardChromeShapes(board: Workshop, size: { x?: number; y?: numbe
     shapes.push({ t: 'text', x: left + 2, y: first, text: callout.prompt.join(' '), lines: callout.prompt, lineHeight: callout.promptLead, color: ink.title,
       size: callout.promptSize, bold: true, role: 'board-callout', font: CALLOUT_FONT })
   }
-  if (titleShown) shapes.push({ t: 'text', x: left + 2, y: titleY + 19 * k, text: title, color: ink.title, size: titleSize, bold: true, role: 'board-title' })
+  if (titleShown) shapes.push({ t: 'text', x: left + 2, y: titleY + (lesson ? LESSON_TITLE + 3 : 19) * k, text: title, color: ink.title, size: titleSize, bold: true, role: 'board-title',
+    ...(lesson && { font: CALLOUT_FONT }) })
   for (const p of placed) shapes.push(...chip(p.x, titleY + p.row * rowH + 2 * k, p.item, k, { fill: ink.chip, ink: ink.chipInk }))
   if (frame) {
     const tagY = frame.y - 12 * tagK
@@ -465,7 +476,7 @@ export function createBoardChrome(slate: any): BoardChrome {
   let gone = false
   let last: BoardChromeState | null = null
   const optionsOf = (state: BoardChromeState): ChromeOptions =>
-    ({ layout: state.layout, focused: state.focused, draft: state.draft, scale: state.scale, tagScale: state.tagScale, narrow: state.narrow, places: state.places, room: state.room })
+    ({ layout: state.layout, focused: state.focused, draft: state.draft, scale: state.scale, tagScale: state.tagScale, narrow: state.narrow, places: state.places, room: state.room, ...(state.lesson && { lesson: true }) })
   const worldBox = (state: BoardChromeState, options: ChromeOptions) => {
     const box = boardChromeBox(state.board, state.size, options)
     return { x: state.origin.x + box.x, y: state.origin.y + box.y, width: box.width, height: box.height }

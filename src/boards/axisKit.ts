@@ -25,6 +25,11 @@ const SHIFT = 'var(--slatebox-board-shift, #a855f7)'
 /** The class's spread: a soft blue that reads on paper and on navy. */
 const BIN = 'var(--slatebox-board-bin, #7fa6c4)'
 const WIDE = 1600, PAD = 90, BAND = 120, CHIP_W = 168, CHIP_H = 60, TRAY_H = 104, HIST_H = 86, NAME_H = 40
+/**
+ * Learn mode (layout.lesson): the board's words a size up (a course stop is framed from further out than a team slate is
+ * worked at), its chips and bands grown to hold them, and a tray with nothing left in it folded to its header.
+ */
+const LESSON_TYPE = 1.35
 
 /** The colors an axis board's layer draws in. */
 export interface AxisInk { ink: string; week: string; bar: string; faint: string; halo: string; bin: string; shift: string; close: Record<QuizCloseness, string> }
@@ -57,7 +62,9 @@ export function axisInk(board: Pick<Workshop, 'appearance'>): AxisInk {
   }
 }
 
-export interface AxisGeometry { parts: PartPlace[]; width: number; height: number; lineY: number; pad: number; bands: { id: string; top: number; height: number }[]; histTop: number | null; trayTop: number }
+export interface AxisGeometry { parts: PartPlace[]; width: number; height: number; lineY: number; pad: number; bands: { id: string; top: number; height: number }[]; histTop: number | null; trayTop: number
+  /** A size at the scale the board is drawn at (LESSON_TYPE in learn mode, else as given), and its name row's height. */
+  r: (size: number) => number; nameH: number }
 
 const answerSet = (board: Workshop) => new Set(axisAnswerCards(board))
 const showsSpread = (board: Workshop) => tallyRule(board)?.as === 'distribution'
@@ -86,7 +93,8 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
   const narrow = Boolean(layout.narrow)
   const width = narrow ? Math.max(300, layout.width ?? 390) : WIDE
   const pad = narrow ? 36 : PAD
-  const chipW = narrow ? 112 : CHIP_W, chipH = narrow ? 52 : CHIP_H
+  const t = layout.lesson && !narrow ? LESSON_TYPE : 1, r = (n: number) => Math.round(n * t)
+  const chipW = narrow ? 112 : r(CHIP_W), chipH = narrow ? 52 : r(CHIP_H), chipFont = narrow ? 12 : r(14), nameH = r(NAME_H)
   const { line, tray } = axisAreas(board)
   const parts: PartPlace[] = []
   const placed = board.cards.filter(card => card.laneId === line && card.at !== undefined)
@@ -94,23 +102,24 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
   const rows = axis.rows ?? [{ id: '', label: '' }]
   const most = (id: string) => Math.max(0, ...placed.filter(card => (card.row ?? '') === id).map(card => fan.get(card.id) ?? 0))
   const bands: AxisGeometry['bands'] = []
-  let y = NAME_H + (axis.anchors?.length ? 30 : 0)
+  let y = nameH + (axis.anchors?.length ? r(30) : 0)
   for (const row of rows) {
-    const height = BAND + most(row.id) * (chipH + 6)
+    const height = r(BAND) + most(row.id) * (chipH + 6)
     bands.push({ id: row.id, top: y, height })
     y += height
   }
   const lineY = y + 14
-  const histTop = showsSpread(board) ? lineY + 104 : null
-  const under = histTop !== null ? histTop + HIST_H + 36 : lineY + 54
+  const histTop = showsSpread(board) ? lineY + r(104) : null
+  const under = histTop !== null ? histTop + HIST_H + 36 : lineY + r(54)
   // A phone: a stepper per answer chip under the line (− value +), the outline a finger answers with.
   const answer = answerSet(board)
   const steppers = narrow ? board.cards.filter(card => answer.has(card.id)) : []
   const stepTop = under
   const trayTop = stepTop + steppers.length * 56 + (steppers.length ? 10 : 0)
   parts.push({ name: 'column-' + line, x: 0, y: 0, width, height: (histTop !== null ? histTop + HIST_H + 28 : lineY + 44), fill: 'transparent', lineWidth: 0 })
-  parts.push({ name: 'lane-' + line, x: 8, y: 4, width: Math.min(360, width - 16), height: 32, text: board.lanes[0].label, fill: 'transparent', lineWidth: 0, fontSize: 15 })
-  parts.push({ name: 'caption-' + line, x: width - 220, y: 4, width: 212, height: 32, text: axisRules.caption(board, line), fill: 'transparent', lineWidth: 0, fontSize: 14 })
+  parts.push({ name: 'lane-' + line, x: 8, y: 4, width: Math.min(r(360), width - 16), height: nameH - 8, text: board.lanes[0].label, fill: 'transparent', lineWidth: 0, fontSize: r(15) })
+  // In learn mode the counter's pill keeps the board's right edge (partNotes fits a pill to its words).
+  parts.push({ name: 'caption-' + line, x: width - 220, y: 4, width: 212, height: nameH - 8, text: axisRules.caption(board, line), fill: 'transparent', lineWidth: 0, fontSize: r(14), ...(t > 1 && { textXAlign: 'right' as const }) })
   // Placed chips: in their row's band, standing on their stem; fanned upward when they would overlap.
   for (const card of placed) {
     const band = bands.find(item => item.id === (card.row ?? '')) ?? bands[0]
@@ -119,13 +128,13 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
     if (card.range) {
       const x1 = axisX(board, card.range[0], width, pad), x2 = axisX(board, card.range[1], width, pad)
       const left = Math.min(x1, x2 - 64 / 2), w = Math.max(64, x2 - x1)
-      parts.push({ name: 'card-' + card.id, x: Math.min(left, width - pad - w), y: top, width: w, height: chipH, text: card.label + '\n' + axisText(board, card.range[0]) + ' to ' + axisText(board, card.range[1]), fontSize: narrow ? 12 : 14 })
+      parts.push({ name: 'card-' + card.id, x: Math.min(left, width - pad - w), y: top, width: w, height: chipH, text: card.label + '\n' + axisText(board, card.range[0]) + ' to ' + axisText(board, card.range[1]), fontSize: chipFont })
       parts.push({ name: 'handle-lo-' + card.id, x: x1 - 22, y: top - 4, width: 44, height: chipH + 8 })
       parts.push({ name: 'handle-hi-' + card.id, x: x2 - 22, y: top - 4, width: 44, height: chipH + 8 })
       continue
     }
     const x = axisX(board, card.at!, width, pad)
-    parts.push({ name: 'card-' + card.id, x: x - chipW / 2, y: top, width: chipW, height: chipH, text: card.label + '\n' + axisText(board, card.at!), fontSize: narrow ? 12 : 14,
+    parts.push({ name: 'card-' + card.id, x: x - chipW / 2, y: top, width: chipW, height: chipH, text: card.label + '\n' + axisText(board, card.at!), fontSize: chipFont,
       ...(axisLocked(board).has(card.id) && { fill: '#ece7da', ink: '#1d2b2a', borderStyle: 'dashed' as const }) })
   }
   steppers.forEach((card, i) => {
@@ -133,19 +142,21 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
     parts.push({ name: 'handle-dec-' + card.id, x: 8, y: top, width: 44, height: 44 })
     parts.push({ name: 'handle-inc-' + card.id, x: width - 52, y: top, width: 44, height: 44 })
   })
-  // The tray: chips not placed yet, in a row (wrapping).
-  parts.push({ name: 'column-' + tray, x: 0, y: trayTop, width, height: TRAY_H, fill: 'transparent', line: '#c9c2b2', lineWidth: 1, borderStyle: 'dashed' })
-  parts.push({ name: 'lane-' + tray, x: 12, y: trayTop + 6, width: 200, height: 28, text: board.lanes[1].label, fill: 'transparent', lineWidth: 0, fontSize: 14 })
-  parts.push({ name: 'caption-' + tray, x: 216, y: trayTop + 6, width: 200, height: 28, text: axisRules.caption(board, tray), fill: 'transparent', lineWidth: 0, fontSize: 13 })
+  // The tray: chips not placed yet, in a row (wrapping). In learn mode an empty one folds to its header: still where a
+  // chip let go well below the line goes back to (axisDragBehavior), so a learner can always take one back out.
   const waiting = board.cards.filter(card => card.laneId === tray)
+  const trayHead = r(38)
+  parts.push({ name: 'column-' + tray, x: 0, y: trayTop, width, height: TRAY_H, fill: 'transparent', line: '#c9c2b2', lineWidth: 1, borderStyle: 'dashed' })
+  parts.push({ name: 'lane-' + tray, x: 12, y: trayTop + 6, width: 200, height: trayHead - 10, text: board.lanes[1].label, fill: 'transparent', lineWidth: 0, fontSize: r(14) })
+  parts.push({ name: 'caption-' + tray, x: 216, y: trayTop + 6, width: 200, height: trayHead - 10, text: axisRules.caption(board, tray), fill: 'transparent', lineWidth: 0, fontSize: r(13) })
   const perRow = Math.max(1, Math.floor((width - 24) / (chipW + 12)))
   waiting.forEach((card, i) => {
-    parts.push({ name: 'card-' + card.id, x: 12 + (i % perRow) * (chipW + 12), y: trayTop + 38 + Math.floor(i / perRow) * (chipH + 8), width: chipW, height: chipH, text: card.label, fontSize: narrow ? 12 : 14 })
+    parts.push({ name: 'card-' + card.id, x: 12 + (i % perRow) * (chipW + 12), y: trayTop + trayHead + Math.floor(i / perRow) * (chipH + 8), width: chipW, height: chipH, text: card.label, fontSize: chipFont })
   })
   const trayRows = Math.max(1, Math.ceil(waiting.length / perRow))
-  const height = trayTop + Math.max(TRAY_H, 38 + trayRows * (chipH + 8))
+  const height = trayTop + (layout.lesson && !waiting.length ? trayHead + 14 : Math.max(r(TRAY_H), trayHead + trayRows * (chipH + 8)))
   parts.find(part => part.name === 'column-' + tray)!.height = height - trayTop
-  return { parts, width, height, lineY, pad, bands, histTop, trayTop }
+  return { parts, width, height, lineY, pad, bands, histTop, trayTop, r, nameH }
 }
 
 /** The kit's view of a board's step on the line, in its own unit. */
@@ -255,6 +266,8 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
   const axis = board.axis!
   const g = axisLayout(board, state.layout)
   const { width, pad, lineY } = g
+  // Learn mode's words a size up (axisLayout's type), as the chips are.
+  const fs = g.r
   const x = (value: number) => axisX(board, value, width, pad)
   const out: LayerShape[] = []
   const answer = answerSet(board)
@@ -263,17 +276,17 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
   out.push({ t: 'line', x1: pad, y1: lineY, x2: width - pad, y2: lineY, color: ink.ink, width: 4, role: 'axis-line' })
   for (const tick of axisTicks(board)) {
     out.push({ t: 'line', x1: x(tick.at), y1: lineY - (tick.major ? 10 : 6), x2: x(tick.at), y2: lineY + (tick.major ? 10 : 6), color: ink.ink, width: tick.major ? 2 : 1 })
-    if (tick.major) out.push({ t: 'text', x: x(tick.at), y: lineY + 34, text: tick.text, color: ink.ink, size: state.layout?.narrow ? 12 : 15, anchor: 'middle', role: 'axis-tick' })
+    if (tick.major) out.push({ t: 'text', x: x(tick.at), y: lineY + fs(30) + 4, text: tick.text, color: ink.ink, size: state.layout?.narrow ? 12 : fs(15), anchor: 'middle', role: 'axis-tick' })
   }
   if (axis.labels) {
-    out.push({ t: 'text', x: pad, y: lineY - 18, text: axis.labels[0], color: ink.ink, size: 16, anchor: 'start', bold: true, role: 'axis-end' })
-    out.push({ t: 'text', x: width - pad, y: lineY - 18, text: axis.labels[1], color: ink.ink, size: 16, anchor: 'end', bold: true, role: 'axis-end' })
+    out.push({ t: 'text', x: pad, y: lineY - 18, text: axis.labels[0], color: ink.ink, size: fs(16), anchor: 'start', bold: true, role: 'axis-end' })
+    out.push({ t: 'text', x: width - pad, y: lineY - 18, text: axis.labels[1], color: ink.ink, size: fs(16), anchor: 'end', bold: true, role: 'axis-end' })
   }
   // Anchors: sourced marks shown from the start ("GPT-2: 1.5 billion").
   for (const anchor of axis.anchors ?? []) {
-    out.push({ t: 'line', x1: x(anchor.at), y1: NAME_H + 22, x2: x(anchor.at), y2: lineY, color: ink.week, width: 2, dash: '5 5', role: 'axis-anchor' })
+    out.push({ t: 'line', x1: x(anchor.at), y1: g.nameH + fs(22), x2: x(anchor.at), y2: lineY, color: ink.week, width: 2, dash: '5 5', role: 'axis-anchor' })
     out.push({ t: 'rect', x: x(anchor.at) - 7, y: lineY - 7, w: 14, h: 14, rx: 3, color: ink.week })
-    out.push({ t: 'text', x: x(anchor.at), y: NAME_H + 14, text: anchor.label, color: ink.ink, size: 14, anchor: 'middle', halo: ink.halo })
+    out.push({ t: 'text', x: x(anchor.at), y: g.nameH + fs(14), text: anchor.label, color: ink.ink, size: fs(14), anchor: 'middle', halo: ink.halo })
   }
   // Stems: each placed chip stands on its value.
   for (const part of g.parts) {
@@ -309,10 +322,10 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
     const truth = state.release?.truth
     if (truth?.t === 'values' && revealRule(board)?.truth) for (const value of Object.values(truth.at)) labels.push({ at: value, text: 'truth', color: ink.close.full })
     labels.forEach((label, i) => {
-      out.push({ t: 'line', x1: x(label.at), y1: top - 4 - i * 17 + 2, x2: x(label.at), y2: top + HIST_H, color: label.color, width: 2, dash: label.text === 'class median' ? '6 4' : undefined, role: 'axis-mark-' + label.text.replace(' ', '-') })
-      out.push({ t: 'text', x: x(label.at), y: top - 8 - i * 17, text: label.text, color: label.color, size: 14, anchor: 'middle', bold: true, halo: ink.halo, role: 'axis-label' })
+      out.push({ t: 'line', x1: x(label.at), y1: top - 4 - i * fs(17) + 2, x2: x(label.at), y2: top + HIST_H, color: label.color, width: 2, dash: label.text === 'class median' ? '6 4' : undefined, role: 'axis-mark-' + label.text.replace(' ', '-') })
+      out.push({ t: 'text', x: x(label.at), y: top - 8 - i * fs(17), text: label.text, color: label.color, size: fs(14), anchor: 'middle', bold: true, halo: ink.halo, role: 'axis-label' })
     })
-    out.push({ t: 'text', x: width - pad, y: top + HIST_H + 20, text: board.tally.n + (board.tally.n === 1 ? ' answer' : ' answers'), color: ink.ink, size: 13, anchor: 'end' })
+    out.push({ t: 'text', x: width - pad, y: top + HIST_H + fs(20), text: board.tally.n + (board.tally.n === 1 ? ' answer' : ' answers'), color: ink.ink, size: fs(13), anchor: 'end' })
   }
   // A paired spectrum: how far this person moved since their earlier answer (the host passes only their own).
   for (const [id, was] of Object.entries(state.earlier ?? {})) {
@@ -325,7 +338,7 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
       out.push({ t: 'path', d, color: ink.shift, width: 3, role: 'axis-shift', arrow: { x: b - Math.sign(b - a) * 6, y: lineY - 10, angle: b > a ? 60 : 120 }, anim: { kind: 'draw', key: 'shift-' + id + '-' + was + '-' + card.at } })
     }
     const moved = axis.scale === 'log' ? '×' + Number((card.at / was).toPrecision(2)) : (card.at - was >= 0 ? '+' : '−') + Number(Math.abs(card.at - was).toPrecision(3))
-    out.push({ t: 'text', x: (a + b) / 2, y: y - 6, text: Math.abs(b - a) > 8 ? 'You moved ' + moved : 'You stayed put', color: ink.shift, size: 15, anchor: 'middle', bold: true, halo: ink.halo, role: 'axis-shift-label' })
+    out.push({ t: 'text', x: (a + b) / 2, y: y - 6, text: Math.abs(b - a) > 8 ? 'You moved ' + moved : 'You stayed put', color: ink.shift, size: fs(15), anchor: 'middle', bold: true, halo: ink.halo, role: 'axis-shift-label' })
   }
   // The truth, for this person once graded: only from the host's release, never from the board.
   const truth = state.release?.truth
@@ -343,7 +356,7 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
           arrow: { x: tx, y: lineY + 16, angle: tx > x(guess) ? -30 : 210 }, anim: { kind: 'draw', key: 'drift-' + id + '-' + guess + '-' + value, delay: 160 + i * 140 } })
       }
       out.push({ t: 'rect', x: tx - 9, y: lineY - 9, w: 18, h: 18, rx: 9, color: tone, role: 'axis-truth', anim: { kind: board.axis!.mode === 'estimate' ? 'pulse' : 'drop', key: 'truth-' + id + '-' + value, delay: i * 140 } })
-      out.push({ t: 'text', x: tx, y: lineY - 18, text: axisText(board, value), color: tone, size: 14, anchor: 'middle', bold: true, halo: ink.halo, role: 'axis-truth-label' })
+      out.push({ t: 'text', x: tx, y: lineY - 18, text: axisText(board, value), color: tone, size: fs(14), anchor: 'middle', bold: true, halo: ink.halo, role: 'axis-truth-label' })
     })
   }
   return out

@@ -1,7 +1,7 @@
 export * from './offlineHandoff'
 export * from './listeningRoom'
 export * from './appearance'
-import { appearanceKeys, appearanceLook, readAppearance, type WorkshopAppearance } from './appearance'
+import { appearanceKeys, appearanceLook, lessonLook, readAppearance, type WorkshopAppearance } from './appearance'
 import { planReleaseMove, releaseLoad, validateRelease } from './release'
 export { releaseLoad, releasePlan } from './release'
 import { applyWorkshopEdits, type WorkshopEdit } from './edits'
@@ -1880,6 +1880,12 @@ export interface WorkshopBoardLayout {
    * 600). Its column grows to hold it, so a learner has room to write before the card grows with their words.
    */
   writeCardHeight?: number
+  /**
+   * Learn mode (attachWorkshop's `lesson`, set by the engine, never by a host's layout): a tray with nothing left in it
+   * folds to its header, still a place to drop a card back, and a kit draws its words a size up so a course stop's
+   * board reads at the distance its station is framed from.
+   */
+  lesson?: boolean
 }
 
 /**
@@ -1922,6 +1928,13 @@ export interface WorkshopNoteStyle {
    * takes `card` or the fields above, and a kit board's card its kit's own fill, with no card edge and no shadow.
    */
   plainCards?: boolean
+  /**
+   * The face a column's name is set in, in learn mode (attachWorkshop's `lesson`): a course's display face. Left out, the
+   * fontFamily above.
+   */
+  headerFontFamily?: string
+  /** Learn mode (attachWorkshop's `lesson`, set by the engine): headers and counters take the lesson look (lessonLook). */
+  lesson?: boolean
 }
 
 export interface WorkshopArtworkOptions {
@@ -2127,6 +2140,9 @@ export function workshopLanePlaces(input: Workshop, options: Pick<WorkshopArtwor
   const map = Boolean(board.lanes[0].station)
   const hasImages = board.lanes.some(lane => lane.station?.image)
   const perRow = lanesPerRow(options.layout, board.lanes.length)
+  // Learn mode: a check's tray with nothing left in it folds to its header (still a place to drop a card back). While a
+  // card is held the board keeps its committed shape (options.rows), so the tray never folds under the pointer.
+  const folded = (index: number) => Boolean(options.layout?.lesson) && board.quiz?.tray === board.lanes[index].id && least(index) === 0
   const places: WorkshopLanePlace[] = []
   if (map) {
     // A map's stations stay where their author put them: the layout wraps lanes, not a diagram.
@@ -2134,7 +2150,7 @@ export function workshopLanePlaces(input: Workshop, options: Pick<WorkshopArtwor
     const { points } = workshopPositions(board, undefined, undefined, Array.isArray(options.rows) ? options.rows : undefined)
     board.lanes.forEach((lane, index) => places.push({ laneId: lane.id, x: points[index].x,
       y: points[index].y + (hasImages ? lane.station!.row * stationImageSpace : 0), width: pitch,
-      height: top + (lane.station!.image ? stationImageSpace : 0) + Math.max(1, least(index)) * row,
+      height: top + (lane.station!.image ? stationImageSpace : 0) + Math.max(folded(index) ? 0 : 1, least(index)) * row,
       column: lane.station!.column, row: lane.station!.row }))
   } else {
     // Every lane column in a row is as tall as the fullest lane of that row plus
@@ -2143,8 +2159,9 @@ export function workshopLanePlaces(input: Workshop, options: Pick<WorkshopArtwor
     let y = 0
     for (let first = 0; first < board.lanes.length; first += perRow) {
       const band = board.lanes.slice(first, first + perRow)
-      const height = top + (Math.max(...band.map((_, column) => least(first + column))) + 1) * row + Math.max(0, ...band.map(lane => writeExtra(board, lane.id, writeHeight, writes)))
-      band.forEach((lane, column) => places.push({ laneId: lane.id, x: column * pitch, y, width: pitch, height, column, row: first / perRow }))
+      const open = band.map((_, column) => first + column).filter(index => !folded(index))
+      const height = open.length ? top + (Math.max(...open.map(least)) + 1) * row + Math.max(0, ...band.map(lane => writeExtra(board, lane.id, writeHeight, writes))) : top + 12
+      band.forEach((lane, column) => places.push({ laneId: lane.id, x: column * pitch, y, width: pitch, height: folded(first + column) ? top + 12 : height, column, row: first / perRow }))
       y += height + laneRowGap
     }
   }
@@ -2298,6 +2315,22 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
     }
     Object.assign(o, { backgroundColor: look.fill, borderColor: look.line, borderWidth: look.lineWidth, fontSize: look.fontSize, height: look.height }, look.weight && { fontWeight: look.weight },
       look.ink && { foregroundColor: look.ink })
+  }
+  // Learn mode: headers in the course's display face and the era's ink, counters as accent pills, a folded tray dashed.
+  if (style.lesson) for (const { options: o } of nodes) {
+    const id = o.id as string
+    if (/^column-/.test(id) && board.quiz?.tray === id.slice('column-'.length) && !board.cards.some(card => card.laneId === board.quiz!.tray)) Object.assign(o, { borderStyle: 'dashed', backgroundColor: 'transparent' })
+    if (!/^(lane|caption)-/.test(id)) continue
+    const look = lessonLook(board.appearance, id, { fill: o.backgroundColor as string, line: o.borderColor as string, lineWidth: o.borderWidth as number, fontSize: o.fontSize as number }, String(o.text ?? ''))
+    // A flow's station keeps its size: its name may carry the slot's caption under it once the truth is back.
+    if (map && /^lane-/.test(id)) look.fontSize = o.fontSize as number
+    else if (/^lane-/.test(id) && look.fontSize && look.fontSize !== o.fontSize) {
+      const fitted = fitName(String(o.name ?? o.text ?? ''), look.fontSize, (o.width as number) - 16, (o.height as number) - 8)
+      look.fontSize = fitted.fontSize
+      o.text = fitted.text
+    }
+    Object.assign(o, { backgroundColor: look.fill, borderColor: look.line, borderWidth: look.lineWidth, fontSize: look.fontSize }, look.weight && { fontWeight: look.weight },
+      look.ink && { foregroundColor: look.ink }, /^lane-/.test(id) && style.headerFontFamily && { fontFamily: style.headerFontFamily })
   }
   // A counter with nothing to say (a poll's share before you answer, a reflection's column) is not drawn as an empty pill.
   for (const { options: o } of nodes) if (/^caption-/.test(o.id as string) && !String(o.text ?? '').trim()) o.backgroundColor = 'transparent'

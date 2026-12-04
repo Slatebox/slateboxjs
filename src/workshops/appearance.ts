@@ -190,6 +190,32 @@ export function appearanceLook(appearance: WorkshopAppearance | undefined, name:
   return out
 }
 
+/**
+ * Learn mode's header look (attachWorkshop's `lesson`: a course stop's board, as a learner takes it): a column's name
+ * stands on no box of its own, in the era's ink, bold and a size up (the host sets it in the course's display face,
+ * WorkshopNoteStyle.headerFontFamily), and its counter (6 placed, All placed) is a pill outlined in the era's accent
+ * with its words in that accent, so the board reads as part of the stop rather than a tool's chrome. Only on a designed
+ * slate (appearance.palette); a counter with nothing to say stays bare. Words keep 4.5:1 on the column.
+ */
+export function lessonLook(appearance: WorkshopAppearance | undefined, name: string, look: AppearanceLook, words = ''): AppearanceLook {
+  const palette = appearance?.palette
+  const m = palette && /^(lane|caption)-(.+)$/.exec(name)
+  if (!m) return look
+  const p = boardPalette(palette!), [, part, key] = m
+  const on = (fill: string, ...choices: string[]) => {
+    const best = readableOn(fill, ...choices)
+    return contrast(best, fill) >= 4.5 ? best : readableOn(fill, '#111111', '#ffffff')
+  }
+  if (part === 'lane') {
+    return { ...look, fill: 'transparent', line: 'transparent', lineWidth: 0, ink: on(p.column, palette!.ink, palette!.paper), weight: 'bold',
+      ...(look.fontSize && { fontSize: Math.round(look.fontSize * 1.25) }) }
+  }
+  // A quadrant's or an axis's name, or a team's, is a label on the board, not a counter.
+  if (/^q-|^axis-|^owner-/.test(key) || !words.trim()) return look
+  const accent = on(p.column, palette!.accent, palette!.ink)
+  return { ...look, fill: 'transparent', line: accent, lineWidth: 1.5, ink: accent, weight: 'bold' }
+}
+
 /** The set_appearance edit's fields (edits.ts): emphasis sets borders, headers and fills together; the rest each set one. */
 export interface AppearanceEdit {
   emphasis?: 'subtle' | 'normal' | 'strong'
