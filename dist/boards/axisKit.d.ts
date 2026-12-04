@@ -1,5 +1,25 @@
 import type { BoardLayerState, PartPlace, Workshop, WorkshopBoardKit, WorkshopBoardLayout, WorkshopEdit } from '../workshops/model';
 import { type LayerShape } from '../workshops/boardLayer';
+import type { QuizCloseness } from '../workshops/quiz';
+/** The colors an axis board's layer draws in. */
+export interface AxisInk {
+    ink: string;
+    week: string;
+    bar: string;
+    faint: string;
+    halo: string;
+    bin: string;
+    shift: string;
+    close: Record<QuizCloseness, string>;
+}
+/**
+ * The layer's colors for one board. A board on a designed slate (appearance.palette: a course era's navy, aubergine or
+ * paper) draws its line, ticks, words, truth and spread from that palette, against the column fill the palette gives
+ * (boardPalette): its notes already follow it, and the host never sets the board's custom properties on a slate with
+ * its own background, so the defaults' dark green ink would vanish on a dark era. Words keep 4.5:1, marks 3:1.
+ * Elsewhere, the board's custom properties (the app's dark canvas sets them), with the light defaults.
+ */
+export declare function axisInk(board: Pick<Workshop, 'appearance'>): AxisInk;
 export interface AxisGeometry {
     parts: PartPlace[];
     width: number;

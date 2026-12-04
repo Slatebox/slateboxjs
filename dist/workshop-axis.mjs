@@ -513,7 +513,7 @@ function _e(e, a, n, s) {
   const o = r.bins, i = Math.max(1, ...o), l = a - 2 * n;
   return o.map((t, d) => ({ x: n + d / o.length * l, w: l / o.length, h: t / i * s, n: t }));
 }
-const Te = Object.freeze({ full: "#1f7a5c", half: "#d97706", off: "#c2410c" });
+const Te = Object.freeze({ full: "var(--slatebox-board-accept, #1f7a5c)", half: "var(--slatebox-board-half, #b45309)", off: "var(--slatebox-board-refuse, #c2410c)" });
 export {
   ke as axisAnswered,
   q as axisAreas,

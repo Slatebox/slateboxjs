@@ -1,1 +1,1 @@
-export { axisKit, axisLayout, axisDragBehavior, axisEditsBetween, paintAxis, type AxisGeometry } from './axisKit';
+export { axisInk, axisKit, axisLayout, axisDragBehavior, axisEditsBetween, paintAxis, type AxisGeometry, type AxisInk } from './axisKit';

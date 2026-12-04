@@ -257,6 +257,8 @@ export interface WorkshopBoardKit {
     }[] | string | null;
     /** What a screen reader is told a focused card's keys do, after its name. */
     cardKeys?: string;
+    /** What a screen reader calls one of this board's cards, when its column alone does not say where it is (an axis chip's value). */
+    cardName?: (board: Workshop, cardId: string) => string | null;
     /** Outline the lanes a held card may go to. Off for a launch plan, where every team takes every task. */
     laneCues: boolean;
     /** The card a part belongs to (a card, or one of its grips); null for any other part. Left out, only a card's own note. */

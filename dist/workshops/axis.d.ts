@@ -112,10 +112,14 @@ export declare function axisHistogram(board: Workshop, width: number, pad: numbe
     h: number;
     n: number;
 }[];
-/** How near a guess came, as the drift line is colored: within the key's full mark, its half mark, or off. */
+/**
+ * How near a guess came, as the drift line is colored: within the key's full mark, its half mark, or off. The board's
+ * accept and refuse inks (the app's dark canvas lifts them), so the truth reads in light and dark mode alike; a board
+ * on a designed slate takes its own from its palette (the kit's axisInk).
+ */
 export declare const closenessInk: Readonly<{
-    full: "#1f7a5c";
-    half: "#d97706";
-    off: "#c2410c";
+    full: "var(--slatebox-board-accept, #1f7a5c)";
+    half: "var(--slatebox-board-half, #b45309)";
+    off: "var(--slatebox-board-refuse, #c2410c)";
 }>;
 export {};
