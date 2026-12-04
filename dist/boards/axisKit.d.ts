@@ -33,6 +33,9 @@ export interface AxisGeometry {
     }[];
     histTop: number | null;
     trayTop: number;
+    /** A size at the scale the board is drawn at (LESSON_TYPE in learn mode, else as given), and its name row's height. */
+    r: (size: number) => number;
+    nameH: number;
 }
 /** Where every note of an axis board goes, in board coordinates. */
 export declare function axisLayout(board: Workshop, layout?: WorkshopBoardLayout): AxisGeometry;
