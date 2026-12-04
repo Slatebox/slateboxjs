@@ -17,7 +17,7 @@ import {
 import { readQuizKey } from '../../src/workshops/model'
 import { catalog, catalogAddRequest, catalogEntry, catalogMatch, catalogPreset } from '../../src/workshops/catalog'
 import { catalogSamples as samples } from '../../src/workshops/samples'
-import { nestLayout } from '../../src/boards/nest'
+import { nestKit, nestLayout } from '../../src/boards/nest'
 import { truthShapes } from '../../src/boards/nestKit'
 
 const tim = { actor: { by: 'Tim', via: 'chat' as const }, now: '2026-12-04T10:00:00.000Z' }
@@ -295,6 +295,23 @@ describe('tree: sort into a tree, a parent carries its branch', () => {
     expect(() => treeBoard({ ...spec, cards: [...spec.cards, { label: 'Vishing', under: 'Pretexting' }] })).toThrow(/is there twice/)
   })
 
+  it('a card let go on the tree but on no card is never a silent snap back; an emptied tree takes its root back (owner, 2026-12-04)', () => {
+    const { board } = made()
+    const main = nestLayout(board, {}).parts.find(part => part.name === 'column-tree')!
+    const space = { x: main.x + main.width - 20, y: main.y + main.height - 20 }
+    // Far drops go back to the tray (the tree's emptyDrop rule): said, never silent.
+    expect(nestKit.refusalAt(board, 'card-vishing', { x: 10, y: 10 }, space, {})?.reason).toBe('A card let go on empty space goes back to To place. Let go on the card it goes under.')
+    expect(nestKit.chooser(board, 'card-vishing', { x: 10, y: 10 }, {})!(space)).toEqual(board)
+    // A tree whose parents are all to place: its root alone on the tree may go to the tray, and comes back anywhere.
+    const bare = validateWorkshop(treeBoard({ ...spec, parents: spec.parents.map(item => ({ label: item.label, place: true })) }).board)
+    const emptied = ok(bare, { kind: 'nest_card', card: { id: 'node-social-engineering' }, lane: { id: 'tray' } })
+    const at = nestLayout(emptied, {}).parts.find(part => part.name === 'column-tree')!
+    const middle = { x: at.x + at.width / 2, y: at.y + at.height / 2 }
+    expect(nestKit.refusalAt(emptied, 'card-vishing', { x: 10, y: 10 }, middle, {})?.reason).toBe('Put Social engineering in Kinds of social engineering first: items sit under it.')
+    expect(nestKit.refusalAt(emptied, 'node-social-engineering', { x: 10, y: 10 }, middle, {})).toBeNull()
+    const back = nestKit.chooser(emptied, 'node-social-engineering', { x: 10, y: 10 }, {})!(middle)
+    expect(back.cards.find(card => card.id === 'node-social-engineering')!.laneId).toBe('tree')
+  })
 })
 
 describe('pipeline: stations with fixed arrows, one piece per slot, captions after grading', () => {
