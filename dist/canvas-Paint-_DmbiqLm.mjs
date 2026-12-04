@@ -1,4 +1,4 @@
-import { j as D, w as P } from "./canvas-canvas-D8NRLFpv.mjs";
+import { k as D, w as P } from "./canvas-canvas-Dt3dzOZ5.mjs";
 import { d as O, E as G } from "./canvas-infographic-BgDgqfZ0.mjs";
 const p = 240;
 function U(t) {
@@ -148,26 +148,26 @@ function L(t, e, o, r) {
   for (const [i, c] of Object.entries(Q(o, r))) n.setAttribute(i, c);
   return n;
 }
-const j = (t, e) => `${l(t / e.width)} ${l(t / e.height)}`;
-function q(t, e, o, r) {
+const q = (t, e) => `${l(t / e.width)} ${l(t / e.height)}`;
+function I(t, e, o, r) {
   const n = [];
   return (e ? G[e] ?? [] : []).forEach((i, c) => {
     const s = `s${c}`;
-    f(t, "feGaussianBlur", { in: "SourceAlpha", stdDeviation: j(i.blur, r), result: `${s}b` }), f(t, "feOffset", { in: `${s}b`, dx: l(i.dx / r.width), dy: l(i.dy / r.height), result: `${s}o` }), f(t, "feFlood", { "flood-color": o, "flood-opacity": l(i.opacity), result: `${s}c` }), f(t, "feComposite", { in: `${s}c`, in2: `${s}o`, operator: "in", result: s }), n.push(s);
+    f(t, "feGaussianBlur", { in: "SourceAlpha", stdDeviation: q(i.blur, r), result: `${s}b` }), f(t, "feOffset", { in: `${s}b`, dx: l(i.dx / r.width), dy: l(i.dy / r.height), result: `${s}o` }), f(t, "feFlood", { "flood-color": o, "flood-opacity": l(i.opacity), result: `${s}c` }), f(t, "feComposite", { in: `${s}c`, in2: `${s}o`, operator: "in", result: s }), n.push(s);
   }), n.reverse();
 }
-function I(t, e) {
+function j(t, e) {
   const o = f(t, "feMerge", {});
   for (const r of [...e, "SourceGraphic"]) f(o, "feMergeNode", { in: r });
 }
 function X(t, e, o, r, n) {
   if (o === "e0" || !O.includes(o)) return null;
   const i = L(t, e, T(o), n);
-  return I(i, q(i, o, B(r), n)), e;
+  return j(i, I(i, o, B(r), n)), e;
 }
 function z(t, e, o, r, n, i) {
-  const c = T(r), s = o.radius * 2.5, u = { top: Math.max(c.top, s), right: Math.max(c.right, s), bottom: Math.max(c.bottom, s), left: Math.max(c.left, s) }, a = L(t, e, u, i), d = q(a, r && r !== "e0" ? r : null, B(n), i);
-  return f(a, "feGaussianBlur", { in: "SourceAlpha", stdDeviation: j(o.radius / 2, i), result: "gb" }), f(a, "feFlood", { "flood-color": o.color, "flood-opacity": l(o.opacity), result: "gc" }), f(a, "feComposite", { in: "gc", in2: "gb", operator: "in", result: "glow" }), I(a, [...d, "glow"]), e;
+  const c = T(r), s = o.radius * 2.5, u = { top: Math.max(c.top, s), right: Math.max(c.right, s), bottom: Math.max(c.bottom, s), left: Math.max(c.left, s) }, a = L(t, e, u, i), d = I(a, r && r !== "e0" ? r : null, B(n), i);
+  return f(a, "feGaussianBlur", { in: "SourceAlpha", stdDeviation: q(o.radius / 2, i), result: "gb" }), f(a, "feFlood", { "flood-color": o.color, "flood-opacity": l(o.opacity), result: "gc" }), f(a, "feComposite", { in: "gc", in2: "gb", operator: "in", result: "glow" }), j(a, [...d, "glow"]), e;
 }
 const N = (t) => /^url\(#sb-(elev|glow)-/.test(String(t ?? ""));
 function tt(t) {

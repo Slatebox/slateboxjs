@@ -1,4 +1,4 @@
-import { g as E, h as C } from "./canvas-canvas-D8NRLFpv.mjs";
+import { h as E, i as C } from "./canvas-canvas-Dt3dzOZ5.mjs";
 const M = /* @__PURE__ */ new Set(["collabBaseline", "viewPort"]), R = (r, t) => r === t || JSON.stringify(r) === JSON.stringify(t), w = (r) => r?.options?.id, D = (r) => r.relationships?.associations ?? [];
 function y(r) {
   return r.id != null && r.id !== "" ? String(r.id) : `${r.parentId}->${r.childId}`;

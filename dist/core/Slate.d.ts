@@ -10,7 +10,7 @@ import type { UndoRedo, HostStep, UndoRedoListener, UndoRedoState } from "./Undo
 import type { InlineDraft } from "./Editor";
 import { MultiSelection } from "./MultiSelection";
 import { Grid } from "./Grid";
-import { type NodeEffectKind, type NodeEffectOptions } from "./effects";
+import type { NodeEffectKind, NodeEffectOptions } from "./effects";
 import type { Keyboard } from "./Keyboard";
 import type { MediaInput, MediaRequest } from "./MediaInput";
 import type { ContextMenu } from "./ContextMenu";
@@ -986,6 +986,8 @@ export declare class Slate {
      * legacy Raphael shape has no effect() at all: hosts call it as slate.effect?.(...) and get nothing there.
      */
     effect(nodeId: string, kind: NodeEffectKind, options?: NodeEffectOptions): boolean;
+    /** Fetch the effects module ahead of the first effect (a host that is about to give feedback calls this). */
+    preloadEffects(): Promise<void>;
     /** Whether the note an element of the canvas belongs to (its [data-node-id] group) may be dragged on a view-only slate. */
     viewOnlyMoverAt(target: EventTarget | null | undefined): boolean;
     /** The policy governing `node` and the note's capabilities, or null for an ordinary note. */
