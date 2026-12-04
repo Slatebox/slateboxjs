@@ -14,7 +14,7 @@ import {
 import { workshopNewCardName, workshopRules, type BusinessEditTools, type WorkshopLimits } from './kinds'
 import { listed, said, workshopFinder, WorkshopReferenceError, type WorkshopFinder } from './names'
 import { rulebook } from './kinds'
-import { rankOrder, rankPlace } from './learnBoards'
+import { learnModel } from './learnHooks'
 import type { RuleAudit, RuleInput } from './behaviour'
 import { appearancePalette, appearanceQuadrants, withAppearance, type AppearanceEdit } from './appearance'
 
@@ -783,18 +783,8 @@ function makeEdit(input: Workshop, edit: WorkshopEdit, family: WorkshopBoardKind
       const target = typeof edit.lane === 'object' ? board.lanes.find(item => item.id === (edit.lane as { id: string }).id) ?? null : quietLane(edit.lane)
       const subject = cardOf(edit.card, target?.id ?? null)
       const destination = laneOf(edit.lane, subject.laneId)
-      // A ranking (learnBoards.ts): the place in the ranked column is the card's order key; only its key changes.
-      if (edit.index !== undefined && board.rank?.lane === destination.id) {
-        const placed = (from: Workshop) => rankPlace(from, subject.id, edit.index!)
-        if (subject.laneId === destination.id) {
-          const next = placed(input)
-          const at = rankOrder(next).indexOf(subject.id) + 1
-          return done(next, next === input ? said(subject.label) + ' is already number ' + at + '.' : 'Moved ' + said(subject.label) + ' to number ' + at + ' in ' + said(destination.label) + '.', { laneId: destination.id, cardId: subject.id }, next !== input)
-        }
-        const step = moveTo(subject, destination, edit.override === true)
-        const next = placed(step.board)
-        return { ...step, board: next, said: step.said.replace(/\.$/, ', number ' + (rankOrder(next).indexOf(subject.id) + 1) + '.') }
-      }
+      // A ranking: the place in the ranked column is the card's order key (learnBoards.ts rankMove).
+      if (edit.index !== undefined && board.rank?.lane === destination.id) return learnModel().rankMove(input, subject, destination, edit.index, said, () => moveTo(subject, destination, edit.override === true), done)
       return moveTo(subject, destination, edit.override === true)
     }
     case 'advance_card': {

@@ -19,3 +19,5 @@ import { sampleBudget } from './budget'
 /** The plans', pipeline's and budget's boards the library adds; slateboxjs/workshops/samples adds the nested boards' (catalogSamples). */
 export const planSamples = { 'launch-plan': launchPlanSample, 'go-live': goLiveSample, 'hiring-plan': hiringPlanSample, pipeline: samplePipeline, budget: sampleBudget }
 export * from './learnKinds'
+// The round 2 boards' model code (learnModel.ts) loads with the rules, as it does with the rulebook.
+import './learnModel'

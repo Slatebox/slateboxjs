@@ -4,6 +4,7 @@
 // columns; the words a held or refused handle says go in a second group above every note. It is drawn from the board on show (committed or preview), never saved, and goes with destroy().
 import type { Workshop } from './model'
 import type { BoardLayer, BoardLayerState } from './native'
+import { learnModel, learnModelLoaded } from './learnHooks'
 
 /**
  * A moment of motion on a shape, played once per `key` on a layer (a redraw draws it still): `drop` falls in with an
@@ -71,35 +72,11 @@ function element(name: string, attributes: Record<string, string | number>, pain
   return node
 }
 
-/** The moments each layer group has played already: a redraw draws them still. */
-const played = new WeakMap<Element, Set<string>>()
-function reducedMotion(): boolean {
-  try { return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) } catch { return false }
-}
+/** A shape's moment of motion (layerAnim.ts, loaded with the round 2 boards that draw them): marked, and played once. */
 function animateOnce(group: Element, node: SVGElement, anim: LayerAnim | undefined) {
   if (!anim) return
-  const seen = played.get(group) ?? new Set<string>()
-  played.set(group, seen)
   node.setAttribute('data-board-anim', anim.kind)
-  if (seen.has(anim.key)) return
-  seen.add(anim.key)
-  if (reducedMotion() || typeof (node as any).animate !== 'function') return
-  const delay = anim.delay ?? 0
-  try {
-    if (anim.kind === 'drop') {
-      ;(node as any).style.transformBox = 'fill-box'
-      ;(node as any).animate([{ translate: '0 -46px', opacity: 0 }, { translate: '0 6px', opacity: 1, offset: 0.6 }, { translate: '0 -3px', offset: 0.8 }, { translate: '0 0', opacity: 1 }],
-        { duration: 720, delay, easing: 'cubic-bezier(.2,.9,.3,1.2)', fill: 'backwards' })
-    } else if (anim.kind === 'pulse') {
-      ;(node as any).style.transformBox = 'fill-box'
-      ;(node as any).style.transformOrigin = 'center'
-      ;(node as any).animate([{ scale: '1' }, { scale: '1.6', offset: 0.35 }, { scale: '1' }], { duration: 900, delay, easing: 'ease-out', iterations: 2 })
-    } else {
-      const length = Number((node as any).getTotalLength?.()) || 400
-      ;(node as any).animate([{ strokeDasharray: length + ' ' + length, strokeDashoffset: length }, { strokeDasharray: length + ' ' + length, strokeDashoffset: 0 }],
-        { duration: 640, delay, easing: 'ease-out', fill: 'backwards' })
-    }
-  } catch { /* drawn still */ }
+  if (learnModelLoaded()) learnModel().animateOnce(group, node, anim)
 }
 
 /** A link selected by a tap, waiting for a second tap to be removed. */

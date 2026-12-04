@@ -40,6 +40,10 @@ export default defineConfig({
       // Make sure to externalize deps that shouldn't be bundled
       // yjs and y-websocket are optional peer dependencies for collaboration
       external: ['yjs', 'y-websocket'],
+      // A chunk the slate fetches on first use (the path effects: core/pathEffects.ts) takes what it shares with the
+      // slate from slateboxjs.mjs itself, which then exports a little more, instead of the whole entry moving to a
+      // shared chunk behind a stub (check:budget holds every file to its ceiling).
+      preserveEntrySignatures: 'allow-extension',
       output: {
         globals: {},
         // Copy CSS to dist folder

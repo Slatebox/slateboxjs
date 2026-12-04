@@ -1,6 +1,7 @@
-// Rank, tree and pipeline (Slatebox Learn round 2, and any team slate): the small part of three smart components that
-// the model itself reads. Everything else about them (the class order, the delight, the phone outline, the builders)
-// is in learnKinds.ts, which a slate without one of these boards never loads.
+// Rank, tree and pipeline (Slatebox Learn round 2, and any team slate): the part of three smart components that the
+// model reads, through learnHooks.ts: this file loads with the rulebook (learnModel.ts's chunk), never with the model a
+// plain slate loads. Everything else about them (the class order, the delight, the phone outline, the builders) is in
+// learnKinds.ts, loaded with the rules.
 //
 //   - rank: a board of columns with one ordered column (`rank.lane`). Its cards keep their place with fractional
 //     order keys (order.ts), so a reorder changes one card's key and nothing else; `rank.top` caps the column (the
@@ -13,8 +14,12 @@
 //
 // The truth (what reveal draws for one learner: the expert tree, the class order, the slot captions) is handed in by
 // the host like a tally (Workshop.truth), only after grading, and never saved.
-import type { QuizCloseness, QuizTruth, Workshop, WorkshopCard } from './model'
+import type { QuizCloseness, QuizTruth, Workshop, WorkshopCard, WorkshopLane } from './model'
+import { axisAnswerCards } from './quiz'
+import { tallyAnswered } from './tally'
 import { byOrder, isOrderKey, orderBetween, orderKeys } from './order'
+import { freeOfPaths, isPipeline, pipelineLimits } from './learnHooks'
+export { freeOfPaths, isPipeline, pipelineLimits }
 
 /** A rank board's ordered column, and how many of its places count ("your top 3"). */
 export interface WorkshopRank { lane: string; top?: number }
@@ -30,13 +35,13 @@ export type WorkshopTruth = QuizTruth
  * off the board (a class of 2 is you and one other): the order and its count stay hidden until there are this many.
  */
 export const rankLimits = Object.freeze({ items: 12, top: 12, minClass: 3 })
-export const pipelineLimits = Object.freeze({ slots: 6, columns: 6, pieces: 10, caption: 160 })
 
 const slug = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/
 const fail = (sentence: string): never => { throw new Error(sentence) }
 
-/** A stored rank, read against the board's lanes (and its tray, when it is a knowledge check). */
-export function readRank(input: unknown, laneIds: string[], tray?: string): WorkshopRank {
+/** A stored rank, read against the board's lanes (and its tray, when it is a knowledge check); `fancy` for any board but plain columns. */
+export function readRank(input: unknown, laneIds: string[], tray?: string, fancy = false): WorkshopRank {
+  if (fancy) fail('Only a board of plain columns can be a ranking.')
   if (!input || typeof input !== 'object' || Array.isArray(input)) fail('A ranking says which column it orders.')
   const raw = input as Record<string, unknown>
   const extra = Object.keys(raw).find(key => key !== 'lane' && key !== 'top')
@@ -49,6 +54,14 @@ export function readRank(input: unknown, laneIds: string[], tray?: string): Work
     out.top = raw.top as number
   }
   return out
+}
+
+/** A top n ranking's column holds n: its capacity rule (or its column's limit) says so. */
+export function checkRankTop(board: Workshop): void {
+  const { lane, top } = board.rank!
+  const ruled = (board.behaviour?.rules.find(rule => rule.on && rule.kind === 'capacity' && (rule as { where: string }).where === lane) as { max: number } | undefined)?.max
+  const limit = ruled ?? board.lanes.find(item => item.id === lane)!.capacity
+  if (limit !== top) fail('A top ' + top + ' ranking holds ' + top + ': give its column that limit.')
 }
 
 /** A card's order key on a rank board, read. */
@@ -102,6 +115,54 @@ export function rankArranged(cards: WorkshopCard[], lane: string): WorkshopCard[
 /** The ranked column's place a drop at height `y` (board units, from the column's first card) means. */
 export function rankIndexAt(y: number, row: number, count: number): number {
   return Math.max(0, Math.min(count, Math.round(y / Math.max(1, row))))
+}
+
+/** The keyboard's (and a phone's) reorder: the ranked card one place up (-1) or down (1), and what is said after its name. */
+export function rankStep(board: Workshop, cardId: string, by: number): { board?: Workshop; at: number; said: string } {
+  const order = rankOrder(board)
+  const at = order.indexOf(cardId) + by
+  if (at < 0 || at >= order.length) return { at, said: at < 0 ? ' is first.' : ' is last.' }
+  return { board: rankPlace(board, cardId, at), at, said: ' is number ' + (at + 1) + ' of ' + order.length + '.' }
+}
+
+/**
+ * A ranking's board (`into`: with the card in the ranked column) with the card at the place a drop at height `y` means
+ * (board units from the column's first card, one `row` per card): the cards around it spring aside as the preview is
+ * drawn, and only the held card's order key changes.
+ */
+export function rankDropped(board: Workshop, into: Workshop, cardId: string, y: number, row: number): Workshop {
+  const next = rankPlace(into, cardId, rankIndexAt(y, row, rankOrder(into).filter(id => id !== cardId).length))
+  return next === into && into !== board ? into : next
+}
+
+/**
+ * When a reveal's notes are due for a round 2 board or rule: when the host releases them, once every chip is placed,
+ * or after this person answered (an axis board: every chip placed; any other: tally.ts tallyAnswered). On arrival (a
+ * scenario's host sends a branch's text only then) they show as after an answer.
+ */
+export function revealDue(board: Workshop, after: string | undefined, released: boolean): boolean {
+  const placed = (id: string) => board.cards.find(card => card.id === id)?.at !== undefined
+  const placedAll = board.kind === 'axis' ? axisAnswerCards(board).every(placed)
+    : board.quiz ? board.quiz.questions.every(question => question.cards.every(id => board.cards.find(card => card.id === id)?.laneId !== board.quiz!.tray)) : true
+  if (after === 'host') return released
+  if (after === 'all-placed') return placedAll
+  return board.kind === 'axis' ? axisAnswerCards(board).some(placed) && placedAll : tallyAnswered(board)
+}
+
+/**
+ * A move_card edit with an index on a ranking (edits.ts): the place in the ranked column is the card's order key, so
+ * only its key changes; a card from another column moves in (`moveTo`, with its rules) and takes that place.
+ */
+export function rankMove<Step extends { board: Workshop; said: string }>(input: Workshop, subject: WorkshopCard, destination: WorkshopLane, index: number, said: (text: string) => string,
+  moveTo: () => Step, done: (next: Workshop, sentence: string, ids: { laneId?: string; cardId?: string }, changed: boolean) => Step): Step {
+  if (subject.laneId === destination.id) {
+    const next = rankPlace(input, subject.id, index)
+    const at = rankOrder(next).indexOf(subject.id) + 1
+    return done(next, next === input ? said(subject.label) + ' is already number ' + at + '.' : 'Moved ' + said(subject.label) + ' to number ' + at + ' in ' + said(destination.label) + '.', { laneId: destination.id, cardId: subject.id }, next !== input)
+  }
+  const step = moveTo()
+  const next = rankPlace(step.board, subject.id, index)
+  return { ...step, board: next, said: step.said.replace(/\.$/, ', number ' + (rankOrder(next).indexOf(subject.id) + 1) + '.') }
 }
 
 /** What a ranked card says on the board: its place in the gutter ("2  Faster search"), and how the class differs. */
@@ -179,24 +240,11 @@ const ordinal = (n: number) => n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 
 // ---------------------------------------------------------------------------------------------
 // Pipeline (a map whose stations are slots).
 
-/** Whether a board is a pipeline: a map that is a knowledge check (its stations are slots for its chips). */
-export function isPipeline(board: Pick<Workshop, 'lanes' | 'quiz'>): boolean {
-  return Boolean(board.quiz && board.lanes.some(lane => lane.station))
-}
-
 /** A pipeline’s slots: every station a question names (the tray is a station with no arrows, never a slot). */
 export function pipelineSlots(board: Pick<Workshop, 'lanes' | 'quiz'>): string[] {
   if (!isPipeline(board)) return []
   const named = new Set(board.quiz!.questions.flatMap(question => question.lanes))
   return board.lanes.filter(lane => named.has(lane.id)).map(lane => lane.id)
-}
-
-/**
- * Whether a card is free of a map's paths: a card made from a note, or a pipeline’s chip (its stations are slots it
- * may go to in any order; the arrows are the flow it is learning, not a path it walks).
- */
-export function freeOfPaths(board: Pick<Workshop, 'lanes' | 'quiz'>, card: Pick<WorkshopCard, 'id' | 'free'>): boolean {
-  return Boolean(card.free) || (isPipeline(board) && board.quiz!.questions.some(question => question.cards.includes(card.id)))
 }
 
 /** A slot’s caption: what it really does ("Pre-train: learn from lots of text"), only once the truth has come back. */

@@ -51,6 +51,11 @@
       "import": "./dist/workshop-behaviour.mjs",
       "require": "./dist/workshop-behaviour.cjs"
     },
+    "./workshops/learn": {
+      "types": "./dist/workshops/learnModel.d.ts",
+      "import": "./dist/workshop-learn.mjs",
+      "require": "./dist/workshop-learn.cjs"
+    },
     "./catalog": {
       "types": "./dist/workshops/catalog.d.ts",
       "import": "./dist/catalog.mjs",

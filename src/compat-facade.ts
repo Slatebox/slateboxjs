@@ -666,11 +666,7 @@ class slate {
     return this;
   }
 
-  /**
-   * A transient effect on a note (Slate.effect): ripple, pulse, glow, shake on one note; flow along a connector, travel
-   * and sweep along a path of notes. The same names as the v2 slate, so a host written against either shape calls
-   * slate.effect(...) alike. Before init (no v2 slate yet) nothing is drawn and it answers false.
-   */
+  /** A transient effect on a note or path (Slate.effect), as on the v2 slate; false before init. */
   public effect(nodeId: string, kind: NodeEffectKind, options: NodeEffectOptions = {}): boolean {
     try {
       return Boolean(this.v2?.effect?.(nodeId, kind, options));
@@ -679,7 +675,7 @@ class slate {
     }
   }
 
-  /** Fetch the effects module ahead of the first effect (Slate.preloadEffects). */
+  /** Slate.preloadEffects. */
   public preloadEffects(): Promise<void> {
     return this.v2?.preloadEffects?.() ?? Promise.resolve();
   }

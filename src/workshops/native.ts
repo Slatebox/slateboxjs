@@ -29,7 +29,7 @@ import { mapEditsBetween, mapGripLabel, mapGripNotes, mapGripOf, mapGripSize, ma
 import { revealRule, writeRules, writtenText } from './learnRules'
 import { tallyAnswered } from './tally'
 import { axisAnswerCards, type QuizTruth } from './quiz'
-import { rankIndexAt, rankOrder, rankPlace } from './learnBoards'
+import { learnModel } from './learnHooks'
 
 /**
  * What a person changed. A move names the card and its new lane; a rename names the lane or
@@ -550,10 +550,10 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
   /** An answer chip of the check: the only cards that move while answering. */
   const isChip = (cardId: string) => Boolean(value.quiz?.questions.some(question => question.cards.includes(cardId))) ||
     (value.kind === 'axis' && axisAnswerCards(value).includes(cardId))
-  /** What the host released to this person (round 2: the truth a reveal draws), and their own earlier values. */
+  /** What the host released to this person, and their own earlier values. */
   let released: WorkshopRelease | null = options.release ?? null
   const earlier = options.earlier ?? null
-  /** A grip that belongs to an answer chip (a range estimate's low and high ends): it moves while answering. */
+  /** A grip of an answer chip (a range's ends) moves while answering. */
   const isChipGrip = (name: string) => answering && Boolean(kit?.cardOfPart) && isChip(kit!.cardOfPart!(value, name) ?? '')
   /** A card this person writes in while answering (a write rule's): the only text they can edit. */
   const isWritten = (cardId: string) => answering && writeRules(value).has(cardId)
@@ -845,8 +845,8 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
         draw(value, { skip: cardId })
         const lane = value.lanes.find(item => item.id === outcome.laneId)!
         slate.announce?.(`${cardName(card)} moved to ${lane.label}. ${workshopLaneSpoken(value, lane.id)}.`)
-        // A ranking: the place it took, so a host that replays moves as edits (move_card index) keeps the order.
-        const index = value.rank?.lane === outcome.laneId ? { index: rankOrder(value).indexOf(cardId) } : {}
+        // A ranking: the place it took (move_card index).
+        const index = value.rank?.lane === outcome.laneId ? { index: learnModel().rankOrder(value).indexOf(cardId) } : {}
         tell(options.onChange, saved(value), { cardId, laneId: outcome.laneId, ...index })
         const slot = slotOf(value, nameOf(node.id)!)
         return slot ? { accept: true, settle: slot } : { accept: true }
@@ -1041,16 +1041,16 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
         stage(card.id, event.key === 'ArrowLeft' ? -1 : 1)
         return true
       }
-      // In a ranking, Up and Down move a ranked card one place (the keyboard's and a phone's reorder: learnBoards.ts).
+      // In a ranking, Up and Down move a ranked card one place (learnBoards.ts rankStep).
       if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && value.rank?.lane === card.laneId && !stacked()) {
         event.preventDefault()
-        const order = rankOrder(value)
-        const at = order.indexOf(card.id) + (event.key === 'ArrowUp' ? -1 : 1)
-        if (at < 0 || at >= order.length) { slate.announce?.(cardName(card) + (at < 0 ? ' is first.' : ' is last.')); return true }
-        value = rankPlace(value, card.id, at)
-        draw(value)
-        slate.announce?.(cardName(card) + ' is number ' + (at + 1) + ' of ' + order.length + '.')
-        tell(options.onChange, saved(value), { cardId: card.id, laneId: card.laneId, index: at })
+        const step = learnModel().rankStep(value, card.id, event.key === 'ArrowUp' ? -1 : 1)
+        if (step.board) {
+          value = step.board
+          draw(value)
+          tell(options.onChange, saved(value), { cardId: card.id, laneId: card.laneId, index: step.at })
+        }
+        slate.announce?.(cardName(card) + step.said)
         return true
       }
       // Up and Down mean something once the lanes are in more than one row.
@@ -1411,8 +1411,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     const hit = slate.hitTestNodes(point, columns, { padding: 6 })
     const laneId = hit ? kindOf(hit.id)!.key : null
     if (!laneId) return { kind: 'outside' }
-    // A ranking (learnBoards.ts): within its column a card is carried to the place nearest the pointer, and the cards
-    // around it spring aside as the preview is drawn; only the held card's order key changes.
+    // A ranking: a card goes to the place nearest the pointer in its column.
     if (value.rank?.lane === laneId) {
       const ranked = rankedAt(cardId, laneId, point)
       if (laneId === card.laneId) return ranked === value ? { kind: 'home' } : { kind: 'candidate', laneId, next: ranked! }
@@ -1435,19 +1434,11 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     return { kind: 'candidate', laneId: chosenLane, next: chosen }
   }
 
-  /**
-   * A ranking's board with card `cardId` at the place in the ranked column nearest `point` (null when the rules keep it
-   * out of the column: a top 3 that is full). The place is counted from the column's first card, one row per card.
-   */
+  /** A ranking's board with the card at the place nearest `point` in the ranked column (learnBoards.ts rankDropped). */
   function rankedAt(cardId: string, laneId: string, point: WorldPoint): Workshop | null {
     const into = value.cards.find(item => item.id === cardId)!.laneId === laneId ? value : workshopCandidate(value, cardId, laneId)
-    if (!into) return null
-    const place = workshopLanePlaces(value, { layout, rows: heldRows() }).places.find(item => item.laneId === laneId)
-    if (!place) return into
-    const others = rankOrder(into).filter(id => id !== cardId).length
-    const at = rankIndexAt(local(point).y - place.y - workshopLayout.top - workshopLayout.height / 2, workshopLayout.row, others)
-    const next = rankPlace(into, cardId, at)
-    return next === into && into !== value ? into : next
+    const place = into && workshopLanePlaces(value, { layout, rows: heldRows() }).places.find(item => item.laneId === laneId)
+    return place ? learnModel().rankDropped(value, into!, cardId, local(point).y - place.y - workshopLayout.top - workshopLayout.height / 2, workshopLayout.row) : into
   }
 
   /** Whether the lanes are in more than one row: wrapped by the layout, or a map with stations above one another. */
@@ -2402,12 +2393,8 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     const rule = revealRule(model)
     const ids = new Set(destroyed ? [] : rule?.notes ?? [])
     const learner = answering || readOnly
-    // When the notes are due: after this person answered (every question has a chip out, or every axis chip is placed),
-    // once every chip is placed, when the host releases them, or on arrival (a scenario's host sends a branch's text then).
-    const placedAll = model.kind === 'axis' ? axisAnswerCards(model).every(id => model.cards.find(card => card.id === id)?.at !== undefined)
-      : model.quiz ? model.quiz.questions.every(question => question.cards.every(id => model.cards.find(card => card.id === id)?.laneId !== model.quiz!.tray)) : true
-    const answered = rule?.after === 'host' ? Boolean(released) : rule?.after === 'all-placed' ? placedAll
-      : model.kind === 'axis' ? axisAnswerCards(model).some(id => model.cards.find(card => card.id === id)?.at !== undefined) && placedAll : tallyAnswered(model)
+    // When the notes are due (a round 2 reveal: learnBoards.ts revealDue).
+    const answered = (rule && rule.after !== 'answer') || model.kind === 'axis' ? learnModel().revealDue(model, rule?.after, Boolean(released)) : tallyAnswered(model)
     const said: string[] = []
     for (const id of new Set([...revealed.keys(), ...ids])) {
       const node = slate.nodes?.one?.(id)
@@ -3181,7 +3168,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
  */
 function saved(board: Workshop): Workshop {
   if (!board.tally && !board.truth) return board
-  // The truth a reveal draws (learnBoards.ts) is one learner's, from the key: never saved either.
+  // Nor the truth a reveal draws (one learner's).
   const { tally: _tally, truth: _truth, ...rest } = board
   return rest
 }

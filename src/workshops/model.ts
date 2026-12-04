@@ -9,14 +9,17 @@ import { rulebook } from './kinds'
 import type { Behaviour } from './behaviour'
 import { readQuiz, type WorkshopQuiz } from './quiz'
 import { readTally, tallyCaption, type WorkshopTally } from './tally'
-import { freeOfPaths, isPipeline, pipelineCaption, pipelineLimits, rankArranged, rankCardText, readRank, readRankKey, readTruth, rankRemove, rankPlace, readRankTally, rankLaneCaption, type WorkshopRank, type WorkshopTruth } from './learnBoards'
-export { freeOfPaths, isPipeline, pipelineCaption, pipelineLimits, pipelineSlots, rankArranged, rankCardText, rankClassOrder, rankIndexAt, rankLimits, rankOrder, rankPlace, rankRemove, rankVersus, readRank, readTruth, type WorkshopRank, type WorkshopTruth } from './learnBoards'
+// The round 2 boards' code loads with the rulebook (learnHooks.ts).
+import { freeOfPaths, learnModel, pipelineLimits } from './learnHooks'
+import type { WorkshopRank, WorkshopTruth } from './learnBoards'
+export { freeOfPaths, isPipeline, learnModelLoaded, pipelineLimits } from './learnHooks'
+export type { WorkshopRank, WorkshopTruth } from './learnBoards'
 export { readQuiz, readAnswerQuestions, readQuizKey, readQuizKeyEntry, readPlacements, applyPlacements, gradeQuiz, quizStageBoard, quizAnswerRule, quizScoreText, markQuizResults, quizMarkLook, quizLimits, quizQuestionTypes,
   type WorkshopQuiz, type QuizStage, type AnswerQuestion, type QuizKey, type QuizKeyEntry, type QuizPlacement, type QuizGrade, type QuizQuestionResult, type QuizQuestionType,
-  readResponse, gradeResponse, readResponseKeyEntry, kendallTauDistance, axisAnswerCards, responseQuestionTypes, laterQuestionTypes, quizResponseTags,
+  readResponse, gradeResponse, readResponseKeyEntry, axisAnswerCards, responseQuestionTypes, laterQuestionTypes, quizResponseTags,
   type QuizResponse, type QuizTruth, type QuizCloseness, type PlaceKey, type EstimateKey, type ClassicQuestionType, type ResponseQuestionType, type LaterQuestionType } from './quiz'
 import type { GridCell, GridFields } from './gridGeometry'
-import type { AxisFormat, AxisScale, AxisUnit } from './axisScale'
+import type { AxisFormat, AxisNumbers, AxisScale, AxisUnit } from './axisScale'
 export type { GridCell, GridFields, GridPageSize, GridOrientation } from './gridGeometry'
 export type { Behaviour, BehaviourRule, BehaviourVerdict, RuleAudit, RuleBody, RuleInput, RuleKindId, WorkshopMoveCheck } from './behaviour'
 import { workshopNewCardName, workshopRules } from './kinds'
@@ -345,7 +348,8 @@ export interface AxisFields {
   anchors?: { label: string; at: number }[]
 }
 export type { AxisScale, AxisUnit, AxisFormat } from './axisScale'
-export { axisFraction, axisValueAt, axisSnapValue, axisValueText, axisDistance } from './axisScale'
+/** Where a value sits along an axis board's line, 0 to 1 (axisScale.ts, loaded with the rulebook). */
+export const axisFraction = (axis: AxisNumbers, value: number): number => learnModel().axisFraction(axis, value)
 
 export function businessKind(board: Pick<Workshop, 'kind'>): BusinessBoardKind | undefined {
   return businessBoardKinds.includes(board.kind as BusinessBoardKind) ? board.kind as BusinessBoardKind : undefined
@@ -726,7 +730,7 @@ export function validateWorkshop(input: unknown): Workshop {
   // A board with a card to write in (a reflection: learnRules.ts) may be that one column alone.
   const writes = !value.kind && Array.isArray((value.behaviour as { rules?: unknown } | undefined)?.rules) &&
     ((value.behaviour as { rules: unknown[] }).rules).some(rule => (rule as { kind?: unknown } | null)?.kind === 'write')
-  // A pipeline (a map that is a knowledge check: learnBoards.ts) keeps its tray beside up to six slots.
+  // A pipeline keeps its tray beside up to six slots.
   const slotted = quizzed && Array.isArray(value.lanes) && value.lanes.some(item => (item as { station?: unknown } | null)?.station !== undefined)
   if (!Array.isArray(value.lanes) || value.lanes.length < (writes ? 1 : 2) || value.lanes.length > (slotted ? pipelineLimits.slots + 1 : maxWorkshopLanes + (quizzed ? 1 : 0))) {
     throw new Error(quizzed ? 'A knowledge check has its tray and 1 to 5 columns.' : 'A workshop needs 2 to 5 lanes.')
@@ -749,7 +753,7 @@ export function validateWorkshop(input: unknown): Workshop {
     rules?.readLane?.(raw, lane, read)
     if (raw.station !== undefined) {
       const point = record(raw.station)
-      // A pipeline's slots run left to right, up to six across; a map's stations sit on a 3 by 3 grid.
+      // A pipeline's slots run up to six across; a map's stations sit on a 3 by 3 grid.
       const across = slotted ? pipelineLimits.columns : mapGridSize
       const coordinate = (n: unknown, most = mapGridSize) => {
         if (typeof n !== 'number' || !Number.isInteger(n) || n < 0 || n >= most) {
@@ -816,8 +820,7 @@ export function validateWorkshop(input: unknown): Workshop {
       card.free = true
     }
     rules?.readCard(raw, card, read)
-    // A ranking's cards keep their place with a fractional key (learnBoards.ts).
-    if (!business && value.rank !== undefined && value.rank !== null && raw.order !== undefined) card.order = readRankKey(raw.order)
+    if (!business && value.rank !== undefined && value.rank !== null && raw.order !== undefined) card.order = learnModel().readRankKey(raw.order)
     if (weigh && raw.points !== undefined) card.points = cardWeight(raw.points)
     if (release) {
       if (typeof raw.points !== 'number' || !Number.isInteger(raw.points) || raw.points < 1 || raw.points > 24) {
@@ -866,29 +869,28 @@ export function validateWorkshop(input: unknown): Workshop {
   }
   // A knowledge check's questions, read before its rulebook: the answer rule grades them.
   if (value.quiz !== undefined && value.quiz !== null) {
-    // A pipeline (a map whose stations are slots) and a nested board drawn as a tree are knowledge checks too.
+    // A pipeline and a nested board drawn as a tree are knowledge checks too.
     const tree = business === 'nest' && (value.nest as { layout?: unknown } | undefined)?.layout === 'tree'
     if (release || (business && !tree) || value.experience !== undefined) throw new Error('Only a board of plain columns can be a knowledge check.')
     board.quiz = readQuiz(value.quiz, laneIds, cards.map(card => card.id))
   }
   if (value.rank !== undefined && value.rank !== null) {
-    if (release || business || value.experience !== undefined || lanes.some(lane => lane.station)) throw new Error('Only a board of plain columns can be a ranking.')
-    board.rank = readRank(value.rank, laneIds, board.quiz?.tray)
+    board.rank = learnModel().readRank(value.rank, laneIds, board.quiz?.tray, Boolean(release || business || value.experience !== undefined || lanes.some(lane => lane.station)))
   }
-  // A question with one column is a ranking's or a tree's; every other board answers in 2 to 5 (quiz.ts).
+  // One column is a ranking's or a tree's question only.
   if (board.quiz?.questions.some(question => question.lanes.length < 2) && !board.rank && business !== 'nest') {
     throw new Error('Question ' + (board.quiz.questions.findIndex(question => question.lanes.length < 2) + 1) + ' has 2 to 5 columns to answer in.')
   }
-  if (value.truth !== undefined && value.truth !== null) board.truth = readTruth(value.truth, board)
+  if (value.truth !== undefined && value.truth !== null) board.truth = learnModel().readTruth(value.truth, board)
   if (value.tally !== undefined && value.tally !== null) {
-    // A ranking's class tally is Borda points by card (learnBoards.ts); every other tally counts by column.
+    // A ranking's class tally is points by card; every other counts by column.
     const rankTally = board.rank && (value.tally as { as?: unknown }).as === 'rank'
-    board.tally = rankTally ? readRankTally(value.tally as Record<string, unknown>, cards.map(card => card.id)) as unknown as WorkshopTally : readTally(value.tally, laneIds)
+    board.tally = rankTally ? learnModel().readRankTally(value.tally as Record<string, unknown>, cards.map(card => card.id)) as unknown as WorkshopTally : readTally(value.tally, laneIds)
   }
   const callout = readCallout(value.callout)
   if (callout) board.callout = callout
   if (value.behaviour !== undefined) {
-    // A tree's answer rule asks how the nested board is drawn before the kind reads its own fields (quiz.ts).
+    // A tree's answer rule asks how the nested board is drawn.
     const drawnAs = business === 'nest' && value.nest && typeof value.nest === 'object' ? { nest: { layout: (value.nest as NestFields).layout } as NestFields } : {}
     board.behaviour = rulebook().validate(value.behaviour, { ...board, ...drawnAs, kind: value.kind as Workshop['kind'] })
   }
@@ -896,12 +898,7 @@ export function validateWorkshop(input: unknown): Workshop {
     const look = readAppearance(value.appearance, appearanceKeys({ lanes, kind: value.kind as string, nest: value.nest as Workshop['nest'] }))
     if (look) board.appearance = look
   }
-  if (board.rank?.top !== undefined) {
-    const lane = board.rank.lane
-    const ruled = (board.behaviour?.rules.find(rule => rule.on && rule.kind === 'capacity' && (rule as { where: string }).where === lane) as { max: number } | undefined)?.max
-    const limit = ruled ?? lanes.find(item => item.id === lane)!.capacity
-    if (limit !== board.rank.top) throw new Error('A top ' + board.rank.top + ' ranking holds ' + board.rank.top + ': give its column that limit.')
-  }
+  if (board.rank?.top !== undefined) learnModel().checkRankTop(board)
   if (release) {
     board.kind = 'release-plan'
     validateRelease(board)
@@ -988,7 +985,7 @@ export function availableLanes(board: Workshop, card: WorkshopCard): WorkshopLan
   const station = board.lanes.find(lane => lane.id === card.laneId)?.station
   // On a map only the token follows the paths, and a step's limit counts tokens: a card made from a note goes anywhere.
   if (station && card.free) return board.lanes
-  // A pipeline's chip goes to any slot with room (the arrows are the flow it learns, not a path it walks).
+  // A pipeline's chip goes to any slot with room.
   if (station && freeOfPaths(board, card)) return board.lanes.filter(lane => lane.id === card.laneId || workshopLaneHeld(board, lane.id) < (lane.capacity ?? Infinity))
   return board.lanes.filter(lane =>
     lane.id === card.laneId || ((!station || station.next.includes(lane.id)) && (!card.allowedLaneIds || card.allowedLaneIds.includes(lane.id)) &&
@@ -1010,9 +1007,9 @@ export function moveWorkshopCard(board: Workshop, cardId: string, laneId: string
   if (!card || !availableLanes(board, card).some(lane => lane.id === laneId)) throw new Error('Move is unavailable.')
   if (card.laneId === laneId) return board
   const moved = { ...board, cards: board.cards.map(item => item === card ? withoutOverride({ ...card, laneId }) : item) }
-  // A ranking: a card that arrives takes the last place (a key after the others); one that leaves loses its key.
-  if (board.rank?.lane === laneId) return rankPlace(moved, cardId, Infinity)
-  if (board.rank?.lane === card.laneId) return rankRemove(moved, cardId, laneId)
+  // A ranking: a card that arrives takes the last place; one that leaves loses its key.
+  if (board.rank?.lane === laneId) return learnModel().rankPlace(moved, cardId, Infinity)
+  if (board.rank?.lane === card.laneId) return learnModel().rankRemove(moved, cardId, laneId)
   return moved
 }
 
@@ -1552,7 +1549,7 @@ export function workshopCardText(board: Workshop, card: WorkshopCard): string {
   const business = businessKind(board)
   // A card moved anyway says so, under its words: who and when (the rule it broke is in its label for assistive tools).
   const line = workshopOverrideLine(card)
-  const text = business ? workshopRules(business).cardText(board, card) : rankCardText(board, card, card.label)
+  const text = business ? workshopRules(business).cardText(board, card) : board.rank ? learnModel().rankCardText(board, card, card.label) : card.label
   return line ? text + '\n' + line : text
 }
 
@@ -1702,9 +1699,9 @@ function laneCaption(board: Workshop, laneId: string, spoken: boolean): string {
   if (business) return workshopRules(business).caption(board, laneId)
   const budget = workshopBudgetResult(board, laneId)
   if (budget) return '$' + budget.amount + ' · ' + budget.description
-  // A ranking counts its places, and how many answers the class order is from (learnBoards.ts), never a poll's shares.
-  const ranked = rankLaneCaption(board, laneId, board.behaviour ? rulebook().laneLimit(board, laneId) : lane.capacity, spoken)
-  if (ranked !== null) return ranked
+  // A ranking counts its places, never a poll's shares.
+  const ranked = board.rank && learnModel().rankLaneCaption(board, laneId, board.behaviour ? rulebook().laneLimit(board, laneId) : lane.capacity, spoken)
+  if (typeof ranked === 'string') return ranked
   const tallied = tallyCaption(board, laneId, spoken)
   if (tallied !== null) return tallied
   const count = board.cards.filter(card => card.laneId === laneId).length
@@ -2235,8 +2232,8 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
     // ever covers either.
     const header = map ? null : workshopLaneHeader(board, place, style)
     const nameBox = header?.label ?? { x: x + 8 - origin.x, y: y + 6 - origin.y, width: noteWidth, height: 58 }
-    // A pipeline's slot says what it really does only once the truth has come back (learnBoards.ts).
-    const caption = map ? pipelineCaption(board, lane.id) : ''
+    // A pipeline's slot says what it does once the truth is back.
+    const caption = map && board.truth ? learnModel().pipelineCaption(board, lane.id) : ''
     const name = fitName(caption ? lane.label + '\n' + caption : lane.label, laneSize, nameBox.width - 16, nameBox.height - 8)
     note({ id: laneNodeId(lane.id), text: name.text, name: lane.label, xPos: origin.x + nameBox.x, yPos: origin.y + nameBox.y, width: nameBox.width, height: nameBox.height,
       backgroundColor: laneColors[index % laneColors.length], fontSize: name.fontSize })
@@ -2472,7 +2469,7 @@ export const industrialWorkshop: Workshop = {
 export * from './moonGallery'
 export * from './darkroom/model'
 export * from './edits'
-export { readTally, readTallyShow, readTallyBody, tallyCaption, tallyCounts, tallyAnswered, tallyRule, tallyRuleSentence, tallyShows, tallyAses, type TallyShow, type TallyAs, type WorkshopTally, type WorkshopCountsTally, type WorkshopDistributionTally } from './tally'
+export { readTally, readTallyShow, tallyCaption, tallyCounts, tallyAnswered, tallyRule, tallyRuleSentence, tallyShows, tallyAses, type TallyShow, type TallyAs, type WorkshopTally, type WorkshopCountsTally, type WorkshopDistributionTally } from './tally'
 export { readRevealBody, readWriteBody, revealRule, revealRuleSentence, writeRules, writeRuleSentence, writtenText, learnRuleLimits, revealAfters, type RevealAfter, type RevealRuleBody, type WriteRuleBody } from './learnRules'
 export { said, listed, unquoted, named, countWord, pointing, workshopFinder, WorkshopReferenceError, type WorkshopFinder } from './names'
 export { attachWorkshop, type AttachWorkshopOptions, type AttachedWorkshop, type WorkshopCandidateChooser, type WorkshopChangeEvent, type WorkshopRefusalEvent, type WorkshopSelection, type WorkshopOverrideAsk, type WorkshopOverrideOffer,

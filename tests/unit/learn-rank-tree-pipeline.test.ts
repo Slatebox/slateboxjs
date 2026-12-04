@@ -4,9 +4,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyWorkshopEdits, describeWorkshopEdits, workshopLaneCaption, workshopLaneSpoken, gradeResponse, readResponse, validateWorkshop, workshopCandidate, workshopCardText, workshopRefusal,
-  rankOrder, rankPlace, rankClassOrder, pipelineSlots, pipelineCaption, freeOfPaths, readTruth, workshopToSlate,
+  freeOfPaths, workshopToSlate,
   type Workshop, type WorkshopEdit,
 } from '../../src/workshops/model'
+// The round 2 boards' model code: slateboxjs/workshops/learn, loaded with the rulebook.
+import { rankOrder, rankPlace, rankClassOrder, pipelineSlots, pipelineCaption, readTruth } from '../../src/workshops/learnModel'
 import { behaviourLines, checkBehaviour, slotsWhere } from '../../src/workshops/behaviour'
 import {
   bordaOrder, buildLearnComponent, pipelineBoard, pipelineDelight, pipelineOutline, pipelineResponse, pipelineRun, rankBoard, rankCompare, rankDelight,

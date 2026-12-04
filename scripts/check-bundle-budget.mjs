@@ -52,6 +52,10 @@ const ceilings = {
   // The grid sheet's kit, with its QR encoder (uqr, vendored): its own chunk, loaded with the boards only for a slate that
   // holds a grid sheet. Measured at its first build (36939 / 12020), plus a little.
   'boards-grid.mjs': { raw: 38500, gzip: 12600 },
+  // The round 2 boards' model code (the answer contract and the classic grading, rankings and flows, an axis's scale and
+  // spread, the learning rules' readers and lines: workshops/learnModel.ts), loaded with the rulebook, the rules and the
+  // axis boards, never with the model a plain slate loads. Measured at its first build (44,317 / 13,135), plus a little.
+  'workshop-learn.mjs': { raw: 46000, gzip: 13800 },
   // The boards the library adds (catalogSamples): loaded only where a board is added. Measured at its first build
   // (9163 / 2802), plus a little.
   'workshop-samples.mjs': { raw: 9500, gzip: 3000 },
@@ -100,9 +104,16 @@ const ceilings = {
   'drillNav-*.mjs': { raw: 3000, gzip: 1400 },
   // Transient note effects (core/effects.ts: ripple, pulse, glow, shake): fetched the first time a note asks for one
   // (Slate.effect / preloadEffects). Set from its first build, plus a little.
-  // Round 2 (2026-12-04) added the path effects (flow along a connector, travel along notes, sweep root to tip) to the
-  // one-note ones: measured at that build (6,743 / 2,385), plus a little. Still fetched only when the first effect plays.
-  'canvas-effects-*.mjs': { raw: 7200, gzip: 2600 },
+  'canvas-effects-*.mjs': { raw: 5000, gzip: 2000 },
+  // The effects across several notes (core/pathEffects.ts: flow along a connector, travel along notes, sweep root to
+  // tip, round 2): a chunk of their own in both the canvas and the main entry, fetched the first time one plays, so
+  // neither a plain slate nor the first one-note effect carries them. 4,222 / 1,684 (canvas) and 4,196 / 1,687 (main)
+  // at their first build, plus a little.
+  'canvas-pathEffects-*.mjs': { raw: 4600, gzip: 1850 },
+  'pathEffects-*.mjs': { raw: 4600, gzip: 1850 },
+  // The zoom control (core/ZoomSlider.ts behind core/zoomSliderLazy.ts): fetched as a slate starts, so a page's first
+  // load never waits on it (5,743 / 1,955 at its first build, plus a little).
+  'canvas-ZoomSlider-*.mjs': { raw: 6200, gzip: 2150 },
   // The rule controls a board draws for its editors (library spec §4.3): loaded only when a board shows them.
   // First build 30927 / 9276, plus a little.
   'workshop-controls.mjs': { raw: 33000, gzip: 10000 },
@@ -163,6 +174,10 @@ for (const eager of ['slateboxjs.mjs', 'workshop-model.mjs', 'workshops.mjs', 'w
   if (importsOf(eager).some(target => /controls/.test(target))) problems.push(`${eager} imports the rule controls: they load on their own (slateboxjs/workshops/controls).`)
 }
 if (importsOf('catalog.mjs').length) problems.push('catalog.mjs must stand alone: pure data, no model.')
+// The round 2 boards' model code loads with the rulebook: the model reaches it through learnHooks.ts, never imports it.
+if (importsOf('workshop-model.mjs').some(target => /learn/.test(target))) problems.push('workshop-model.mjs imports the round 2 boards\' code: it loads with the rulebook (slateboxjs/workshops/learn).')
+if (!importsOf('workshop-learn.mjs').includes('./workshop-model.mjs')) problems.push('workshop-learn.mjs must plug into ./workshop-model.mjs, not carry its own model.')
+if (!importsOf('workshop-behaviour.mjs').includes('./workshop-learn.mjs')) problems.push('workshop-behaviour.mjs must load ./workshop-learn.mjs: every round 2 board has rules.')
 if (!importsOf('workshop-rules.mjs').includes('./workshop-model.mjs')) problems.push('workshop-rules.mjs must plug into ./workshop-model.mjs, not carry its own model.')
 const boards = importsOf('boards.mjs')
 if (!boards.includes('./workshop-rules.mjs')) problems.push('boards.mjs must load the rules from ./workshop-rules.mjs, the code a server runs.')
@@ -219,7 +234,7 @@ if (read('slateboxjs.mjs').toString('utf8').includes('data-agent-suggestions')) 
   if (firstLoad > 138000) problems.push(`slateboxjs/canvas's first load (${first.join(', ')}), served without whitespace, is ${firstLoad} bytes gzip, over the 138,000 a page's first load allows.`)
   const all = texts.join('\n')
   const later = [...all.matchAll(/import\(\s*["']([^"']+)["']\s*\)/g)].map(match => match[1])
-  for (const part of ['LineTool', 'BirdsEye', 'UndoRedo', 'Keyboard', 'ContextMenu', 'MediaInput', 'Presentation', 'MediaNote']) if (!later.some(target => target.includes('canvas-' + part + '-'))) problems.push(`slateboxjs/canvas does not load its ${part} chunk on first use.`)
+  for (const part of ['LineTool', 'BirdsEye', 'UndoRedo', 'Keyboard', 'ContextMenu', 'MediaInput', 'Presentation', 'MediaNote', 'ZoomSlider', 'pathEffects']) if (!later.some(target => target.includes('canvas-' + part + '-'))) problems.push(`slateboxjs/canvas does not load its ${part} chunk on first use.`)
   if (/LINE_TOOL: press failed|BIRDSEYE_DEBUG/.test(all)) problems.push('slateboxjs/canvas carries the line tool or the bird\'s-eye view in its first load: they load on first use.')
   if (!/connectable\s*\(/.test(all)) problems.push('slateboxjs/canvas does not register the SVG plugins a slate draws with (no connectable plugin): its lines would not draw.')
   if (/SLATEBOX_COMPAT|invalid_operation_plan/.test(all)) problems.push('slateboxjs/canvas carries the v1 facade or the whole-slate operations: they belong to the main entry.')
@@ -239,7 +254,7 @@ const plainFiles = closureOf('slateboxjs.mjs', 'workshop-model.mjs')
 const plain = plainFiles.reduce((sum, name) => sum + gzipSync(read(name), { level: 9 }).length, 0)
 // The plans (launch and hiring, their time rules), the business rules and the nested boards load on their own: a
 // plain slate fetches none of them, and the model carries none of their code.
-for (const name of plainFiles) if (/^(workshop-plans|plans-|workshop-rules|workshop-nest|boards|dragology)/.test(name)) problems.push(`A plain slate loads ${name}: the plans, the rules and the boards load only for a slate that holds a board.`)
+for (const name of plainFiles) if (/^(workshop-plans|plans-|workshop-rules|workshop-nest|workshop-learn|workshop-axis|pathEffects|boards|dragology)/.test(name)) problems.push(`A plain slate loads ${name}: the plans, the rules and the boards load only for a slate that holds a board.`)
 const plainText = plainFiles.map(name => read(name).toString('utf8')).join('\n')
 for (const marker of ['The plan now starts ', 'There is no role band ', 'Overlapping tasks in ', 'That takes runway to ']) {
   if (plainText.includes(marker)) problems.push(`A plain slate carries the plans' code ("${marker.trim()}"): it belongs to workshop-plans.mjs, loaded on its own.`)
