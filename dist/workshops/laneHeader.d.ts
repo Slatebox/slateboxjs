@@ -54,6 +54,24 @@ export declare function laneHeaderBoxes(x: number, y: number, counterWidth: numb
     };
 };
 /**
+ * A board of columns' header whose name may take two or three lines (WorkshopNoteStyle.laneNames 'wrap': a course slate's
+ * board, answered and never edited, shows no header controls): the name keeps the column's width less the counter's
+ * pill, which sits on its right level with the first line, and is `nameHeight` tall (up to three lines at the lane
+ * size, never past the first card), so a long name wraps instead of shrinking. The strip is where it always is (nothing is drawn in it).
+ */
+export declare function laneHeaderWrapped(x: number, y: number, counterWidth: number, noteWidth?: number, counterHeight?: number, nameHeight?: number): {
+    label: HeaderBox;
+    counter: HeaderBox;
+    strip: {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+    };
+};
+/** How many lines `text` takes at `size` in `width` (fitName's measure). */
+export declare function nameLines(text: string, size: number, width: number): number;
+/**
  * A name set in a box: the largest size from `size` down to 11 at which it fits, and at 11 the words that fit with an
  * ellipsis (the full name stays the note's name, so a screen reader and a tooltip still say all of it).
  */

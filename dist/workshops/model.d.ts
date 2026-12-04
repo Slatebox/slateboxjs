@@ -607,6 +607,17 @@ export interface WorkshopBoardLayout {
      * wide enough to read. A map ignores it: its stations stay where they were authored.
      */
     lanesPerRow?: number;
+    /**
+     * Native boards of columns: how wide each column is drawn, in world units (160 to 800; its cards and header take the
+     * column less its margins). Left out, the engine's 244. A host gives a board of one roomy column (a reflection to
+     * write in) more room than a column of chips needs.
+     */
+    laneWidth?: number;
+    /**
+     * Native boards of columns: the least height of a card a write rule names (learnRules.ts), in world units (76 to
+     * 600). Its column grows to hold it, so a learner has room to write before the card grows with their words.
+     */
+    writeCardHeight?: number;
 }
 /**
  * How the native artwork's notes are drawn, so they match the host's ordinary
@@ -614,6 +625,12 @@ export interface WorkshopBoardLayout {
  * Sizes are world units: CSS pixels at 100% zoom.
  */
 export interface WorkshopNoteStyle {
+    /**
+     * 'wrap': a lane's name takes up to three lines at the lane size before it is set smaller, its counter beside it on
+     * the right (laneHeader.ts laneHeaderWrapped). For a board that shows no header controls (a course slate's, answered,
+     * never edited). Left out, a name keeps its one line and shrinks to fit.
+     */
+    laneNames?: 'wrap';
     /** Type family of every lane, caption and card. */
     fontFamily?: string;
     /** Card text. A label too long for its card at this size is set smaller, never below 11. */
@@ -747,7 +764,8 @@ export declare function workshopLaneHeader(board: Workshop, place: {
     laneId: string;
     x: number;
     y: number;
-}, style?: Pick<WorkshopNoteStyle, 'fontSize' | 'captionFontSize'>): {
+    width?: number;
+}, style?: Pick<WorkshopNoteStyle, 'fontSize' | 'captionFontSize' | 'laneFontSize' | 'laneNames'>): {
     label: HeaderBox;
     value: HeaderBox;
 };
