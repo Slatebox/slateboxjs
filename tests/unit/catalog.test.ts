@@ -105,3 +105,13 @@ describe('the nested boards in the catalogue', () => {
     expect(catalogAddRequest('Add a discovery tree')).toEqual({ id: 'discovery-tree' })
   })
 })
+
+describe('a learning board offers only the moves it can make (course-slate A1)', () => {
+  it('a reflection is one column: no move_card (its card has nowhere to go); every other learning board moves its chips', () => {
+    const reflect = catalogEntry('reflect')!
+    expect(validateWorkshop(catalogPreset('reflect')).lanes).toHaveLength(1)
+    expect(reflect.edits).not.toContain('move_card')
+    expect(reflect.moves.map(item => item.edit)).toEqual(['rename_lane', 'rename_card', 'rename_workshop'])
+    for (const id of ['quick-poll', 'confidence-scale', 'predict', 'graded-sort']) expect(catalogEntry(id)!.edits).toContain('move_card')
+  })
+})

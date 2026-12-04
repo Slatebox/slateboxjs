@@ -167,9 +167,12 @@ const article = (name: string) => /^pros/i.test(name) ? '' : /^[aeiou]/i.test(na
 // uses in a meeting. Their moves only say what any board of columns takes.
 const learnMoves = [move('move_card', 'Move a chip', 'Move {card} to {other}'), move('rename_lane', 'Rename a choice', 'Rename {lane} to Blocked'),
   move('rename_card', 'Rename a chip', 'Rename {card} to Review notes'), move('rename_workshop', 'Rename the board', 'Rename the board to Team review')]
-const learnEntry = (id: string, group: CatalogGroup, name: string, line: string, synonyms: string[], caption: string, steps: string[], limit: string): CatalogEntry => ({
+// A reflection is one column: its card has nowhere to move to, so it offers no move (a dead phrase is never listed).
+const reflectMoves = learnMoves.filter(item => item.edit !== 'move_card')
+const learnEntry = (id: string, group: CatalogGroup, name: string, line: string, synonyms: string[], caption: string, steps: string[], limit: string,
+  moves: CatalogMove[] = learnMoves): CatalogEntry => ({
   id, group, name, line, synonyms, build: { kind: 'lanes' }, addSay: ['Add ' + article(name) + name.toLowerCase(), 'Add ' + article(name) + name.toLowerCase() + ' about {topic}'],
-  ...withMoves(learnMoves), limits: [laneLimits[0], limit], loop: { src: '/library/' + id + '.svg', alt: name + ': ' + steps.join(' '), caption, steps }, multiPerSlate: true })
+  ...withMoves(moves), limits: [laneLimits[0], limit], loop: { src: '/library/' + id + '.svg', alt: name + ': ' + steps.join(' '), caption, steps }, multiPerSlate: true })
 
 /** The learning boards, whole: lanes, chips, questions and rules (a lane preset brings no cards; these need their chips). */
 const learnPresets: Record<string, () => Workshop> = {
@@ -293,7 +296,7 @@ export const catalog: readonly CatalogEntry[] = [
   learnEntry('predict', 'learn', 'Prediction', 'Guess first; the answer appears once your guess is in', ['predict', 'prediction', 'guess', 'reveal', 'what happens next', 'hypothesis'],
     'Grades 1 question. The answers are kept apart from the board.', ['Drag your guess into a choice.', 'What really happened appears beside it.'], 'Up to 5 choices. The answer is kept apart from the board.'),
   learnEntry('reflect', 'learn', 'Reflection', 'One card that is yours to write in, kept private', ['reflect', 'reflection', 'journal', 'takeaway', 'write', 'exit ticket', 'lesson learned'],
-    'The card in Your reflection is yours to write in, up to 500 characters; only you see it.', ['Tap the card and write your answer.', 'Your words are kept for you alone.'], 'Up to 500 characters, kept for you alone.'),
+    'The card in Your reflection is yours to write in, up to 500 characters; only you see it.', ['Tap the card and write your answer.', 'Your words are kept for you alone.'], 'Up to 500 characters, kept for you alone.', reflectMoves),
   learnEntry('graded-sort', 'learn', 'Sorting quiz', 'Sort cards into groups, then check how many are right', ['sort', 'sorting', 'categorize', 'categorise', 'classify', 'group', 'quiz', 'knowledge check'],
     'Grades 1 question. The answers are kept apart from the board.', ['Drag each card into its group.', 'Right cards get a tick, wrong ones a cross.'], 'Up to 8 cards in 2 to 5 groups. The answers are kept apart from the board.'),
 ]
