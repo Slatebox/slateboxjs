@@ -2361,7 +2361,8 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
       // its column, the card and its column grow to hold them (a 500-character reflection never spills out of either).
       const card = model.cards.find(item => item.id === cardId)
       const below = model.cards.filter(item => item.laneId === card?.laneId)
-      const size = Math.max(13, Math.min(Number(note.fontSize) || 15, 15))
+      // a roomy write card (layout.writeCardHeight) is read at the board's own card size, up to 20; any other at 13 to 15
+      const size = Math.max(13, Math.min(Number(note.fontSize) || 15, drawnLayout.writeCardHeight ? 20 : 15))
       const width = Number(note.width) || 0, height = Number(note.height) || 0
       const perLine = Math.max(1, Math.floor((width - 24) / (size * 0.47)))
       const lines = words.split(/\s+/).reduce((acc, word) => {
@@ -3135,6 +3136,8 @@ function layoutOf(input?: WorkshopBoardLayout): WorkshopBoardLayout {
   if (input?.lanesPerRow !== undefined) out.lanesPerRow = input.lanesPerRow
   if (input?.narrow) out.narrow = true
   if (input?.width !== undefined) out.width = input.width
+  if (input?.laneWidth !== undefined) out.laneWidth = input.laneWidth
+  if (input?.writeCardHeight !== undefined) out.writeCardHeight = input.writeCardHeight
   return out
 }
 

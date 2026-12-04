@@ -64,6 +64,26 @@ export function laneHeaderBoxes(x: number, y: number, counterWidth: number, note
 }
 
 /**
+ * A board of columns' header whose name may take two or three lines (WorkshopNoteStyle.laneNames 'wrap': a course slate's
+ * board, answered and never edited, shows no header controls): the name keeps the column's width less the counter's
+ * pill, which sits on its right level with the first line, and is `nameHeight` tall (up to three lines at the lane
+ * size, never past the first card), so a long name wraps instead of shrinking. The strip is where it always is (nothing is drawn in it).
+ */
+export function laneHeaderWrapped(x: number, y: number, counterWidth: number, noteWidth = 228, counterHeight = LANE_COUNTER_HEIGHT, nameHeight = LANE_NAME_HEIGHT) {
+  const pill = Math.min(LANE_COUNTER_MAX, counterWidth)
+  const height = Math.max(LANE_NAME_HEIGHT, Math.min(nameHeight, LANE_TOP - 6 - HEADER_GAP))
+  const label: HeaderBox = { x: x + 8, y: y + 6, width: noteWidth - pill - HEADER_GAP, height }
+  const counter: HeaderBox = { x: x + 8 + noteWidth - pill, y: y + 6 + Math.max(0, Math.round((LANE_NAME_HEIGHT - counterHeight) / 2)), width: pill, height: counterHeight }
+  return { label, counter, strip: { x: x + 8, y: label.y + LANE_NAME_HEIGHT + HEADER_GAP, width: noteWidth, height: HEADER_TARGET } }
+}
+
+/** How many lines `text` takes at `size` in `width` (fitName's measure). */
+export function nameLines(text: string, size: number, width: number): number {
+  const perLine = Math.max(1, Math.floor(width / (size * 0.55)))
+  return text.split('\n').reduce((count, line) => count + Math.max(1, Math.ceil(line.length / perLine)), 0)
+}
+
+/**
  * A name set in a box: the largest size from `size` down to 11 at which it fits, and at 11 the words that fit with an
  * ellipsis (the full name stays the note's name, so a screen reader and a tooltip still say all of it).
  */

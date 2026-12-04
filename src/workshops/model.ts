@@ -20,7 +20,7 @@ export { registerRulebook, rulebook, rulebookLoaded, registerWorkshopRules, work
 import type { NodeJSON, SlateJSON } from '../core/Serialization'
 import { DEFAULT_NOTE_STYLE } from '../core/NoteDefaults'
 import { DEFAULT_CARD_LOOK, PLAIN_CARD_FILL, cardEdge } from '../core/CardLook'
-import { fitName, laneCounterHeight, laneHeaderBoxes, laneHeaderHasControls, type HeaderBox } from './laneHeader'
+import { LANE_NAME_HEIGHT, fitName, laneCounterHeight, laneHeaderBoxes, laneHeaderHasControls, laneHeaderWrapped, nameLines, type HeaderBox } from './laneHeader'
 import { maxCardWeight, workshopLaneWeight, workshopWeightOf } from './weigh'
 export { maxCardWeight, workshopCardWeight, workshopLaneWeight, workshopLean, workshopWeightOf, type WorkshopLean } from './weigh'
 /** How the engine draws an ordinary note when nothing says otherwise: what a card looks like with no style. */
@@ -1787,6 +1787,17 @@ export interface WorkshopBoardLayout {
    * wide enough to read. A map ignores it: its stations stay where they were authored.
    */
   lanesPerRow?: number
+  /**
+   * Native boards of columns: how wide each column is drawn, in world units (160 to 800; its cards and header take the
+   * column less its margins). Left out, the engine's 244. A host gives a board of one roomy column (a reflection to
+   * write in) more room than a column of chips needs.
+   */
+  laneWidth?: number
+  /**
+   * Native boards of columns: the least height of a card a write rule names (learnRules.ts), in world units (76 to
+   * 600). Its column grows to hold it, so a learner has room to write before the card grows with their words.
+   */
+  writeCardHeight?: number
 }
 
 /**
@@ -1795,6 +1806,12 @@ export interface WorkshopBoardLayout {
  * Sizes are world units: CSS pixels at 100% zoom.
  */
 export interface WorkshopNoteStyle {
+  /**
+   * 'wrap': a lane's name takes up to three lines at the lane size before it is set smaller, its counter beside it on
+   * the right (laneHeader.ts laneHeaderWrapped). For a board that shows no header controls (a course slate's, answered,
+   * never edited). Left out, a name keeps its one line and shrinks to fit.
+   */
+  laneNames?: 'wrap'
   /** Type family of every lane, caption and card. */
   fontFamily?: string
   /** Card text. A label too long for its card at this size is set smaller, never below 11. */
@@ -1967,6 +1984,38 @@ function lanesPerRow(layout: WorkshopBoardLayout | undefined, most: number) {
   return Math.min(wanted, most)
 }
 
+/** A layout's column width (WorkshopBoardLayout.laneWidth), checked; the engine's pitch when left out. */
+function laneWidthOf(layout: WorkshopBoardLayout | undefined): number {
+  const wanted = layout?.laneWidth
+  if (wanted === undefined) return workshopLayout.pitch
+  if (typeof wanted !== 'number' || !Number.isFinite(wanted) || wanted < 160 || wanted > 800) throw new Error('laneWidth must be a number from 160 to 800.')
+  return Math.round(wanted)
+}
+
+/** A layout's least write-card height (WorkshopBoardLayout.writeCardHeight), checked; 0 when left out. */
+function writeCardHeightOf(layout: WorkshopBoardLayout | undefined): number {
+  const wanted = layout?.writeCardHeight
+  if (wanted === undefined) return 0
+  if (typeof wanted !== 'number' || !Number.isFinite(wanted) || wanted < 76 || wanted > 600) throw new Error('writeCardHeight must be a number from 76 to 600.')
+  return Math.round(wanted)
+}
+
+/** The cards a board's write rules name (learnRules.ts), on or not drawn as such: only the rules that are on. */
+function writeCardIds(board: Workshop): Set<string> {
+  const out = new Set<string>()
+  for (const rule of board.behaviour?.rules ?? []) {
+    const item = rule as unknown as { kind?: string; on?: boolean; card?: unknown }
+    if (item.kind === 'write' && item.on && typeof item.card === 'string') out.add(item.card)
+  }
+  return out
+}
+
+/** How much taller than a card's slot a lane's write card makes it (writeCardHeight), so its column holds it. */
+function writeExtra(board: Workshop, laneId: string, writeHeight: number, writes = writeCardIds(board)): number {
+  if (!writeHeight || !writes.size) return 0
+  return board.cards.some(card => card.laneId === laneId && writes.has(card.id)) ? Math.max(0, writeHeight - workshopLayout.height) : 0
+}
+
 /** One lane's place in the native artwork: its column box from the artwork's origin, and its cell in the grid of lanes. */
 export interface WorkshopLanePlace {
   laneId: string
@@ -1985,7 +2034,12 @@ export interface WorkshopLanePlace {
  */
 export function workshopLanePlaces(input: Workshop, options: Pick<WorkshopArtworkOptions, 'layout' | 'rows'> = {}): { places: WorkshopLanePlace[]; width: number; height: number } {
   const board = validateWorkshop(input)
-  const { pitch, row, top } = workshopLayout
+  const { row, top } = workshopLayout
+  const map0 = Boolean(board.lanes[0].station)
+  // a map's stations keep the engine's pitch (their places are authored); a board of columns may be drawn wider
+  const pitch = map0 ? workshopLayout.pitch : laneWidthOf(options.layout)
+  const writeHeight = map0 ? 0 : writeCardHeightOf(options.layout)
+  const writes = writeCardIds(board)
   const counts = board.lanes.map(lane => board.cards.filter(card => card.laneId === lane.id).length)
   const least = (index: number) => Math.max(counts[index], (Array.isArray(options.rows) ? options.rows[index] : options.rows) ?? 0)
   const map = Boolean(board.lanes[0].station)
@@ -2007,7 +2061,7 @@ export function workshopLanePlaces(input: Workshop, options: Pick<WorkshopArtwor
     let y = 0
     for (let first = 0; first < board.lanes.length; first += perRow) {
       const band = board.lanes.slice(first, first + perRow)
-      const height = top + (Math.max(...band.map((_, column) => least(first + column))) + 1) * row
+      const height = top + (Math.max(...band.map((_, column) => least(first + column))) + 1) * row + Math.max(0, ...band.map(lane => writeExtra(board, lane.id, writeHeight, writes)))
       band.forEach((lane, column) => places.push({ laneId: lane.id, x: column * pitch, y, width: pitch, height, column, row: first / perRow }))
       y += height + laneRowGap
     }
@@ -2020,11 +2074,32 @@ export function workshopLanePlaces(input: Workshop, options: Pick<WorkshopArtwor
  * A board of columns' header in a column at `place` (board coordinates): its name's box and its counter's (the limit's
  * value, between − and +). The rule controls stand around these (ruleControls.ts), the notes are drawn in them.
  */
-export function workshopLaneHeader(board: Workshop, place: { laneId: string; x: number; y: number }, style: Pick<WorkshopNoteStyle, 'fontSize' | 'captionFontSize'> = {}): { label: HeaderBox; value: HeaderBox } {
+export function workshopLaneHeader(board: Workshop, place: { laneId: string; x: number; y: number; width?: number }, style: Pick<WorkshopNoteStyle, 'fontSize' | 'captionFontSize' | 'laneFontSize' | 'laneNames'> = {}): { label: HeaderBox; value: HeaderBox } {
   const size = style.captionFontSize ?? Math.max(11, (style.fontSize ?? DEFAULT_NOTE_STYLE.fontSize) - 1)
   const counter = workshopLaneCaption(board, place.laneId)
-  const { label, counter: value } = laneHeaderBoxes(place.x, place.y, Math.max(40, Math.ceil(counter.length * size * 0.6) + 24), workshopLayout.width, laneCounterHeight(size), laneHeaderHasControls(board))
+  const noteWidth = (place.width ?? workshopLayout.pitch) - (workshopLayout.pitch - workshopLayout.width)
+  const counterWidth = Math.max(40, Math.ceil(counter.length * size * 0.6) + 24)
+  if (style.laneNames === 'wrap') {
+    const { label, counter: value } = laneHeaderWrapped(place.x, place.y, counterWidth, noteWidth, laneCounterHeight(size), wrappedNameHeight(board, style, noteWidth))
+    return { label, value }
+  }
+  const { label, counter: value } = laneHeaderBoxes(place.x, place.y, counterWidth, noteWidth, laneCounterHeight(size), laneHeaderHasControls(board))
   return { label, value }
+}
+
+/**
+ * The height every lane name of a board takes when names wrap (laneNames 'wrap'): one line's LANE_NAME_HEIGHT when
+ * every name fits on one line at the lane size, else as many lines as the longest name needs at that size (at most
+ * three, and never past the first card), the same for every lane so the headers stay level.
+ */
+const LANE_TOP_ROOM = workshopLayout.top - 6 - 4
+function wrappedNameHeight(board: Workshop, style: Pick<WorkshopNoteStyle, 'fontSize' | 'laneFontSize'>, noteWidth: number): number {
+  const size = style.laneFontSize ?? (style.fontSize ?? DEFAULT_NOTE_STYLE.fontSize) + 2
+  // measured beside the least counter pill (40), so every lane's header is the same height
+  const width = noteWidth - 40 - 4 - 16
+  const lines = Math.min(3, Math.max(1, ...board.lanes.map(lane => nameLines(lane.label, size, width))))
+  // up to three lines, all within the header (it ends 4 above the first card): a name longer still is set smaller
+  return lines > 1 ? Math.min(LANE_TOP_ROOM, Math.ceil(lines * size * 1.3 + 10)) : LANE_NAME_HEIGHT
 }
 
 function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions): SlateJSON {
@@ -2040,6 +2115,8 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
   const cardSize = style.fontSize ?? DEFAULT_NOTE_STYLE.fontSize
   const laneSize = style.laneFontSize ?? cardSize + 2
   const captionSize = style.captionFontSize ?? Math.max(11, cardSize - 1)
+  const writeHeight = map ? 0 : writeCardHeightOf(options.layout)
+  const writes = writeCardIds(board)
   const nodes: NodeJSON[] = []
   // Each card's corner radius, so a card made more compact by the board's appearance keeps its corners.
   const cardCorners = new Map<string, number>()
@@ -2061,22 +2138,25 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
     const place = places[index]
     const x = origin.x + place.x, y = origin.y + place.y
     const image = lane.station?.image
-    note({ id: columnNodeId(lane.id), text: '', name: lane.label, xPos: x + 2, yPos: y, width: pitch - 4, height: place.height,
-      vectorPath: roundedBox(pitch - 4, place.height, radius ? radius + 2 : 0),
+    // a board of columns may be drawn wider (layout.laneWidth): its column, header and cards take the place's width
+    const laneWidth = map ? pitch : place.width
+    const noteWidth = map ? width : laneWidth - (pitch - width)
+    note({ id: columnNodeId(lane.id), text: '', name: lane.label, xPos: x + 2, yPos: y, width: laneWidth - 4, height: place.height,
+      vectorPath: roundedBox(laneWidth - 4, place.height, radius ? radius + 2 : 0),
       backgroundColor: map ? '#fcf9ed' : tint(laneColors[index % laneColors.length], 0.6), borderColor: map ? '#a8b5aa' : tint(laneColors[index % laneColors.length], 0.1), borderWidth: 1,
       ...(map ? { borderStyle: 'dashed' } : {}) })
     // A map's station keeps its whole width (it shows no controls). A board of columns' name leaves a slot on its right
     // for its color button, and its counter sits in the strip under it, just before + (laneHeader.ts): no control
     // ever covers either.
     const header = map ? null : workshopLaneHeader(board, place, style)
-    const nameBox = header?.label ?? { x: x + 8 - origin.x, y: y + 6 - origin.y, width, height: 58 }
+    const nameBox = header?.label ?? { x: x + 8 - origin.x, y: y + 6 - origin.y, width: noteWidth, height: 58 }
     const name = fitName(lane.label, laneSize, nameBox.width - 16, nameBox.height - 8)
     note({ id: laneNodeId(lane.id), text: name.text, name: lane.label, xPos: origin.x + nameBox.x, yPos: origin.y + nameBox.y, width: nameBox.width, height: nameBox.height,
       backgroundColor: laneColors[index % laneColors.length], fontSize: name.fontSize })
     // The counter: a small pill ("2 / 3", "2"); a full column's pill takes the header's colour. A map's station shows its token itself: no counter.
     const counter = map ? '' : workshopLaneCaption(board, lane.id)
     const pillSize = captionSize
-    const pill = header?.value ?? { x: x + 8 - origin.x, y: y + 68 - origin.y, width, height: 22 }
+    const pill = header?.value ?? { x: x + 8 - origin.x, y: y + 68 - origin.y, width: noteWidth, height: 22 }
     note({ id: captionNodeId(lane.id), text: counter, name: lane.label, xPos: origin.x + pill.x, yPos: origin.y + pill.y, width: pill.width, height: pill.height,
       vectorPath: roundedBox(pill.width, pill.height, map ? 0 : Math.round(pill.height / 2)), backgroundColor: map ? 'transparent' : workshopLaneFull(board, lane.id) ? laneColors[index % laneColors.length] : 'rgba(255,255,255,0.72)',
       borderWidth: 0, fontSize: pillSize })
@@ -2084,9 +2164,14 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
       nodes.push({ options: { id: imageNodeId(lane.id), name: image.alt, text: '', xPos: x + 8, yPos: y + top, width, height: stationImageHeight,
         shapeHint: 'rectangle', image: image.src, borderWidth: 0 }, relationships: { associations: [] } })
     }
+    // a write card (layout.writeCardHeight) is drawn roomier; the cards under it move down by what it adds
+    let below = 0
     board.cards.filter(card => card.laneId === lane.id).forEach((card, i) => {
       const text = workshopCardText(board, card)
-      const cardWidth = map ? width - 20 : width, cardHeight = map ? height - 6 : height
+      const roomy = writeHeight > height && writes.has(card.id)
+      const cardWidth = map ? width - 20 : noteWidth, cardHeight = map ? height - 6 : roomy ? writeHeight : height
+      const shiftDown = below
+      if (roomy) below += writeHeight - height
       // A card is drawn as the slate draws an ordinary note (a map's token is a playing piece of
       // its own). A card made from a note keeps that note's look.
       const token = map && !card.free
@@ -2100,12 +2185,14 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
       const effect = token || card.look ? undefined : host?.effect
       cardCorners.set(cardNodeId(card.id), corner)
       note({ id: cardNodeId(card.id), text, name: card.label,
-        xPos: x + (map ? 18 : 8), yPos: y + top + (image ? stationImageSpace : 0) + i * row, width: cardWidth, height: cardHeight,
+        xPos: x + (map ? 18 : 8), yPos: y + top + (image ? stationImageSpace : 0) + i * row + shiftDown, width: cardWidth, height: cardHeight,
         ...(corner !== radius ? { vectorPath: roundedBox(cardWidth, cardHeight, corner) } : {}),
         backgroundColor: token ? '#ffda75' : look.backgroundColor ?? style.backgroundColor ?? DEFAULT_NOTE_STYLE.backgroundColor,
         ...(look.textColor ? { foregroundColor: look.textColor } : {}), ...(look.fontFamily ? { fontFamily: look.fontFamily } : {}),
         ...(look.borderColor ? { borderColor: look.borderColor } : {}), ...(look.borderWidth !== undefined ? { borderWidth: look.borderWidth } : {}),
         ...(effect ? { filters: { vect: effect } } : {}),
+        // a roomy write card keeps its words off its edges, as a page has margins
+        ...(roomy ? { textInset: { left: 0.025, right: 0.025, top: 18 / cardHeight, bottom: 12 / cardHeight } } : {}),
         fontSize: fittingFontSize(text, look.fontSize ?? cardSize, cardWidth - 16, cardHeight - 8) })
     })
   })
