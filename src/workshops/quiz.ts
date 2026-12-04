@@ -62,7 +62,7 @@ export interface AnswerQuestion { qid: string; type: QuizQuestionType; keyRef: s
 export type QuizKeyEntry = { lane: string } | { lanes: string[] } | { order: string[] } | { pairs: Record<string, string> } | { lanes: Record<string, string> }
   // Round 2: a timeline's true values per chip (and how near counts), an estimate's number (and how near), a tree's
   // parent per card, a flow's card per slot. A ranking's is { order } as an order question's.
-  | PlaceKey | EstimateKey | { parent: Record<string, string | null> } | { slot: Record<string, string> }
+  | PlaceKey | EstimateKey | { parent: Record<string, string | null> } | { slot: Record<string, string>; captions?: Record<string, string> }
 /** A timeline's key: each chip's true value; within `full` of it earns the chip a point, within `half` half a point. */
 export interface PlaceKey { at: Record<string, number>; tolerance?: { full: number; half: number } }
 /**
@@ -102,7 +102,7 @@ export type QuizTruth =
   | { t: 'values'; at: Record<string, number>; close: Record<string, QuizCloseness> }
   | { t: 'order'; order: string[] }
   | { t: 'parents'; parent: Record<string, string | null> }
-  | { t: 'slots'; slot: Record<string, string> }
+  | { t: 'slots'; slot: Record<string, string>; captions?: Record<string, string> }
 
 /**
  * A learner's answer to a board, as one tagged union. Placements are the columns' (and a flow's slots, laneId = the
@@ -160,7 +160,8 @@ export function readQuiz(input: unknown, laneIds: string[], cardIds: string[]): 
     if (qids.has(qid)) fail('Each question has its own ID.')
     qids.add(qid)
     const prompt = words(q.prompt, quizLimits.prompt, 'Question ' + (n + 1))
-    if (!Array.isArray(q.lanes) || q.lanes.length < 2 || q.lanes.length > quizLimits.columns) fail('Question ' + (n + 1) + ' has 2 to ' + quizLimits.columns + ' columns to answer in.')
+    // One column is a ranking's (its ordered column) or a tree's (the tree): model.ts holds every other board to 2 or more.
+    if (!Array.isArray(q.lanes) || q.lanes.length < 1 || q.lanes.length > quizLimits.columns) fail('Question ' + (n + 1) + ' has 2 to ' + quizLimits.columns + ' columns to answer in.')
     const lanes = (q.lanes as unknown[]).map(lane => idOf(lane, 'Name a question’s columns by their IDs.'))
     if (new Set(lanes).size !== lanes.length) fail('Question ' + (n + 1) + ' names each column once.')
     if (lanes.some(lane => !laneIds.includes(lane))) fail('Question ' + (n + 1) + ' names a column that is not on the board.')
@@ -208,6 +209,7 @@ export function readAnswerQuestions(input: unknown, board: Pick<Workshop, 'quiz'
     if (!isClassic(q.type as QuizQuestionType)) fail('A question is single, multi, truefalse, order, match or sort, or place, estimate, rank, tree or slot.')
     const type = q.type as ClassicQuestionType
     const chips = stage.cards.length, columns = stage.lanes.length
+    if (columns < 2) fail('Question ' + n + ' has 2 to ' + quizLimits.columns + ' columns to answer in.')
     if ((type === 'single' || type === 'truefalse') && chips !== 1) fail('Question ' + n + ' takes one answer, so it has one answer chip.')
     if (type === 'truefalse' && columns !== 2) fail('Question ' + n + ' is true or false, so it has two columns.')
     if ((type === 'multi' || type === 'order') && chips !== columns) fail('Question ' + n + ' has one answer chip for each of its ' + columns + ' columns.')
@@ -578,7 +580,8 @@ export function readResponseKeyEntry(board: AnyBoard, question: AnswerQuestion, 
     treeCycle(board, out) && fail('A tree answer has no loops: a card is never under its own branch.')
     return { parent: out }
   }
-  only(raw, ['slot'], 'This answer')
+  // A flow's slot captions ("Pre-train: learn from lots of text") are kept with its answer and shown only after grading.
+  only(raw, ['slot', 'captions'], 'This answer')
   const slots = rec(raw.slot, 'A flow answer gives each slot its card.')
   if (!Object.keys(slots).length) fail('A flow answer gives each slot its card.')
   const out: Record<string, string> = {}
@@ -587,7 +590,13 @@ export function readResponseKeyEntry(board: AnyBoard, question: AnswerQuestion, 
     out[station] = card(value)
   }
   if (new Set(Object.values(out)).size !== Object.values(out).length) fail('A flow answer puts each card in one slot.')
-  return { slot: out }
+  if (raw.captions === undefined) return { slot: out }
+  const captions: Record<string, string> = {}
+  for (const [station, text] of Object.entries(rec(raw.captions, 'A slot’s caption is plain words.'))) {
+    if (!(station in out)) fail('A caption names one of the flow’s own slots.')
+    captions[station] = words(text, 160, 'A slot’s caption')
+  }
+  return { slot: out, captions }
 }
 
 /** Whether the board's parents, with `parent` laid over them, make a loop. */
@@ -729,7 +738,7 @@ export function gradeResponse(board: Workshop, response: QuizResponse | QuizPlac
       : type === 'estimate' ? gradeEstimate(board, answer as Extract<QuizResponse, { t: 'values' | 'ranges' }>, read as EstimateKey)
         : type === 'rank' ? gradeRank(answer as Extract<QuizResponse, { t: 'order' }>, read as { order: string[] })
           : type === 'tree' ? gradeTree(board, answer as Extract<QuizResponse, { t: 'parents' }>, read as { parent: Record<string, string | null> })
-            : gradeSlot(answer as Extract<QuizResponse, { t: 'placements' }>, read as { slot: Record<string, string> })
+            : gradeSlot(answer as Extract<QuizResponse, { t: 'placements' }>, read as { slot: Record<string, string>; captions?: Record<string, string> })
     const correct = graded.points >= graded.max - 1e-9
     const head = correct ? 'Question ' + n + ': right.' : graded.points > 0 ? 'Question ' + n + ': close.' : 'Question ' + n + ': not quite.'
     const sentence = [head, graded.note, question.explain ?? ''].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim()
@@ -843,7 +852,7 @@ function gradeTree(board: Workshop, answer: Extract<QuizResponse, { t: 'parents'
   return { points, max: cards.length, note, marks, truth: { t: 'parents', parent: { ...key.parent } } }
 }
 
-function gradeSlot(answer: Extract<QuizResponse, { t: 'placements' }>, key: { slot: Record<string, string> }): Graded {
+function gradeSlot(answer: Extract<QuizResponse, { t: 'placements' }>, key: { slot: Record<string, string>; captions?: Record<string, string> }): Graded {
   const where = new Map(answer.placements.map(item => [item.cardId, item.laneId]))
   const held = new Map(answer.placements.map(item => [item.laneId, item.cardId]))
   const marks: Record<string, boolean> = {}
@@ -851,5 +860,5 @@ function gradeSlot(answer: Extract<QuizResponse, { t: 'placements' }>, key: { sl
   const slots = Object.keys(key.slot)
   const points = slots.filter(slot => held.get(slot) === key.slot[slot] && where.get(key.slot[slot]) === slot).length
   const note = points === slots.length ? '' : count(points, 'slot') + ' of ' + slots.length + ' filled right.'
-  return { points, max: slots.length, note, marks, truth: { t: 'slots', slot: { ...key.slot } } }
+  return { points, max: slots.length, note, marks, truth: { t: 'slots', slot: { ...key.slot }, ...(key.captions && { captions: { ...key.captions } }) } }
 }
