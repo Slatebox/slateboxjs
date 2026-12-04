@@ -313,3 +313,47 @@ describe('learn mode on a phone: a tree answered in its outline as its instructi
     expect(drop({ narrow: true, width: 548 }).parentId).not.toBe(phishing.id)
   })
 })
+
+describe('learn mode: the instruction line is never cut short or run past the board', () => {
+  const long = 'In the US, where can an organization report a cyber incident at any hour?'
+  const boardOf = () => designed(validateWorkshop({ ...timelineSample(), title: long }))
+  it("a lesson board wraps a long title within its own width, balanced, nothing shortened; an editor's board is unchanged", async () => {
+    const { boardChromeShapes, boardChromeBox, chromeTextWidth } = await import('../../src/workshops/boardChrome')
+    const size = { width: 548, height: 400 }
+    // one line: the same board in learn mode with a short title
+    const one = boardChromeLayout(designed(timelineSample()), size, { lesson: true })
+    const phone = boardChromeLayout(boardOf(), size, { lesson: true, narrow: true })
+    const wrapped = boardChromeLayout(boardOf(), size, { lesson: true, layout: { lanesPerRow: 2 } })
+    // a desktop lesson (a check question as the title of a board of three columns) wraps the same, never past its room
+    const desk = boardChromeLayout(boardOf(), size, { lesson: true, room: 1600 })
+    for (const drawn of [phone, wrapped, desk]) {
+      expect(drawn.titleLines.length).toBe(2)
+      expect(drawn.title).toBe(long)
+      for (const line of drawn.titleLines) expect(chromeTextWidth(line, drawn.titleSize, true)).toBeLessThanOrEqual(size.width - 4)
+      // the second line is room the chrome takes above the board (a station reserves it from boardChromeBox)
+      expect(drawn.titleY).toBe(one.titleY - drawn.titleLead)
+    }
+    expect(boardChromeBox(boardOf(), size, { lesson: true, narrow: true }).y).toBe(boardChromeBox(designed(timelineSample()), size, { lesson: true, narrow: true }).y - phone.titleLead)
+    // the two lines are about as long as each other: no lone last word
+    const [first, second] = phone.titleLines.map((line: string) => chromeTextWidth(line, phone.titleSize, true))
+    expect(second).toBeGreaterThan(first * 0.6)
+    const shape = boardChromeShapes(boardOf(), size, { lesson: true, narrow: true }).find((s: any) => s.role === 'board-title') as any
+    expect(shape.lines).toEqual(phone.titleLines)
+    // a short title stays one line; an editor's board (present mode, a plain slate) is drawn exactly as before
+    expect(boardChromeLayout(designed(timelineSample()), size, { lesson: true, narrow: true }).titleLines.length).toBe(1)
+    expect(one.titleLines).toEqual([one.title])
+    const editor = boardChromeLayout(boardOf(), size, { narrow: true })
+    expect(editor.titleLines).toEqual([editor.title])
+    expect(editor.title.endsWith('…')).toBe(true)
+    const wide = boardChromeLayout(boardOf(), size, { room: 1600 })
+    expect(wide.titleLines).toEqual([long])
+    // a title too long for two lines takes a third (a true or false question as the board's title), and only past three
+    // is it shortened
+    const three = boardChromeLayout(boardOf(), { width: 440, height: 400 }, { lesson: true, narrow: true })
+    expect(three.titleLines.length).toBe(3)
+    expect(three.title).toBe(long)
+    const most = boardChromeLayout(boardOf(), { width: 300, height: 400 }, { lesson: true, narrow: true })
+    expect(most.titleLines.length).toBe(3)
+    expect(most.titleLines[2].endsWith('…')).toBe(true)
+  })
+})
