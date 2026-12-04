@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { describeWorkshopEdits, validateWorkshop } from '../../src/workshops/model'
-import { buildAxisComponent } from '../../src/workshops/rules'
+import { axisSnap, axisTicks, buildAxisComponent, estimateLine } from '../../src/workshops/rules'
 import '../../src/workshops/behaviour'
 import { catalog, catalogAddRequest, catalogEntry, catalogMatch, catalogPreset } from '../../src/workshops/catalog'
 import { catalogSamples } from '../../src/workshops/samples'
@@ -49,9 +49,22 @@ describe('add_component and the catalog: real components a team adds to any slat
     expect(t).toMatchObject({ kind: 'axis', title: 'Our launches', axis: { min: 2019, max: 2026, mode: 'place', rows: [{ id: 'web', label: 'Web' }, { id: 'mobile', label: 'Mobile' }] } })
     expect(t.cards.map(card => card.id)).toEqual(['beta', 'v1', 'mobile-app'])
     const e = buildAxisComponent({ kind: 'estimate', title: 'Cloud spend next quarter', scale: 'linear', min: 0, max: 200000, unit: 'number', range: true })
-    expect(e.axis).toMatchObject({ mode: 'estimate', range: true })
+    expect(e.axis).toMatchObject({ mode: 'estimate', range: true, tick: 20000 })
+    expect(e.behaviour!.rules.some(rule => rule.kind === 'axisSnap')).toBe(false)
     const s = buildAxisComponent({ kind: 'spectrum', title: 'Ready to ship?', labels: ['Not ready', 'Ship it'] })
     expect(s.axis!.labels).toEqual(['Not ready', 'Ship it'])
     expect(() => buildAxisComponent({ kind: 'timeline', title: 'Bad', range: [2026, 2019], unit: 'year' })).toThrow(/ends after it starts/)
+  })
+
+  it('lets a whole-number estimate land exactly on a whole answer', () => {
+    // 4 to 32 characters: a tenth of the span is 2.8, so the default step (0.28 from 4) never reaches 16
+    const e = buildAxisComponent({ kind: 'estimate', title: 'Password length', scale: 'linear', min: 4, max: 32, unit: 'number' })
+    expect(e.axis!.tick).toBe(2)
+    expect(e.behaviour!.rules.find(rule => rule.kind === 'axisSnap')).toMatchObject({ step: 1, severity: 'refuse' })
+    expect(axisSnap(e, 16.04)).toBe(16)
+    expect(axisTicks(e).map(t => t.at)).toContain(16)
+    expect(estimateLine({ scale: 'linear', min: 0, max: 60, unit: 'percent' })).toEqual({ tick: 6 })
+    expect(estimateLine({ scale: 'log', min: 1e6, max: 1e12, unit: 'number' })).toEqual({ tick: 1 })
+    expect(estimateLine({ scale: 'linear', min: 0, max: 7, unit: 'number' })).toEqual({ tick: 1, step: 1 })
   })
 })

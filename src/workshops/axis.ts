@@ -604,6 +604,22 @@ const slugOf = (label: string, taken: Set<string>, prefix: string) => {
 }
 
 /**
+ * An estimate line's tick and snap step. A linear line of plain numbers with whole ends, whose tenth is not whole, ticks
+ * on a whole divisor of its span near a tenth of it and snaps to whole numbers (4 to 32 characters: a tick every 2, a
+ * step of 1), so a whole answer such as 16 can be placed exactly; without it the step is a tenth of a 2.8 tick and 16
+ * is out of reach (16.04 at best). Any other line ticks every tenth of its span (a log line every power of ten) and
+ * keeps the default step (axisStep).
+ */
+export function estimateLine(axis: { scale: AxisScale; min: number; max: number; unit: AxisUnit }): { tick: number; step?: number } {
+  if (axis.scale === 'log') return { tick: 1 }
+  const span = axis.max - axis.min, tenth = span / 10
+  if (axis.unit !== 'number' || !Number.isInteger(axis.min) || !Number.isInteger(axis.max) || span < 1 || Number.isInteger(tenth)) return { tick: Math.max(tenth, Number.MIN_VALUE) }
+  let tick = 1
+  for (let d = 1; d <= Math.min(span, Math.ceil(tenth * 3)); d++) if (span % d === 0 && Math.abs(d - tenth) <= Math.abs(tick - tenth)) tick = d
+  return { tick, step: 1 }
+}
+
+/**
  * The board add_component makes for a timeline, an estimate or a spectrum, from what a person or an agent said: a
  * title, the line's range and unit, and the chips (a timeline), or the scale and anchors (an estimate), or the words
  * at each end (a spectrum). Checked by the one gate before it is returned. Lowercase prose only in what it seeds.
@@ -625,12 +641,12 @@ export function buildAxisComponent(input: AxisComponentInput): Workshop {
       behaviour: { version: 1, rev: 0, rules: [presetRule(1, { kind: 'axisSnap', step: 1 }, 'refuse'), presetRule(2, { kind: 'axisSpacing', min: 1 })] } })
   }
   if (input.kind === 'estimate') {
-    const tick = input.scale === 'log' ? 1 : Math.max((input.max - input.min) / 10, Number.MIN_VALUE)
+    const { tick, step } = estimateLine(input)
     return validateAxisBoard({ version: 1, kind: 'axis', title, callout: { kicker: 'Estimate', text: title },
       axis: { scale: input.scale, min: input.min, max: input.max, unit: input.unit, tick, mode: 'estimate', ...(input.range && { range: true as const }), ...(input.anchors?.length && { anchors: input.anchors }) },
       lanes: [{ id: 'line', label: 'Your estimate' }, { id: 'tray', label: 'Your marker' }],
       cards: [{ id: 'guess', label: input.range ? 'My range' : 'My guess', laneId: 'tray' }],
-      behaviour: { version: 1, rev: 0, rules: [presetRule(1, { kind: 'tally', show: 'after-answer', as: 'distribution' })] } })
+      behaviour: { version: 1, rev: 0, rules: [presetRule(1, { kind: 'tally', show: 'after-answer', as: 'distribution' }), ...(step ? [presetRule(2, { kind: 'axisSnap', step }, 'refuse')] : [])] } })
   }
   if (input.kind === 'spectrum') {
     const labels = Array.isArray(input.labels) && input.labels.length === 2 ? input.labels : fail('A spectrum needs the words at its two ends.')
