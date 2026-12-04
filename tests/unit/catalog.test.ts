@@ -10,7 +10,7 @@ import { catalogSamples as samples } from '../../src/workshops/samples'
 
 const ids = ['now-next-later', 'pros-cons', 'must-should-could', 'decision-path', 'retro', 'triage', 'team-board', 'launch-plan', 'customer-go-live', 'hiring-plan',
   'sort-evidence', 'discovery-tree', 'break-down-problem', 'incident-review', 'impact-effort', 'reorg-sandbox', 'goals-owners', 'printable-page', 'sales-pipeline', 'budget',
-  'quick-poll', 'confidence-scale', 'predict', 'reflect', 'graded-sort', 'timeline', 'estimate', 'spectrum']
+  'quick-poll', 'confidence-scale', 'predict', 'reflect', 'graded-sort', 'timeline', 'estimate', 'spectrum', 'rank', 'tree', 'pipeline']
 const nestRuleKinds = ['nests', 'children', 'depth', 'rank', 'emptyDrop', 'quadrant', 'parent', 'contains', 'sameOwnerAs']
 const gridRuleKinds = ['tileTypes', 'tileMax', 'tileNeeds', 'tileSpan']
 

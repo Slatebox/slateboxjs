@@ -18,7 +18,7 @@ import {
   businessKind, validateWorkshop, workshopBoardScope, workshopFreeSpot, workshopCandidate, workshopCardAsNote, workshopCardAsNoteRefusal, workshopCardLines, workshopCardLookOf, workshopCardNoteText, workshopDestinations,
   roundedBox, workshopReserve, workshopLaneSpoken, workshopLaneHeld, workshopLaneHeader, workshopLanePlaces, workshopLineRefusal, workshopLinesOf, workshopNewLine, workshopNodeIds, workshopNoteCandidate, workshopRules,
   workshopCardLabelOf, workshopCardNoteWords, workshopKeepsLink, workshopNoteIdOf, workshopKeepsPicture, workshopNoteRefusal, workshopRefusal, workshopRenamedLines, workshopStandInId, workshopTakesLines, workshopTakesNotes, workshopToSlate, workshopWithLine,
-  workshopWithoutLine, workshopOverrideCandidate, workshopOverrideLine, type Workshop, type WorkshopBoardLayout, type WorkshopCard, type WorkshopCardAsNote, type WorkshopCardLook,
+  workshopWithoutLine, workshopOverrideCandidate, workshopOverrideLine, workshopLayout, type Workshop, type WorkshopBoardLayout, type WorkshopCard, type WorkshopCardAsNote, type WorkshopCardLook,
   type WorkshopLine, type WorkshopNoteOffer, type WorkshopNoteStyle,
 } from './model'
 import { applyWorkshopEdits, type WorkshopEdit } from './edits'
@@ -29,6 +29,7 @@ import { mapEditsBetween, mapGripLabel, mapGripNotes, mapGripOf, mapGripSize, ma
 import { revealRule, writeRules, writtenText } from './learnRules'
 import { tallyAnswered } from './tally'
 import { axisAnswerCards, type QuizTruth } from './quiz'
+import { rankIndexAt, rankOrder, rankPlace } from './learnBoards'
 
 /**
  * What a person changed. A move names the card and its new lane; a rename names the lane or
@@ -45,6 +46,8 @@ import { axisAnswerCards, type QuizTruth } from './quiz'
 export interface WorkshopChangeEvent {
   cardId?: string
   laneId?: string
+  /** A ranking (learnBoards.ts): the place the card took in the ranked column, 0 first (move_card index). */
+  index?: number
   rename?: { laneId?: string; cardId?: string; label: string }
   noteToCard?: { noteId: string; label: string; look?: WorkshopCardLook; asNote?: WorkshopCardAsNote; before?: string; lines?: WorkshopLine[]; under?: string; day?: number }
   cardToNote?: { noteId: string }
@@ -842,7 +845,9 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
         draw(value, { skip: cardId })
         const lane = value.lanes.find(item => item.id === outcome.laneId)!
         slate.announce?.(`${cardName(card)} moved to ${lane.label}. ${workshopLaneSpoken(value, lane.id)}.`)
-        tell(options.onChange, saved(value), { cardId, laneId: outcome.laneId })
+        // A ranking: the place it took, so a host that replays moves as edits (move_card index) keeps the order.
+        const index = value.rank?.lane === outcome.laneId ? { index: rankOrder(value).indexOf(cardId) } : {}
+        tell(options.onChange, saved(value), { cardId, laneId: outcome.laneId, ...index })
         const slot = slotOf(value, nameOf(node.id)!)
         return slot ? { accept: true, settle: slot } : { accept: true }
       }
@@ -1034,6 +1039,18 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault()
         stage(card.id, event.key === 'ArrowLeft' ? -1 : 1)
+        return true
+      }
+      // In a ranking, Up and Down move a ranked card one place (the keyboard's and a phone's reorder: learnBoards.ts).
+      if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && value.rank?.lane === card.laneId && !stacked()) {
+        event.preventDefault()
+        const order = rankOrder(value)
+        const at = order.indexOf(card.id) + (event.key === 'ArrowUp' ? -1 : 1)
+        if (at < 0 || at >= order.length) { slate.announce?.(cardName(card) + (at < 0 ? ' is first.' : ' is last.')); return true }
+        value = rankPlace(value, card.id, at)
+        draw(value)
+        slate.announce?.(cardName(card) + ' is number ' + (at + 1) + ' of ' + order.length + '.')
+        tell(options.onChange, saved(value), { cardId: card.id, laneId: card.laneId, index: at })
         return true
       }
       // Up and Down mean something once the lanes are in more than one row.
@@ -1394,6 +1411,13 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     const hit = slate.hitTestNodes(point, columns, { padding: 6 })
     const laneId = hit ? kindOf(hit.id)!.key : null
     if (!laneId) return { kind: 'outside' }
+    // A ranking (learnBoards.ts): within its column a card is carried to the place nearest the pointer, and the cards
+    // around it spring aside as the preview is drawn; only the held card's order key changes.
+    if (value.rank?.lane === laneId) {
+      const ranked = rankedAt(cardId, laneId, point)
+      if (laneId === card.laneId) return ranked === value ? { kind: 'home' } : { kind: 'candidate', laneId, next: ranked! }
+      if (ranked) return { kind: 'candidate', laneId, next: ranked }
+    }
     if (laneId === card.laneId) return { kind: 'home' }
     const allowed = workshopCandidate(value, cardId, laneId)
     if (!allowed) return { kind: 'refused', laneId, reason: workshopRefusal(value, cardId, laneId) ?? 'That move is not available.' }
@@ -1409,6 +1433,21 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     const chosenLane = chosen?.cards.find(item => item.id === cardId)?.laneId
     if (!chosen || !chosenLane || chosenLane === card.laneId) return { kind: 'home' }
     return { kind: 'candidate', laneId: chosenLane, next: chosen }
+  }
+
+  /**
+   * A ranking's board with card `cardId` at the place in the ranked column nearest `point` (null when the rules keep it
+   * out of the column: a top 3 that is full). The place is counted from the column's first card, one row per card.
+   */
+  function rankedAt(cardId: string, laneId: string, point: WorldPoint): Workshop | null {
+    const into = value.cards.find(item => item.id === cardId)!.laneId === laneId ? value : workshopCandidate(value, cardId, laneId)
+    if (!into) return null
+    const place = workshopLanePlaces(value, { layout, rows: heldRows() }).places.find(item => item.laneId === laneId)
+    if (!place) return into
+    const others = rankOrder(into).filter(id => id !== cardId).length
+    const at = rankIndexAt(local(point).y - place.y - workshopLayout.top - workshopLayout.height / 2, workshopLayout.row, others)
+    const next = rankPlace(into, cardId, at)
+    return next === into && into !== value ? into : next
   }
 
   /** Whether the lanes are in more than one row: wrapped by the layout, or a map with stations above one another. */
@@ -3141,8 +3180,9 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
  * from everyone's answers, and never part of the board everyone shares.
  */
 function saved(board: Workshop): Workshop {
-  if (!board.tally) return board
-  const { tally: _tally, ...rest } = board
+  if (!board.tally && !board.truth) return board
+  // The truth a reveal draws (learnBoards.ts) is one learner's, from the key: never saved either.
+  const { tally: _tally, truth: _truth, ...rest } = board
   return rest
 }
 

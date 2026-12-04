@@ -5,7 +5,7 @@
 import type { Behaviour } from './behaviour'
 import type { Workshop, WorkshopCard } from './model'
 // Only through the rules' own exports, so this chunk shares the rules' chunk and carries none of it.
-import { axisSamples, gridSamples, orderKeys, planSamples } from './rules'
+import { axisSamples, gridSamples, orderKeys, planSamples, treeBoard } from './rules'
 
 type Board = Workshop
 
@@ -154,7 +154,18 @@ export function goalsSample(): Board {
   }
 }
 
+/**
+ * Sort into a tree (learnKinds.ts): social engineering, two kinds given, one to place with its own cards, and cards
+ * that wait in the tray. Ungraded: on a team slate it is a taxonomy to argue over; a course grades it with a key.
+ */
+export function sortTreeSample(): Board {
+  return treeBoard({ title: 'Kinds of social engineering', root: 'Social engineering',
+    parents: [{ label: 'Phishing' }, { label: 'Pretexting' }, { label: 'Physical', place: true }],
+    cards: [{ label: 'Vishing (voice calls)', under: 'Phishing' }, { label: 'Smishing (texts)', under: 'Phishing' },
+      { label: 'Fake IT support call', under: 'Pretexting' }, { label: 'Tailgating', under: 'Physical' }, { label: 'Dropped USB stick', under: 'Physical' }] }).board
+}
+
 /** The boards the library's business entries add (catalogPreset's samples), each made fresh, dated from the next Monday. */
 export const catalogSamples = { ...planSamples,
   'sort-evidence': sortEvidenceSample, 'discovery-tree': discoveryTreeSample, 'break-down': breakDownSample, 'incident-review': incidentReviewSample,
-  'impact-effort': impactEffortSample, reorg: reorgSample, goals: goalsSample, ...gridSamples, ...axisSamples }
+  'impact-effort': impactEffortSample, reorg: reorgSample, goals: goalsSample, 'sort-tree': sortTreeSample, ...gridSamples, ...axisSamples }
