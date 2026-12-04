@@ -13,8 +13,12 @@ import type { Workshop } from './model'
 export type TallyShow = 'after-answer' | 'always' | 'host'
 export const tallyShows: readonly TallyShow[] = ['after-answer', 'always', 'host']
 
-/** The class's counts a host passes for a tally (by column id). Never who. */
-export interface WorkshopTally { counts: Record<string, number> }
+/**
+ * What a host passes for a tally: the class's counts by column id (never who), and `viewer: 'host'` when the person
+ * looking is the host (a course's owner, a meeting's facilitator), who sees the shares under show 'host'. Without
+ * counts the columns count the cards they hold. Derived for one screen: never saved with the board (native.ts).
+ */
+export interface WorkshopTally { counts?: Record<string, number>; viewer?: 'host' }
 
 export function readTallyShow(value: unknown): TallyShow {
   if (!tallyShows.includes(value as TallyShow)) throw new Error('A tally shows always, after-answer or host.')
@@ -24,8 +28,11 @@ export function readTallyShow(value: unknown): TallyShow {
 export function readTally(input: unknown, laneIds: string[]): WorkshopTally {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('A tally is an object.')
   const raw = input as Record<string, unknown>
-  const extra = Object.keys(raw).find(key => key !== 'counts')
+  const extra = Object.keys(raw).find(key => key !== 'counts' && key !== 'viewer')
   if (extra) throw new Error('A tally does not take ' + extra + '.')
+  if (raw.viewer !== undefined && raw.viewer !== 'host') throw new Error('A tally’s viewer is the host or left out.')
+  const out: WorkshopTally = raw.viewer === 'host' ? { viewer: 'host' } : {}
+  if (raw.counts === undefined) return out
   if (!raw.counts || typeof raw.counts !== 'object' || Array.isArray(raw.counts)) throw new Error('A tally counts by column.')
   const counts: Record<string, number> = {}
   for (const [laneId, n] of Object.entries(raw.counts as Record<string, unknown>)) {
@@ -33,7 +40,7 @@ export function readTally(input: unknown, laneIds: string[]): WorkshopTally {
     if (typeof n !== 'number' || !Number.isInteger(n) || n < 0 || n > 1e9) throw new Error('A tally counts whole numbers.')
     counts[laneId] = n
   }
-  return { counts }
+  return { ...out, counts }
 }
 
 export function tallyRuleSentence(rule: { show: TallyShow }): string {
@@ -65,7 +72,7 @@ export function tallyCounts(board: Pick<Workshop, 'lanes' | 'cards' | 'quiz' | '
   const counts: Record<string, number> = {}
   for (const lane of board.lanes) {
     if (lane.id === tray) continue
-    counts[lane.id] = board.tally ? board.tally.counts[lane.id] ?? 0 : board.cards.filter(card => card.laneId === lane.id).length
+    counts[lane.id] = board.tally?.counts ? board.tally.counts[lane.id] ?? 0 : board.cards.filter(card => card.laneId === lane.id).length
   }
   return { counts, total: Object.values(counts).reduce((sum, n) => sum + n, 0) }
 }
@@ -80,8 +87,11 @@ export function tallyCaption(board: Workshop, laneId: string, spoken: boolean): 
   const held = board.cards.filter(card => card.laneId === laneId)
   if (writes.size && held.length && held.every(card => writes.has(card.id))) return spoken ? 'Your answer' : ''
   const rule = tallyRule(board)
-  if (!rule || rule.show === 'host' || laneId === board.quiz?.tray) return null
-  if (rule.show === 'after-answer' && !tallyAnswered(board)) return spoken ? 'Answer to see how everyone chose' : ''
+  if (!rule || laneId === board.quiz?.tray) return null
+  // The host (tally.viewer) sees the shares whatever the rule says, answered or not; under 'host' only the host does.
+  const host = board.tally?.viewer === 'host'
+  if (rule.show === 'host' && !host) return null
+  if (rule.show === 'after-answer' && !host && !tallyAnswered(board)) return spoken ? 'Answer to see how everyone chose' : ''
   const { counts, total } = tallyCounts(board)
   const n = counts[laneId] ?? 0
   const pct = total ? Math.round((100 * n) / total) : 0

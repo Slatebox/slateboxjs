@@ -510,6 +510,8 @@ export function applyRuleEdit(board: Workshop, edit: WorkshopEdit, audit: RuleAu
   }
   if (edit.kind === 'remove_rule') {
     const gone = find(edit.rule)
+    // A one-column reflection is that column because of its write rule: without it the board would not stand.
+    if (gone.kind === 'write' && board.lanes.length < 2) return t.refuse('This board is one column for its card to write in. Add a column before you remove that rule.')
     return settle({ ...before, rev: before.rev + 1, rules: before.rules.filter(rule => rule !== gone) }, 'Removed the rule: ' + ruleSentence(gone, board))
   }
   if (edit.kind === 'set_rule') {

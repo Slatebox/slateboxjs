@@ -759,6 +759,10 @@ function makeEdit(input: Workshop, edit: WorkshopEdit, family: WorkshopBoardKind
       if (map && !gone.free && board.cards.filter(item => !item.free).length === 1) throw new Refusal('A map needs at least one token.', 'refused', gone.laneId, gone.id)
       if (release && board.cards.length === 1) throw new Refusal('A release plan needs at least one feature.', 'refused', gone.laneId, gone.id)
       if (family === 'launch-plan' && board.cards.length === 1) throw new Refusal('A launch plan needs at least one task.', 'refused', gone.laneId, gone.id)
+      // A card someone writes in (a write rule's, learnRules.ts): the rules change on their own, so its rule goes first.
+      if (board.behaviour?.rules.some(rule => rule.kind === 'write' && (rule as { card?: string }).card === gone.id)) {
+        throw new Refusal(said(gone.label) + ' is the card to write in. ' + (board.lanes.length < 2 ? 'Add a column, then remove its rule' : 'Remove its rule') + ' before you remove it.', 'refused', gone.laneId, gone.id)
+      }
       board.cards = board.cards.filter(item => item !== gone)
       for (const item of board.cards) {
         if (!item.dependsOn?.includes(gone.id)) continue

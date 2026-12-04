@@ -1289,7 +1289,16 @@ export class Node {
     group.toggleAttribute?.("aria-hidden", hidden);
     if (hidden) group.setAttribute("pointer-events", "none");
     else group.removeAttribute("pointer-events");
-    if (hidden) group.setAttribute("tabindex", "-1");
+    // Hidden, it leaves the tab order; shown again, it takes back the place it had (a note is focusable: tabindex 0).
+    if (hidden && !group.hasAttribute("data-hidden-tabindex")) {
+      group.setAttribute("data-hidden-tabindex", group.getAttribute("tabindex") ?? "");
+      group.setAttribute("tabindex", "-1");
+    } else if (!hidden && group.hasAttribute("data-hidden-tabindex")) {
+      const had = group.getAttribute("data-hidden-tabindex");
+      group.removeAttribute("data-hidden-tabindex");
+      if (had) group.setAttribute("tabindex", had);
+      else group.removeAttribute("tabindex");
+    }
     const set = () => { if (to === 1) group.removeAttribute("opacity"); else group.setAttribute("opacity", String(to)); };
     const duration = Math.max(0, Number(options.duration) || 0);
     if (duration && from !== to && typeof group.animate === "function") {

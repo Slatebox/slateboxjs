@@ -318,6 +318,35 @@ describe('the five learning boards in the library: added, dragged and graded on 
     view.destroy()
   })
 
+  it('never hands the class counts back to be saved: the board a host saves has no tally', async () => {
+    const { slate, notes, policies } = teamSlate()
+    const changes: Workshop[] = []
+    const view = attachWorkshop(slate, validateWorkshop({ ...catalogPreset('quick-poll'), tally: { counts: { 'option-a': 3 } } }), { origin: { x: 0, y: 0 }, onChange: next => { changes.push(next) } })
+    await view.whenDrawn()
+    expect(drag(policies[0], notes, 'vote', 'option-a')).toMatchObject({ accept: true })
+    await view.whenDrawn()
+    expect(changes).toHaveLength(1)
+    expect(changes[0].tally).toBeUndefined()
+    expect(changes[0].cards[0].laneId).toBe('option-a')
+    // The screen keeps drawing the class counts.
+    expect(workshopLaneCaption(view.value, 'option-a')).toBe('100% · 3')
+    view.destroy()
+  })
+
+  it('a card to write in is removed after its rule; a one-column reflection first takes a column; each refusal says how', () => {
+    const at = { by: 'Sam', at: '2026-12-03T00:00:00Z' } as any
+    const reflect = preset('reflect')
+    expect((applyWorkshopEdits(reflect, [{ kind: 'remove_card', card: 'reflection' }], at) as any).refused?.reason).toMatch(/card to write in\. Add a column, then remove its rule/)
+    expect((applyWorkshopEdits(reflect, [{ kind: 'remove_rule', rule: 'rule-1' }], at) as any).refused?.reason).toMatch(/Add a column before you remove that rule/)
+    const wide = (applyWorkshopEdits(reflect, [{ kind: 'add_lane', label: 'Later' }], at) as any).workshop
+    expect((applyWorkshopEdits(wide, [{ kind: 'remove_card', card: 'reflection' }], at) as any).refused?.reason).toMatch(/Remove its rule before you remove it/)
+    const ruleless = (applyWorkshopEdits(wide, [{ kind: 'remove_rule', rule: 'rule-1' }], at) as any).workshop
+    expect(writeRules(ruleless).size).toBe(0)
+    const removed = applyWorkshopEdits(ruleless, [{ kind: 'remove_card', card: 'reflection' }], at) as any
+    expect(removed.refused).toBeUndefined()
+    expect(removed.workshop.cards).toHaveLength(0)
+  })
+
   it('a confidence scale: the answer is dragged to a step; five steps show their shares', async () => {
     const { slate, notes, policies } = teamSlate()
     const view = attachWorkshop(slate, preset('confidence-scale'), { origin: { x: 0, y: 0 } })

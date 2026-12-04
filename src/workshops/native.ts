@@ -798,7 +798,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
         draw(value, { skip: cardId })
         const lane = value.lanes.find(item => item.id === outcome.laneId)!
         slate.announce?.(`${cardName(card)} moved to ${lane.label}. ${workshopLaneSpoken(value, lane.id)}.`)
-        tell(options.onChange, value, { cardId, laneId: outcome.laneId })
+        tell(options.onChange, saved(value), { cardId, laneId: outcome.laneId })
         const slot = slotOf(value, nameOf(node.id)!)
         return slot ? { accept: true, settle: slot } : { accept: true }
       }
@@ -874,7 +874,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
         if (words) written.set(target.key, words)
         else written.delete(target.key)
         slate.announce?.(words ? (rule.private ? 'Your answer is kept for you alone.' : 'Your answer is kept.') : 'Your answer is cleared.')
-        tell(options.onChange, value, { cardId: target.key, write: { cardId: target.key, text: words } })
+        tell(options.onChange, saved(value), { cardId: target.key, write: { cardId: target.key, text: words } })
         draw(value)
         return cardShownText(target.key)
       }
@@ -919,7 +919,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
       if (ownStep) slate.endHostStep?.()
       draw(value)
       slate.announce?.(read ? renamed.report.edits.map(edit => edit.said).join(' ') : `${previous} renamed to ${label}.`)
-      tell(options.onChange, value, { rename, ...(kit ? { edits } : {}) })
+      tell(options.onChange, saved(value), { rename, ...(kit ? { edits } : {}) })
       // A business card is redrawn with its numbers; the note's text is the board's to set.
       return read ? false : label
     },
@@ -942,7 +942,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
         value = chosen.next
         draw(value)
         slate.announce?.(chosen.done)
-        tell(options.onChange, value, { ...(target?.kind === 'card' ? { cardId: target.key } : {}), edits: chosen.edits })
+        tell(options.onChange, saved(value), { ...(target?.kind === 'card' ? { cardId: target.key } : {}), edits: chosen.edits })
         return true
       }
       const offered = kit?.keyChoices?.(value, nameOf(node.id)!, event.key)
@@ -1011,7 +1011,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
         tell(options.onPreview, null)
         const lane = value.lanes.find(item => item.id === laneId)!
         slate.announce?.(`${cardName(card)} moved to ${lane.label}. ${workshopLaneSpoken(value, laneId)}.`)
-        tell(options.onChange, value, { cardId: card.id, laneId, ...(kit ? { edits: kit.editsBetween(before, value) } : {}) })
+        tell(options.onChange, saved(value), { cardId: card.id, laneId, ...(kit ? { edits: kit.editsBetween(before, value) } : {}) })
         return true
       }
       if (event.key === 'Escape') {
@@ -1157,7 +1157,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
       // Its lines stay joined to the note: a line to a note is the drawing's again (the record holds it).
       value = validateWorkshop({ ...value, cards: value.cards.filter(item => item !== card), lines: workshopRenamedLines(value.lines, cardId, noteId) })
       draw(value)
-      const answer = tell(options.onChange, value, { cardId, cardToNote: { noteId }, via: 'undo' })
+      const answer = tell(options.onChange, saved(value), { cardId, cardToNote: { noteId }, via: 'undo' })
       slate.holdTrade?.(noteId, answer)
       watch(answer)
     }
@@ -1183,7 +1183,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
       // Where it went back among the cards, so every copy of the board puts it in the same place.
       const at = value.cards.findIndex(item => item.id === cardId)
       const before = value.cards.slice(at + 1).find(item => item.laneId === lane)?.id
-      const answer = tell(options.onChange, value, { cardId, laneId: lane, noteToCard: { noteId, label: words, ...(card.look ? { look: card.look } : {}),
+      const answer = tell(options.onChange, saved(value), { cardId, laneId: lane, noteToCard: { noteId, label: words, ...(card.look ? { look: card.look } : {}),
         ...(card.asNote ? { asNote: card.asNote } : {}), ...(before ? { before } : {}),
         ...(recordedLines.length ? { lines: workshopRenamedLines(recordedLines, cardId, noteId) } : {}) }, via: 'undo' })
       slate.holdTrade?.(noteId, answer)
@@ -1201,7 +1201,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
       namedHere.set(card.id, card.label)
       draw(value)
       slate.announce?.(`${cardName(now)} is called ${cardName(card)} again.`)
-      tell(options.onChange, value, { rename: { cardId: card.id, label: card.label }, ...(kit ? { edits } : {}), via: 'undo' })
+      tell(options.onChange, saved(value), { rename: { cardId: card.id, label: card.label }, ...(kit ? { edits } : {}), via: 'undo' })
     }
     // The lines between cards and notes are as they were at that step.
     if (Array.isArray(state?.lines)) restoreLines(state.lines as WorkshopLine[])
@@ -1968,7 +1968,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     slate.announce?.('set' in change
       ? (before ? `The line from ${named(0)} to ${named(1)} changed.` : line.targetPoint ? `${named(0)} has a line to a point on the canvas.` : `${named(0)} is joined to ${named(1)}.`)
       : `The line from ${named(0)} to ${named(1)} was taken away.`)
-    const answer = tell(options.onChange, value, { line: change } as WorkshopChangeEvent)
+    const answer = tell(options.onChange, saved(value), { line: change } as WorkshopChangeEvent)
     watch(answer, () => {
       // Not saved: the line is as it was, unless the board has moved on since.
       if (destroyed || value !== next) return
@@ -2039,7 +2039,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
         committed = value
         draw(value)
       }
-      const answer = tell(options.onChange, value, change)
+      const answer = tell(options.onChange, saved(value), change)
       slate.holdTrade?.(node.id, answer)
       hear(answer, () => {
         // Saved: now collaborators, and the host's drawing save, hear that the note is gone.
@@ -2137,7 +2137,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
       onlyHere(() => slate.removeNode(id))
       slate.endHostStep?.()
     }
-    const answer = tell(options.onChange, value, { cardId, cardToNote: { noteId: id } })
+    const answer = tell(options.onChange, saved(value), { cardId, cardToNote: { noteId: id } })
     slate.holdTrade?.(id, answer)
     hear(answer, () => {
       // Saved: collaborators, and the host's drawing save, hear of the note as it is now, and of its lines.
@@ -2266,7 +2266,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
       const there = value.cards.find(item => item.id === cardId)?.laneId ?? laneId
       // `reason`: the sentence the person agreed to. The server makes the move again on the board as it is then, and
       // asks again when that board would break something else (a teammate's change came first).
-      tell(options.onChange, value, { cardId, laneId: there, override: true, reason: agreed, ...(offer && { edits: [{ ...offer.edit, override: true } as WorkshopEdit] }) })
+      tell(options.onChange, saved(value), { cardId, laneId: there, override: true, reason: agreed, ...(offer && { edits: [{ ...offer.edit, override: true } as WorkshopEdit] }) })
     }, () => { /* not confirmed */ })
   }
 
@@ -2341,10 +2341,39 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     if (answering) for (const cardId of writeRules(model).keys()) {
       const note = byId.get(workshopNodeIds.card(cardId))
       if (!note) continue
+      const words = written.get(cardId)
       note.text = cardShownText(cardId)
-      note.textYAlign = written.get(cardId) ? 'top' : 'middle'
-      if (!written.get(cardId)) note.textOpacity = 0.62
-      else delete note.textOpacity
+      note.textYAlign = words ? 'top' : 'middle'
+      note.textXAlign = words ? 'left' : 'center'
+      if (!words) { note.textOpacity = 0.62; continue }
+      delete note.textOpacity
+      // Written words are read as prose at a reading size, the card as tall as they need: when it is the last card of
+      // its column, the card and its column grow to hold them (a 500-character reflection never spills out of either).
+      const card = model.cards.find(item => item.id === cardId)
+      const below = model.cards.filter(item => item.laneId === card?.laneId)
+      const size = Math.max(13, Math.min(Number(note.fontSize) || 15, 15))
+      const width = Number(note.width) || 0, height = Number(note.height) || 0
+      const perLine = Math.max(1, Math.floor((width - 24) / (size * 0.47)))
+      const lines = words.split(/\s+/).reduce((acc, word) => {
+        const last = acc[acc.length - 1]
+        if (last && (last + ' ' + word).length <= perLine) acc[acc.length - 1] = last + ' ' + word
+        else acc.push(word)
+        return acc
+      }, [] as string[]).reduce((count, line) => count + Math.max(1, Math.ceil(line.length / perLine)), 0)
+      const need = Math.ceil(lines * size * 1.3 + 24)
+      note.fontSize = size
+      if (need <= height || below[below.length - 1]?.id !== cardId) continue
+      const radiusOf = (path: unknown) => Number(/^M\s*([\d.]+)\s+0\s+H/.exec(String(path ?? ''))?.[1] ?? 0)
+      note.height = need
+      if (note.vectorPath) note.vectorPath = roundedBox(width, need, radiusOf(note.vectorPath))
+      const column = card && byId.get(workshopNodeIds.column(card.laneId))
+      if (!column) continue
+      const bottom = Number(note.yPos) + need + 10
+      const top = Number(column.yPos)
+      if (bottom > top + Number(column.height)) {
+        column.height = bottom - top
+        if (column.vectorPath) column.vectorPath = roundedBox(Number(column.width), column.height as number, radiusOf(column.vectorPath))
+      }
     }
     const outline = (laneId: string, color: string, width: number, header = false) => {
       const column = byId.get(workshopNodeIds.column(laneId))
@@ -2491,7 +2520,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
         const before = drawn.get(id) ?? {}
         const editing = node.editor?.isInlineEditing?.()
         if (v1.fontSize !== before.fontSize || v1.foregroundColor !== before.foregroundColor || v1.fontWeight !== before.fontWeight ||
-          v1.textOpacity !== before.textOpacity || v1.textYAlign !== before.textYAlign) {
+          v1.textOpacity !== before.textOpacity || v1.textYAlign !== before.textYAlign || v1.textXAlign !== before.textXAlign) {
           node.options.fontSize = v1.fontSize
           node.options.fontColor = v1.foregroundColor
           // Bold headers come and go with the board's look (and its undo), not only when a note is made.
@@ -2499,6 +2528,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
           // A write card's invitation is drawn quieter than the words written in it.
           if (v1.textOpacity !== before.textOpacity) node.options.textOpacity = v1.textOpacity ?? 1
           if (v1.textYAlign !== before.textYAlign) node.options.textYAlign = v1.textYAlign
+          if (v1.textXAlign !== before.textXAlign) node.options.textXAlign = v1.textXAlign ?? 'center'
           node.applyTextStyle?.()
         }
         // The size first, so new words wrap to the note's new width (a counter's pill widening for a refusal).
@@ -2845,7 +2875,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     value = result.workshop
     draw(value, { skip })
     slate.announce?.(result.report.edits.map(edit => edit.said).join(' '))
-    tell(options.onChange, value, { ...ids, edits })
+    tell(options.onChange, saved(value), { ...ids, edits })
     return true
   }
 
@@ -3044,6 +3074,16 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
  * the workshop has already made up its mind, and its notes must end up where its
  * model says whatever becomes of the host's own code.
  */
+/**
+ * The board as a host saves it: without the tally counts it was handed (tally.ts), which are one screen's, derived
+ * from everyone's answers, and never part of the board everyone shares.
+ */
+function saved(board: Workshop): Workshop {
+  if (!board.tally) return board
+  const { tally: _tally, ...rest } = board
+  return rest
+}
+
 function tell<A extends unknown[], R>(callback: ((...args: A) => R) | undefined, ...args: A): R | undefined {
   try {
     return callback?.(...args)

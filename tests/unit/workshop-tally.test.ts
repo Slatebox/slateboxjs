@@ -40,4 +40,14 @@ describe('the tally rule', () => {
   it('rejects counts for columns not on the board', () => {
     expect(() => poll({ tally: { counts: { z: 1 } } })).toThrow(/not on the board/)
   })
+  it('shows the host the shares (viewer host), before any answer and under show host, which no one else sees', () => {
+    const counts = { a: 3, b: 1 }
+    expect(workshopLaneCaption(poll({ tally: { counts } }, 'host'), 'a')).toBe('0')
+    expect(workshopLaneCaption(poll({ tally: { counts, viewer: 'host' } }, 'host'), 'a')).toBe('75% · 3')
+    expect(workshopLaneCaption(poll({ tally: { counts, viewer: 'host' } }), 'a')).toBe('75% · 3')
+    // A host on a team board passes no counts: the cards are the votes.
+    const team = { ...poll({ tally: { viewer: 'host' } }, 'host'), cards: [{ id: 'vote', label: 'My vote', laneId: 'b' }] }
+    expect(workshopLaneCaption(team, 'b')).toBe('100% · 1')
+    expect(() => poll({ tally: { viewer: 'learner' } })).toThrow(/viewer is the host/)
+  })
 })

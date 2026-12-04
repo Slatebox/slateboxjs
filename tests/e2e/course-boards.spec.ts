@@ -122,10 +122,14 @@ test.describe('a learner answering on a view-only course slate', () => {
     await page.evaluate(() => (window as any).course.frame('predict'))
     await page.waitForTimeout(300)
     expect(await page.getAttribute('[data-node-id="what-happened"]', 'opacity')).toBe('0')
+    // Hidden, it is out of the tab order and unheard; revealed, it is a note like any other again (tabindex 0).
+    expect(await page.getAttribute('[data-node-id="what-happened"]', 'tabindex')).toBe('-1')
     await shot(page, '04-predict-before-guess')
     await drag(page, 'card-guess', 'column-choice-c')
     await page.waitForTimeout(500)
     expect(await page.getAttribute('[data-node-id="what-happened"]', 'opacity')).toBeNull()
+    expect(await page.getAttribute('[data-node-id="what-happened"]', 'tabindex')).toBe('0')
+    expect(await page.getAttribute('[data-node-id="what-happened"]', 'aria-hidden')).toBeNull()
     const said = await page.evaluate(() => (window as any).course.log.said as string[])
     expect(said.some(line => line.startsWith('Revealed: Over 10 points'))).toBe(true)
     await shot(page, '05-predict-revealed')
@@ -166,6 +170,35 @@ test.describe('a learner answering on a view-only course slate', () => {
     // The lane's name is not editable for the learner.
     expect(await page.evaluate(() => (window as any).course.slate.editsWhileViewOnly((window as any).course.slate.nodes.one('lane-reflection-lane')))).toBe(false)
     await shot(page, '09-reflect-written')
+  })
+
+  test('a long reflection is read as prose and stays inside its card and its column', async ({ page }) => {
+    await open(page, 'theme=dark&mode=answer&only=reflect')
+    await page.evaluate(() => (window as any).course.frame('reflect'))
+    await page.waitForTimeout(300)
+    const card = await page.evaluate(() => (window as any).course.drawnBox('card-reflection'))
+    await page.mouse.click(card.x + card.width / 2, card.y + card.height / 2)
+    await page.waitForTimeout(200)
+    await page.keyboard.press('ControlOrMeta+a')
+    const words = ('The biggest change for my own work is that image models can be tested against my own photos before we trust them, ' +
+      'so I would set up a small held-out set from our archive, check where the model fails, and write each failure down. ').repeat(3).slice(0, 500)
+    await page.keyboard.insertText(words)
+    await page.keyboard.press('Enter')
+    await page.waitForTimeout(500)
+    const boxes = await page.evaluate(() => {
+      const box = (selector: string) => { const r = document.querySelector(selector)!.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right } }
+      const node = (window as any).course.slate.nodes.one('card-reflection')
+      return { text: box('[data-node-id="card-reflection"] text'), card: box('[data-node-id="card-reflection"] path, [data-node-id="card-reflection"] rect'),
+        column: box('[data-node-id="column-reflection-lane"]'), align: node.options.textXAlign, size: node.options.fontSize }
+    })
+    expect(boxes.align).toBe('left')
+    expect(boxes.size).toBeGreaterThanOrEqual(13)
+    expect(boxes.text.bottom).toBeLessThanOrEqual(boxes.card.bottom)
+    expect(boxes.text.right).toBeLessThanOrEqual(boxes.card.right)
+    expect(boxes.card.bottom).toBeLessThanOrEqual(boxes.column.bottom)
+    // The card is as tall as the words need, give or take a line or two of room to keep writing.
+    expect(boxes.card.bottom - boxes.text.bottom).toBeLessThan(140)
+    await shot(page, '09b-reflect-long')
   })
 
   test('the sorting quiz: chips dragged into groups', async ({ page }) => {

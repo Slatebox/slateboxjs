@@ -153,7 +153,10 @@ function chip(x: number, y: number, item: { icon?: LegendIcon; text: string; war
   const shapes: LayerShape[] = [{ t: 'path', d: roundRect(x, y, width, h, h / 2), color: item.warn ? chromeInk.preview : look.line ?? 'none', width: 1,
     fill: look.fill ?? chromeInk.chip, ...(item.warn && { dash: '3 3' }), ...(look.role && { role: look.role + '-box' }) }]
   if (item.icon) shapes.push(...icon(item.icon, x + pad, y + 6 * k, ink, 12 * k))
-  shapes.push({ t: 'text', x: x + pad + iconW, y: y + 16.5 * k, text: item.text, color: ink, size: 13 * k, role: look.role ?? 'legend', ...(look.bold && { bold: true }) })
+  // A pill given its own width (a callout's kicker, measured generously for capitals) centers its words in it.
+  const centered = look.width !== undefined && !item.icon
+  shapes.push({ t: 'text', x: centered ? x + width / 2 : x + pad + iconW, y: y + 16.5 * k, text: item.text, color: ink, size: 13 * k, role: look.role ?? 'legend',
+    ...(centered && { anchor: 'middle' as const }), ...(look.bold && { bold: true }) })
   return shapes
 }
 
