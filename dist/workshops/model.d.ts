@@ -834,6 +834,8 @@ export declare function workshopLaneHeader(board: Workshop, place: {
     label: HeaderBox;
     value: HeaderBox;
 };
+/** How many lines a flow slot's caption is given under the slot in learn mode (longer words are set smaller). */
+export declare const LESSON_CAPTION_LINES = 4;
 /**
  * The "How this board behaves" note of a board with a rulebook (behaviour.ts draws it); null without one. No board
  * draws it any more (a board's rules are its chrome: boardLegend); it stays for a host that shows the sentences.
