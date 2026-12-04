@@ -457,6 +457,11 @@ export interface AttachedWorkshop {
    * drift lines and the class's spread labels); null takes it away. A reveal after the host shows its notes now.
    */
   setRelease(release: WorkshopRelease | null): void
+  /**
+   * While answering: this person's own earlier values by chip id (a paired spectrum draws how far they moved), as the
+   * host learns them after the board was attached (the earlier answer was made on another board); null takes them away.
+   */
+  setEarlier(earlier: Record<string, number> | null): void
 }
 
 type Kind = 'lane' | 'card' | 'caption' | 'column' | 'image' | 'handle' | 'gauge'
@@ -552,7 +557,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     (value.kind === 'axis' && axisAnswerCards(value).includes(cardId))
   /** What the host released to this person, and their own earlier values. */
   let released: WorkshopRelease | null = options.release ?? null
-  const earlier = options.earlier ?? null
+  let earlier = options.earlier ?? null
   /** A grip of an answer chip (a range's ends) moves while answering. */
   const isChipGrip = (name: string) => answering && Boolean(kit?.cardOfPart) && isChip(kit!.cardOfPart!(value, name) ?? '')
   /** A card this person writes in while answering (a write rule's): the only text they can edit. */
@@ -3035,6 +3040,11 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
       if (destroyed) return
       released = next ?? null
       syncReveal(chromeShown ?? value)
+      if (layerShown) paintLayer(layerShown)
+    },
+    setEarlier(next) {
+      if (destroyed) return
+      earlier = next ?? null
       if (layerShown) paintLayer(layerShown)
     },
     setFocused(next) {

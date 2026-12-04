@@ -318,3 +318,45 @@ describe('the reveal rule grows (never diluted): when, notes and truth', () => {
     expect(predict({ kind: 'reveal', after: 'later', notes: ['n'] })).toThrow(/after an answer/)
   })
 })
+
+describe('a paired spectrum learns the earlier answer after it is attached (setEarlier)', () => {
+  /** A slate with nothing but what attachWorkshop asks of it (board-kits-parity.test.ts recordingSlate). */
+  function recordingSlate() {
+    const notes = new Map<string, any>()
+    const slate: any = {
+      policy: null,
+      canvas: { node: document.createElementNS('http://www.w3.org/2000/svg', 'svg') },
+      announce: () => undefined,
+      nodes: {
+        add(options: any) {
+          const node = { id: options.id, options: { ...options }, position(x: number, y: number) { node.options.x = x; node.options.y = y },
+            setText(text: string) { node.options.text = text }, setShape() {},
+            svgGroup: { node: document.createElementNS('http://www.w3.org/2000/svg', 'g'), front() {} } }
+          notes.set(options.id, node)
+          return node
+        },
+        one: (id: string) => notes.get(id),
+        remove: (id: string) => notes.delete(id),
+        get allNodes() { return [] },
+      },
+      setDragPolicy(policy: any) { slate.policy = policy; return () => undefined },
+      withPolicyAuthority: (fn: () => void) => fn(),
+    }
+    return slate
+  }
+  const shifts = (slate: any) => slate.canvas.node.querySelectorAll('[data-board-layer="axis-shift"]').length
+
+  it('the host hands in the learner’s own earlier value once they made it on the other board: the arrow draws, and goes with null', async () => {
+    const { attachWorkshop } = await import('../../src/workshops/model')
+    const slate = recordingSlate()
+    const answered = ok(apply(spectrum(), { kind: 'set_value', value: 75 }))
+    const board = attachWorkshop(slate, answered, { kit: axisKit, answering: true, readOnly: true, origin: { x: 0, y: 0 } })
+    await (board as any).whenDrawn?.()
+    expect(shifts(slate)).toBe(0)
+    board.setEarlier({ me: 30 })
+    expect(shifts(slate)).toBe(1)
+    board.setEarlier(null)
+    expect(shifts(slate)).toBe(0)
+    board.destroy()
+  })
+})
