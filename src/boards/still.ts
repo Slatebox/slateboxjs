@@ -286,8 +286,10 @@ export function createStillRenderer(modules: StillModules): StillRenderer {
       workshop?.kind === 'nest' ? modules.nest() : null,
       workshop?.kind === 'grid' ? (modules.grid ? modules.grid() : Promise.reject(new Error('Pass a grid loader (slateboxjs/boards/grid) to draw a grid sheet.'))) : null,
       workshop?.kind === 'axis' ? (modules.axis ? modules.axis() : Promise.reject(new Error('Pass an axis loader (slateboxjs/boards/axis) to draw a timeline, an estimate or a spectrum.'))) : null,
-      // A kit board's legend is its rulebook's sentences (boardChrome kitLegend), so a kit board needs it too.
-      (workshop?.behaviour || needsKit) && !parts.rulebookLoaded() ? modules.behaviour() : null,
+      // A kit board's legend is its rulebook's sentences (boardChrome kitLegend), so a kit board needs it too. A ranking,
+      // a released truth or a class spread is read by the code that loads with the rulebook (workshops/learnModel.ts),
+      // with or without rules.
+      (workshop?.behaviour || workshop?.rank || workshop?.truth || workshop?.tally?.as === 'distribution' || needsKit) && !parts.rulebookLoaded() ? modules.behaviour() : null,
     ])
     return kits
       ? { kit: kits.kitFor(workshop.kind), layoutFor: (width: number) => kits.boardLayoutFor(width) }
