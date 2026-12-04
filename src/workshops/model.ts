@@ -9,7 +9,7 @@ import { rulebook } from './kinds'
 import type { Behaviour } from './behaviour'
 import { readQuiz, type WorkshopQuiz } from './quiz'
 import { readTally, tallyCaption, type WorkshopTally } from './tally'
-import { freeOfPaths, isPipeline, pipelineCaption, pipelineLimits, rankArranged, rankCardText, readRank, readRankKey, readTruth, rankRemove, rankPlace, readRankTally, type WorkshopRank, type WorkshopTruth } from './learnBoards'
+import { freeOfPaths, isPipeline, pipelineCaption, pipelineLimits, rankArranged, rankCardText, readRank, readRankKey, readTruth, rankRemove, rankPlace, readRankTally, rankLaneCaption, type WorkshopRank, type WorkshopTruth } from './learnBoards'
 export { freeOfPaths, isPipeline, pipelineCaption, pipelineLimits, pipelineSlots, rankArranged, rankCardText, rankClassOrder, rankIndexAt, rankLimits, rankOrder, rankPlace, rankRemove, rankVersus, readRank, readTruth, type WorkshopRank, type WorkshopTruth } from './learnBoards'
 export { readQuiz, readAnswerQuestions, readQuizKey, readQuizKeyEntry, readPlacements, applyPlacements, gradeQuiz, quizStageBoard, quizAnswerRule, quizScoreText, markQuizResults, quizMarkLook, quizLimits, quizQuestionTypes,
   type WorkshopQuiz, type QuizStage, type AnswerQuestion, type QuizKey, type QuizKeyEntry, type QuizPlacement, type QuizGrade, type QuizQuestionResult, type QuizQuestionType,
@@ -1702,6 +1702,9 @@ function laneCaption(board: Workshop, laneId: string, spoken: boolean): string {
   if (business) return workshopRules(business).caption(board, laneId)
   const budget = workshopBudgetResult(board, laneId)
   if (budget) return '$' + budget.amount + ' · ' + budget.description
+  // A ranking counts its places, and how many answers the class order is from (learnBoards.ts), never a poll's shares.
+  const ranked = rankLaneCaption(board, laneId, board.behaviour ? rulebook().laneLimit(board, laneId) : lane.capacity, spoken)
+  if (ranked !== null) return ranked
   const tallied = tallyCaption(board, laneId, spoken)
   if (tallied !== null) return tallied
   const count = board.cards.filter(card => card.laneId === laneId).length

@@ -105,9 +105,24 @@ export function rankCardText(board: Workshop, card: WorkshopCard, text: string):
   if (!board.rank || card.laneId !== board.rank.lane) return text
   const order = rankOrder(board)
   const at = order.indexOf(card.id)
-  const place = String(at + 1) + '  '
+  const place = String(at + 1) + '. '
   const versus = rankVersus(board, card.id, order)
   return place + text + (versus ? '\n' + versus : '')
+}
+
+/**
+ * A ranking’s counters: the ranked column says how full it is ("2 / 3") and, once the class order shows, how many
+ * answers it is from ("3 / 3 · class of 6"); the tray its plain count. Never a poll’s shares: a ranking is not a vote
+ * per column. Null for a board that is not a ranking.
+ */
+export function rankLaneCaption(board: Workshop, laneId: string, limit: number | undefined, spoken: boolean): string | null {
+  if (!board.rank) return null
+  const count = board.cards.filter(card => card.laneId === laneId).length
+  if (laneId !== board.rank.lane) return spoken ? count + (count === 1 ? ' card' : ' cards') : String(count)
+  const n = rankClassOrder(board).length ? (board.tally as { n?: number } | undefined)?.n ?? 0 : 0
+  const held = limit !== undefined ? count + (spoken ? ' of ' : ' / ') + limit : String(count)
+  if (!n) return spoken ? held + ' ranked' : held
+  return spoken ? held + ' ranked; the class order is from ' + n + ' answers' : held + ' · class of ' + n
 }
 
 /**
