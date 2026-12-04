@@ -7,7 +7,7 @@
 // middle moves both. Keys: Left and Right move a chip a step (Shift, ten), Up and Down change its row, Enter puts a
 // chip from the tray on the middle of the line. On a phone each answer chip has a stepper (− and +) under the line.
 import {
-  axisAreas, axisAnswered, axisHistogram, axisLocked, axisPlace, axisSetRange, axisSnap, axisStep, axisText, axisTicks, axisValueOfX, axisX, closenessInk,
+  axisAreas, axisAnswered, axisRules, axisHistogram, axisLocked, axisPlace, axisSetRange, axisSnap, axisStep, axisText, axisTicks, axisValueOfX, axisX, closenessInk,
 } from '../workshops/axis'
 import { axisDistance, axisValueAt } from '../workshops/axisScale'
 import { axisAnswerCards } from '../workshops/quiz'
@@ -18,6 +18,10 @@ import { createBoardLayer, layerInk, type LayerShape } from '../workshops/boardL
 import { partNotes, workshopEditsBetween } from './readouts'
 
 /** The board's geometry: a wide strip. Rows add a band each; the class's spread adds room under the line. */
+/** A paired spectrum's arrow: bright enough on a course's navy and on paper. */
+const SHIFT = 'var(--slatebox-board-shift, #a855f7)'
+/** The class's spread: a soft blue that reads on paper and on navy. */
+const BIN = 'var(--slatebox-board-bin, #7fa6c4)'
 const WIDE = 1600, PAD = 90, BAND = 120, CHIP_W = 168, CHIP_H = 60, TRAY_H = 104, HIST_H = 86, NAME_H = 40
 
 export interface AxisGeometry { parts: PartPlace[]; width: number; height: number; lineY: number; pad: number; bands: { id: string; top: number; height: number }[]; histTop: number | null; trayTop: number }
@@ -59,26 +63,26 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
   const bands: AxisGeometry['bands'] = []
   let y = NAME_H + (axis.anchors?.length ? 30 : 0)
   for (const row of rows) {
-    const height = BAND + most(row.id) * Math.round(chipH * 0.62)
+    const height = BAND + most(row.id) * (chipH + 6)
     bands.push({ id: row.id, top: y, height })
     y += height
   }
   const lineY = y + 14
-  const histTop = showsSpread(board) ? lineY + 54 : null
-  const under = lineY + 54 + (histTop !== null ? HIST_H + 26 : 0)
+  const histTop = showsSpread(board) ? lineY + 104 : null
+  const under = histTop !== null ? histTop + HIST_H + 36 : lineY + 54
   // A phone: a stepper per answer chip under the line (− value +), the outline a finger answers with.
   const answer = answerSet(board)
   const steppers = narrow ? board.cards.filter(card => answer.has(card.id)) : []
   const stepTop = under
   const trayTop = stepTop + steppers.length * 56 + (steppers.length ? 10 : 0)
-  parts.push({ name: 'column-' + line, x: 0, y: 0, width, height: lineY + 44, fill: 'transparent', lineWidth: 0 })
+  parts.push({ name: 'column-' + line, x: 0, y: 0, width, height: (histTop !== null ? histTop + HIST_H + 28 : lineY + 44), fill: 'transparent', lineWidth: 0 })
   parts.push({ name: 'lane-' + line, x: 8, y: 4, width: Math.min(360, width - 16), height: 32, text: board.lanes[0].label, fill: 'transparent', lineWidth: 0, fontSize: 15 })
-  parts.push({ name: 'caption-' + line, x: width - 220, y: 4, width: 212, height: 32, text: '', fill: 'transparent', lineWidth: 0, fontSize: 14 })
+  parts.push({ name: 'caption-' + line, x: width - 220, y: 4, width: 212, height: 32, text: axisRules.caption(board, line), fill: 'transparent', lineWidth: 0, fontSize: 14 })
   // Placed chips: in their row's band, standing on their stem; fanned upward when they would overlap.
   for (const card of placed) {
     const band = bands.find(item => item.id === (card.row ?? '')) ?? bands[0]
     const level = fan.get(card.id) ?? 0
-    const top = band.top + band.height - chipH - 26 - level * Math.round(chipH * 0.62)
+    const top = band.top + band.height - chipH - 26 - level * (chipH + 6)
     if (card.range) {
       const x1 = axisX(board, card.range[0], width, pad), x2 = axisX(board, card.range[1], width, pad)
       const left = Math.min(x1, x2 - 64 / 2), w = Math.max(64, x2 - x1)
@@ -99,7 +103,7 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
   // The tray: chips not placed yet, in a row (wrapping).
   parts.push({ name: 'column-' + tray, x: 0, y: trayTop, width, height: TRAY_H, fill: 'transparent', line: '#c9c2b2', lineWidth: 1, borderStyle: 'dashed' })
   parts.push({ name: 'lane-' + tray, x: 12, y: trayTop + 6, width: 200, height: 28, text: board.lanes[1].label, fill: 'transparent', lineWidth: 0, fontSize: 14 })
-  parts.push({ name: 'caption-' + tray, x: 216, y: trayTop + 6, width: 200, height: 28, text: '', fill: 'transparent', lineWidth: 0, fontSize: 13 })
+  parts.push({ name: 'caption-' + tray, x: 216, y: trayTop + 6, width: 200, height: 28, text: axisRules.caption(board, tray), fill: 'transparent', lineWidth: 0, fontSize: 13 })
   const waiting = board.cards.filter(card => card.laneId === tray)
   const perRow = Math.max(1, Math.floor((width - 24) / (chipW + 12)))
   waiting.forEach((card, i) => {
@@ -210,9 +214,9 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
   const out: LayerShape[] = []
   const answer = answerSet(board)
   // The line and its ticks.
-  out.push({ t: 'line', x1: pad, y1: lineY, x2: width - pad, y2: lineY, color: layerInk.ink, width: 4, role: 'axis-line' })
+  out.push({ t: 'line', x1: pad, y1: lineY, x2: width - pad, y2: lineY, color: layerInk.canvasInk, width: 4, role: 'axis-line' })
   for (const tick of axisTicks(board)) {
-    out.push({ t: 'line', x1: x(tick.at), y1: lineY - (tick.major ? 10 : 6), x2: x(tick.at), y2: lineY + (tick.major ? 10 : 6), color: layerInk.ink, width: tick.major ? 2 : 1 })
+    out.push({ t: 'line', x1: x(tick.at), y1: lineY - (tick.major ? 10 : 6), x2: x(tick.at), y2: lineY + (tick.major ? 10 : 6), color: layerInk.canvasInk, width: tick.major ? 2 : 1 })
     if (tick.major) out.push({ t: 'text', x: x(tick.at), y: lineY + 34, text: tick.text, color: layerInk.canvasInk, size: state.layout?.narrow ? 12 : 15, anchor: 'middle', role: 'axis-tick' })
   }
   if (axis.labels) {
@@ -232,9 +236,14 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
     if (card.at === undefined) continue
     if (card.range) {
       out.push({ t: 'rect', x: x(card.range[0]), y: lineY - 6, w: Math.max(2, x(card.range[1]) - x(card.range[0])), h: 12, rx: 6, color: layerInk.bar, opacity: 0.55, role: 'axis-range' })
+      // Its two grips, drawn on the chip's ends (above the notes) so a person sees what to pull.
+      for (const end of ['lo', 'hi'] as const) {
+        const grip = g.parts.find(item => item.name === 'handle-' + end + '-' + card.id)
+        if (grip) out.push({ t: 'rect', x: grip.x + grip.width / 2 - 5, y: grip.y + 12, w: 10, h: grip.height - 24, rx: 5, color: layerInk.bar, role: 'grip-' + end })
+      }
       continue
     }
-    out.push({ t: 'line', x1: x(card.at), y1: part.y + part.height, x2: x(card.at), y2: lineY, color: layerInk.ink, width: 2, role: 'axis-stem' })
+    out.push({ t: 'line', x1: x(card.at), y1: part.y + part.height, x2: x(card.at), y2: lineY, color: layerInk.canvasInk, width: 2, role: 'axis-stem' })
     out.push({ t: 'rect', x: x(card.at) - 6, y: lineY - 6, w: 12, h: 12, rx: 6, color: answer.has(card.id) ? layerInk.bar : layerInk.week })
   }
   // The class's spread (a distribution tally): shown when the rule says, labelled you, class median and truth.
@@ -244,18 +253,18 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
   if (g.histTop !== null && board.tally?.as === 'distribution' && due) {
     const top = g.histTop
     for (const bar of axisHistogram(board, width, pad, HIST_H)) {
-      if (bar.h > 0) out.push({ t: 'rect', x: bar.x + 2, y: top + HIST_H - bar.h, w: Math.max(1, bar.w - 4), h: bar.h, rx: 3, color: layerInk.bar, opacity: 0.35, role: 'axis-bin', anim: { kind: 'drop', key: 'bin-' + bar.x, delay: 30 } })
+      if (bar.h > 0) out.push({ t: 'rect', x: bar.x + 2, y: top + HIST_H - bar.h, w: Math.max(1, bar.w - 4), h: bar.h, rx: 3, color: BIN, opacity: 0.6, role: 'axis-bin', anim: { kind: 'drop', key: 'bin-' + bar.x, delay: 30 } })
     }
     out.push({ t: 'line', x1: pad, y1: top + HIST_H, x2: width - pad, y2: top + HIST_H, color: layerInk.faint, width: 1 })
     const labels: { at: number; text: string; color: string }[] = []
     const mine = board.cards.find(card => answer.has(card.id) && card.at !== undefined)
-    if (mine) labels.push({ at: mine.range ? (mine.range[0] + mine.range[1]) / 2 : mine.at!, text: 'you', color: layerInk.bar })
-    if (board.tally.median !== undefined) labels.push({ at: board.tally.median, text: 'class median', color: layerInk.ink })
+    if (mine) labels.push({ at: mine.range ? (mine.range[0] + mine.range[1]) / 2 : mine.at!, text: 'you', color: SHIFT })
+    if (board.tally.median !== undefined) labels.push({ at: board.tally.median, text: 'class median', color: layerInk.canvasInk })
     const truth = state.release?.truth
     if (truth?.t === 'values' && revealRule(board)?.truth) for (const value of Object.values(truth.at)) labels.push({ at: value, text: 'truth', color: closenessInk.full })
     labels.forEach((label, i) => {
-      out.push({ t: 'line', x1: x(label.at), y1: top - 4, x2: x(label.at), y2: top + HIST_H, color: label.color, width: 2, dash: label.text === 'class median' ? '6 4' : undefined, role: 'axis-mark-' + label.text.replace(' ', '-') })
-      out.push({ t: 'text', x: x(label.at), y: top - 10 - (i % 2) * 16, text: label.text, color: label.color, size: 14, anchor: 'middle', bold: true, halo: layerInk.halo, role: 'axis-label' })
+      out.push({ t: 'line', x1: x(label.at), y1: top - 4 - i * 17 + 2, x2: x(label.at), y2: top + HIST_H, color: label.color, width: 2, dash: label.text === 'class median' ? '6 4' : undefined, role: 'axis-mark-' + label.text.replace(' ', '-') })
+      out.push({ t: 'text', x: x(label.at), y: top - 8 - i * 17, text: label.text, color: label.color, size: 14, anchor: 'middle', bold: true, halo: layerInk.halo, role: 'axis-label' })
     })
     out.push({ t: 'text', x: width - pad, y: top + HIST_H + 20, text: board.tally.n + (board.tally.n === 1 ? ' answer' : ' answers'), color: layerInk.canvasInk, size: 13, anchor: 'end' })
   }
@@ -267,10 +276,10 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
     out.push({ t: 'rect', x: a - 7, y: lineY - 7, w: 14, h: 14, rx: 7, color: layerInk.week, role: 'axis-earlier' })
     if (Math.abs(b - a) > 8) {
       const d = 'M' + a + ' ' + (lineY - 8) + ' C' + a + ' ' + y + ' ' + b + ' ' + y + ' ' + (b - Math.sign(b - a) * 10) + ' ' + (lineY - 14)
-      out.push({ t: 'path', d, color: layerInk.launch, width: 3, role: 'axis-shift', arrow: { x: b - Math.sign(b - a) * 6, y: lineY - 10, angle: b > a ? 60 : 120 }, anim: { kind: 'draw', key: 'shift-' + id + '-' + was + '-' + card.at } })
+      out.push({ t: 'path', d, color: SHIFT, width: 3, role: 'axis-shift', arrow: { x: b - Math.sign(b - a) * 6, y: lineY - 10, angle: b > a ? 60 : 120 }, anim: { kind: 'draw', key: 'shift-' + id + '-' + was + '-' + card.at } })
     }
     const moved = axis.scale === 'log' ? '×' + Number((card.at / was).toPrecision(2)) : (card.at - was >= 0 ? '+' : '−') + Number(Math.abs(card.at - was).toPrecision(3))
-    out.push({ t: 'text', x: (a + b) / 2, y: y - 6, text: Math.abs(b - a) > 8 ? 'You moved ' + moved : 'You stayed put', color: layerInk.launch, size: 15, anchor: 'middle', bold: true, halo: layerInk.halo, role: 'axis-shift-label' })
+    out.push({ t: 'text', x: (a + b) / 2, y: y - 6, text: Math.abs(b - a) > 8 ? 'You moved ' + moved : 'You stayed put', color: SHIFT, size: 15, anchor: 'middle', bold: true, halo: layerInk.halo, role: 'axis-shift-label' })
   }
   // The truth, for this person once graded: only from the host's release, never from the board.
   const truth = state.release?.truth

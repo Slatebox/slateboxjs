@@ -322,7 +322,7 @@ function axisEntries(): CatalogEntry[] {
     ...withMoves(moves), limits: [laneLimits[0], limit], loop: { src: '/library/' + id + '.svg', alt: name + ': ' + steps.join(' '), caption, steps }, multiPerSlate: true, teaches, teamUse, add })
   return [
     entry('timeline', 'Timeline', 'Place events on a timeline; see how far apart they really are', ['timeline', 'place on a timeline', 'when did it happen', 'history', 'chronology', 'dates', 'years', 'order events'],
-      'Values snap to every 1 year.', ['Drag a chip onto its year: it stands on the line.', 'Once graded, the true years drop in with a line from each guess.'], 'Up to 12 chips on one line, with up to 6 rows.',
+      'Values snap to every year.', ['Drag a chip onto its year: it stands on the line.', 'Once graded, the true years drop in with a line from each guess.'], 'Up to 12 chips on one line, with up to 6 rows.',
       [move('place_card', 'Place a chip', 'Put {card} at 2012'), ...axisMoves('Put {card} at 2012').slice(1)],
       'It shows distance in time, not just order: a crowded few years and a quiet decade look different, and two events can share a year.',
       'Project history, a release retro, roadmap guesses against what really happened.',

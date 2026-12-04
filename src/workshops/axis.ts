@@ -235,7 +235,8 @@ export function axisRuleSentence(rule: Rule, board: Workshop): string {
   const width = (w: number) => !axis ? String(w) : axis.scale === 'log' ? (w >= 1 ? '×' + Number((10 ** w).toPrecision(3)) : '×' + Number((10 ** w).toPrecision(2))) : axis.unit === 'year' ? w + (w === 1 ? ' year' : ' years')
     : axis.unit === 'month' ? w + (w === 1 ? ' month' : ' months') : axis.unit === 'day' ? w + (w === 1 ? ' day' : ' days') : axis.unit === 'percent' || axis.format === 'percent' ? w + ' points' : String(Number(w.toPrecision(4)))
   switch (rule.kind) {
-    case 'axisSnap': return (axis?.scale === 'log' ? 'Values snap to ' + (r.step >= 1 ? 'one figure' : r.step >= 0.1 ? 'two figures' : 'three figures') : 'Values snap to every ' + width(r.step)) + warn + '.'
+    case 'axisSnap': return (axis?.scale === 'log' ? 'Values snap to ' + (r.step >= 1 ? 'one figure' : r.step >= 0.1 ? 'two figures' : 'three figures')
+      : r.step === 1 && axis && ['year', 'month', 'day'].includes(axis.unit) ? 'Values snap to every ' + axis.unit : 'Values snap to every ' + width(r.step)) + warn + '.'
     case 'axisRows': return (r.cards === 'own' ? 'Each chip sits on its own row' : 'A chip may sit on any row') + warn + '.'
     case 'axisSpacing': return 'Chips closer than ' + width(r.min) + ' fan out, so none hides another.'
     case 'rangeWidth': return (r.min !== undefined && r.max !== undefined ? 'A range is ' + width(r.min) + ' to ' + width(r.max) + ' wide'
