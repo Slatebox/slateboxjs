@@ -22,6 +22,8 @@ const fills: Record<string, string> = { pile: '#fbdfac', theme: '#efd7dc', outco
   objective: '#d5e9e3', 'key result': '#dedef4', initiative: '#dcebf3', manager: '#d5e9e3', 'open role': '#f3eee0', designer: '#efd7dc' }
 const fillOf = (card: WorkshopCard) => fills[card.role ?? ''] ?? '#fffdf6'
 const CARD = 64, GAP = 8, TRAY = 220, TOP = 84
+/** Learn mode (layout.lesson) on a tree: its words a size up and its cards grown to hold them; an empty tray folds. */
+const LESSON_TYPE = 1.3
 const squareFills: Record<string, string> = { 'do-now': '#d5e9e3', plan: '#dedef4', later: '#f3eee0', skip: '#efd7dc' }
 
 type Shape = 'clusters' | 'tree' | 'outline' | 'matrix'
@@ -66,14 +68,16 @@ export function nestLayout(board: Workshop, layout: WorkshopBoardLayout = {}): {
   const shape = shapeOf(board, layout)
   const { main, tray } = nestAreas(board)
   const parts: PartPlace[] = []
+  // Learn mode on a tree: a size up (a course stop is framed from further out than a team slate is worked at).
+  const t = layout.lesson && shape === 'tree' ? LESSON_TYPE : 1, r = (n: number) => Math.round(n * t)
   const header = (laneId: string, x: number, y: number, width: number, caption: string) => {
     // The name leaves its color button's slot on its right (laneHeader.ts): no control covers it.
-    parts.push({ name: 'lane-' + laneId, x, y, width: width - HEADER_SLOT, height: 40, text: board.lanes.find(lane => lane.id === laneId)!.label, fill: laneId === tray ? '#e9e5da' : '#d5e9e3', fontSize: 16 })
-    parts.push({ name: 'caption-' + laneId, x, y: y + 44, width, height: 26, text: caption, fill: 'transparent', lineWidth: 0, fontSize: 14 })
+    parts.push({ name: 'lane-' + laneId, x, y, width: width - HEADER_SLOT, height: r(40), text: board.lanes.find(lane => lane.id === laneId)!.label, fill: laneId === tray ? '#e9e5da' : '#d5e9e3', fontSize: r(16) })
+    parts.push({ name: 'caption-' + laneId, x, y: y + r(44), width, height: r(26), text: caption, fill: 'transparent', lineWidth: 0, fontSize: r(14) })
   }
   const caption = (laneId: string) => nestRules.caption(board, laneId)
   const card = (item: WorkshopCard, x: number, y: number, width: number, height = CARD) =>
-    parts.push({ name: 'card-' + item.id, x, y, width, height, text: text(board, item), fill: fillOf(item), fontSize: 14 })
+    parts.push({ name: 'card-' + item.id, x, y, width, height, text: text(board, item), fill: fillOf(item), fontSize: r(14) })
 
   if (shape === 'matrix') {
     // The square, split in four at the middle score; each card where its scores put it; the tray beside it (under it on a phone).
@@ -139,12 +143,14 @@ export function nestLayout(board: Workshop, layout: WorkshopBoardLayout = {}): {
     return { parts, width, height: y }
   }
 
-  // The tray, down the left.
+  // The tray, down the left. In learn mode an empty one folds to its header: still a place to drop a card back.
+  const tw = r(TRAY), top0 = r(TOP), ch = r(CARD)
   const loose = walk(board, tray)
-  header(tray, 8, 6, TRAY - 16, caption(tray))
-  loose.forEach(({ card: item }, i) => card(item, 8, TOP + i * (CARD + GAP), TRAY - 16))
-  const trayHeight = TOP + Math.max(1, loose.length + 1) * (CARD + GAP)
-  const left = TRAY + 16
+  const folded = Boolean(layout.lesson) && !loose.length
+  header(tray, 8, 6, tw - 16, caption(tray))
+  loose.forEach(({ card: item }, i) => card(item, 8, top0 + i * (ch + GAP), tw - 16, ch))
+  const trayHeight = folded ? top0 + 8 : top0 + Math.max(1, loose.length + 1) * (ch + GAP)
+  const left = tw + 16
   let width: number, height: number
   if (shape === 'clusters') {
     // Piles side by side, four to a row; each pile's cards stacked under it, indented by depth.
@@ -168,9 +174,9 @@ export function nestLayout(board: Workshop, layout: WorkshopBoardLayout = {}): {
     header(main, left, 6, Math.min(width - left - 8, 640), caption(main))
   } else {
     // A tree: each card centred over what is under it; the leaves side by side. With owners, their teams in a row above it.
-    const step = 192, rise = CARD + 44
+    const step = r(192), rise = ch + r(44)
     const owners = ownersShown(board, layout) ? board.nest!.owners! : []
-    const top = TOP + (owners.length ? 64 : 0)
+    const top = top0 + (owners.length ? 64 : 0)
     owners.forEach((owner, i) => {
       const n = board.cards.filter(item => item.owner === owner.id).length
       parts.push({ name: 'caption-owner-' + owner.id, x: left + i * 152, y: TOP - 4, width: 140, height: 52, text: owner.label + '\n' + n, fill: '#f3eee0', fontSize: 14 })
@@ -181,16 +187,16 @@ export function nestLayout(board: Workshop, layout: WorkshopBoardLayout = {}): {
       const kids = nestKids(board, item.id)
       const xs = kids.map(kid => place(kid, depth + 1))
       const slot = xs.length ? (xs[0] + xs[xs.length - 1]) / 2 : next++
-      card(item, left + slot * step, top + depth * rise, 176)
+      card(item, left + slot * step, top + depth * rise, r(176), ch)
       return slot
     }
     for (const root of nestKids(board, null, main)) place(root, 0)
     width = left + Math.max(3, next, owners.length * 152 / step) * step + 8
-    height = Math.max(trayHeight, top + (deepest + 1) * rise + 56)
+    height = Math.max(trayHeight, top + (deepest + 1) * rise + r(56))
     header(main, left, 6, Math.min(width - left - 8, 640), caption(main))
   }
   parts.unshift({ name: 'column-' + main, x: left - 6, y: 0, width: width - left + 4, height, fill: tint('#d5e9e3', 0.75), line: tint('#d5e9e3', 0.1) },
-    { name: 'column-' + tray, x: 2, y: 0, width: TRAY - 4, height, fill: tint('#e9e5da', 0.5), line: tint('#e9e5da', 0.1) })
+    { name: 'column-' + tray, x: 2, y: 0, width: tw - 4, height: folded ? trayHeight : height, fill: tint('#e9e5da', 0.5), line: tint('#e9e5da', 0.1), ...(folded && { borderStyle: 'dashed' as const }) })
   return { parts, width, height }
 }
 

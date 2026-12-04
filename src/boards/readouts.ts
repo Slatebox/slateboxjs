@@ -2,7 +2,7 @@
 // words, and the parts as slate notes. Lazy, with the kits; the rules stay in the model entry.
 import type { NodeJSON } from '../core/Serialization'
 import type { PartPlace, Workshop, WorkshopEdit, WorkshopNoteStyle } from '../workshops/model'
-import { appearanceEditsBetween, appearanceLook, cardEdge, DEFAULT_CARD_LOOK, PLAIN_CARD_FILL, roundedBox } from '../workshops/model'
+import { appearanceEditsBetween, appearanceLook, cardEdge, lessonLook, DEFAULT_CARD_LOOK, PLAIN_CARD_FILL, roundedBox } from '../workshops/model'
 import { dayWords, launchLinkRefusal, lineWord, scheduleLaunch, startHandleCard, withPlanStart } from '../workshops/launchPlan'
 import { dateName, offsetOf } from '../workshops/calendar'
 import { pipelineForecast } from '../workshops/pipeline'
@@ -114,8 +114,18 @@ export function partNotes(parts: PartPlace[], board: Workshop, origin: { x: numb
   const ink = style.textColor ?? '#18302d', line = style.borderColor ?? '#667872'
   const size = style.fontSize ?? 14
   return parts.map(drawn => {
-    const look = appearanceLook(board.appearance, drawn.name, drawn)
+    const shaped = appearanceLook(board.appearance, drawn.name, drawn)
+    // Learn mode: headers in the course's display face and the era's ink, counters as accent pills (lessonLook).
+    const look = style.lesson ? lessonLook(board.appearance, drawn.name, { ...drawn, ...shaped }, drawn.text ?? '') : shaped
     const part = { ...drawn, ...look, height: look.height ?? drawn.height }
+    // Learn mode: a counter's pill is as wide as its words, not a bar across its column (it keeps its right edge when its
+    // kit says it stands on the right).
+    if (look !== shaped && part.name.startsWith('caption-') && look.lineWidth === 1.5) {
+      const w = Math.min(part.width, Math.ceil(String(part.text).length * (part.fontSize ?? size) * 0.6) + 32)
+      if (part.textXAlign === 'right') part.x += part.width - w
+      Object.assign(part, { width: w, textXAlign: undefined, vectorPath: roundedBox(w, part.height, part.height / 2) })
+    }
+    const header = Boolean(style.lesson && style.headerFontFamily && part.name.startsWith('lane-'))
     const handle = part.name.startsWith('handle-')
     // A card the kit leaves plain (no edge of its own, no picture) is drawn as the slate's own notes are (style.card),
     // else in the host's colors, else in the card look (DEFAULT_CARD_LOOK: the sticky paper, dark words, rounded
@@ -151,7 +161,7 @@ export function partNotes(parts: PartPlace[], board: Workshop, origin: { x: numb
       ...(part.borderStyle && { borderStyle: part.borderStyle }), ...(part.textXAlign && { textXAlign: part.textXAlign }), ...(part.textYAlign && { textYAlign: part.textYAlign }),
       backgroundColor: handle ? 'transparent' : part.fill ?? style.backgroundColor ?? '#fffdf6', foregroundColor: part.ink ?? ink,
       borderColor: part.line ?? line, borderWidth: handle ? 0 : part.lineWidth ?? 1,
-      ...((card && style.card?.fontFamily) || style.fontFamily ? { fontFamily: (card && style.card?.fontFamily) || style.fontFamily } : {}),
+      ...(header ? { fontFamily: style.headerFontFamily } : (card && style.card?.fontFamily) || style.fontFamily ? { fontFamily: (card && style.card?.fontFamily) || style.fontFamily } : {}),
       ...(part.weight && { fontWeight: part.weight }), ...(effect && { filters: { vect: effect } }),
       fontSize: fitted?.fontSize ?? fitText(text, part.fontSize ?? size, part.width - 12, part.height - 6) }, relationships: { associations: [] } }
   })
