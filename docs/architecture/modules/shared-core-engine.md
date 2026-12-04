@@ -13,15 +13,17 @@ Holds the main canvas logic for agent presence and suggestions, animations, artw
 ```mermaid
 flowchart LR
   subgraph ga_ymyxors7oct5["Shared Core Engine"]
-    ga_2u7w52ixjui5("Artwork<br>Artwork creation and drawing")
-    ga_4wp4iyhaaifs["Slate Editing Model<br>Deltas operations packages lines and parts"]
-    ga_6wrfi5boxocs("Paint<br>Paint implementation with lazy variant")
+    ga_2u7w52ixjui5("Artwork<br>Artwork drawing canvas logic")
+    ga_4wp4iyhaaifs("Slate<br>Slate model operations and parts")
+    ga_5lrgh63mxinn("Path<br>Path geometry and effects")
+    ga_6wrfi5boxocs("Paint<br>Paint canvas rendering")
     ga_aibw2qqofguy["Media<br>Media input and notes"]
-    ga_i7ic2im3catt("Export<br>Export modes and font handling")
-    ga_jozncxzu4mdv("Note<br>Note defaults and extra content")
-    ga_lexv46cue6sn("Line<br>Line ends tool and layer")
-    ga_pdgnck2vp2m7["Agent<br>Presence and suggestion text displays"]
-    ga_x3ibare6msfb["General Canvas Tools<br>Animations camera collaboration comments…"]
+    ga_eqft25pfn5ra("Zoom Slider<br>Zoom slider interface logic")
+    ga_i7ic2im3catt("Export<br>Export modes and fonts handling")
+    ga_jozncxzu4mdv("Note Defaults Extras<br>Note defaults and extras")
+    ga_lexv46cue6sn("Line Tooling<br>Line ends tool and layer")
+    ga_pdgnck2vp2m7["Agent Presence Suggestions<br>Agent presence and suggestion handling"]
+    ga_x3ibare6msfb["Canvas Scene Core<br>Animations camera collab comments and menus"]
   end
   ga_2u7w52ixjui5 <-->|"uses"| ga_4wp4iyhaaifs
   ga_4wp4iyhaaifs -->|"reads and writes"| ga_aibw2qqofguy
@@ -30,6 +32,7 @@ flowchart LR
   ga_4wp4iyhaaifs <-->|"uses"| ga_x3ibare6msfb
   ga_6wrfi5boxocs -->|"uses"| ga_4wp4iyhaaifs
   ga_jozncxzu4mdv -->|"uses"| ga_4wp4iyhaaifs
+  ga_x3ibare6msfb -->|"uses"| ga_5lrgh63mxinn
   ga_x3ibare6msfb <-->|"uses"| ga_6wrfi5boxocs
   ga_x3ibare6msfb <-->|"reads and writes / uses"| ga_aibw2qqofguy
   ga_x3ibare6msfb <-->|"uses"| ga_jozncxzu4mdv

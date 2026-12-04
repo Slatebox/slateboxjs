@@ -15,9 +15,9 @@ flowchart LR
   subgraph ga_62qqh3gdtj3j["Main Code Area"]
     ga_7idfojkfzelk["Canvas Entry Point"]
     ga_asopy2efygpt["Shapes"]
-    ga_bzjz2x52c3u6["Shared Core Engine<br>9 modules ›"]
-    ga_esjkwvdqn3eu["Board Kits<br>3 modules ›"]
-    ga_o6it634pacrx["Workshop Boards<br>11 modules ›"]
+    ga_bzjz2x52c3u6["Shared Core Engine<br>11 modules ›"]
+    ga_esjkwvdqn3eu["Board Kits<br>4 modules ›"]
+    ga_o6it634pacrx["Workshop Boards<br>12 modules ›"]
     ga_vnopb5jfhgy5[/"Operation Keys<br>4 modules ›"/]
   end
   ga_7idfojkfzelk -->|"uses"| ga_vnopb5jfhgy5

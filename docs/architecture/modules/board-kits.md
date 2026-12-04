@@ -13,10 +13,12 @@ Provides reusable kits for building boards with budgets, grids, launch plans and
 ```mermaid
 flowchart LR
   subgraph ga_n5tirpjca2sz["Board Kits"]
-    ga_6e75d4fqlqkq("Grid<br>Grid layout helpers")
-    ga_cpzkhbb2gteb("Reusable Board Kits<br>Budget launch pipeline and shared kits")
-    ga_w4gnopvdxyny("Nested Grid<br>Nested grid layout helpers")
+    ga_6e75d4fqlqkq("Grid Kit<br>Grid building kit for boards")
+    ga_cpzkhbb2gteb("Core Board Kits<br>Budget, launch, pipeline, shared helpers")
+    ga_qzlywfylk6dm("Axis Kit<br>Axis building kit for boards")
+    ga_w4gnopvdxyny("Nested Layout Kit<br>Nested layout building kit for boards")
   end
   ga_6e75d4fqlqkq -->|"uses"| ga_cpzkhbb2gteb
+  ga_qzlywfylk6dm -->|"uses"| ga_cpzkhbb2gteb
   ga_w4gnopvdxyny -->|"uses"| ga_cpzkhbb2gteb
 ```

@@ -1,38 +1,41 @@
-%% slatebox:325eb829d6 rev:10 hash:39c4941376b44f63
+%% slatebox:325eb829d6 rev:12 hash:2441938eb8e9b763
 flowchart LR
-  ga_53ynn4ypeisi["Modules: Workshop Boards<br>As of Slatebox/slateboxjs @ 29e34dc<br>Workshop Boards: Contains interactive workshop board scenes such as the listening room, moon gallery and startup workshop. Each box is one area of its code, with what it holds, and links to its folder on GitHub.<br>Not drawn: more imports between these folders.<br>Icons from Noun Project (public domain): Server by YOSHA.<br>Up: Components: Main Code Area ›"]
+  ga_53ynn4ypeisi["Modules: Workshop Boards<br>As of Slatebox/slateboxjs @ 29e34dc<br>Workshop Boards: Contains interactive workshop board scenes such as the listening room, moon gallery and startup workshop. Each box is one area of its code, with what it holds, and links to its folder on GitHub.<br>3 smaller folders are shown together as one box.<br>Not drawn: more imports between these folders.<br>Icons from Noun Project (public domain): Package by zahrotul fuadah, Server by YOSHA.<br>Up: Components: Main Code Area ›"]
   subgraph ga_ijnj6nuotuiw["Workshop Boards"]
-    ga_3f4v2ck4xdp7("Nest<br>Nest workshop board logic")
-    ga_4fbuxcx72adx("Native Map Surface<br>Native map surface implementation")
+    ga_3f4v2ck4xdp7("Nest<br>Nest and nest plus modules")
+    ga_4fbuxcx72adx("Native Map Surface<br>Native map surface rendering")
     ga_4xol6kzzacv5("Listening Room Board<br>Listening room board and audio")
-    ga_6ofwuefortth("Behaviour<br>Behaviour definitions and saved states")
-    ga_7yst3bdlnzst("Offline Handoff Board<br>Offline handoff workshop board")
+    ga_5dnygudlkhcx("Learning Board Rules<br>Learning boards rules tally and hooks")
+    ga_6ofwuefortth("Board Behaviour Saves<br>Board behaviour and save handling")
+    ga_cl7dypvrv6kv("Axis Scale<br>Axis values and scaling")
     ga_dpbcevgtweub("Focus Darkroom Board<br>Focus darkroom board and model")
-    ga_g23ntqcewz2a("Grid<br>Grid geometry and QR support")
-    ga_hrntmojih66b("Startup Workshop Board<br>Main startup workshop board implementation")
-    ga_hsgeuc3nx2dn("Board Infrastructure<br>Board drawing, chrome, layering, specs")
-    ga_jivjpb75czq4("Moon Gallery Board<br>Moon gallery workshop board")
-    ga_uxfon2k6mpya("Release Plan Board<br>Release planning workshop board")
+    ga_g23ntqcewz2a("Board Grid Geometry<br>Grid geometry and QR layout")
+    ga_hrntmojih66b("Startup Workshop Board<br>Startup workshop board and shared utilities")
+    ga_hsgeuc3nx2dn("Board Drawing Layers<br>Board chrome drawing layers and specs")
+    ga_jivjpb75czq4("Moon Gallery Board<br>Moon gallery board scene")
+    ga_uvtnotu3t5xn["+3 more folders"]
   end
   ga_3f4v2ck4xdp7 <-->|"uses"| ga_hrntmojih66b
   ga_4fbuxcx72adx <-->|"uses"| ga_hrntmojih66b
+  ga_5dnygudlkhcx <-->|"uses"| ga_hrntmojih66b
+  ga_5dnygudlkhcx -->|"uses"| ga_uvtnotu3t5xn
+  ga_6ofwuefortth -->|"uses"| ga_5dnygudlkhcx
+  ga_cl7dypvrv6kv -->|"uses"| ga_5dnygudlkhcx
+  ga_cl7dypvrv6kv -->|"uses"| ga_hrntmojih66b
   ga_g23ntqcewz2a <-->|"uses"| ga_hrntmojih66b
-  ga_hrntmojih66b -->|"uses"| ga_4xol6kzzacv5
-  ga_hrntmojih66b -->|"uses"| ga_7yst3bdlnzst
-  ga_hrntmojih66b -->|"uses"| ga_dpbcevgtweub
-  ga_hrntmojih66b -->|"uses"| ga_jivjpb75czq4
-  ga_hrntmojih66b -->|"uses"| ga_uxfon2k6mpya
-  ga_hsgeuc3nx2dn -->|"uses"| ga_4fbuxcx72adx
+  ga_hrntmojih66b <-->|"uses"| ga_6ofwuefortth
+  ga_hrntmojih66b <-->|"uses"| ga_uvtnotu3t5xn
   ga_hsgeuc3nx2dn <-->|"uses"| ga_hrntmojih66b
   click ga_3f4v2ck4xdp7 "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
   click ga_4fbuxcx72adx "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
   click ga_4xol6kzzacv5 "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
   click ga_53ynn4ypeisi "https://app.slatebox.com/canvas/9897357137" _blank
+  click ga_5dnygudlkhcx "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
   click ga_6ofwuefortth "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
-  click ga_7yst3bdlnzst "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
+  click ga_cl7dypvrv6kv "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
   click ga_dpbcevgtweub "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops/darkroom" _blank
   click ga_g23ntqcewz2a "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
   click ga_hrntmojih66b "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
   click ga_hsgeuc3nx2dn "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
   click ga_jivjpb75czq4 "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
-  click ga_uxfon2k6mpya "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
+  click ga_uvtnotu3t5xn "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
