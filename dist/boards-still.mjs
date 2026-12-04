@@ -1,4 +1,4 @@
-const D = ["launch-plan", "hiring-plan", "pipeline", "budget", "nest", "grid", "axis"], k = {
+const D = ["launch-plan", "hiring-plan", "pipeline", "budget", "nest", "grid", "axis"], C = {
   fontFamily: "Manrope",
   fontSize: 18,
   laneFontSize: 20,
@@ -7,7 +7,7 @@ const D = ["launch-plan", "hiring-plan", "pipeline", "budget", "nest", "grid", "
   borderColor: "#c5ccc4",
   borderWidth: 1,
   cornerRadius: 10
-}, z = 244, b = (t) => Number.isFinite(t);
+}, z = 244, w = (t) => Number.isFinite(t);
 function I(t, i) {
   const o = i?.lanes?.length ?? 0;
   if (!o || i.lanes[0].station) return;
@@ -17,8 +17,8 @@ function I(t, i) {
 }
 function T(t, i) {
   const o = t?.workshopOrigin;
-  if (b(o?.x) && b(o?.y)) return { x: o.x, y: o.y };
-  const a = (i ?? []).filter((d) => b(d?.options?.xPos) && b(d?.options?.yPos));
+  if (w(o?.x) && w(o?.y)) return { x: o.x, y: o.y };
+  const a = (i ?? []).filter((d) => w(d?.options?.xPos) && w(d?.options?.yPos));
   if (!a.length) return { x: 40, y: 40 };
   const n = Math.max(...a.map(({ options: d }) => d.xPos + (Number(d.width) || 0))), e = Math.min(...a.map(({ options: d }) => d.yPos));
   return { x: Math.round(n + 80), y: Math.round(e) };
@@ -29,7 +29,7 @@ function _(t) {
   if (i)
     return Math.round(Number(i[1]) * (i[2] === "pt" ? 4 / 3 : 1));
 }
-function W(t, i, o = k, { plainCards: a = !1 } = {}) {
+function W(t, i, o = C, { plainCards: a = !1 } = {}) {
   const n = (t ?? []).map((s) => s?.options ?? {}).find((s) => String(s.text ?? "").trim() && !s.isComment && !s.image);
   if (!n) {
     const s = i.DEFAULT_CARD_LOOK;
@@ -56,7 +56,7 @@ function W(t, i, o = k, { plainCards: a = !1 } = {}) {
   return d || e ? { ...d, cornerRadius: e ? o.cornerRadius : 0, ...h && !a && { effect: h } } : void 0;
 }
 const L = ["postItNote", "dropShadow"];
-function O(t, i, o = k, { plainCards: a = !1 } = {}) {
+function O(t, i, o = C, { plainCards: a = !1 } = {}) {
   const n = W(t, i, o, { plainCards: a });
   return { ...o, ...n && { card: n }, ...a && { plainCards: !0 } };
 }
@@ -66,7 +66,7 @@ function B(t) {
   N(t?.creative) && i.push({ id: "main", workshop: t.creative.model.workshop, origin: T(t.options, t.nodes) });
   const o = t?.boards && typeof t.boards == "object" && !Array.isArray(t.boards) ? t.boards : {}, a = Object.entries(o).filter(([n, e]) => j.test(n) && n !== "main" && N(e)).sort(([n], [e]) => R(n) - R(e) || (n < e ? -1 : n > e ? 1 : 0));
   for (const [n, e] of a)
-    i.push({ id: n, workshop: e.model.workshop, origin: b(e.origin?.x) && b(e.origin?.y) ? { x: e.origin.x, y: e.origin.y } : null });
+    i.push({ id: n, workshop: e.model.workshop, origin: w(e.origin?.x) && w(e.origin?.y) ? { x: e.origin.x, y: e.origin.y } : null });
   return i;
 }
 const q = (t) => B(t).length > 0;
@@ -74,7 +74,7 @@ function G(t, i) {
   return { options: { name: i ?? t?.title ?? "Board", workshopOrigin: { x: 40, y: 40 } }, nodes: [], creative: { model: { kind: "workshop", workshop: t } } };
 }
 function K(t) {
-  const i = (t ?? []).map((o) => o?.options ?? {}).filter((o) => b(o.xPos) && b(o.yPos) && o.opacity !== 0 && Number(o.width) > 0 && Number(o.height) > 0).map((o) => ({ x: o.xPos, y: o.yPos, width: Number(o.width), height: Number(o.height) }));
+  const i = (t ?? []).map((o) => o?.options ?? {}).filter((o) => w(o.xPos) && w(o.yPos) && o.opacity !== 0 && Number(o.width) > 0 && Number(o.height) > 0).map((o) => ({ x: o.xPos, y: o.yPos, width: Number(o.width), height: Number(o.height) }));
   return E(i);
 }
 function E(t) {
@@ -110,7 +110,7 @@ function $(t, i, o, a = 24) {
 }
 function Z(t) {
   let i = null;
-  const o = () => i ?? (i = t.model()), a = { ...k, ...t.noteStyle };
+  const o = () => i ?? (i = t.model()), a = { ...C, ...t.noteStyle };
   function n(r) {
     const c = r.boardChromeStyles;
     if (!c || typeof document > "u" || document.getElementById("sb-board-chrome")) return;
@@ -123,21 +123,19 @@ function Z(t) {
       r?.kind === "nest" ? t.nest() : null,
       r?.kind === "grid" ? t.grid ? t.grid() : Promise.reject(new Error("Pass a grid loader (slateboxjs/boards/grid) to draw a grid sheet.")) : null,
       r?.kind === "axis" ? t.axis ? t.axis() : Promise.reject(new Error("Pass an axis loader (slateboxjs/boards/axis) to draw a timeline, an estimate or a spectrum.")) : null,
-      // A kit board's legend is its rulebook's sentences (boardChrome kitLegend), so a kit board needs it too. A ranking,
-      // a released truth or a class spread is read by the code that loads with the rulebook (workshops/learnModel.ts),
-      // with or without rules.
-      (r?.behaviour || r?.rank || r?.truth || r?.tally?.as === "distribution" || c) && !u.rulebookLoaded() ? t.behaviour() : null
+      // A kit board's legend is its rulebook's sentences (boardChrome kitLegend), so a kit board needs it too.
+      (r?.behaviour || r?.rank || c) && !u.rulebookLoaded() ? t.behaviour() : null
     ]);
     return f ? { kit: f.kitFor(r.kind), layoutFor: (l) => f.boardLayoutFor(l) } : { kit: void 0, layoutFor: (l) => ({ lanesPerRow: I(l, r) }) };
   }
-  async function d(r, c, { how: u = "still", origin: f, scope: l, width: w = 1440, style: y } = {}) {
+  async function d(r, c, { how: u = "still", origin: f, scope: l, width: g = 1440, style: y } = {}) {
     const m = await o();
     n(m);
     const { kit: x, layoutFor: p } = await e(c);
     return m.attachWorkshop(r, c, {
       readOnly: !0,
       origin: f,
-      layout: p(w),
+      layout: p(g),
       style: y ?? O(r.freeNodes?.() ?? [], m, a),
       // A draft wears its dashed frame; a still's chrome scales with the board, as an export's does.
       ...u === "draft" ? { draft: !0 } : { still: !0 },
@@ -146,12 +144,12 @@ function Z(t) {
     });
   }
   async function h(r, c, { width: u = 1440, plainCards: f = !1 } = {}) {
-    const l = Array.isArray(c?.nodes) ? c.nodes : [], w = O(l, await o(), a, { plainCards: f }), y = [];
+    const l = Array.isArray(c?.nodes) ? c.nodes : [], g = O(l, await o(), a, { plainCards: f }), y = [];
     for (const m of B(c)) {
       if (!m.origin) continue;
       const x = m.id === "main";
       try {
-        const p = await d(r, m.workshop, { how: "still", origin: m.origin, scope: x ? void 0 : m.id, width: u, style: w });
+        const p = await d(r, m.workshop, { how: "still", origin: m.origin, scope: x ? void 0 : m.id, width: u, style: g });
         await p.whenDrawn?.(), y.push(p);
       } catch (p) {
         console.warn("A board on this slate could not be drawn on its picture.", p);
@@ -161,7 +159,7 @@ function Z(t) {
   }
   async function s(r, c, { frame: u, width: f = 1440, plainCards: l = !1 } = {}) {
     if (!t.Slate) throw new Error("renderStill needs the canvas: pass a Slate loader to createStillRenderer.");
-    const w = await t.Slate(), y = new w(r, {
+    const g = await t.Slate(), y = new g(r, {
       name: c?.options?.name,
       enabled: !1,
       showMultiSelect: !1,
@@ -173,24 +171,24 @@ function Z(t) {
       events: { isReadOnly: () => !0 }
     }), { creative: m, boards: x, ...p } = c ?? {};
     await y.loadJSON({ ...p, nodes: Array.isArray(c?.nodes) ? c.nodes : [] }, !1, !0);
-    const v = await h(y, c, { width: f, plainCards: l }), A = E([K(c?.nodes), ...v.map((g) => g.frame ?? g.bounds)].filter(Boolean)), M = u ?? U(r) ?? A ?? { x: 0, y: 0, width: 800, height: 450 }, C = () => {
-      const g = r.clientWidth, F = r.clientHeight;
-      if (!g || !F) return;
-      const S = $(M, g, F);
+    const v = await h(y, c, { width: f, plainCards: l }), A = E([K(c?.nodes), ...v.map((b) => b.frame ?? b.bounds)].filter(Boolean)), M = u ?? U(r) ?? A ?? { x: 0, y: 0, width: 800, height: 450 }, k = () => {
+      const b = r.clientWidth, F = r.clientHeight;
+      if (!b || !F) return;
+      const S = $(M, b, F);
       y.canvas?.viewbox?.(S.x, S.y, S.width, S.height);
     };
-    C();
-    const P = typeof ResizeObserver > "u" ? null : new ResizeObserver(C);
+    k();
+    const P = typeof ResizeObserver > "u" ? null : new ResizeObserver(k);
     return P?.observe(r), r.dataset.stillDrawn = "true", {
       slate: y,
       boards: v,
       frame: M,
-      fit: C,
+      fit: k,
       destroy() {
         P?.disconnect();
-        for (const g of v)
+        for (const b of v)
           try {
-            g.destroy();
+            b.destroy();
           } catch {
           }
         try {
@@ -214,7 +212,7 @@ export {
   K as notesBox,
   B as slateBoards,
   W as workshopCardLook,
-  k as workshopNoteStyle,
+  C as workshopNoteStyle,
   T as workshopOrigin,
   O as workshopStyle
 };
