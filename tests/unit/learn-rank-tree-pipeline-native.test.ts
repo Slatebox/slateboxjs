@@ -1,7 +1,8 @@
 // Round 2's rank, tree and pipeline on a live slate (native.ts): the drag a learner makes, the keys it keeps, and the
 // truth never handed back to be saved.
 import { describe, expect, it } from 'vitest'
-import { attachWorkshop, rankOrder, validateWorkshop, workshopNodeIds, type Workshop, type WorkshopChangeEvent } from '../../src/workshops/model'
+import { attachWorkshop, validateWorkshop, workshopNodeIds, type Workshop, type WorkshopChangeEvent } from '../../src/workshops/model'
+import { rankOrder } from '../../src/workshops/learnModel'
 import '../../src/workshops/behaviour'
 import { pipelineBoard, rankBoard, truthFromKey } from '../../src/workshops/rules'
 

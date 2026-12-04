@@ -21,7 +21,10 @@ import type { Behaviour, BehaviourRule, BehaviourVerdict } from './behaviour'
 import type { WorkshopBoardKind, WorkshopEdit, WorkshopEditField, WorkshopEditKind, WorkshopEditKindName } from './edits'
 import { axisDistance, axisFraction, axisSnapValue, axisValueAt, axisValueText, type AxisFormat, type AxisScale, type AxisUnit } from './axisScale'
 import { readAnswerQuestions, answerRuleSentence, axisAnswerCards, type AnswerQuestion, type QuizResponse } from './quiz'
-import { readTallyBody, tallyRuleSentence, type TallyAs, type TallyShow } from './tally'
+import { tallyRuleSentence, type TallyAs, type TallyShow } from './tally'
+import { readTallyBody } from './learnTally'
+// The answer contract and the class spread an axis board reads (learnModel.ts): loaded with it.
+import './learnModel'
 import { readRevealBody, revealRuleSentence, type RevealRuleBody } from './learnRules'
 
 export type AxisRuleKindId = 'axisSnap' | 'axisRows' | 'axisSpacing' | 'rangeWidth'

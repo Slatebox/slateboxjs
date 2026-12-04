@@ -18,7 +18,10 @@ import { DEFAULT_NOTE_STYLE, registerRulebook, workshopLaneHeld, roundedBox, val
 import type { WorkshopEdit, WorkshopRef } from './edits'
 import type { BusinessEditStep, BusinessEditTools } from './kinds'
 import type { WorkshopFinder } from './names'
-import { readTallyBody, tallyRuleSentence, type TallyAs, type TallyShow } from './tally'
+import { tallyRuleSentence, type TallyAs, type TallyShow } from './tally'
+import { readTallyBody } from './learnTally'
+// The round 2 boards' code (rankings, trees, flows, axis boards) loads with the rulebook: every one of them has rules.
+import './learnModel'
 import { readRevealBody, readWriteBody, revealRuleSentence, writeRuleSentence, type RevealAfter, type RevealRuleBody, type WriteRuleBody } from './learnRules'
 import { isPipeline, pipelineSlots } from './learnBoards'
 import { answerRuleCheck, answerRuleSentence, readAnswerQuestions, type AnswerQuestion } from './quiz'

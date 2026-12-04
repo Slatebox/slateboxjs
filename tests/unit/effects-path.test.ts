@@ -2,7 +2,8 @@
 // path of notes, a glow swept root to tip. Each is one still glow on the end note when less motion is asked for, and
 // the legacy v1 slate shape (compat-facade) answers to the same slate.effect names.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { playNodeEffect, playPathEffect, EFFECT_ATTR } from "../../src/core/effects";
+import { playNodeEffect, EFFECT_ATTR } from "../../src/core/effects";
+import { playPathEffect } from "../../src/core/pathEffects";
 
 const SVG = "http://www.w3.org/2000/svg";
 let reduced = false;
@@ -158,7 +159,7 @@ describe("one engine surface", () => {
     expect(playNodeEffect(a, "flow")).toBe(false);
   });
 
-  it("Slate.effect plays the path effects, fetching core/effects on first use", async () => {
+  it("Slate.effect plays the path effects, fetching their own chunk (core/pathEffects) on first use", async () => {
     const { Slate } = await import("../../src/core/Slate");
     const c = canvas();
     c.add("a", 0, 0); const end = c.add("b", 200, 0);

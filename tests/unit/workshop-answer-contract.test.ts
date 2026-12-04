@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  gradeQuiz, gradeResponse, kendallTauDistance, readAnswerQuestions, readQuizKey, readResponse, readResponseKeyEntry, validateWorkshop,
+  gradeQuiz, gradeResponse, readAnswerQuestions, readQuizKey, readResponse, readResponseKeyEntry, validateWorkshop,
   type QuizKey, type Workshop,
 } from '../../src/workshops/model'
+import { kendallTauDistance } from '../../src/workshops/learnModel'
 import '../../src/workshops/behaviour'
 
 // Round 2's answer contract (quiz.ts): a learner's answer is a tagged union read against the board and graded with
