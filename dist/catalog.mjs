@@ -341,7 +341,7 @@ const F = (a) => {
     "must-should-could",
     "decide",
     "Must / Should / Could",
-    "Prioritise with limits",
+    "Prioritize with limits",
     ["moscow", "prioritise", "prioritize", "priorities", "features", "scope"],
     "Could holds 2.",
     ["Drop a card in Must or Could.", "A full column refuses, in its own words."],
