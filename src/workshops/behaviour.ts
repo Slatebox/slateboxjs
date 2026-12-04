@@ -19,6 +19,7 @@ import type { WorkshopEdit, WorkshopRef } from './edits'
 import type { BusinessEditStep, BusinessEditTools } from './kinds'
 import type { WorkshopFinder } from './names'
 import { readTallyShow, tallyRuleSentence, type TallyShow } from './tally'
+import { isPipeline, pipelineSlots } from './learnBoards'
 import { readRevealBody, readWriteBody, revealRuleSentence, writeRuleSentence, type RevealRuleBody, type WriteRuleBody } from './learnRules'
 import { answerRuleCheck, answerRuleSentence, readAnswerQuestions, type AnswerQuestion } from './quiz'
 
@@ -98,9 +99,11 @@ type Family = 'lanes' | 'pipeline' | 'time' | null
 /** A board kind's own rule kinds (a plan's), from its rules module. */
 const own = (board: Pick<Workshop, 'kind'>) => workshopRulesLoaded(board.kind) ? workshopRules(board.kind as BusinessBoardKind).rulebook : undefined
 /** Which boards take rules: lane boards, the sales pipeline and the plans (null for every other). */
-export function behaviourFamily(board: Pick<Workshop, 'kind' | 'lanes' | 'experience'>): Family {
+export function behaviourFamily(board: Pick<Workshop, 'kind' | 'lanes' | 'experience'> & Partial<Pick<Workshop, 'quiz'>>): Family {
   if (board.kind === 'pipeline') return 'pipeline'
   if (own(board)) return 'time'
+  // A pipeline (a map whose stations are slots: learnBoards.ts) takes the rules of a board of columns.
+  if (!board.kind && !board.experience && isPipeline(board as Pick<Workshop, 'lanes' | 'quiz'>)) return 'lanes'
   if (board.kind || board.experience || board.lanes.some(lane => lane.station)) return null
   return 'lanes'
 }
@@ -142,7 +145,7 @@ export function validateBehaviour(input: unknown, board: Workshop): Behaviour {
     if (typeof set.by !== 'string' || set.by.length > 80 || typeof set.at !== 'string' || set.at.length > 40 ||
       !['chat', 'exec', 'preset', 'canvas'].includes(set.via as string)) throw new Error('A rule says who set it, when and how.')
     const base = { id: rule.id, on: rule.on, severity: rule.severity as 'refuse' | 'warn', set: { by: set.by, at: set.at, via: set.via as RuleAudit['via'] } }
-    const plan = own(board)
+    const plan = learnPass(board, rule.kind) ? undefined : own(board)
     if (plan) {
       if (plan.keys[rule.kind as string] === undefined) throw new Error('This board does not know the rule ' + String(rule.kind) + '.')
       return plan.read(rule, base, board, laneId)
@@ -155,6 +158,11 @@ export function validateBehaviour(input: unknown, board: Workshop): Behaviour {
       case 'capacity': {
         known(['where', 'max'])
         if (typeof rule.max !== 'number' || !Number.isInteger(rule.max) || rule.max < 1 || rule.max > 24) throw new Error('A column can hold from 1 to 24 cards.')
+        // '*slots': every slot of a pipeline, one rule for all of them (learnBoards.ts).
+        if (rule.where === slotsWhere) {
+          if (!isPipeline(board)) throw new Error('Only a pipeline has slots.')
+          return { ...base, kind: 'capacity' as const, where: slotsWhere, max: rule.max }
+        }
         return { ...base, kind: 'capacity' as const, where: laneId(rule.where), max: rule.max }
       }
       case 'path': {
@@ -228,12 +236,24 @@ function labelOf(board: Pick<Workshop, 'lanes'>, id: string) {
 /** A rulebook that contradicts itself, as a sentence; null when it holds together. */
 export function behaviourContradiction(behaviour: Behaviour, board: Workshop): string | null {
   const plan = own(board)
-  if (plan) return plan.contradiction(behaviour, board)
+  if (plan) {
+    const [mine, learn] = splitLearn(behaviour, board)
+    const said = plan.contradiction(mine, board)
+    if (said || !learn.length) return said
+    // A tree's learning rules: one answer rule, one reveal, one tally.
+    const kinds = learn.map(rule => rule.kind)
+    return kinds.length !== new Set(kinds).size ? 'A knowledge check has one rule of each kind. Change that one instead.' : null
+  }
   const bins = new Set(behaviour.rules.filter(rule => rule.kind === 'bin').map(rule => (rule as { lane: string }).lane))
   const seen = new Map<string, string>()
   for (const rule of behaviour.rules) {
     let key = '', sentence = ''
     if (rule.kind === 'capacity') {
+      if (rule.where === slotsWhere) {
+        if (seen.has('capacity:' + slotsWhere)) return 'Every slot already has a limit. Change it instead.'
+        seen.set('capacity:' + slotsWhere, rule.id)
+        continue
+      }
       if (bins.has(rule.where)) return labelOf(board, rule.where) + ' archives cards, so it takes every card.'
       if (rule.where && board.lanes.find(lane => lane.id === rule.where)?.capacity !== undefined) {
         return labelOf(board, rule.where) + ' already has a limit. Change it instead.'
@@ -292,9 +312,13 @@ const registry: Record<string, {
   check(rule: BehaviourRule, before: Workshop, after: Workshop, move: Move): Check
 }> = {
   capacity: {
-    sentence: (rule, board) => labelOf(board, (rule as { where: string }).where) + ' holds ' + (rule as { max: number }).max + '.',
+    sentence: (rule, board) => (rule as { where: string }).where === slotsWhere
+      ? 'Each slot holds ' + (rule as { max: number }).max + '.'
+      : labelOf(board, (rule as { where: string }).where) + ' holds ' + (rule as { max: number }).max + '.',
     check(rule, before, after, move) {
-      const { where, max } = rule as { where: string; max: number }
+      const { max } = rule as { where: string; max: number }
+      // '*slots' is every slot of a pipeline: the slot the card goes to is held to the same number.
+      const where = (rule as { where: string }).where === slotsWhere ? (pipelineSlots(before).includes(move.to) ? move.to : '') : (rule as { where: string }).where
       if (move.to !== where || move.from === where) return null
       const had = workshopLaneHeld(before, where)
       const now = workshopLaneHeld(after, where)
@@ -364,7 +388,7 @@ export const warnOnly: ReadonlySet<string> = new Set(['answer', 'tally', 'reveal
 
 /** A rule's sentence: its caption, its line in the note, and the loop's caption in the library. */
 export function ruleSentence(rule: BehaviourRule, board: Workshop): string {
-  const plan = own(board)
+  const plan = learnPass(board, rule.kind) ? undefined : own(board)
   if (plan) return plan.sentence(rule, board)
   const said = registry[rule.kind].sentence(rule, board)
   // The answer, tally, reveal and write rules only ever warn: their sentences say what they do.
@@ -392,7 +416,9 @@ export function behaviourLines(board: Workshop): string[] {
 
 /** The limit a lane shows in its caption ("3 of 2"): its rule's, or its own capacity. */
 export function behaviourLaneLimit(board: Workshop, laneId: string): number | undefined {
-  const rule = behaviourOf(board).rules.find(item => item.on && item.kind === 'capacity' && item.where === laneId) as { max: number } | undefined
+  const rules = behaviourOf(board).rules
+  const rule = (rules.find(item => item.on && item.kind === 'capacity' && item.where === laneId)
+    ?? rules.find(item => item.on && item.kind === 'capacity' && item.where === slotsWhere && pipelineSlots(board).includes(laneId))) as { max: number } | undefined
   return rule?.max ?? board.lanes.find(lane => lane.id === laneId)?.capacity
 }
 
@@ -409,7 +435,12 @@ export type BehaviourVerdict =
  */
 export function checkBehaviour(before: Workshop, after: Workshop): BehaviourVerdict {
   const plan = own(before)
-  if (plan) return plan.check(before, after)
+  if (plan) {
+    // A tree's learning rules never refuse (they warn, and only what the knowledge check says): its kind checks the rest.
+    const [mine, learn] = splitLearn(behaviourOf(before), before)
+    if (!learn.length) return plan.check(before, after)
+    return plan.check({ ...before, behaviour: mine }, { ...after, ...(after.behaviour && { behaviour: { ...after.behaviour, rules: after.behaviour.rules.filter(rule => !warnOnly.has(rule.kind)) } }) })
+  }
   const rules = ordered(behaviourOf(before).rules.filter(rule => rule.on))
   const warnings: string[] = []
   if (!rules.length) return { ok: true, warnings }
@@ -638,3 +669,18 @@ function checkRulesReplacement(original: Workshop, next: Workshop): string | nul
 
 registerRulebook({ replacement: checkRulesReplacement, move: checkWorkshopMove, diff: behaviourDiff, note: drawBehaviourNote, setLimit: setRuledLimit, validate: validateBehaviour, check: checkBehaviour, laneLimit: behaviourLaneLimit, lines: behaviourLines, dropLane: dropLaneRules,
   edit: applyRuleEdit })
+
+/** The capacity rule's selector for every slot of a pipeline (learnBoards.ts): one rule holds them all to one number. */
+export const slotsWhere = '*slots'
+
+/** Whether a rule of this kind on this board is a learning rule its kind's own rulebook leaves to the learn readers (a tree's answer, tally, reveal, write). */
+function learnPass(board: Pick<Workshop, 'quiz'>, kind: unknown): boolean {
+  return Boolean(board.quiz) && warnOnly.has(kind as string)
+}
+
+/** A plan-family board's rulebook split into its kind's own rules and the learning rules it carries as a knowledge check. */
+function splitLearn(behaviour: Behaviour, board: Pick<Workshop, 'quiz'>): [Behaviour, BehaviourRule[]] {
+  if (!board.quiz) return [behaviour, []]
+  const learn = behaviour.rules.filter(rule => warnOnly.has(rule.kind))
+  return learn.length ? [{ ...behaviour, rules: behaviour.rules.filter(rule => !warnOnly.has(rule.kind)) }, learn] : [behaviour, []]
+}

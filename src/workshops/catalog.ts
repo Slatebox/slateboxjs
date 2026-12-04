@@ -52,6 +52,11 @@ export interface CatalogEntry {
   loop: { src: string; alt: string; caption: string; steps: string[] }
   /** A slate holds several boards side by side (up to maxBoardsPerSlate), this one among them. */
   multiPerSlate: true
+  /**
+   * What a team uses it for on its own slate, past a course (round 2's standing rule: every interaction is useful after
+   * the course): "Prioritization, a retro's what to fix first, forced-order voting".
+   */
+  teams?: string
 }
 
 const preset = (by = 'Slatebox'): BehaviourRule['set'] => ({ by, at: '2026-11-21T00:00:00.000Z', via: 'preset' })
@@ -198,6 +203,26 @@ const learnPresets: Record<string, () => Workshop> = {
     lanes: [{ id: 'reflection-lane', label: 'Your reflection' }],
     cards: [{ id: 'reflection', label: 'Write your answer here', laneId: 'reflection-lane' }],
     behaviour: { version: 1, rev: 0, rules: [learnRule(1, { kind: 'write', card: 'reflection', maxChars: 500, private: true })] } }),
+  // A ranking (learnBoards.ts): items wait in To rank, Your top 3 holds three in order, the class's order shows once
+  // you have ranked. Ungraded (an opinion); add_component's rank { graded } grades it against a key.
+  rank: () => ({ version: 1, title: 'Ranking', callout: { kicker: 'Rank it', text: 'Pick your top 3, most important first.' },
+    lanes: [{ id: 'rank-tray', label: 'To rank' }, { id: 'ranked', label: 'Your top 3' }],
+    cards: [['item-speed', 'Faster search'], ['item-sso', 'Single sign-on'], ['item-export', 'Exports'], ['item-mobile', 'Mobile app'], ['item-alerts', 'Slack alerts']]
+      .map(([id, label]) => ({ id, label, laneId: 'rank-tray' })),
+    quiz: { mode: 'practice', tray: 'rank-tray', questions: [{ qid: 'rank', prompt: 'Pick your top 3, most important first.', lanes: ['ranked'], cards: ['item-speed', 'item-sso', 'item-export', 'item-mobile', 'item-alerts'] }] },
+    rank: { lane: 'ranked', top: 3 },
+    behaviour: { version: 1, rev: 0, rules: [learnRule(1, { kind: 'tally', show: 'after-answer' }), { ...learnRule(2, { kind: 'capacity', where: 'ranked', max: 3 }), severity: 'refuse' } as BehaviourRule] } }),
+  // A pipeline (learnBoards.ts): stations left to right with fixed arrows, each a slot that holds one piece, the
+  // pieces in a tray. Its key (which piece goes where) and slot captions are kept apart from the board.
+  pipeline: () => ({ version: 1, title: 'Assemble the flow', callout: { kicker: 'Assemble the flow', text: 'Put each step in its place in the flow.' },
+    lanes: [{ id: 'slot-1', label: 'Step 1', station: { column: 0, row: 0, next: ['slot-2'], outcome: 'Step 1 of 4.' } },
+      { id: 'slot-2', label: 'Step 2', station: { column: 1, row: 0, next: ['slot-3'], outcome: 'Step 2 of 4.' } },
+      { id: 'slot-3', label: 'Step 3', station: { column: 2, row: 0, next: ['slot-4'], outcome: 'Step 3 of 4.' } },
+      { id: 'slot-4', label: 'Step 4', station: { column: 3, row: 0, next: [], outcome: 'Step 4 of 4.' } },
+      { id: 'pieces', label: 'Pieces', station: { column: 0, row: 1, next: [], outcome: 'The pieces to place.' } }],
+    cards: [['piece-review', 'Review'], ['piece-plan', 'Plan'], ['piece-ship', 'Ship'], ['piece-build', 'Build']].map(([id, label]) => ({ id, label, laneId: 'pieces' })),
+    quiz: { mode: 'practice', tray: 'pieces', questions: [{ qid: 'flow', prompt: 'Put each step in its place in the flow.', lanes: ['slot-1', 'slot-2', 'slot-3', 'slot-4'], cards: ['piece-review', 'piece-plan', 'piece-ship', 'piece-build'] }] },
+    behaviour: { version: 1, rev: 0, rules: [{ ...learnRule(1, { kind: 'capacity', where: '*slots', max: 1 }), severity: 'refuse' } as BehaviourRule] } }),
   'graded-sort': () => ({ version: 1, title: 'Sorting quiz', callout: { kicker: 'Sort it', text: 'Sort each card into its group.' },
     lanes: [{ id: 'sort-tray', label: 'To sort' }, { id: 'group-a', label: 'Group A' }, { id: 'group-b', label: 'Group B' }],
     cards: [{ id: 'item-1', label: 'First item', laneId: 'sort-tray' }, { id: 'item-2', label: 'Second item', laneId: 'sort-tray' },
@@ -299,6 +324,24 @@ export const catalog: readonly CatalogEntry[] = [
     'The card in Your reflection is yours to write in, up to 500 characters; only you see it.', ['Tap the card and write your answer.', 'Your words are kept for you alone.'], 'Up to 500 characters, kept for you alone.', reflectMoves),
   learnEntry('graded-sort', 'learn', 'Sorting quiz', 'Sort cards into groups, then check how many are right', ['sort', 'sorting', 'categorize', 'categorise', 'classify', 'group', 'quiz', 'knowledge check'],
     'Grades 1 question. The answers are kept apart from the board.', ['Drag each card into its group.', 'Right cards get a tick, wrong ones a cross.'], 'Up to 8 cards in 2 to 5 groups. The answers are kept apart from the board.'),
+  // Round 2 (learnBoards.ts, learnKinds.ts): each says in its line what it shows that a column of chips can't.
+  { ...learnEntry('rank', 'learn', 'Ranking', 'Rank them, then see the class’s order: you can’t put everything first',
+    ['rank', 'ranking', 'prioritize', 'prioritise', 'priorities', 'top 3', 'forced ranking', 'order', 'stack rank', 'vote', 'what to fix first'],
+    'Your top 3 holds 3.', ['Drag the cards into your order: the others spring aside.', 'The class’s order appears beside yours, up or down by how many places.'],
+    'Up to 12 items; a top 1 to 12 counts. The class’s order is counted from everyone’s answers, never who.'),
+    teams: 'Prioritization, a retro’s what to fix first, feature voting with a forced order.' },
+  { ...nestEntry('tree', 'learn', 'Sort into a tree', 'Shows what is a kind of what, the hierarchy a column flattens',
+    ['tree', 'taxonomy', 'hierarchy', 'classify', 'categorize', 'categorise', 'kind of', 'breakdown', 'ownership', 'org chart', 'sort into a tree'],
+    'sort-tree', 'A card sits under its own kind.', ['Drag a card under the kind it belongs to: a group carries its cards with it.', 'After checking, the expert tree shows as ghost lines.'],
+    [move('nest_card', 'Move a card under another', 'Move {item} under {parent}'), move('rename_card', 'Rename a card', 'Rename {item} to Self-serve import'),
+      move('rename_workshop', 'Rename the board', 'Rename the board to Team review')]),
+    limits: ['Up to 8 groups and 12 cards to place. On a phone it is an outline with indent buttons.', laneLimits[0]],
+    teams: 'Taxonomies, ownership maps, feature breakdowns.' },
+  { ...learnEntry('pipeline', 'learn', 'Assemble the flow', 'The arrows show what feeds what, not just the order a column gives',
+    ['pipeline', 'flow', 'process', 'process map', 'how we ship', 'steps', 'sequence', 'workflow', 'incident flow', 'assemble the flow'],
+    'Each slot holds 1.', ['Drop each piece on its slot: a full slot refuses.', 'Right and complete: a packet runs along the arrows.'],
+    'Up to 6 slots and 10 pieces, decoys included. Slot captions show only after checking.'),
+    build: { kind: 'map' as const }, teams: 'Process mapping, onboarding’s how we ship, an incident’s flow.' },
 ]
 
 export function catalogEntry(id: string): CatalogEntry | undefined {
@@ -311,7 +354,7 @@ export function catalogList(group: CatalogGroup | 'all' = 'all'): CatalogEntry[]
 }
 
 /** The samples a business entry adds: from slateboxjs/workshops/samples (catalogSamples), so this chunk keeps no rules. */
-export type CatalogSample = 'launch-plan' | 'go-live' | 'hiring-plan' | 'pipeline' | 'budget' | 'sort-evidence' | 'discovery-tree' | 'break-down' | 'incident-review'
+export type CatalogSample = 'launch-plan' | 'go-live' | 'hiring-plan' | 'pipeline' | 'budget' | 'sort-evidence' | 'discovery-tree' | 'break-down' | 'incident-review' | 'sort-tree'
   | 'impact-effort' | 'reorg' | 'goals' | 'worksheet' | 'bingo' | 'flashcards'
 export type CatalogSamples = Partial<Record<CatalogSample, () => Workshop>>
 
@@ -329,9 +372,9 @@ export function catalogPreset(id: string, topic?: string, samples: CatalogSample
     const board = sample()
     return { ...board, title: topic ? named(entry.name) : board.title }
   }
-  if (entry.build.kind === 'map') return { ...decisionPath(), title: named('Decision path') }
   // A learning board asks about its topic: the topic names the board, and its callout keeps its kicker and prompt.
   if (learnPresets[id]) { const board = learnPresets[id](); return { ...board, title: topic ? named(board.title) : board.title } }
+  if (entry.build.kind === 'map') return { ...decisionPath(), title: named('Decision path') }
   const lanes = lanePresets[id]
   return { version: 1, title: named(lanes.title), lanes: lanes.lanes.map(lane => ({ ...lane })), cards: [], ...(lanes.weigh && { weigh: { ...lanes.weigh } }),
     behaviour: { version: 1, rev: 0, rules: (lanes.rules ?? []).map((rule, index) => ({ id: 'rule-' + (index + 1), on: true, severity: 'refuse', set: preset(), ...rule }) as BehaviourRule) } }

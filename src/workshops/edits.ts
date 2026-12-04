@@ -14,6 +14,7 @@ import {
 import { workshopNewCardName, workshopRules, type BusinessEditTools, type WorkshopLimits } from './kinds'
 import { listed, said, workshopFinder, WorkshopReferenceError, type WorkshopFinder } from './names'
 import { rulebook } from './kinds'
+import { rankOrder, rankPlace } from './learnBoards'
 import type { RuleAudit, RuleInput } from './behaviour'
 import { appearancePalette, appearanceQuadrants, withAppearance, type AppearanceEdit } from './appearance'
 
@@ -47,7 +48,7 @@ export type WorkshopEdit =
       /** Grid sheet: the tile a card made from a note is (grid.ts), its words, its picture and its cell (1-based). */
       type?: GridTileType; body?: string; image?: StationImage; row?: number; col?: number }
   | { kind: 'remove_card'; card: WorkshopRef }
-  | { kind: 'move_card'; card: WorkshopRef; lane: WorkshopRef; override?: boolean }
+  | { kind: 'move_card'; card: WorkshopRef; lane: WorkshopRef; override?: boolean; index?: number }
   | { kind: 'advance_card'; card: WorkshopRef }
   | { kind: 'set_lane_capacity'; lane: WorkshopRef; capacity: number | null }
   | { kind: 'set_card_lanes'; card: WorkshopRef; lanes: WorkshopRef[] | null }
@@ -289,7 +290,8 @@ export const workshopEditKinds: WorkshopEditKind[] = [
     fields: { card: card('The card or token.') }, boards: everyBoard, refusals: {} },
   { kind: 'move_card', summary: 'Move a card to a lane, or a token to a step, by the board’s rules. A release plan brings the features that must move with it.', intent: true,
     fields: { card: card('The card or token.'), lane: lane('Where it goes.'),
-      override: { type: 'flag', optional: true, about: 'True to move it anyway when a rule refuses it, once the person agreed to break that rule (every board but release plans and startup experiences). The card shows who moved it anyway and when.' } },
+      override: { type: 'flag', optional: true, about: 'True to move it anyway when a rule refuses it, once the person agreed to break that rule (every board but release plans and startup experiences). The card shows who moved it anyway and when.' },
+      index: { type: 'integer', min: 0, max: 24, optional: true, about: 'A ranking: the place it takes in the ranked column, 0 first (a card already there is reordered). Left out, it goes last.' } },
     boards: everyBoard, refusals: {} },
   { kind: 'advance_card', summary: 'Move a token on along the one path that leads on from its step.', intent: true,
     fields: { card: card('The token.') }, boards: ['map'], refusals: mapsOnly },
@@ -777,6 +779,18 @@ function makeEdit(input: Workshop, edit: WorkshopEdit, family: WorkshopBoardKind
       const target = typeof edit.lane === 'object' ? board.lanes.find(item => item.id === (edit.lane as { id: string }).id) ?? null : quietLane(edit.lane)
       const subject = cardOf(edit.card, target?.id ?? null)
       const destination = laneOf(edit.lane, subject.laneId)
+      // A ranking (learnBoards.ts): the place in the ranked column is the card's order key; only its key changes.
+      if (edit.index !== undefined && board.rank?.lane === destination.id) {
+        const placed = (from: Workshop) => rankPlace(from, subject.id, edit.index!)
+        if (subject.laneId === destination.id) {
+          const next = placed(input)
+          const at = rankOrder(next).indexOf(subject.id) + 1
+          return done(next, next === input ? said(subject.label) + ' is already number ' + at + '.' : 'Moved ' + said(subject.label) + ' to number ' + at + ' in ' + said(destination.label) + '.', { laneId: destination.id, cardId: subject.id }, next !== input)
+        }
+        const step = moveTo(subject, destination, edit.override === true)
+        const next = placed(step.board)
+        return { ...step, board: next, said: step.said.replace(/\.$/, ', number ' + (rankOrder(next).indexOf(subject.id) + 1) + '.') }
+      }
       return moveTo(subject, destination, edit.override === true)
     }
     case 'advance_card': {

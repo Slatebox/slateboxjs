@@ -199,12 +199,38 @@ function paint(board: Workshop, state: BoardLayerState): LayerShape[] {
   if (shapeOf(board, state.layout) !== 'tree') return []
   const { parts } = nestLayout(board, state.layout)
   const at = new Map(parts.map(part => [part.name, part]))
-  return board.cards.flatMap(card => {
+  return board.cards.flatMap((card): LayerShape[] => {
     const from = card.parentId && at.get('card-' + card.parentId), to = at.get('card-' + card.id)
     if (!from || !to) return []
     const x1 = from.x + from.width / 2, y1 = from.y + from.height, x2 = to.x + to.width / 2, y2 = to.y, mid = (y1 + y2) / 2
     return [{ t: 'path' as const, d: `M ${x1} ${y1} V ${mid} H ${x2} V ${y2}`, color: layerInk.week, width: 2 }]
-  })
+  }).concat(truthShapes(board, at))
+}
+
+/**
+ * The expert tree, for one learner once graded (Workshop.truth, learnBoards.ts; never on the board): a ghost connector
+ * from each card's right parent, and for a card that is not under it a dashed hint from the card to that parent, with
+ * an arrowhead at the parent. Nothing at all without the truth.
+ */
+export function truthShapes(board: Workshop, at: Map<string, PartPlace>): LayerShape[] {
+  if (board.truth?.t !== 'parents') return []
+  const out: LayerShape[] = []
+  for (const [cardId, parentId] of Object.entries(board.truth.parent)) {
+    if (parentId === null) continue
+    const card = board.cards.find(item => item.id === cardId)
+    const from = at.get('card-' + parentId), to = at.get('card-' + cardId)
+    if (!card || !from || !to) continue
+    const x1 = from.x + from.width / 2, y1 = from.y + from.height, x2 = to.x + to.width / 2, y2 = to.y
+    if (card.parentId === parentId) {
+      const mid = (y1 + y2) / 2
+      out.push({ t: 'path', d: `M ${x1} ${y1} V ${mid} H ${x2} V ${y2}`, color: layerInk.accept, width: 5, strokeOpacity: 0.35, role: 'truth-ghost' })
+      continue
+    }
+    // The hint: from the card (its top edge, or its side when it sits in the tray) to the bottom of its right parent.
+    const sx = to.x + to.width / 2, sy = to.y, angle = Math.atan2(y1 - sy, x1 - sx) * 180 / Math.PI
+    out.push({ t: 'path', d: `M ${sx} ${sy} L ${x1} ${y1}`, color: layerInk.refuse, width: 2, dash: '6 6', role: 'truth-hint', arrow: { x: x1, y: y1, angle } })
+  }
+  return out
 }
 
 /** The card part under a point, leaving out `skip` (the held card and what is under it). */

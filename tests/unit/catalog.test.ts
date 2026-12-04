@@ -10,12 +10,12 @@ import { catalogSamples as samples } from '../../src/workshops/samples'
 
 const ids = ['now-next-later', 'pros-cons', 'must-should-could', 'decision-path', 'retro', 'triage', 'team-board', 'launch-plan', 'customer-go-live', 'hiring-plan',
   'sort-evidence', 'discovery-tree', 'break-down-problem', 'incident-review', 'impact-effort', 'reorg-sandbox', 'goals-owners', 'printable-page', 'sales-pipeline', 'budget',
-  'quick-poll', 'confidence-scale', 'predict', 'reflect', 'graded-sort']
+  'quick-poll', 'confidence-scale', 'predict', 'reflect', 'graded-sort', 'rank', 'tree', 'pipeline']
 const nestRuleKinds = ['nests', 'children', 'depth', 'rank', 'emptyDrop', 'quadrant', 'parent', 'contains', 'sameOwnerAs']
 const gridRuleKinds = ['tileTypes', 'tileMax', 'tileNeeds', 'tileSpan']
 
 describe('catalogue', () => {
-  it('lists the twenty-five entries built on this line, each with a group, a line, ways to say it and a loop', () => {
+  it('lists the twenty-eight entries built on this line, each with a group, a line, ways to say it and a loop', () => {
     expect(catalog.map(entry => entry.id)).toEqual(ids)
     expect(catalogVersion).toMatch(/^\d+\.\d+$/)
     for (const entry of catalog) {
