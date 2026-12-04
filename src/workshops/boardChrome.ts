@@ -416,6 +416,8 @@ export interface BoardChromeState extends ChromeOptions {
   under?: Element | null
   /** A person pressed "Done" on the focus frame. */
   onDone?: () => void
+  /** The most the chrome grows zoomed out (attachWorkshop's chromeMaxScale; 1 for a still): its box at a zoom too. */
+  maxScale?: number
 }
 
 export interface BoardChrome {
@@ -474,8 +476,8 @@ export function createBoardChrome(slate: any): BoardChrome {
     get draft() { return Boolean(last?.draft) },
     box(zoom) {
       if (!last) return null
-      const k = chromeScaleAt(zoom)
-      return worldBox(last, { ...optionsOf(last), scale: k, tagScale: chromeTagScaleAt(zoom, Boolean(last.narrow && !last.draft), k) })
+      const k = Math.min(last.maxScale ?? CHROME_MAX_SCALE, chromeScaleAt(zoom))
+      return worldBox(last, { ...optionsOf(last), scale: k, tagScale: last.maxScale === 1 ? 1 : chromeTagScaleAt(zoom, Boolean(last.narrow && !last.draft), k) })
     },
     plainBox() { return last ? worldBox(last, plain(last)) : null },
     paintPlain(copyUnder, copyOver) {

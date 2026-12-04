@@ -23,7 +23,7 @@ import {
 } from './model'
 import { applyWorkshopEdits, type WorkshopEdit } from './edits'
 import { createBoardLayer } from './boardLayer'
-import { boardChromeBox, chromeScaleAt, chromeTagScaleAt, createBoardChrome } from './boardChrome'
+import { boardChromeBox, chromeScaleAt, chromeTagScaleAt, createBoardChrome, CHROME_MAX_SCALE } from './boardChrome'
 import { ruleControlsLayoutOf } from './laneHeader'
 import { mapEditsBetween, mapGripLabel, mapGripNotes, mapGripOf, mapGripSize, mapPathDrop, mapStationAt, paintMap } from './mapPaths'
 import { revealRule, writeRules, writtenText } from './learnRules'
@@ -320,6 +320,13 @@ export interface AttachWorkshopOptions {
    */
   still?: boolean
   /**
+   * The most the board's chrome (its title row and legend) grows as the view zooms out (chromeScaleAt): 1 keeps it at
+   * the board's own size, as a still's, while the board stays live. For a board that sits among its own slate's notes
+   * (a course stop's callout and question stand just above it), where a title grown for an overview of many boards
+   * would run under those notes. CHROME_MAX_SCALE unless given; a still's is 1 whatever is given.
+   */
+  chromeMaxScale?: number
+  /**
    * Draw the board's chrome: its title and its rules as a legend above it, badges where the rules act, and the
    * frame of a board in focus or of a draft (boardChrome.ts). Drawn from data, never saved. On unless false.
    */
@@ -505,6 +512,9 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
   /** What the host asked for; a board without its kit is view-only whatever it asks, and so is a draft. */
   const draft = Boolean(options.draft)
   const still = Boolean(options.still)
+  // The most the chrome grows zoomed out: a still's never does; a live board's up to CHROME_MAX_SCALE or its host's cap.
+  const asked = Number(options.chromeMaxScale)
+  const chromeCap = still ? 1 : Math.min(CHROME_MAX_SCALE, Math.max(1, Number.isFinite(asked) ? asked : CHROME_MAX_SCALE))
   let wantedReadOnly = Boolean(options.readOnly) || draft || still
   const answering = Boolean(options.answering)
   /** An answer chip of the check: the only cards that move while answering. */
@@ -2615,9 +2625,9 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
   }
   /** The chrome's scale and its frame's tags' scale at the zoom now (boardChrome.ts). */
   function chromeScalesNow() {
-    // A still picture's chrome scales with its board, as an export's does.
-    if (still) return [1, 1]
-    const zoom = zoomNow(), k = chromeScaleAt(zoom)
+    // A still picture's chrome scales with its board, as an export's does (and one whose host keeps it at size).
+    if (chromeCap === 1) return [1, 1]
+    const zoom = zoomNow(), k = Math.min(chromeCap, chromeScaleAt(zoom))
     // On a phone "Done" is a finger's size; a draft's tag is no button, so it only keeps its size.
     return [k, Math.round(chromeTagScaleAt(zoom, narrowNow() && !draft, k) * 20) / 20]
   }
@@ -2634,7 +2644,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
       const element: Element | undefined = node.svgGroup?.node
       if (element?.parentNode && (!first || element.compareDocumentPosition(first) & 4)) first = element
     }
-    chrome.draw({ board: shown, scope, origin, size: { width: drawnBox.width, height: drawnBox.height }, ...chromeOptions(), places, under: first,
+    chrome.draw({ board: shown, scope, origin, size: { width: drawnBox.width, height: drawnBox.height }, ...chromeOptions(), places, under: first, maxScale: chromeCap,
       ...(options.onFocusDone && { onDone: () => tell(options.onFocusDone) }) })
     // A kit's columns are its column parts (a pipeline's stages), each with its name and caption: the controls stand
     // beside those words as on a board's columns, never on them (laneHeader.ts).
@@ -2677,7 +2687,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     const svg: Element | undefined = slate.canvas?.node
     const scalesNow = chromeScalesNow
     ;[chromeScale, chromeTagScale] = scalesNow()
-    if (still || !chrome || !svg || typeof MutationObserver === 'undefined') return
+    if (chromeCap === 1 || !chrome || !svg || typeof MutationObserver === 'undefined') return
     let timer: ReturnType<typeof setTimeout> | null = null
     const observer = new MutationObserver(() => {
       if (timer) clearTimeout(timer)
@@ -2947,9 +2957,9 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     frameAt(zoom: number) {
       const { width, height } = geometry(value)
       if (!chrome) return { x: origin.x, y: origin.y, width, height }
-      // A still picture's chrome keeps its size (chromeScalesNow).
-      const k = still ? 1 : chromeScaleAt(zoom)
-      const box = boardChromeBox(value, { width, height }, { ...chromeOptions(), scale: k, tagScale: still ? 1 : Math.round(chromeTagScaleAt(zoom, narrowNow() && !draft, k) * 20) / 20 })
+      // A still picture's chrome keeps its size (chromeScalesNow); a live board's grows up to its cap.
+      const k = Math.min(chromeCap, chromeScaleAt(zoom))
+      const box = boardChromeBox(value, { width, height }, { ...chromeOptions(), scale: k, tagScale: chromeCap === 1 ? 1 : Math.round(chromeTagScaleAt(zoom, narrowNow() && !draft, k) * 20) / 20 })
       return { x: origin.x + box.x, y: origin.y + box.y, width: box.width, height: box.height }
     },
     get focused() { return focused },

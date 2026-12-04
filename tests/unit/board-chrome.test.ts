@@ -465,6 +465,32 @@ describe('board polish review: the title row keeps its shape at every zoom, and 
     expect(some).not.toContain('data-board-chrome')
     board.destroy()
   })
+  it('chromeMaxScale: a live board among its own slate\'s notes grows its title only so far zoomed out (a course stop), and its box says so', async () => {
+    const { slate, svg } = slateWithCanvas()
+    const size = () => Number(svg.querySelector('[data-board-layer="board-title"]')!.getAttribute('font-size'))
+    slate.getZoom = () => 0.15
+    const grown = attachWorkshop(slate, preset('team-board'), { origin: { x: 100, y: 200 } })
+    await grown.whenDrawn()
+    expect(size()).toBeCloseTo(18 * chromeScaleAt(0.15), 5)
+    grown.destroy()
+    const capped = attachWorkshop(slate, preset('team-board'), { origin: { x: 100, y: 200 }, chromeMaxScale: 1.6, readOnly: true, answering: true })
+    await capped.whenDrawn()
+    expect(size()).toBeCloseTo(18 * 1.6, 5)
+    expect(capped.frameAt(0.15)).toEqual(capped.frameAt(0.3))
+    const [entry] = [...boardChromesOf(slate)]
+    expect(entry.box(0.15)).toEqual(capped.frameAt(0.15))
+    // under the cap it grows as any board does
+    expect(capped.frameAt(0.6).y).toBeGreaterThan(capped.frameAt(0.15).y)
+    expect(capped.frameAt(0.6).y).toBeLessThan(capped.frame.y)
+    capped.destroy()
+    // 1 keeps it at the board's own size, as a still's: drawn and boxed at 18 however far out
+    const kept = attachWorkshop(slate, preset('team-board'), { origin: { x: 100, y: 200 }, chromeMaxScale: 1, readOnly: true, answering: true })
+    await kept.whenDrawn()
+    expect(size()).toBe(18)
+    expect(kept.frameAt(0.15)).toEqual(kept.frame)
+    expect([...boardChromesOf(slate)][0].box(0.15)).toEqual([...boardChromesOf(slate)][0].plainBox())
+    kept.destroy()
+  })
   it('a fit to the content includes every board\'s name and legend, at the zoom the fit comes to', async () => {
     const { PanZoom } = await import('../../src/core/PanZoom')
     const { slate } = slateWithCanvas()
