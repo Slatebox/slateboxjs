@@ -40,6 +40,12 @@ const ceilings = {
   // The grid sheet (a page composer) and its rules: loaded with the rules. Measured at its first build (45554 / 14200),
   // plus a little.
   'workshop-grid.mjs': { raw: 47000, gzip: 14800 },
+  // The axis boards (timeline, estimate, spectrum) and their rules: loaded with the rules, or the axis kit. Measured at
+  // its first build (31,590 / 9,758), plus a little.
+  'workshop-axis.mjs': { raw: 33000, gzip: 10300 },
+  // The axis boards' kit: its own chunk, loaded with the boards only for a slate that holds an axis board. Measured at
+  // its first build (16,222 / 5,666), plus a little.
+  'boards-axis.mjs': { raw: 17000, gzip: 6000 },
   // The grid sheet's kit, with its QR encoder (uqr, vendored): its own chunk, loaded with the boards only for a slate that
   // holds a grid sheet. Measured at its first build (36939 / 12020), plus a little.
   'boards-grid.mjs': { raw: 38500, gzip: 12600 },
@@ -91,7 +97,9 @@ const ceilings = {
   'drillNav-*.mjs': { raw: 3000, gzip: 1400 },
   // Transient note effects (core/effects.ts: ripple, pulse, glow, shake): fetched the first time a note asks for one
   // (Slate.effect / preloadEffects). Set from its first build, plus a little.
-  'canvas-effects-*.mjs': { raw: 5000, gzip: 2000 },
+  // Round 2 (2026-12-04) added the path effects (flow along a connector, travel along notes, sweep root to tip) to the
+  // one-note ones: measured at that build (6,743 / 2,385), plus a little. Still fetched only when the first effect plays.
+  'canvas-effects-*.mjs': { raw: 7200, gzip: 2600 },
   // The rule controls a board draws for its editors (library spec §4.3): loaded only when a board shows them.
   // First build 30927 / 9276, plus a little.
   'workshop-controls.mjs': { raw: 33000, gzip: 10000 },

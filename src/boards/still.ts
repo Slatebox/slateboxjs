@@ -17,7 +17,7 @@ type Box = { x: number; y: number; width: number; height: number }
 type Point = { x: number; y: number }
 
 /** The boards drawn by a kit of their own (slateboxjs/boards); a nested board's kit is a chunk of its own too. */
-export const KIT_KINDS = ['launch-plan', 'hiring-plan', 'pipeline', 'budget', 'nest', 'grid']
+export const KIT_KINDS = ['launch-plan', 'hiring-plan', 'pipeline', 'budget', 'nest', 'grid', 'axis']
 
 // How a board's lanes and cards look on a slate: the family, size and corners of the note a new slate starts with, with
 // dark text because lanes keep the workshop's own pale fills. Cards are drawn as the slate's own notes (workshopStyle).
@@ -83,6 +83,8 @@ export interface StillModules {
   nest: () => Promise<unknown>
   /** slateboxjs/boards/grid (the grid sheet's kit; registers itself with the kits). Needed only to draw a grid sheet. */
   grid?: () => Promise<unknown>
+  /** slateboxjs/boards/axis (a timeline's, estimate's or spectrum's kit; registers itself with the kits). Needed only to draw an axis board. */
+  axis?: () => Promise<unknown>
   /** slateboxjs/workshops/behaviour (the rulebook; registers itself with the model) */
   behaviour: () => Promise<unknown>
   /** slateboxjs (or slateboxjs/canvas): the canvas class renderStill draws on */
@@ -283,6 +285,7 @@ export function createStillRenderer(modules: StillModules): StillRenderer {
       needsKit ? modules.boards() : null,
       workshop?.kind === 'nest' ? modules.nest() : null,
       workshop?.kind === 'grid' ? (modules.grid ? modules.grid() : Promise.reject(new Error('Pass a grid loader (slateboxjs/boards/grid) to draw a grid sheet.'))) : null,
+      workshop?.kind === 'axis' ? (modules.axis ? modules.axis() : Promise.reject(new Error('Pass an axis loader (slateboxjs/boards/axis) to draw a timeline, an estimate or a spectrum.'))) : null,
       // A kit board's legend is its rulebook's sentences (boardChrome kitLegend), so a kit board needs it too.
       (workshop?.behaviour || needsKit) && !parts.rulebookLoaded() ? modules.behaviour() : null,
     ])

@@ -18,11 +18,11 @@ import { DEFAULT_NOTE_STYLE, registerRulebook, workshopLaneHeld, roundedBox, val
 import type { WorkshopEdit, WorkshopRef } from './edits'
 import type { BusinessEditStep, BusinessEditTools } from './kinds'
 import type { WorkshopFinder } from './names'
-import { readTallyShow, tallyRuleSentence, type TallyShow } from './tally'
-import { readRevealBody, readWriteBody, revealRuleSentence, writeRuleSentence, type RevealRuleBody, type WriteRuleBody } from './learnRules'
+import { readTallyBody, tallyRuleSentence, type TallyAs, type TallyShow } from './tally'
+import { readRevealBody, readWriteBody, revealRuleSentence, writeRuleSentence, type RevealAfter, type RevealRuleBody, type WriteRuleBody } from './learnRules'
 import { answerRuleCheck, answerRuleSentence, readAnswerQuestions, type AnswerQuestion } from './quiz'
 
-export type RuleKindId = 'capacity' | 'path' | 'gate' | 'bin' | 'answer' | 'tally' | 'reveal' | 'write' | TimeRuleKindId | NestRuleKindId | GridRuleKindId
+export type RuleKindId = 'capacity' | 'path' | 'gate' | 'bin' | 'answer' | 'tally' | 'reveal' | 'write' | TimeRuleKindId | NestRuleKindId | GridRuleKindId | AxisRuleKindId
 export const ruleKindIds: readonly RuleKindId[] = ['capacity', 'path', 'gate', 'bin']
 /** A plan's rule kinds (timeRules.ts, with the plans' rules): a launch plan's and a hiring plan's. */
 export type TimeRuleKindId = 'deadline' | 'overlap' | 'snap' | 'workdays' | 'blackout' | 'cascade' | 'locked'
@@ -30,6 +30,8 @@ export type TimeRuleKindId = 'deadline' | 'overlap' | 'snap' | 'workdays' | 'bla
 export type NestRuleKindId = 'nests' | 'children' | 'depth' | 'rank' | 'emptyDrop' | 'quadrant' | 'parent' | 'contains' | 'sameOwnerAs'
 /** A grid sheet's rule kinds (grid.ts): the tiles it uses, how many of a kind, what every page needs, how big a kind spans. */
 export type GridRuleKindId = 'tileTypes' | 'tileMax' | 'tileNeeds' | 'tileSpan'
+/** An axis board's rule kinds (axis.ts): the step values snap to, a chip on any row or its own, chips that fan out, a range's width. */
+export type AxisRuleKindId = 'axisSnap' | 'axisRows' | 'axisSpacing' | 'rangeWidth'
 
 /** Who set a rule, when, and from where (canvas: a rule control drawn on the board). Shown when a refusal is explained. */
 export interface RuleAudit { by: string; at: string; via: 'chat' | 'exec' | 'preset' | 'canvas' }
@@ -44,9 +46,12 @@ export type RuleBody =
   | { kind: 'answer'; questions: AnswerQuestion[] }
   // A poll's or a scale's (tally.ts): its columns say how everyone answered, as counts the host passes (Workshop.tally)
   // or, without them, the cards each column holds. When: always, once this person has answered, or only for the host.
-  | { kind: 'tally'; show: TallyShow }
+  // Round 2: `as` what it shows: counts (the default) or a distribution under an axis board's line.
+  | { kind: 'tally'; show: TallyShow; as?: TallyAs }
   // Predict-then-reveal (learnRules.ts): notes on the slate (by id) that stay hidden until this person has answered.
-  | { kind: 'reveal'; after: 'answer'; notes: string[] }
+  // Round 2: also on arrival, once all are placed or when the host says, and `truth` (the key's overlay, from the
+  // host's release only).
+  | { kind: 'reveal'; after: RevealAfter; notes?: string[]; truth?: boolean }
   // Write-your-own (learnRules.ts): one card is this person's words, up to maxChars; private keeps it to them alone.
   | { kind: 'write'; card: string; maxChars: number; private: boolean }
   // A plan's (launch or hiring): the line, overlap per team, snap, working days, a freeze, a slip's reach, a locked task.
@@ -77,6 +82,12 @@ export type RuleBody =
   | { kind: 'tileMax'; type: string; max: number; per: 'page' | 'sheet' }
   | { kind: 'tileNeeds'; type: string; atLeast: number; per: 'page' }
   | { kind: 'tileSpan'; type: string; rows: number; cols: number }
+  // axis.ts: values snap to a step; a chip sits on any row or its own; chips closer than min fan out (a warning only);
+  // a range is at least min and at most max wide (in the line's own distance: decades on a log line).
+  | { kind: 'axisSnap'; step: number }
+  | { kind: 'axisRows'; cards: 'any' | 'own' }
+  | { kind: 'axisSpacing'; min: number }
+  | { kind: 'rangeWidth'; min?: number; max?: number }
 
 export type BehaviourRule = RuleBody & { id: string; on: boolean; severity: 'refuse' | 'warn'; set: RuleAudit }
 
@@ -192,12 +203,12 @@ export function validateBehaviour(input: unknown, board: Workshop): Behaviour {
         return { ...base, kind: 'bin' as const, lane: laneId(rule.lane) }
       }
       case 'tally': {
-        known(['show'])
+        known(['show', 'as'])
         if (base.severity !== 'warn') throw new Error('A tally never refuses a move: it only counts.')
-        return { ...base, kind: 'tally' as const, show: readTallyShow(rule.show) }
+        return { ...base, kind: 'tally' as const, ...readTallyBody(rule, 'lanes') }
       }
       case 'reveal': {
-        known(['after', 'notes'])
+        known(['after', 'notes', 'truth'])
         if (base.severity !== 'warn') throw new Error('A reveal never refuses a move: it only shows notes once you answer.')
         return { ...base, kind: 'reveal' as const, ...readRevealBody(rule) }
       }
@@ -338,7 +349,7 @@ const registry: Record<string, {
     check: () => null,
   },
   tally: {
-    sentence: rule => tallyRuleSentence(rule as { show: TallyShow }),
+    sentence: rule => tallyRuleSentence(rule as { show: TallyShow; as?: TallyAs }),
     check: () => null,
   },
   reveal: {

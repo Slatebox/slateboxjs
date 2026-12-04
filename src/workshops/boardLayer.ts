@@ -5,10 +5,17 @@
 import type { Workshop } from './model'
 import type { BoardLayer, BoardLayerState } from './native'
 
+/**
+ * A moment of motion on a shape, played once per `key` on a layer (a redraw draws it still): `drop` falls in with an
+ * elastic bounce (a true spot landing), `pulse` swells once (an estimate's truth marker, a shift arrow), `draw` traces a
+ * line from its start (a drift line). With less motion asked for, nothing moves.
+ */
+export interface LayerAnim { kind: 'drop' | 'pulse' | 'draw'; key: string; delay?: number }
+
 export type LayerShape =
-  | { t: 'line'; x1: number; y1: number; x2: number; y2: number; color: string; width?: number; dash?: string }
+  | { t: 'line'; x1: number; y1: number; x2: number; y2: number; color: string; width?: number; dash?: string; role?: string; anim?: LayerAnim }
   /** A box; `role` names it in the document (data-board-layer), and a `grip-` role is drawn above the notes, on its bar. */
-  | { t: 'rect'; x: number; y: number; w: number; h: number; color: string; rx?: number; opacity?: number; role?: string }
+  | { t: 'rect'; x: number; y: number; w: number; h: number; color: string; rx?: number; opacity?: number; role?: string; anim?: LayerAnim }
   /**
    * A path; `arrow` puts an arrowhead at its end. `unlink` makes a 24px stroke under it, a button that removes
    * that link: a click, Enter or Space removes it; a tap first selects it, and a second tap removes it (`armed`:
@@ -17,6 +24,7 @@ export type LayerShape =
   | { t: 'path'; d: string; color: string; width?: number; hit?: number; fill?: string; dash?: string; role?: string
       /** How strong the line is (stroke-opacity; a fill keeps its own). */
       strokeOpacity?: number
+      anim?: LayerAnim
       /** The arrowhead; `note` is where the words a tapped link says end, if not just before the head. */
       arrow?: { x: number; y: number; angle: number; note?: { x: number; y: number } }; unlink?: { cardId: string; waitsOn: string; label: string; armed?: string }
       pick?: { key: string; label: string } }
@@ -63,6 +71,37 @@ function element(name: string, attributes: Record<string, string | number>, pain
   return node
 }
 
+/** The moments each layer group has played already: a redraw draws them still. */
+const played = new WeakMap<Element, Set<string>>()
+function reducedMotion(): boolean {
+  try { return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) } catch { return false }
+}
+function animateOnce(group: Element, node: SVGElement, anim: LayerAnim | undefined) {
+  if (!anim) return
+  const seen = played.get(group) ?? new Set<string>()
+  played.set(group, seen)
+  node.setAttribute('data-board-anim', anim.kind)
+  if (seen.has(anim.key)) return
+  seen.add(anim.key)
+  if (reducedMotion() || typeof (node as any).animate !== 'function') return
+  const delay = anim.delay ?? 0
+  try {
+    if (anim.kind === 'drop') {
+      ;(node as any).style.transformBox = 'fill-box'
+      ;(node as any).animate([{ translate: '0 -46px', opacity: 0 }, { translate: '0 6px', opacity: 1, offset: 0.6 }, { translate: '0 -3px', offset: 0.8 }, { translate: '0 0', opacity: 1 }],
+        { duration: 720, delay, easing: 'cubic-bezier(.2,.9,.3,1.2)', fill: 'backwards' })
+    } else if (anim.kind === 'pulse') {
+      ;(node as any).style.transformBox = 'fill-box'
+      ;(node as any).style.transformOrigin = 'center'
+      ;(node as any).animate([{ scale: '1' }, { scale: '1.6', offset: 0.35 }, { scale: '1' }], { duration: 900, delay, easing: 'ease-out', iterations: 2 })
+    } else {
+      const length = Number((node as any).getTotalLength?.()) || 400
+      ;(node as any).animate([{ strokeDasharray: length + ' ' + length, strokeDashoffset: length }, { strokeDasharray: length + ' ' + length, strokeDashoffset: 0 }],
+        { duration: 640, delay, easing: 'ease-out', fill: 'backwards' })
+    }
+  } catch { /* drawn still */ }
+}
+
 /** A link selected by a tap, waiting for a second tap to be removed. */
 export interface LinkSelection { armed: string | null; arm(key: string | null): void }
 
@@ -76,11 +115,15 @@ export function renderLayerShapes(group: SVGGElement, shapes: LayerShape[], onUn
   const buttons: SVGElement[] = []
   for (const shape of shapes) {
     if (shape.t === 'line') {
-      group.appendChild(element('line', { x1: shape.x1, y1: shape.y1, x2: shape.x2, y2: shape.y2, 'stroke-width': shape.width ?? 1,
-        ...(shape.dash ? { 'stroke-dasharray': shape.dash } : {}) }, { stroke: shape.color }))
+      const node = element('line', { x1: shape.x1, y1: shape.y1, x2: shape.x2, y2: shape.y2, 'stroke-width': shape.width ?? 1,
+        ...(shape.dash ? { 'stroke-dasharray': shape.dash } : {}), ...(shape.role ? { 'data-board-layer': shape.role } : {}) }, { stroke: shape.color })
+      group.appendChild(node)
+      animateOnce(group, node, shape.anim)
     } else if (shape.t === 'rect') {
-      group.appendChild(element('rect', { x: shape.x, y: shape.y, width: Math.max(0, shape.w), height: Math.max(0, shape.h), rx: shape.rx ?? 0,
-        ...(shape.opacity !== undefined ? { opacity: shape.opacity } : {}), ...(shape.role ? { 'data-board-layer': shape.role } : {}) }, { fill: shape.color }))
+      const node = element('rect', { x: shape.x, y: shape.y, width: Math.max(0, shape.w), height: Math.max(0, shape.h), rx: shape.rx ?? 0,
+        ...(shape.opacity !== undefined ? { opacity: shape.opacity } : {}), ...(shape.role ? { 'data-board-layer': shape.role } : {}) }, { fill: shape.color })
+      group.appendChild(node)
+      animateOnce(group, node, shape.anim)
     } else if (shape.t === 'text') {
       const text = element('text', { x: shape.x, y: shape.y, 'font-size': shape.size ?? 13, 'text-anchor': shape.anchor ?? 'start',
         'font-family': 'system-ui, sans-serif', ...(shape.bold ? { 'font-weight': 600 } : {}), ...(shape.role ? { 'data-board-layer': shape.role } : {}),
@@ -141,11 +184,13 @@ export function renderLayerShapes(group: SVGGElement, shapes: LayerShape[], onUn
         group.appendChild(hit)
         buttons.push(hit)
       }
-      group.appendChild(element('path', { d: shape.d, fill: 'none', 'stroke-width': shape.width ?? 1.5, 'pointer-events': 'none',
+      const drawn = element('path', { d: shape.d, fill: 'none', 'stroke-width': shape.width ?? 1.5, 'pointer-events': 'none',
         ...(shape.dash ? { 'stroke-dasharray': shape.dash } : {}), ...(shape.role ? { 'data-board-layer': shape.role } : {}),
         ...(shape.strokeOpacity !== undefined ? { 'stroke-opacity': shape.strokeOpacity } : {}),
         ...(shape.fill ? { 'stroke-linecap': 'round', 'stroke-linejoin': 'round' } : {}) },
-        { stroke: shape.color === 'none' ? 'transparent' : shape.color, ...(shape.fill && shape.fill !== 'none' ? { fill: shape.fill } : {}) }))
+        { stroke: shape.color === 'none' ? 'transparent' : shape.color, ...(shape.fill && shape.fill !== 'none' ? { fill: shape.fill } : {}) })
+      group.appendChild(drawn)
+      animateOnce(group, drawn, shape.anim)
       if (shape.arrow) {
         const { x, y, angle } = shape.arrow
         group.appendChild(element('path', { d: 'M0 0 L-8 -4.5 L-8 4.5 Z', transform: `translate(${x} ${y}) rotate(${angle})`, 'pointer-events': 'none' }, { fill: shape.color }))
