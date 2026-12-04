@@ -234,4 +234,24 @@ describe('a note a view-only viewer may write in (viewOnlyEdit)', () => {
     expect(note('card-reflection', slate).canEditTextInline()).toBe(true)
     expect(note('plain', slate).canEditTextInline()).toBe(false)
   })
+  it('Enter on it opens its editor (words all selected, as a double-click does); on an ordinary note of a view-only slate it does not', async () => {
+    const { Keyboard } = await import('../../src/core/Keyboard')
+    const slate = slateWith({ canEditText: true, viewOnlyEdit: true }, { isReadOnly: () => true, isCommentOnly: () => false })
+    slate.capabilitiesOf = () => ({ canEditText: true })
+    const enter = (id: string) => {
+      const startInline = vi.fn(() => true)
+      slate.selectedNodes = [{ id, options: { id }, editor: { startInline } }]
+      const keys: any = new Keyboard(slate)
+      const event = { key: 'Enter', preventDefault: vi.fn() }
+      const opened = keys.startInlineEditSelected(event)
+      return { opened, startInline, event }
+    }
+    const reflection = enter('card-reflection')
+    expect(reflection.opened).toBe(true)
+    expect(reflection.startInline).toHaveBeenCalledWith()
+    expect(reflection.event.preventDefault).toHaveBeenCalled()
+    const plain = enter('plain')
+    expect(plain.opened).toBe(false)
+    expect(plain.startInline).not.toHaveBeenCalled()
+  })
 })

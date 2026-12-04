@@ -667,13 +667,15 @@ export class Keyboard {
     }
     if (!node?.editor?.startInline || node.nestedSvg) return false;
     // The keyboard must not open what a double-click would refuse: a read-only or
-    // comment-only viewer, or a locked note, cannot edit text by pressing Enter.
+    // comment-only viewer, or a locked note, cannot edit text by pressing Enter. A
+    // note a viewer may write in (a learner's reflection: editsWhileViewOnly) opens
+    // as a double-click opens it, its words all selected, so typing replaces them.
     const slate: any = this.slate;
     if (
       node.options?.isLocked ||
       slate?.capabilitiesOf?.(node).canEditText === false ||
       slate?.options?.enabled === false ||
-      slate?.isReadOnly?.() ||
+      (slate?.isReadOnly?.() && !slate?.editsWhileViewOnly?.(node)) ||
       (slate?.isCommentOnly?.() && !node.options?.isComment)
     ) return false;
     e.preventDefault();
