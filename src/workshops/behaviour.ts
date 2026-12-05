@@ -139,8 +139,8 @@ const slug = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/
  * fields the board has, at most 12 rules, no contradictions. Throws the sentence a person is given.
  */
 export function validateBehaviour(input: unknown, board: Workshop): Behaviour {
-  const raw = record(input, 'Unsupported behaviour version.')
-  if (raw.version !== 1) throw new Error('Unsupported behaviour version.')
+  const raw = record(input, 'Unsupported behavior version.')
+  if (raw.version !== 1) throw new Error('Unsupported behavior version.')
   const family = behaviourFamily(board)
   if (!family) throw new Error('Only boards of columns and pipelines take rules for now.')
   if (typeof raw.rev !== 'number' || !Number.isInteger(raw.rev) || raw.rev < 0 || raw.rev > 1e9) throw new Error('A rulebook needs a whole revision number.')

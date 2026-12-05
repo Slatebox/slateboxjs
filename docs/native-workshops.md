@@ -105,7 +105,7 @@ opts in (nothing changes for a slate of one board):
 
 One artwork function draws every view: `workshopToSlate(model, { native: true, origin })`.
 
-| Note | Name | Behaviour |
+| Note | Name | Behavior |
 |---|---|---|
 | Lane header | `lane-<id>` | Selectable, not draggable. Double-click or type to rename. |
 | Caption | `caption-<id>` | `N of M` with a capacity, `N cards` without, `$amount · description` for the budget experience, points for a release plan. Decoration: no pointer input, focus or selection. |
@@ -138,17 +138,17 @@ model, as new notes.
 ## In the host's note style
 
 With no `style`, lanes and cards are drawn as the engine draws an ordinary note: the same family,
-size, text colour, border and (for cards) fill (`DEFAULT_NOTE_STYLE`, exported from `slateboxjs`),
+size, text color, border and (for cards) fill (`DEFAULT_NOTE_STYLE`, exported from `slateboxjs`),
 with square corners. A host whose notes look different passes that look in `style`, and every lane
 header, caption and card takes it; `style.backgroundColor` is the host's note fill, for cards. A
-host whose notes do not look like its lanes (white text on a coloured note, say) passes that look
+host whose notes do not look like its lanes (white text on a colored note, say) passes that look
 in `style.card` (`backgroundColor`, `textColor`, `fontFamily`, `fontSize`, `borderColor`,
 `borderWidth`, `cornerRadius`): cards take it and lanes and captions do not. A card
-is recognisable as a card by where it sits, in a lane, not by a skin of its own. Lane fills and the
+is recognizable as a card by where it sits, in a lane, not by a skin of its own. Lane fills and the
 tint behind each lane stay the workshop's own, and so does a map's token, which is a playing piece.
 
-A card made from an ordinary note keeps that note's look (`card.look`: fill, text colour, type
-family and size, border colour and width), and a card that leaves the lanes becomes a note drawn
+A card made from an ordinary note keeps that note's look (`card.look`: fill, text color, type
+family and size, border color and width), and a card that leaves the lanes becomes a note drawn
 exactly as the card was.
 
 Cards are 228 by 76 and lane headers 228 by 58, whatever the type size. A label that would not fit
@@ -189,7 +189,7 @@ them, so a map wider than the screen is fitted smaller.
   canvas pans the canvas that way, faster the nearer the edge, and stays under the pointer or finger
   while it does. An edge only pulls once the card has been carried toward it, so a card that starts
   beside an edge can be carried away in peace. Refusal and cancel return the card to where it
-  started, however far the canvas has moved. (This is the drag policy's behaviour for every
+  started, however far the canvas has moved. (This is the drag policy's behavior for every
   governed note; `onPan` and `onPanEnd` are not called for it.)
 - **Keyboard.** The canvas has the keyboard when focus is inside it or nowhere on the page; a press
   on the canvas takes focus from a control beside it. A key pressed on a button, field, dialog or
@@ -242,7 +242,7 @@ experience) an ordinary note and a card trade places by being dropped:
 - **Lines.** A card is a note, lines and all. A note joined to other notes by lines becomes a card
   with its lines, and a card dropped on the canvas becomes a note with them. On a board of plain
   lanes a card has its connector plugs, as any note does: a line is drawn from a card to a note,
-  from a note to a card, or between two cards, and restyled, labelled or taken away like any line.
+  from a note to a card, or between two cards, and restyled, labeled or taken away like any line.
   A line with a card at either end is the board's (`Workshop.lines`, ends named by card id or note
   id): the card's note holds the connector, so `exportJSON` never saves it, and the host persists
   it with the board (`onChange({ line: { set } })` or `{ line: { remove } }`, one undo step each).
@@ -368,7 +368,7 @@ legal boards instead, pass `chooseCandidate: dragologyCandidates` (from `slatebo
 needs React installed, mounts nothing). The native controller still refuses a drop on a lane the
 rules close and a drop outside every lane, which Dragology's `closest()` cannot express.
 
-## Smart components: behaviour as data
+## Smart components: behavior as data
 
 A board's rules live on the board (`workshop.behaviour`: up to 12 rules, each `refuse` or `warn`, with who set it).
 One `check(before, after)` decides a drag, a chat edit, exec's `check_move` and the server's whole save, in the same

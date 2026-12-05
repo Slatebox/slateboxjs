@@ -112,10 +112,10 @@ export const SLATE_KEYS: Record<string, SlateKey> = {
     ...option("autoResizeNodesBasedOnText"),
   },
   showGrid: { spec: { type: "boolean" }, description: "Show the grid behind the canvas.", ...viewPort("showGrid") },
-  snapToObjects: { spec: { type: "boolean" }, description: "A dragged note snaps to the edges of its neighbours.", ...viewPort("snapToObjects") },
+  snapToObjects: { spec: { type: "boolean" }, description: "A dragged note snaps to the edges of its neighbors.", ...viewPort("snapToObjects") },
   defaultLineColor: {
     spec: { type: "color" },
-    description: "The slate's line colour: every connector and every note's line colour takes it, as the Colours panel does.",
+    description: "The slate's line color: every connector and every note's line color takes it, as the Colors panel does.",
     store: (slate, value) => {
       slate.options.defaultLineColor = value;
       for (const node of slate.nodes) {
@@ -193,7 +193,7 @@ export function checkBackground(value: any, label: string): string[] {
     if (gradient.colors === undefined && gradient.stops !== undefined) {
       // The stops give the colors.
     } else if (!Array.isArray(gradient.colors) || gradient.colors.length < 2 || gradient.colors.length > 8) {
-      errors.push(`${label}.gradient.colors must list 2 to 8 colours.`);
+      errors.push(`${label}.gradient.colors must list 2 to 8 colors.`);
     } else {
       gradient.colors.forEach((item: unknown, index: number) => {
         const problem = checkValue({ type: "color" }, item, `${label}.gradient.colors[${index}]`);

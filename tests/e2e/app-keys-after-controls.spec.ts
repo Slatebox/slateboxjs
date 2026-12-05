@@ -34,7 +34,7 @@ const keyboardAt = (page: Page) => page.evaluate(() => {
 })
 // The colour popover of the style bar over the selected note (restated 2026-11-19: the docked
 // note pane was replaced by the style bar; the rule it checks is the same).
-const pane = (page: Page) => page.getByRole('group', { name: 'Colour', exact: true })
+const pane = (page: Page) => page.getByRole('group', { name: 'Color', exact: true })
 /** The popover has gone, and a press on the canvas reaches the canvas again. */
 const paneClosed = (page: Page) => expect(pane(page)).toBeHidden()
 
@@ -66,7 +66,7 @@ async function addNote(page: Page, text: string, x: number, y: number) {
 
 /** Open the colour popover from the selected note's style bar. */
 async function openPane(page: Page) {
-  await page.getByRole('toolbar', { name: 'Note', exact: true }).getByRole('button', { name: 'Fill colour' }).click()
+  await page.getByRole('toolbar', { name: 'Note', exact: true }).getByRole('button', { name: 'Fill color' }).click()
   await expect(pane(page).getByRole('tab', { name: 'Fill', exact: true })).toBeVisible()
   return pane(page)
 }
@@ -74,7 +74,7 @@ async function openPane(page: Page) {
 /** Pick a colour the note does not have yet from the slate's colours. */
 async function pickSwatch(page: Page, text: string) {
   const before = await optionOf(page, text, 'backgroundColor')
-  await pane(page).getByRole('radiogroup', { name: 'Slate colours' }).locator('[role="radio"][aria-checked="false"]').first().click()
+  await pane(page).getByRole('radiogroup', { name: 'Slate colors' }).locator('[role="radio"][aria-checked="false"]').first().click()
   await expect.poll(() => optionOf(page, text, 'backgroundColor'), 'the swatch restyled the note').not.toBe(before)
 }
 

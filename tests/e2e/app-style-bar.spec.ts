@@ -93,7 +93,7 @@ test('one note: the bar sits above it, clear of the top connect dot, with no eng
     // The old pane and group toolbar are gone.
     await expect(page.locator('[aria-label="Node Properties"], [aria-label="groupToolbar"]')).toHaveCount(0)
     // Keyboard: Tab from the canvas reaches the bar; the arrows move along it; focus is visible.
-    await toolbar.getByRole('button', { name: 'Fill colour' }).focus()
+    await toolbar.getByRole('button', { name: 'Fill color' }).focus()
     await page.keyboard.press('ArrowRight')
     await expect(toolbar.getByRole('button', { name: 'Border', exact: true })).toBeFocused()
   } finally { await removeTestGuest(page, id) }
@@ -105,8 +105,8 @@ test('fill, text Auto, size and the custom picker: saved, undone and kept after 
     id = await openSlate(page)
     await select(page, 'Welcome!')
     const before = await opt(page, 'Welcome!', 'backgroundColor')
-    await bar(page).getByRole('button', { name: 'Fill colour' }).click()
-    const colours = group(page, 'Colour')
+    await bar(page).getByRole('button', { name: 'Fill color' }).click()
+    const colours = group(page, 'Color')
     await expect(colours.getByRole('tab', { name: 'Fill' })).toHaveAttribute('aria-selected', 'true')
     await colours.getByRole('radio', { name: 'Forest' }).click()
     await expect.poll(() => opt(page, 'Welcome!', 'backgroundColor')).toBe('#24493a')
@@ -116,11 +116,11 @@ test('fill, text Auto, size and the custom picker: saved, undone and kept after 
     await expect(colours.getByRole('radio', { name: /Auto/ })).toHaveAttribute('aria-checked', 'true')
     // Custom colour beside the panel.
     await colours.getByRole('tab', { name: 'Fill' }).click()
-    await colours.getByRole('button', { name: 'Custom colour…' }).click()
-    const custom = group(page, 'Custom colour')
+    await colours.getByRole('button', { name: 'Custom color…' }).click()
+    const custom = group(page, 'Custom color')
     await expect(custom).toBeVisible()
-    await custom.getByRole('textbox', { name: 'Hex colour' }).fill('#123456')
-    await custom.getByRole('button', { name: 'Use colour' }).click()
+    await custom.getByRole('textbox', { name: 'Hex color' }).fill('#123456')
+    await custom.getByRole('button', { name: 'Use color' }).click()
     await expect.poll(() => opt(page, 'Welcome!', 'backgroundColor')).toBe('#123456')
     await page.keyboard.press('Escape')
     // Size: Large; the text and the box are not changed by it.
@@ -183,7 +183,7 @@ test('More: values in the rows, the font grid and bold, Locked, a bad link said 
     await bar(page).getByRole('button', { name: 'More', exact: true }).click()
     await group(page, 'More').getByRole('switch', { name: 'Locked' }).click()
     await expect.poll(() => opt(page, 'Welcome!', 'isLocked')).toBe(true)
-    await expect(bar(page).getByRole('button', { name: 'Fill colour' })).toHaveCount(0)
+    await expect(bar(page).getByRole('button', { name: 'Fill color' })).toHaveCount(0)
     await expect(bar(page).getByRole('button', { name: 'Delete' })).toHaveCount(0)
     await expect(group(page, 'More').getByRole('switch', { name: 'Locked' })).toHaveAttribute('aria-checked', 'true')
   } finally { await removeTestGuest(page, id) }
@@ -197,8 +197,8 @@ test('copy style goes to the selection only, is saved and undone, and needs no f
     await addNote(page, 'Beta', 200, 460)
     await addNote(page, 'Gamma', 200, 660)
     await select(page, 'Welcome!')
-    await bar(page).getByRole('button', { name: 'Fill colour' }).click()
-    await group(page, 'Colour').getByRole('radio', { name: 'Ink' }).click()
+    await bar(page).getByRole('button', { name: 'Fill color' }).click()
+    await group(page, 'Color').getByRole('radio', { name: 'Ink' }).click()
     await expect.poll(() => opt(page, 'Welcome!', 'backgroundColor')).toBe('#1f2a2a')
     await page.keyboard.press('Escape')
     await bar(page).getByRole('button', { name: 'More', exact: true }).click()
@@ -287,10 +287,10 @@ test('a line: its own bar with its own values, no dashed button on the bar, Patt
     const line = bar(page, 'Line')
     await expect(line).toBeVisible()
     await expect(page.locator('#slateCanvas .line-toolbar')).toHaveCount(0)
-    await line.getByRole('button', { name: 'Line colour' }).click()
-    const ticked = page.getByRole('radiogroup', { name: 'Line colour' }).locator('[aria-checked="true"]')
+    await line.getByRole('button', { name: 'Line color' }).click()
+    const ticked = page.getByRole('radiogroup', { name: 'Line color' }).locator('[aria-checked="true"]')
     await expect(ticked).toHaveCount(1)
-    await expect(ticked).toHaveAttribute('aria-label', 'Current colour, Red')
+    await expect(ticked).toHaveAttribute('aria-label', 'Current color, Red')
     await page.keyboard.press('Escape')
     expect(await line.getByRole('button', { name: /dash/i }).count()).toBe(0)
     await line.getByRole('radio', { name: 'Thick' }).click()
@@ -316,7 +316,7 @@ test('a hidden tab takes its control with it: no gap, no empty panel', async ({ 
     })
     await select(page, 'Welcome!')
     await expect(bar(page)).toBeVisible()
-    await expect(bar(page).getByRole('button', { name: 'Fill colour' })).toHaveCount(0)
+    await expect(bar(page).getByRole('button', { name: 'Fill color' })).toHaveCount(0)
     await expect(bar(page).getByRole('button', { name: 'Border', exact: true })).toHaveCount(0)
     await expect(bar(page).getByRole('button', { name: 'Shape' })).toHaveCount(0)
     await expect(bar(page).getByRole('radio', { name: 'Large text', exact: true })).toBeVisible()
@@ -367,7 +367,7 @@ test('a workshop card: Edit, Move to (only lanes it may go to), Ask; no colour o
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
     const cardBar = bar(page, 'Card: Alpha')
     await expect(cardBar).toBeVisible()
-    await expect(cardBar.getByRole('button', { name: /Fill|Border|Shape|Text colour/ })).toHaveCount(0)
+    await expect(cardBar.getByRole('button', { name: /Fill|Border|Shape|Text colou?r/ })).toHaveCount(0)
     // Above the lane, so its title stays readable.
     const laneBox = (await page.locator('#slateCanvas [data-node-id^="lane-now"]').first().boundingBox())!
     const barBox = (await cardBar.boundingBox())!
@@ -399,7 +399,7 @@ test.describe('phone', () => {
       const toolbar = bar(page)
       await expect(toolbar).toBeVisible()
       const names = await toolbar.getByRole('button').evaluateAll(els => els.map(el => el.getAttribute('aria-label')))
-      expect(names).toEqual(['Colour', 'Style', 'Ask Slatebox about this note', 'More', 'Delete'])
+      expect(names).toEqual(['Color', 'Style', 'Ask Slatebox about this note', 'More', 'Delete'])
       for (const b of await toolbar.getByRole('button').all()) {
         const r = (await b.boundingBox())!
         expect(r.height).toBeGreaterThanOrEqual(44)
@@ -410,7 +410,7 @@ test.describe('phone', () => {
       expect(barBox.x + barBox.width).toBeLessThanOrEqual(390)
       await toolbar.getByRole('button', { name: 'Style' }).click()
       const style = page.getByRole('dialog', { name: 'Style' })
-      await expect(style.getByRole('radiogroup', { name: 'Fill colour' })).toBeVisible()
+      await expect(style.getByRole('radiogroup', { name: 'Fill color' })).toBeVisible()
       await expect(style.getByRole('radiogroup', { name: 'Text size' })).toBeVisible()
       await style.getByRole('radio', { name: 'Large text', exact: true }).click()
       await expect.poll(() => opt(page, 'Welcome!', 'fontSize')).toBe(28)

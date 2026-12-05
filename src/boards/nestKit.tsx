@@ -519,7 +519,7 @@ export const nestKit: WorkshopBoardKit = {
   notes: (board, layout, origin, style) => partNotes(nestLayout(board, layout).parts, board, origin, style),
   editsBetween: nestEditsBetween,
   layer: slate => createBoardLayer(slate, paint),
-  cardKeys: 'Right puts it under the card above it, Left takes it out, Up and Down move it among its neighbours.',
+  cardKeys: 'Right puts it under the card above it, Left takes it out, Up and Down move it among its neighbors.',
   label(board, part) {
     const card = board.cards.find(item => 'card-' + item.id === part)
     if (!card) return null

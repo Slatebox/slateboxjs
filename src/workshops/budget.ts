@@ -177,7 +177,7 @@ export function sampleBudget(): Workshop {
     ],
     cards: [
       { id: 'contractor', label: 'Contractor', laneId: 'product', amount: 45000 },
-      { id: 'licences', label: 'Platform licences', laneId: 'product', amount: 200000 },
+      { id: 'licenses', label: 'Platform licenses', laneId: 'product', amount: 200000 },
       { id: 'hires', label: 'Two account executives', laneId: 'sales', amount: 320000 },
       { id: 'panel', label: 'Research panel', laneId: 'design', amount: 120000 },
       { id: 'ads', label: 'Launch ads', laneId: 'marketing', amount: 150000 },

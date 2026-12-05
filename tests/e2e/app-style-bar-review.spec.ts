@@ -111,7 +111,7 @@ test('a collaborator\'s change reaches an open bar (a note, a line\'s More); a n
     await page.getByRole('switch', { name: 'Locked' }).click()
     await expect.poll(() => opt(b, 'Welcome!', 'isLocked')).toBe(true)
     // B's open bar reads the note again: XL, and only what a locked note offers.
-    await expect(bar(b).getByRole('button', { name: 'Fill colour' })).toHaveCount(0)
+    await expect(bar(b).getByRole('button', { name: 'Fill color' })).toHaveCount(0)
     await expect(bar(b).getByRole('button', { name: 'Delete' })).toHaveCount(0)
     await expect(bar(b).getByRole('button', { name: 'More', exact: true })).toBeVisible()
     // A unlocks: B gets its controls back, with XL ticked.
@@ -143,7 +143,7 @@ test('a line\'s bar covers neither the line nor the notes at its ends; its colou
       expect(overlaps(barBox, box), `the line bar covers ${text}`).toBe(false)
     }
     // Colours that show as lines, each with a readable name.
-    await bar(page, 'Line').getByRole('button', { name: 'Line colour' }).click()
+    await bar(page, 'Line').getByRole('button', { name: 'Line color' }).click()
     const names = await page.locator('#sb-pop-line-colour [role="radio"]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''))
     expect(names.length).toBeGreaterThan(6)
     for (const n of names) expect(n).not.toMatch(/#|rgb/)
@@ -170,7 +170,7 @@ test('keyboard: Tab goes note, its connect dots, then the bar; Escape goes back 
     expect(stops.at(-1)).toBe('BAR')
     for (const s of stops.slice(0, -1)) expect(s).toMatch(/connected note/i)
     expect(stops.length).toBeLessThanOrEqual(5)
-    expect((await focused(page)).label).toBe('Fill colour')
+    expect((await focused(page)).label).toBe('Fill color')
     await page.keyboard.press('Shift+Tab')
     await expect.poll(async () => (await focused(page)).label).toMatch(/connected note/i)
     await page.keyboard.press('Tab')
@@ -186,15 +186,15 @@ test('keyboard: Tab goes note, its connect dots, then the bar; Escape goes back 
     await page.keyboard.press('Enter')
     await expect.poll(async () => (await focused(page)).inPop).toBe(true)
     let guard = 0
-    while ((await focused(page)).group !== 'Slate colours' && guard++ < 8) await page.keyboard.press('Tab')
+    while ((await focused(page)).group !== 'Slate colors' && guard++ < 8) await page.keyboard.press('Tab')
     const first = await focused(page)
-    expect(first.group).toBe('Slate colours')
+    expect(first.group).toBe('Slate colors')
     await page.keyboard.press('ArrowRight')
     const second = await focused(page)
-    expect(second.group).toBe('Slate colours')
+    expect(second.group).toBe('Slate colors')
     expect(second.label).not.toBe(first.label)
     await page.keyboard.press('Tab')
-    expect((await focused(page)).group).not.toBe('Slate colours')
+    expect((await focused(page)).group).not.toBe('Slate colors')
     // Escape closes the panel and gives the keyboard back to its button.
     await page.keyboard.press('Escape')
     await expect.poll(async () => (await focused(page)).inBar).toBe(true)
