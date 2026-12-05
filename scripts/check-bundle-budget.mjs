@@ -48,8 +48,9 @@ const ceilings = {
   // Raised again by the measured delta of engine/phone-layout (2026-12-04: a lesson's tree outline on a phone, its tray two
   // across and a card let go on a card going under it; a lesson tree's closer cards, levels and tray): built 23439 / 7528
   // before, 23968 / 7704 after, +529 raw, +176 gzip. Still a lazy chunk, never on the homepage.
-  // ONE measured ceiling for both (course train c11, 2026-12-05): MEASURED_NEST
-  'boards-nest.mjs': { raw: 25585, gzip: 8087 },
+  // ONE measured ceiling for both (course train c11, 2026-12-05: drop cues + phone-layout built together on launch/drag):
+  // 25775 / 8167, measured.
+  'boards-nest.mjs': { raw: 25775, gzip: 8167 },
   // The grid sheet (a page composer) and its rules: loaded with the rules. Measured at its first build (45554 / 14200),
   // plus a little.
   'workshop-grid.mjs': { raw: 47000, gzip: 14800 },
@@ -67,7 +68,8 @@ const ceilings = {
   // lanes'), the one under the pointer, and their drawing (workshops/dropCues.ts behind dropCuesLazy.ts). A chunk of its
   // own, fetched when a pointer comes over a board's card, presses one or the keyboard focuses one, so a plain slate
   // never loads it; it takes what it shares from ./workshop-model.mjs. Set to its measured size at its first build.
-  'dropCues-*.mjs': { raw: 9590, gzip: 3615 },
+  // (course train c11: 3616 gzip measured with phone-layout's lesson code beside it, one byte over its first measure)
+  'dropCues-*.mjs': { raw: 9590, gzip: 3616 },
   // The grid sheet's kit, with its QR encoder (uqr, vendored): its own chunk, loaded with the boards only for a slate that
   // holds a grid sheet. Measured at its first build (36939 / 12020), plus a little.
   'boards-grid.mjs': { raw: 38500, gzip: 12600 },
