@@ -10,6 +10,7 @@ import {
   off as svgOff,
 } from "@svgdotjs/svg.js";
 
+import { CULLED } from "./viewCull";
 import "@svgdotjs/svg.draggable.js";
 // Outline-aware edge point (attaches to the real shape outline incl. svgContent
 // artwork) — used to make the connect-drag PREVIEW match the committed connector.
@@ -1723,6 +1724,8 @@ export class Node {
    */
   private fitTextToNode(): void {
     if (!this.textElement || this.nestedSvg) return;
+    // A note the view cull set aside (core/viewCull.ts) measures as nothing: it keeps the fit it has.
+    if (this.svgGroup?.node?.hasAttribute?.(CULLED)) return;
     const t = this.textElement as any;
     // Clear any prior fit-scale so we measure the NATURAL text size.
     try {

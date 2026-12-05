@@ -54,6 +54,7 @@ import { settleLineLayer } from "./lineLayer";
 import { framesBehind, holdsBox, settleFrameLayer } from "./frameLayer";
 import type { Presentation } from "./Presentation";
 import { Camera } from "./Camera";
+import { ViewCull } from "./viewCull";
 import { getAvailableFilters } from "./Filters";
 import { getAvailableAnimations, type AnimationDef } from "./Animations";
 import { loadAllFonts as loadAllFontsForSlate } from "./FontLoader";
@@ -363,6 +364,8 @@ export class Slate {
   public presentation!: Presentation;
   /** Eased camera flights over the viewbox (Prezi arcs, roll, cuts). */
   public camera!: Camera;
+  /** Leaves notes far outside the view out of layout and paint, once a host enables it (core/viewCull.ts). */
+  public viewCull!: ViewCull;
   public options: SlateOptions;
   // Runtime-injected by Connector for global line/marker containers
   public linesContainer?: any;
@@ -733,6 +736,7 @@ export class Slate {
       if (!this._destroyed && !this.presentation) startPresentation(module);
     }).catch(error => console.warn("SLATE: the presentation mode could not load", error));
     this.camera = new Camera(this);
+    this.viewCull = new ViewCull(this);
 
     // Make canvas responsive
     this.makeResponsive();
@@ -847,6 +851,7 @@ export class Slate {
       this.collab.disconnect();
     }
     this.camera?.destroy();
+    this.viewCull?.destroy();
     if (this.presentation) {
       this.presentation.stop();
     }
