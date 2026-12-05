@@ -39,6 +39,10 @@ export interface DropCueState {
   palette?: WorkshopPalette
   /** Draw above this element (the last lane column), under every other note. */
   above?: Element | null
+  /** The card in hand when it is not moving (picked by a tap or the keyboard): ringed, so it is plain which card goes. */
+  picked?: { x: number; y: number; width: number; height: number; path?: string } | null
+  /** Zoomed out (a phone), lines and words grow by this so they still read on screen (chromeScaleAt; 1 at 75% and up). */
+  scale?: number
 }
 
 const svgNS = 'http://www.w3.org/2000/svg'
@@ -98,45 +102,54 @@ export function createDropCues(slate: any) {
       clear()
       if (!state.targets.length && !state.ghost) return
       const ink = cueInk(state.palette)
+      const k = Math.max(1, state.scale ?? 1)
       for (const group of [under, top]) group.setAttribute('transform', `translate(${state.origin.x} ${state.origin.y})`)
       for (const target of state.targets) {
         const over = state.over === target.name
-        const pad = target.ring ? 5 : 0
+        const pad = target.ring ? 5 * k : 0
         const box = { x: target.x - pad, y: target.y - pad, w: target.width + pad * 2, h: target.height + pad * 2 }
         const shape = make('path', {
           d: rounded(box.x, box.y, box.w, box.h, target.ring ? 12 : 10),
           'data-cue-target': target.name, 'data-cue': target.open ? (over ? 'over' : 'open') : 'refused',
           ...(target.reason && { 'data-cue-reason': target.reason }),
           fill: target.ring ? 'none' : target.open ? ink.open : ink.dim,
-          'fill-opacity': target.open ? (over ? 0.16 : 0.07) : 0.28,
+          'fill-opacity': target.open ? (over ? 0.18 : 0.1) : 0.28,
           stroke: target.open ? ink.open : ink.refuse,
-          'stroke-width': target.open ? (over ? 3 : 2) : 1.5,
-          'stroke-opacity': target.open ? (over ? 0.95 : 0.7) : 0.6,
-          ...(!target.open && { 'stroke-dasharray': '6 5' }),
+          'stroke-width': (target.open ? (over ? 3 : 2) : 1.5) * k,
+          'stroke-opacity': target.open ? (over ? 0.95 : 0.75) : 0.6,
+          ...(!target.open && { 'stroke-dasharray': `${6 * k} ${5 * k}` }),
         })
         under.appendChild(shape)
         if (target.line && target.open) {
-          under.appendChild(make('line', { x1: target.line.x1, y1: target.line.y, x2: target.line.x2, y2: target.line.y, stroke: ink.open, 'stroke-width': over ? 14 : 10,
+          under.appendChild(make('line', { x1: target.line.x1, y1: target.line.y, x2: target.line.x2, y2: target.line.y, stroke: ink.open, 'stroke-width': (over ? 14 : 10) * k,
             'stroke-opacity': over ? 0.35 : 0.22, 'stroke-linecap': 'round', 'data-cue-line': target.name }))
         }
         if (!target.open) {
           // A small no-entry mark at its top right corner, above the notes so a card in the way never hides it.
-          const cx = box.x + box.w - 12, cy = box.y + 12
+          const cx = box.x + box.w - 12 * k, cy = box.y + 12 * k
           const mark = make('g', { 'data-cue-mark': target.name })
-          mark.appendChild(make('circle', { cx, cy, r: 7, fill: ink.halo, stroke: ink.refuse, 'stroke-width': 1.75 }))
-          mark.appendChild(make('line', { x1: cx - 4.5, y1: cy + 4.5, x2: cx + 4.5, y2: cy - 4.5, stroke: ink.refuse, 'stroke-width': 1.75, 'stroke-linecap': 'round' }))
+          mark.appendChild(make('circle', { cx, cy, r: 7 * k, fill: ink.halo, stroke: ink.refuse, 'stroke-width': 1.75 * k }))
+          mark.appendChild(make('line', { x1: cx - 4.5 * k, y1: cy + 4.5 * k, x2: cx + 4.5 * k, y2: cy - 4.5 * k, stroke: ink.refuse, 'stroke-width': 1.75 * k, 'stroke-linecap': 'round' }))
           top.appendChild(mark)
         }
-        if (!target.open && over && target.reason) say(target.reason, box.x + box.w / 2, box.y - 8)
+        if (!target.open && over && target.reason) say(target.reason, box.x + box.w / 2, box.y - 8 * k)
+      }
+      if (state.picked) {
+        // The card waiting to go: a ring just outside it (under it, so its words stay clear).
+        // A marker's triangle: its own outline, stroked wide under it, so the ring follows the triangle and not its box.
+        const p = state.picked, gap = 5 * k
+        under.appendChild(make('path', p.path
+          ? { d: shiftPath(p.path, p.x, p.y), fill: 'none', stroke: ink.open, 'stroke-width': gap * 2 + 3 * k, 'stroke-linejoin': 'round', 'stroke-opacity': 0.95, 'data-cue-picked': '' }
+          : { d: rounded(p.x - gap, p.y - gap, p.width + gap * 2, p.height + gap * 2, 12 * k), fill: 'none', stroke: ink.open, 'stroke-width': 3 * k, 'stroke-opacity': 0.95, 'data-cue-picked': '' }))
       }
       if (state.refusal) say(state.refusal.text, state.refusal.x, state.refusal.y)
       if (state.ghost) {
         const g = state.ghost
         under.appendChild(make('path', { d: g.path ? shiftPath(g.path, g.x, g.y) : rounded(g.x, g.y, g.width, g.height, 10), fill: ink.open, 'fill-opacity': 0.12,
-          stroke: ink.open, 'stroke-width': 2, 'stroke-dasharray': '7 5', 'data-cue-ghost': '' }))
+          stroke: ink.open, 'stroke-width': 2 * k, 'stroke-dasharray': `${7 * k} ${5 * k}`, 'data-cue-ghost': '' }))
         if (g.text) {
-          const words = make('text', { x: g.x + g.width / 2, y: g.y - 8, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 600, fill: ink.open,
-            stroke: ink.halo, 'stroke-width': 4, 'paint-order': 'stroke', 'stroke-linejoin': 'round', 'font-family': 'var(--slatebox-board-font, system-ui, sans-serif)', 'data-cue-ghost-text': '' })
+          const words = make('text', { x: g.x + g.width / 2, y: g.y - 8 * k, 'text-anchor': 'middle', 'font-size': 18 * k, 'font-weight': 600, fill: ink.open,
+            stroke: ink.halo, 'stroke-width': 4 * k, 'paint-order': 'stroke', 'stroke-linejoin': 'round', 'font-family': 'var(--slatebox-board-font, system-ui, sans-serif)', 'data-cue-ghost-text': '' })
           words.textContent = g.text
           top.appendChild(words)
         }
@@ -147,7 +160,7 @@ export function createDropCues(slate: any) {
       if (top.firstChild) root.appendChild(top)
 
       function say(text: string, x: number, y: number) {
-        const words = make('text', { x, y, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 600, fill: ink.refuse, stroke: ink.halo, 'stroke-width': 4,
+        const words = make('text', { x, y, 'text-anchor': 'middle', 'font-size': 16 * k, 'font-weight': 600, fill: ink.refuse, stroke: ink.halo, 'stroke-width': 4 * k,
           'paint-order': 'stroke', 'stroke-linejoin': 'round', 'font-family': 'var(--slatebox-board-font, system-ui, sans-serif)', 'data-cue-said': '' })
         words.textContent = text
         top.appendChild(words)

@@ -890,19 +890,27 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     if (outcome?.kind === 'candidate' && !under) over = targets.find(target => target.name === workshopNodeIds.column(outcome.laneId))?.name ?? null
     // A kit's own refusal under the pointer (a rule of what sits under what), said where the pointer is.
     const said = point && local(point)
-    const refusal = outcome?.kind === 'refused' && said && (!under || under.open) ? { text: outcome.reason, x: said.x, y: said.y - 28 } : null
+    const scale = chromeScaleAt(zoomNow())
+    const refusal = outcome?.kind === 'refused' && said && (!under || under.open) ? { text: outcome.reason, x: said.x, y: said.y - 28 * scale } : null
     let ghost: { x: number; y: number; width: number; height: number; path?: string; text?: string } | null = null
     if (outcome?.kind === 'candidate') {
       const note = notesOf(outcome.next).find(item => item.options.id === workshopNodeIds.card(cardId))?.options
       if (note) {
         ghost = { x: Number(note.xPos) - origin.x, y: Number(note.yPos) - origin.y, width: Number(note.width), height: Number(note.height) }
-        // A marker shows its outline and the value it would read.
-        if (note.hitBox) Object.assign(ghost, { path: note.vectorPath as string, text: String(note.text ?? '').split('\n').pop() })
+        // A marker shows its outline, and (when the card is not on its way there under the pointer, which reads it itself)
+        // the value it would read.
+        if (note.hitBox) Object.assign(ghost, { path: note.vectorPath as string, ...(!held && { text: String(note.text ?? '').split('\n').pop() }) })
       }
     }
     const above = value.lanes.map(lane => owned.get(noteId(workshopNodeIds.column(lane.id)))?.svgGroup?.node as Element | undefined)
       .reduce<Element | null>((top, node) => !node ? top : !top || top.compareDocumentPosition(node) & 4 ? node : top, null)
-    cues.draw({ origin, targets, over, refusal, ghost, palette: value.appearance?.palette, above })
+    // A card picked but not moving is ringed where it sits, so it is plain which card goes.
+    const stillId = !held && !staged && armed ? noteId(workshopNodeIds.card(armed.cardId)) : null
+    const still = stillId ? owned.get(stillId)?.options : null
+    const shape = stillId ? drawn.get(stillId) : null
+    const picked = still ? { x: (still.x ?? 0) - origin.x, y: (still.y ?? 0) - origin.y, width: still.width ?? 0, height: still.height ?? 0,
+      ...(shape?.hitBox && shape.vectorPath && { path: String(shape.vectorPath) }) } : null
+    cues.draw({ origin, targets, over, refusal, ghost, palette: value.appearance?.palette, above, picked, scale })
   }
   /** Where the pointer last was during a drag of a card (for the cues: which place is under it). */
   let lastHeldPoint: WorldPoint | null = null
@@ -1365,6 +1373,15 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
   // the card stays picked (onEscape leaves it).
   const ownKeyDown = policy.onKeyDown!
   policy.onKeyDown = (node: any, event: KeyboardEvent) => {
+    // A card picked by a tap (told "press Escape to put it down") is put down where it is: the card's own Escape (an
+    // axis marker's, back to its tray) would undo where it was placed. A keyed move or a choice in progress (a plan's L)
+    // keeps its own Escape.
+    const part = kindOf(node?.id)
+    if (event.key === 'Escape' && armed?.via === 'tap' && !staged && !held && !picking && !grip && part?.kind === 'card' && part.key === armed.cardId) {
+      escapeTaken = event
+      disarm(true)
+      return true
+    }
     const handled = ownKeyDown.call(policy, node, event)
     if (handled && event.key === 'Escape') escapeTaken = event
     return handled
@@ -2770,6 +2787,9 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     }
     const moving = held?.cardId ?? staged?.cardId
     drops = new Map()
+    // A kit that names its own drop places (an axis, a tree, a sheet) is lit by the drop cues alone: its lanes keep their
+    // borders (an axis's whole board framed in the slate's green beside the board's own cue colors read as two answers).
+    const lanesLit = !kit?.dropTargets
     if (moving) {
       const from = value.cards.find(card => card.id === moving)?.laneId
       const open = workshopDestinations(value, moving)
@@ -2781,8 +2801,8 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
         drops.set(lane.id, 'closed')
       }
       const over = held ? held.outcome : staged?.laneId ? { kind: 'candidate' as const, laneId: staged.laneId } : null
-      if (over?.kind === 'candidate') { outline(over.laneId, ACCEPT, 3, true); drops.set(over.laneId, 'over') }
-      if (over?.kind === 'refused') { outline(over.laneId, REFUSE, 3); drops.set(over.laneId, 'refused') }
+      if (over?.kind === 'candidate') { if (lanesLit) outline(over.laneId, ACCEPT, 3, true); drops.set(over.laneId, 'over') }
+      if (over?.kind === 'refused') { if (lanesLit) outline(over.laneId, REFUSE, 3); drops.set(over.laneId, 'refused') }
     }
     if (hovering && !moving) {
       for (const laneId of hovering.open) if (laneId !== hovering.laneId) { outline(laneId, OFFER, 2); drops.set(laneId, 'open') }
