@@ -95,15 +95,16 @@ export const MARKER_HIT = 44
  */
 export function axisMarker(board: Workshop, layout: WorkshopBoardLayout = {}): { width: number; height: number; font: number; tri?: { x: number; y: number; width: number; height: number } } | null {
   const narrow = Boolean(layout.narrow)
-  const t = layout.lesson && !narrow ? LESSON_TYPE : 1, r = (n: number) => Math.round(n * t)
-  const font = narrow ? 12 : r(14), line = font * 1.3, top = 6, k = 0.8
+  // A lesson's words a size up, a phone's too (its chips' narrow learn type, 18: the words a phone station reads at)
+  const t = layout.lesson ? (narrow ? NARROW_LESSON_TYPE : LESSON_TYPE) : 1, r = (n: number) => Math.round(n * t)
+  const font = r(narrow ? 12 : 14), line = font * 1.3, top = 6, k = 0.8
   const chips = board.cards
   if (!chips.length || board.axis!.range) return null
   const values = [board.axis!.min, board.axis!.max, ...axisTicks(board).map(tick => tick.at), ...chips.flatMap(card => card.at === undefined ? [] : [card.at])]
   const widest = (texts: string[]) => Math.max(0, ...texts.map(text => text.length)) * font * 0.56 + 10
   // A line of words `i` (1 or 2) down a triangle of width w and height k·w has w − (top + i·line)/k of room.
   const need = Math.max(widest(chips.map(card => card.label || ' ')) + (top + line) / k, widest(values.map(value => axisText(board, value))) + (top + 2 * line) / k)
-  const least = Math.max(MARKER_HIT / k, narrow ? 64 : r(84)), most = narrow ? 150 : r(200)
+  const least = Math.max(MARKER_HIT / k, r(narrow ? 64 : 84)), most = r(narrow ? 150 : 200)
   if (need > most) return null
   const width = Math.round(Math.max(least, need))
   // A lesson board at desktop size keeps phone-layout's chip band (a chip and its stem: lessonBand): a marker taller than

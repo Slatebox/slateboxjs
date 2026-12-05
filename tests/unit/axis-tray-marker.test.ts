@@ -30,6 +30,8 @@ describe('a marker waits in its tray as the triangle it becomes', () => {
           expect([chip.width, chip.height]).toEqual([after.width, after.height])
           expect(chip.markerTri).toEqual(after.markerTri)
           expect(chip.fontSize).toBe(after.fontSize)
+          // a phone lesson's marker reads at its chips' narrow learn type (a phone station's words at 18 or more)
+          if ('lesson' in layout && 'narrow' in layout) expect(chip.fontSize).toBeGreaterThanOrEqual(18)
           expect(chip.text).toBe(card.label)
           expect(Math.min(chip.width, chip.height)).toBeGreaterThanOrEqual(MARKER_HIT)
           // inside the tray, under its header

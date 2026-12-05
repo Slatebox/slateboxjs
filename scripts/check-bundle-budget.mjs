@@ -66,8 +66,9 @@ const ceilings = {
   // Raised by the measured delta of the lesson marker cap (course train c11, 2026-12-05: a marker taller than a chip's
   // band sets its words above a smaller triangle; markerTri): 22125 / 7660 measured. Still a lazy chunk.
   // Raised by the measured delta of fix/axis-tray-triangle (owner on TEST, 2026-12-05: the marker waiting in its tray
-  // "should be one right away"): a waiting chip of a marker board is drawn as that marker: +169 raw, +52 gzip.
-  'boards-axis.mjs': { raw: 22294, gzip: 7712 },
+  // "should be one right away"): a waiting chip of a marker board is drawn as that marker, and a phone lesson's marker
+  // reads at its chips' 18: +172 raw, +52 gzip.
+  'boards-axis.mjs': { raw: 22297, gzip: 7712 },
   // The drop cues (engine/markers-drop-cues-lazy, 2026-12-05): where a card in hand may go (the kit's places, else its
   // lanes'), the one under the pointer, and their drawing (workshops/dropCues.ts behind dropCuesLazy.ts). A chunk of its
   // own, fetched when a pointer comes over a board's card, presses one or the keyboard focuses one, so a plain slate
