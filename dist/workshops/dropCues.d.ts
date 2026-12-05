@@ -47,6 +47,16 @@ export interface DropCueState {
     palette?: WorkshopPalette;
     /** Draw above this element (the last lane column), under every other note. */
     above?: Element | null;
+    /** The card in hand when it is not moving (picked by a tap or the keyboard): ringed, so it is plain which card goes. */
+    picked?: {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+        path?: string;
+    } | null;
+    /** Zoomed out (a phone), lines and words grow by this so they still read on screen (chromeScaleAt; 1 at 75% and up). */
+    scale?: number;
 }
 /** The cue colors for a board: its palette's accent on its columns, else the slate's own accept and refuse colors. */
 export declare function cueInk(palette?: WorkshopPalette): {

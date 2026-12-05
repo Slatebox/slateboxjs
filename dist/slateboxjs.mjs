@@ -6331,7 +6331,7 @@ class lh {
     const t = this.node.slate, e = t?.governanceOf?.(this.node) || t?.isHostNarrowed?.(this.node) ? t.capabilitiesOf(this.node) : null, i = !!this.options.resizeEnabled && e?.canResize !== !1, s = !!this.options.rotateEnabled && e?.canRotate !== !1;
     try {
       const o = this.target;
-      typeof o.select == "function" && (o.select({
+      if (typeof o.select == "function" && (o.select({
         rotationPoint: e ? s : this.options.rotateEnabled,
         // svg.select.js' default updateHandle divides by the distance between
         // adjacent handle points; when a transient/degenerate bbox makes points
@@ -6352,7 +6352,11 @@ class lh {
         aroundCenter: this.options.aroundCenter,
         grid: this.options.grid ?? 1,
         degree: this.options.degree ?? 0.1
-      }), this.styleSelectionUi(), e && this.hideHandles(!i, !s), this.addEventListeners(), this.isActive = !0;
+      }), this.styleSelectionUi(), e && this.hideHandles(!i, !s), this.node.svgGroup?.node?.querySelector?.(":scope > [data-sb-hit]")) {
+        const r = o.remember?.("_selectHandler")?.selection?.node?.querySelector?.(".svg_select_shape");
+        r && r.setAttribute("visibility", "hidden");
+      }
+      this.addEventListeners(), this.isActive = !0;
     } catch (o) {
       console.warn("Failed to enable resize/rotate:", o);
     }

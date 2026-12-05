@@ -4707,7 +4707,7 @@ function Ko(n, t, e, i, s = 20) {
 }
 let hi = null, Rn = null;
 function Qo() {
-  return Rn || (Rn = import("./canvas-handles-CL-WA0_b.mjs").then((n) => hi = n)), Rn;
+  return Rn || (Rn = import("./canvas-handles-GB4vcGnP.mjs").then((n) => hi = n)), Rn;
 }
 function ds(n, t) {
   if (hi) return hi.updateHandles(n, t);
@@ -4738,7 +4738,7 @@ function Vc(n, t, { idleTimeout: e = 3e3, fallbackDelay: i = 200 } = {}) {
 let ln = null, kn = null;
 const di = /* @__PURE__ */ new Set();
 function Jo() {
-  return kn || (kn = import("./canvas-orthoRoute-V31VAuB3.mjs").then((n) => {
+  return kn || (kn = import("./canvas-orthoRoute-c-sLd3Ps.mjs").then((n) => {
     ln = n;
     const t = [...di];
     di.clear();
@@ -5604,7 +5604,7 @@ class Oh {
     const t = this.node.slate, e = t?.governanceOf?.(this.node) || t?.isHostNarrowed?.(this.node) ? t.capabilitiesOf(this.node) : null, i = !!this.options.resizeEnabled && e?.canResize !== !1, s = !!this.options.rotateEnabled && e?.canRotate !== !1;
     try {
       const o = this.target;
-      typeof o.select == "function" && (o.select({
+      if (typeof o.select == "function" && (o.select({
         rotationPoint: e ? s : this.options.rotateEnabled,
         // svg.select.js' default updateHandle divides by the distance between
         // adjacent handle points; when a transient/degenerate bbox makes points
@@ -5625,7 +5625,11 @@ class Oh {
         aroundCenter: this.options.aroundCenter,
         grid: this.options.grid ?? 1,
         degree: this.options.degree ?? 0.1
-      }), this.styleSelectionUi(), e && this.hideHandles(!i, !s), this.addEventListeners(), this.isActive = !0;
+      }), this.styleSelectionUi(), e && this.hideHandles(!i, !s), this.node.svgGroup?.node?.querySelector?.(":scope > [data-sb-hit]")) {
+        const r = o.remember?.("_selectHandler")?.selection?.node?.querySelector?.(".svg_select_shape");
+        r && r.setAttribute("visibility", "hidden");
+      }
+      this.addEventListeners(), this.isActive = !0;
     } catch (o) {
       console.warn("Failed to enable resize/rotate:", o);
     }
@@ -6750,7 +6754,7 @@ class Bh {
       }
   }
 }
-const F = {}, Hh = () => F.lineTool ?? null, Fh = async () => F.lineTool ?? (F.lineTool = await import("./canvas-LineTool-0mkjk3BS.mjs")), Uh = () => F.birdsEye ?? null, $h = async () => F.birdsEye ?? (F.birdsEye = await import("./canvas-BirdsEye-mb3ULkeZ.mjs")), Yh = () => F.undoRedo ?? null, jh = async () => F.undoRedo ?? (F.undoRedo = await import("./canvas-UndoRedo-DGLjZVNY.mjs")), Xh = () => F.mediaInput ?? null, Wh = async () => F.mediaInput ?? (F.mediaInput = await import("./canvas-MediaInput-C3XIOIna.mjs")), qh = () => F.contextMenu ?? null, Vh = async () => F.contextMenu ?? (F.contextMenu = await import("./canvas-ContextMenu-D_c3ec2H.mjs")), Zh = () => F.keyboard ?? null, Kh = async () => F.keyboard ?? (F.keyboard = await import("./canvas-Keyboard-DdfvcYBk.mjs")), Qh = () => F.presentation ?? null, Jh = async () => F.presentation ?? (F.presentation = await import("./canvas-Presentation-ydUBNUZh.mjs")), td = () => F.mediaNote ?? null, ed = async () => F.mediaNote ?? (F.mediaNote = await import("./canvas-MediaNote-BXoPZVeT.mjs")), Zf = () => F.artworkDraw ?? null, Kf = async () => F.artworkDraw ?? (F.artworkDraw = await import("./canvas-ArtworkDraw-DE-lq-U7.mjs")), nd = () => F.exportModes ?? null, id = async () => F.exportModes ?? (F.exportModes = await import("./canvas-exportModes-BsHpfrw5.mjs")), qe = /* @__PURE__ */ new Set(), ee = /* @__PURE__ */ new Map(), sd = /* @__PURE__ */ new Set([
+const F = {}, Hh = () => F.lineTool ?? null, Fh = async () => F.lineTool ?? (F.lineTool = await import("./canvas-LineTool-B65t-asN.mjs")), Uh = () => F.birdsEye ?? null, $h = async () => F.birdsEye ?? (F.birdsEye = await import("./canvas-BirdsEye-DmWpuUHe.mjs")), Yh = () => F.undoRedo ?? null, jh = async () => F.undoRedo ?? (F.undoRedo = await import("./canvas-UndoRedo-DhTMF7P-.mjs")), Xh = () => F.mediaInput ?? null, Wh = async () => F.mediaInput ?? (F.mediaInput = await import("./canvas-MediaInput-BXp_-b1O.mjs")), qh = () => F.contextMenu ?? null, Vh = async () => F.contextMenu ?? (F.contextMenu = await import("./canvas-ContextMenu-BY-kIY7y.mjs")), Zh = () => F.keyboard ?? null, Kh = async () => F.keyboard ?? (F.keyboard = await import("./canvas-Keyboard-B2H_gfCE.mjs")), Qh = () => F.presentation ?? null, Jh = async () => F.presentation ?? (F.presentation = await import("./canvas-Presentation-ydUBNUZh.mjs")), td = () => F.mediaNote ?? null, ed = async () => F.mediaNote ?? (F.mediaNote = await import("./canvas-MediaNote-BXoPZVeT.mjs")), Zf = () => F.artworkDraw ?? null, Kf = async () => F.artworkDraw ?? (F.artworkDraw = await import("./canvas-ArtworkDraw-DE-lq-U7.mjs")), nd = () => F.exportModes ?? null, id = async () => F.exportModes ?? (F.exportModes = await import("./canvas-exportModes-DISjL83t.mjs")), qe = /* @__PURE__ */ new Set(), ee = /* @__PURE__ */ new Map(), sd = /* @__PURE__ */ new Set([
   "arial",
   "arial, sans-serif",
   "helvetica",
@@ -7556,7 +7560,7 @@ function br(n) {
 }
 let K = null, Pn = null;
 function Rd() {
-  return Pn ?? (Pn = import("./canvas-Paint-BeVQnzQK.mjs").then(
+  return Pn ?? (Pn = import("./canvas-Paint-CDlLz0Of.mjs").then(
     (n) => K = n,
     (n) => {
       throw Pn = null, console.warn("[slatebox] could not load note paint", n), n;
@@ -8573,7 +8577,7 @@ function Sr(n) {
 }
 let dt = null, Fn = null;
 function Er() {
-  return Fn ?? (Fn = import("./canvas-noteExtras-B1busF1v.mjs").then(
+  return Fn ?? (Fn = import("./canvas-noteExtras-C6b-gHXF.mjs").then(
     (n) => dt = n,
     (n) => {
       throw Fn = null, console.warn("[slatebox] could not load the infographic note code", n), n;
@@ -8808,7 +8812,7 @@ const le = class le {
       }
       const d = this.svgGroup.group();
       if (d.node.setAttribute("class", "node-link-badge"), d.node.setAttribute("style", "cursor:pointer"), d.node.setAttribute("role", "link"), d.node.setAttribute("tabindex", "0"), d.node.setAttribute("aria-label", l(a.linkLabel) || "Open link"), c)
-        import("./canvas-drillNav-DoifmU3K.mjs").then((p) => {
+        import("./canvas-drillNav-CsIQR14S.mjs").then((p) => {
           this._linkBadge === d && p.drawLinkStack(d, this.options, c);
         }).catch(() => {
         });
@@ -14131,7 +14135,7 @@ class Lf {
    * viewport. Resolves with the camera it lands on; rejects with an AbortError as flyTo does.
    */
   async drill(t, e = {}) {
-    const { drillPlan: i } = await import("./canvas-drillNav-DoifmU3K.mjs"), s = i({ ...t, view: this.viewport() });
+    const { drillPlan: i } = await import("./canvas-drillNav-CsIQR14S.mjs"), s = i({ ...t, view: this.viewport() });
     if (!this.slate) return s.to;
     if (this.stop(), e.signal?.aborted) throw Je();
     return this.apply(s.from), this.flyTo({ state: s.to }, { arc: s.arc, duration: s.duration, reduced: s.arc === "cut", signal: e.signal, onFrame: e.onFrame });
@@ -14177,9 +14181,9 @@ class Lf {
   }
 }
 let vi = null, zf = null;
-const Xs = () => zf ?? (zf = import("./canvas-effects-C3mKBWjm.mjs").then((n) => vi = n));
+const Xs = () => zf ?? (zf = import("./canvas-effects-DcfCk0Cd.mjs").then((n) => vi = n));
 let xi = null, Gf = null;
-const Ws = () => Gf ?? (Gf = import("./canvas-pathEffects-D5_CfOya.mjs").then((n) => xi = n)), qs = vn + hn / 2 + 4, Bf = ["canMove", "canResize", "canRotate", "canDuplicate", "canConnect", "canEditText"];
+const Ws = () => Gf ?? (Gf = import("./canvas-pathEffects-B6zZ6mAK.mjs").then((n) => xi = n)), qs = vn + hn / 2 + 4, Bf = ["canMove", "canResize", "canRotate", "canDuplicate", "canConnect", "canEditText"];
 function Hf(n) {
   return { left: n.left, top: n.top, right: n.right, bottom: n.bottom, width: n.right - n.left, height: n.bottom - n.top };
 }

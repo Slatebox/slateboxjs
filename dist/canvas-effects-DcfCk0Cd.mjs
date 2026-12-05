@@ -1,4 +1,4 @@
-import { p as y } from "./canvas-canvas-C9RMheRA.mjs";
+import { p as y } from "./canvas-canvas-BFCfHX1d.mjs";
 const d = ["flow", "travel", "sweep"], g = "http://www.w3.org/2000/svg", w = Object.freeze({ ripple: "#2d6cdf", pulse: "#2d6cdf", glow: "#2e7d32", shake: "#c62828" }), h = { ripple: 520, pulse: 420, glow: 1100, shake: 380 }, A = "data-sb-effect";
 function x(s, e, l, o, a, r) {
   const n = s.ownerDocument;
