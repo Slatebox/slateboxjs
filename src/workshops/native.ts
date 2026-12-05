@@ -116,6 +116,11 @@ export interface PartPlace {
   textYAlign?: 'top' | 'middle' | 'bottom'
   /** A placed value's marker on an axis (axisMarker): a triangle pointing down, drawn in a box the whole of which takes the pointer. */
   marker?: boolean
+  /**
+   * A capped marker's triangle inside its box (a lesson board at desktop size: axisMarker): its name and value set just
+   * above the triangle, in the same note, so the band stays a chip's. Absent, the triangle fills the box.
+   */
+  markerTri?: { x: number; y: number; width: number; height: number }
 }
 
 export type { DropTarget } from './dropCues'

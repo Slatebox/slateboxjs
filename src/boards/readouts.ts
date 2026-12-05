@@ -110,12 +110,14 @@ function fitText(text: string, size: number, width: number, height: number) {
 }
 
 /** A marker's outline: a triangle pointing down, its top corners softly rounded, its tip sharp (where it reads the value). */
-export function markerPath(width: number, height: number): string {
+export function markerPath(width: number, height: number, ox = 0, oy = 0): string {
   const w = width, h = height, r = Math.min(6, w / 8)
   const len = Math.hypot(w / 2, h), dx = (w / 2) / len * r, dy = h / len * r
-  const n = (v: number) => Math.round(v * 100) / 100
-  return `M ${n(r)} 0 H ${n(w - r)} Q ${n(w)} 0 ${n(w - dx)} ${n(dy)} L ${n(w / 2)} ${n(h)} L ${n(dx)} ${n(dy)} Q 0 0 ${n(r)} 0 Z`
+  const X = (v: number) => Math.round((v + ox) * 100) / 100, Y = (v: number) => Math.round((v + oy) * 100) / 100
+  return `M ${X(r)} ${Y(0)} H ${X(w - r)} Q ${X(w)} ${Y(0)} ${X(w - dx)} ${Y(dy)} L ${X(w / 2)} ${Y(h)} L ${X(dx)} ${Y(dy)} Q ${X(0)} ${Y(0)} ${X(r)} ${Y(0)} Z`
 }
+/** A marker part's outline: its triangle where it stands in its box (markerTri), else the whole box. */
+const markerOutline = (part: PartPlace) => (part.markerTri ? markerPath(part.markerTri.width, part.markerTri.height, part.markerTri.x, part.markerTri.y) : markerPath(part.width, part.height))
 
 /** The parts as slate notes at `origin`: handles are see-through and borderless, the rest drawn in the host's note style. */
 export function partNotes(parts: PartPlace[], board: Workshop, origin: { x: number; y: number }, style: WorkshopNoteStyle): NodeJSON[] {
@@ -154,7 +156,7 @@ export function partNotes(parts: PartPlace[], board: Workshop, origin: { x: numb
       Object.assign(part, { fill, line: part.line ?? edge ?? DEFAULT_CARD_LOOK.borderColor,
         lineWidth: part.lineWidth ?? host?.borderWidth ?? style.borderWidth ?? DEFAULT_CARD_LOOK.borderWidth,
         ink: part.ink ?? (own ? undefined : host?.textColor) ?? style.textColor ?? DEFAULT_CARD_LOOK.textColor,
-        vectorPath: part.marker ? markerPath(part.width, part.height) : part.vectorPath ?? (corner > 0 ? roundedBox(part.width, part.height, corner) : undefined) })
+        vectorPath: part.marker ? markerOutline(part) : part.vectorPath ?? (corner > 0 ? roundedBox(part.width, part.height, corner) : undefined) })
       // The slate's notes' effect (none when they have none); with no notes to follow, the card look's shadow.
       effect = host ? host.effect : DEFAULT_CARD_LOOK.effect
     }
@@ -165,7 +167,7 @@ export function partNotes(parts: PartPlace[], board: Workshop, origin: { x: numb
     const text = fitted?.text ?? words
     return { options: { id: part.name, text, name: board.cards.find(card => 'card-' + card.id === part.name)?.label ?? words,
       xPos: origin.x + part.x, yPos: origin.y + part.y, width: part.width, height: part.height, shapeHint: 'rectangle',
-      vectorPath: part.marker ? markerPath(part.width, part.height) : part.vectorPath ?? `M 0 0 H ${part.width} V ${part.height} H 0 Z`,
+      vectorPath: part.marker ? markerOutline(part) : part.vectorPath ?? `M 0 0 H ${part.width} V ${part.height} H 0 Z`,
       // A tile's picture (a grid sheet's image, QR code or sticker), with the picture's own size so it is drawn true.
       ...(part.image && { image: part.image, imageOrigWidth: part.imageOrigWidth ?? part.width, imageOrigHeight: part.imageOrigHeight ?? part.height }),
       ...(part.borderStyle && { borderStyle: part.borderStyle }), ...(part.textXAlign && { textXAlign: part.textXAlign }), ...(part.textYAlign && { textYAlign: part.textYAlign }),

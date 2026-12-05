@@ -93,7 +93,7 @@ export const MARKER_HIT = 44
  * dragged. Null when a name would not fit one (a timeline's moments): those chips stay cards on stems. Its note's box
  * is the hit area (at least MARKER_HIT each way), see-through outside the triangle (partNotes, hitBox).
  */
-export function axisMarker(board: Workshop, layout: WorkshopBoardLayout = {}): { width: number; height: number; font: number } | null {
+export function axisMarker(board: Workshop, layout: WorkshopBoardLayout = {}): { width: number; height: number; font: number; tri?: { x: number; y: number; width: number; height: number } } | null {
   const narrow = Boolean(layout.narrow)
   const t = layout.lesson && !narrow ? LESSON_TYPE : 1, r = (n: number) => Math.round(n * t)
   const font = narrow ? 12 : r(14), line = font * 1.3, top = 6, k = 0.8
@@ -106,8 +106,25 @@ export function axisMarker(board: Workshop, layout: WorkshopBoardLayout = {}): {
   const least = Math.max(MARKER_HIT / k, narrow ? 64 : r(84)), most = narrow ? 150 : r(200)
   if (need > most) return null
   const width = Math.round(Math.max(least, need))
+  // A lesson board at desktop size keeps phone-layout's chip band (a chip and its stem: lessonBand): a marker taller than
+  // the band fits it, its name and value set just above a smaller triangle in the same note (the whole box still takes
+  // the pointer), the words at the lesson's size.
+  if (layout.lesson && !narrow) {
+    const band = lessonBand(r), rows = board.axis!.rows?.length ?? 1
+    const room = rows > 1 ? band - 10 : band + 10
+    if (Math.round(width * k) > room) {
+      const words = Math.ceil(top + 2 * line)
+      const triH = Math.max(Math.round(MARKER_HIT * k), Math.min(Math.round(0.8 * band), room - words))
+      const triW = Math.round(triH / k)
+      const textW = Math.ceil(widest([...chips.map(card => card.label || ' '), ...values.map(value => axisText(board, value))])) + 12
+      const boxW = Math.max(triW, textW, MARKER_HIT)
+      return { width: boxW, height: words + triH, font, tri: { x: Math.round((boxW - triW) / 2), y: words, width: triW, height: triH } }
+    }
+  }
   return { width, height: Math.round(width * k), font }
 }
+/** A lesson axis band at desktop size: as tall as a chip and its stem (phone-layout), whatever its markers are. */
+const lessonBand = (r: (n: number) => number) => r(CHIP_H) + 44
 
 /** Chips that would overlap on one row fan out upward in levels, so none hides another. */
 function levels(board: Workshop, chips: WorkshopCard[], width: number, chipW: number): Map<string, number> {
@@ -151,7 +168,7 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
     // learn mode's band is as tall as its chip (or marker) and stem need (the editor's 120 leaves room to grab a chip from
     // above); a placed value stacks by its marker's height when the board draws markers
     const unit = marker ? marker.height : chipH
-    const height = (lessonPhone ? unit + 34 : lesson ? unit + 44 : r(BAND)) + most(row.id) * (unit + 6)
+    const height = (lessonPhone ? unit + 34 : lesson ? lessonBand(r) : r(BAND)) + most(row.id) * (unit + 6)
     bands.push({ id: row.id, top: y, height })
     y += height
   }
@@ -193,7 +210,7 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
       const last = band === bands[bands.length - 1]
       const tip = (last ? lineY - 2 : band.top + band.height - 10) - level * (marker.height + 6)
       parts.push({ name: 'card-' + card.id, x: x - marker.width / 2, y: tip - marker.height, width: marker.width, height: marker.height, text: card.label + '\n' + axisText(board, card.at!),
-        fontSize: marker.font, marker: true, textYAlign: 'top',
+        fontSize: marker.font, marker: true, textYAlign: 'top', ...(marker.tri && { markerTri: marker.tri }),
         ...(axisLocked(board).has(card.id) && { fill: '#ece7da', ink: '#1d2b2a', borderStyle: 'dashed' as const }) })
       continue
     }
