@@ -10,7 +10,7 @@ import {
   off as svgOff,
 } from "@svgdotjs/svg.js";
 
-import { CULLED } from "./viewCull";
+import { CULLED } from "./viewCullHandle";
 import "@svgdotjs/svg.draggable.js";
 // Outline-aware edge point (attaches to the real shape outline incl. svgContent
 // artwork) — used to make the connect-drag PREVIEW match the committed connector.

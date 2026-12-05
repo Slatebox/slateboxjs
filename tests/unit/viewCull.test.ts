@@ -57,28 +57,29 @@ describe("ViewCull", () => {
     expect(cull.stats().total).toBe(0);
   });
 
-  it("sets aside the notes beyond the margin, keeps those within it", () => {
+  it("sets aside the notes beyond the margin (a share of the view's shorter side), keeps those within it", () => {
     const s = fakeSlate(200);
     const cull = new ViewCull(s);
     cull.enable({ margin: 0.5, keep: 1 });
-    // view 0..1000 wide, margin 0.5 -> -500..1500: notes at x 0..1400 (n0..n7) shown
+    // view 1000x600, margin 0.5 of the shorter side (300) -> -300..1300: notes at x 0..1200 (n0..n6) shown
     const hidden = culled(s);
     expect(hidden).not.toContain("n0");
-    expect(hidden).not.toContain("n7");
-    expect(hidden).toContain("n8");
+    expect(hidden).not.toContain("n6");
+    expect(hidden).toContain("n7");
     expect(hidden).toContain("n199");
-    expect(cull.stats()).toEqual({ culled: 192, total: 200 });
+    expect(cull.stats()).toEqual({ culled: 193, total: 200 });
   });
 
   it("follows the view through the viewBox attribute, with a keep band so edge notes do not flicker", async () => {
     const s = fakeSlate(200);
     const cull = new ViewCull(s);
     cull.enable({ margin: 0.5, keep: 1 });
-    // Move right by 600: the margin band is 100..2100; n0 (0..100) is outside the margin but inside keep (-400..2600).
+    // Move right by 600: the margin band is 300..1900; n0 (0..100) is outside it but inside keep (0..2200).
     s.canvas.viewbox(600, 0, 1000, 600);
     await tick();
     expect(culled(s)).not.toContain("n0");
-    expect(culled(s)).not.toContain("n10"); // 2000..2100 comes in
+    expect(culled(s)).not.toContain("n9"); // 1800..1900 comes in
+    expect(culled(s)).toContain("n10");
     // Far away: n0 goes.
     s.canvas.viewbox(20000, 0, 1000, 600);
     await tick();
@@ -145,5 +146,32 @@ describe("Camera with a view cull", () => {
     expect(frames).toBeGreaterThan(20);
     expect(missing).toBe(0);
     expect(culledAtSomeFrame).toBeGreaterThan(0);
+  });
+});
+
+describe("slate.viewCull (fetched on first use)", () => {
+  it("enable fetches the cull and runs it; a disable before it arrives wins; destroy stops it", async () => {
+    const { viewCullHandle } = await import("../../src/core/viewCullHandle");
+    const s = fakeSlate(200);
+    const h = viewCullHandle(s);
+    expect(h.enabled()).toBe(false);
+    expect(h.stats()).toEqual({ culled: 0, total: 0 });
+    await h.enable({ margin: 0.5, keep: 1 });
+    expect(h.enabled()).toBe(true);
+    expect(h.stats()).toEqual({ culled: 193, total: 200 });
+    h.disable();
+    expect(culled(s)).toEqual([]);
+
+    const s2 = fakeSlate(200);
+    const h2 = viewCullHandle(s2);
+    const pending = h2.enable();
+    h2.disable();
+    await pending;
+    expect(h2.enabled()).toBe(false);
+    expect(culled(s2)).toEqual([]);
+
+    h.destroy();
+    await h.enable();
+    expect(h.enabled()).toBe(false);
   });
 });

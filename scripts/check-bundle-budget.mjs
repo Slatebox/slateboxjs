@@ -125,6 +125,10 @@ const ceilings = {
   // time a host asks for a pile or a drill. 2,675 / 1,200 (canvas) and 2,718 / 1,230 (main) at their first build, plus a little.
   'canvas-drillNav-*.mjs': { raw: 3000, gzip: 1400 },
   'drillNav-*.mjs': { raw: 3000, gzip: 1400 },
+  // The view cull (core/viewCull.ts): fetched the first time a host enables slate.viewCull (core/viewCullHandle.ts), so a
+  // slate that never culls loads none of it. Measured 5215/1951 (canvas) and 5250/1972 (main) bytes at e95a5df3.
+  'canvas-viewCull-*.mjs': { raw: 5600, gzip: 2100 },
+  'viewCull-*.mjs': { raw: 5600, gzip: 2100 },
   // Transient note effects (core/effects.ts: ripple, pulse, glow, shake): fetched the first time a note asks for one
   // (Slate.effect / preloadEffects). Set from its first build, plus a little.
   'canvas-effects-*.mjs': { raw: 5000, gzip: 2000 },
