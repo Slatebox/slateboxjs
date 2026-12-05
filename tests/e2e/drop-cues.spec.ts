@@ -245,3 +245,45 @@ test.describe('the axis marker', () => {
     expect(await page.evaluate(() => (window as any).axis.board.value.cards[0].at)).toBe(60)
   })
 })
+
+// Owner, TEST 2026-12-05 (the AI course's spectrum stop): the marker waiting in its tray was a card that turned into a
+// triangle once dragged ("it should be one right away"), and the drag kept the card's grab offset, so the dashed ghost
+// on the line showed beside the marker in hand as a slanted sliver, not under it.
+test.describe('the axis marker in its tray', () => {
+  for (const [w, h, narrow] of [[1440, 900, false], [390, 844, true]] as const) {
+    test(`${w}: a triangle from first paint, the same triangle held, the ghost right under it at the snap`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h })
+      await open(page, { name: 'ai course', url: `/tests/fixtures/axis-boards.html?board=ai-course&theme=opening&lesson${narrow ? '&narrow' : ''}`, card: 'card-me' })
+      const shape = () => page.evaluate(() => {
+        const node = document.querySelector('[data-node-id="card-me"]')!
+        const r = node.getBoundingClientRect()
+        return { x: r.x, y: r.y, width: r.width, height: r.height, d: node.querySelector('path')?.getAttribute('d') ?? '', text: node.textContent ?? '' }
+      })
+      // waiting in the tray: the triangle, "Me" in it, a finger's box
+      const waiting = await shape()
+      expect(JSON.parse((await cardOf(page, 'card-me'))!).laneId).toBe('tray')
+      expect(waiting.d).toMatch(/L [\d.]+ [\d.]+ L/)
+      expect(waiting.text).toMatch(/Me/)
+      const world = await page.evaluate(() => { const n = (window as any).axis.slate.nodes.allNodes.find((n: any) => String(n.options.id).endsWith('card-me')); return Math.min(n.options.width, n.options.height) })
+      expect(world).toBeGreaterThanOrEqual(44)
+      await page.screenshot({ path: `${shots}/ai-course-tray-marker-${w}.png` })
+      // held by its middle and carried over 50: the same outline in hand, and the ghost's tip on 50 under the held tip
+      const to = await page.evaluate(() => (window as any).axis.pointFor(50))
+      await page.mouse.move(waiting.x + waiting.width / 2, waiting.y + waiting.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(to.x, to.y, { steps: 12 })
+      await expect.poll(() => page.evaluate(() => document.querySelector('[data-cue-ghost]')?.getAttribute('d') ?? '')).toMatch(/L [\d.]+ [\d.]+ L/)
+      const held = await shape()
+      expect(held.d).toBe(waiting.d)
+      expect([held.width, held.height].map(Math.round)).toEqual([waiting.width, waiting.height].map(Math.round))
+      const ghost = await page.evaluate(() => { const r = document.querySelector('[data-cue-ghost]')!.getBoundingClientRect(); return { x: r.x, width: r.width } })
+      // the ghost is the marker's own triangle (as wide, give or take the note's edge), centred under the one in hand (within the snap's step)
+      expect(Math.abs(ghost.width - held.width)).toBeLessThan(6)
+      const step = await page.evaluate(() => { const a = (window as any).axis.pointFor(50).x, b = (window as any).axis.pointFor(51).x; return Math.abs(b - a) })
+      expect(Math.abs((ghost.x + ghost.width / 2) - (held.x + held.width / 2))).toBeLessThanOrEqual(step + 2)
+      await page.screenshot({ path: `${shots}/ai-course-tray-marker-held-${w}.png` })
+      await page.mouse.up()
+      await expect.poll(() => page.evaluate(() => (window as any).axis.board.value.cards[0].at)).toBe(50)
+    })
+  }
+})

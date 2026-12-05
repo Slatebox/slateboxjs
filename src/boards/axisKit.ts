@@ -228,12 +228,17 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
   parts.push({ name: 'column-' + tray, x: 0, y: trayTop, width, height: TRAY_H, fill: 'transparent', line: '#c9c2b2', lineWidth: 1, borderStyle: 'dashed' })
   parts.push({ name: 'lane-' + tray, x: 12, y: trayTop + 6, width: 200, height: trayHead - 10, text: board.lanes[1].label, fill: 'transparent', lineWidth: 0, fontSize: r(14) })
   parts.push({ name: 'caption-' + tray, x: 216, y: trayTop + 6, width: 200, height: trayHead - 10, text: axisRules.caption(board, tray), fill: 'transparent', lineWidth: 0, fontSize: r(lesson ? 14 : 13) })
-  const perRow = Math.max(1, Math.floor((width - 24) / (chipW + 12)))
+  // A chip that becomes a marker on the line waits as that marker (owner, 2026-12-05: "shouldn't this be a triangle?",
+  // "it should be one right away"): the same triangle, its name in it, in the same box a finger holds (MARKER_HIT), so
+  // it never changes shape when it is picked up, and the place it is held by stays over its tip on the way to the line.
+  const waitW = marker?.width ?? chipW, waitH = marker?.height ?? chipH
+  const perRow = Math.max(1, Math.floor((width - 24) / (waitW + 12)))
   waiting.forEach((card, i) => {
-    parts.push({ name: 'card-' + card.id, x: 12 + (i % perRow) * (chipW + 12), y: trayTop + trayHead + Math.floor(i / perRow) * (chipH + 8), width: chipW, height: chipH, text: card.label, fontSize: chipFont })
+    parts.push({ name: 'card-' + card.id, x: 12 + (i % perRow) * (waitW + 12), y: trayTop + trayHead + Math.floor(i / perRow) * (waitH + 8), width: waitW, height: waitH, text: card.label,
+      fontSize: marker?.font ?? chipFont, ...(marker && { marker: true, textYAlign: 'top' as const, markerTri: marker.tri }) })
   })
   const trayRows = Math.max(1, Math.ceil(waiting.length / perRow))
-  const height = trayTop + (layout.lesson && !waiting.length ? trayHead + 14 : Math.max(r(TRAY_H), trayHead + trayRows * (chipH + 8)))
+  const height = trayTop + (layout.lesson && !waiting.length ? trayHead + 14 : Math.max(r(TRAY_H), trayHead + trayRows * (waitH + 8)))
   parts.find(part => part.name === 'column-' + tray)!.height = height - trayTop
   return { parts, width, height, lineY, pad, bands, histTop, trayTop, r, nameH }
 }
