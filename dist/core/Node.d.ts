@@ -229,6 +229,8 @@ export declare class Node {
     private wasSelectedBeforeDrag;
     private preDragTransform;
     private preDragPosition;
+    /** Pointer travel (world units, each axis) at or under which a press on a note is a click, not a drag. */
+    private static readonly CLICK_SLOP;
     private _dragStartPointer;
     /** The plug handles were hidden for the drag in progress (on its first move). */
     private _handlesHiddenForDrag;
@@ -324,6 +326,17 @@ export declare class Node {
      * onNodeTextChanged; without this they only updated options, never the render.
      */
     applyTextStyle(): void;
+    /**
+     * Where a dragged note goes for a pointer that has moved (dx, dy) world units
+     * since the press: from its pre-drag position, snapped to the grid and to its
+     * neighbors when those are on. Sets options.x/y and returns the effective delta,
+     * which group siblings follow. A pointer that has hardly moved (within
+     * CLICK_SLOP on both axes) is a click, not a drag: the note keeps its pre-drag
+     * position, unsnapped, and the delta is zero. Snapping a click moved a note that
+     * was not on the grid (a library copy's title jumped 6 units), and that jump
+     * counted as a move: an undo step and a save for a click.
+     */
+    private placeFromDragDelta;
     /**
      * "Snap to neighbors" (Miro smart-align): nudge (x, y) so one of this node's
      * edges or center lines up with a nearby node's matching edge/center. Gated by

@@ -1,6 +1,8 @@
 import type { BoardLayerState, PartPlace, Workshop, WorkshopBoardKit, WorkshopBoardLayout, WorkshopEdit } from '../workshops/model';
 import { type LayerShape } from '../workshops/boardLayer';
 import type { QuizCloseness } from '../workshops/quiz';
+import { markerPath } from './readouts';
+export { markerPath };
 /** The colors an axis board's layer draws in. */
 export interface AxisInk {
     ink: string;
@@ -37,6 +39,26 @@ export interface AxisGeometry {
     r: (size: number) => number;
     nameH: number;
 }
+/** The least a marker is across and tall on screen at a zoom of one: a finger's (44px). */
+export declare const MARKER_HIT = 44;
+/**
+ * A placed value's marker (owner, 2026-12-05: "markers would look better here as triangles"): a triangle pointing down,
+ * its tip on the value, its name and value set inside its wide top. Every single-value chip of a board is drawn the same
+ * size, from its longest name and the longest value the line can show, so a marker never changes shape while it is
+ * dragged. Null when a name would not fit one (a timeline's moments): those chips stay cards on stems. Its note's box
+ * is the hit area (at least MARKER_HIT each way), see-through outside the triangle (partNotes, hitBox).
+ */
+export declare function axisMarker(board: Workshop, layout?: WorkshopBoardLayout): {
+    width: number;
+    height: number;
+    font: number;
+    tri?: {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+    };
+} | null;
 /** Where every note of an axis board goes, in board coordinates. */
 export declare function axisLayout(board: Workshop, layout?: WorkshopBoardLayout): AxisGeometry;
 /**

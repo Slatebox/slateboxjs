@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "116fcf879c9d3c86fd5d32a3294e12f9367fcb18",
-  "branch": "engine/collab-resend-after-join",
+  "commit": "1c43adce9e3fd5c063542b556182f89b57ca45dc",
+  "branch": "train/course-c11-fu",
   "dirty": false,
-  "builtAt": "2026-12-05T20:06:49.336Z"
+  "builtAt": "2026-12-05T20:54:57.628Z"
 }

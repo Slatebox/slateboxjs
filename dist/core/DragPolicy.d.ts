@@ -110,6 +110,12 @@ export interface DragPolicy {
      */
     onTextCommit?(node: Node, text: string, previous: string): boolean | string | void;
     /**
+     * Words the note shows only to invite writing (a learner's unwritten answer card). While the note shows
+     * exactly them, its inline editor opens empty with them shown faintly behind, so the first input replaces
+     * them. Return nothing for a note whose words are its own.
+     */
+    placeholderOf?(node: Node): string | null | undefined;
+    /**
      * A key was pressed with this note as the only selection. Return true when the
      * policy handled it; otherwise the engine's own shortcut runs (subject to the
      * note's capabilities).

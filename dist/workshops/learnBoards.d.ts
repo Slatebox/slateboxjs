@@ -96,8 +96,16 @@ export declare function rankClassOrder(board: Workshop): string[];
 export declare function rankAnswered(board: Pick<Workshop, 'rank' | 'cards' | 'quiz' | 'truth'>): boolean;
 /** A pipeline’s slots: every station a question names (the tray is a station with no arrows, never a slot). */
 export declare function pipelineSlots(board: Pick<Workshop, 'lanes' | 'quiz'>): string[];
-/** A slot’s caption: what it really does ("Pre-train: learn from lots of text"), only once the truth has come back. */
-export declare function pipelineCaption(board: Pick<Workshop, 'truth' | 'lanes' | 'quiz'>, laneId: string): string;
+/**
+ * A slot’s caption: what it really does ("Pre-train: learn from lots of text"), only once the truth has come back. A
+ * slot holding the wrong piece (a decoy, or another slot's piece) first names the piece that belongs there.
+ */
+export declare function pipelineCaption(board: Pick<Workshop, 'truth' | 'lanes' | 'quiz' | 'cards'>, laneId: string): string;
+/**
+ * Once the truth has come back, each piece in a slot: true when it is that slot's own piece, false when it is not (a
+ * decoy, or a piece of another slot). Nothing before the truth, and nothing for a piece still in the tray.
+ */
+export declare function pipelineMarks(board: Pick<Workshop, 'truth' | 'lanes' | 'quiz' | 'cards'>): Record<string, boolean>;
 /** The truth a host hands in, read against the board: only its own cards and lanes, plain words. */
 export declare function readTruth(input: unknown, board: Pick<Workshop, 'lanes' | 'cards'>): WorkshopTruth;
 /** Whether a stored id is a slug (lane and card ids). */

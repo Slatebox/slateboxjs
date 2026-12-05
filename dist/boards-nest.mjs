@@ -1,8 +1,8 @@
-import { partNotes as me, headlessDrag as we, inside as P, tint as L, o as xe, w as ye, partsGeometry as ge, registerBoardKit as ke } from "./boards.mjs";
-import { createBoardLayer as Ie, applyWorkshopEdits as F, appearanceEditsBetween as Me, H as ee, layerInk as Z } from "./workshop-model.mjs";
-import { nestKids as H, nestAreas as q, nestSubtree as J, nestPlace as Y, checkNest as re, nestLegal as oe, nestEmptyDrop as le, nestRules as ze, nestRoots as de, nestCardText as Se } from "./workshop-nest.mjs";
-import { nestScores as K, nestAxes as ce, nestQuadrants as ve, quadrantOf as _e } from "./workshop-nest-plus.mjs";
-const Ae = {
+import { partNotes as me, headlessDrag as we, inside as U, tint as R, o as xe, w as ye, partsGeometry as ge, registerBoardKit as ke } from "./boards.mjs";
+import { createBoardLayer as Ie, applyWorkshopEdits as P, appearanceEditsBetween as Me, H as ee, layerInk as b } from "./workshop-model.mjs";
+import { nestKids as T, nestAreas as D, nestSubtree as Y, nestPlace as Q, checkNest as re, nestLegal as oe, nestEmptyDrop as le, nestRules as ze, nestRoots as de, nestCardText as Se } from "./workshop-nest.mjs";
+import { nestScores as F, nestAxes as ce, nestQuadrants as _e, quadrantOf as ve } from "./workshop-nest-plus.mjs";
+const Oe = {
   pile: "#fbdfac",
   theme: "#efd7dc",
   outcome: "#d5e9e3",
@@ -16,433 +16,468 @@ const Ae = {
   manager: "#d5e9e3",
   "open role": "#f3eee0",
   designer: "#efd7dc"
-}, Oe = (e) => Ae[e.role ?? ""] ?? "#fffdf6", N = 64, G = 8, U = 220, j = 84, Ee = 1.3, ne = { "do-now": "#d5e9e3", plan: "#dedef4", later: "#f3eee0", skip: "#efd7dc" }, C = (e, t) => e.nest?.layout === "matrix" ? "matrix" : t.narrow ? "outline" : e.nest?.layout ?? "clusters", ae = (e, t) => !t.narrow && !!e.nest?.owners?.length && e.nest?.layout === "tree";
+}, Ae = (e) => Oe[e.role ?? ""] ?? "#fffdf6", C = 64, G = 8, K = 220, j = 84, Ee = 1.3, Be = 1.35, Le = 54, $e = 30, ne = { "do-now": "#d5e9e3", plan: "#dedef4", later: "#f3eee0", skip: "#efd7dc" }, W = (e, t) => e.nest?.layout === "matrix" ? "matrix" : t.narrow ? "outline" : e.nest?.layout ?? "clusters", ae = (e, t) => !t.narrow && !!e.nest?.owners?.length && e.nest?.layout === "tree";
 function fe(e) {
-  const t = !!e.narrow, d = t ? Math.max(260, Math.min(358, (e.width ?? 358) - 16)) : 560;
-  return { narrow: t, size: d, left: t ? 8 : U + 16, top: t ? 56 : j + 26, w: t ? 92 : 136, h: t ? 34 : 44 };
+  const t = !!e.narrow, l = t ? Math.max(260, Math.min(358, (e.width ?? 358) - 16)) : 560;
+  return { narrow: t, size: l, left: t ? 8 : K + 16, top: t ? 56 : j + 26, w: t ? 92 : 136, h: t ? 34 : 44 };
 }
-function $e(e, t, d, r = 0) {
-  const s = e.left + t / 10 * e.size, o = e.top + (10 - d) / 10 * e.size;
-  return { x: Math.min(e.left + e.size - e.w, Math.max(e.left, s - e.w / 2 + r)), y: Math.min(e.top + e.size - e.h, Math.max(e.top, o - e.h / 2 + r)) };
+function De(e, t, l, i = 0) {
+  const s = e.left + t / 10 * e.size, r = e.top + (10 - l) / 10 * e.size;
+  return { x: Math.min(e.left + e.size - e.w, Math.max(e.left, s - e.w / 2 + i)), y: Math.min(e.top + e.size - e.h, Math.max(e.top, r - e.h / 2 + i)) };
 }
-function De(e, t) {
-  const d = (r) => Math.max(0, Math.min(10, Math.round(r)));
-  return { x: d((t.x + e.w / 2 - e.left) / e.size * 10), y: d(10 - (t.y + e.h / 2 - e.top) / e.size * 10) };
+function Re(e, t) {
+  const l = (i) => Math.max(0, Math.min(10, Math.round(i)));
+  return { x: l((t.x + e.w / 2 - e.left) / e.size * 10), y: l(10 - (t.y + e.h / 2 - e.top) / e.size * 10) };
 }
-function Q(e, t) {
-  const d = [], r = (s, o) => {
-    d.push({ card: s, depth: o });
-    for (const f of H(e, s.id)) r(f, o + 1);
+function X(e, t) {
+  const l = [], i = (s, r) => {
+    l.push({ card: s, depth: r });
+    for (const h of T(e, s.id)) i(h, r + 1);
   };
-  for (const s of de(e, t)) r(s, 0);
-  return d;
+  for (const s of de(e, t)) i(s, 0);
+  return l;
 }
 const te = (e, t) => ye(Se(e, t), t);
-function T(e, t = {}) {
-  const d = C(e, t), { main: r, tray: s } = q(e), o = [], f = t.lesson && d === "tree" ? Ee : 1, a = (l) => Math.round(l * f), h = (l, k, M, v, S) => {
-    o.push({ name: "lane-" + l, x: k, y: M, width: v - ee, height: a(40), text: e.lanes.find((O) => O.id === l).label, fill: l === s ? "#e9e5da" : "#d5e9e3", fontSize: a(16) }), o.push({ name: "caption-" + l, x: k, y: M + a(44), width: v, height: a(26), text: S, fill: "transparent", lineWidth: 0, fontSize: a(14) });
-  }, c = (l) => ze.caption(e, l), x = (l, k, M, v, S = N) => o.push({ name: "card-" + l.id, x: k, y: M, width: v, height: S, text: te(e, l), fill: Oe(l), fontSize: a(14) });
-  if (d === "matrix") {
-    const l = fe(t), k = ce(e), M = (w) => (e.behaviour?.rules ?? []).find((I) => I.on && I.kind === "quadrant" && I.quadrant === w);
-    for (const w of ve) {
-      const I = l.left + (w.high[0] ? l.size / 2 : 0), D = l.top + (w.high[1] ? 0 : l.size / 2), n = e.cards.filter((u) => _e(e, u) === w.id).length, i = M(w.id);
-      o.push({ name: "column-q-" + w.id, x: I, y: D, width: l.size / 2, height: l.size / 2, fill: L(ne[w.id], 0.35), line: L(ne[w.id], 0.1) }), o.push({
-        name: "caption-q-" + w.id,
-        x: I + 6,
-        y: D + (w.high[1] ? 6 : l.size / 2 - 32),
-        width: l.size / 2 - 12 - ee,
+function H(e, t = {}) {
+  const l = W(e, t), { main: i, tray: s } = D(e), r = [], h = t.lesson && l === "tree" ? Ee : t.lesson && l === "outline" ? Be : 1, a = (d) => Math.round(d * h), x = !!t.lesson && l === "outline", c = (d, g, S, v, z) => {
+    r.push({ name: "lane-" + d, x: g, y: S, width: v - ee, height: a(40), text: e.lanes.find((E) => E.id === d).label, fill: d === s ? "#e9e5da" : "#d5e9e3", fontSize: a(16) }), r.push({ name: "caption-" + d, x: g, y: S + a(x ? 41 : 44), width: v, height: a(26), text: z, fill: "transparent", lineWidth: 0, fontSize: a(14) });
+  }, y = (d) => ze.caption(e, d), u = (d, g, S, v, z = C) => r.push({ name: "card-" + d.id, x: g, y: S, width: v, height: z, text: te(e, d), fill: Ae(d), fontSize: a(14) });
+  if (l === "matrix") {
+    const d = fe(t), g = ce(e), S = (m) => (e.behaviour?.rules ?? []).find((n) => n.on && n.kind === "quadrant" && n.quadrant === m);
+    for (const m of _e) {
+      const n = d.left + (m.high[0] ? d.size / 2 : 0), o = d.top + (m.high[1] ? 0 : d.size / 2), f = e.cards.filter((L) => ve(e, L) === m.id).length, I = S(m.id);
+      r.push({ name: "column-q-" + m.id, x: n, y: o, width: d.size / 2, height: d.size / 2, fill: R(ne[m.id], 0.35), line: R(ne[m.id], 0.1) }), r.push({
+        name: "caption-q-" + m.id,
+        x: n + 6,
+        y: o + (m.high[1] ? 6 : d.size / 2 - 32),
+        width: d.size / 2 - 12 - ee,
         height: 26,
         fill: "transparent",
         lineWidth: 0,
-        fontSize: l.narrow ? 12 : 14,
-        text: w.label + " · " + (i ? n + " / " + i.max : String(n)),
-        ...i && n > i.max && { ink: xe.ink }
+        fontSize: d.narrow ? 12 : 14,
+        text: m.label + " · " + (I ? f + " / " + I.max : String(f)),
+        ...I && f > I.max && { ink: xe.ink }
       });
     }
-    o.push({ name: "caption-axis-y", x: l.left, y: l.top - 26, width: 200, height: 22, text: "↑ " + k.y.label, fill: "transparent", lineWidth: 0, fontSize: 13 }), o.push({ name: "caption-axis-x", x: l.left + l.size - 200, y: l.top + l.size + 4, width: 200, height: 22, text: k.x.label + " →", fill: "transparent", lineWidth: 0, fontSize: 13 });
+    r.push({ name: "caption-axis-y", x: d.left, y: d.top - 26, width: 200, height: 22, text: "↑ " + g.y.label, fill: "transparent", lineWidth: 0, fontSize: 13 }), r.push({ name: "caption-axis-x", x: d.left + d.size - 200, y: d.top + d.size + 4, width: 200, height: 22, text: g.x.label + " →", fill: "transparent", lineWidth: 0, fontSize: 13 });
     const v = /* @__PURE__ */ new Map();
-    for (const w of e.cards) {
-      const I = K(e, w);
-      if (!I) continue;
-      const D = I.x + ":" + I.y, n = (v.get(D) ?? 0) * 8;
-      v.set(D, (v.get(D) ?? 0) + 1);
-      const i = $e(l, I.x, I.y, n);
-      o.push({ name: "card-" + w.id, x: i.x, y: i.y, width: l.w, height: l.h, text: te(e, w), fill: "#fffdf6", fontSize: l.narrow ? 11 : 13 });
+    for (const m of e.cards) {
+      const n = F(e, m);
+      if (!n) continue;
+      const o = n.x + ":" + n.y, f = (v.get(o) ?? 0) * 8;
+      v.set(o, (v.get(o) ?? 0) + 1);
+      const I = De(d, n.x, n.y, f);
+      r.push({ name: "card-" + m.id, x: I.x, y: I.y, width: d.w, height: d.h, text: te(e, m), fill: "#fffdf6", fontSize: d.narrow ? 11 : 13 });
     }
-    const S = Q(e, s);
-    let O, $;
-    if (l.narrow) {
-      let w = l.top + l.size + 34;
-      h(s, 8, w, l.size, c(s)), w += 76, S.forEach(({ card: I }) => {
-        x(I, 8, w, l.size, 40), w += 46;
-      }), O = l.size + 16, $ = w + 10, o.unshift({ name: "column-" + s, x: 2, y: l.top + l.size + 30, width: O - 4, height: $ - l.top - l.size - 30, fill: L("#e9e5da", 0.5), line: L("#e9e5da", 0.1) });
+    const z = X(e, s);
+    let E, A;
+    if (d.narrow) {
+      let m = d.top + d.size + 34;
+      c(s, 8, m, d.size, y(s)), m += 76, z.forEach(({ card: n }) => {
+        u(n, 8, m, d.size, 40), m += 46;
+      }), E = d.size + 16, A = m + 10, r.unshift({ name: "column-" + s, x: 2, y: d.top + d.size + 30, width: E - 4, height: A - d.top - d.size - 30, fill: R("#e9e5da", 0.5), line: R("#e9e5da", 0.1) });
     } else
-      h(s, 8, 6, U - 16, c(s)), S.forEach(({ card: w }, I) => x(w, 8, j + I * (N + G), U - 16)), O = l.left + l.size + 16, $ = Math.max(j + Math.max(1, S.length + 1) * (N + G), l.top + l.size + 34), o.unshift({ name: "column-" + s, x: 2, y: 0, width: U - 4, height: $, fill: L("#e9e5da", 0.5), line: L("#e9e5da", 0.1) });
-    return h(r, l.left, l.narrow ? 0 : 6, l.narrow ? l.size : Math.min(l.size, 640), c(r)), o.splice(o.findIndex((w) => w.name === "caption-" + r), 1), o.unshift({ name: "column-" + r, x: l.left - 6, y: (l.narrow, 0), width: l.size + 12, height: l.top + l.size + 30, fill: L("#d5e9e3", 0.75), line: L("#d5e9e3", 0.1) }), { parts: o, width: O, height: $ };
+      c(s, 8, 6, K - 16, y(s)), z.forEach(({ card: m }, n) => u(m, 8, j + n * (C + G), K - 16)), E = d.left + d.size + 16, A = Math.max(j + Math.max(1, z.length + 1) * (C + G), d.top + d.size + 34), r.unshift({ name: "column-" + s, x: 2, y: 0, width: K - 4, height: A, fill: R("#e9e5da", 0.5), line: R("#e9e5da", 0.1) });
+    return c(i, d.left, d.narrow ? 0 : 6, d.narrow ? d.size : Math.min(d.size, 640), y(i)), r.splice(r.findIndex((m) => m.name === "caption-" + i), 1), r.unshift({ name: "column-" + i, x: d.left - 6, y: (d.narrow, 0), width: d.size + 12, height: d.top + d.size + 30, fill: R("#d5e9e3", 0.75), line: R("#d5e9e3", 0.1) }), { parts: r, width: E, height: A };
   }
-  if (d === "outline") {
-    const l = Math.max(300, t.width ?? 358);
-    let k = 0;
-    for (const M of [r, s]) {
-      const v = k;
-      h(M, 8, k + 6, l - 16, c(M)), k += 82;
-      for (const { card: S, depth: O } of Q(e, M))
-        x(S, 8 + 20 * O, k, l - 16 - 20 * O, 44), k += 52;
-      k += 44, o.unshift({ name: "column-" + M, x: 2, y: v, width: l - 4, height: k - v, fill: L(M === s ? "#e9e5da" : "#d5e9e3", 0.6), line: L("#d5e9e3", 0.1) }), k += 10;
+  if (l === "outline") {
+    const d = Math.max(300, t.width ?? 358);
+    let g = 0;
+    const S = !!t.lesson, v = a(S ? 48 : 52);
+    for (const z of [i, s]) {
+      const E = g;
+      c(z, 8, g + 6, d - 16, y(z)), g += a(S ? 76 : 82);
+      const A = X(e, z);
+      if (S && z === s) {
+        const m = Math.floor((d - 24) / 2);
+        A.forEach(({ card: n }, o) => u(n, 8 + o % 2 * (m + 8), g + Math.floor(o / 2) * v, m, a(44))), g += Math.ceil(A.length / 2) * v;
+      } else
+        for (const { card: m, depth: n } of A)
+          u(m, 8 + 20 * n, g, d - 16 - 20 * n, a(44)), g += v;
+      g += a(S ? 12 : 44), r.unshift({ name: "column-" + z, x: 2, y: E, width: d - 4, height: g - E, fill: R(z === s ? "#e9e5da" : "#d5e9e3", 0.6), line: R("#d5e9e3", 0.1) }), g += 10;
     }
-    return { parts: o, width: l, height: k };
+    return { parts: r, width: d, height: g };
   }
-  const p = a(U), m = a(j), y = a(N), g = Q(e, s), A = !!t.lesson && !g.length;
-  h(s, 8, 6, p - 16, c(s)), g.forEach(({ card: l }, k) => x(l, 8, m + k * (y + G), p - 16, y));
-  const z = A ? m + 8 : m + Math.max(1, g.length + 1) * (y + G), _ = p + 16;
-  let E, B;
-  if (d === "clusters") {
-    const M = de(e, r);
-    let v = j, S = 0;
-    M.forEach((O, $) => {
-      $ && $ % 4 === 0 && (v += S + 16, S = 0);
-      const w = _ + $ % 4 * 220;
-      let I = v;
-      const D = (n, i) => {
-        x(n, w + 12 * i, I, 208 - 12 * i, i ? N : 56), I += (i ? N : 56) + 6;
-        for (const u of H(e, n.id)) D(u, i + 1);
+  const p = !!t.lesson && l === "tree", w = a(K), k = a(j), B = a(p ? Le : C), q = X(e, s), M = !!t.lesson && !q.length;
+  c(s, 8, 6, w - 16, y(s)), q.forEach(({ card: d }, g) => u(d, 8, k + g * (B + G), w - 16, B));
+  const N = M ? k + 8 : k + Math.max(1, q.length + (p ? 0 : 1)) * (B + G), O = w + 16;
+  let $, _;
+  if (l === "clusters") {
+    const S = de(e, i);
+    let v = j, z = 0;
+    S.forEach((E, A) => {
+      A && A % 4 === 0 && (v += z + 16, z = 0);
+      const m = O + A % 4 * 220;
+      let n = v;
+      const o = (f, I) => {
+        u(f, m + 12 * I, n, 208 - 12 * I, I ? C : 56), n += (I ? C : 56) + 6;
+        for (const L of T(e, f.id)) o(L, I + 1);
       };
-      D(O, 0), S = Math.max(S, I - v);
-    }), E = _ + 4 * 220 + 8, B = Math.max(z, v + S + N + 40), h(r, _, 6, Math.min(E - _ - 8, 640), c(r));
+      o(E, 0), z = Math.max(z, n - v);
+    }), $ = O + 4 * 220 + 8, _ = Math.max(N, v + z + C + 40), c(i, O, 6, Math.min($ - O - 8, 640), y(i));
   } else {
-    const l = a(192), k = y + a(44), M = ae(e, t) ? e.nest.owners : [], v = m + (M.length ? 64 : 0);
-    M.forEach((w, I) => {
-      const D = e.cards.filter((n) => n.owner === w.id).length;
-      o.push({ name: "caption-owner-" + w.id, x: _ + I * 152, y: j - 4, width: 140, height: 52, text: w.label + `
-` + D, fill: "#f3eee0", fontSize: 14 });
+    const d = a(192), g = B + a(p ? $e : 44), S = ae(e, t) ? e.nest.owners : [], v = k + (S.length ? 64 : 0);
+    S.forEach((m, n) => {
+      const o = e.cards.filter((f) => f.owner === m.id).length;
+      r.push({ name: "caption-owner-" + m.id, x: O + n * 152, y: j - 4, width: 140, height: 52, text: m.label + `
+` + o, fill: "#f3eee0", fontSize: 14 });
     });
-    let S = 0, O = 0;
-    const $ = (w, I) => {
-      O = Math.max(O, I);
-      const n = H(e, w.id).map((u) => $(u, I + 1)), i = n.length ? (n[0] + n[n.length - 1]) / 2 : S++;
-      return x(w, _ + i * l, v + I * k, a(176), y), i;
+    let z = 0, E = 0;
+    const A = (m, n) => {
+      E = Math.max(E, n);
+      const f = T(e, m.id).map((L) => A(L, n + 1)), I = f.length ? (f[0] + f[f.length - 1]) / 2 : z++;
+      return u(m, O + I * d, v + n * g, a(176), B), I;
     };
-    for (const w of H(e, null, r)) $(w, 0);
-    E = _ + Math.max(3, S, M.length * 152 / l) * l + 8, B = Math.max(z, v + (O + 1) * k + a(56)), h(r, _, 6, Math.min(E - _ - 8, 640), c(r));
+    for (const m of T(e, null, i)) A(m, 0);
+    $ = O + Math.max(3, z, S.length * 152 / d) * d + 8, _ = Math.max(N, v + (E + 1) * g + a(p ? 24 : 56)), c(i, O, 6, Math.min($ - O - 8, 640), y(i));
   }
-  return o.unshift(
-    { name: "column-" + r, x: _ - 6, y: 0, width: E - _ + 4, height: B, fill: L("#d5e9e3", 0.75), line: L("#d5e9e3", 0.1) },
-    { name: "column-" + s, x: 2, y: 0, width: p - 4, height: A ? z : B, fill: L("#e9e5da", 0.5), line: L("#e9e5da", 0.1), ...A && { borderStyle: "dashed" } }
-  ), { parts: o, width: E, height: B };
+  return r.unshift(
+    { name: "column-" + i, x: O - 6, y: 0, width: $ - O + 4, height: _, fill: R("#d5e9e3", 0.75), line: R("#d5e9e3", 0.1) },
+    { name: "column-" + s, x: 2, y: 0, width: w - 4, height: M ? N : _, fill: R("#e9e5da", 0.5), line: R("#e9e5da", 0.1), ...M && { borderStyle: "dashed" } }
+  ), { parts: r, width: $, height: _ };
 }
-function Re(e, t) {
-  if (C(e, t.layout) !== "tree") return [];
-  const { parts: d } = T(e, t.layout), r = new Map(d.map((s) => [s.name, s]));
+function Te(e, t) {
+  if (W(e, t.layout) !== "tree") return [];
+  const { parts: l } = H(e, t.layout), i = new Map(l.map((s) => [s.name, s]));
   return e.cards.flatMap((s) => {
-    const o = s.parentId && r.get("card-" + s.parentId), f = r.get("card-" + s.id);
-    if (!o || !f) return [];
-    const a = o.x + o.width / 2, h = o.y + o.height, c = f.x + f.width / 2, x = f.y, p = (h + x) / 2;
-    return [{ t: "path", d: `M ${a} ${h} V ${p} H ${c} V ${x}`, color: Z.week, width: 2 }];
-  }).concat(Be(e, r));
+    const r = s.parentId && i.get("card-" + s.parentId), h = i.get("card-" + s.id);
+    if (!r || !h) return [];
+    const a = r.x + r.width / 2, x = r.y + r.height, c = h.x + h.width / 2, y = h.y, u = (x + y) / 2;
+    return [{ t: "path", d: `M ${a} ${x} V ${u} H ${c} V ${y}`, color: b.week, width: 2 }];
+  }).concat(Ne(e, i));
 }
-function Be(e, t) {
+function Ne(e, t) {
   if (e.truth?.t !== "parents") return [];
-  const d = [];
-  for (const [r, s] of Object.entries(e.truth.parent)) {
+  const l = [];
+  for (const [i, s] of Object.entries(e.truth.parent)) {
     if (s === null) continue;
-    const o = e.cards.find((A) => A.id === r), f = t.get("card-" + s), a = t.get("card-" + r);
-    if (!o || !f || !a) continue;
-    const h = f.x + f.width / 2, c = f.y + f.height, x = a.x + a.width / 2, p = a.y;
-    if (o.parentId === s) {
-      const A = (c + p) / 2;
-      d.push({ t: "path", d: `M ${h} ${c} V ${A} H ${x} V ${p}`, color: Z.accept, width: 5, strokeOpacity: 0.35, role: "truth-ghost" });
+    const r = e.cards.find((B) => B.id === i), h = t.get("card-" + s), a = t.get("card-" + i);
+    if (!r || !h || !a) continue;
+    const x = h.x + h.width / 2, c = h.y + h.height, y = a.x + a.width / 2, u = a.y;
+    if (r.parentId === s) {
+      const B = (c + u) / 2;
+      l.push({ t: "path", d: `M ${x} ${c} V ${B} H ${y} V ${u}`, color: b.accept, width: 5, strokeOpacity: 0.35, role: "truth-ghost" });
       continue;
     }
-    const m = a.x + a.width / 2, y = a.y, g = Math.atan2(c - y, h - m) * 180 / Math.PI;
-    d.push({ t: "path", d: `M ${m} ${y} L ${h} ${c}`, color: Z.refuse, width: 2, dash: "6 6", role: "truth-hint", arrow: { x: h, y: c, angle: g } });
+    const p = a.x + a.width / 2, w = a.y, k = Math.atan2(c - w, x - p) * 180 / Math.PI;
+    l.push({ t: "path", d: `M ${p} ${w} L ${x} ${c}`, color: b.refuse, width: 2, dash: "6 6", role: "truth-hint", arrow: { x, y: c, angle: k } });
   }
-  return d;
+  return l;
 }
-function V(e, t, d) {
-  for (let r = e.length - 1; r >= 0; r--) {
-    const s = e[r];
-    if (s.name.startsWith("card-") && !d.has(s.name.slice(5)) && P(s, t)) return s.name.slice(5);
+function V(e, t, l) {
+  for (let i = e.length - 1; i >= 0; i--) {
+    const s = e[i];
+    if (s.name.startsWith("card-") && !l.has(s.name.slice(5)) && U(s, t)) return s.name.slice(5);
   }
   return null;
 }
-function b(e, t, d) {
-  const r = e.cards.find((s) => s.id === d);
-  return r.laneId === q(e).tray ? null : t === "tree" || !r.parentId || e.cards.some((s) => s.parentId === d) ? d : r.parentId;
+function J(e, t, l) {
+  const i = e.cards.find((s) => s.id === l);
+  return i.laneId === D(e).tray ? null : t === "tree" || !i.parentId || e.cards.some((s) => s.parentId === l) ? l : i.parentId;
 }
-function Le(e, t, d, r, s, o) {
-  const f = e.cards.find((p) => p.id === d);
-  if (b(e, t, d) === d) return { laneId: f.laneId, under: d, before: null };
-  const h = f.parentId ?? null, c = (h ? H(e, h) : H(e, null, f.laneId)).filter((p) => p.id !== o), x = r.y > s.y + s.height / 2;
-  return { laneId: f.laneId, under: h, before: x ? c[c.findIndex((p) => p.id === d) + 1]?.id ?? null : d };
+function qe(e, t, l, i, s, r) {
+  const h = e.cards.find((u) => u.id === l);
+  if (J(e, t, l) === l) return { laneId: h.laneId, under: l, before: null };
+  const x = h.parentId ?? null, c = (x ? T(e, x) : T(e, null, h.laneId)).filter((u) => u.id !== r), y = i.y > s.y + s.height / 2;
+  return { laneId: h.laneId, under: x, before: y ? c[c.findIndex((u) => u.id === l) + 1]?.id ?? null : l };
 }
-function X(e, t, d, r, s) {
+function Z(e, t, l, i, s) {
   if (t !== "tree") return null;
-  const o = new Set(J(e, r)), f = oe(e, r);
-  let a = null, h = 80;
-  for (const c of d) {
-    const x = c.name.slice(5), p = c.name.startsWith("card-") && c.y <= s.y && !o.has(x) && f.find((y) => y.spot.under === x && y.spot.before === null), m = Math.hypot(Math.max(c.x - s.x, 0, s.x - c.x - c.width), Math.max(c.y - s.y, 0, s.y - c.y - c.height));
-    p && m <= h && (a = p.next, h = m);
+  const r = new Set(Y(e, i)), h = oe(e, i);
+  let a = null, x = 80;
+  for (const c of l) {
+    const y = c.name.slice(5), u = c.name.startsWith("card-") && c.y <= s.y && !r.has(y) && h.find((w) => w.spot.under === y && w.spot.before === null), p = Math.hypot(Math.max(c.x - s.x, 0, s.x - c.x - c.width), Math.max(c.y - s.y, 0, s.y - c.y - c.height));
+    u && p <= x && (a = u.next, x = p);
   }
   return a;
 }
-const qe = (e, t) => e === t || JSON.stringify(e.cards) === JSON.stringify(t.cards);
-function se(e, t, d, r, s) {
-  const { main: o, tray: f } = q(e);
-  return e.cards.find((a) => a.id === r)?.laneId !== f || t === "outline" && H(e, null, o).length ? !1 : P(d.find((a) => a.name === "column-" + o), s) && !V(d, s, /* @__PURE__ */ new Set());
+const He = (e, t) => e === t || JSON.stringify(e.cards) === JSON.stringify(t.cards);
+function se(e, t, l, i, s) {
+  const { main: r, tray: h } = D(e);
+  return e.cards.find((a) => a.id === i)?.laneId !== h || t === "outline" && T(e, null, r).length ? !1 : U(l.find((a) => a.name === "column-" + r), s) && !V(l, s, /* @__PURE__ */ new Set());
 }
 function ie(e, t) {
-  const { main: d, tray: r } = q(e), s = e.cards.find((c) => c.id === t);
-  if (!s || s.laneId !== r) return null;
-  const o = le(e, t);
-  if (o) return { board: o };
-  if ((e.behaviour?.rules ?? []).find((c) => c.on && c.kind === "emptyDrop")?.drop === "unsorted" && H(e, null, d).length)
+  const { main: l, tray: i } = D(e), s = e.cards.find((c) => c.id === t);
+  if (!s || s.laneId !== i) return null;
+  const r = le(e, t);
+  if (r) return { board: r };
+  if ((e.behaviour?.rules ?? []).find((c) => c.on && c.kind === "emptyDrop")?.drop === "unsorted" && T(e, null, l).length)
     return { refused: "A card let go on empty space goes back to " + e.lanes[1].label + ". Let go on the card it goes under." };
-  const a = Y(e, t, { laneId: d, under: null, before: null });
+  const a = Q(e, t, { laneId: l, under: null, before: null });
   if (!a) return null;
-  const h = e.behaviour ? re(e, a) : null;
-  return h && "refused" in h ? { refused: h.refused.sentence, override: { edit: { kind: "nest_card", card: { id: t }, lane: { id: d } }, to: "to " + e.lanes[0].label } } : { board: a };
+  const x = e.behaviour ? re(e, a) : null;
+  return x && "refused" in x ? { refused: x.refused.sentence, override: { edit: { kind: "nest_card", card: { id: t }, lane: { id: l } }, to: "to " + e.lanes[0].label } } : { board: a };
 }
-function He(e, t) {
-  const d = [], r = new Set((e.nest?.aliases ?? []).map(([n]) => n));
-  for (const [n, i] of t.nest?.aliases ?? [])
-    !r.has(n) && e.cards.some((u) => u.id === n) && !t.cards.some((u) => u.id === n) && d.push({ kind: "merge_cards", card: { id: n }, into: { id: i } });
+function We(e, t) {
+  const l = [], i = new Set((e.nest?.aliases ?? []).map(([n]) => n));
+  for (const [n, o] of t.nest?.aliases ?? [])
+    !i.has(n) && e.cards.some((f) => f.id === n) && !t.cards.some((f) => f.id === n) && l.push({ kind: "merge_cards", card: { id: n }, into: { id: o } });
   let s = e;
-  if (d.length) {
-    const n = F(e, d);
+  if (l.length) {
+    const n = P(e, l);
     "refused" in n || (s = n.workshop);
   }
-  const o = new Map(s.cards.map((n) => [n.id, n])), f = /* @__PURE__ */ new Set(), a = [], h = [], c = [], x = [], p = [], m = [], y = [];
+  const r = new Map(s.cards.map((n) => [n.id, n])), h = /* @__PURE__ */ new Set(), a = [], x = [], c = [], y = [], u = [], p = [], w = [];
   for (const n of t.cards) {
-    if (o.has(n.id) || n.parentId || n.role !== "pile") continue;
-    const i = t.cards.filter((u) => u.parentId === n.id);
-    i.length !== 1 || !o.has(i[0].id) || (a.push({ kind: "start_pile", card: { id: i[0].id }, ...n.label !== "New pile" && { label: n.label } }), f.add(n.id).add(i[0].id));
+    if (r.has(n.id) || n.parentId || n.role !== "pile") continue;
+    const o = t.cards.filter((f) => f.parentId === n.id);
+    o.length !== 1 || !r.has(o[0].id) || (a.push({ kind: "start_pile", card: { id: o[0].id }, ...n.label !== "New pile" && { label: n.label } }), h.add(n.id).add(o[0].id));
   }
-  for (const n of s.cards) t.cards.some((i) => i.id === n.id) || h.push({ kind: "remove_card", card: { id: n.id } });
+  for (const n of s.cards) t.cards.some((o) => o.id === n.id) || x.push({ kind: "remove_card", card: { id: n.id } });
   for (const n of t.nest?.fields ?? [])
-    (s.nest?.fields ?? []).some((i) => i.id === n.id) || c.push({ kind: "add_field", label: n.label, ...n.currency && { currency: n.currency }, ...n.flag && { flag: !0 } });
+    (s.nest?.fields ?? []).some((o) => o.id === n.id) || c.push({ kind: "add_field", label: n.label, ...n.currency && { currency: n.currency }, ...n.flag && { flag: !0 } });
   for (const n of t.nest?.fields ?? []) {
-    const i = (s.nest?.fields ?? []).find((u) => u.id === n.id);
-    i && i.label !== n.label && c.push({ kind: "rename_field", field: n.id, label: n.label });
+    const o = (s.nest?.fields ?? []).find((f) => f.id === n.id);
+    o && o.label !== n.label && c.push({ kind: "rename_field", field: n.id, label: n.label });
   }
-  for (const n of t.nest?.owners ?? []) (s.nest?.owners ?? []).some((i) => i.id === n.id) || c.push({ kind: "add_owner", label: n.label });
+  for (const n of t.nest?.owners ?? []) (s.nest?.owners ?? []).some((o) => o.id === n.id) || c.push({ kind: "add_owner", label: n.label });
   t.nest && s.nest?.layout !== t.nest.layout && c.push({ kind: "set_layout", layout: t.nest.layout });
-  const g = ce(t), A = new Set(g ? t.cards.filter((n) => {
-    const i = o.get(n.id), u = K(t, n);
-    if (!u || f.has(n.id)) return !1;
-    const R = i && K(s, i);
-    return !R || R.x !== u.x || R.y !== u.y;
-  }).map((n) => n.id) : []), z = [...A].map((n) => {
-    const i = K(t, t.cards.find((u) => u.id === n));
-    return { kind: "score_card", card: { id: n }, x: i.x, y: i.y };
-  }), _ = t.cards.filter((n) => !o.has(n.id) && !f.has(n.id)), E = /* @__PURE__ */ new Set();
-  for (; E.size < _.length; ) {
-    const n = _.filter((i) => !E.has(i.id) && (!i.parentId || !_.some((u) => u.id === i.parentId) || E.has(i.parentId)));
+  const k = ce(t), B = new Set(k ? t.cards.filter((n) => {
+    const o = r.get(n.id), f = F(t, n);
+    if (!f || h.has(n.id)) return !1;
+    const I = o && F(s, o);
+    return !I || I.x !== f.x || I.y !== f.y;
+  }).map((n) => n.id) : []), q = [...B].map((n) => {
+    const o = F(t, t.cards.find((f) => f.id === n));
+    return { kind: "score_card", card: { id: n }, x: o.x, y: o.y };
+  }), M = t.cards.filter((n) => !r.has(n.id) && !h.has(n.id)), N = /* @__PURE__ */ new Set();
+  for (; N.size < M.length; ) {
+    const n = M.filter((o) => !N.has(o.id) && (!o.parentId || !M.some((f) => f.id === o.parentId) || N.has(o.parentId)));
     if (!n.length) break;
-    for (const i of n)
-      E.add(i.id), x.push({
+    for (const o of n)
+      N.add(o.id), y.push({
         kind: "add_card",
-        lane: { id: i.laneId },
-        label: i.label,
-        ...i.parentId && { under: { id: i.parentId } },
-        ...i.role && { role: i.role },
-        ...i.source && { source: i.source }
+        lane: { id: o.laneId },
+        label: o.label,
+        ...o.parentId && { under: { id: o.parentId } },
+        ...o.role && { role: o.role },
+        ...o.source && { source: o.source }
       });
   }
-  const B = (n) => {
-    let i = 0;
-    for (let u = t.cards.find((R) => R.id === n); u?.parentId && i < 12; u = t.cards.find((R) => R.id === u.parentId)) i++;
-    return i;
-  }, l = (n, i) => (i.parentId ? H(n, i.parentId) : H(n, null, i.laneId)).map((u) => u.id), k = t.cards.filter((n) => {
-    const i = o.get(n.id);
-    if (!i || f.has(n.id) || A.has(n.id)) return !1;
-    if (i.parentId !== n.parentId || i.laneId !== n.laneId && !n.parentId) return !0;
-    const u = l(t, n).filter((W) => o.has(W)), R = l(s, i).filter((W) => u.includes(W));
-    return u[u.indexOf(n.id) - 1] !== R[R.indexOf(n.id) - 1];
-  }), M = new Map(k.map((n) => [n.id, l(t, n).indexOf(n.id)]));
-  k.sort((n, i) => B(n.id) - B(i.id) || (n.parentId ?? n.laneId).localeCompare(i.parentId ?? i.laneId) || M.get(i.id) - M.get(n.id));
-  for (const n of k) {
-    const i = l(t, n), u = i[i.indexOf(n.id) + 1];
-    p.push({ kind: "nest_card", card: { id: n.id }, ...n.parentId ? { under: { id: n.parentId } } : { lane: { id: n.laneId } }, ...u && { before: { id: u } } });
+  const O = (n) => {
+    let o = 0;
+    for (let f = t.cards.find((I) => I.id === n); f?.parentId && o < 12; f = t.cards.find((I) => I.id === f.parentId)) o++;
+    return o;
+  }, $ = (n, o) => (o.parentId ? T(n, o.parentId) : T(n, null, o.laneId)).map((f) => f.id), _ = t.cards.filter((n) => {
+    const o = r.get(n.id);
+    if (!o || h.has(n.id) || B.has(n.id)) return !1;
+    if (o.parentId !== n.parentId || o.laneId !== n.laneId && !n.parentId) return !0;
+    const f = $(t, n).filter((L) => r.has(L)), I = $(s, o).filter((L) => f.includes(L));
+    return f[f.indexOf(n.id) - 1] !== I[I.indexOf(n.id) - 1];
+  }), d = new Map(_.map((n) => [n.id, $(t, n).indexOf(n.id)]));
+  _.sort((n, o) => O(n.id) - O(o.id) || (n.parentId ?? n.laneId).localeCompare(o.parentId ?? o.laneId) || d.get(o.id) - d.get(n.id));
+  for (const n of _) {
+    const o = $(t, n), f = o[o.indexOf(n.id) + 1];
+    u.push({ kind: "nest_card", card: { id: n.id }, ...n.parentId ? { under: { id: n.parentId } } : { lane: { id: n.laneId } }, ...f && { before: { id: f } } });
   }
   for (const n of t.cards) {
-    const i = o.get(n.id);
-    !i || f.has(n.id) || (i.label !== n.label && y.push({ kind: "rename_card", card: { id: n.id }, label: n.label }), n.role && i.role !== n.role && m.push({ kind: "set_role", card: { id: n.id }, role: n.role }), n.source && i.source !== n.source && y.push({ kind: "set_source", card: { id: n.id }, source: n.source }));
+    const o = r.get(n.id);
+    !o || h.has(n.id) || (o.label !== n.label && w.push({ kind: "rename_card", card: { id: n.id }, label: n.label }), n.role && o.role !== n.role && p.push({ kind: "set_role", card: { id: n.id }, role: n.role }), n.source && o.source !== n.source && w.push({ kind: "set_source", card: { id: n.id }, source: n.source }));
   }
   for (const n of t.cards) {
-    const i = o.get(n.id);
-    for (const u of /* @__PURE__ */ new Set([...Object.keys(i?.fields ?? {}), ...Object.keys(n.fields ?? {})]))
-      A.has(n.id) && (u === g.x.id || u === g.y.id) || i?.fields?.[u] !== n.fields?.[u] && y.push({ kind: "set_field", card: { id: n.id }, field: u, value: n.fields?.[u] ?? null });
+    const o = r.get(n.id);
+    for (const f of /* @__PURE__ */ new Set([...Object.keys(o?.fields ?? {}), ...Object.keys(n.fields ?? {})]))
+      B.has(n.id) && (f === k.x.id || f === k.y.id) || o?.fields?.[f] !== n.fields?.[f] && w.push({ kind: "set_field", card: { id: n.id }, field: f, value: n.fields?.[f] ?? null });
   }
-  const v = [], S = /* @__PURE__ */ new Map(), O = (n) => {
+  const g = [], S = /* @__PURE__ */ new Map(), v = (n) => {
     if (S.has(n.id)) return S.get(n.id);
-    const i = t.cards.find((R) => R.id === n.parentId), u = o.has(n.id) ? o.get(n.id).owner : i ? o.has(i.id) ? o.get(i.id).owner : O(i) : void 0;
-    return S.set(n.id, u), u;
+    const o = t.cards.find((I) => I.id === n.parentId), f = r.has(n.id) ? r.get(n.id).owner : o ? r.has(o.id) ? r.get(o.id).owner : v(o) : void 0;
+    return S.set(n.id, f), f;
   };
-  t.cards.forEach(O);
-  for (const n of [...t.cards].sort((i, u) => B(i.id) - B(u.id))) {
-    const i = S.get(n.id);
-    if (!n.owner || n.owner === i) continue;
-    const R = J(t, n.id).slice(1).filter((W) => S.get(W) === i && t.cards.find((pe) => pe.id === W).owner === n.owner);
-    v.push({ kind: "set_owner", card: { id: n.id }, owner: n.owner, carry: R.map((W) => ({ id: W })) });
-    for (const W of [n.id, ...R]) S.set(W, n.owner);
+  t.cards.forEach(v);
+  for (const n of [...t.cards].sort((o, f) => O(o.id) - O(f.id))) {
+    const o = S.get(n.id);
+    if (!n.owner || n.owner === o) continue;
+    const I = Y(t, n.id).slice(1).filter((L) => S.get(L) === o && t.cards.find((pe) => pe.id === L).owner === n.owner);
+    g.push({ kind: "set_owner", card: { id: n.id }, owner: n.owner, carry: I.map((L) => ({ id: L })) });
+    for (const L of [n.id, ...I]) S.set(L, n.owner);
   }
   for (const n of t.lanes) {
-    const i = s.lanes.find((u) => u.id === n.id);
-    i && i.label !== n.label && y.push({ kind: "rename_lane", lane: { id: n.id }, label: n.label });
+    const o = s.lanes.find((f) => f.id === n.id);
+    o && o.label !== n.label && w.push({ kind: "rename_lane", lane: { id: n.id }, label: n.label });
   }
-  e.title !== t.title && y.push({ kind: "rename_workshop", title: t.title });
-  const $ = [...d, ...a, ...h, ...c, ...x], w = [...z, ...y, ...v, ...Me(e, t)], I = [...$, ...p, ...m, ...w];
-  if (!p.length || !m.length) return I;
-  const D = [...$, ...m, ...p, ...w];
-  return "refused" in F(e, I) && !("refused" in F(e, D)) ? D : I;
+  e.title !== t.title && w.push({ kind: "rename_workshop", title: t.title });
+  const z = [...l, ...a, ...x, ...c, ...y], E = [...q, ...w, ...g, ...Me(e, t)], A = [...z, ...u, ...p, ...E];
+  if (!u.length || !p.length) return A;
+  const m = [...z, ...p, ...u, ...E];
+  return "refused" in P(e, A) && !("refused" in P(e, m)) ? m : A;
 }
-function ue(e, t, d) {
-  if (!ae(e, d)) return null;
-  const r = T(e, d).parts.find((s) => s.name.startsWith("caption-owner-") && P(s, t));
-  return r ? r.name.slice(14) : null;
+function ue(e, t, l) {
+  if (!ae(e, l)) return null;
+  const i = H(e, l).parts.find((s) => s.name.startsWith("caption-owner-") && U(s, t));
+  return i ? i.name.slice(14) : null;
 }
-function We(e, t, d) {
-  const r = /* @__PURE__ */ new Map();
+function Ce(e, t, l) {
+  const i = /* @__PURE__ */ new Map();
   return (s) => {
-    const o = ue(e, s, d);
-    if (o) {
-      if (!r.has(o)) {
-        const f = F(e, [{ kind: "set_owner", card: { id: t }, owner: o }]);
-        r.set(o, "refused" in f ? null : f.workshop);
+    const r = ue(e, s, l);
+    if (r) {
+      if (!i.has(r)) {
+        const h = P(e, [{ kind: "set_owner", card: { id: t }, owner: r }]);
+        i.set(r, "refused" in h ? null : h.workshop);
       }
-      return r.get(o);
+      return i.get(r);
     }
   };
 }
-function he(e, t, d, r, s) {
-  const o = fe(s), { parts: f } = T(e, s), a = e.cards.find((y) => y.id === t);
-  if (a.laneId !== q(e).tray && P(f.find((y) => y.name === "column-" + q(e).tray), r)) {
-    const y = Y(e, t, { laneId: q(e).tray, under: null, before: null });
-    return y ? { board: y } : null;
+function he(e, t, l, i, s) {
+  const r = fe(s), { parts: h } = H(e, s), a = e.cards.find((w) => w.id === t);
+  if (a.laneId !== D(e).tray && U(h.find((w) => w.name === "column-" + D(e).tray), i)) {
+    const w = Q(e, t, { laneId: D(e).tray, under: null, before: null });
+    return w ? { board: w } : null;
   }
-  const h = { x: r.x - d.x, y: r.y - d.y };
-  if (!P({ x: o.left - o.w / 2, y: o.top - o.h / 2, width: o.size + o.w, height: o.size + o.h }, { x: h.x + o.w / 2, y: h.y + o.h / 2 })) return null;
-  const { x: c, y: x } = De(o, h), p = K(e, a);
-  if (p && p.x === c && p.y === x) return { board: e };
-  const m = F(e, [{ kind: "score_card", card: { id: t }, x: c, y: x }]);
-  return "refused" in m ? { refused: m.refused.reason } : { board: m.workshop };
+  const x = { x: i.x - l.x, y: i.y - l.y };
+  if (!U({ x: r.left - r.w / 2, y: r.top - r.h / 2, width: r.size + r.w, height: r.size + r.h }, { x: x.x + r.w / 2, y: x.y + r.h / 2 })) return null;
+  const { x: c, y } = Re(r, x), u = F(e, a);
+  if (u && u.x === c && u.y === y) return { board: e };
+  const p = P(e, [{ kind: "score_card", card: { id: t }, x: c, y }]);
+  return "refused" in p ? { refused: p.refused.reason } : { board: p.workshop };
 }
-function Te(e, t, d, r) {
+function Pe(e, t, l, i) {
   const s = /* @__PURE__ */ new Map();
-  return (o) => {
-    const f = Math.round(o.x) + ":" + Math.round(o.y);
-    if (!s.has(f)) {
-      const a = he(e, t, d, o, r);
-      s.size > 400 && s.clear(), s.set(f, a && "board" in a ? a.board : e);
+  return (r) => {
+    const h = Math.round(r.x) + ":" + Math.round(r.y);
+    if (!s.has(h)) {
+      const a = he(e, t, l, r, i);
+      s.size > 400 && s.clear(), s.set(h, a && "board" in a ? a.board : e);
     }
-    return s.get(f);
+    return s.get(h);
   };
 }
-const Ne = {
+const Ue = {
   laneCues: !0,
-  places: (e, t) => T(e, t),
-  notes: (e, t, d, r) => me(T(e, t).parts, e, d, r),
-  editsBetween: He,
-  layer: (e) => Ie(e, Re),
+  places: (e, t) => H(e, t),
+  notes: (e, t, l, i) => me(H(e, t).parts, e, l, i),
+  editsBetween: We,
+  layer: (e) => Ie(e, Te),
   cardKeys: "Right puts it under the card above it, Left takes it out, Up and Down move it among its neighbours.",
   label(e, t) {
-    const d = e.cards.find((s) => "card-" + s.id === t);
-    if (!d) return null;
-    const r = e.cards.find((s) => s.id === d.parentId);
-    return d.label + (d.role ? ", " + d.role : "") + (r ? ", under " + r.label : ", in " + e.lanes.find((s) => s.id === d.laneId).label);
+    const l = e.cards.find((s) => "card-" + s.id === t);
+    if (!l) return null;
+    const i = e.cards.find((s) => s.id === l.parentId);
+    return l.label + (l.role ? ", " + l.role : "") + (i ? ", under " + i.label : ", in " + e.lanes.find((s) => s.id === l.laneId).label);
   },
-  chooser(e, t, d, r = {}) {
-    if (C(e, r) === "matrix") return Te(e, t, d, r);
-    const s = We(e, t, r), o = oe(e, t), f = o.map((z) => z.next), { main: a, tray: h } = q(e), c = e.cards.find((z) => z.id === t), x = C(e, r), p = f.length > 1 ? we(e, "card-" + t, d, (z) => ge(T(z, r).parts), (z, _) => z.closest(f, { stickiness: 4 }).withFloating({ ghost: { opacity: 0.3 } }).whenFar(_, { gapIn: 40, gapOut: 56 })) : null, { parts: m } = T(e, r), y = new Set(J(e, t));
-    let g, A;
-    return (z) => {
-      const _ = s(z);
-      if (_ !== void 0) return _ ?? e;
-      const E = x === "outline" ? null : V(m, z, y);
-      if (E) {
-        const l = Le(e, x, E, z, m.find((M) => M.name === "card-" + E), t), k = o.find((M) => M.spot.laneId === l.laneId && M.spot.under === l.under && M.spot.before === l.before);
-        if (k) return k.next;
+  chooser(e, t, l, i = {}) {
+    if (W(e, i) === "matrix") return Pe(e, t, l, i);
+    const s = Ce(e, t, i), r = oe(e, t), h = r.map((M) => M.next), { main: a, tray: x } = D(e), c = e.cards.find((M) => M.id === t), y = W(e, i), u = y === "outline" && !!i.lesson && e.nest?.layout === "tree", p = h.length > 1 ? we(e, "card-" + t, l, (M) => ge(H(M, i).parts), (M, N) => M.closest(h, { stickiness: 4 }).withFloating({ ghost: { opacity: 0.3 } }).whenFar(N, { gapIn: 40, gapOut: 56 })) : null, { parts: w } = H(e, i), k = new Set(Y(e, t));
+    let B, q;
+    return (M) => {
+      const N = s(M);
+      if (N !== void 0) return N ?? e;
+      const O = y === "outline" && !u ? null : V(w, M, k);
+      if (O) {
+        const _ = qe(e, u ? "tree" : y, O, M, w.find((g) => g.name === "card-" + O), t), d = r.find((g) => g.spot.laneId === _.laneId && g.spot.under === _.under && g.spot.before === _.before);
+        if (d) return d.next;
       }
-      if (se(e, x, m, t, z)) {
-        if (A === void 0 && (A = ie(e, t)), A && "refused" in A) return X(e, x, m, t, z) ?? e;
-        const l = p ? p(z) : e;
-        if (l.cards.find((k) => k.id === t)?.laneId === a) return l;
-        if (A) return A.board;
+      if (se(e, y, w, t, M)) {
+        if (q === void 0 && (q = ie(e, t)), q && "refused" in q) return Z(e, y, w, t, M) ?? e;
+        const _ = p ? p(M) : e;
+        if (_.cards.find((d) => d.id === t)?.laneId === a) return _;
+        if (q) return q.board;
       }
-      const B = p ? p(z) : e;
-      if (!qe(B, e)) return B;
-      if (c.laneId !== h && P(m.find((l) => l.name === "column-" + h), z))
-        return Y(e, t, { laneId: h, under: null, before: null }) ?? e;
-      if (P(m.find((l) => l.name === "column-" + a), z) && !V(m, z, /* @__PURE__ */ new Set())) {
-        const l = X(e, x, m, t, z);
-        return l || (g === void 0 && (g = le(e, t)), g ?? e);
+      const $ = p ? p(M) : e;
+      if (!He($, e)) return $;
+      if (c.laneId !== x && U(w.find((_) => _.name === "column-" + x), M))
+        return Q(e, t, { laneId: x, under: null, before: null }) ?? e;
+      if (U(w.find((_) => _.name === "column-" + a), M) && !V(w, M, /* @__PURE__ */ new Set())) {
+        const _ = Z(e, y, w, t, M);
+        return _ || (B === void 0 && (B = le(e, t)), B ?? e);
       }
-      return B;
+      return $;
     };
   },
-  refusalAt(e, t, d, r, s) {
-    const o = C(e, s);
-    if (o === "matrix") {
-      const g = he(e, t, d, r, s);
-      return g && "refused" in g ? { laneId: q(e).main, reason: g.refused } : null;
+  refusalAt(e, t, l, i, s) {
+    const r = W(e, s);
+    if (r === "matrix") {
+      const k = he(e, t, l, i, s);
+      return k && "refused" in k ? { laneId: D(e).main, reason: k.refused } : null;
     }
-    const f = ue(e, r, s);
-    if (f) {
-      const g = F(e, [{ kind: "set_owner", card: { id: t }, owner: f }]);
-      return "refused" in g ? { laneId: q(e).main, reason: g.refused.reason } : null;
+    const h = ue(e, i, s);
+    if (h) {
+      const k = P(e, [{ kind: "set_owner", card: { id: t }, owner: h }]);
+      return "refused" in k ? { laneId: D(e).main, reason: k.refused.reason } : null;
     }
-    const { parts: a } = T(e, s);
-    if (se(e, o, a, t, r)) {
-      const g = ie(e, t);
-      return g && "refused" in g && X(e, o, a, t, r) ? null : g && "refused" in g ? { laneId: q(e).main, reason: g.refused, ...g.override && { override: g.override } } : null;
+    const { parts: a } = H(e, s);
+    if (se(e, r, a, t, i)) {
+      const k = ie(e, t);
+      return k && "refused" in k && Z(e, r, a, t, i) ? null : k && "refused" in k ? { laneId: D(e).main, reason: k.refused, ...k.override && { override: k.override } } : null;
     }
-    if (o === "outline") return null;
-    const h = V(a, r, new Set(J(e, t))), c = h && b(e, o, h), x = e.cards.find((g) => g.id === t);
-    if (!c || c === x.parentId) return null;
-    const p = Y(e, t, { laneId: q(e).main, under: c, before: null }), m = p && e.behaviour ? re(e, p) : null, y = e.cards.find((g) => g.id === c);
-    return m && "refused" in m ? {
-      laneId: q(e).main,
-      reason: m.refused.sentence,
-      override: { edit: { kind: "nest_card", card: { id: t }, under: { id: c } }, to: "under " + (y?.label || "that card") }
+    if (r === "outline") return null;
+    const x = V(a, i, new Set(Y(e, t))), c = x && J(e, r, x), y = e.cards.find((k) => k.id === t);
+    if (!c || c === y.parentId) return null;
+    const u = Q(e, t, { laneId: D(e).main, under: c, before: null }), p = u && e.behaviour ? re(e, u) : null, w = e.cards.find((k) => k.id === c);
+    return p && "refused" in p ? {
+      laneId: D(e).main,
+      reason: p.refused.sentence,
+      override: { edit: { kind: "nest_card", card: { id: t }, under: { id: c } }, to: "under " + (w?.label || "that card") }
     } : null;
   },
-  noteUnder(e, t, d) {
-    if (C(e, d) === "matrix") return null;
-    const r = V(T(e, d).parts, t, /* @__PURE__ */ new Set());
-    return r ? b(e, C(e, d), r) : null;
-  },
-  keyEdit(e, t, d) {
-    const r = e.cards.find((c) => "card-" + c.id === t);
-    if (!r) return null;
-    const s = K(e, r);
-    if (e.nest?.layout === "matrix") {
-      const c = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }, [x, p] = c[d.key] ?? [0, 0];
-      if (!s || !x && !p) return null;
-      const m = s.x + x, y = s.y + p;
-      return m < 0 || m > 10 || y < 0 || y > 10 ? null : [{ kind: "score_card", card: { id: r.id }, x: m, y }];
+  dropTargets(e, t, l = {}) {
+    const i = W(e, l);
+    if (i === "matrix") return null;
+    const s = e.cards.find((u) => u.id === t);
+    if (!s) return null;
+    const { main: r, tray: h } = D(e), { parts: a } = H(e, l), x = new Set(Y(e, t)), c = [], y = (u) => a.find((p) => p.name === "column-" + u);
+    for (const u of [r, ...s.laneId !== h ? [h] : []]) {
+      const p = y(u);
+      p && c.push({ name: "column-" + u, x: p.x, y: p.y, width: p.width, height: p.height, open: !0 });
     }
-    const o = r.parentId ? H(e, r.parentId) : H(e, null, r.laneId), f = o.findIndex((c) => c.id === r.id), a = { id: r.id }, h = (c) => c ? { under: { id: c } } : { lane: { id: r.laneId } };
-    switch (d.key) {
+    if (i === "outline") return c;
+    for (const u of e.cards) {
+      if (x.has(u.id) || u.laneId !== r || u.id === s.parentId || J(e, i, u.id) !== u.id) continue;
+      const p = a.find((k) => k.name === "card-" + u.id);
+      if (!p) continue;
+      const w = P(e, [{ kind: "nest_card", card: { id: t }, under: { id: u.id } }]);
+      c.push({
+        name: "card-" + u.id,
+        x: p.x,
+        y: p.y,
+        width: p.width,
+        height: p.height,
+        ring: !0,
+        open: !("refused" in w),
+        ..."refused" in w && { reason: w.refused.reason }
+      });
+    }
+    return c;
+  },
+  noteUnder(e, t, l) {
+    if (W(e, l) === "matrix") return null;
+    const i = V(H(e, l).parts, t, /* @__PURE__ */ new Set());
+    return i ? J(e, W(e, l), i) : null;
+  },
+  keyEdit(e, t, l) {
+    const i = e.cards.find((c) => "card-" + c.id === t);
+    if (!i) return null;
+    const s = F(e, i);
+    if (e.nest?.layout === "matrix") {
+      const c = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }, [y, u] = c[l.key] ?? [0, 0];
+      if (!s || !y && !u) return null;
+      const p = s.x + y, w = s.y + u;
+      return p < 0 || p > 10 || w < 0 || w > 10 ? null : [{ kind: "score_card", card: { id: i.id }, x: p, y: w }];
+    }
+    const r = i.parentId ? T(e, i.parentId) : T(e, null, i.laneId), h = r.findIndex((c) => c.id === i.id), a = { id: i.id }, x = (c) => c ? { under: { id: c } } : { lane: { id: i.laneId } };
+    switch (l.key) {
       case "ArrowRight":
-        return f > 0 && r.laneId !== q(e).tray ? [{ kind: "nest_card", card: a, under: { id: o[f - 1].id } }] : null;
+        return h > 0 && i.laneId !== D(e).tray ? [{ kind: "nest_card", card: a, under: { id: r[h - 1].id } }] : null;
       case "ArrowLeft": {
-        const c = e.cards.find((m) => m.id === r.parentId);
+        const c = e.cards.find((p) => p.id === i.parentId);
         if (!c) return null;
-        const x = c.parentId ? H(e, c.parentId) : H(e, null, c.laneId), p = x[x.findIndex((m) => m.id === c.id) + 1];
-        return [{ kind: "nest_card", card: a, ...h(c.parentId), ...p && { before: { id: p.id } } }];
+        const y = c.parentId ? T(e, c.parentId) : T(e, null, c.laneId), u = y[y.findIndex((p) => p.id === c.id) + 1];
+        return [{ kind: "nest_card", card: a, ...x(c.parentId), ...u && { before: { id: u.id } } }];
       }
       case "ArrowUp":
-        return f > 0 ? [{ kind: "nest_card", card: a, ...h(r.parentId), before: { id: o[f - 1].id } }] : null;
+        return h > 0 ? [{ kind: "nest_card", card: a, ...x(i.parentId), before: { id: r[h - 1].id } }] : null;
       case "ArrowDown":
-        return f >= 0 && f < o.length - 1 ? [{ kind: "nest_card", card: a, ...h(r.parentId), ...o[f + 2] && { before: { id: o[f + 2].id } } }] : null;
+        return h >= 0 && h < r.length - 1 ? [{ kind: "nest_card", card: a, ...x(i.parentId), ...r[h + 2] && { before: { id: r[h + 2].id } } }] : null;
     }
     return null;
   },
   handleDrag: () => null
 };
-ke("nest", Ne);
+ke("nest", Ue);
 export {
-  He as nestEditsBetween,
-  Ne as nestKit,
-  T as nestLayout
+  We as nestEditsBetween,
+  Ue as nestKit,
+  H as nestLayout
 };

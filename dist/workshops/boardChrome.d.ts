@@ -123,6 +123,8 @@ export declare function boardChromeLayout(board: Workshop, size: {
     }[];
     rows: number;
     title: string;
+    titleLines: string[];
+    titleLead: number;
     titleShown: boolean;
     titleY: number;
     titleSize: number;

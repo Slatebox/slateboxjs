@@ -13,6 +13,7 @@
 import type { NodeJSON } from '../core/Serialization';
 import { type Workshop, type WorkshopBoardLayout, type WorkshopCardAsNote, type WorkshopCardLook, type WorkshopLine, type WorkshopNoteStyle } from './model';
 import { type WorkshopEdit } from './edits';
+import type { DropTarget } from './dropCues';
 import { type QuizTruth } from './quiz';
 /**
  * What a person changed. A move names the card and its new lane; a rename names the lane or
@@ -117,7 +118,20 @@ export interface PartPlace {
     borderStyle?: 'solid' | 'dashed' | 'dotted';
     textXAlign?: 'left' | 'center' | 'right';
     textYAlign?: 'top' | 'middle' | 'bottom';
+    /** A placed value's marker on an axis (axisMarker): a triangle pointing down, drawn in a box the whole of which takes the pointer. */
+    marker?: boolean;
+    /**
+     * A capped marker's triangle inside its box (a lesson board at desktop size: axisMarker): its name and value set just
+     * above the triangle, in the same note, so the band stays a chip's. Absent, the triangle fills the box.
+     */
+    markerTri?: {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+    };
 }
+export type { DropTarget } from './dropCues';
 /** What a board layer is told on each redraw. */
 export interface BoardLayerState {
     origin: {
@@ -263,6 +277,12 @@ export interface WorkshopBoardKit {
     cardName?: (board: Workshop, cardId: string) => string | null;
     /** Outline the lanes a held card may go to. Off for a launch plan, where every team takes every task. */
     laneCues: boolean;
+    /**
+     * The drop cues' places for a card in hand (dropCues.ts): where its rules let it go, and where they refuse it and why, in
+     * board coordinates (an axis's line and tray, a tree's nodes that may hold it, a sheet's free cells). Null or left out:
+     * the board's lanes, when laneCues is on.
+     */
+    dropTargets?(board: Workshop, cardId: string, layout: WorkshopBoardLayout): DropTarget[] | null;
     /** The card a part belongs to (a card, or one of its grips); null for any other part. Left out, only a card's own note. */
     cardOfPart?(board: Workshop, part: string): string | null;
     /** A nest board: the card an ordinary note dropped at this point sits under; null for none. */
