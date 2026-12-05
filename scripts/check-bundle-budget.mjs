@@ -42,7 +42,10 @@ const ceilings = {
   // board redraws, engine 2026-12-04): +873 raw, +273 gzip. Still a lazy chunk, never on the homepage.
   // Raised again by the measured delta of the r2 walk's tree drop fix (a card let go near a node that may hold it goes
   // under it, 2026-12-04): +653 raw, +183 gzip, trimmed first. Still a lazy chunk, never on the homepage.
-  'boards-nest.mjs': { raw: 24485, gzip: 7820 },
+  // Raised again by the measured delta of engine/markers-drop-cues (2026-12-05, owner: show where a card may drop): the
+  // nodes that may hold a card in hand, ringed, and the ones the rules refuse, with the reducer's reason (nestKit
+  // dropTargets): +1100 raw, +267 gzip. Still a lazy chunk, never on the homepage.
+  'boards-nest.mjs': { raw: 25585, gzip: 8087 },
   // The grid sheet (a page composer) and its rules: loaded with the rules. Measured at its first build (45554 / 14200),
   // plus a little.
   'workshop-grid.mjs': { raw: 47000, gzip: 14800 },
@@ -52,7 +55,10 @@ const ceilings = {
   // The axis boards' kit: its own chunk, loaded with the boards only for a slate that holds an axis board. Measured at
   // its first build (16,222 / 5,666); the review (2026-12-04) added the palette-drawn layer for dark course eras, chip
   // names for screen readers and the coarse log step (18,453 / 6,434, no shared code copied in), plus a little.
-  'boards-axis.mjs': { raw: 19500, gzip: 6800 },
+  // Raised by the measured delta of engine/markers-drop-cues (2026-12-05, owner: "markers would look better here as
+  // triangles"; show where a card may drop): the triangle marker's geometry, its line's drop targets, a range's triangle
+  // ends and reveals kept clear of a marker: +2412 raw, +756 gzip. A lazy chunk (axis boards only), never on the homepage.
+  'boards-axis.mjs': { raw: 21912, gzip: 7556 },
   // The grid sheet's kit, with its QR encoder (uqr, vendored): its own chunk, loaded with the boards only for a slate that
   // holds a grid sheet. Measured at its first build (36939 / 12020), plus a little.
   'boards-grid.mjs': { raw: 38500, gzip: 12600 },
