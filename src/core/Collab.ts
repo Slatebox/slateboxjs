@@ -54,8 +54,11 @@ export interface CollabOptions {
   onAwarenessChange?: (users: CollabUser[]) => void;
 }
 
-/** Why the engine asks the host for new relay credentials. */
-export type RelayRefreshReason = "expiring" | "expired" | "refused";
+/**
+ * Why the engine asks the host for new relay credentials. "access-changed": the host said this person's
+ * access changed while the slate was open (accessChanged), such as a visitor who joined a board to edit it.
+ */
+export type RelayRefreshReason = "expiring" | "expired" | "refused" | "access-changed";
 
 /**
  * The host's refresh for relay credentials: given why, resolve to
@@ -1865,13 +1868,23 @@ export class Collab {
     return refreshedParams(await fn(reason));
   }
 
-  /** The timer's renewal: new params for the next reconnect, the socket left as it is. */
-  private async renewInPlace(): Promise<void> {
+  /**
+   * This person's access to the slate changed while it is open (a visitor joined a board on its edit link,
+   * the owner made their link an edit link): ask the host for a token now rather than when this one runs
+   * out. A new role opens a new socket, so a screen that only watched writes from then on (and one that
+   * may no longer write stops); no answer means no access, and the screen leaves the room.
+   */
+  public accessChanged(): Promise<void> {
+    return this.renewInPlace("access-changed");
+  }
+
+  /** The timer's renewal (or accessChanged): new params for the next reconnect, the socket left as it is unless the role changed. */
+  private async renewInPlace(reason?: RelayRefreshReason): Promise<void> {
     if (this.renewing || !this.provider) return;
     const provider = this.provider;
     let fresh: Record<string, any> | null;
     try {
-      fresh = await this.askHost(this.msLeft() > 0 ? "expiring" : "expired");
+      fresh = await this.askHost(reason ?? (this.msLeft() > 0 ? "expiring" : "expired"));
     } catch (error) {
       console.warn("COLLAB: could not renew the collaboration token; trying again soon", error);
       if (this.provider === provider) this.scheduleRenewal(RENEW_RETRY_MS);

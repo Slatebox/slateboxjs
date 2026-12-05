@@ -194,6 +194,49 @@ describe("a read role", () => {
 });
 
 describe("renewing the token", () => {
+  it("asks at once when the host says access changed: a visitor who joined writes from then on", async () => {
+    // Launch walk 2026-12-05: a visitor on a board's edit link joined, and their screen kept the read
+    // token it opened with, so every card they grabbed still panned the canvas until it ran out.
+    const refresh = vi.fn(async () => ({ websocketParams: { token: token({ role: "write", exp: nowSec() + 900 }) } }));
+    const { collab, provider } = await connect(
+      mockSlate({
+        onInitCollaboration: async () => ({
+          websocketParams: { token: token({ role: "read", exp: nowSec() + 900 }) },
+          refreshWebsocketParams: refresh,
+        }),
+      }),
+    );
+    expect(collab.isReadOnlyRole()).toBe(true);
+    await collab.accessChanged();
+    expect(refresh).toHaveBeenCalledWith("access-changed");
+    expect(collab.isReadOnlyRole()).toBe(false);
+    expect(provider.disconnect).toHaveBeenCalled();
+    expect(provider.connect).toHaveBeenCalled();
+    collab.send({ type: "onNodeAdded", data: { id: "n1", options: { id: "n1" } } } as any);
+    expect(provider.doc.getMap("collabPackages").size).toBe(1);
+    collab.destroy();
+  });
+
+  it("when access changed but the role did not, keeps the socket; with no access, leaves the room", async () => {
+    const same = vi.fn(async () => ({ websocketParams: { token: token({ role: "write", exp: nowSec() + 900 }) } }));
+    const first = await connect(
+      mockSlate({ onInitCollaboration: async () => ({ websocketParams: { token: token({ role: "write", exp: nowSec() + 900 }) }, refreshWebsocketParams: same }) }),
+    );
+    await first.collab.accessChanged();
+    expect(same).toHaveBeenCalledWith("access-changed");
+    expect(first.provider.disconnect).not.toHaveBeenCalled();
+    first.collab.destroy();
+
+    const none = vi.fn(async () => null);
+    const second = await connect(
+      mockSlate({ onInitCollaboration: async () => ({ websocketParams: { token: token({ role: "write", exp: nowSec() + 900 }) }, refreshWebsocketParams: none }) }),
+    );
+    await second.collab.accessChanged();
+    expect(none).toHaveBeenCalledWith("access-changed");
+    expect(second.provider.disconnect).toHaveBeenCalled();
+    second.collab.destroy();
+  });
+
   it("renews a little before it runs out, for the next reconnect, leaving the live socket alone", async () => {
     vi.useFakeTimers();
     const first = token({ role: "write", exp: nowSec() + 900 });
