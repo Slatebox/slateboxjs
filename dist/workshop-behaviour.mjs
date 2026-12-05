@@ -15,8 +15,8 @@ function b(e, n) {
 }
 const le = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 function z(e, n) {
-  const o = b(e, "Unsupported behaviour version.");
-  if (o.version !== 1) throw new Error("Unsupported behaviour version.");
+  const o = b(e, "Unsupported behavior version.");
+  if (o.version !== 1) throw new Error("Unsupported behavior version.");
   const r = I(n);
   if (!r) throw new Error("Only boards of columns and pipelines take rules for now.");
   if (typeof o.rev != "number" || !Number.isInteger(o.rev) || o.rev < 0 || o.rev > 1e9) throw new Error("A rulebook needs a whole revision number.");

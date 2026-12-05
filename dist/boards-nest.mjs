@@ -344,7 +344,7 @@ const Ne = {
   notes: (e, t, d, r) => me(T(e, t).parts, e, d, r),
   editsBetween: He,
   layer: (e) => Ie(e, Re),
-  cardKeys: "Right puts it under the card above it, Left takes it out, Up and Down move it among its neighbours.",
+  cardKeys: "Right puts it under the card above it, Left takes it out, Up and Down move it among its neighbors.",
   label(e, t) {
     const d = e.cards.find((s) => "card-" + s.id === t);
     if (!d) return null;

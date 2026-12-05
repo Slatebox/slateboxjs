@@ -12348,7 +12348,7 @@ function et(n, t, e) {
     case "list":
       return Array.isArray(t) && t.every((i) => typeof i == "string" && n.values.includes(i)) && new Set(t).size === t.length ? null : `${e} must be a list of different values from: ${n.values.join(", ")} (or an empty list).`;
     case "color":
-      return typeof t == "string" && Qa.test(t.trim()) ? null : `${e} must be a colour such as #336699 or rgb(51, 102, 153).`;
+      return typeof t == "string" && Qa.test(t.trim()) ? null : `${e} must be a color such as #336699 or rgb(51, 102, 153).`;
     case "point":
       return q(t) && Object.keys(t).every((i) => i === "x" || i === "y") && [t.x, t.y].every((i) => typeof i == "number" && Number.isFinite(i) && Math.abs(i) <= 1e6) ? null : `${e} must be a point {x, y} with numbers from -1000000 to 1000000.`;
     case "object":
@@ -12384,7 +12384,7 @@ function Rt(n) {
     case "list":
       return { type: "array", items: { type: "string", enum: [...n.values] } };
     case "color":
-      return { type: "string", maxLength: 64, description: "A CSS colour, such as #336699." };
+      return { type: "string", maxLength: 64, description: "A CSS color, such as #336699." };
     case "point":
       return {
         type: "object",
@@ -19990,7 +19990,7 @@ const Qi = class Qi {
       ) > 6);
       if (i && r) {
         console.log(
-          "SELECTION_DEBUG: Drag-tail click (started on a handle/node or travelled) - not deselecting"
+          "SELECTION_DEBUG: Drag-tail click (started on a handle/node or traveled) - not deselecting"
         );
         return;
       }
@@ -21427,16 +21427,16 @@ const Lt = (n) => ({
     },
     read: (n) => Number(n.rotate?.rotationAngle ?? 0)
   },
-  backgroundColor: { spec: () => ({ type: "color" }), description: "Fill colour.", ...Lt("backgroundColor") },
+  backgroundColor: { spec: () => ({ type: "color" }), description: "Fill color.", ...Lt("backgroundColor") },
   foregroundColor: {
     spec: () => ({ type: "color" }),
-    description: "Text colour.",
+    description: "Text color.",
     store: (n, t) => {
       n.foregroundColor = t, n.fontColor = t;
     },
     read: (n) => n.fontColor ?? n.foregroundColor
   },
-  borderColor: { spec: () => ({ type: "color" }), description: "Border colour.", ...Lt("borderColor") },
+  borderColor: { spec: () => ({ type: "color" }), description: "Border color.", ...Lt("borderColor") },
   borderWidth: { spec: () => ({ type: "number", min: 0, max: 100 }), description: "Border width.", ...Lt("borderWidth") },
   borderOpacity: { spec: () => ({ type: "number", min: 0, max: 1 }), description: "Border opacity from 0 to 1.", ...Lt("borderOpacity") },
   borderStyle: {
@@ -21458,7 +21458,7 @@ const Lt = (n) => ({
   textYAlign: { spec: () => ({ type: "enum", values: jv }), description: "Vertical text alignment.", ...Lt("textYAlign") },
   textOffset: {
     spec: () => ({ type: "point" }),
-    description: "Moves the words from where their alignment puts them, in canvas units: {x: 0, y: 24} lowers them 24 (room for an icon above centred words). {x: 0, y: 0} for none.",
+    description: "Moves the words from where their alignment puts them, in canvas units: {x: 0, y: 24} lowers them 24 (room for an icon above centered words). {x: 0, y: 0} for none.",
     store: (n, t) => {
       !t.x && !t.y ? delete n.textOffset : n.textOffset = { x: t.x, y: t.y };
     },
@@ -21515,7 +21515,7 @@ const Lt = (n) => ({
   },
   templateCategory: {
     spec: () => ({ type: "string", minLength: 1, maxLength: 200, nullable: !0 }),
-    description: "Only when asked to make a note a template's category heading: names the bucket the template's AI conversation files notes under, and presentations skip the note. Not for grouping or labelling notes by theme (use groupId or text). null makes it an ordinary note.",
+    description: "Only when asked to make a note a template's category heading: names the bucket the template's AI conversation files notes under, and presentations skip the note. Not for grouping or labeling notes by theme (use groupId or text). null makes it an ordinary note.",
     store: (n, t) => {
       t === null ? (n.isCategory = !1, delete n.categoryName) : (n.isCategory = !0, n.categoryName = `${t}`.trim());
     },
@@ -21524,7 +21524,7 @@ const Lt = (n) => ({
   },
   hiddenControls: {
     spec: () => ({ type: "list", values: fc }),
-    description: "Controls left off this note's style bar: color (fill and border), text (text colour, size, alignment, font), shape, picture, effects, ask. The list replaces the note's whole list, so to hide one more, send the ones already hidden (the summary lists them) plus it. An empty list shows them all. Chat and exec can still change the note.",
+    description: "Controls left off this note's style bar: color (fill and border), text (text color, size, alignment, font), shape, picture, effects, ask. The list replaces the note's whole list, so to hide one more, send the ones already hidden (the summary lists them) plus it. An empty list shows them all. Chat and exec can still change the note.",
     store: (n, t) => {
       for (const [e, i] of Object.entries(Xn)) n[i] = !t.includes(e);
     },
@@ -21635,7 +21635,7 @@ class wt extends Error {
 }
 const Qv = ["bezier", "orthogonal", "straight", "linear", "curved"], tx = ["cubic", "quadratic"], ex = ["solid", "dashed", "dotted"], nx = ["follow", "pinned"], Oc = ["follow", "pinned", "top", "right", "bottom", "left"], rn = {
   label: { spec: { type: "string", maxLength: 500 }, description: "Text shown on the connector." },
-  lineColor: { spec: { type: "color" }, description: "Line colour." },
+  lineColor: { spec: { type: "color" }, description: "Line color." },
   lineWidth: { spec: { type: "number", min: 0.1, max: 100 }, description: "Line width." },
   lineOpacity: { spec: { type: "number", min: 0, max: 1 }, description: "Line opacity from 0 to 1." },
   lineType: { spec: { type: "enum", values: Qv }, description: "Path style." },
@@ -21725,10 +21725,10 @@ const _i = (n) => ({
     ..._i("autoResizeNodesBasedOnText")
   },
   showGrid: { spec: { type: "boolean" }, description: "Show the grid behind the canvas.", ...Rc("showGrid") },
-  snapToObjects: { spec: { type: "boolean" }, description: "A dragged note snaps to the edges of its neighbours.", ...Rc("snapToObjects") },
+  snapToObjects: { spec: { type: "boolean" }, description: "A dragged note snaps to the edges of its neighbors.", ...Rc("snapToObjects") },
   defaultLineColor: {
     spec: { type: "color" },
-    description: "The slate's line colour: every connector and every note's line colour takes it, as the Colours panel does.",
+    description: "The slate's line color: every connector and every note's line color takes it, as the Colors panel does.",
     store: (n, t) => {
       n.options.defaultLineColor = t;
       for (const e of n.nodes) {
@@ -21783,7 +21783,7 @@ function mu(n, t) {
       const r = et({ type: "enum", values: lu }, o.direction, `${t}.gradient.direction`);
       r && e.push(r);
     }
-    o.colors === void 0 && o.stops !== void 0 || (!Array.isArray(o.colors) || o.colors.length < 2 || o.colors.length > 8 ? e.push(`${t}.gradient.colors must list 2 to 8 colours.`) : o.colors.forEach((r, a) => {
+    o.colors === void 0 && o.stops !== void 0 || (!Array.isArray(o.colors) || o.colors.length < 2 || o.colors.length > 8 ? e.push(`${t}.gradient.colors must list 2 to 8 colors.`) : o.colors.forEach((r, a) => {
       const c = et({ type: "color" }, r, `${t}.gradient.colors[${a}]`);
       c && e.push(c);
     }));
@@ -22363,7 +22363,7 @@ function Rx(n, t = {}) {
               w.includes(v) || s.push(
                 h.x !== void 0 && ["relativeTo", "direction", "connect"].includes(v) ? `${f} gives x and y, so placement cannot also give ${v}.` : `${f} placement has an unknown field: ${v}.`
               );
-            A.connect !== void 0 && (typeof A.connect != "boolean" ? s.push(`${f} placement.connect must be true or false.`) : A.connect && (A.relativeTo === void 0 && s.push(`${f} placement.connect needs relativeTo, the note to copy and connect from.`), A.direction === "center" && s.push(`${f} cannot connect a note placed at the centre of another; choose left, right, above or below.`))), A.relativeTo !== void 0 && typeof A.relativeTo != "string" ? s.push(`${f} placement.relativeTo must be a note id.`) : A.relativeTo && r && !a.has(A.relativeTo) && s.push(`${f} references a note that is not in the slate.`);
+            A.connect !== void 0 && (typeof A.connect != "boolean" ? s.push(`${f} placement.connect must be true or false.`) : A.connect && (A.relativeTo === void 0 && s.push(`${f} placement.connect needs relativeTo, the note to copy and connect from.`), A.direction === "center" && s.push(`${f} cannot connect a note placed at the center of another; choose left, right, above or below.`))), A.relativeTo !== void 0 && typeof A.relativeTo != "string" ? s.push(`${f} placement.relativeTo must be a note id.`) : A.relativeTo && r && !a.has(A.relativeTo) && s.push(`${f} references a note that is not in the slate.`);
             for (const [v, _] of [["direction", nu], ["arrangement", iu]]) {
               if (A[v] === void 0) continue;
               const S = et({ type: "enum", values: _ }, A[v], `${f} placement.${v}`);
