@@ -12,6 +12,7 @@ import {
 import { nestRules, checkNest, nestAreas, nestCardText, nestEmptyDrop, nestKids, nestLegal, nestPlace, nestRoots, nestSubtree, type NestSpot } from '../workshops/nest'
 import { nestAxes, nestQuadrants, nestScores, quadrantOf } from '../workshops/nestPlus'
 import { createBoardLayer, layerInk, type LayerShape } from '../workshops/boardLayer'
+import type { DropTarget } from '../workshops/dropCues'
 import { appearanceEditsBetween } from '../workshops/model'
 import { headlessDrag, inside, partsGeometry } from '../workshops/boardSpecs'
 import { overInk, tint, withMark } from './shared'
@@ -608,6 +609,35 @@ export const nestKit: WorkshopBoardKit = {
     const parent = board.cards.find(item => item.id === under)
     return verdict && 'refused' in verdict ? { laneId: nestAreas(board).main, reason: verdict.refused.sentence,
       override: { edit: { kind: 'nest_card', card: { id: cardId }, under: { id: under } }, to: 'under ' + (parent?.label || 'that card') } } : null
+  },
+  dropTargets(board, cardId, layout = {}) {
+    const shape = shapeOf(board, layout)
+    // A 2 by 2: the board's own areas (the lanes).
+    if (shape === 'matrix') return null
+    const card = board.cards.find(item => item.id === cardId)
+    if (!card) return null
+    const { main, tray } = nestAreas(board)
+    const { parts } = nestLayout(board, layout)
+    const moving = new Set(nestSubtree(board, cardId))
+    const out: DropTarget[] = []
+    const column = (laneId: string) => parts.find(part => part.name === 'column-' + laneId)
+    // The board itself (where a card let go in empty space goes, by the empty-drop rule; in a phone's outline, under the row
+    // it is let go beside), and the tray for a card on the board.
+    for (const laneId of [main, ...(card.laneId !== tray ? [tray] : [])]) {
+      const box = column(laneId)
+      if (box) out.push({ name: 'column-' + laneId, x: box.x, y: box.y, width: box.width, height: box.height, open: true })
+    }
+    if (shape === 'outline') return out
+    // Every node that may hold it, ringed; every one its rules refuse, marked with the rule's sentence (the reducer an agent's nest_card goes through).
+    for (const other of board.cards) {
+      if (moving.has(other.id) || other.laneId !== main || other.id === card.parentId || underFor(board, shape, other.id) !== other.id) continue
+      const part = parts.find(item => item.name === 'card-' + other.id)
+      if (!part) continue
+      const made = applyWorkshopEdits(board, [{ kind: 'nest_card', card: { id: cardId }, under: { id: other.id } }])
+      out.push({ name: 'card-' + other.id, x: part.x, y: part.y, width: part.width, height: part.height, ring: true, open: !('refused' in made),
+        ...('refused' in made && { reason: made.refused.reason }) })
+    }
+    return out
   },
   noteUnder(board, point, layout) {
     if (shapeOf(board, layout) === 'matrix') return null

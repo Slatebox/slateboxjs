@@ -14,10 +14,12 @@ import { axisAnswerCards } from '../workshops/quiz'
 import { revealRule } from '../workshops/learnRules'
 import { tallyRule } from '../workshops/tally'
 import type { BoardLayerState, HandleResult, PartPlace, Workshop, WorkshopBoardKit, WorkshopBoardLayout, WorkshopCard, WorkshopEdit } from '../workshops/model'
+import type { DropTarget } from '../workshops/dropCues'
 import { createBoardLayer, layerInk, type LayerShape } from '../workshops/boardLayer'
 import { boardPalette, contrast, mix, readableOn } from '../workshops/appearance'
 import type { QuizCloseness } from '../workshops/quiz'
-import { partNotes, workshopEditsBetween } from './readouts'
+import { markerPath, partNotes, workshopEditsBetween } from './readouts'
+export { markerPath }
 
 /** The board's geometry: a wide strip. Rows add a band each; the class's spread adds room under the line. */
 /** A paired spectrum's arrow: bright enough on a course's navy and on paper. */
@@ -69,6 +71,31 @@ export interface AxisGeometry { parts: PartPlace[]; width: number; height: numbe
 const answerSet = (board: Workshop) => new Set(axisAnswerCards(board))
 const showsSpread = (board: Workshop) => tallyRule(board)?.as === 'distribution'
 
+/** The least a marker is across and tall on screen at a zoom of one: a finger's (44px). */
+export const MARKER_HIT = 44
+/**
+ * A placed value's marker (owner, 2026-12-05: "markers would look better here as triangles"): a triangle pointing down,
+ * its tip on the value, its name and value set inside its wide top. Every single-value chip of a board is drawn the same
+ * size, from its longest name and the longest value the line can show, so a marker never changes shape while it is
+ * dragged. Null when a name would not fit one (a timeline's moments): those chips stay cards on stems. Its note's box
+ * is the hit area (at least MARKER_HIT each way), see-through outside the triangle (partNotes, hitBox).
+ */
+export function axisMarker(board: Workshop, layout: WorkshopBoardLayout = {}): { width: number; height: number; font: number } | null {
+  const narrow = Boolean(layout.narrow)
+  const t = layout.lesson && !narrow ? LESSON_TYPE : 1, r = (n: number) => Math.round(n * t)
+  const font = narrow ? 12 : r(14), line = font * 1.3, top = 6, k = 0.8
+  const chips = board.cards
+  if (!chips.length || board.axis!.range) return null
+  const values = [board.axis!.min, board.axis!.max, ...axisTicks(board).map(tick => tick.at), ...chips.flatMap(card => card.at === undefined ? [] : [card.at])]
+  const widest = (texts: string[]) => Math.max(0, ...texts.map(text => text.length)) * font * 0.56 + 10
+  // A line of words `i` (1 or 2) down a triangle of width w and height k·w has w − (top + i·line)/k of room.
+  const need = Math.max(widest(chips.map(card => card.label || ' ')) + (top + line) / k, widest(values.map(value => axisText(board, value))) + (top + 2 * line) / k)
+  const least = Math.max(MARKER_HIT / k, narrow ? 64 : r(84)), most = narrow ? 150 : r(200)
+  if (need > most) return null
+  const width = Math.round(Math.max(least, need))
+  return { width, height: Math.round(width * k), font }
+}
+
 /** Chips that would overlap on one row fan out upward in levels, so none hides another. */
 function levels(board: Workshop, chips: WorkshopCard[], width: number, chipW: number): Map<string, number> {
   const out = new Map<string, number>()
@@ -98,13 +125,15 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
   const { line, tray } = axisAreas(board)
   const parts: PartPlace[] = []
   const placed = board.cards.filter(card => card.laneId === line && card.at !== undefined)
-  const fan = levels(board, placed.filter(card => !card.range), width, chipW)
+  // Placed single values are markers when the board's names fit one (axisMarker), else cards on stems.
+  const marker = axisMarker(board, layout)
+  const fan = levels(board, placed.filter(card => !card.range), width, marker ? marker.width : chipW)
   const rows = axis.rows ?? [{ id: '', label: '' }]
   const most = (id: string) => Math.max(0, ...placed.filter(card => (card.row ?? '') === id).map(card => fan.get(card.id) ?? 0))
   const bands: AxisGeometry['bands'] = []
   let y = nameH + (axis.anchors?.length ? r(30) : 0)
   for (const row of rows) {
-    const height = r(BAND) + most(row.id) * (chipH + 6)
+    const height = r(BAND) + most(row.id) * ((marker ? marker.height : chipH) + 6)
     bands.push({ id: row.id, top: y, height })
     y += height
   }
@@ -136,6 +165,16 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
       continue
     }
     const x = axisX(board, card.at!, width, pad)
+    if (marker) {
+      // Its tip on the line (the band nearest the line), or at the foot of its own band (a row above, on a stem); fanned
+      // markers stand one above another on stems.
+      const last = band === bands[bands.length - 1]
+      const tip = (last ? lineY - 2 : band.top + band.height - 10) - level * (marker.height + 6)
+      parts.push({ name: 'card-' + card.id, x: x - marker.width / 2, y: tip - marker.height, width: marker.width, height: marker.height, text: card.label + '\n' + axisText(board, card.at!),
+        fontSize: marker.font, marker: true, textYAlign: 'top',
+        ...(axisLocked(board).has(card.id) && { fill: '#ece7da', ink: '#1d2b2a', borderStyle: 'dashed' as const }) })
+      continue
+    }
     parts.push({ name: 'card-' + card.id, x: x - chipW / 2, y: top, width: chipW, height: chipH, text: card.label + '\n' + axisText(board, card.at!), fontSize: chipFont,
       ...(axisLocked(board).has(card.id) && { fill: '#ece7da', ink: '#1d2b2a', borderStyle: 'dashed' as const }) })
   }
@@ -274,6 +313,10 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
   const out: LayerShape[] = []
   const answer = answerSet(board)
   const ink = axisInk(board)
+  // Words the layer sets just above the line (the truth's value, "You stayed put") go above a marker standing there: the
+  // marker is a note, drawn over the layer, and would hide them.
+  const markers = g.parts.filter(part => part.marker)
+  const clear = (at: number, y: number) => markers.reduce((top, part) => at >= part.x - 4 && at <= part.x + part.width + 4 && top > part.y - 6 && top < part.y + part.height + 18 ? Math.min(top, part.y - 8) : top, y)
   // The line and its ticks.
   out.push({ t: 'line', x1: pad, y1: lineY, x2: width - pad, y2: lineY, color: ink.ink, width: 4, role: 'axis-line' })
   for (const tick of axisTicks(board)) {
@@ -302,10 +345,14 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
         const grip = g.parts.find(item => item.name === 'handle-' + end + '-' + card.id)
         if (!grip) continue
         out.push({ t: 'rect', x: grip.x + grip.width / 2 - 5, y: part.y + 8, w: 10, h: part.height - 16, rx: 5, color: ink.bar, role: 'grip-' + end })
-        out.push({ t: 'rect', x: x(card.range[end === 'lo' ? 0 : 1]) - 5, y: lineY - 11, w: 10, h: 22, rx: 5, color: ink.bar, role: 'grip-' + end + '-line' })
+        // On the line each end is a small triangle pointing down onto its value, as a placed marker is.
+        const ex = x(card.range[end === 'lo' ? 0 : 1])
+        out.push({ t: 'path', d: `M ${ex - 9} ${lineY - 16} H ${ex + 9} L ${ex} ${lineY - 1} Z`, color: ink.bar, fill: ink.bar, width: 1.5, role: 'grip-' + end + '-line' })
       }
       continue
     }
+    // A marker's tip touches the line: a stem only for one standing higher (fanned, or on a row above).
+    if (part.marker && part.y + part.height >= lineY - 4) continue
     out.push({ t: 'line', x1: x(card.at), y1: part.y + part.height, x2: x(card.at), y2: lineY, color: ink.ink, width: 2, role: 'axis-stem' })
     out.push({ t: 'rect', x: x(card.at) - 6, y: lineY - 6, w: 12, h: 12, rx: 6, color: answer.has(card.id) ? ink.bar : ink.week })
   }
@@ -342,7 +389,7 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
       out.push({ t: 'path', d, color: ink.shift, width: 3, role: 'axis-shift', arrow: { x: b - Math.sign(b - a) * 6, y: lineY - 10, angle: b > a ? 60 : 120 }, anim: { kind: 'draw', key: 'shift-' + id + '-' + was + '-' + card.at } })
     }
     const moved = axis.scale === 'log' ? '×' + Number((card.at / was).toPrecision(2)) : (card.at - was >= 0 ? '+' : '−') + Number(Math.abs(card.at - was).toPrecision(3))
-    out.push({ t: 'text', x: (a + b) / 2, y: y - 6, text: Math.abs(b - a) > 8 ? 'You moved ' + moved : 'You stayed put', color: ink.shift, size: fs(15), anchor: 'middle', bold: true, halo: ink.halo, role: 'axis-shift-label' })
+    out.push({ t: 'text', x: (a + b) / 2, y: clear((a + b) / 2, y - 6), text: Math.abs(b - a) > 8 ? 'You moved ' + moved : 'You stayed put', color: ink.shift, size: fs(15), anchor: 'middle', bold: true, halo: ink.halo, role: 'axis-shift-label' })
   }
   // The truth, for this person once graded: only from the host's release, never from the board.
   const truth = state.release?.truth
@@ -360,7 +407,7 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
           arrow: { x: tx, y: lineY + 16, angle: tx > x(guess) ? -30 : 210 }, anim: { kind: 'draw', key: 'drift-' + id + '-' + guess + '-' + value, delay: 160 + i * 140 } })
       }
       out.push({ t: 'rect', x: tx - 9, y: lineY - 9, w: 18, h: 18, rx: 9, color: tone, role: 'axis-truth', anim: { kind: board.axis!.mode === 'estimate' ? 'pulse' : 'drop', key: 'truth-' + id + '-' + value, delay: i * 140 } })
-      out.push({ t: 'text', x: tx, y: lineY - 18, text: axisText(board, value), color: tone, size: fs(14), anchor: 'middle', bold: true, halo: ink.halo, role: 'axis-truth-label' })
+      out.push({ t: 'text', x: tx, y: clear(tx, lineY - 18), text: axisText(board, value), color: tone, size: fs(14), anchor: 'middle', bold: true, halo: ink.halo, role: 'axis-truth-label' })
     })
   }
   return out
@@ -402,6 +449,23 @@ export const axisKit: WorkshopBoardKit = {
   refusalAt(board, cardId) {
     const card = board.cards.find(item => item.id === cardId)
     return card && axisLocked(board).has(cardId) ? { laneId: card.laneId, reason: '“' + card.label + '” is an anchor: it stays put.' } : null
+  },
+  dropTargets(board, cardId, layout) {
+    const card = board.cards.find(item => item.id === cardId)
+    if (!card || axisLocked(board).has(cardId)) return []
+    const g = axisLayout(board, layout)
+    const { tray } = axisAreas(board)
+    // The line: each row's band down to the line (a chip takes the value under it, snapped), lit along the line itself.
+    const out: DropTarget[] = g.bands.map((band, i) => {
+      const last = i === g.bands.length - 1
+      const bottom = last ? g.lineY + 22 : band.top + band.height
+      return { name: 'band-' + (band.id || 'line'), x: g.pad - 16, y: band.top, width: g.width - 2 * g.pad + 32, height: bottom - band.top, open: true,
+        ...(last && { line: { x1: g.pad, x2: g.width - g.pad, y: g.lineY } }) }
+    })
+    // The tray, for a chip on the line: let go there, it goes back.
+    const box = card.laneId !== tray ? g.parts.find(part => part.name === 'column-' + tray) : undefined
+    if (box) out.push({ name: 'column-' + tray, x: box.x, y: box.y, width: box.width, height: box.height, open: true })
+    return out
   },
   handleDrag(board, handleId, grab, layout) {
     const m = /^handle-(lo|hi|dec|inc)-(.+)$/.exec(handleId)

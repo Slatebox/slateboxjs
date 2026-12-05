@@ -6,6 +6,6 @@
 import { registerBoardKit } from './index'
 import { axisKit } from './axisKit'
 
-export { axisInk, axisKit, axisLayout, axisDragBehavior, axisEditsBetween, paintAxis, type AxisGeometry, type AxisInk } from './axisKit'
+export { axisInk, axisKit, axisLayout, axisDragBehavior, axisEditsBetween, axisMarker, markerPath, MARKER_HIT, paintAxis, type AxisGeometry, type AxisInk } from './axisKit'
 
 registerBoardKit('axis', axisKit)
