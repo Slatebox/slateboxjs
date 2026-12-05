@@ -99,7 +99,7 @@ describe("add-connected-note: placement.connect makes a note that takes after it
         { kind: "add_nodes", count: 1, x: 1, y: 2, placement: { connect: true } },
       ),
     ).errors.join(" ");
-    expect(errors).toMatch(/Operation 1 cannot connect a note placed at the centre/);
+    expect(errors).toMatch(/Operation 1 cannot connect a note placed at the center/);
     expect(errors).toMatch(/Operation 2 placement.connect must be true or false/);
     expect(errors).toMatch(/Operation 3 placement.connect needs relativeTo/);
   });

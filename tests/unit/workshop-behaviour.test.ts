@@ -42,7 +42,7 @@ describe('behaviour as data', () => {
     expect(behaviour.rules).toEqual([{ id: 'rule-1', kind: 'capacity', where: 'review', max: 2, on: true, severity: 'refuse',
       set: { by: 'Tim', at: '2026-11-21T10:00:00.000Z', via: 'chat' } }])
     expect(validateWorkshop(JSON.parse(JSON.stringify(next)))).toEqual(next)
-    expect(() => validateWorkshop({ ...next, behaviour: { version: 2, rev: 0, rules: [] } })).toThrow('Unsupported behaviour version.')
+    expect(() => validateWorkshop({ ...next, behaviour: { version: 2, rev: 0, rules: [] } })).toThrow('Unsupported behavior version.')
     expect(() => validateWorkshop({ ...next, behaviour: { ...next.behaviour, rules: [{ ...next.behaviour!.rules[0], kind: 'teleport' }] } }))
       .toThrow('This board does not know the rule teleport.')
   })

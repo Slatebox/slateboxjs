@@ -208,7 +208,7 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
                 errors.push(`${prefix} placement.connect must be true or false.`);
               } else if (placement.connect) {
                 if (placement.relativeTo === undefined) errors.push(`${prefix} placement.connect needs relativeTo, the note to copy and connect from.`);
-                if (placement.direction === "center") errors.push(`${prefix} cannot connect a note placed at the centre of another; choose left, right, above or below.`);
+                if (placement.direction === "center") errors.push(`${prefix} cannot connect a note placed at the center of another; choose left, right, above or below.`);
               }
             }
             if (placement.relativeTo !== undefined && typeof placement.relativeTo !== "string") {

@@ -103,7 +103,7 @@ export function checkValue(spec: ValueSpec, value: unknown, label: string): stri
     case "color":
       return typeof value === "string" && COLOR.test(value.trim())
         ? null
-        : `${label} must be a colour such as #336699 or rgb(51, 102, 153).`;
+        : `${label} must be a color such as #336699 or rgb(51, 102, 153).`;
     case "point":
       return isObject(value) &&
         Object.keys(value).every((key) => key === "x" || key === "y") &&
@@ -158,7 +158,7 @@ export function schemaFor(spec: ValueSpec): Record<string, any> {
       // No uniqueItems: not every model provider's constrained decoding takes it; checkValue refuses repeats.
       return { type: "array", items: { type: "string", enum: [...spec.values] } };
     case "color":
-      return { type: "string", maxLength: 64, description: "A CSS colour, such as #336699." };
+      return { type: "string", maxLength: 64, description: "A CSS color, such as #336699." };
     case "point":
       return {
         type: "object",

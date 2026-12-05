@@ -103,10 +103,10 @@ export const NODE_KEYS: Record<string, NodeKey> = {
     },
     read: (options) => Number(options.rotate?.rotationAngle ?? 0),
   },
-  backgroundColor: { spec: () => ({ type: "color" }), description: "Fill colour.", ...plain("backgroundColor") },
+  backgroundColor: { spec: () => ({ type: "color" }), description: "Fill color.", ...plain("backgroundColor") },
   foregroundColor: {
     spec: () => ({ type: "color" }),
-    description: "Text colour.",
+    description: "Text color.",
     store: (options, value) => {
       // The loader prefers fontColor when both are stored; keep them equal.
       options.foregroundColor = value;
@@ -114,7 +114,7 @@ export const NODE_KEYS: Record<string, NodeKey> = {
     },
     read: (options) => options.fontColor ?? options.foregroundColor,
   },
-  borderColor: { spec: () => ({ type: "color" }), description: "Border colour.", ...plain("borderColor") },
+  borderColor: { spec: () => ({ type: "color" }), description: "Border color.", ...plain("borderColor") },
   borderWidth: { spec: () => ({ type: "number", min: 0, max: 100 }), description: "Border width.", ...plain("borderWidth") },
   borderOpacity: { spec: () => ({ type: "number", min: 0, max: 1 }), description: "Border opacity from 0 to 1.", ...plain("borderOpacity") },
   borderStyle: {
@@ -136,7 +136,7 @@ export const NODE_KEYS: Record<string, NodeKey> = {
   textYAlign: { spec: () => ({ type: "enum", values: TEXT_Y_ALIGN }), description: "Vertical text alignment.", ...plain("textYAlign") },
   textOffset: {
     spec: () => ({ type: "point" }),
-    description: "Moves the words from where their alignment puts them, in canvas units: {x: 0, y: 24} lowers them 24 (room for an icon above centred words). {x: 0, y: 0} for none.",
+    description: "Moves the words from where their alignment puts them, in canvas units: {x: 0, y: 24} lowers them 24 (room for an icon above centered words). {x: 0, y: 0} for none.",
     store: (options, value) => {
       if (!value.x && !value.y) delete options.textOffset;
       else options.textOffset = { x: value.x, y: value.y };
@@ -200,7 +200,7 @@ export const NODE_KEYS: Record<string, NodeKey> = {
   templateCategory: {
     spec: () => ({ type: "string", minLength: 1, maxLength: 200, nullable: true }),
     description:
-      "Only when asked to make a note a template's category heading: names the bucket the template's AI conversation files notes under, and presentations skip the note. Not for grouping or labelling notes by theme (use groupId or text). null makes it an ordinary note.",
+      "Only when asked to make a note a template's category heading: names the bucket the template's AI conversation files notes under, and presentations skip the note. Not for grouping or labeling notes by theme (use groupId or text). null makes it an ordinary note.",
     store: (options, value) => {
       if (value === null) {
         options.isCategory = false;
@@ -216,7 +216,7 @@ export const NODE_KEYS: Record<string, NodeKey> = {
   hiddenControls: {
     spec: () => ({ type: "list", values: NOTE_CONTROL_NAMES }),
     description:
-      "Controls left off this note's style bar: color (fill and border), text (text colour, size, alignment, font), shape, picture, effects, ask. The list replaces the note's whole list, so to hide one more, send the ones already hidden (the summary lists them) plus it. An empty list shows them all. Chat and exec can still change the note.",
+      "Controls left off this note's style bar: color (fill and border), text (text color, size, alignment, font), shape, picture, effects, ask. The list replaces the note's whole list, so to hide one more, send the ones already hidden (the summary lists them) plus it. An empty list shows them all. Chat and exec can still change the note.",
     store: (options, value: string[]) => {
       for (const [name, flag] of Object.entries(NOTE_CONTROLS)) options[flag] = !value.includes(name);
     },

@@ -437,7 +437,7 @@ function cardLook(input: unknown): WorkshopCardLook | undefined {
   const raw = record(input)
   const look: WorkshopCardLook = {}
   const paint = (value: unknown) => {
-    if (typeof value !== 'string' || !colour.test(value)) throw new Error('Use a colour such as #f0f0f0 for a card.')
+    if (typeof value !== 'string' || !colour.test(value)) throw new Error('Use a color such as #f0f0f0 for a card.')
     return value
   }
   const size = (value: unknown, low: number, high: number) => {
@@ -547,7 +547,7 @@ function workshopLine(input: unknown): WorkshopLine {
     ;(line as any)[key] = value
   }
   if (raw.lineColor !== undefined && raw.lineColor !== null) {
-    if (typeof raw.lineColor !== 'string' || !colour.test(raw.lineColor)) throw new Error('Use a colour such as #666666 for a line.')
+    if (typeof raw.lineColor !== 'string' || !colour.test(raw.lineColor)) throw new Error('Use a color such as #666666 for a line.')
     line.lineColor = raw.lineColor
   }
   number('lineOpacity', 0, 1)

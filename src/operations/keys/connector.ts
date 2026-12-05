@@ -22,7 +22,7 @@ export const END_CHOICES = ["follow", "pinned", "top", "right", "bottom", "left"
 
 export const CONNECTOR_KEYS: Record<string, ConnectorKey> = {
   label: { spec: { type: "string", maxLength: 500 }, description: "Text shown on the connector." },
-  lineColor: { spec: { type: "color" }, description: "Line colour." },
+  lineColor: { spec: { type: "color" }, description: "Line color." },
   lineWidth: { spec: { type: "number", min: 0.1, max: 100 }, description: "Line width." },
   lineOpacity: { spec: { type: "number", min: 0, max: 1 }, description: "Line opacity from 0 to 1." },
   lineType: { spec: { type: "enum", values: LINE_TYPES }, description: "Path style." },

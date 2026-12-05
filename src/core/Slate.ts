@@ -2090,7 +2090,7 @@ export class Slate {
 
       if (isCanvasClick && isDragTail) {
         console.log(
-          "SELECTION_DEBUG: Drag-tail click (started on a handle/node or travelled) - not deselecting"
+          "SELECTION_DEBUG: Drag-tail click (started on a handle/node or traveled) - not deselecting"
         );
         return;
       }

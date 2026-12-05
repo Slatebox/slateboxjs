@@ -70,7 +70,7 @@ test('text alignment: all six choices move the text of a plain and a rotated, wr
       await alignWith(page, 'Right')
       await expect.poll(async () => (await textPlace(page, text)).right).toBeLessThan(centred.right - 4)
       expect((await textPlace(page, text)).x).toBe('right')
-      await alignWith(page, 'Centre')
+      await alignWith(page, 'Center')
       await expect.poll(async () => Math.abs((await textPlace(page, text)).left - centred.left)).toBeLessThan(1.5)
       await alignWith(page, 'Top')
       await expect.poll(async () => (await textPlace(page, text)).top).toBeLessThan(centred.top - 2)
@@ -104,7 +104,7 @@ test('text alignment: all six choices move the text of a plain and a rotated, wr
       await page.keyboard.press('Escape')
       await expect(editor).toHaveCount(0)
       await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2)
-      await alignWith(page, 'Centre')
+      await alignWith(page, 'Center')
       await alignWith(page, 'Middle')
       await page.keyboard.press('Escape')
     }

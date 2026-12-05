@@ -60,8 +60,8 @@ for (const width of [1440, 390]) {
       await expect(locked).toBeVisible()
       await page.waitForTimeout(400)
       if (shots) await page.screenshot({ path: `${shots}/more-${width}.png` })
-      await expect(page.getByRole('button', { name: /Note behaviour/ })).toHaveCount(0)
-      await expect(page.getByText(/Note behaviour|Custom Behavior/)).toHaveCount(0)
+      await expect(page.getByRole('button', { name: /Note behaviou?r/ })).toHaveCount(0)
+      await expect(page.getByText(/Note behaviou?r|Custom Behavior/)).toHaveCount(0)
       await expect(page.locator('[aria-labelledby="node-custom-behavior-dialog"]')).toHaveCount(0)
       // Lock is the one way to keep a note in place: a locked note does not move when dragged.
       await locked.click()
@@ -136,7 +136,7 @@ test('chat and exec set what the dialog kept: a category and hidden controls rea
     // The owner has Fill colour open on Costs when exec hides colour: the popover closes with its
     // button, so it cannot keep restyling the note (review L1).
     await select(owner, 'Costs')
-    await bar(owner).getByRole('button', { name: 'Fill colour', exact: true }).click()
+    await bar(owner).getByRole('button', { name: 'Fill color', exact: true }).click()
     await expect(owner.locator('#sb-pop-colour')).toBeVisible()
 
     // "Make Costs a category, and keep people from restyling it."
@@ -146,7 +146,7 @@ test('chat and exec set what the dialog kept: a category and hidden controls rea
     const set = { isCategory: true, categoryName: 'Costs', showColorTab: false, showTextTab: false, showShapeTab: false }
     await both(costs, set)
     await expect(owner.locator('#sb-pop-colour')).toHaveCount(0)
-    await expect(bar(owner).getByRole('button', { name: 'Fill colour', exact: true })).toHaveCount(0)
+    await expect(bar(owner).getByRole('button', { name: 'Fill color', exact: true })).toHaveCount(0)
     await owner.keyboard.press('Escape')
     const stored = (await getSlate(owner, shareId)).nodes.find((n: any) => n.options.id === costs).options
     expect([stored.isCategory, stored.categoryName, stored.showColorTab, stored.showTextTab, stored.showShapeTab]).toEqual([true, 'Costs', false, false, false])
@@ -155,7 +155,7 @@ test('chat and exec set what the dialog kept: a category and hidden controls rea
     // Desktop names each control; the phone bar groups them as Colour and Style.
     for (const page of [owner, peer]) {
       const phone = page === peer
-      const restyle = phone ? ['Colour', 'Style'] : ['Fill colour', 'Border', 'Shape']
+      const restyle = phone ? ['Color', 'Style'] : ['Fill color', 'Border', 'Shape']
       await select(page, 'Costs')
       await expect(bar(page).getByRole('button', { name: 'More', exact: true })).toBeVisible()
       for (const name of restyle) await expect(bar(page).getByRole('button', { name, exact: true })).toHaveCount(0)
@@ -175,9 +175,9 @@ test('chat and exec set what the dialog kept: a category and hidden controls rea
     const plain = { isCategory: false, categoryName: null, showColorTab: true, showTextTab: true, showShapeTab: true }
     await both(costs, plain)
     await select(owner, 'Costs')
-    await expect(bar(owner).getByRole('button', { name: 'Fill colour' })).toBeVisible()
+    await expect(bar(owner).getByRole('button', { name: 'Fill color' })).toBeVisible()
     await select(peer, 'Costs')
-    await expect(bar(peer).getByRole('button', { name: 'Colour', exact: true })).toBeVisible()
+    await expect(bar(peer).getByRole('button', { name: 'Color', exact: true })).toBeVisible()
     expect((await save([{ kind: 'update_nodes', target: { text: 'Rent' }, changes: { templateCategory: 'Rent' } }], 'make Rent a category')).status()).toBe(201)
     const rentCategory = { isCategory: true, categoryName: 'Rent', showColorTab: true, showTextTab: true, showShapeTab: true }
     await both(rent, rentCategory)
