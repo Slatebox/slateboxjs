@@ -63,7 +63,9 @@ const ceilings = {
   // Raised by the measured delta of engine/markers-drop-cues (2026-12-05, owner: "markers would look better here as
   // triangles"; show where a card may drop): the triangle marker's geometry, its line's drop targets, a range's triangle
   // ends and reveals kept clear of a marker: +2412 raw, +756 gzip. A lazy chunk (axis boards only), never on the homepage.
-  'boards-axis.mjs': { raw: 21912, gzip: 7556 },
+  // Raised by the measured delta of the lesson marker cap (course train c11, 2026-12-05: a marker taller than a chip's
+  // band sets its words above a smaller triangle; markerTri): 22125 / 7660 measured. Still a lazy chunk.
+  'boards-axis.mjs': { raw: 22125, gzip: 7660 },
   // The drop cues (engine/markers-drop-cues-lazy, 2026-12-05): where a card in hand may go (the kit's places, else its
   // lanes'), the one under the pointer, and their drawing (workshops/dropCues.ts behind dropCuesLazy.ts). A chunk of its
   // own, fetched when a pointer comes over a board's card, presses one or the keyboard focuses one, so a plain slate
