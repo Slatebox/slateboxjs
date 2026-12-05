@@ -64,9 +64,15 @@ describe('a placed value is a triangle marker', () => {
       expect(note.hitBox).toBe(true)
       expect(note.vectorPath).toBe(markerPath(note.width as number, note.height as number))
     }
-    // an ordinary card is no marker: its outline is its box
+    // waiting in its tray it is already that marker (owner, 2026-12-05: "it should be one right away"): the same
+    // triangle in the same finger-sized box (axis-tray-marker.test.ts)
     const tray = partNotes(axisLayout(spectrum()).parts, spectrum(), { x: 0, y: 0 }, {}).find(item => item.options.id === 'card-me')!.options
-    expect(tray.hitBox).toBeUndefined()
+    expect(tray.hitBox).toBe(true)
+    expect(tray.vectorPath).toBe(markerPath(tray.width as number, tray.height as number))
+    // an ordinary card (a timeline's moment, too long a name for a triangle) is no marker: its outline is its box
+    const moments = validateWorkshop(timelineSample())
+    const moment = partNotes(axisLayout(moments).parts, moments, { x: 0, y: 0 }, {}).find(item => item.options.id === 'card-' + moments.cards[0].id)!.options
+    expect(moment.hitBox).toBeUndefined()
   })
 
   it('every marker on a board is one size (from its longest name and value), so it never changes shape as it is dragged', () => {
