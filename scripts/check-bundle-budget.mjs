@@ -59,6 +59,11 @@ const ceilings = {
   // triangles"; show where a card may drop): the triangle marker's geometry, its line's drop targets, a range's triangle
   // ends and reveals kept clear of a marker: +2412 raw, +756 gzip. A lazy chunk (axis boards only), never on the homepage.
   'boards-axis.mjs': { raw: 21912, gzip: 7556 },
+  // The drop cues (engine/markers-drop-cues-lazy, 2026-12-05): where a card in hand may go (the kit's places, else its
+  // lanes'), the one under the pointer, and their drawing (workshops/dropCues.ts behind dropCuesLazy.ts). A chunk of its
+  // own, fetched when a pointer comes over a board's card, presses one or the keyboard focuses one, so a plain slate
+  // never loads it; it takes what it shares from ./workshop-model.mjs. Set to its measured size at its first build.
+  'dropCues-*.mjs': { raw: 9590, gzip: 3615 },
   // The grid sheet's kit, with its QR encoder (uqr, vendored): its own chunk, loaded with the boards only for a slate that
   // holds a grid sheet. Measured at its first build (36939 / 12020), plus a little.
   'boards-grid.mjs': { raw: 38500, gzip: 12600 },
@@ -184,6 +189,10 @@ for (const eager of ['slateboxjs.mjs', 'workshop-model.mjs', 'workshops.mjs', 'w
   if (importsOf(eager).some(target => /controls/.test(target))) problems.push(`${eager} imports the rule controls: they load on their own (slateboxjs/workshops/controls).`)
 }
 if (importsOf('catalog.mjs').length) problems.push('catalog.mjs must stand alone: pure data, no model.')
+// The drop cues load on first pick: the model a plain slate loads carries only their loader, and they plug into it.
+if (/data-drop-cues|data-cue-target/.test(read('workshop-model.mjs').toString('utf8'))) problems.push('workshop-model.mjs carries the drop cues: they load on first pick (dropCues-<hash>.mjs, workshops/dropCuesLazy.ts).')
+if (!importsOf('workshop-model.mjs').some(target => /^\.\/dropCues-[\w-]+\.mjs$/.test(target))) problems.push('workshop-model.mjs does not load the drop cues on first pick (import of ./dropCues-<hash>.mjs).')
+if (!importsOf('dropCues-*.mjs').includes('./workshop-model.mjs')) problems.push('The drop cues chunk must plug into ./workshop-model.mjs, not carry its own model.')
 // The round 2 boards' model code loads with the rulebook: the model reaches it through learnHooks.ts, never imports it.
 if (importsOf('workshop-model.mjs').some(target => /learn/.test(target))) problems.push('workshop-model.mjs imports the round 2 boards\' code: it loads with the rulebook (slateboxjs/workshops/learn).')
 if (!importsOf('workshop-learn.mjs').includes('./workshop-model.mjs')) problems.push('workshop-learn.mjs must plug into ./workshop-model.mjs, not carry its own model.')

@@ -5,8 +5,13 @@
 // land. The places come from the same rules a drop is judged by (the board's kit, or its lanes' rules), so a person and
 // an agent always meet the same answer. Drawn for the view only: never saved, never exported, never a pointer target.
 // Calm: shown at once and put away at once, no motion of their own.
-import type { WorkshopPalette } from './model'
+// A chunk of its own (dropCuesLazy.ts): fetched the first time a card may be picked, never by a plain slate.
+import { workshopDestinations, workshopNodeIds, workshopRefusal, type Workshop, type WorkshopBoardLayout, type WorkshopPalette } from './model'
 import { boardPalette, contrast, mix, readableOn } from './appearance'
+import { chromeScaleAt } from './boardChrome'
+import type { NodeJSON } from '../core/Serialization'
+import type { WorldPoint } from '../core/DragPolicy'
+import type { WorkshopBoardKit } from './native'
 
 /** A place a card may go (open) or may not (with the rules' reason), in board coordinates. */
 export interface DropTarget {
@@ -171,4 +176,128 @@ export function createDropCues(slate: any) {
       clear()
     },
   }
+}
+
+/** What a drop's judgement says of the card in hand (native.ts's Outcome, as far as the cues read it). */
+type CueOutcome = { kind: 'outside' | 'home' } | { kind: 'refused'; laneId: string; reason: string } | { kind: 'candidate'; laneId: string; next: Workshop }
+
+/** What an attached board lends its cues: its slate, kit and origin, and its notes as drawn (attachWorkshop's own). */
+export interface CardCuesHost {
+  slate: any
+  kit?: WorkshopBoardKit
+  origin: { x: number; y: number }
+  owned: Map<string, any>
+  drawn: Map<string, Record<string, any>>
+  noteId(name: string): string
+  notesOf(model: Workshop): NodeJSON[]
+}
+
+/** The card in hand now, and how: held by a drag, staged from the keys, or picked (with a mouse aiming it). */
+export interface CardCuesNow {
+  board: Workshop
+  layout: WorkshopBoardLayout
+  cardId: string
+  held: { outcome: CueOutcome } | null
+  staged: { laneId: string | null; next: Workshop } | null
+  armed: { cardId: string } | null
+  aim: { outcome: CueOutcome } | null
+  /** Where the pointer is (a drag's, or a mouse aiming a picked card), in world units. */
+  point: WorldPoint | null
+  zoom: number
+}
+
+/**
+ * A board's drop cues: the places a card may go and may not (the kit's, else its lanes'), the one under a point, and
+ * their drawing for the card in hand now. Only needed once a card is picked, so it rides in this chunk with the drawing.
+ */
+export function createCardCues(host: CardCuesHost) {
+  const { kit, origin, owned, drawn, noteId } = host
+  const cues = createDropCues(host.slate)
+  /** The targets worked out for one card on one board (the rules' answers do not change while it waits). */
+  let targetsFor: { cardId: string; board: Workshop; layout: WorkshopBoardLayout; targets: DropTarget[] } | null = null
+  const local = (point: WorldPoint) => ({ x: point.x - origin.x, y: point.y - origin.y })
+
+  /** The places a card may go and may not: the kit's, else the lanes'. */
+  function targets(cardId: string, board: Workshop, layout: WorkshopBoardLayout): DropTarget[] {
+    if (targetsFor && targetsFor.cardId === cardId && targetsFor.board === board && targetsFor.layout === layout) return targetsFor.targets
+    let found: DropTarget[] | null = null
+    try {
+      found = kit?.dropTargets?.(board, cardId, layout) ?? null
+    } catch (error) {
+      console.warn('WORKSHOP: the board kit could not say where the card may go', error)
+    }
+    if (!found) found = !kit || kit.laneCues ? laneTargets(cardId, board, layout) : []
+    targetsFor = { cardId, board, layout, targets: found }
+    return found
+  }
+
+  /** Each lane a card may go to (and, in a ranking, its own lane, where it takes another place), and each that refuses it. */
+  function laneTargets(cardId: string, board: Workshop, layout: WorkshopBoardLayout): DropTarget[] {
+    const card = board.cards.find(item => item.id === cardId)
+    if (!card) return []
+    const open = new Set(workshopDestinations(board, cardId).map(lane => lane.id))
+    // A kit's columns as it places them; a board of lanes (a map's stations too) as its columns are drawn.
+    const boxes = kit ? kit.places(board, layout).parts.filter(part => part.name.startsWith('column-')).map(part => ({ laneId: part.name.slice(7), x: part.x, y: part.y, width: part.width, height: part.height }))
+      : board.lanes.flatMap(lane => {
+        const o = owned.get(noteId(workshopNodeIds.column(lane.id)))?.options
+        return o ? [{ laneId: lane.id, x: (o.x ?? 0) - origin.x, y: (o.y ?? 0) - origin.y, width: o.width ?? 0, height: o.height ?? 0 }] : []
+      })
+    const out: DropTarget[] = []
+    for (const lane of board.lanes) {
+      const home = lane.id === card.laneId
+      if (home && board.rank?.lane !== lane.id) continue
+      const box = boxes.find(item => item.laneId === lane.id)
+      if (!box) continue
+      const ok = home || open.has(lane.id)
+      out.push({ name: workshopNodeIds.column(lane.id), x: box.x, y: box.y, width: box.width, height: box.height, open: ok,
+        ...(!ok && { reason: workshopRefusal(board, cardId, lane.id) ?? 'That move is not available.' }) })
+    }
+    return out
+  }
+
+  /** The target under a world point (the last one listed that holds it: a node of a tree over its board). */
+  function at(list: DropTarget[], point: WorldPoint) {
+    const spot = local(point)
+    let found: DropTarget | null = null
+    for (const target of list) {
+      const pad = target.ring ? 5 : 0
+      if (spot.x >= target.x - pad && spot.x <= target.x + target.width + pad && spot.y >= target.y - pad && spot.y <= target.y + target.height + pad) found = target
+    }
+    return found
+  }
+
+  /** Draw the cues for the card in hand now. */
+  function paint(now: CardCuesNow) {
+    const { board, cardId, held, staged, armed, aim, point } = now
+    const list = targets(cardId, board, now.layout)
+    const outcome: CueOutcome | null = held ? held.outcome : staged ? (staged.laneId ? { kind: 'candidate' as const, laneId: staged.laneId, next: staged.next } : null) : aim?.outcome ?? null
+    const under = point ? at(list, point) : staged?.laneId ? list.find(target => target.name === workshopNodeIds.column(staged!.laneId!)) ?? null : null
+    let over = under?.name ?? null
+    if (outcome?.kind === 'candidate' && !under) over = list.find(target => target.name === workshopNodeIds.column(outcome.laneId))?.name ?? null
+    // A kit's own refusal under the pointer (a rule of what sits under what), said where the pointer is.
+    const said = point && local(point)
+    const scale = chromeScaleAt(now.zoom)
+    const refusal = outcome?.kind === 'refused' && said && (!under || under.open) ? { text: outcome.reason, x: said.x, y: said.y - 28 * scale } : null
+    let ghost: { x: number; y: number; width: number; height: number; path?: string; text?: string } | null = null
+    if (outcome?.kind === 'candidate') {
+      const note = host.notesOf(outcome.next).find(item => item.options.id === workshopNodeIds.card(cardId))?.options as Record<string, any> | undefined
+      if (note) {
+        ghost = { x: Number(note.xPos) - origin.x, y: Number(note.yPos) - origin.y, width: Number(note.width), height: Number(note.height) }
+        // A marker shows its outline, and (when the card is not on its way there under the pointer, which reads it itself)
+        // the value it would read.
+        if (note.hitBox) Object.assign(ghost, { path: note.vectorPath as string, ...(!held && { text: String(note.text ?? '').split('\n').pop() }) })
+      }
+    }
+    const above = board.lanes.map(lane => owned.get(noteId(workshopNodeIds.column(lane.id)))?.svgGroup?.node as Element | undefined)
+      .reduce<Element | null>((top, node) => !node ? top : !top || top.compareDocumentPosition(node) & 4 ? node : top, null)
+    // A card picked but not moving is ringed where it sits, so it is plain which card goes.
+    const stillId = !held && !staged && armed ? noteId(workshopNodeIds.card(armed.cardId)) : null
+    const still = stillId ? owned.get(stillId)?.options : null
+    const shape = stillId ? drawn.get(stillId) : null
+    const picked = still ? { x: (still.x ?? 0) - origin.x, y: (still.y ?? 0) - origin.y, width: still.width ?? 0, height: still.height ?? 0,
+      ...(shape?.hitBox && shape.vectorPath && { path: String(shape.vectorPath) }) } : null
+    cues.draw({ origin, targets: list, over, refusal, ghost, palette: board.appearance?.palette, above, picked, scale })
+  }
+
+  return { targets, at, paint, clear: cues.clear, destroy: cues.destroy }
 }
