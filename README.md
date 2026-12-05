@@ -7,6 +7,11 @@
 
 SlateboxJS is the modern, MIT-licensed Slatebox diagramming engine (version 4; see [CHANGELOG.md](CHANGELOG.md)). It is a ground-up TypeScript and SVG.js rewrite with draggable nodes, an infinite pan/zoom canvas, connectors, groups, collaboration, presentation, serialization, export, and a compatibility facade for applications built against SlateboxJS 2.x.
 
+<p align="center">
+  <img src=".github/assets/readme/mind-map.png" width="860" alt="A mind map drawn by SlateboxJS: 'Launch day: version 2 goes live' with branches for the countdown, the signals, who owns what and what could break, each leading to connected notes.">
+  <br><sub>A slate drawn by SlateboxJS. See it live, with a team and agents, at <a href="https://app.slatebox.com/new?ref=github-engine">app.slatebox.com/new</a> (no account needed).</sub>
+</p>
+
 SlateboxJS is the canvas engine behind [Slatebox](https://slatebox.com), the free, open-source team canvas for people and agents, and an open-source alternative to whiteboard tools such as Miro ([compare](https://slatebox.com/compare/open-source-miro-alternative/)). If Slatebox is useful to you, star the app repo: https://github.com/Slatebox/slatebox
 
 Architecture: a living map of this engine and the Slatebox app, kept up to date from the code by Slatebox itself: https://app.slatebox.com/p/XNtJmu7gb4SDvKv9hpsSyHnh
@@ -634,47 +639,34 @@ npm install yjs y-websocket
 
 ### Starting a local collab server
 
-The production collab server (`collab.slatebox.com`) uses HMAC/MongoDB authentication. For local development and testing, enable dev mode:
+For local development and tests, `tests/collab-server-standalone.cjs` is a small, unauthenticated y-websocket relay (the standard Yjs sync and awareness protocol, no persistence). Playwright starts it for you (`playwright.config.ts`), or run it yourself:
 
-1. **Edit `../collab.slatebox.com/bin/server.js`** — add the following check:
-   ```js
-   const devMode = process.env.COLLAB_DEV_MODE === "1";
-   // In the upgrade handler, before authenticate:
-   if (devMode) {
-     wss.handleUpgrade(request, socket, head, (ws) => {
-       wss.emit("connection", ws, request);
-     });
-     return;
-   }
-   ```
+```bash
+PORT=1234 node tests/collab-server-standalone.cjs
+```
 
-2. **Start the dev server:**
-   ```bash
-   cd ../collab.slatebox.com
-   COLLAB_DEV_MODE=1 PORT=1234 npm start
-   ```
+Then connect from your application:
 
-3. **Connect from your application:**
-   ```ts
-   import { SlateboxJS } from 'slateboxjs';
-   const slate = SlateboxJS('#container');
-   await slate.collab.init({
-     wsUrl: 'ws://localhost:1234',
-     roomName: 'my-room',
-     userName: 'Alice'
-   });
-   // isConnected will update via WebSocket status event
-   ```
+```ts
+import { SlateboxJS } from 'slateboxjs';
+const slate = SlateboxJS('#container');
+await slate.collab.init({
+  wsUrl: 'ws://localhost:1234',
+  roomName: 'my-room',
+  userName: 'Alice'
+});
+// isConnected will update via WebSocket status event
+```
+
+In production, Slatebox runs its relay from [Slatebox/y-websocket](https://github.com/Slatebox/y-websocket), a fork that checks a room-bound, role-scoped, expiring token on every connection.
 
 ### Running collab e2e tests
 
 ```bash
-# Terminal 1: start the test server
-COLLAB_DEV_MODE=1 PORT=1234 node ../collab.slatebox.com/bin/server.js
-
-# Terminal 2: run collab tests
 npx playwright test tests/e2e/collab.spec.ts --project=chromium
 ```
+
+Playwright starts the dev server and the standalone relay first.
 
 ## Support
 
@@ -684,10 +676,6 @@ npx playwright test tests/e2e/collab.spec.ts --project=chromium
 - Security problems: privately, see [SECURITY.md](SECURITY.md).
 
 More in [SUPPORT.md](SUPPORT.md).
-
----
-
-**SlateboxJS** — the modern diagramming engine for Slatebox and embeddable web applications.
 
 ## Declarative dragging
 
@@ -814,3 +802,7 @@ them (`sampleLaunchPlan`, `scheduleLaunch`, `pipelineForecast`,
 Until a kind's rules have loaded, `validateWorkshop` refuses a board of that
 kind ("The launch plan rules have not loaded…"); `workshopRulesLoaded(kind)`
 says whether they have.
+
+---
+
+**SlateboxJS**: the MIT diagramming engine for Slatebox and embeddable web applications.
