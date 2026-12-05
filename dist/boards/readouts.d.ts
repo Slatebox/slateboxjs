@@ -15,6 +15,8 @@ export declare function pipelineGauge(board: Workshop): string;
 export declare function budgetHeader(board: Workshop): string;
 /** The tasks `cardId` may be dropped on to wait on them: not itself, not what it waits on, nothing that waits on it. */
 export declare function launchLinkTargets(board: Workshop, cardId: string): string[];
+/** A marker's outline: a triangle pointing down, its top corners softly rounded, its tip sharp (where it reads the value). */
+export declare function markerPath(width: number, height: number): string;
 /** The parts as slate notes at `origin`: handles are see-through and borderless, the rest drawn in the host's note style. */
 export declare function partNotes(parts: PartPlace[], board: Workshop, origin: {
     x: number;

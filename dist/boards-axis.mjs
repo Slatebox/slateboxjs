@@ -1,268 +1,317 @@
-import { partNotes as ht, workshopEditsBetween as dt, registerBoardKit as ft } from "./boards.mjs";
-import { axisText as A, axisLocked as N, axisPlace as J, axisValueOfX as I, axisSetRange as $, axisAreas as xt, axisRules as Z, axisX as j, axisSnap as L, axisTicks as ut, axisAnswered as pt, axisHistogram as wt, axisStep as gt, closenessInk as mt } from "./workshop-axis.mjs";
-import { axisValueAt as it, axisDistance as yt } from "./workshop-learn.mjs";
-import { createBoardLayer as vt, tallyRule as at, revealRule as b, axisAnswerCards as kt, layerInk as P, boardPalette as Mt, mix as tt, readableOn as X, contrast as et } from "./workshop-model.mjs";
-const St = "var(--slatebox-board-shift, #a855f7)", Et = "var(--slatebox-board-bin, #7fa6c4)", Tt = 1600, st = 90, At = 120, Ht = 168, zt = 60, nt = 104, T = 86, Rt = 40, _t = 1.35;
-function Lt(t) {
-  const s = t.appearance?.palette;
-  if (!s) return { ink: P.canvasInk, week: P.week, bar: P.bar, faint: P.faint, halo: P.halo, bin: Et, shift: St, close: { ...mt } };
-  const a = Mt(s).column, n = (...c) => {
-    const o = X(a, ...c);
-    return et(o, a) >= 4.5 ? o : X(a, "#111111", "#ffffff");
+import { partNotes as ut, workshopEditsBetween as pt, registerBoardKit as wt } from "./boards.mjs";
+import { m as Zt } from "./boards.mjs";
+import { axisText as E, axisLocked as _, axisAreas as st, axisPlace as G, axisValueOfX as U, axisSetRange as F, axisRules as tt, axisX as I, axisSnap as W, axisTicks as ot, axisAnswered as mt, axisHistogram as gt, axisStep as yt, closenessInk as kt } from "./workshop-axis.mjs";
+import { axisValueAt as rt, axisDistance as vt } from "./workshop-learn.mjs";
+import { createBoardLayer as Mt, tallyRule as lt, revealRule as et, axisAnswerCards as St, layerInk as C, boardPalette as Tt, mix as nt, readableOn as V, contrast as it } from "./workshop-model.mjs";
+const At = "var(--slatebox-board-shift, #a855f7)", Et = "var(--slatebox-board-bin, #7fa6c4)", Ht = 1600, ct = 90, Rt = 120, zt = 168, _t = 60, at = 104, R = 86, Lt = 40, ht = 1.35;
+function Bt(t) {
+  const o = t.appearance?.palette;
+  if (!o) return { ink: C.canvasInk, week: C.week, bar: C.bar, faint: C.faint, halo: C.halo, bin: Et, shift: At, close: { ...kt } };
+  const s = Tt(o).column, e = (...c) => {
+    const a = V(s, ...c);
+    return it(a, s) >= 4.5 ? a : V(s, "#111111", "#ffffff");
   }, l = (...c) => {
-    const o = X(a, ...c);
-    return et(o, a) >= 3 ? o : n(s.ink, s.paper);
-  }, e = n(s.ink, s.paper);
+    const a = V(s, ...c);
+    return it(a, s) >= 3 ? a : e(o.ink, o.paper);
+  }, n = e(o.ink, o.paper);
   return {
-    ink: e,
-    halo: a,
-    faint: tt(a, e, 0.25),
-    week: tt(a, e, 0.5),
-    bar: l(s.accent, e),
+    ink: n,
+    halo: s,
+    faint: nt(s, n, 0.25),
+    week: nt(s, n, 0.5),
+    bar: l(o.accent, n),
     bin: l("#7fa6c4", "#3f6f8e"),
-    shift: n("#c4a1ff", "#7e22ce"),
-    close: { full: n("#6fd0a4", "#1f7a5c"), half: n("#f6cf86", "#a15c07"), off: n("#ff9a62", "#b93c0b") }
+    shift: e("#c4a1ff", "#7e22ce"),
+    close: { full: e("#6fd0a4", "#1f7a5c"), half: e("#f6cf86", "#a15c07"), off: e("#ff9a62", "#b93c0b") }
   };
 }
-const ot = (t) => new Set(kt(t)), Nt = (t) => at(t)?.as === "distribution";
-function Wt(t, s, i, a) {
-  const n = /* @__PURE__ */ new Map(), l = /* @__PURE__ */ new Map();
-  for (const e of s) (l.get(e.row ?? "") ?? l.set(e.row ?? "", []).get(e.row ?? "")).push(e);
-  for (const e of l.values()) {
+const dt = (t) => new Set(St(t)), Nt = (t) => lt(t)?.as === "distribution", Wt = 44;
+function Ot(t, o = {}) {
+  const i = !!o.narrow, s = o.lesson && !i ? ht : 1, e = (y) => Math.round(y * s), l = i ? 12 : e(14), n = l * 1.3, c = 6, a = 0.8, r = t.cards;
+  if (!r.length || t.axis.range) return null;
+  const m = [t.axis.min, t.axis.max, ...ot(t).map((y) => y.at), ...r.flatMap((y) => y.at === void 0 ? [] : [y.at])], h = (y) => Math.max(0, ...y.map((M) => M.length)) * l * 0.56 + 10, v = Math.max(h(r.map((y) => y.label || " ")) + (c + n) / a, h(m.map((y) => E(t, y))) + (c + 2 * n) / a), k = Math.max(Wt / a, i ? 64 : e(84)), p = i ? 150 : e(200);
+  if (v > p) return null;
+  const A = Math.round(Math.max(k, v));
+  return { width: A, height: Math.round(A * a), font: l };
+}
+function Pt(t, o, i, s) {
+  const e = /* @__PURE__ */ new Map(), l = /* @__PURE__ */ new Map();
+  for (const n of o) (l.get(n.row ?? "") ?? l.set(n.row ?? "", []).get(n.row ?? "")).push(n);
+  for (const n of l.values()) {
     const c = [];
-    for (const o of [...e].sort((r, m) => r.at - m.at || r.id.localeCompare(m.id))) {
-      const r = j(t, o.at, i, st);
+    for (const a of [...n].sort((r, m) => r.at - m.at || r.id.localeCompare(m.id))) {
+      const r = I(t, a.at, i, ct);
       let m = 0;
-      for (; c.some((h) => h.level === m && Math.abs(h.x - r) < a + 6); ) m++;
-      c.push({ x: r, level: m }), n.set(o.id, m);
+      for (; c.some((h) => h.level === m && Math.abs(h.x - r) < s + 6); ) m++;
+      c.push({ x: r, level: m }), e.set(a.id, m);
     }
   }
-  return n;
+  return e;
 }
-function Y(t, s = {}) {
-  const i = t.axis, a = !!s.narrow, n = a ? Math.max(300, s.width ?? 390) : Tt, l = a ? 36 : st, e = s.lesson && !a ? _t : 1, c = (u) => Math.round(u * e), o = a ? 112 : c(Ht), r = a ? 52 : c(zt), m = a ? 12 : c(14), h = c(Rt), { line: y, tray: v } = xt(t), g = [], k = t.cards.filter((u) => u.laneId === y && u.at !== void 0), f = Wt(t, k.filter((u) => !u.range), n, o), p = i.rows ?? [{ id: "", label: "" }], w = (u) => Math.max(0, ...k.filter((S) => (S.row ?? "") === u).map((S) => f.get(S.id) ?? 0)), x = [];
-  let d = h + (i.anchors?.length ? c(30) : 0);
-  for (const u of p) {
-    const S = c(At) + w(u.id) * (r + 6);
-    x.push({ id: u.id, top: d, height: S }), d += S;
+function P(t, o = {}) {
+  const i = t.axis, s = !!o.narrow, e = s ? Math.max(300, o.width ?? 390) : Ht, l = s ? 36 : ct, n = o.lesson && !s ? ht : 1, c = (u) => Math.round(u * n), a = s ? 112 : c(zt), r = s ? 52 : c(_t), m = s ? 12 : c(14), h = c(Lt), { line: v, tray: k } = st(t), p = [], A = t.cards.filter((u) => u.laneId === v && u.at !== void 0), y = Ot(t, o), M = Pt(t, A.filter((u) => !u.range), e, y ? y.width : a), d = i.rows ?? [{ id: "", label: "" }], x = (u) => Math.max(0, ...A.filter((T) => (T.row ?? "") === u).map((T) => M.get(T.id) ?? 0)), w = [];
+  let g = h + (i.anchors?.length ? c(30) : 0);
+  for (const u of d) {
+    const T = c(Rt) + x(u.id) * ((y ? y.height : r) + 6);
+    w.push({ id: u.id, top: g, height: T }), g += T;
   }
-  const M = d + 14, E = Nt(t) ? M + c(104) : null, H = E !== null ? E + T + 36 : M + c(54), z = ot(t), W = a ? t.cards.filter((u) => z.has(u.id)) : [], V = H, R = V + W.length * 56 + (W.length ? 10 : 0);
-  g.push({ name: "column-" + y, x: 0, y: 0, width: n, height: E !== null ? E + T + 28 : M + 44, fill: "transparent", lineWidth: 0 }), g.push({ name: "lane-" + y, x: 8, y: 4, width: Math.min(c(360), n - 16), height: h - 8, text: t.lanes[0].label, fill: "transparent", lineWidth: 0, fontSize: c(15) }), g.push({ name: "caption-" + y, x: n - 220, y: 4, width: 212, height: h - 8, text: Z.caption(t, y), fill: "transparent", lineWidth: 0, fontSize: c(14), ...e > 1 && { textXAlign: "right" } });
-  for (const u of k) {
-    const S = x.find((D) => D.id === (u.row ?? "")) ?? x[0], C = f.get(u.id) ?? 0, O = S.top + S.height - r - 26 - C * (r + 6);
+  const f = g + 14, S = Nt(t) ? f + c(104) : null, L = S !== null ? S + R + 36 : f + c(54), z = dt(t), H = s ? t.cards.filter((u) => z.has(u.id)) : [], K = L, B = K + H.length * 56 + (H.length ? 10 : 0);
+  p.push({ name: "column-" + v, x: 0, y: 0, width: e, height: S !== null ? S + R + 28 : f + 44, fill: "transparent", lineWidth: 0 }), p.push({ name: "lane-" + v, x: 8, y: 4, width: Math.min(c(360), e - 16), height: h - 8, text: t.lanes[0].label, fill: "transparent", lineWidth: 0, fontSize: c(15) }), p.push({ name: "caption-" + v, x: e - 220, y: 4, width: 212, height: h - 8, text: tt.caption(t, v), fill: "transparent", lineWidth: 0, fontSize: c(14), ...n > 1 && { textXAlign: "right" } });
+  for (const u of A) {
+    const T = w.find((O) => O.id === (u.row ?? "")) ?? w[0], $ = M.get(u.id) ?? 0, D = T.top + T.height - r - 26 - $ * (r + 6);
     if (u.range) {
-      const D = j(t, u.range[0], n, l), K = j(t, u.range[1], n, l), ct = Math.min(D, K - 64 / 2), Q = Math.max(64, K - D);
-      g.push({ name: "card-" + u.id, x: Math.min(ct, n - l - Q), y: O, width: Q, height: r, text: u.label + `
-` + A(t, u.range[0]) + " to " + A(t, u.range[1]), fontSize: m });
-      const q = M + 18 - (O - 4);
-      g.push({ name: "handle-lo-" + u.id, x: D - 22, y: O - 4, width: 44, height: q }), g.push({ name: "handle-hi-" + u.id, x: K - 22, y: O - 4, width: 44, height: q });
+      const O = I(t, u.range[0], e, l), j = I(t, u.range[1], e, l), xt = Math.min(O, j - 64 / 2), q = Math.max(64, j - O);
+      p.push({ name: "card-" + u.id, x: Math.min(xt, e - l - q), y: D, width: q, height: r, text: u.label + `
+` + E(t, u.range[0]) + " to " + E(t, u.range[1]), fontSize: m });
+      const b = f + 18 - (D - 4);
+      p.push({ name: "handle-lo-" + u.id, x: O - 22, y: D - 4, width: 44, height: b }), p.push({ name: "handle-hi-" + u.id, x: j - 22, y: D - 4, width: 44, height: b });
       continue;
     }
-    const lt = j(t, u.at, n, l);
-    g.push({
+    const Z = I(t, u.at, e, l);
+    if (y) {
+      const j = (T === w[w.length - 1] ? f - 2 : T.top + T.height - 10) - $ * (y.height + 6);
+      p.push({
+        name: "card-" + u.id,
+        x: Z - y.width / 2,
+        y: j - y.height,
+        width: y.width,
+        height: y.height,
+        text: u.label + `
+` + E(t, u.at),
+        fontSize: y.font,
+        marker: !0,
+        textYAlign: "top",
+        ..._(t).has(u.id) && { fill: "#ece7da", ink: "#1d2b2a", borderStyle: "dashed" }
+      });
+      continue;
+    }
+    p.push({
       name: "card-" + u.id,
-      x: lt - o / 2,
-      y: O,
-      width: o,
+      x: Z - a / 2,
+      y: D,
+      width: a,
       height: r,
       text: u.label + `
-` + A(t, u.at),
+` + E(t, u.at),
       fontSize: m,
-      ...N(t).has(u.id) && { fill: "#ece7da", ink: "#1d2b2a", borderStyle: "dashed" }
+      ..._(t).has(u.id) && { fill: "#ece7da", ink: "#1d2b2a", borderStyle: "dashed" }
     });
   }
-  W.forEach((u, S) => {
-    const C = V + S * 56;
-    g.push({ name: "handle-dec-" + u.id, x: 8, y: C, width: 44, height: 44 }), g.push({ name: "handle-inc-" + u.id, x: n - 52, y: C, width: 44, height: 44 });
+  H.forEach((u, T) => {
+    const $ = K + T * 56;
+    p.push({ name: "handle-dec-" + u.id, x: 8, y: $, width: 44, height: 44 }), p.push({ name: "handle-inc-" + u.id, x: e - 52, y: $, width: 44, height: 44 });
   });
-  const U = t.cards.filter((u) => u.laneId === v), B = c(38);
-  g.push({ name: "column-" + v, x: 0, y: R, width: n, height: nt, fill: "transparent", line: "#c9c2b2", lineWidth: 1, borderStyle: "dashed" }), g.push({ name: "lane-" + v, x: 12, y: R + 6, width: 200, height: B - 10, text: t.lanes[1].label, fill: "transparent", lineWidth: 0, fontSize: c(14) }), g.push({ name: "caption-" + v, x: 216, y: R + 6, width: 200, height: B - 10, text: Z.caption(t, v), fill: "transparent", lineWidth: 0, fontSize: c(13) });
-  const F = Math.max(1, Math.floor((n - 24) / (o + 12)));
-  U.forEach((u, S) => {
-    g.push({ name: "card-" + u.id, x: 12 + S % F * (o + 12), y: R + B + Math.floor(S / F) * (r + 8), width: o, height: r, text: u.label, fontSize: m });
+  const X = t.cards.filter((u) => u.laneId === k), Y = c(38);
+  p.push({ name: "column-" + k, x: 0, y: B, width: e, height: at, fill: "transparent", line: "#c9c2b2", lineWidth: 1, borderStyle: "dashed" }), p.push({ name: "lane-" + k, x: 12, y: B + 6, width: 200, height: Y - 10, text: t.lanes[1].label, fill: "transparent", lineWidth: 0, fontSize: c(14) }), p.push({ name: "caption-" + k, x: 216, y: B + 6, width: 200, height: Y - 10, text: tt.caption(t, k), fill: "transparent", lineWidth: 0, fontSize: c(13) });
+  const J = Math.max(1, Math.floor((e - 24) / (a + 12)));
+  X.forEach((u, T) => {
+    p.push({ name: "card-" + u.id, x: 12 + T % J * (a + 12), y: B + Y + Math.floor(T / J) * (r + 8), width: a, height: r, text: u.label, fontSize: m });
   });
-  const rt = Math.max(1, Math.ceil(U.length / F)), G = R + (s.lesson && !U.length ? B + 14 : Math.max(c(nt), B + rt * (r + 8)));
-  return g.find((u) => u.name === "column-" + v).height = G - R, { parts: g, width: n, height: G, lineY: M, pad: l, bands: x, histTop: E, trayTop: R, r: c, nameH: h };
+  const ft = Math.max(1, Math.ceil(X.length / J)), Q = B + (o.lesson && !X.length ? Y + 14 : Math.max(c(at), Y + ft * (r + 8)));
+  return p.find((u) => u.name === "column-" + k).height = Q - B, { parts: p, width: e, height: Q, lineY: f, pad: l, bands: w, histTop: S, trayTop: B, r: c, nameH: h };
 }
-const Bt = (t) => gt(t), _ = (t, s, i) => {
-  const a = t.axis;
-  if (a.scale === "log") {
-    const n = L(t, s), l = Math.sign(i);
-    let e = s, c = n, o = 0;
-    for (let r = 0; r < 400 && o < Math.abs(i); r++) {
-      e *= 10 ** (l * 0.05);
-      const m = L(t, e);
-      if (m !== c && (c = m, o++), e <= a.min || e >= a.max) break;
+const Yt = (t) => yt(t), N = (t, o, i) => {
+  const s = t.axis;
+  if (s.scale === "log") {
+    const e = W(t, o), l = Math.sign(i);
+    let n = o, c = e, a = 0;
+    for (let r = 0; r < 400 && a < Math.abs(i); r++) {
+      n *= 10 ** (l * 0.05);
+      const m = W(t, n);
+      if (m !== c && (c = m, a++), n <= s.min || n >= s.max) break;
     }
     return c;
   }
-  return L(t, s + i * Bt(t));
+  return W(t, o + i * Yt(t));
 };
-function Ot(t, s, i, a = {}) {
-  const n = t.cards.find((o) => o.id === s);
-  if (!n || N(t).has(s)) return null;
-  const l = Y(t, a), e = l.parts.find((o) => o.name === "card-" + s), c = l.lineY + 60;
-  return (o) => {
-    const r = { x: o.x - i.x + e.width / 2, y: o.y - i.y + e.height / 2 };
-    if (r.y > c && !(l.histTop !== null && r.y < l.histTop + T)) return n.at === void 0 ? t : J(t, s, null);
-    if (n.range) {
-      const y = I(t, e.x + e.width / 2, l.width, l.pad), v = I(t, r.x, l.width, l.pad), g = t.axis, [k, f] = n.range, p = g.scale === "log" ? (d) => d * (v / y) : (d) => d + (v - y);
-      let w = p(k), x = p(f);
-      return w < g.min && (x = g.scale === "log" ? x * g.min / w : x + g.min - w, w = g.min), x > g.max && (w = g.scale === "log" ? w * g.max / x : w - (x - g.max), x = g.max), $(t, s, w, x);
+function $t(t, o, i, s = {}) {
+  const e = t.cards.find((a) => a.id === o);
+  if (!e || _(t).has(o)) return null;
+  const l = P(t, s), n = l.parts.find((a) => a.name === "card-" + o), c = l.lineY + 60;
+  return (a) => {
+    const r = { x: a.x - i.x + n.width / 2, y: a.y - i.y + n.height / 2 };
+    if (r.y > c && !(l.histTop !== null && r.y < l.histTop + R)) return e.at === void 0 ? t : G(t, o, null);
+    if (e.range) {
+      const v = U(t, n.x + n.width / 2, l.width, l.pad), k = U(t, r.x, l.width, l.pad), p = t.axis, [A, y] = e.range, M = p.scale === "log" ? (w) => w * (k / v) : (w) => w + (k - v);
+      let d = M(A), x = M(y);
+      return d < p.min && (x = p.scale === "log" ? x * p.min / d : x + p.min - d, d = p.min), x > p.max && (d = p.scale === "log" ? d * p.max / x : d - (x - p.max), x = p.max), F(t, o, d, x);
     }
-    const m = I(t, r.x, l.width, l.pad), h = t.axis.rows ? l.bands.reduce((y, v) => Math.abs(v.top + v.height / 2 - r.y) < Math.abs(y.top + y.height / 2 - r.y) ? v : y).id : void 0;
-    return J(t, s, m, h);
+    const m = U(t, r.x, l.width, l.pad), h = t.axis.rows ? l.bands.reduce((v, k) => Math.abs(k.top + k.height / 2 - r.y) < Math.abs(v.top + v.height / 2 - r.y) ? k : v).id : void 0;
+    return G(t, o, m, h);
   };
 }
-function Dt(t, s, i, a, n) {
+function Dt(t, o, i, s, e) {
   const l = t.cards.find((m) => m.id === i);
   if (!l?.range) return null;
-  const e = Y(t, n), c = e.parts.find((m) => m.name === "handle-" + s + "-" + i), o = t.behaviour?.rules.find((m) => m.kind === "rangeWidth" && m.on), r = t.axis;
+  const n = P(t, e), c = n.parts.find((m) => m.name === "handle-" + o + "-" + i), a = t.behaviour?.rules.find((m) => m.kind === "rangeWidth" && m.on), r = t.axis;
   return (m) => {
-    let h = L(t, I(t, m.x - a.x + c.width / 2, e.width, e.pad));
-    const [y, v] = l.range;
-    let g;
-    s === "lo" && h > v && (h = v, g = "The low end stays at or below the high end."), s === "hi" && h < y && (h = y, g = "The high end stays at or above the low end.");
-    const k = s === "lo" ? v : y, f = yt(r, h, k), p = (x) => r.scale === "log" ? s === "lo" ? k / 10 ** x : k * 10 ** x : s === "lo" ? k - x : k + x;
-    return o?.max !== void 0 && f > o.max && (h = L(t, p(o.max)), g = "This range is as wide as the board allows: commit to a narrower band."), o?.min !== void 0 && f < o.min && (h = L(t, p(o.min)), g = "This range is as narrow as the board allows."), { next: s === "lo" ? $(t, i, h, v) : $(t, i, y, h), ...g && { clampedReason: g } };
+    let h = W(t, U(t, m.x - s.x + c.width / 2, n.width, n.pad));
+    const [v, k] = l.range;
+    let p;
+    o === "lo" && h > k && (h = k, p = "The low end stays at or below the high end."), o === "hi" && h < v && (h = v, p = "The high end stays at or above the low end.");
+    const A = o === "lo" ? k : v, y = vt(r, h, A), M = (x) => r.scale === "log" ? o === "lo" ? A / 10 ** x : A * 10 ** x : o === "lo" ? A - x : A + x;
+    return a?.max !== void 0 && y > a.max && (h = W(t, M(a.max)), p = "This range is as wide as the board allows: commit to a narrower band."), a?.min !== void 0 && y < a.min && (h = W(t, M(a.min)), p = "This range is as narrow as the board allows."), { next: o === "lo" ? F(t, i, h, k) : F(t, i, v, h), ...p && { clampedReason: p } };
   };
 }
-function Pt(t, s, i) {
-  const a = t.cards.find((o) => o.id === i);
-  if (!a || N(t).has(i)) return null;
-  const n = t.axis, l = a.at ?? it(n, 0.5), e = a.at === void 0 ? L(t, l) : _(t, l, s), c = a.range ? $(t, i, _(t, a.range[0], s), _(t, a.range[1], s)) : J(t, i, e);
+function jt(t, o, i) {
+  const s = t.cards.find((a) => a.id === i);
+  if (!s || _(t).has(i)) return null;
+  const e = t.axis, l = s.at ?? rt(e, 0.5), n = s.at === void 0 ? W(t, l) : N(t, l, o), c = s.range ? F(t, i, N(t, s.range[0], o), N(t, s.range[1], o)) : G(t, i, n);
   return () => ({ next: c });
 }
-function jt(t, s) {
+function Ct(t, o) {
   const i = [];
-  let a = t;
-  for (const n of s.cards) {
-    const l = t.cards.find((e) => e.id === n.id);
-    l && (l.at === n.at && l.row === n.row && l.laneId === n.laneId && JSON.stringify(l.range) === JSON.stringify(n.range) || (n.at === void 0 ? i.push({ kind: "place_card", card: { id: n.id }, tray: !0 }) : n.range ? i.push({ kind: "set_value", card: { id: n.id }, low: n.range[0], high: n.range[1] }) : i.push({ kind: "place_card", card: { id: n.id }, at: n.at, ...n.row !== void 0 && n.row !== l.row && { row: { id: n.row } } }), a = { ...a, cards: a.cards.map((e) => e.id === n.id ? n : e) }));
+  let s = t;
+  for (const e of o.cards) {
+    const l = t.cards.find((n) => n.id === e.id);
+    l && (l.at === e.at && l.row === e.row && l.laneId === e.laneId && JSON.stringify(l.range) === JSON.stringify(e.range) || (e.at === void 0 ? i.push({ kind: "place_card", card: { id: e.id }, tray: !0 }) : e.range ? i.push({ kind: "set_value", card: { id: e.id }, low: e.range[0], high: e.range[1] }) : i.push({ kind: "place_card", card: { id: e.id }, at: e.at, ...e.row !== void 0 && e.row !== l.row && { row: { id: e.row } } }), s = { ...s, cards: s.cards.map((n) => n.id === e.id ? e : n) }));
   }
-  return [...i, ...dt(a, s)];
+  return [...i, ...pt(s, o)];
 }
-function Yt(t, s) {
-  const i = t.axis, a = Y(t, s.layout), { width: n, pad: l, lineY: e } = a, c = a.r, o = (f) => j(t, f, n, l), r = [], m = ot(t), h = Lt(t);
-  r.push({ t: "line", x1: l, y1: e, x2: n - l, y2: e, color: h.ink, width: 4, role: "axis-line" });
-  for (const f of ut(t))
-    r.push({ t: "line", x1: o(f.at), y1: e - (f.major ? 10 : 6), x2: o(f.at), y2: e + (f.major ? 10 : 6), color: h.ink, width: f.major ? 2 : 1 }), f.major && r.push({ t: "text", x: o(f.at), y: e + c(30) + 4, text: f.text, color: h.ink, size: s.layout?.narrow ? 12 : c(15), anchor: "middle", role: "axis-tick" });
-  i.labels && (r.push({ t: "text", x: l, y: e - 18, text: i.labels[0], color: h.ink, size: c(16), anchor: "start", bold: !0, role: "axis-end" }), r.push({ t: "text", x: n - l, y: e - 18, text: i.labels[1], color: h.ink, size: c(16), anchor: "end", bold: !0, role: "axis-end" }));
-  for (const f of i.anchors ?? [])
-    r.push({ t: "line", x1: o(f.at), y1: a.nameH + c(22), x2: o(f.at), y2: e, color: h.week, width: 2, dash: "5 5", role: "axis-anchor" }), r.push({ t: "rect", x: o(f.at) - 7, y: e - 7, w: 14, h: 14, rx: 3, color: h.week }), r.push({ t: "text", x: o(f.at), y: a.nameH + c(14), text: f.label, color: h.ink, size: c(14), anchor: "middle", halo: h.halo });
-  for (const f of a.parts) {
-    if (!f.name.startsWith("card-")) continue;
-    const p = t.cards.find((w) => "card-" + w.id === f.name);
-    if (p.at !== void 0) {
-      if (p.range) {
-        r.push({ t: "rect", x: o(p.range[0]), y: e - 6, w: Math.max(2, o(p.range[1]) - o(p.range[0])), h: 12, rx: 6, color: h.bar, opacity: 0.55, role: "axis-range" });
+function It(t, o) {
+  const i = t.axis, s = P(t, o.layout), { width: e, pad: l, lineY: n } = s, c = s.r, a = (d) => I(t, d, e, l), r = [], m = dt(t), h = Bt(t), v = s.parts.filter((d) => d.marker), k = (d, x) => v.reduce((w, g) => d >= g.x - 4 && d <= g.x + g.width + 4 && w > g.y - 6 && w < g.y + g.height + 18 ? Math.min(w, g.y - 8) : w, x);
+  r.push({ t: "line", x1: l, y1: n, x2: e - l, y2: n, color: h.ink, width: 4, role: "axis-line" });
+  for (const d of ot(t))
+    r.push({ t: "line", x1: a(d.at), y1: n - (d.major ? 10 : 6), x2: a(d.at), y2: n + (d.major ? 10 : 6), color: h.ink, width: d.major ? 2 : 1 }), d.major && r.push({ t: "text", x: a(d.at), y: n + c(30) + 4, text: d.text, color: h.ink, size: o.layout?.narrow ? 12 : c(15), anchor: "middle", role: "axis-tick" });
+  i.labels && (r.push({ t: "text", x: l, y: n - 18, text: i.labels[0], color: h.ink, size: c(16), anchor: "start", bold: !0, role: "axis-end" }), r.push({ t: "text", x: e - l, y: n - 18, text: i.labels[1], color: h.ink, size: c(16), anchor: "end", bold: !0, role: "axis-end" }));
+  for (const d of i.anchors ?? [])
+    r.push({ t: "line", x1: a(d.at), y1: s.nameH + c(22), x2: a(d.at), y2: n, color: h.week, width: 2, dash: "5 5", role: "axis-anchor" }), r.push({ t: "rect", x: a(d.at) - 7, y: n - 7, w: 14, h: 14, rx: 3, color: h.week }), r.push({ t: "text", x: a(d.at), y: s.nameH + c(14), text: d.label, color: h.ink, size: c(14), anchor: "middle", halo: h.halo });
+  for (const d of s.parts) {
+    if (!d.name.startsWith("card-")) continue;
+    const x = t.cards.find((w) => "card-" + w.id === d.name);
+    if (x.at !== void 0) {
+      if (x.range) {
+        r.push({ t: "rect", x: a(x.range[0]), y: n - 6, w: Math.max(2, a(x.range[1]) - a(x.range[0])), h: 12, rx: 6, color: h.bar, opacity: 0.55, role: "axis-range" });
         for (const w of ["lo", "hi"]) {
-          const x = a.parts.find((d) => d.name === "handle-" + w + "-" + p.id);
-          x && (r.push({ t: "rect", x: x.x + x.width / 2 - 5, y: f.y + 8, w: 10, h: f.height - 16, rx: 5, color: h.bar, role: "grip-" + w }), r.push({ t: "rect", x: o(p.range[w === "lo" ? 0 : 1]) - 5, y: e - 11, w: 10, h: 22, rx: 5, color: h.bar, role: "grip-" + w + "-line" }));
+          const g = s.parts.find((S) => S.name === "handle-" + w + "-" + x.id);
+          if (!g) continue;
+          r.push({ t: "rect", x: g.x + g.width / 2 - 5, y: d.y + 8, w: 10, h: d.height - 16, rx: 5, color: h.bar, role: "grip-" + w });
+          const f = a(x.range[w === "lo" ? 0 : 1]);
+          r.push({ t: "path", d: `M ${f - 9} ${n - 16} H ${f + 9} L ${f} ${n - 1} Z`, color: h.bar, fill: h.bar, width: 1.5, role: "grip-" + w + "-line" });
         }
         continue;
       }
-      r.push({ t: "line", x1: o(p.at), y1: f.y + f.height, x2: o(p.at), y2: e, color: h.ink, width: 2, role: "axis-stem" }), r.push({ t: "rect", x: o(p.at) - 6, y: e - 6, w: 12, h: 12, rx: 6, color: m.has(p.id) ? h.bar : h.week });
+      d.marker && d.y + d.height >= n - 4 || (r.push({ t: "line", x1: a(x.at), y1: d.y + d.height, x2: a(x.at), y2: n, color: h.ink, width: 2, role: "axis-stem" }), r.push({ t: "rect", x: a(x.at) - 6, y: n - 6, w: 12, h: 12, rx: 6, color: m.has(x.id) ? h.bar : h.week }));
     }
   }
-  const y = at(t), v = t.tally?.viewer === "host", g = y && (y.show === "always" || v || y.show === "after-answer" && pt(t));
-  if (a.histTop !== null && t.tally?.as === "distribution" && g) {
-    const f = a.histTop;
-    for (const d of wt(t, n, l, T))
-      d.h > 0 && r.push({ t: "rect", x: d.x + 2, y: f + T - d.h, w: Math.max(1, d.w - 4), h: d.h, rx: 3, color: h.bin, opacity: 0.6, role: "axis-bin", anim: { kind: "drop", key: "bin-" + d.x, delay: 30 } });
-    r.push({ t: "line", x1: l, y1: f + T, x2: n - l, y2: f + T, color: h.faint, width: 1 });
-    const p = [], w = t.cards.find((d) => m.has(d.id) && d.at !== void 0);
-    w && p.push({ at: w.range ? (w.range[0] + w.range[1]) / 2 : w.at, text: "you", color: h.shift }), t.tally.median !== void 0 && p.push({ at: t.tally.median, text: "class median", color: h.ink });
-    const x = s.release?.truth;
-    if (x?.t === "values" && b(t)?.truth) for (const d of Object.values(x.at)) p.push({ at: d, text: "truth", color: h.close.full });
-    p.forEach((d, M) => {
-      r.push({ t: "line", x1: o(d.at), y1: f - 4 - M * c(17) + 2, x2: o(d.at), y2: f + T, color: d.color, width: 2, dash: d.text === "class median" ? "6 4" : void 0, role: "axis-mark-" + d.text.replace(" ", "-") }), r.push({ t: "text", x: o(d.at), y: f - 8 - M * c(17), text: d.text, color: d.color, size: c(14), anchor: "middle", bold: !0, halo: h.halo, role: "axis-label" });
-    }), r.push({ t: "text", x: n - l, y: f + T + c(20), text: t.tally.n + (t.tally.n === 1 ? " answer" : " answers"), color: h.ink, size: c(13), anchor: "end" });
+  const p = lt(t), A = t.tally?.viewer === "host", y = p && (p.show === "always" || A || p.show === "after-answer" && mt(t));
+  if (s.histTop !== null && t.tally?.as === "distribution" && y) {
+    const d = s.histTop;
+    for (const f of gt(t, e, l, R))
+      f.h > 0 && r.push({ t: "rect", x: f.x + 2, y: d + R - f.h, w: Math.max(1, f.w - 4), h: f.h, rx: 3, color: h.bin, opacity: 0.6, role: "axis-bin", anim: { kind: "drop", key: "bin-" + f.x, delay: 30 } });
+    r.push({ t: "line", x1: l, y1: d + R, x2: e - l, y2: d + R, color: h.faint, width: 1 });
+    const x = [], w = t.cards.find((f) => m.has(f.id) && f.at !== void 0);
+    w && x.push({ at: w.range ? (w.range[0] + w.range[1]) / 2 : w.at, text: "you", color: h.shift }), t.tally.median !== void 0 && x.push({ at: t.tally.median, text: "class median", color: h.ink });
+    const g = o.release?.truth;
+    if (g?.t === "values" && et(t)?.truth) for (const f of Object.values(g.at)) x.push({ at: f, text: "truth", color: h.close.full });
+    x.forEach((f, S) => {
+      r.push({ t: "line", x1: a(f.at), y1: d - 4 - S * c(17) + 2, x2: a(f.at), y2: d + R, color: f.color, width: 2, dash: f.text === "class median" ? "6 4" : void 0, role: "axis-mark-" + f.text.replace(" ", "-") }), r.push({ t: "text", x: a(f.at), y: d - 8 - S * c(17), text: f.text, color: f.color, size: c(14), anchor: "middle", bold: !0, halo: h.halo, role: "axis-label" });
+    }), r.push({ t: "text", x: e - l, y: d + R + c(20), text: t.tally.n + (t.tally.n === 1 ? " answer" : " answers"), color: h.ink, size: c(13), anchor: "end" });
   }
-  for (const [f, p] of Object.entries(s.earlier ?? {})) {
-    const w = t.cards.find((H) => H.id === f);
-    if (!w || w.at === void 0 || !Number.isFinite(p)) continue;
-    const x = o(p), d = o(w.at), M = e - 40;
-    if (r.push({ t: "rect", x: x - 7, y: e - 7, w: 14, h: 14, rx: 7, color: h.week, role: "axis-earlier" }), Math.abs(d - x) > 8) {
-      const H = "M" + x + " " + (e - 8) + " C" + x + " " + M + " " + d + " " + M + " " + (d - Math.sign(d - x) * 10) + " " + (e - 14);
-      r.push({ t: "path", d: H, color: h.shift, width: 3, role: "axis-shift", arrow: { x: d - Math.sign(d - x) * 6, y: e - 10, angle: d > x ? 60 : 120 }, anim: { kind: "draw", key: "shift-" + f + "-" + p + "-" + w.at } });
+  for (const [d, x] of Object.entries(o.earlier ?? {})) {
+    const w = t.cards.find((z) => z.id === d);
+    if (!w || w.at === void 0 || !Number.isFinite(x)) continue;
+    const g = a(x), f = a(w.at), S = n - 40;
+    if (r.push({ t: "rect", x: g - 7, y: n - 7, w: 14, h: 14, rx: 7, color: h.week, role: "axis-earlier" }), Math.abs(f - g) > 8) {
+      const z = "M" + g + " " + (n - 8) + " C" + g + " " + S + " " + f + " " + S + " " + (f - Math.sign(f - g) * 10) + " " + (n - 14);
+      r.push({ t: "path", d: z, color: h.shift, width: 3, role: "axis-shift", arrow: { x: f - Math.sign(f - g) * 6, y: n - 10, angle: f > g ? 60 : 120 }, anim: { kind: "draw", key: "shift-" + d + "-" + x + "-" + w.at } });
     }
-    const E = i.scale === "log" ? "×" + Number((w.at / p).toPrecision(2)) : (w.at - p >= 0 ? "+" : "−") + Number(Math.abs(w.at - p).toPrecision(3));
-    r.push({ t: "text", x: (x + d) / 2, y: M - 6, text: Math.abs(d - x) > 8 ? "You moved " + E : "You stayed put", color: h.shift, size: c(15), anchor: "middle", bold: !0, halo: h.halo, role: "axis-shift-label" });
+    const L = i.scale === "log" ? "×" + Number((w.at / x).toPrecision(2)) : (w.at - x >= 0 ? "+" : "−") + Number(Math.abs(w.at - x).toPrecision(3));
+    r.push({ t: "text", x: (g + f) / 2, y: k((g + f) / 2, S - 6), text: Math.abs(f - g) > 8 ? "You moved " + L : "You stayed put", color: h.shift, size: c(15), anchor: "middle", bold: !0, halo: h.halo, role: "axis-shift-label" });
   }
-  const k = s.release?.truth;
-  return k?.t === "values" && b(t)?.truth && Object.keys(k.at).sort((p, w) => k.at[p] - k.at[w]).forEach((p, w) => {
-    const x = k.at[p], d = o(x), M = k.close[p] ?? "off", E = h.close[M], H = t.cards.find((W) => W.id === p), z = H?.range ? void 0 : H?.at;
-    z !== void 0 && Math.abs(o(z) - d) > 2 && r.push({
+  const M = o.release?.truth;
+  return M?.t === "values" && et(t)?.truth && Object.keys(M.at).sort((x, w) => M.at[x] - M.at[w]).forEach((x, w) => {
+    const g = M.at[x], f = a(g), S = M.close[x] ?? "off", L = h.close[S], z = t.cards.find((K) => K.id === x), H = z?.range ? void 0 : z?.at;
+    H !== void 0 && Math.abs(a(H) - f) > 2 && r.push({
       t: "path",
-      d: "M" + o(z) + " " + (e + 16) + " Q" + (o(z) + d) / 2 + " " + (e + 40) + " " + d + " " + (e + 16),
-      color: E,
+      d: "M" + a(H) + " " + (n + 16) + " Q" + (a(H) + f) / 2 + " " + (n + 40) + " " + f + " " + (n + 16),
+      color: L,
       width: 3,
-      role: "axis-drift-" + M,
-      arrow: { x: d, y: e + 16, angle: d > o(z) ? -30 : 210 },
-      anim: { kind: "draw", key: "drift-" + p + "-" + z + "-" + x, delay: 160 + w * 140 }
-    }), r.push({ t: "rect", x: d - 9, y: e - 9, w: 18, h: 18, rx: 9, color: E, role: "axis-truth", anim: { kind: t.axis.mode === "estimate" ? "pulse" : "drop", key: "truth-" + p + "-" + x, delay: w * 140 } }), r.push({ t: "text", x: d, y: e - 18, text: A(t, x), color: E, size: c(14), anchor: "middle", bold: !0, halo: h.halo, role: "axis-truth-label" });
+      role: "axis-drift-" + S,
+      arrow: { x: f, y: n + 16, angle: f > a(H) ? -30 : 210 },
+      anim: { kind: "draw", key: "drift-" + x + "-" + H + "-" + g, delay: 160 + w * 140 }
+    }), r.push({ t: "rect", x: f - 9, y: n - 9, w: 18, h: 18, rx: 9, color: L, role: "axis-truth", anim: { kind: t.axis.mode === "estimate" ? "pulse" : "drop", key: "truth-" + x + "-" + g, delay: w * 140 } }), r.push({ t: "text", x: f, y: k(f, n - 18), text: E(t, g), color: L, size: c(14), anchor: "middle", bold: !0, halo: h.halo, role: "axis-truth-label" });
   }), r;
 }
-function Ct(t, s, { key: i, shiftKey: a }) {
-  const n = /^handle-(lo|hi|dec|inc)-(.+)$/.exec(s), l = n ? n[2] : /^card-(.+)$/.exec(s)?.[1], e = l ? t.cards.find((r) => r.id === l) : void 0;
-  if (!e || N(t).has(e.id)) return null;
-  const c = (a ? 10 : 1) * (i === "ArrowLeft" ? -1 : i === "ArrowRight" ? 1 : 0);
-  if (e.range && n && (n[1] === "lo" || n[1] === "hi") && c) {
-    const [r, m] = e.range, h = _(t, n[1] === "lo" ? r : m, c);
-    return [{ kind: "set_value", card: { id: e.id }, low: n[1] === "lo" ? Math.min(h, m) : r, high: n[1] === "hi" ? Math.max(h, r) : m }];
+function Kt(t, o, { key: i, shiftKey: s }) {
+  const e = /^handle-(lo|hi|dec|inc)-(.+)$/.exec(o), l = e ? e[2] : /^card-(.+)$/.exec(o)?.[1], n = l ? t.cards.find((r) => r.id === l) : void 0;
+  if (!n || _(t).has(n.id)) return null;
+  const c = (s ? 10 : 1) * (i === "ArrowLeft" ? -1 : i === "ArrowRight" ? 1 : 0);
+  if (n.range && e && (e[1] === "lo" || e[1] === "hi") && c) {
+    const [r, m] = n.range, h = N(t, e[1] === "lo" ? r : m, c);
+    return [{ kind: "set_value", card: { id: n.id }, low: e[1] === "lo" ? Math.min(h, m) : r, high: e[1] === "hi" ? Math.max(h, r) : m }];
   }
-  if (c && e.at !== void 0)
-    return e.range ? [{ kind: "set_value", card: { id: e.id }, low: _(t, e.range[0], c), high: _(t, e.range[1], c) }] : [{ kind: "place_card", card: { id: e.id }, at: _(t, e.at, c) }];
-  if (i === "Enter" && e.at === void 0) return [{ kind: "place_card", card: { id: e.id }, at: it(t.axis, 0.5) }];
-  const o = t.axis.rows;
-  if (o && e.at !== void 0 && (i === "ArrowUp" || i === "ArrowDown")) {
-    const r = o.findIndex((h) => h.id === e.row), m = o[Math.min(o.length - 1, Math.max(0, r + (i === "ArrowUp" ? -1 : 1)))];
-    return m.id === e.row ? null : [{ kind: "place_card", card: { id: e.id }, at: e.at, row: { id: m.id } }];
+  if (c && n.at !== void 0)
+    return n.range ? [{ kind: "set_value", card: { id: n.id }, low: N(t, n.range[0], c), high: N(t, n.range[1], c) }] : [{ kind: "place_card", card: { id: n.id }, at: N(t, n.at, c) }];
+  if (i === "Enter" && n.at === void 0) return [{ kind: "place_card", card: { id: n.id }, at: rt(t.axis, 0.5) }];
+  const a = t.axis.rows;
+  if (a && n.at !== void 0 && (i === "ArrowUp" || i === "ArrowDown")) {
+    const r = a.findIndex((h) => h.id === n.row), m = a[Math.min(a.length - 1, Math.max(0, r + (i === "ArrowUp" ? -1 : 1)))];
+    return m.id === n.row ? null : [{ kind: "place_card", card: { id: n.id }, at: n.at, row: { id: m.id } }];
   }
-  return (i === "Escape" || i === "Backspace") && e.at !== void 0 ? [{ kind: "place_card", card: { id: e.id }, tray: !0 }] : null;
+  return (i === "Escape" || i === "Backspace") && n.at !== void 0 ? [{ kind: "place_card", card: { id: n.id }, tray: !0 }] : null;
 }
-const It = {
+const Ut = {
   laneCues: !1,
-  places: (t, s) => Y(t, s),
-  notes: (t, s, i, a) => ht(Y(t, s).parts, t, i, a),
-  editsBetween: jt,
-  layer: (t) => vt(t, (s, i) => Yt(s, i)),
-  chooser: (t, s, i, a) => Ot(t, s, i, a),
-  refusalAt(t, s) {
-    const i = t.cards.find((a) => a.id === s);
-    return i && N(t).has(s) ? { laneId: i.laneId, reason: "“" + i.label + "” is an anchor: it stays put." } : null;
+  places: (t, o) => P(t, o),
+  notes: (t, o, i, s) => ut(P(t, o).parts, t, i, s),
+  editsBetween: Ct,
+  layer: (t) => Mt(t, (o, i) => It(o, i)),
+  chooser: (t, o, i, s) => $t(t, o, i, s),
+  refusalAt(t, o) {
+    const i = t.cards.find((s) => s.id === o);
+    return i && _(t).has(o) ? { laneId: i.laneId, reason: "“" + i.label + "” is an anchor: it stays put." } : null;
   },
-  handleDrag(t, s, i, a) {
-    const n = /^handle-(lo|hi|dec|inc)-(.+)$/.exec(s);
-    if (!n) return null;
-    if (n[1] === "lo" || n[1] === "hi") return Dt(t, n[1], n[2], i, a);
-    const l = Pt(t, n[1] === "dec" ? -1 : 1, n[2]);
+  dropTargets(t, o, i) {
+    const s = t.cards.find((a) => a.id === o);
+    if (!s || _(t).has(o)) return [];
+    const e = P(t, i), { tray: l } = st(t), n = e.bands.map((a, r) => {
+      const m = r === e.bands.length - 1, h = m ? e.lineY + 22 : a.top + a.height;
+      return {
+        name: "band-" + (a.id || "line"),
+        x: e.pad - 16,
+        y: a.top,
+        width: e.width - 2 * e.pad + 32,
+        height: h - a.top,
+        open: !0,
+        ...m && { line: { x1: e.pad, x2: e.width - e.pad, y: e.lineY } }
+      };
+    }), c = s.laneId !== l ? e.parts.find((a) => a.name === "column-" + l) : void 0;
+    return c && n.push({ name: "column-" + l, x: c.x, y: c.y, width: c.width, height: c.height, open: !0 }), n;
+  },
+  handleDrag(t, o, i, s) {
+    const e = /^handle-(lo|hi|dec|inc)-(.+)$/.exec(o);
+    if (!e) return null;
+    if (e[1] === "lo" || e[1] === "hi") return Dt(t, e[1], e[2], i, s);
+    const l = jt(t, e[1] === "dec" ? -1 : 1, e[2]);
     return l ? () => l() : null;
   },
-  keyEdit: Ct,
+  keyEdit: Kt,
   cardKeys: "Left and Right move it along the line, Shift for ten steps; Up and Down change its row; Escape takes it back to the tray.",
-  cardName(t, s) {
-    const i = t.cards.find((e) => e.id === s);
+  cardName(t, o) {
+    const i = t.cards.find((n) => n.id === o);
     if (!i) return null;
-    const a = i.label || "Empty chip", n = N(t).has(i.id), l = i.row && t.axis?.rows?.find((e) => e.id === i.row)?.label;
-    return i.range ? a + ", " + A(t, i.range[0]) + " to " + A(t, i.range[1]) + ". Left and Right move the range; its two ends move on their own." : i.at !== void 0 ? a + ", at " + A(t, i.at) + (l ? " on " + l : "") + (n ? ": an anchor, it stays put." : ". Left and Right move it along the line, Shift for ten steps" + (t.axis?.rows ? "; Up and Down change its row" : "") + "; Escape takes it back to the tray.") : a + ", in " + t.lanes[1].label + ". Enter puts it on the middle of the line.";
+    const s = i.label || "Empty chip", e = _(t).has(i.id), l = i.row && t.axis?.rows?.find((n) => n.id === i.row)?.label;
+    return i.range ? s + ", " + E(t, i.range[0]) + " to " + E(t, i.range[1]) + ". Left and Right move the range; its two ends move on their own." : i.at !== void 0 ? s + ", at " + E(t, i.at) + (l ? " on " + l : "") + (e ? ": an anchor, it stays put." : ". Left and Right move it along the line, Shift for ten steps" + (t.axis?.rows ? "; Up and Down change its row" : "") + "; Escape takes it back to the tray.") : s + ", in " + t.lanes[1].label + ". Enter puts it on the middle of the line.";
   },
-  cardOfPart: (t, s) => {
-    const i = /^(?:card|handle-(?:lo|hi|dec|inc))-(.+)$/.exec(s);
-    return i && t.cards.some((a) => a.id === i[1]) ? i[1] : null;
+  cardOfPart: (t, o) => {
+    const i = /^(?:card|handle-(?:lo|hi|dec|inc))-(.+)$/.exec(o);
+    return i && t.cards.some((s) => s.id === i[1]) ? i[1] : null;
   },
-  label(t, s) {
-    const i = /^handle-(lo|hi|dec|inc)-(.+)$/.exec(s), a = i ? t.cards.find((n) => n.id === i[2]) : void 0;
-    return !i || !a ? null : i[1] === "lo" || i[1] === "hi" ? (i[1] === "lo" ? "Low end" : "High end") + " of " + a.label + ", " + A(t, a.range[i[1] === "lo" ? 0 : 1]) + ". Left and Right move it." : (i[1] === "dec" ? "Lower " : "Raise ") + a.label + (a.at !== void 0 ? ", now " + A(t, a.at) : "") + ".";
+  label(t, o) {
+    const i = /^handle-(lo|hi|dec|inc)-(.+)$/.exec(o), s = i ? t.cards.find((e) => e.id === i[2]) : void 0;
+    return !i || !s ? null : i[1] === "lo" || i[1] === "hi" ? (i[1] === "lo" ? "Low end" : "High end") + " of " + s.label + ", " + E(t, s.range[i[1] === "lo" ? 0 : 1]) + ". Left and Right move it." : (i[1] === "dec" ? "Lower " : "Raise ") + s.label + (s.at !== void 0 ? ", now " + E(t, s.at) : "") + ".";
   }
 };
-ft("axis", It);
+wt("axis", Ut);
 export {
-  Ot as axisDragBehavior,
-  jt as axisEditsBetween,
-  Lt as axisInk,
-  It as axisKit,
-  Y as axisLayout,
-  Yt as paintAxis
+  Wt as MARKER_HIT,
+  $t as axisDragBehavior,
+  Ct as axisEditsBetween,
+  Bt as axisInk,
+  Ut as axisKit,
+  P as axisLayout,
+  Ot as axisMarker,
+  Zt as markerPath,
+  It as paintAxis
 };

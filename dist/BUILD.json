@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "06e10b8da4701c7ebd5e17dc8bfa83f2be252e69",
-  "branch": "engine/click-no-snap",
+  "commit": "d19d77927dc3c7dd1e12f88ac9c9f18256374140",
+  "branch": "engine/markers-drop-cues",
   "dirty": false,
-  "builtAt": "2026-12-05T00:35:41.420Z"
+  "builtAt": "2026-12-05T13:53:34.901Z"
 }
