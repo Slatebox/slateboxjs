@@ -436,6 +436,8 @@ export class Node {
   private wasSelectedBeforeDrag: boolean = false;
   private preDragTransform: { translateX: number; translateY: number } | null = null;
   private preDragPosition: { x: number; y: number } | null = null;
+  /** Pointer travel (world units, each axis) at or under which a press on a note is a click, not a drag. */
+  private static readonly CLICK_SLOP = 0.5;
   // Pointer position (client coords) at drag start — drag is positioned from the
   // pointer delta in world units so rotation never distorts the movement.
   private _dragStartPointer: { x: number; y: number } | null = null;
@@ -1339,6 +1341,40 @@ export class Node {
   }
 
   /**
+   * Where a dragged note goes for a pointer that has moved (dx, dy) world units
+   * since the press: from its pre-drag position, snapped to the grid and to its
+   * neighbors when those are on. Sets options.x/y and returns the effective delta,
+   * which group siblings follow. A pointer that has hardly moved (within
+   * CLICK_SLOP on both axes) is a click, not a drag: the note keeps its pre-drag
+   * position, unsnapped, and the delta is zero. Snapping a click moved a note that
+   * was not on the grid (a library copy's title jumped 6 units), and that jump
+   * counted as a move: an undo step and a save for a click.
+   */
+  private placeFromDragDelta(dx: number, dy: number): { dx: number; dy: number } {
+    const from = this.preDragPosition ?? { x: this.options.x ?? 0, y: this.options.y ?? 0 };
+    if (Math.abs(dx) <= Node.CLICK_SLOP && Math.abs(dy) <= Node.CLICK_SLOP) {
+      this.options.x = from.x;
+      this.options.y = from.y;
+      return { dx: 0, dy: 0 };
+    }
+    this.options.x = from.x + dx;
+    this.options.y = from.y + dy;
+    // Snap to grid when enabled — no-op unless slate.grid.snapToGrid is on.
+    const snapped = this.slate.grid?.snapPoint?.(this.options.x, this.options.y);
+    if (snapped) {
+      this.options.x = snapped.x;
+      this.options.y = snapped.y;
+    }
+    // Snap to neighbors (align edges/centers) when enabled — no-op otherwise.
+    if (this.slate.options.viewPort?.snapToObjects) {
+      const aligned = this.snapToNeighbors(this.options.x, this.options.y);
+      this.options.x = aligned.x;
+      this.options.y = aligned.y;
+    }
+    return { dx: this.options.x - from.x, dy: this.options.y - from.y };
+  }
+
+  /**
    * "Snap to neighbors" (Miro smart-align): nudge (x, y) so one of this node's
    * edges or center lines up with a nearby node's matching edge/center. Gated by
    * the caller on viewPort.snapToObjects.
@@ -1881,30 +1917,10 @@ export class Node {
         const zoom = this.slate.getZoom?.() || 1;
         const fdx = (ptr.x - this._dragStartPointer.x) / zoom;
         const fdy = (ptr.y - this._dragStartPointer.y) / zoom;
-        this.options.x = this.preDragPosition.x + fdx;
-        this.options.y = this.preDragPosition.y + fdy;
-        // Snap the FINAL (persisted) position to the grid when enabled — this is
-        // the value that broadcasts + saves, so it must snap too (no-op unless on).
-        let feffDx = fdx;
-        let feffDy = fdy;
-        const fsnapped = this.slate.grid?.snapPoint?.(
-          this.options.x,
-          this.options.y
-        );
-        if (fsnapped) {
-          this.options.x = fsnapped.x;
-          this.options.y = fsnapped.y;
-          feffDx = fsnapped.x - this.preDragPosition.x;
-          feffDy = fsnapped.y - this.preDragPosition.y;
-        }
-        // Snap to neighbors on the FINAL position too (this is what persists).
-        if (this.slate.options.viewPort?.snapToObjects) {
-          const aligned = this.snapToNeighbors(this.options.x, this.options.y);
-          this.options.x = aligned.x;
-          this.options.y = aligned.y;
-          feffDx = this.options.x - this.preDragPosition.x;
-          feffDy = this.options.y - this.preDragPosition.y;
-        }
+        // The FINAL (persisted) position, snapped like every dragmove frame: this
+        // is the value that broadcasts + saves. A click (no real pointer travel)
+        // keeps the note where it was, unsnapped (see placeFromDragDelta).
+        const { dx: feffDx, dy: feffDy } = this.placeFromDragDelta(fdx, fdy);
         // Finalize group siblings with the same (snapped) delta.
         for (const sib of this._groupDragSiblings) {
           sib.node.options.x = sib.x + feffDx;
@@ -2026,32 +2042,10 @@ export class Node {
         const zoom = this.slate.getZoom?.() || 1;
         const dx = (ptr.x - this._dragStartPointer.x) / zoom;
         const dy = (ptr.y - this._dragStartPointer.y) / zoom;
-        this.options.x = this.preDragPosition.x + dx;
-        this.options.y = this.preDragPosition.y + dy;
-        // Snap to grid when enabled — no-op unless slate.grid.snapToGrid is on.
-        // Snap the primary node, then move group siblings by the SNAPPED delta so
-        // a multi-selection keeps its relative layout instead of each node
-        // snapping independently.
-        let effDx = dx;
-        let effDy = dy;
-        const snapped = this.slate.grid?.snapPoint?.(
-          this.options.x,
-          this.options.y
-        );
-        if (snapped) {
-          this.options.x = snapped.x;
-          this.options.y = snapped.y;
-          effDx = snapped.x - this.preDragPosition.x;
-          effDy = snapped.y - this.preDragPosition.y;
-        }
-        // Snap to neighbors (align edges/centers) when enabled — no-op otherwise.
-        if (this.slate.options.viewPort?.snapToObjects) {
-          const aligned = this.snapToNeighbors(this.options.x, this.options.y);
-          this.options.x = aligned.x;
-          this.options.y = aligned.y;
-          effDx = this.options.x - this.preDragPosition.x;
-          effDy = this.options.y - this.preDragPosition.y;
-        }
+        // Snap the primary node (grid, neighbors), then move group siblings by the
+        // SNAPPED delta so a multi-selection keeps its relative layout instead of
+        // each node snapping independently.
+        const { dx: effDx, dy: effDy } = this.placeFromDragDelta(dx, dy);
         this.applyPositionAndRotation();
         // A single ordinary note: a host may show what dropping it here would do.
         if (!this._groupDragSiblings.length) this.slate.offerFreeMove?.(this, this.slate.clientToWorld(ptr));

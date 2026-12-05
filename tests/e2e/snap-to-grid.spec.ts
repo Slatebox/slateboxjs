@@ -112,4 +112,59 @@ test.describe("snap-to-grid (§node)", () => {
     // And it actually moved from the start (120,120), not a no-op.
     expect(pos.x).toBeGreaterThan(120);
   });
+
+  // A click is a drag that never travels. With snapping on, a click on a note that
+  // is not on the grid (a library copy keeps its own layout) used to snap it: the
+  // note jumped, the jump counted as a move, and the click made an undo step and a
+  // save. A real click leaves it exactly where it was and reports no move.
+  test("a click on an off-grid note never moves it, even with snapping on", async ({
+    page,
+  }) => {
+    await page.goto("/test.html");
+    await page.waitForFunction(() => (window as any).Slatebox);
+    await page.evaluate(async () => {
+      const sb = (window as any).Slatebox;
+      const div = document.createElement("div");
+      div.id = "slateCanvas";
+      div.style.cssText =
+        "width:700px;height:560px;position:fixed;top:0;left:0;z-index:1000;background:#fff";
+      document.body.appendChild(div);
+      const s = await new sb.slate(
+        { container: "slateCanvas", allowCollaboration: false },
+        {}
+      ).init();
+      (window as any).__s = s;
+      s.nodes.add(
+        new sb.node({ id: "A", xPos: 113, yPos: 86, width: 100, height: 60, text: "A" })
+      );
+      await new Promise((r) => setTimeout(r, 300));
+      s.v2.grid.updateOptions({ snapToGrid: true, gridSize: 20 });
+      const moves: any[] = [];
+      (window as any).__moves = moves;
+      const broadcast = s.v2.broadcast.bind(s.v2);
+      s.v2.broadcast = (type: string, data: any) => {
+        if (type === "onNodesMove") moves.push(data);
+        return broadcast(type, data);
+      };
+    });
+
+    const c = await page.evaluate(() => {
+      const r = (
+        document.querySelector('#slateCanvas [data-node-id="A"]') as SVGGraphicsElement
+      ).getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    });
+
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.down();
+    await page.waitForTimeout(60);
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+
+    const after = await page.evaluate(() => {
+      const o = (window as any).__s.v2.nodes.one("A").options;
+      return { x: o.x, y: o.y, moves: (window as any).__moves.length };
+    });
+    expect(after).toEqual({ x: 113, y: 86, moves: 0 });
+  });
 });
