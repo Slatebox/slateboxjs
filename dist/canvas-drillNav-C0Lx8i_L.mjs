@@ -1,4 +1,4 @@
-import { l as d } from "./canvas-canvas-DwQ_fNKx.mjs";
+import { l as d } from "./canvas-canvas-DMGONnPl.mjs";
 const l = 4, w = [0.6, 0.35, 0.2];
 function g(t, r, e) {
   const c = Math.max(1, Math.min(3, Math.round(Number(e) || 1))), i = [];

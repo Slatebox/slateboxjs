@@ -1,10 +1,10 @@
-import { readTallyShow as he, tallyAses as pe, axisAnswerCards as _, tallyAnswered as me, isPipeline as G, pipelineLimits as D, freeOfPaths as we, i as H, laterQuestionTypes as X, g as R, h as d, quizLimits as M, j as v, o as k, k as j, w as F, m as O, quizAnswerRule as Q, quizResponseTags as ge, readPlacements as ee, revealAfters as ye, learnRuleLimits as T, n as Ae } from "./workshop-model.mjs";
-import { i as ke, b as te, o as be, a as ve } from "./order-hqAVKycC.mjs";
+import { readTallyShow as he, tallyAses as pe, axisAnswerCards as _, tallyAnswered as me, isPipeline as H, pipelineLimits as D, freeOfPaths as we, i as X, laterQuestionTypes as ee, g as R, h as d, quizLimits as q, j as v, o as k, k as j, w as F, m as O, quizAnswerRule as Q, quizResponseTags as ge, readPlacements as te, revealAfters as ye, learnRuleLimits as T, n as Ae } from "./workshop-model.mjs";
+import { i as ke, b as ne, o as be, a as ve } from "./order-hqAVKycC.mjs";
 const xe = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-function qe(e, t) {
+function Me(e, t) {
   return e.scale === "log" ? (Math.log10(t) - Math.log10(e.min)) / (Math.log10(e.max) - Math.log10(e.min)) : (t - e.min) / (e.max - e.min);
 }
-function Me(e, t) {
+function qe(e, t) {
   const n = Math.min(1, Math.max(0, t));
   return e.scale === "log" ? 10 ** (Math.log10(e.min) + n * (Math.log10(e.max) - Math.log10(e.min))) : e.min + n * (e.max - e.min);
 }
@@ -20,7 +20,7 @@ function Oe(e, t, n) {
   }
   return Number(s.toPrecision(12));
 }
-function Y(e) {
+function Z(e) {
   const t = Math.abs(e), n = (s, a) => Number(s.toPrecision(3)) + a;
   return t >= 1e12 ? n(e / 1e12, " trillion") : t >= 1e9 ? n(e / 1e9, " billion") : t >= 1e6 ? n(e / 1e6, " million") : t >= 1e4 ? Math.round(e).toLocaleString("en-US") : String(Number(e.toPrecision(4)));
 }
@@ -30,7 +30,7 @@ function Se(e, t) {
     const n = Math.round(t);
     return xe[(n % 12 + 12) % 12] + " " + Math.floor(n / 12);
   }
-  return e.unit === "day" ? new Date(Math.round(t) * 864e5).toISOString().slice(0, 10) : e.unit === "percent" || e.format === "percent" ? (t > 0 && e.min < 0 ? "+" : "") + Number(t.toPrecision(4)) + "%" : e.format === "money" ? (t < 0 ? "-" : "") + (e.currency ?? "$") + Y(Math.abs(t)) : Y(t);
+  return e.unit === "day" ? new Date(Math.round(t) * 864e5).toISOString().slice(0, 10) : e.unit === "percent" || e.format === "percent" ? (t > 0 && e.min < 0 ? "+" : "") + Number(t.toPrecision(4)) + "%" : e.format === "money" ? (t < 0 ? "-" : "") + (e.currency ?? "$") + Z(Math.abs(t)) : Z(t);
 }
 function L(e, t, n) {
   return e.scale === "log" ? Math.abs(Math.log10(t) - Math.log10(n)) : Math.abs(t - n);
@@ -38,9 +38,9 @@ function L(e, t, n) {
 const Te = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   axisDistance: L,
-  axisFraction: qe,
+  axisFraction: Me,
   axisSnapValue: Oe,
-  axisValueAt: Me,
+  axisValueAt: qe,
   axisValueText: Se
 }, Symbol.toStringTag, { value: "Module" }));
 function je(e) {
@@ -95,7 +95,7 @@ function Ce(e) {
   return ke(e) ? e : g("A card’s place is a short key.");
 }
 function S(e) {
-  return e.rank ? e.cards.filter((t) => t.laneId === e.rank.lane).sort(te).map((t) => t.id) : [];
+  return e.rank ? e.cards.filter((t) => t.laneId === e.rank.lane).sort(ne).map((t) => t.id) : [];
 }
 function E(e, t, n) {
   const s = e.rank ?? g("This board is not a ranking."), a = e.cards.find((l) => l.id === t) ?? g("That card is not on this board."), i = S(e), r = i.filter((l) => l !== t), c = Math.max(0, Math.min(r.length, Math.floor(n)));
@@ -106,7 +106,7 @@ function E(e, t, n) {
   const u = ve(c > 0 ? f.get(r[c - 1]) : null, c < r.length ? f.get(r[c]) : null);
   f.set(t, u);
   const p = e.cards.map((l) => f.has(l.id) ? { ...l, laneId: s.lane, order: f.get(l.id) } : l);
-  return { ...e, cards: ne(p, s.lane) };
+  return { ...e, cards: se(p, s.lane) };
 }
 function Qe(e, t, n) {
   return { ...e, cards: e.cards.map((s) => {
@@ -115,10 +115,10 @@ function Qe(e, t, n) {
     return { ...i, laneId: n };
   }) };
 }
-function ne(e, t) {
-  return [...e.filter((n) => n.laneId !== t), ...e.filter((n) => n.laneId === t).sort(te)];
+function se(e, t) {
+  return [...e.filter((n) => n.laneId !== t), ...e.filter((n) => n.laneId === t).sort(ne)];
 }
-function se(e, t, n) {
+function re(e, t, n) {
   return Math.max(0, Math.min(n, Math.round(e / Math.max(1, t))));
 }
 function Pe(e, t, n) {
@@ -126,7 +126,7 @@ function Pe(e, t, n) {
   return a < 0 || a >= s.length ? { at: a, said: a < 0 ? " is first." : " is last." } : { board: E(e, t, a), at: a, said: " is number " + (a + 1) + " of " + s.length + "." };
 }
 function De(e, t, n, s, a) {
-  const i = E(t, n, se(s, a, S(t).filter((r) => r !== n).length));
+  const i = E(t, n, re(s, a, S(t).filter((r) => r !== n).length));
   return i === t && t !== e ? t : i;
 }
 function Be(e, t, n) {
@@ -143,7 +143,7 @@ function Fe(e, t, n, s, a, i, r) {
 }
 function Le(e, t, n) {
   if (!e.rank || t.laneId !== e.rank.lane) return n;
-  const s = S(e), a = s.indexOf(t.id), i = String(a + 1) + ". ", r = re(e, t.id, s);
+  const s = S(e), a = s.indexOf(t.id), i = String(a + 1) + ". ", r = ae(e, t.id, s);
   return i + n + (r ? `
 ` + r : "");
 }
@@ -154,7 +154,7 @@ function We(e, t, n, s) {
   const i = W(e).length ? e.tally?.n ?? 0 : 0, r = n !== void 0 ? a + (s ? " of " : " / ") + n : String(a);
   return i ? s ? r + " ranked; the class order is from " + i + " answers" : "class of " + i : s ? r + " ranked" : r;
 }
-function re(e, t, n = S(e)) {
+function ae(e, t, n = S(e)) {
   const s = W(e);
   if (!s.length) return "";
   const a = n.indexOf(t), i = s.indexOf(t);
@@ -170,27 +170,38 @@ function W(e) {
   const s = t.viewer === "host";
   if (n.show === "host" && !s) return [];
   if ((t.n ?? 0) < C.minClass) return [];
-  if (n.show === "after-answer" && !s && !ae(e)) return [];
+  if (n.show === "after-answer" && !s && !oe(e)) return [];
   const a = t.points;
   return e.cards.filter((r) => a[r.id] !== void 0).map((r) => r.id).map((r, c) => ({ id: r, i: c, p: a[r] })).sort((r, c) => c.p - r.p || r.i - c.i).map((r) => r.id);
 }
-function ae(e) {
+function oe(e) {
   if (!e.rank) return !1;
   if (e.quiz?.mode === "graded") return e.truth?.t === "order";
   const t = e.quiz ? new Set(e.quiz.questions.flatMap((n) => n.cards)).size : e.cards.length;
   return S(e).length >= Math.min(t, e.rank.top ?? t);
 }
 const Ke = (e) => e + (e % 10 === 1 && e % 100 !== 11 ? "st" : e % 10 === 2 && e % 100 !== 12 ? "nd" : e % 10 === 3 && e % 100 !== 13 ? "rd" : "th");
-function oe(e) {
-  if (!G(e)) return [];
+function K(e) {
+  if (!H(e)) return [];
   const t = new Set(e.quiz.questions.flatMap((n) => n.lanes));
   return e.lanes.filter((n) => t.has(n.id)).map((n) => n.id);
 }
 function $e(e, t) {
   const n = e.truth;
-  return !n || n.t !== "slots" || !oe(e).includes(t) ? "" : n.captions?.[t] ?? "";
+  if (!n || n.t !== "slots" || !K(e).includes(t)) return "";
+  const s = n.captions?.[t] ?? "", a = n.slot[t], i = (e.cards ?? []).find((c) => c.laneId === t);
+  if (!a || !i || i.id === a) return s;
+  const r = e.cards.find((c) => c.id === a)?.label;
+  return r ? "Belongs here: " + r + "." + (s ? " " + s : "") : s;
 }
-function Ve(e, t) {
+function Ve(e) {
+  const t = e.truth;
+  if (!t || t.t !== "slots") return {};
+  const n = new Set(K(e)), s = {};
+  for (const a of e.cards ?? []) n.has(a.laneId) && t.slot[a.laneId] !== void 0 && (s[a.id] = t.slot[a.laneId] === a.id);
+  return s;
+}
+function Ye(e, t) {
   (!e || typeof e != "object" || Array.isArray(e)) && g("The truth is an object.");
   const n = e, s = new Set(t.cards.map((r) => r.id)), a = new Set(t.lanes.map((r) => r.id)), i = (r, c) => r && typeof r == "object" && !Array.isArray(r) ? Object.entries(r) : g(c);
   if (n.t === "parents") {
@@ -223,8 +234,8 @@ function Ve(e, t) {
   }
   return g("The truth is a ranking’s order, a tree’s parents, an axis’s values or a pipeline’s slots.");
 }
-const Ye = (e) => typeof e == "string" && Ee.test(e);
-function Ze(e, t) {
+const Ze = (e) => typeof e == "string" && Ee.test(e);
+function Je(e, t) {
   const n = Object.keys(e).find((i) => !["as", "points", "n", "viewer"].includes(i));
   n && g("A ranking’s tally does not take " + n + "."), e.viewer !== void 0 && e.viewer !== "host" && g("A tally’s viewer is the host or left out."), (!e.points || typeof e.points != "object" || Array.isArray(e.points)) && g("A ranking’s tally gives each card its points.");
   const s = {};
@@ -233,21 +244,22 @@ function Ze(e, t) {
   const a = e.n;
   return (typeof a != "number" || !Number.isInteger(a) || a < 0 || a > 1e9) && g("A ranking’s tally says how many answered."), { as: "rank", points: s, n: a, ...e.viewer === "host" && { viewer: "host" } };
 }
-const Je = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const Ue = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   checkRankTop: _e,
   freeOfPaths: we,
-  isPipeline: G,
-  isSlug: Ye,
+  isPipeline: H,
+  isSlug: Ze,
   pipelineCaption: $e,
   pipelineLimits: D,
-  pipelineSlots: oe,
-  rankAnswered: ae,
-  rankArranged: ne,
+  pipelineMarks: Ve,
+  pipelineSlots: K,
+  rankAnswered: oe,
+  rankArranged: se,
   rankCardText: Le,
   rankClassOrder: W,
   rankDropped: De,
-  rankIndexAt: se,
+  rankIndexAt: re,
   rankLaneCaption: We,
   rankLimits: C,
   rankMove: Fe,
@@ -255,18 +267,18 @@ const Je = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   rankPlace: E,
   rankRemove: Qe,
   rankStep: Pe,
-  rankVersus: re,
+  rankVersus: ae,
   readRank: Ne,
   readRankKey: Ce,
-  readRankTally: Ze,
-  readTruth: Ve,
+  readRankTally: Je,
+  readTruth: Ye,
   revealDue: Be
-}, Symbol.toStringTag, { value: "Module" })), Ue = (e) => e + (e % 10 === 1 && e % 100 !== 11 ? "st" : e % 10 === 2 && e % 100 !== 12 ? "nd" : e % 10 === 3 && e % 100 !== 13 ? "rd" : "th");
-function Ge(e, t) {
-  if ((Array.isArray(e) ? e.map((r) => r && typeof r == "object" ? r.type : void 0) : []).some((r) => typeof r == "string" && !R(r) && (H(r) || X.includes(r))))
+}, Symbol.toStringTag, { value: "Module" })), Ge = (e) => e + (e % 10 === 1 && e % 100 !== 11 ? "st" : e % 10 === 2 && e % 100 !== 12 ? "nd" : e % 10 === 3 && e % 100 !== 13 ? "rd" : "th");
+function He(e, t) {
+  if ((Array.isArray(e) ? e.map((r) => r && typeof r == "object" ? r.type : void 0) : []).some((r) => typeof r == "string" && !R(r) && (X(r) || ee.includes(r))))
     return ie(e, t);
   const s = t.quiz ?? d("Make the board a knowledge check first: it needs its questions.");
-  (!Array.isArray(e) || e.length < 1 || e.length > M.questions) && d("An answer rule grades 1 to " + M.questions + " questions.");
+  (!Array.isArray(e) || e.length < 1 || e.length > q.questions) && d("An answer rule grades 1 to " + q.questions + " questions.");
   const a = /* @__PURE__ */ new Set(), i = /* @__PURE__ */ new Set();
   return e.map((r) => {
     const c = v(r, "A question is an object.");
@@ -276,27 +288,27 @@ function Ge(e, t) {
     const f = s.questions.find((A) => A.qid === o) ?? d("There is no question " + o + " on this board."), u = s.questions.indexOf(f) + 1;
     R(c.type) || d("A question is single, multi, truefalse, order, match or sort, or place, estimate, rank, tree or slot.");
     const p = c.type, l = f.cards.length, h = f.lanes.length;
-    h < 2 && d("Question " + u + " has 2 to " + M.columns + " columns to answer in."), (p === "single" || p === "truefalse") && l !== 1 && d("Question " + u + " takes one answer, so it has one answer chip."), p === "truefalse" && h !== 2 && d("Question " + u + " is true or false, so it has two columns."), (p === "multi" || p === "order") && l !== h && d("Question " + u + " has one answer chip for each of its " + h + " columns."), p === "match" && l > M.matchCards && d("Question " + u + " matches 1 to " + M.matchCards + " chips."), p === "sort" && (l < 2 || l > M.sortCards) && d("Question " + u + " sorts 2 to " + M.sortCards + " chips into its columns."), p !== "sort" && p !== "single" && p !== "multi" && h > 4 && d("Question " + u + " has 2 to 4 columns to answer in.");
+    h < 2 && d("Question " + u + " has 2 to " + q.columns + " columns to answer in."), (p === "single" || p === "truefalse") && l !== 1 && d("Question " + u + " takes one answer, so it has one answer chip."), p === "truefalse" && h !== 2 && d("Question " + u + " is true or false, so it has two columns."), (p === "multi" || p === "order") && l !== h && d("Question " + u + " has one answer chip for each of its " + h + " columns."), p === "match" && l > q.matchCards && d("Question " + u + " matches 1 to " + q.matchCards + " chips."), p === "sort" && (l < 2 || l > q.sortCards) && d("Question " + u + " sorts 2 to " + q.sortCards + " chips into its columns."), p !== "sort" && p !== "single" && p !== "multi" && h > 4 && d("Question " + u + " has 2 to 4 columns to answer in.");
     const m = j(c.keyRef, "Name where a question’s answer is kept with a short slug.");
     i.has(m) && d("Each question keeps its answer under its own name."), i.add(m);
     const w = { qid: o, type: p, keyRef: m };
-    return c.explain !== void 0 && (w.explain = F(c.explain, M.explain, "An explanation")), w;
+    return c.explain !== void 0 && (w.explain = F(c.explain, q.explain, "An explanation")), w;
   });
 }
-function He(e) {
+function Xe(e) {
   return "Grades " + O(e.questions.length, "question") + ". The answers are kept apart from the board.";
 }
-function Xe(e, t, n) {
+function et(e, t, n) {
   const s = e.quiz;
   if (!s || s.mode !== "practice" || n.to === s.tray) return null;
   const a = s.questions.find((u) => u.cards.includes(n.card.id));
   if (!a) return null;
   const i = s.questions.indexOf(a) + 1, r = a.lanes.indexOf(n.to);
   if (r < 0) return { sentence: "That chip answers question " + i + ". Put it in one of its own columns." };
-  const c = a.labels?.[r] ?? e.lanes.find((u) => u.id === n.to)?.label ?? Ue(r + 1), o = Q(e)?.questions.find((u) => u.qid === a.qid), f = t.cards.filter((u) => u.id !== n.card.id && u.laneId === n.to && a.cards.includes(u.id));
+  const c = a.labels?.[r] ?? e.lanes.find((u) => u.id === n.to)?.label ?? Ge(r + 1), o = Q(e)?.questions.find((u) => u.qid === a.qid), f = t.cards.filter((u) => u.id !== n.card.id && u.laneId === n.to && a.cards.includes(u.id));
   return o && (o.type === "order" || o.type === "single" || o.type === "truefalse") && f.length ? { sentence: c + " already holds an answer to question " + i + "." } : null;
 }
-const et = {
+const tt = {
   place: "A timeline question",
   estimate: "An estimate",
   rank: "A ranking",
@@ -308,7 +320,7 @@ const et = {
   band: "Drag and watch",
   route: "Choosing a path"
 };
-function tt(e, t) {
+function nt(e, t) {
   return t === "place" ? e.axis?.mode === "place" ? null : "A timeline question is answered on a timeline: a board of kind axis that places chips." : t === "estimate" ? e.axis?.mode === "estimate" ? null : "An estimate is answered on an estimate board: a board of kind axis that takes a number." : t === "tree" ? e.kind === "nest" && e.nest?.layout === "tree" ? null : "A tree question is answered on a nested board drawn as a tree." : t === "slot" ? e.lanes?.some((n) => n.station) ? null : "A flow is answered on a board of stations (its slots)." : (e.cards?.length ?? 0) >= 2 ? null : "A ranking needs 2 or more cards to put in order.";
 }
 function ie(e, t) {
@@ -316,17 +328,17 @@ function ie(e, t) {
   const n = v(e[0], "A question is an object.");
   ["key", "answer", "answers", "correct", "lane", "lanes", "order", "pairs", "at", "value", "parent", "slot"].some((r) => r in n) && d("A question’s answer is kept apart from the board. Send it as key, and Slatebox keeps it in the answer store."), k(n, ["qid", "type", "keyRef", "explain"], "A question");
   const s = n.type;
-  X.includes(s) && d(et[s] + " is not available yet.");
-  const a = tt(t, s);
+  ee.includes(s) && d(tt[s] + " is not available yet.");
+  const a = nt(t, s);
   a && d(a);
   const i = { qid: j(n.qid, "Question IDs are short alphanumeric slugs."), type: s, keyRef: j(n.keyRef, "Name where a question’s answer is kept with a short slug.") };
-  return n.explain !== void 0 && (i.explain = F(n.explain, M.explain, "An explanation")), [i];
+  return n.explain !== void 0 && (i.explain = F(n.explain, q.explain, "An explanation")), [i];
 }
 const B = (e, t) => typeof e == "number" && Number.isFinite(e) ? e : d(t), z = (e, t, n) => {
   const s = B(t, n + " is a number.");
   return (s < e.min || s > e.max || e.scale === "log" && s <= 0) && d(n + " is on the axis, from " + e.min + " to " + e.max + "."), s;
 }, ce = (e) => new Set((e.cards ?? []).map((t) => t.id));
-function K(e, t, n) {
+function $(e, t, n) {
   const s = v(n, "An answer is an object."), a = ce(e), i = (u) => typeof u == "string" && a.has(u) ? u : d("An answer names the board’s own cards."), r = (u, p) => {
     const l = v(u, "A tolerance says how near counts: full and half.");
     k(l, p ? ["kind", "full", "half"] : ["full", "half"], "A tolerance");
@@ -350,7 +362,7 @@ function K(e, t, n) {
     return s.tolerance !== void 0 && (p.tolerance = r(s.tolerance, !0)), p;
   }
   if (t.type === "rank") {
-    k(s, ["order"], "This answer"), (!Array.isArray(s.order) || s.order.length < 2 || s.order.length > M.sortCards) && d("A ranking answer lists 2 to " + M.sortCards + " cards, first to last.");
+    k(s, ["order"], "This answer"), (!Array.isArray(s.order) || s.order.length < 2 || s.order.length > q.sortCards) && d("A ranking answer lists 2 to " + q.sortCards + " cards, first to last.");
     const u = s.order.map(i);
     return new Set(u).size !== u.length && d("A ranking answer lists each card once."), { order: u };
   }
@@ -386,16 +398,16 @@ function le(e, t) {
   }
   return !1;
 }
-function nt(e) {
+function st(e) {
   return e.behaviour?.rules.find((n) => n.kind === "rangeWidth" && n.on) ?? null;
 }
-function st(e, t) {
-  if (Array.isArray(t)) return { t: "placements", placements: Z(e, t) };
+function rt(e, t) {
+  if (Array.isArray(t)) return { t: "placements", placements: J(e, t) };
   const n = v(t, "An answer is an object or a list of placements."), s = n.t;
   ge.includes(s) || d("An answer is placements, values, ranges, order or parents.");
   const a = ce(e), i = (c, o = "An answer") => typeof c == "string" && a.has(c) ? c : d(o + " names the board’s own cards.");
   if (s === "placements")
-    return k(n, ["t", "placements"], "This answer"), { t: s, placements: Z(e, n.placements) };
+    return k(n, ["t", "placements"], "This answer"), { t: s, placements: J(e, n.placements) };
   if (s === "values" || s === "ranges") {
     k(n, ["t", "at"], "This answer");
     const c = e.axis ?? d("This board has no axis to place values on.");
@@ -409,7 +421,7 @@ function st(e, t) {
         i(h), f.has(h) && d("That card is fixed on the axis."), l[h] = z(c, m, "A value");
       return { t: s, at: l };
     }
-    const u = nt(e), p = {};
+    const u = st(e), p = {};
     for (const [l, h] of Object.entries(o)) {
       i(l), (!Array.isArray(h) || h.length !== 2) && d("A range is a low and a high end.");
       const m = h, w = z(c, m[0], "A range’s low end"), A = z(c, m[1], "A range’s high end");
@@ -435,8 +447,8 @@ function st(e, t) {
   }
   return d({ edges: "Connecting cards", points: "Placing cards on a 2 by 2", flags: "Flagging a picture", route: "Choosing a path" }[s] + " is not answered on a board yet.");
 }
-function Z(e, t) {
-  if (e.quiz) return ee(e, t);
+function J(e, t) {
+  if (e.quiz) return te(e, t);
   e.lanes.some((s) => s.station) || d("This board is not answered with placements."), (!Array.isArray(t) || t.length > 24) && d("Send up to 24 placements.");
   const n = /* @__PURE__ */ new Set();
   return t.map((s) => {
@@ -448,21 +460,21 @@ function Z(e, t) {
     return (typeof c != "number" || !Number.isInteger(c) || c < 0 || c > 24) && d("A placement’s place is a whole number from 0 to 24."), { cardId: i, laneId: r, index: c };
   });
 }
-const P = (e) => Math.round(e * 1e3) / 1e3, J = { place: ["values"], estimate: ["values", "ranges"], rank: ["order"], tree: ["parents"], slot: ["placements"] };
-function rt(e, t, n) {
+const P = (e) => Math.round(e * 1e3) / 1e3, U = { place: ["values"], estimate: ["values", "ranges"], rank: ["order"], tree: ["parents"], slot: ["placements"] };
+function at(e, t, n) {
   const s = Array.isArray(t) ? { t: "placements", placements: t } : t, a = Q(e) ?? d("This board is not a knowledge check: it has no answer rule.");
   if (s.t === "placements" && e.quiz && a.questions.every((r) => R(r.type))) return ue(e, s.placements, n);
   const i = a.questions.map((r, c) => {
     const o = c + 1;
-    H(r.type) || d("Question " + o + " is answered with chips in columns.");
+    X(r.type) || d("Question " + o + " is answered with chips in columns.");
     const f = r.type;
-    J[f].includes(s.t) || d("Question " + o + " takes " + J[f].join(" or ") + ", not " + s.t + ".");
-    const u = n[r.keyRef] ?? d("Question " + o + " has no answer kept yet. Ask an editor to set it."), p = K(e, r, u), l = f === "place" ? at(e, s, p) : f === "estimate" ? ct(e, s, p) : f === "rank" ? lt(s, p) : f === "tree" ? ft(e, s, p) : ut(s, p), h = l.points >= l.max - 1e-9, w = [h ? "Question " + o + ": right." : l.points > 0 ? "Question " + o + ": close." : "Question " + o + ": not quite.", l.note, r.explain ?? ""].filter(Boolean).join(" ").replace(/\s+/g, " ").trim(), A = { qid: r.qid, type: f, correct: h, points: P(l.points), max: l.max, sentence: w, marks: l.marks, partial: l.max ? P(l.points / l.max) : 0 };
+    U[f].includes(s.t) || d("Question " + o + " takes " + U[f].join(" or ") + ", not " + s.t + ".");
+    const u = n[r.keyRef] ?? d("Question " + o + " has no answer kept yet. Ask an editor to set it."), p = $(e, r, u), l = f === "place" ? ot(e, s, p) : f === "estimate" ? lt(e, s, p) : f === "rank" ? ft(s, p) : f === "tree" ? ut(e, s, p) : dt(s, p), h = l.points >= l.max - 1e-9, w = [h ? "Question " + o + ": right." : l.points > 0 ? "Question " + o + ": close." : "Question " + o + ": not quite.", l.note, r.explain ?? ""].filter(Boolean).join(" ").replace(/\s+/g, " ").trim(), A = { qid: r.qid, type: f, correct: h, points: P(l.points), max: l.max, sentence: w, marks: l.marks, partial: l.max ? P(l.points / l.max) : 0 };
     return l.truth && (A.truth = l.truth), A;
   });
   return { score: P(i.reduce((r, c) => r + c.points, 0)), max: i.reduce((r, c) => r + c.max, 0), perQuestion: i };
 }
-function at(e, t, n) {
+function ot(e, t, n) {
   const s = e.axis, a = n.tolerance ?? { full: 0, half: 1 }, i = {}, r = {};
   let c = 0, o = 0, f = 0;
   const u = Object.keys(n.at);
@@ -477,23 +489,23 @@ function at(e, t, n) {
   const p = u.filter((h) => h in t.at).length, l = o === u.length ? "" : (p < u.length ? O(u.length - p, "chip") + " not placed yet. " : "") + O(o, "chip") + " of " + u.length + " on the spot" + (f ? ", " + f + " close" : "") + ".";
   return { points: c, max: u.length, note: l, marks: i, truth: { t: "values", at: { ...n.at }, close: r } };
 }
-function ot(e, t, n, s) {
+function it(e, t, n, s) {
   return t === "abs" ? Math.abs(n - s) : e.scale === "log" ? Math.max(n / s, s / n) - 1 : s === 0 ? Math.abs(n) : Math.abs(n - s) / Math.abs(s);
 }
-function it(e, t, n, s, a) {
+function ct(e, t, n, s, a) {
   return t === "abs" ? s - n : e.scale === "log" ? s / n - 1 : a === 0 ? s - n : (s - n) / Math.abs(a);
 }
-function ct(e, t, n) {
+function lt(e, t, n) {
   const s = e.axis, a = s.max - s.min, i = n.tolerance ?? (s.scale === "log" ? { kind: "ratio", full: 0.25, half: 1 } : { kind: "abs", full: a * 0.02, half: a * 0.1 }), r = Object.keys(t.at), c = r[0] ?? "guess";
   r.length > 1 && d("An estimate takes one answer.");
   const o = {};
   let f = 0, u = "", p = "off";
   if (!r.length) u = "No estimate yet.";
   else if (t.t === "values") {
-    const l = t.at[c], h = ot(s, i.kind, l, n.value);
+    const l = t.at[c], h = it(s, i.kind, l, n.value);
     p = h <= i.full + 1e-9 ? "full" : h <= i.half + 1e-9 ? "half" : "off", f = p === "full" ? 1 : p === "half" ? 0.5 : 0, u = p === "full" ? "Spot on." : p === "half" ? "Near, a little " + (l > n.value ? "high" : "low") + "." : "Your estimate was too " + (l > n.value ? "high" : "low") + ".", o[c] = p === "full";
   } else {
-    const [l, h] = t.at[c], m = l <= n.value + 1e-9 && n.value <= h + 1e-9, w = it(s, i.kind, l, h, n.value), A = w <= i.full + 1e-9, x = i.kind === "ratio" && s.scale === "log" ? (1 + i.half) ** 2 - 1 : 2 * i.half, I = w <= x + 1e-9;
+    const [l, h] = t.at[c], m = l <= n.value + 1e-9 && n.value <= h + 1e-9, w = ct(s, i.kind, l, h, n.value), A = w <= i.full + 1e-9, x = i.kind === "ratio" && s.scale === "log" ? (1 + i.half) ** 2 - 1 : 2 * i.half, I = w <= x + 1e-9;
     p = m ? A ? "full" : I ? "half" : "off" : "off", f = p === "full" ? 1 : p === "half" ? 0.5 : 0, u = m ? A ? "Your range held the answer, and it was narrow: well calibrated." : I ? "Your range held the answer. Narrower next time?" : "Your range held the answer, but it was too wide to count. Commit to a narrower band." : "The answer was outside your range. Widen it when you are unsure.", o[c] = p === "full";
   }
   return { points: f, max: 1, note: u, marks: o, truth: { t: "values", at: { [c]: n.value }, close: { [c]: p } } };
@@ -507,7 +519,7 @@ function fe(e, t) {
   }
   return s;
 }
-function lt(e, t) {
+function ft(e, t) {
   const n = t.order.length, s = n * (n - 1) / 2, a = fe(e.order, t.order), i = s ? n * (1 - a / s) : n, r = e.order.filter((f) => t.order.includes(f)), c = {};
   r.forEach((f, u) => {
     c[f] = t.order[u] === f;
@@ -515,7 +527,7 @@ function lt(e, t) {
   const o = a === 0 ? "" : O(a, "pair") + " of " + s + " the other way round.";
   return { points: i, max: n, note: o, marks: c, truth: { t: "order", order: [...t.order] } };
 }
-function ft(e, t, n) {
+function ut(e, t, n) {
   const s = (l) => l ? e.cards.find((h) => h.id === l)?.parentId ?? null : null, a = (l) => l === null ? null : l in t.parent ? t.parent[l] : s(l), i = (l) => l === null ? null : l in n.parent ? n.parent[l] : s(l), r = {};
   let c = 0, o = 0, f = 0;
   const u = Object.keys(n.parent);
@@ -530,13 +542,13 @@ function ft(e, t, n) {
   const p = o === u.length ? "" : O(o, "card") + " of " + u.length + " under the right parent" + (f ? ", " + f + " on the right branch" : "") + ".";
   return { points: c, max: u.length, note: p, marks: r, truth: { t: "parents", parent: { ...n.parent } } };
 }
-function ut(e, t) {
+function dt(e, t) {
   const n = new Map(e.placements.map((o) => [o.cardId, o.laneId])), s = new Map(e.placements.map((o) => [o.laneId, o.cardId])), a = {};
   for (const o of e.placements) o.laneId in t.slot && (a[o.cardId] = t.slot[o.laneId] === o.cardId);
   const i = Object.keys(t.slot), r = i.filter((o) => s.get(o) === t.slot[o] && n.get(t.slot[o]) === o).length, c = r === i.length ? "" : O(r, "slot") + " of " + i.length + " filled right.";
   return { points: r, max: i.length, note: c, marks: a, truth: { t: "slots", slot: { ...t.slot }, ...t.captions && { captions: { ...t.captions } } } };
 }
-function $(e, t, n) {
+function V(e, t, n) {
   const s = v(n, "An answer is an object."), a = (o) => typeof o == "string" && e.lanes.includes(o) ? o : d("An answer names one of the question’s own columns."), i = (o) => typeof o == "string" && e.cards.includes(o) ? o : d("An answer names the question’s own answer chips.");
   if (t === "single" || t === "truefalse")
     return k(s, ["lane"], "This answer"), { lane: a(s.lane) };
@@ -565,24 +577,24 @@ function $(e, t, n) {
   for (const [o, f] of Object.entries(r)) c[i(o)] = a(f);
   return { pairs: c };
 }
-function dt(e, t) {
+function ht(e, t) {
   const n = v(t, "The answers are an object, by keyRef."), s = Q(e) ?? d("This board is not a knowledge check: it has no answer rule."), a = {};
   for (const [i, r] of Object.entries(n)) {
     const c = s.questions.find((f) => f.keyRef === i) ?? d("No question on this board keeps its answer under " + i + ".");
     if (!R(c.type)) {
-      a[i] = K(e, c, r);
+      a[i] = $(e, c, r);
       continue;
     }
     const o = e.quiz.questions.find((f) => f.qid === c.qid);
-    a[i] = $(o, c.type, r);
+    a[i] = V(o, c.type, r);
   }
   return a;
 }
 function ue(e, t, n) {
-  const s = e.quiz ?? d("This board is not a knowledge check."), a = Q(e) ?? d("This board is not a knowledge check: it has no answer rule."), i = ee(e, t), r = new Map(i.filter((o) => o.laneId !== s.tray).map((o) => [o.cardId, o.laneId])), c = a.questions.map((o) => {
+  const s = e.quiz ?? d("This board is not a knowledge check."), a = Q(e) ?? d("This board is not a knowledge check: it has no answer rule."), i = te(e, t), r = new Map(i.filter((o) => o.laneId !== s.tray).map((o) => [o.cardId, o.laneId])), c = a.questions.map((o) => {
     const f = s.questions.find((b) => b.qid === o.qid), u = s.questions.indexOf(f) + 1, p = n[o.keyRef] ?? d("Question " + u + " has no answer kept yet. Ask an editor to set it.");
     R(o.type) || d("Question " + u + " is answered on its own board, not with chips in columns.");
-    const l = $(f, o.type, p), h = {};
+    const l = V(f, o.type, p), h = {};
     let m = 0, w = 1, A = "";
     const x = f.cards.filter((b) => r.has(b));
     if (o.type === "single" || o.type === "truefalse") {
@@ -590,11 +602,11 @@ function ue(e, t, n) {
       for (const y of x) h[y] = r.get(y) === b;
       m = x.length && h[x[0]] ? 1 : 0, x.length || (A = "No answer yet.");
     } else if (o.type === "multi") {
-      const b = new Set(l.lanes), y = new Set(x.map((q) => r.get(q)));
-      w = f.lanes.length, m = f.lanes.filter((q) => y.has(q) === b.has(q)).length;
-      for (const q of x) h[q] = b.has(r.get(q));
-      const N = [...b].filter((q) => !y.has(q)).length, V = [...y].filter((q) => !b.has(q)).length;
-      m < w && (A = [V && O(V, "choice") + " should not be chosen", N && O(N, "more choice") + " to choose"].filter(Boolean).join(", ") + ".");
+      const b = new Set(l.lanes), y = new Set(x.map((M) => r.get(M)));
+      w = f.lanes.length, m = f.lanes.filter((M) => y.has(M) === b.has(M)).length;
+      for (const M of x) h[M] = b.has(r.get(M));
+      const N = [...b].filter((M) => !y.has(M)).length, Y = [...y].filter((M) => !b.has(M)).length;
+      m < w && (A = [Y && O(Y, "choice") + " should not be chosen", N && O(N, "more choice") + " to choose"].filter(Boolean).join(", ") + ".");
     } else if (o.type === "order") {
       const b = l.order;
       w = b.length, b.forEach((y, N) => {
@@ -618,30 +630,30 @@ function ue(e, t, n) {
   });
   return { score: c.reduce((o, f) => o + f.points, 0), max: c.reduce((o, f) => o + f.max, 0), perQuestion: c };
 }
-const ht = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const pt = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  answerRuleCheck: Xe,
-  answerRuleSentence: He,
+  answerRuleCheck: et,
+  answerRuleSentence: Xe,
   gradePlacements: ue,
-  gradeResponse: rt,
+  gradeResponse: at,
   kendallTauDistance: fe,
-  readAnswerQuestions: Ge,
-  readQuizKey: dt,
-  readQuizKeyEntry: $,
-  readResponse: st,
-  readResponseKeyEntry: K,
+  readAnswerQuestions: He,
+  readQuizKey: ht,
+  readQuizKeyEntry: V,
+  readResponse: rt,
+  readResponseKeyEntry: $,
   readResponseQuestions: ie
-}, Symbol.toStringTag, { value: "Module" })), U = /* @__PURE__ */ new WeakMap();
-function pt() {
+}, Symbol.toStringTag, { value: "Module" })), G = /* @__PURE__ */ new WeakMap();
+function mt() {
   try {
     return !!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   } catch {
     return !1;
   }
 }
-function mt(e, t, n) {
-  const s = U.get(e) ?? /* @__PURE__ */ new Set();
-  if (U.set(e, s), s.has(n.key) || (s.add(n.key), pt() || typeof t.animate != "function")) return;
+function wt(e, t, n) {
+  const s = G.get(e) ?? /* @__PURE__ */ new Set();
+  if (G.set(e, s), s.has(n.key) || (s.add(n.key), mt() || typeof t.animate != "function")) return;
   const a = n.delay ?? 0;
   try {
     if (n.kind === "drop")
@@ -661,11 +673,11 @@ function mt(e, t, n) {
   } catch {
   }
 }
-const wt = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const gt = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  animateOnce: mt
-}, Symbol.toStringTag, { value: "Module" })), gt = /^[A-Za-z0-9][A-Za-z0-9_:.-]{0,127}$/;
-function yt(e) {
+  animateOnce: wt
+}, Symbol.toStringTag, { value: "Module" })), yt = /^[A-Za-z0-9][A-Za-z0-9_:.-]{0,127}$/;
+function At(e) {
   if (!ye.includes(e.after)) throw new Error("A reveal shows its notes after an answer, as a token arrives, once all are placed, or when the host says.");
   if (e.truth !== void 0 && typeof e.truth != "boolean") throw new Error("A reveal draws the truth or not: truth is true or false.");
   const t = { after: e.after };
@@ -673,7 +685,7 @@ function yt(e) {
     if (!Array.isArray(e.notes) || e.notes.length < 1 || e.notes.length > T.revealNotes)
       throw new Error("A reveal shows 1 to " + T.revealNotes + " notes, or draws the truth.");
     const n = e.notes.map((s) => {
-      if (typeof s != "string" || !gt.test(s)) throw new Error("A reveal names its notes by their IDs.");
+      if (typeof s != "string" || !yt.test(s)) throw new Error("A reveal names its notes by their IDs.");
       return s;
     });
     if (new Set(n).size !== n.length) throw new Error("A reveal names each note once.");
@@ -681,7 +693,7 @@ function yt(e) {
   }
   return e.truth === !0 && (t.truth = !0), t;
 }
-function At(e, t) {
+function kt(e, t) {
   if (typeof e.card != "string" || !t.cards.some((s) => s.id === e.card)) throw new Error("A write rule names a card that is on the board.");
   if (t.quiz?.questions.some((s) => s.cards.includes(e.card))) throw new Error("An answer chip moves; it is not written in. Name another card.");
   const n = e.maxChars;
@@ -690,48 +702,49 @@ function At(e, t) {
   if (e.private !== void 0 && typeof e.private != "boolean") throw new Error("A written answer is private or not.");
   return { card: e.card, maxChars: n, private: e.private !== !1 };
 }
-const kt = (e, t) => e + " " + t + (e === 1 ? "" : "s");
-function bt(e) {
-  const t = e.after === "arrive" ? " until you arrive" : e.after === "all-placed" ? " until every chip is placed" : e.after === "host" ? " until the host shows " + (e.notes?.length === 1 && !e.truth ? "it" : "them") : " until you answer", n = e.notes?.length ? e.notes.length === 1 ? "One note stays hidden" : kt(e.notes.length, "note") + " stay hidden" : "";
+const bt = (e, t) => e + " " + t + (e === 1 ? "" : "s");
+function vt(e) {
+  const t = e.after === "arrive" ? " until you arrive" : e.after === "all-placed" ? " until every chip is placed" : e.after === "host" ? " until the host shows " + (e.notes?.length === 1 && !e.truth ? "it" : "them") : " until you answer", n = e.notes?.length ? e.notes.length === 1 ? "One note stays hidden" : bt(e.notes.length, "note") + " stay hidden" : "";
   return e.truth ? n ? n + t + "; then the true answers show beside yours." : "The true answers show beside yours" + (e.after === "answer" ? " once you answer" : t.replace(" until", " once")) + "." : n + t + ".";
 }
-function vt(e, t) {
+function xt(e, t) {
   const n = t.cards.find((a) => a.id === e.card), s = t.lanes.find((a) => a.id === n?.laneId)?.label;
   return (s ? "The card in " + s : "The card") + " is yours to write in, up to " + e.maxChars + " characters" + (e.private ? "; only you see it." : ".");
 }
-const xt = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const Mt = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  readRevealBody: yt,
-  readWriteBody: At,
-  revealRuleSentence: bt,
-  writeRuleSentence: vt
+  readRevealBody: At,
+  readWriteBody: kt,
+  revealRuleSentence: vt,
+  writeRuleSentence: xt
 }, Symbol.toStringTag, { value: "Module" }));
-Ae({ ...Je, ...ht, ...Re, ...wt, ...xt, ...Te });
+Ae({ ...Ue, ...pt, ...Re, ...gt, ...Mt, ...Te });
 export {
-  mt as animateOnce,
-  Xe as answerRuleCheck,
-  He as answerRuleSentence,
+  wt as animateOnce,
+  et as answerRuleCheck,
+  Xe as answerRuleSentence,
   L as axisDistance,
-  qe as axisFraction,
+  Me as axisFraction,
   Oe as axisSnapValue,
-  Me as axisValueAt,
+  qe as axisValueAt,
   Se as axisValueText,
   _e as checkRankTop,
   we as freeOfPaths,
   ue as gradePlacements,
-  rt as gradeResponse,
-  G as isPipeline,
-  Ye as isSlug,
+  at as gradeResponse,
+  H as isPipeline,
+  Ze as isSlug,
   fe as kendallTauDistance,
   $e as pipelineCaption,
   D as pipelineLimits,
-  oe as pipelineSlots,
-  ae as rankAnswered,
-  ne as rankArranged,
+  Ve as pipelineMarks,
+  K as pipelineSlots,
+  oe as rankAnswered,
+  se as rankArranged,
   Le as rankCardText,
   W as rankClassOrder,
   De as rankDropped,
-  se as rankIndexAt,
+  re as rankIndexAt,
   We as rankLaneCaption,
   C as rankLimits,
   Fe as rankMove,
@@ -739,23 +752,23 @@ export {
   E as rankPlace,
   Qe as rankRemove,
   Pe as rankStep,
-  re as rankVersus,
-  Ge as readAnswerQuestions,
+  ae as rankVersus,
+  He as readAnswerQuestions,
   je as readDistribution,
-  dt as readQuizKey,
-  $ as readQuizKeyEntry,
+  ht as readQuizKey,
+  V as readQuizKeyEntry,
   Ne as readRank,
   Ce as readRankKey,
-  Ze as readRankTally,
-  st as readResponse,
-  K as readResponseKeyEntry,
+  Je as readRankTally,
+  rt as readResponse,
+  $ as readResponseKeyEntry,
   ie as readResponseQuestions,
-  yt as readRevealBody,
+  At as readRevealBody,
   Ie as readTallyBody,
-  Ve as readTruth,
-  At as readWriteBody,
+  Ye as readTruth,
+  kt as readWriteBody,
   Be as revealDue,
-  bt as revealRuleSentence,
+  vt as revealRuleSentence,
   ze as tallyRuleSentence,
-  vt as writeRuleSentence
+  xt as writeRuleSentence
 };
