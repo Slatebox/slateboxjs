@@ -244,3 +244,7 @@
 svg[data-sb-moving] [filter*="drop-shadow"] { filter: none !important; }
 /* The real <filter> shadows (elevation, glow, the effects) rest the same way. */
 svg[data-sb-moving] [filter^="url(#sb-"] { filter: none !important; }
+/* A note far outside the view, once a host enables the view cull (core/viewCull.ts): out of style, layout and paint.
+   Its descendants are named too: Chromium still lays out the SVG text of a display:none group on every viewbox change
+   (measured 2026-12-05: 7.8ms a write with 886 of 906 notes hidden by their group alone, 0.3ms with the rule below). */
+svg [data-sb-culled], svg [data-sb-culled] * { display: none !important; }
