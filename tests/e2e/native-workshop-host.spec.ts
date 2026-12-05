@@ -251,7 +251,9 @@ test.describe('a tap on a lane\'s caption or column', () => {
     await click(page, 'card-alpha')
     await expect.poll(async () => (await journal(page)).selections.at(-1)).toEqual({ cardId: 'alpha' })
     await page.waitForTimeout(450)
-    const spot = await inLane(page, 'later')
+    // Restated 2026-12-05 (tap-to-place, owner): a click on a lane the picked card may go to moves it there
+    // (drop-cues.spec.ts); a click on a column that is no place for it (its own lane) clears it, as this checks.
+    const spot = await inLane(page, 'now')
     await page.mouse.click(spot.x, spot.y)
     await page.waitForTimeout(700)
     expect(await page.evaluate(() => (window as any).native.slate.getSelectedNodes().map((n: any) => n.id))).toEqual([])

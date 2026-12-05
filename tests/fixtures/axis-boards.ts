@@ -1,8 +1,9 @@
 // Round 2 axis boards on a live slate (tests/fixtures/axis-boards.html): a timeline, a log estimate, a range estimate
 // and a spectrum, each drawn by its kit (slateboxjs/boards/axis) and answered as a learner answers on a course slate.
-//   ?board=timeline | estimate | range | spectrum | effects
-//   ?theme=dark (a course era's navy) | light (a team slate's paper)
+//   ?board=timeline | estimate | range | spectrum | ai-course | effects
+//   ?theme=dark (a course era's navy) | opening (the AI course's warm black) | light (a team slate's paper)
 //   ?lesson (drawn as a course draws it: learn mode's chips, bands and words a size up)
+//   ?narrow (a phone's layout, to the screen's width: smaller markers, a stepper per chip)
 // window.axis exposes the slate, the board, a log of changes, grade(key) (grades this learner's answer with the
 // engine's gradeResponse, plays the reveal delight and hands the truth to the board as the host's release), and the
 // screen box of a note. ?board=effects draws a row of notes joined by lines for the path effects (flow, travel, sweep).
@@ -19,9 +20,13 @@ const which = params.get('board') ?? 'timeline'
 const theme = params.get('theme') ?? 'light'
 const palettes: Record<string, { ink: string; paper: string; accent: string }> = {
   dark: { ink: '#f4ecd8', paper: '#0f1c33', accent: '#f2a93b' },
+  // The AI course's opening era (app library-courses/ai-2010-2026: ink, bg2, accent), its warm museum black.
+  opening: { ink: '#f6efe3', paper: '#2b2119', accent: '#e8b765' },
   light: { ink: '#1d2b24', paper: '#f7f3e8', accent: '#2f6f5e' },
 }
 const palette = palettes[theme] ?? palettes.light
+/** The layout the board is drawn in: a phone's (?narrow), learn mode's (?lesson), or a team slate's. */
+const boardLayout = params.has('narrow') ? { narrow: true, width: Math.min(innerWidth - 16, 420) } : params.has('lesson') ? { lesson: true } : {}
 // No --slatebox-board-* properties here: the app sets them only on a dark canvas that follows the theme, never on a
 // course slate with its own background, so the board must read from its palette alone (axisInk).
 
@@ -48,6 +53,15 @@ const boards: Record<string, () => { board: Workshop; key?: QuizKey; earlier?: R
       axis: { scale: 'linear', min: 0, max: 60, unit: 'percent', tick: 5, mode: 'estimate', range: true }, cards: [{ id: 'guess', label: 'My range', laneId: 'tray' }] } as Workshop, 'estimate',
     [rule('snap', { kind: 'axisSnap', step: 0.5 }, 'refuse'), rule('width', { kind: 'rangeWidth', max: 40 }, 'refuse')]),
     key: { k: { value: 15.3, tolerance: { kind: 'abs', full: 10, half: 20 } } },
+  }),
+  // The AI course's first stop as the app's course compiler builds it (course-stations.mjs spectrum): ?board=ai-course&theme=opening&lesson
+  'ai-course': () => ({
+    board: learn({
+      version: 1, kind: 'axis', title: 'Before we start: how well do you know the story of modern AI?',
+      axis: { scale: 'linear', min: 0, max: 100, unit: 'number', tick: 10, mode: 'spectrum', labels: ['Not at all', 'Very well'] },
+      lanes: [{ id: 'line', label: 'Where you stand' }, { id: 'tray', label: 'Your marker' }], cards: [{ id: 'me', label: 'Me', laneId: 'tray' }],
+      tally: { as: 'distribution', bins: [0, 0, 0, 0, 0, 0, 1, 0, 0, 0], n: 1, median: 60 },
+    } as Workshop, null, [rule('snap', { kind: 'axisSnap', step: 5 }, 'refuse'), rule('tally', { kind: 'tally', show: 'after-answer', as: 'distribution' })]),
   }),
   spectrum: () => ({
     board: learn({ ...spectrumSample(), title: 'How well do you know the story of modern AI?', callout: { kicker: 'Where do you stand?', text: 'Now, at the end: how well do you know the story of modern AI?' },
@@ -77,7 +91,7 @@ const api: any = {
   /** The screen point of `value` on the line, in the band of `row` (the first when left out), as a chip's middle would sit. */
   pointFor(value: number, row?: string, dy = 0) {
     const board = api.board.value as Workshop
-    const g = axisLayout(board, params.has('lesson') ? { lesson: true } : {})
+    const g = axisLayout(board, boardLayout)
     const band = g.bands.find(item => item.id === (row ?? '')) ?? g.bands[0]
     const o = api.board.origin
     return (slate as any).worldToClient({ x: o.x + axisX(board, value, g.width, g.pad), y: o.y + band.top + band.height - 56 + dy })
@@ -85,7 +99,7 @@ const api: any = {
   /** The screen point of `value` on the line itself (where a range's bar is drawn). */
   linePoint(value: number) {
     const board = api.board.value as Workshop
-    const g = axisLayout(board, params.has('lesson') ? { lesson: true } : {})
+    const g = axisLayout(board, boardLayout)
     const o = api.board.origin
     return (slate as any).worldToClient({ x: o.x + axisX(board, value, g.width, g.pad), y: o.y + g.lineY })
   },
@@ -160,6 +174,7 @@ const api: any = {
   const spec = boards[which]()
   api.board = attachWorkshop(slate, spec.board, {
     kit: kitFor('axis'), origin: { x: 0, y: 0 }, style, answering: true, lesson: params.has('lesson'), written: {}, earlier: spec.earlier ?? null,
+    ...(params.has('narrow') && { layout: boardLayout }),
     onChange: next => {
       const before = api.board.value as Workshop
       log.changes.push(next)

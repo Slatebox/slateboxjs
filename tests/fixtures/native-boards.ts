@@ -1,6 +1,6 @@
 // A live slate with one business board attached as native notes. The model entry is loaded with
 // the slate; the boards entry (kits, board layer and Dragology) only once a board is opened, as
-// an app does. ?board=launch-plan|hiring-plan|pipeline|budget|nest picks the board; the screen width picks the layout.
+// an app does. ?board=launch-plan|hiring-plan|pipeline|budget|nest|grid picks the board; the screen width picks the layout.
 // ?confirm: a host that asks "Move anyway?" (a dialog with the rule's sentence, Move anyway and Cancel, keyboard
 // operable, focus going back to the slate), marking cards moved anyway with "Sam".
 import { Slate } from '../../src'
@@ -72,11 +72,15 @@ const api = {
   const { kitFor, boardLayoutFor, sampleLaunchPlan, samplePipeline, sampleBudget, hiringPlanSample } = await import('../../src/boards')
   const { workshopReserve } = await import('../../src/workshops/model')
   // A hiring plan comes with its rulebook: the rulebook's own module reads it.
-  if (kind === 'hiring-plan' || kind === 'nest') await import('../../src/workshops/behaviour')
+  if (kind === 'hiring-plan' || kind === 'nest' || kind === 'grid') await import('../../src/workshops/behaviour')
   // A nested board's kit is its own chunk.
   if (kind === 'nest') await import('../../src/boards/nest')
+  // A grid sheet's kit is its own chunk too (?board=grid: the worksheet sample).
+  if (kind === 'grid') await import('../../src/boards/grid')
+  const { worksheetSample } = kind === 'grid' ? await import('../../src/workshops/grid') : { worksheetSample: null }
   const { discoveryTreeSample } = await import('../../src/workshops/samples')
-  const samples: Record<string, () => Workshop> = { 'launch-plan': sampleLaunchPlan, 'hiring-plan': hiringPlanSample, pipeline: samplePipeline, budget: sampleBudget, nest: discoveryTreeSample }
+  const samples: Record<string, () => Workshop> = { 'launch-plan': sampleLaunchPlan, 'hiring-plan': hiringPlanSample, pipeline: samplePipeline, budget: sampleBudget, nest: discoveryTreeSample,
+    ...(worksheetSample && { grid: worksheetSample as () => Workshop }) }
   const layout = boardLayoutFor(innerWidth)
   // ?second: a second copy in scope "b2", 160 past the room the first needs; each board avoids the other.
   const many = params.has('second')

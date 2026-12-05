@@ -13,6 +13,7 @@ import {
 } from '../workshops/grid'
 import { gridQrPicture } from '../workshops/gridQr'
 import { createBoardLayer, layerInk, type LayerShape } from '../workshops/boardLayer'
+import type { DropTarget } from '../workshops/dropCues'
 import { inside } from '../workshops/boardSpecs'
 import { tint, withMark } from './shared'
 import { partNotes } from './readouts'
@@ -330,6 +331,27 @@ export const gridKit: WorkshopBoardKit = {
     return 'to ' + (lane?.label ?? 'the page') + ', row ' + edit.row + ', column ' + edit.col
   },
   noteCell,
+  dropTargets(board, cardId, layout = {}) {
+    const card = board.cards.find(item => item.id === cardId)
+    if (!card?.tile) return null
+    const f = gridFrames(board, layout)
+    const span = card.cell ? spanOf(card.cell) : defaultSpan(board, card.tile.type)
+    const out: DropTarget[] = []
+    // Each cell of each page where its top-left corner may go (the reducer's place_tile, as an agent's), lit; the rest
+    // dimmed with the reason (taken, past the page's edge).
+    for (const page of f.pages) {
+      for (let row = 0; row < board.grid!.cells.rows; row++) for (let col = 0; col < board.grid!.cells.cols; col++) {
+        if (card.laneId === page.id && card.cell?.row === row && card.cell?.col === col) continue
+        const made = applyWorkshopEdits(board, [{ kind: 'place_tile', card: { id: cardId }, page: { id: page.id }, row: row + 1, col: col + 1, rows: span.rows, cols: span.cols }])
+        out.push({ name: `cell-${page.id}-${row + 1}-${col + 1}`, ...tileBox(board, page, f.scale, { row, col }), open: !('refused' in made),
+          ...('refused' in made && { reason: made.refused.reason }) })
+      }
+    }
+    // The tray, for a tile on a page: let go there, it goes back.
+    const tray = card.laneId !== GRID_TRAY ? gridLayout(board, layout).parts.find(part => part.name === 'column-' + GRID_TRAY) : undefined
+    if (tray) out.push({ name: 'column-' + GRID_TRAY, x: tray.x, y: tray.y, width: tray.width, height: tray.height, open: true })
+    return out
+  },
   keyEdit(board, part, key) {
     const card = board.cards.find(item => 'card-' + item.id === part)
     if (!card?.tile) return null
