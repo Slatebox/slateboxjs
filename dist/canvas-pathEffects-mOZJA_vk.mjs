@@ -1,5 +1,5 @@
-import { p as G } from "./canvas-canvas-DwQ_fNKx.mjs";
-import { PATH_EFFECTS as k, playNodeEffect as l, SVG_NS as M, EFFECT_ATTR as C } from "./canvas-effects-DVeRqmpG.mjs";
+import { p as G } from "./canvas-canvas-DZHbVjiF.mjs";
+import { PATH_EFFECTS as k, playNodeEffect as l, SVG_NS as M, EFFECT_ATTR as C } from "./canvas-effects-DFOaaHld.mjs";
 const D = { flow: 1400, travel: 1800, sweep: 1600 }, _ = Object.freeze({ flow: "#2d6cdf", travel: "#f59e0b", sweep: "#2e7d32" }), O = (o) => ({
   x: (Number(o?.options?.x) || 0) + (Number(o?.options?.width) || 0) / 2,
   y: (Number(o?.options?.y) || 0) + (Number(o?.options?.height) || 0) / 2

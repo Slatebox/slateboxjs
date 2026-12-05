@@ -52,8 +52,11 @@ export interface CollabOptions {
     /** Called when awareness (user presence) changes */
     onAwarenessChange?: (users: CollabUser[]) => void;
 }
-/** Why the engine asks the host for new relay credentials. */
-export type RelayRefreshReason = "expiring" | "expired" | "refused";
+/**
+ * Why the engine asks the host for new relay credentials. "access-changed": the host said this person's
+ * access changed while the slate was open (accessChanged), such as a visitor who joined a board to edit it.
+ */
+export type RelayRefreshReason = "expiring" | "expired" | "refused" | "access-changed";
 /**
  * The host's refresh for relay credentials: given why, resolve to
  * `{ websocketParams: { token, exp } }` (or `{ token, exp }`), or null for no access.
@@ -171,6 +174,8 @@ export declare class Collab {
     private renewTimer;
     /** A renewal (and the reconnect after it) is on its way. */
     private renewing;
+    /** Counts asks for new credentials: an in-place renewal keeps its answer only if no newer ask went out. */
+    private renewAsk;
     /** Refusals since this screen last synced with the room. */
     private authFailures;
     /** The relay will not have this screen (no access, or refused again and again). */
@@ -182,6 +187,8 @@ export declare class Collab {
      * is no refusal.
      */
     private renewedInPlace;
+    /** Packages made while the role was read, with the room key each will carry (see send and settleHeld). */
+    private heldForRoom;
     constructor(slate: Slate, options?: CollabOptions);
     /**
      * The relay answered with words instead of a Yjs message. It does so only when it
@@ -212,6 +219,16 @@ export declare class Collab {
      * depends on it even when no collab server is connected.
      */
     send(packages: SlatePackage | SlatePackage[]): void;
+    /** Write one package to the room under this key (send(), or held packages once the role turns write). */
+    private writeToRoom;
+    /**
+     * The role in hand has settled after a renewal. Turned write: the packages held while it was read go to the
+     * room in the order they were made, each under the key it was given when held, and a key the room already
+     * has is not written again (a second settle, or a flush racing a reconnect, writes nothing twice). The
+     * host's save already has them, and a note the room adds that a screen already has is not drawn twice.
+     * `dropIfRead`: the answer to a join (accessChanged) came back without write, so what was held is let go.
+     */
+    private settleHeld;
     /**
      * Packages arrived from the room: one edit from a person on the slate, or the
      * whole room when this client joins.
@@ -442,7 +459,14 @@ export declare class Collab {
     private scheduleRenewal;
     /** Ask the host for new credentials. Null when it gave none (no access); throws on failure. */
     private askHost;
-    /** The timer's renewal: new params for the next reconnect, the socket left as it is. */
+    /**
+     * This person's access to the slate changed while it is open (a visitor joined a board on its edit link,
+     * the owner made their link an edit link): ask the host for a token now rather than when this one runs
+     * out. A new role opens a new socket, so a screen that only watched writes from then on (and one that
+     * may no longer write stops); no answer means no access, and the screen leaves the room.
+     */
+    accessChanged(): Promise<void>;
+    /** The timer's renewal (or accessChanged): new params for the next reconnect, the socket left as it is unless the role changed. */
     private renewInPlace;
     /** The socket closed: renew first when the relay refused it or the token is about to run out. */
     private connectionClosed;
