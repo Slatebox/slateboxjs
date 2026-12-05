@@ -9,7 +9,7 @@
  *
  * - Which notes are near the view comes from their model boxes (options x, y, width, height, grown for a rotation) in
  *   a uniform grid, never from getBBox or getBoundingClientRect: a query reads no layout and costs what it finds.
- * - A note is shown once it comes within `margin` of the view (a share of the view's size on each side) and set aside
+ * - A note is shown once it comes within `margin` of the view (a share of the view's shorter side) and set aside
  *   only once it is beyond `keep` (a wider band), so nothing pops at the edges of a fast pan and a note at the edge
  *   does not flicker in and out.
  * - The view is followed through the canvas's own viewBox attribute (a MutationObserver: it runs before the frame is
@@ -20,7 +20,8 @@
  *   (63.6 against 16.9 frames a second for long flights over the AI course at 4x CPU throttling).
  * - Writes are batched: one pass per change of view, only the notes whose state changes are touched.
  *
- * It is a host's choice (`slate.viewCull.enable()`): a slate that never enables it is untouched. While it is on, a
+ * It is a host's choice (`slate.viewCull.enable()`, core/viewCullHandle.ts, which fetches this module on first use): a
+ * slate that never enables it is untouched and loads none of it. While it is on, a
  * note's box must come from its options (a note moved by a drag updates them); `refresh()` rebuilds the index after a
  * host moves notes some other way. Off-screen notes leave find-in-page and the accessibility tree, as they would on a
  * map that draws only what it shows; what is on screen reads as before. Exports clone the canvas: the attribute has no
@@ -29,15 +30,16 @@
 
 export interface CullBox { x: number; y: number; width: number; height: number }
 export interface ViewCullOptions {
-  /** Share of the view's width/height added on each side before a note is shown. Default 0.35. */
+  /** Share of the view's shorter side added on each side before a note is shown. Default 0.35. */
   margin?: number
-  /** Share kept on each side before a shown note is set aside again (wider than margin). Default 0.75. */
+  /** Share of the shorter side kept on each side before a shown note is set aside again (wider than margin). Default 0.75. */
   keep?: number
   /** Below this many notes the cull does nothing (the whole slate is cheap enough). Default 150. */
   minNotes?: number
 }
 
-export const CULLED = 'data-sb-culled'
+import { CULLED } from './viewCullHandle'
+export { CULLED }
 const CELL = 1024
 
 interface Item { els: Element[]; x0: number; y0: number; x1: number; y1: number; shown: boolean; mark: number }
@@ -181,7 +183,10 @@ export class ViewCull {
     let vb: CullBox | null = null
     try { vb = this.slate.canvas.viewbox() } catch { vb = null }
     if (!vb || !(vb.width > 0) || !(vb.height > 0)) return
-    const band = (f: number) => ({ x0: vb!.x - vb!.width * f, y0: vb!.y - vb!.height * f, x1: vb!.x + vb!.width * (1 + f), y1: vb!.y + vb!.height * (1 + f) })
+    // The bands grow by a share of the view's shorter side on every side: on a phone held upright a share of each side
+    // would keep a band of the slate several screens tall laid out (measured: 183 notes against 89 at 1440).
+    const side = Math.min(vb.width, vb.height)
+    const band = (f: number) => ({ x0: vb!.x - side * f, y0: vb!.y - side * f, x1: vb!.x + vb!.width + side * f, y1: vb!.y + vb!.height + side * f })
     const want: Item[] = []
     const showMark = ++this.mark
     this.query(band(this.opts.margin), showMark, want)

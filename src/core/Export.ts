@@ -3,7 +3,7 @@
  *
  * Provides methods to export the slate canvas as SVG or PNG.
  */
-import { CULLED } from "./viewCull";
+import { CULLED } from "./viewCullHandle";
 import type { EmbeddedFont, ExportA11y, ExportMode, ExportReport, UsedFont } from "../operations/infographic";
 import { DESIGN_TOOLS_MAX_BYTES, EXPORT_MODES } from "../operations/infographicBasics";
 import { facesIn } from "./exportFonts";
