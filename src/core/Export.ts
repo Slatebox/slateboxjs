@@ -3,6 +3,7 @@
  *
  * Provides methods to export the slate canvas as SVG or PNG.
  */
+import { CULLED } from "./viewCull";
 import type { EmbeddedFont, ExportA11y, ExportMode, ExportReport, UsedFont } from "../operations/infographic";
 import { DESIGN_TOOLS_MAX_BYTES, EXPORT_MODES } from "../operations/infographicBasics";
 import { facesIn } from "./exportFonts";
@@ -325,6 +326,9 @@ function drawExport(
       // Notes left out of exports by their host, and their lines.
       `[${OMIT}]`,
     ];
+
+    // Notes the view cull set aside (core/viewCull.ts) are part of the slate: the copy shows them.
+    for (const el of Array.from(svgNode.querySelectorAll(`[${CULLED}]`))) el.removeAttribute(CULLED);
 
     for (const sel of removeSelectors) {
       const elements = svgNode.querySelectorAll(sel);
