@@ -237,6 +237,61 @@ describe("renewing the token", () => {
     second.collab.destroy();
   });
 
+  it("a join racing a timer's renewal: the older answer (read) landing last does not undo the write role", async () => {
+    // Two asks out at once: the timer's, sent before the visitor joined (the host answers read, slowly),
+    // and the join's (write). Whichever lands last, the screen keeps the newer ask's answer.
+    let answerOld: (v: any) => void = () => {};
+    const refresh = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise((resolve) => { answerOld = resolve; }))
+      .mockImplementationOnce(async () => ({ websocketParams: { token: token({ role: "write", exp: nowSec() + 900 }) } }));
+    const { collab } = await connect(
+      mockSlate({
+        onInitCollaboration: async () => ({
+          websocketParams: { token: token({ role: "read", exp: nowSec() + 900 }) },
+          refreshWebsocketParams: refresh,
+        }),
+      }),
+    );
+    const timer = (collab as any).renewInPlace();
+    await collab.accessChanged();
+    expect(collab.isReadOnlyRole()).toBe(false);
+    answerOld({ websocketParams: { token: token({ role: "read", exp: nowSec() + 900 }) } });
+    await timer;
+    await settle();
+    expect(collab.isReadOnlyRole()).toBe(false);
+    collab.destroy();
+  });
+
+  it("a join while a reconnect's renewal is out waits for it, then asks again", async () => {
+    // The relay refused the socket and the engine is asking for a token (asked before the join): accessChanged
+    // used to return at once, leaving the read answer in place.
+    let answerOld: (v: any) => void = () => {};
+    const refresh = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise((resolve) => { answerOld = resolve; }))
+      .mockImplementationOnce(async () => ({ websocketParams: { token: token({ role: "write", exp: nowSec() + 900 }) } }));
+    const { collab, provider } = await connect(
+      mockSlate({
+        onInitCollaboration: async () => ({
+          websocketParams: { token: token({ role: "read", exp: nowSec() + 900 }) },
+          refreshWebsocketParams: refresh,
+        }),
+      }),
+    );
+    provider.emit("connection-close", { code: 4401 }, provider);
+    await settle();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    const joined = collab.accessChanged();
+    answerOld({ websocketParams: { token: token({ role: "read", exp: nowSec() + 900 }) } });
+    await joined;
+    await settle();
+    expect(refresh).toHaveBeenCalledTimes(2);
+    expect(refresh).toHaveBeenLastCalledWith("access-changed");
+    expect(collab.isReadOnlyRole()).toBe(false);
+    collab.destroy();
+  });
+
   it("renews a little before it runs out, for the next reconnect, leaving the live socket alone", async () => {
     vi.useFakeTimers();
     const first = token({ role: "write", exp: nowSec() + 900 });

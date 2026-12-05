@@ -338,6 +338,8 @@ export class Collab {
   private renewTimer: ReturnType<typeof setTimeout> | null = null;
   /** A renewal (and the reconnect after it) is on its way. */
   private renewing: Promise<void> | null = null;
+  /** Counts asks for new credentials: an in-place renewal keeps its answer only if no newer ask went out. */
+  private renewAsk = 0;
   /** Refusals since this screen last synced with the room. */
   private authFailures = 0;
   /** The relay will not have this screen (no access, or refused again and again). */
@@ -1874,7 +1876,11 @@ export class Collab {
    * out. A new role opens a new socket, so a screen that only watched writes from then on (and one that
    * may no longer write stops); no answer means no access, and the screen leaves the room.
    */
-  public accessChanged(): Promise<void> {
+  public async accessChanged(): Promise<void> {
+    // A renewal already on its way may have been asked before the change (a visitor's join logs them in
+    // after it went out): let it land, then ask again, so the answer this screen keeps is the newer one.
+    const pending = this.renewing;
+    if (pending) await pending.catch(() => {});
     return this.renewInPlace("access-changed");
   }
 
@@ -1882,15 +1888,19 @@ export class Collab {
   private async renewInPlace(reason?: RelayRefreshReason): Promise<void> {
     if (this.renewing || !this.provider) return;
     const provider = this.provider;
+    // Only the newest ask's answer counts: an older one (a timer's renewal asked before a join) may land later.
+    const ask = ++this.renewAsk;
     let fresh: Record<string, any> | null;
     try {
       fresh = await this.askHost(reason ?? (this.msLeft() > 0 ? "expiring" : "expired"));
     } catch (error) {
+      if (ask !== this.renewAsk) return;
       console.warn("COLLAB: could not renew the collaboration token; trying again soon", error);
       if (this.provider === provider) this.scheduleRenewal(RENEW_RETRY_MS);
       return;
     }
     if (this.provider !== provider) return; // disconnected meanwhile
+    if (ask !== this.renewAsk) return; // a newer ask has answered, or will
     if (!fresh) {
       // The host says this person may no longer be here: leave the room.
       this.giveUpOnRelay("access ended");
@@ -1952,6 +1962,7 @@ export class Collab {
   private renewAndReconnect(reason: RelayRefreshReason): void {
     if (this.renewing || !this.provider) return;
     const provider = this.provider;
+    this.renewAsk++; // an in-place renewal still out is older than this one
     this.authFailures++;
     this.clearRenewTimer();
     this.renewing = (async () => {
