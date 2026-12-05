@@ -204,11 +204,22 @@ test.describe('the axis marker', () => {
     await open(page, { name: 'ai course', url: '/tests/fixtures/axis-boards.html?board=ai-course&theme=opening&lesson', card: 'card-me' })
     const me = middle((await box(page, 'card-me'))!)
     const to = await page.evaluate(() => (window as any).axis.pointFor(60))
+    // picked by a tap, still in its tray (ringed): a mouse over the line shows a dashed ghost triangle on 60, saying 60
+    await page.mouse.click(me.x, me.y)
+    await expect.poll(() => page.evaluate(() => document.querySelectorAll('[data-cue-picked]').length)).toBe(1)
+    await page.mouse.move(to.x, to.y, { steps: 5 })
+    await expect.poll(() => page.evaluate(() => document.querySelector('[data-cue-ghost-text]')?.textContent)).toBe('60')
+    // Escape puts it down where it is (still in the tray)
+    await page.keyboard.press('Escape')
+    await expect.poll(async () => (await cues(page)).length).toBe(0)
+    expect(JSON.parse((await cardOf(page, 'card-me'))!).laneId).toBe('tray')
     await page.mouse.move(me.x, me.y)
     await page.mouse.down()
     await page.mouse.move(to.x, to.y, { steps: 10 })
-    // while held: a dashed ghost triangle on 60, saying 60
-    await expect.poll(() => page.evaluate(() => document.querySelector('[data-cue-ghost-text]')?.textContent)).toBe('60')
+    // while held: a dashed ghost triangle on 60; the marker in hand reads 60 itself, so the ghost does not repeat it beside it
+    await expect.poll(() => page.evaluate(() => document.querySelector('[data-cue-ghost]')?.getAttribute('d') ?? '')).toMatch(/L [\d.]+ [\d.]+ L/)
+    await expect.poll(() => page.evaluate(() => document.querySelector('[data-node-id="card-me"]')?.textContent ?? '')).toMatch(/60/)
+    expect(await page.evaluate(() => document.querySelectorAll('[data-cue-ghost-text]').length)).toBe(0)
     await page.mouse.up()
     await expect.poll(() => page.evaluate(() => (window as any).axis.board.value.cards[0].at)).toBe(60)
     await page.mouse.click(10, 10)
@@ -225,5 +236,12 @@ test.describe('the axis marker', () => {
     // a press in the box's bottom corner, outside the triangle, still picks it up
     await page.mouse.click(marker.x + 4, marker.y + marker.height - 4)
     await expect.poll(async () => (await cues(page)).map(cue => cue.name)).toEqual(['band-line', 'column-tray'])
+    // picked, the ring follows the triangle (its own outline), and no dashed box frames its empty corners
+    expect(await page.evaluate(() => document.querySelector('[data-cue-picked]')?.getAttribute('d') ?? '')).toMatch(/L [\d.]+ [\d.]+ L/)
+    expect(await page.evaluate(() => [...document.querySelectorAll('.svg_select_shape')].filter(e => e.getAttribute('visibility') !== 'hidden').length)).toBe(0)
+    // Escape puts it down where it is: on 60, not back in its tray
+    await page.keyboard.press('Escape')
+    await expect.poll(async () => (await cues(page)).length).toBe(0)
+    expect(await page.evaluate(() => (window as any).axis.board.value.cards[0].at)).toBe(60)
   })
 })

@@ -176,6 +176,12 @@ export class ResizeRotate {
       // Normalize plugin-generated selection UI after svg.select.js appends it.
       this.styleSelectionUi();
       if (caps) this.hideHandles(!canResize, !canRotate);
+      // A note drawn smaller than the box that takes its pointer (a board's triangle marker, with its see-through
+      // data-sb-hit rect) keeps its shape when selected: a dashed box around its empty corners would read as a card.
+      if ((this.node as any).svgGroup?.node?.querySelector?.(":scope > [data-sb-hit]")) {
+        const shape = element.remember?.("_selectHandler")?.selection?.node?.querySelector?.(".svg_select_shape");
+        if (shape) shape.setAttribute("visibility", "hidden");
+      }
 
       // Add event listeners
       this.addEventListeners();
