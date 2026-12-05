@@ -214,6 +214,14 @@ import {
   type RelayRole,
 } from "./RoomToken";
 
+/** At most this many packages made under a read role are held for the room (see Collab.send). */
+const MAX_HELD_FOR_ROOM = 500;
+
+/** A room key for a package: its type, the time and a random tail. */
+function roomKey(pkg: SlatePackage): string {
+  return `${pkg.type}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+}
+
 /** Ask for a new token this long before the one in hand runs out. */
 const RENEW_BEFORE_MS = 2 * 60 * 1000;
 /** A token with less than this left is renewed before a reconnect instead of sent. */
@@ -351,6 +359,8 @@ export class Collab {
    * is no refusal.
    */
   private renewedInPlace = false;
+  /** Packages made while the role was read, with the room key each will carry (see send and settleHeld). */
+  private heldForRoom: { key: string; pkg: SlatePackage }[] = [];
 
   constructor(slate: Slate, options: CollabOptions = {}) {
     this.slate = slate;
@@ -383,6 +393,7 @@ export class Collab {
 
   private giveUpOnRelay(text: string): void {
     this.relayGaveUp = true;
+    this.heldForRoom = [];
     this.clearRenewTimer();
     if (!this._relayRefusedSaid) {
       this._relayRefusedSaid = true;
@@ -654,76 +665,15 @@ export class Collab {
     });
 
     if (this.collabMap && this.canWriteRoom()) {
+      for (const pkg of pkgs) this.writeToRoom(pkg, roomKey(pkg));
+    } else if (this.collabMap && this.role === "read") {
+      // A read role writes nothing to the room. A visitor who has just pressed Join to edit may already
+      // add a note (a phone's Add sheet) before the write token lands: the package reaches the host's save
+      // but not the room, so the people watching would never see it live. Hold it, with the key it will
+      // carry, and write it to the room once the role turns write (see settleHeld).
       for (const pkg of pkgs) {
-        // This person changed the note: their copy is their own now, not the record's.
-        for (const id of this.fromRecord) if (withoutNote(pkg, id) !== pkg) this.fromRecord.delete(id);
-        // A package about a note whose trade the room has not been told of would be screened out
-        // by everyone (see screenTraded): the room is told first, so this package comes after.
-        for (const id of this.staleTradesIn(pkg)) this.tellRoomOfTrade(id);
-        const key = `${pkg.type}_${Date.now()}_${Math.random()
-          .toString(36)
-          .substr(2, 5)}`;
-
-        // A full-state replacement (undo/redo) supersedes every package this
-        // client has seen: they leave the room in the same step that puts the
-        // replacement in. Whatever is in the room beside a replacement was
-        // therefore written without sight of it or after it, and is applied on
-        // top of it (see rebuildFrom).
-        if (pkg.type === REPLACED) {
-          const timestamp = this.tick();
-          // The notes whose trade this person has on its way (an undo of a trade holds it before its
-          // replacement goes out): until that trade is saved and the room told, the replacement says
-          // nothing about whether they are notes (see rebuildFrom).
-          const held = [...this.ownTrades.keys()];
-          const data = held.length && pkg.data && typeof pkg.data === "object" ? { ...(pkg.data as any), held } : pkg.data;
-          const entry = { ...pkg, data, clientID: this.clientID, timestamp };
-          const write = () => {
-            this.pruneBeforeSlateReplacement();
-            this.collabMap.set(key, entry);
-          };
-          if (this.doc) this.doc.transact(write);
-          else write();
-          this.adoptBaseline({ t: timestamp, c: this.clientID, k: key });
-          // The replacement was drawn from this person's own history, which may predate a trade the
-          // room has been told of: this screen does what every other screen does on receiving it
-          // (see rebuildFrom), once the host has drawn it.
-          this.run(async () => {
-            const before = this.beforeRemote();
-            await this.dropRoomCards(new Set(held));
-            this.afterRemote(before);
-          });
-          continue;
-        }
-
-        // A line-property change (lineType, sourceAnchor/targetAnchor, lineColor…)
-        // supersedes any earlier change to the SAME property on the SAME
-        // association. The collab doc accumulates and is replayed on reload, and
-        // the replay order is not guaranteed to be recency order — so leaving the
-        // old package in means e.g. toggling Absolute→Relative can be re-applied
-        // as Absolute and the toggle "reverts". Prune the superseded ones first.
-        if (pkg.type === "onLinePropertiesChanged") {
-          this.pruneSupersededLineProperty(pkg.data);
-        }
-
-        const entry = { ...pkg, clientID: this.clientID, timestamp: this.tick() };
-        const lineId = lineChangeId(pkg);
-        if (lineId) this.lineStamps.set(lineId, { t: entry.timestamp, c: this.clientID, k: key });
-        if (pkg.type === "onNodeTextChanged" && typeof pkg.data?.text === "string") {
-          this.storeNodeText(key, entry);
-        } else if (Z_ORDER_PACKAGES.has(pkg.type)) {
-          this.storeNodeOrder(entry);
-        } else {
-          this.collabMap.set(key, entry);
-        }
-
-        // The collab doc accumulates every package and is replayed on reload/
-        // sync. Without this, a deleted node's earlier onNodeAdded would be
-        // re-applied on reload and the node would come back. When a node is
-        // deleted, prune its add/change packages so the replay can't recreate it.
-        if (pkg.type === "onNodeDeleted") {
-          const deletedId = (pkg.data as any)?.id;
-          if (deletedId != null) this.pruneNodePackages(deletedId);
-        }
+        if (this.heldForRoom.length >= MAX_HELD_FOR_ROOM) break;
+        this.heldForRoom.push({ key: roomKey(pkg), pkg });
       }
     } else {
       // Normal pre-init / no-server path: still surface to the host below
@@ -735,6 +685,97 @@ export class Collab {
     for (const pkg of pkgs) {
       (this.slate as any).emitSlateChange?.(pkg.type, pkg.data);
     }
+  }
+
+  /** Write one package to the room under this key (send(), or held packages once the role turns write). */
+  private writeToRoom(pkg: SlatePackage, key: string): void {
+    // This person changed the note: their copy is their own now, not the record's.
+    for (const id of this.fromRecord) if (withoutNote(pkg, id) !== pkg) this.fromRecord.delete(id);
+    // A package about a note whose trade the room has not been told of would be screened out
+    // by everyone (see screenTraded): the room is told first, so this package comes after.
+    for (const id of this.staleTradesIn(pkg)) this.tellRoomOfTrade(id);
+
+    // A full-state replacement (undo/redo) supersedes every package this
+    // client has seen: they leave the room in the same step that puts the
+    // replacement in. Whatever is in the room beside a replacement was
+    // therefore written without sight of it or after it, and is applied on
+    // top of it (see rebuildFrom).
+    if (pkg.type === REPLACED) {
+      const timestamp = this.tick();
+      // The notes whose trade this person has on its way (an undo of a trade holds it before its
+      // replacement goes out): until that trade is saved and the room told, the replacement says
+      // nothing about whether they are notes (see rebuildFrom).
+      const held = [...this.ownTrades.keys()];
+      const data = held.length && pkg.data && typeof pkg.data === "object" ? { ...(pkg.data as any), held } : pkg.data;
+      const entry = { ...pkg, data, clientID: this.clientID, timestamp };
+      const write = () => {
+        this.pruneBeforeSlateReplacement();
+        this.collabMap.set(key, entry);
+      };
+      if (this.doc) this.doc.transact(write);
+      else write();
+      this.adoptBaseline({ t: timestamp, c: this.clientID, k: key });
+      // The replacement was drawn from this person's own history, which may predate a trade the
+      // room has been told of: this screen does what every other screen does on receiving it
+      // (see rebuildFrom), once the host has drawn it.
+      this.run(async () => {
+        const before = this.beforeRemote();
+        await this.dropRoomCards(new Set(held));
+        this.afterRemote(before);
+      });
+      return;
+    }
+
+    // A line-property change (lineType, sourceAnchor/targetAnchor, lineColor…)
+    // supersedes any earlier change to the SAME property on the SAME
+    // association. The collab doc accumulates and is replayed on reload, and
+    // the replay order is not guaranteed to be recency order — so leaving the
+    // old package in means e.g. toggling Absolute→Relative can be re-applied
+    // as Absolute and the toggle "reverts". Prune the superseded ones first.
+    if (pkg.type === "onLinePropertiesChanged") {
+      this.pruneSupersededLineProperty(pkg.data);
+    }
+
+    const entry = { ...pkg, clientID: this.clientID, timestamp: this.tick() };
+    const lineId = lineChangeId(pkg);
+    if (lineId) this.lineStamps.set(lineId, { t: entry.timestamp, c: this.clientID, k: key });
+    if (pkg.type === "onNodeTextChanged" && typeof pkg.data?.text === "string") {
+      this.storeNodeText(key, entry);
+    } else if (Z_ORDER_PACKAGES.has(pkg.type)) {
+      this.storeNodeOrder(entry);
+    } else {
+      this.collabMap.set(key, entry);
+    }
+
+    // The collab doc accumulates every package and is replayed on reload/
+    // sync. Without this, a deleted node's earlier onNodeAdded would be
+    // re-applied on reload and the node would come back. When a node is
+    // deleted, prune its add/change packages so the replay can't recreate it.
+    if (pkg.type === "onNodeDeleted") {
+      const deletedId = (pkg.data as any)?.id;
+      if (deletedId != null) this.pruneNodePackages(deletedId);
+    }
+  }
+
+  /**
+   * The role in hand has settled after a renewal. Turned write: the packages held while it was read go to the
+   * room in the order they were made, each under the key it was given when held, and a key the room already
+   * has is not written again (a second settle, or a flush racing a reconnect, writes nothing twice). The
+   * host's save already has them, and a note the room adds that a screen already has is not drawn twice.
+   * `dropIfRead`: the answer to a join (accessChanged) came back without write, so what was held is let go.
+   */
+  private settleHeld(dropIfRead = false): void {
+    if (!this.heldForRoom.length) return;
+    if (this.canWriteRoom() && this.collabMap) {
+      const held = this.heldForRoom;
+      this.heldForRoom = [];
+      for (const { key, pkg } of held) {
+        if (this.collabMap.has(key)) continue;
+        this.writeToRoom(pkg, key);
+      }
+      return;
+    }
+    if (dropIfRead || !this.collabMap) this.heldForRoom = [];
   }
 
   /**
@@ -1771,6 +1812,7 @@ export class Collab {
       this.doc = null;
     }
     this.collabMap = null;
+    this.heldForRoom = [];
     this.awareness = null;
     this.isConnected = false;
     this.synced = false;
@@ -1911,6 +1953,7 @@ export class Collab {
     // The relay fixed this socket's role when it opened: a new role needs a new socket.
     if (roleChanged) this.reconnect(provider);
     else this.renewedInPlace = true;
+    this.settleHeld(reason === "access-changed");
     this.scheduleRenewal();
   }
 
@@ -2001,6 +2044,7 @@ export class Collab {
       this.useCredentials(fresh);
       provider.params = { ...this.credentials.params };
       provider.connect();
+      this.settleHeld();
       this.scheduleRenewal();
     })().finally(() => {
       if (this.provider === provider) this.renewing = null;
