@@ -280,6 +280,17 @@ describe('learn mode on a phone: the narrow arrangement a size up; closer stops 
     expect(card({ narrow: true, width: 548, lesson: true }).height).toBeGreaterThan(card({ narrow: true, width: 548 }).height)
   })
 
+  it('a tree on a phone in lesson is set close: its outline rows 65 apart (a card 59 tall), short header and foot', () => {
+    const board = tree()
+    const rows = (layout: any) => nestLayout(board, layout).parts.filter(part => part.name.startsWith('card-')).map(part => part.y).sort((a, b) => a - b)
+    const ys = rows({ narrow: true, width: 548, lesson: true })
+    const gaps = new Set(ys.slice(1).map((y, i) => y - ys[i]).filter(gap => gap > 0 && gap < 100))
+    expect([...gaps]).toEqual([65])
+    // outside learn mode the phone's outline is unchanged (52 apart)
+    const plain = rows({ narrow: true, width: 548 })
+    expect(new Set(plain.slice(1).map((y, i) => y - plain[i]).filter(gap => gap > 0 && gap < 100))).toEqual(new Set([52]))
+  })
+
   it('a desktop lesson\'s tree: cards 70 tall, levels 109 apart, a full tray with no empty slot under its last card', () => {
     const board = tree()
     const tray = board.quiz!.tray

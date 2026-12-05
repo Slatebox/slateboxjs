@@ -78,10 +78,13 @@ export function nestLayout(board: Workshop, layout: WorkshopBoardLayout = {}): {
   const parts: PartPlace[] = []
   // Learn mode on a tree: a size up (a course stop is framed from further out than a team slate is worked at).
   const t = layout.lesson && shape === 'tree' ? LESSON_TYPE : layout.lesson && shape === 'outline' ? OUTLINE_LESSON_TYPE : 1, r = (n: number) => Math.round(n * t)
+  // Learn mode on a phone (an outline in lesson) is set closer: its rows 6 apart and its header and foot short, so an
+  // outline answered (every card a row) still frames close enough to read.
+  const closeOutline = Boolean(layout.lesson) && shape === 'outline'
   const header = (laneId: string, x: number, y: number, width: number, caption: string) => {
     // The name leaves its color button's slot on its right (laneHeader.ts): no control covers it.
     parts.push({ name: 'lane-' + laneId, x, y, width: width - HEADER_SLOT, height: r(40), text: board.lanes.find(lane => lane.id === laneId)!.label, fill: laneId === tray ? '#e9e5da' : '#d5e9e3', fontSize: r(16) })
-    parts.push({ name: 'caption-' + laneId, x, y: y + r(44), width, height: r(26), text: caption, fill: 'transparent', lineWidth: 0, fontSize: r(14) })
+    parts.push({ name: 'caption-' + laneId, x, y: y + r(closeOutline ? 41 : 44), width, height: r(26), text: caption, fill: 'transparent', lineWidth: 0, fontSize: r(14) })
   }
   const caption = (laneId: string) => nestRules.caption(board, laneId)
   const card = (item: WorkshopCard, x: number, y: number, width: number, height = CARD) =>
@@ -139,22 +142,23 @@ export function nestLayout(board: Workshop, layout: WorkshopBoardLayout = {}): {
     // In learn mode the tray's cards wait two to a row (nothing is under anything in a tray, and a card let go anywhere
     // in it goes back), so a phone frames a tree of nine cards closer; the board's own rows stay one to a row.
     const lessonOutline = Boolean(layout.lesson)
+    const pitch = lessonOutline ? r(48) : r(52)
     for (const laneId of [main, tray]) {
       const top = y
       header(laneId, 8, y + 6, width - 16, caption(laneId))
-      y += r(82)
+      y += lessonOutline ? r(76) : r(82)
       const rows = walk(board, laneId)
       if (lessonOutline && laneId === tray) {
         const half = Math.floor((width - 24) / 2)
-        rows.forEach(({ card: item }, i) => card(item, 8 + (i % 2) * (half + 8), y + Math.floor(i / 2) * r(52), half, r(44)))
-        y += Math.ceil(rows.length / 2) * r(52)
+        rows.forEach(({ card: item }, i) => card(item, 8 + (i % 2) * (half + 8), y + Math.floor(i / 2) * pitch, half, r(44)))
+        y += Math.ceil(rows.length / 2) * pitch
       } else {
         for (const { card: item, depth } of rows) {
           card(item, 8 + 20 * depth, y, width - 16 - 20 * depth, r(44))
-          y += r(52)
+          y += pitch
         }
       }
-      y += lessonOutline ? r(20) : r(44)
+      y += lessonOutline ? r(12) : r(44)
       parts.unshift({ name: 'column-' + laneId, x: 2, y: top, width: width - 4, height: y - top, fill: tint(laneId === tray ? '#e9e5da' : '#d5e9e3', 0.6), line: tint('#d5e9e3', 0.1) })
       y += 10
     }
