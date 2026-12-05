@@ -1,5 +1,5 @@
 import { p as f, m as v, s as m } from "./canvas-media-DjBCNDzX.mjs";
-import { j as g } from "./canvas-canvas-DMGONnPl.mjs";
+import { j as g } from "./canvas-canvas-C9RMheRA.mjs";
 const y = ["text/uri-list", "text/plain"], l = /* @__PURE__ */ new Set();
 let i = null;
 function p(o) {
