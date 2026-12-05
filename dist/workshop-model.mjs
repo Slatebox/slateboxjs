@@ -4455,7 +4455,7 @@ function Ve(e) {
 const Ds = /^(?:#[0-9a-fA-F]{3,8}|rgba?\(\s*[\d.]+%?\s*,\s*[\d.]+%?\s*,\s*[\d.]+%?\s*(?:,\s*[\d.]+%?\s*)?\)|transparent|[a-zA-Z]{3,20})$/, cd = /^[A-Za-z0-9 ,'"_-]{1,120}$/;
 function Pr(e) {
   const t = Re(e), n = {}, r = (i) => {
-    if (typeof i != "string" || !Ds.test(i)) throw new Error("Use a colour such as #f0f0f0 for a card.");
+    if (typeof i != "string" || !Ds.test(i)) throw new Error("Use a color such as #f0f0f0 for a card.");
     return i;
   }, o = (i, d, u) => {
     if (typeof i != "number" || !Number.isFinite(i) || i < d || i > u) throw new Error("A card size is out of range.");
@@ -4551,7 +4551,7 @@ function cn(e) {
     }
   };
   if (t.lineColor !== void 0 && t.lineColor !== null) {
-    if (typeof t.lineColor != "string" || !Ds.test(t.lineColor)) throw new Error("Use a colour such as #666666 for a line.");
+    if (typeof t.lineColor != "string" || !Ds.test(t.lineColor)) throw new Error("Use a color such as #666666 for a line.");
     n.lineColor = t.lineColor;
   }
   if (r("lineOpacity", 0, 1), r("lineWidth", 0, 40), r("lineCurviness", -10, 10), t.lineDash !== void 0 && t.lineDash !== null) {

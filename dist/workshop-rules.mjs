@@ -254,7 +254,7 @@ function ve() {
     ],
     cards: [
       { id: "contractor", label: "Contractor", laneId: "product", amount: 45e3 },
-      { id: "licences", label: "Platform licences", laneId: "product", amount: 2e5 },
+      { id: "licenses", label: "Platform licenses", laneId: "product", amount: 2e5 },
       { id: "hires", label: "Two account executives", laneId: "sales", amount: 32e4 },
       { id: "panel", label: "Research panel", laneId: "design", amount: 12e4 },
       { id: "ads", label: "Launch ads", laneId: "marketing", amount: 15e4 }

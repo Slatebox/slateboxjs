@@ -350,7 +350,7 @@ const Ue = {
   notes: (e, t, l, i) => me(H(e, t).parts, e, l, i),
   editsBetween: We,
   layer: (e) => Ie(e, Te),
-  cardKeys: "Right puts it under the card above it, Left takes it out, Up and Down move it among its neighbours.",
+  cardKeys: "Right puts it under the card above it, Left takes it out, Up and Down move it among its neighbors.",
   label(e, t) {
     const l = e.cards.find((s) => "card-" + s.id === t);
     if (!l) return null;
