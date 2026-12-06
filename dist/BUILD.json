@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "b10fb0233f8e7af13bc676b268bf01bf455a7b45",
-  "branch": "train/combo-engine-c11",
+  "commit": "c2e0d1de1a0312082a8e4cb51b578baacfc9e95a",
+  "branch": "q/viewcull-next2-c11",
   "dirty": false,
-  "builtAt": "2026-12-06T01:18:10.864Z"
+  "builtAt": "2026-12-06T02:03:43.220Z"
 }
