@@ -260,6 +260,43 @@ describe("ViewCull for hosts that measure (pin, measure, unculled), keyboard use
     expect(other.hasAttribute(CULLED)).toBe(true);
   });
 
+  it("a note moved or resized with no refresh (a learner's drag, a card growing) is followed at the next view change", async () => {
+    const s = fakeSlate(200);
+    const cull = new ViewCull(s);
+    cull.enable({ margin: 0.5, keep: 1 });
+    // n2 (400..500) is in view; dragged to x 3000 with no refresh, then the view goes there
+    const dragged = s.nodes.allNodes[2];
+    expect(dragged.svgGroup.node.hasAttribute(CULLED)).toBe(false);
+    dragged.options.x = 3000;
+    s.canvas.viewbox(2600, 0, 1000, 600);
+    await tick();
+    expect(dragged.svgGroup.node.hasAttribute(CULLED)).toBe(false);
+    // a card in view grows tall: still shown after the view moves to its new lower part
+    const card = s.nodes.allNodes[14]; // 2800..2900
+    card.options.height = 5000;
+    s.canvas.viewbox(2600, 4000, 1000, 600);
+    await tick();
+    expect(card.svgGroup.node.hasAttribute(CULLED)).toBe(false);
+    expect(dragged.svgGroup.node.hasAttribute(CULLED)).toBe(true);
+  });
+
+  it("a note drawn again (a new group) is indexed by its new group", async () => {
+    const s = fakeSlate(200);
+    const cull = new ViewCull(s);
+    cull.enable({ margin: 0.5, keep: 1 });
+    const n = s.nodes.allNodes[1];
+    const g = document.createElementNS(SVGNS, "g");
+    s.svg.appendChild(g);
+    n.svgGroup.node.remove();
+    n.svgGroup = { node: g };
+    s.canvas.viewbox(20000, 0, 1000, 600);
+    await tick();
+    expect(g.hasAttribute(CULLED)).toBe(true);
+    s.canvas.viewbox(0, 0, 1000, 600);
+    await tick();
+    expect(g.hasAttribute(CULLED)).toBe(false);
+  });
+
   it("a note that leaves the index (removed, or no longer drawable) does not stay hidden", () => {
     const s = fakeSlate(200);
     const cull = new ViewCull(s);

@@ -52,7 +52,7 @@ const ceilings = {
   // 25775 / 8167, measured.
   'boards-nest.mjs': { raw: 25775, gzip: 8167 },
   // The grid sheet (a page composer) and its rules: loaded with the rules. Measured at its first build (45554 / 14200),
-  // plus a little.
+  // 7490/2740 and 7525/2767 once it followed notes that move or are drawn again (moved()), plus a little.
   'workshop-grid.mjs': { raw: 47000, gzip: 14800 },
   // The axis boards (timeline, estimate, spectrum) and their rules: loaded with the rules, or the axis kit. Measured at
   // its first build (31,590 / 9,758), plus a little.
@@ -132,9 +132,9 @@ const ceilings = {
   // slate that never culls loads none of it. Measured 5215/1951 (canvas) and 5250/1972 (main) bytes at e95a5df3.
   // Measured 7025/2581 and 7060/2609 once it took pin(), measure(), the Tab switch, a refresh() that keeps what is set
   // aside and its own hide rule (the app pins a course stop, measures through the cull and loads no slateboxjs.css),
-  // plus a little.
-  'canvas-viewCull-*.mjs': { raw: 7400, gzip: 2750 },
-  'viewCull-*.mjs': { raw: 7400, gzip: 2750 },
+  // 7490/2740 and 7525/2767 once it followed notes that move or are drawn again (moved()), plus a little.
+  'canvas-viewCull-*.mjs': { raw: 7800, gzip: 2900 },
+  'viewCull-*.mjs': { raw: 7800, gzip: 2900 },
   // Transient note effects (core/effects.ts: ripple, pulse, glow, shake): fetched the first time a note asks for one
   // (Slate.effect / preloadEffects). Set from its first build, plus a little.
   'canvas-effects-*.mjs': { raw: 5000, gzip: 2000 },
