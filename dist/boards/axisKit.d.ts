@@ -77,4 +77,18 @@ export declare function axisDragBehavior(board: Workshop, cardId: string, grab: 
 export declare function axisEditsBetween(before: Workshop, after: Workshop): WorkshopEdit[];
 /** The layer: the line, ticks and words at its ends, anchors, stems, the class's spread, a shift arrow and the truth. */
 export declare function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout' | 'release' | 'earlier' | 'answering'> & Partial<BoardLayerState>): LayerShape[];
+/**
+ * Where the spread's labels (you, class median, truth) sit along one row: each centred on its mark where it can be,
+ * else pushed along just far enough that no two cover each other, all within the board (a 4-unit margin). Widths are
+ * a bold face's (0.62 of the size a letter), generous so the row holds in any face the host draws.
+ */
+export declare function axisSpreadLabels(labels: {
+    x: number;
+    text: string;
+}[], size: number, width: number): {
+    i: number;
+    at: number;
+    left: number;
+    right: number;
+}[];
 export declare const axisKit: WorkshopBoardKit;
