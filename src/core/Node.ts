@@ -664,8 +664,8 @@ export class Node {
         if (this._destroyed || !this.nestedSvg) return;
         const content = this.nestedSvg.children()[0] as any;
         if (content) {
-          // Try to get bbox first
-          let bb = content.bbox();
+          // Try to get bbox first (laid out for it if the view cull set the note aside: it measures as nothing then)
+          let bb = unculled(this.svgGroup?.node, () => content.bbox());
           console.log("NODE_DEBUG: Delayed bbox:", bb, "Node size:", w, h);
 
           // If bbox is invalid, try getting path bounds from the SVG content string
@@ -1044,7 +1044,8 @@ export class Node {
         nested.viewbox(sized.viewBox);
       } else {
         try {
-          const bb = pathEl.bbox();
+          // A note the view cull set aside measures as nothing: laid out for the measure.
+          const bb = unculled(this.svgGroup?.node, () => pathEl.bbox());
           if (bb.width > 0 && bb.height > 0) {
             nested.viewbox(bb.x, bb.y, bb.width, bb.height);
           } else {

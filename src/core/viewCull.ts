@@ -47,7 +47,7 @@ import { CULLED } from './viewCullHandle'
 export { CULLED }
 const CELL = 1024
 
-interface Item { els: Element[]; x0: number; y0: number; x1: number; y1: number; shown: boolean; mark: number }
+interface Item { els: Element[]; x0: number; y0: number; x1: number; y1: number; shown: boolean; mark: number; node?: any }
 
 export class ViewCull {
   private slate: any
@@ -171,7 +171,7 @@ export class ViewCull {
       const el: Element | undefined = n?.svgGroup?.node
       const b = this.noteBox(n?.options)
       if (!el || !b || !n?.options?.id) continue
-      const it: Item = { els: [el], x0: b[0], y0: b[1], x1: b[2], y1: b[3], shown: true, mark: 0 }
+      const it: Item = { els: [el], x0: b[0], y0: b[1], x1: b[2], y1: b[3], shown: true, mark: 0, node: n }
       this.items.push(it)
       byId.set(String(n.options.id), it)
     }
@@ -201,6 +201,20 @@ export class ViewCull {
     this.shown = new Set(this.items)
   }
 
+  /**
+   * A note moved, resized or drawn again since the index was built (a drag, a growing card): its box is stale. No layout.
+   */
+  private moved(): boolean {
+    for (const it of this.items) {
+      const n = it.node
+      if (!n) continue
+      if (n.svgGroup?.node !== it.els[0]) return true
+      const b = this.noteBox(n.options)
+      if (!b || b[0] !== it.x0 || b[1] !== it.y0 || b[2] !== it.x1 || b[3] !== it.y1) return true
+    }
+    return false
+  }
+
   /** The items meeting `r`, each once. */
   private query(r: { x0: number; y0: number; x1: number; y1: number }, mark: number, out: Item[]): void {
     const cx0 = Math.floor(r.x0 / CELL), cx1 = Math.floor(r.x1 / CELL), cy0 = Math.floor(r.y0 / CELL), cy1 = Math.floor(r.y1 / CELL)
@@ -221,7 +235,7 @@ export class ViewCull {
   public update(): void {
     if (!this.on) return
     const nodes: any[] = this.slate?.nodes?.allNodes ?? []
-    if (this.dirty || nodes.length !== this.indexedCount) this.rebuild()
+    if (this.dirty || nodes.length !== this.indexedCount || this.moved()) this.rebuild()
     if (!this.items.length) return
     let vb: CullBox | null = null
     try { vb = this.slate.canvas.viewbox() } catch { vb = null }
