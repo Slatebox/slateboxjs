@@ -16,14 +16,14 @@
  * the person pinned keeps its place; a free end may leave from another side when that is shorter.
  *
  * Frames are crossed, but not everywhere (owner 2026-12-06, the Living architecture's Components views):
- * a frame's title (a box may carry `title`, the box its words take: titleBandOf) is in the way like a
+ * a frame's title (a box may carry its words, or `title`, the box they take: titleBandOf) is in the way like a
  * note, so no line runs through "Main app service [Meteor on Node]"; and a run alongside a frame's edge,
  * closer than HUG, costs extra, so lines cross a frame's border instead of running down it.
  */
 
 /** The router's numbers: a run this close to straight is drawn straight; the margin kept around a note; an elbow's cost; the most notes considered. */
-import { ORTHO, defaultOrthogonal, titleBandOf } from "./orthoElbows.js";
-export { ORTHO, defaultOrthogonal, titleBandOf };
+import { ORTHO, defaultOrthogonal } from "./orthoElbows.js";
+export { ORTHO, defaultOrthogonal };
 
 /** Call fn once the routing around notes is here: it always is when this module is (orthoRouteLazy.js waits). */
 export function onOrthoRouteReady(fn) {}
@@ -58,15 +58,58 @@ function segmentThrough(p, q, box, inset) {
   return t1 - t0 > 1e-6;
 }
 
-/** How close (canvas units) a run alongside a frame's edge comes before it runs along that edge. */
-export const HUG = 12;
+/**
+ * How close (canvas units) a run alongside a frame's edge comes before it runs along that edge: more than
+ * the margin kept around a note, which at a phone's or an overview's zoom already reads as one double line.
+ */
+export const HUG = 28;
+/** Where the grid offers a run past a frame's edge: this far outside it (clear of HUG). */
+const PAST = HUG + 12;
 /** What each unit of a run along a frame's edge costs on top of its length (a detour round it costs two elbows). */
 const HUG_COST = 3;
 /** A path runs along a frame's edge when it does so for longer than this. */
 const HUG_MIN = 24;
 
-/** The title band of a box that carries one (box.title), as a box in the way (band: never taken for a frame). */
-const bandOf = (b) => (b && b.title && b.title.width > 0 && b.title.height > 0 ? { x: b.title.x, y: b.title.y, width: b.title.width, height: b.title.height, band: true } : null);
+/**
+ * The box a note's words take when they sit at its top (a frame's title: "Main app service [Meteor on
+ * Node]"), in canvas units, or null (no words, or words in the middle or at the bottom, which the note's
+ * members keep clear of themselves). The words are measured as the canvas draws them closely enough for
+ * routing: 5 units in from the note's side and top (core/Node.ts positionText), lines of fontSize times
+ * the line height (1.3 unless set), Arial's letters at most 0.6 of the font size wide, wrapped to the
+ * note's width. A box handed to the router carries either its band (title) or the words themselves
+ * (text, fontSize, lineHeight, textXAlign, textYAlign: the canvas and slateLines pass those, so the
+ * measuring stays in this chunk, off the canvas's first load); hosts that keep their own boxes (the app's
+ * architecture views) call this with what they store on a note, so both draw the same band.
+ * note: { x, y, width, height, text, fontSize?, lineHeight?, textXAlign?, textYAlign? }
+ */
+export function titleBandOf(note) {
+  if (!note || note.textYAlign !== "top") return null;
+  const text = String(note.text ?? "").trim();
+  const width = Number(note.width);
+  const height = Number(note.height);
+  if (!text || !(width > 0) || !(height > 0)) return null;
+  const fontSize = Number(note.fontSize) > 0 ? Number(note.fontSize) : 14;
+  const lineHeight = Number(note.lineHeight) >= 0.8 && Number(note.lineHeight) <= 3 ? Number(note.lineHeight) : 1.3;
+  const room = Math.max(fontSize, width - 10);
+  const letter = fontSize * 0.6;
+  let lines = 0;
+  let widest = 0;
+  for (const paragraph of text.split("\n")) {
+    const wide = paragraph.trim().length * letter;
+    lines += Math.max(1, Math.ceil(wide / room));
+    widest = Math.max(widest, Math.min(room, wide));
+  }
+  const bandWidth = Math.min(width, widest + 10);
+  const bandHeight = Math.min(height, 5 + lines * fontSize * lineHeight + 4);
+  const x = note.textXAlign === "left" ? note.x : note.textXAlign === "right" ? note.x + width - bandWidth : note.x + (width - bandWidth) / 2;
+  return { x, y: note.y, width: bandWidth, height: bandHeight };
+}
+
+/** The title band of a box (its title, or measured from the words at its top), as a box in the way (band: never taken for a frame). */
+const bandOf = (b) => {
+  const t = b && (b.title || (b.textYAlign === "top" ? titleBandOf(b) : null));
+  return t && t.width > 0 && t.height > 0 ? { x: t.x, y: t.y, width: t.width, height: t.height, band: true } : null;
+};
 
 /** How long a run p→q goes alongside one of a box's edges, closer than HUG (0 for a run across it). */
 function hugLength(p, q, f) {
@@ -118,10 +161,15 @@ function bandBlockerOf(source, target) {
   return (band) => !overlaps(band, source) && !overlaps(band, target);
 }
 
-/** The frames among boxes (a box holding another: a boundary, a lane), ends excluded, that a line must not run along. */
+/**
+ * The frames a line must not run along: the frames among boxes (a box holding another: a boundary, a
+ * lane), and either end that is a frame itself (a container's line that starts at its frame).
+ */
 export function framesOf(boxes, source, target) {
   const all = [...boxes, source, target];
-  return boxes.filter((b) => b && b !== source && b !== target && b.width > 0 && b.height > 0 && all.some((i) => holds(b, i)));
+  const frames = boxes.filter((b) => b && b !== source && b !== target && b.width > 0 && b.height > 0 && all.some((i) => holds(b, i)));
+  for (const end of [source, target]) if (boxes.some((i) => i && holds(end, i))) frames.push(end);
+  return frames;
 }
 
 /** The test blockingBoxes applies to each box, for checking a few boxes without filtering them all. */
@@ -277,11 +325,11 @@ export function routeAround({ source, target, start, end, obstacles, frames = []
 
   // The grid: every block's sides and every stub, with the middles between them (lines then run down
   // the middle of a gap rather than along a note's margin when that is no longer).
-  // A frame's edges give the grid a run a margin outside each of them (a way past a frame's border
-  // that does not run along it).
+  // A frame's edges give the grid a run PAST outside each of them (a way past a frame's border that does
+  // not run along it).
   const fr = (frames || []).filter((f) => f && f.width > 0 && f.height > 0);
-  const xs = withMiddles(sorted([...blocks.flatMap((b) => [b.x, b.x + b.width]), ...fr.flatMap((f) => [f.x - margin, f.x + f.width + margin]), ...starts.map((p) => p.stub[0]), ...ends.map((p) => p.stub[0])]));
-  const ys = withMiddles(sorted([...blocks.flatMap((b) => [b.y, b.y + b.height]), ...fr.flatMap((f) => [f.y - margin, f.y + f.height + margin]), ...starts.map((p) => p.stub[1]), ...ends.map((p) => p.stub[1])]));
+  const xs = withMiddles(sorted([...blocks.flatMap((b) => [b.x, b.x + b.width]), ...fr.flatMap((f) => [f.x - PAST, f.x + f.width + PAST]), ...starts.map((p) => p.stub[0]), ...ends.map((p) => p.stub[0])]));
+  const ys = withMiddles(sorted([...blocks.flatMap((b) => [b.y, b.y + b.height]), ...fr.flatMap((f) => [f.y - PAST, f.y + f.height + PAST]), ...starts.map((p) => p.stub[1]), ...ends.map((p) => p.stub[1])]));
   const W = xs.length;
   const H = ys.length;
   const at = (i, j) => j * W + i;
@@ -480,7 +528,11 @@ export function orthogonalPoints({ source, target, start, end, c1, c2, curveRadi
     return frameCache.get(b);
   };
   // (a caller that filtered the boxes already, blockingBoxes, names the frames itself: framesOf)
-  const along = givenFrames ? (points) => givenFrames.some((f) => runsAlong(points, f)) : (points) => boxes.some((b) => b && runsAlong(points, b) && isFrame(b));
+  // an end that is a frame (it holds a box) keeps lines off its own edges too
+  const endFrames = givenFrames ? [] : [source, target].filter((e) => boxes.some((i) => i && holds(e, i)));
+  const along = givenFrames
+    ? (points) => givenFrames.some((f) => runsAlong(points, f))
+    : (points) => endFrames.some((f) => runsAlong(points, f)) || boxes.some((b) => b && runsAlong(points, b) && isFrame(b));
   const clear = (points) => !boxes.some((b) => b && pathThrough(points, b) && blocks(b)) && !bands.some((b) => pathThrough(points, b)) && !along(points);
   if (clear(usual) && hugsNoEnd(usual, source, target, startPinned, endPinned)) return { points: usual, routed: null };
   // The usual elbows ran along an end's edge (or through a note): the same ends, each left straight out
@@ -500,7 +552,7 @@ export function orthogonalPoints({ source, target, start, end, c1, c2, curveRadi
   blocking.push(...bands);
   // the frames near the way (those whose box meets the area the route may take)
   const area = grow(boxOfAll([source, target, ...blocking]), 2 * ORTHO.margin);
-  const frames = givenFrames ? givenFrames.filter((f) => overlaps(f, area)) : boxes.filter((b) => b && overlaps(b, area) && isFrame(b));
+  const frames = givenFrames ? givenFrames.filter((f) => overlaps(f, area)) : [...boxes.filter((b) => b && overlaps(b, area) && isFrame(b)), ...endFrames];
   const routed = routeAround({ source, target, start, end, obstacles: blocking, frames, startPinned, endPinned });
   return routed ? { points: routed.points, routed } : { points: usual, routed: null };
 }

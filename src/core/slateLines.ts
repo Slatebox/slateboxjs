@@ -23,8 +23,6 @@ import { resolveShapePath, shapePathAt } from "./ShapeRegistry";
 import { parseShapePath, flattenShape } from "../shapes";
 // @ts-ignore: plain JS vendor module
 import { connectorPath, markerSize } from "../vendor/svg-connectable/utils/connectorPath.js";
-// @ts-ignore: plain JS vendor module
-import { titleBandOf } from "../vendor/svg-connectable/utils/orthoElbows.js";
 
 type Pt = [number, number];
 export interface LineBox { x: number; y: number; width: number; height: number }
@@ -43,8 +41,8 @@ export interface LineNote extends LineBox {
   outlineBox: LineBox | null;
   /** A circle keeps its aspect (the canvas's preserveAspectRatio meet). */
   keepAspect: boolean;
-  /** The box its words take when they sit at its top (a frame's title), which lines go around. */
-  title?: LineBox | null;
+  /** Its words when they sit at its top (a frame's title), which the router measures and lines go around. */
+  words?: { text: string; fontSize?: unknown; lineHeight?: unknown; textXAlign?: unknown; textYAlign: "top" };
 }
 
 /** One line, drawn. Points are in canvas units. */
@@ -119,18 +117,16 @@ export function lineNotesOf(slate: any): LineNote[] {
     const o = node?.options ?? node;
     if (!o || o.id === undefined || o.id === null) continue;
     const rotate = num(typeof o.rotate === "object" && o.rotate ? o.rotate.rotationAngle : o.rotate, 0);
-    const x = num(o.xPos ?? o.x), y = num(o.yPos ?? o.y), width = num(o.width), height = num(o.height);
-    const title = titleBandOf({ x, y, width, height, text: o.text, fontSize: o.fontSize, lineHeight: o.lineHeight, textXAlign: o.textXAlign, textYAlign: o.textYAlign });
     out.push({
       id: String(o.id),
-      x,
-      y,
-      width,
-      height,
-      ...(title ? { title } : {}),
+      x: num(o.xPos ?? o.x),
+      y: num(o.yPos ?? o.y),
+      width: num(o.width),
+      height: num(o.height),
       ...(o.groupId ? { groupId: String(o.groupId) } : {}),
       rotate,
       ignored: Boolean(o.isComment || o.hidden),
+      ...(o.textYAlign === "top" && o.text ? { words: { text: String(o.text), fontSize: o.fontSize, lineHeight: o.lineHeight, textXAlign: o.textXAlign, textYAlign: "top" as const } } : {}),
       ...outlineOf(o),
     });
   }
@@ -324,7 +320,7 @@ export function slateLineLayout(slate: any, { only }: { only?: Iterable<string> 
     // The other notes, as Connector.otherNoteBoxes hands them to the router: not the ends, comments or hidden notes.
     const obstacles = type === "orthogonal"
       ? notes.filter((n) => n !== source && n !== target && !n.ignored && n.width > 0 && n.height > 0)
-        .map((n) => ({ x: n.x, y: n.y, width: n.width, height: n.height, ...(n.groupId && { group: n.groupId }), ...(n.groupId && linked.has(n.id) && { linked: true }), ...(n.title && { title: n.title }) }))
+        .map((n) => ({ x: n.x, y: n.y, width: n.width, height: n.height, ...(n.groupId && { group: n.groupId }), ...(n.groupId && linked.has(n.id) && { linked: true }), ...n.words }))
       : null;
     const commands = connectorPath({
       type, p1, p2, c1, c2,
