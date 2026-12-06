@@ -1,0 +1,27 @@
+%% slatebox:5fce1aff88 rev:3 hash:c8bf113c70205313
+flowchart LR
+  ga_53ynn4ypeisi["Containers: SlateboxJS<br>As of Slatebox/slateboxjs @ c4d206b<br>Not drawn: tooling, tests and build files; services seen only once.<br>Icons from Noun Project (public domain): Package by zahrotul fuadah, code by BlockSurvey, group by Icons8, website by Selot Lo.<br>Up: System context: SlateboxJS ›"]
+  ga_s577qz22elfp["Developers"]
+  subgraph ga_xb26gvrjbf5k["SlateboxJS"]
+    ga_2aff4q4ipipa["Board Handling<br>5 components ›"]
+    ga_bhvgocob3vqf[/"Keys and Shapes<br>5 components ›"/]
+    ga_hsbaadlsaq6k["Main Engine<br>11 components ›"]
+    ga_tknkfh2dvxdi["Public Interface"]
+    ga_wacdoyqydfut[/"Operation Handling<br>5 components ›"/]
+    ga_yzfai3hcxpxl["Workshops and Darkroom<br>12 components ›"]
+  end
+  ga_2aff4q4ipipa -->|"uses"| ga_yzfai3hcxpxl
+  ga_bhvgocob3vqf <-->|"uses"| ga_wacdoyqydfut
+  ga_hsbaadlsaq6k -->|"uses"| ga_bhvgocob3vqf
+  ga_hsbaadlsaq6k <-->|"uses"| ga_tknkfh2dvxdi
+  ga_hsbaadlsaq6k <-->|"uses"| ga_wacdoyqydfut
+  ga_s577qz22elfp -->|"import it [npm]"| ga_tknkfh2dvxdi
+  ga_tknkfh2dvxdi -->|"uses"| ga_wacdoyqydfut
+  ga_yzfai3hcxpxl -->|"uses"| ga_hsbaadlsaq6k
+  click ga_2aff4q4ipipa "https://app.slatebox.com/canvas/163866e85d" _blank
+  click ga_53ynn4ypeisi "https://app.slatebox.com/canvas/565d4bfc29" _blank
+  click ga_bhvgocob3vqf "https://app.slatebox.com/canvas/b96fbcd2e9" _blank
+  click ga_hsbaadlsaq6k "https://app.slatebox.com/canvas/8ff0038f57" _blank
+  click ga_tknkfh2dvxdi "https://github.com/Slatebox/slateboxjs/tree/main/src" _blank
+  click ga_wacdoyqydfut "https://app.slatebox.com/canvas/a3e0748768" _blank
+  click ga_yzfai3hcxpxl "https://app.slatebox.com/canvas/1d86eb9d25" _blank
