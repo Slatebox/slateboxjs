@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "741566230217f9997dbe176899135654e17f2fe4",
-  "branch": "q/axis-tray-after-c11",
+  "commit": "b10fb0233f8e7af13bc676b268bf01bf455a7b45",
+  "branch": "train/combo-engine-c11",
   "dirty": false,
-  "builtAt": "2026-12-05T23:31:04.188Z"
+  "builtAt": "2026-12-06T01:18:10.864Z"
 }
