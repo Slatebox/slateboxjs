@@ -230,6 +230,19 @@ export declare const quizMarkLook: Readonly<{
     };
 }>;
 /**
+ * A card's own name, without the result mark markQuizResults drew on it (its icon before the words, with its ring).
+ * The mark is one learner's graded view, never the card's name: a chip picked up again after a grade is said as
+ * "My guess moved to Not by itself", never "✗ My guess moved to …". A card whose words merely begin with the icon,
+ * without the mark's ring, keeps them.
+ */
+export declare function unmarkedLabel(card: {
+    label: string;
+    look?: {
+        borderColor?: string;
+        borderWidth?: number;
+    };
+}): string;
+/**
  * The learner's board with each placed chip's result: a ring color and an icon, through the card look every board
  * draws (card.look). Derived only, for the learner's own view: never saved.
  */

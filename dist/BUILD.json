@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "8262de343000fd1062caf579eacc93fe35c81414",
-  "branch": "q/us-spelling-next-c11",
+  "commit": "996a2542280c850bd7f5769ec69572f092212482",
+  "branch": "fix/announce-unmarked",
   "dirty": false,
-  "builtAt": "2026-12-05T22:10:59.207Z"
+  "builtAt": "2026-12-06T00:22:35.294Z"
 }
