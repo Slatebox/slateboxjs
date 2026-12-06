@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "741566230217f9997dbe176899135654e17f2fe4",
-  "branch": "q/axis-tray-after-c11",
+  "commit": "8237777c6f249e27825c0863b18484072c564bc1",
+  "branch": "q/perf-flights-rebased",
   "dirty": false,
-  "builtAt": "2026-12-05T23:31:04.188Z"
+  "builtAt": "2026-12-06T01:37:38.804Z"
 }
