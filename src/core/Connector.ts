@@ -1,3 +1,4 @@
+import { unculled } from "./viewCullHandle";
 import { SVG } from "@svgdotjs/svg.js";
 import type { Node } from "./Node";
 import type { Slate } from "./Slate";
@@ -688,8 +689,8 @@ export class Connector {
     if (pinned) return { x: pinned.x, y: pinned.y };
     try {
       const path: any = connection.connectable?.connector?.node;
-      const length = path.getTotalLength();
-      const p = path.getPointAtLength(which === "source" ? 0 : length);
+      // A line the view cull set aside (core/viewCull.ts) measures as nothing: laid out for the measure.
+      const p = unculled(path, () => path.getPointAtLength(which === "source" ? 0 : path.getTotalLength()));
       const n = normalizedOn(
         { x: o.x || 0, y: o.y || 0, width: o.width || 1, height: o.height || 1, rotation: o.rotate?.rotationAngle || 0 },
         { x: p.x, y: p.y }

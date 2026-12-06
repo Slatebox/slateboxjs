@@ -7,15 +7,61 @@ import type { ViewCull, ViewCullOptions } from "./viewCull";
 /** The attribute a set-aside note carries (slateboxjs.css hides it and everything in it). */
 export const CULLED = "data-sb-culled";
 
-/** Run `fn` (a measure of note `el`) with the note laid out for it, if the view cull set it aside. */
-export function unculled<T>(el: Element | null | undefined, fn: () => T): T {
-  if (!el?.hasAttribute?.(CULLED)) return fn();
-  el.removeAttribute(CULLED);
+/**
+ * How many view culls run on the page now (core/viewCull.ts counts them in and out). While none runs, nothing on the page
+ * carries the attribute, so unculled and unculledAll call `fn` and touch nothing else.
+ */
+export const culling = { active: 0, measuring: 0, deferred: new Set<() => void>() };
+
+/**
+ * Run `fn` with `hosts` laid out, then set them aside again. A cull pass asked for meanwhile (a measure that edits the
+ * slate, which refreshes the cull) waits until the hosts are set aside again: else it would decide what shows while
+ * they are laid out only for the measure, and the measure's end would undo what it decided.
+ */
+function layOut<T>(hosts: Element[], fn: () => T): T {
+  for (const host of hosts) host.removeAttribute(CULLED);
+  culling.measuring++;
   try {
     return fn();
   } finally {
-    el.setAttribute(CULLED, "");
+    for (const host of hosts) host.setAttribute(CULLED, "");
+    culling.measuring--;
+    if (!culling.measuring && culling.deferred.size) {
+      const passes = [...culling.deferred];
+      culling.deferred.clear();
+      for (const pass of passes) pass();
+    }
   }
+}
+
+/** The set-aside note (or connector) `el` is in, or itself: what to lay out to measure `el`. null when none. */
+function culledHost(el: Element | null | undefined): Element | null {
+  if (!el) return null;
+  if (el.hasAttribute?.(CULLED)) return el;
+  return typeof el.closest === "function" ? el.closest(`[${CULLED}]`) : null;
+}
+
+/**
+ * Run `fn` (a measure of note `el`, or of anything drawn in it) with the note laid out for it, if the view cull set it
+ * aside. Only that note comes back into layout, for the measure: the rest of the slate stays set aside.
+ */
+export function unculled<T>(el: Element | null | undefined, fn: () => T): T {
+  if (!culling.active) return fn();
+  const host = culledHost(el);
+  if (!host) return fn();
+  return layOut([host], fn);
+}
+
+/** unculled for several elements at once (a connector measures its line and both of its notes). */
+export function unculledAll<T>(els: Array<Element | null | undefined>, fn: () => T): T {
+  if (!culling.active) return fn();
+  const hosts: Element[] = [];
+  for (const el of els) {
+    const host = culledHost(el);
+    if (host && !hosts.includes(host)) hosts.push(host);
+  }
+  if (!hosts.length) return fn();
+  return layOut(hosts, fn);
 }
 
 export interface ViewCullHandle {
@@ -32,6 +78,8 @@ export interface ViewCullHandle {
   measure<T>(fn: () => T): T;
   /** How many notes are set aside now, of how many indexed. */
   stats(): { culled: number; total: number };
+  /** The notes kept laid out whatever the view (editor mode: the selection, the focused note, a note Tab goes to). */
+  held(): string[];
   destroy(): void;
 }
 
@@ -72,6 +120,7 @@ export function viewCullHandle(slate: any): ViewCullHandle {
     },
     measure: (fn) => (cull ? cull.measure(fn) : fn()),
     stats: () => cull?.stats() ?? { culled: 0, total: 0 },
+    held: () => cull?.held() ?? [],
     destroy() {
       gone = true;
       wanted = false;

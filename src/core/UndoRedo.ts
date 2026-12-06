@@ -675,6 +675,8 @@ export class UndoRedo {
           // Drawn from a copy: the notes built from it must not share objects with the record
           // (a rotation made afterwards would change the record with the note).
           await deserialize(JSON.stringify(snapshot), this.slate, false, true);
+          // The notes were drawn again: a view cull indexes them again (core/viewCull.ts).
+          (this.slate as any).viewCull?.refresh?.();
           // A host keeps its own state beside the drawing (a workshop's cards): it hears
           // which notes this step brought back or took away, with what it kept then.
           const was = UndoRedo.noteIds(before), now = UndoRedo.noteIds(snapshot);
