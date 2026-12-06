@@ -12,6 +12,8 @@ import {
   type EndState,
   type LineEnd,
 } from "./LineEnds";
+// @ts-ignore: plain JS vendor module (the small part the canvas always loads)
+import { titleBandOf } from "../vendor/svg-connectable/utils/orthoElbows.js";
 // NOTE: svg.connectable.js is imported in src/index.ts - do not import here to avoid conflicts
 
 // Ensure SVG is available globally for svg.connectable.js
@@ -598,7 +600,7 @@ export class Connector {
    * reaches it tell its decorations (an icon on it) from the notes it frames (a grouped lane's linked
    * cards), as core/lineLayer.ts reads them. Comments and hidden notes are left out.
    */
-  private otherNoteBoxes(targetNode: Node): Array<{ x: number; y: number; width: number; height: number; group?: string; linked?: true }> {
+  private otherNoteBoxes(targetNode: Node): Array<{ x: number; y: number; width: number; height: number; group?: string; linked?: true; title?: { x: number; y: number; width: number; height: number } }> {
     const all: any[] = (this.slate as any)?.nodes?.allNodes ?? [];
     const linked = new Set<string>();
     for (const n of all) {
@@ -607,7 +609,7 @@ export class Connector {
         if (a?.childId) linked.add(a.childId);
       }
     }
-    const out: Array<{ x: number; y: number; width: number; height: number; group?: string; linked?: true }> = [];
+    const out: Array<{ x: number; y: number; width: number; height: number; group?: string; linked?: true; title?: { x: number; y: number; width: number; height: number } }> = [];
     for (const n of all) {
       if (!n || n === this.node || n === targetNode) continue;
       const o: any = n.options || {};
@@ -615,7 +617,11 @@ export class Connector {
       const width = Number(o.width);
       const height = Number(o.height);
       if (!(width > 0) || !(height > 0)) continue;
-      out.push({ x: Number(o.x) || 0, y: Number(o.y) || 0, width, height, ...(o.groupId && { group: String(o.groupId) }), ...(o.groupId && linked.has(o.id) && { linked: true as const }) });
+      const x = Number(o.x) || 0;
+      const y = Number(o.y) || 0;
+      // A frame's title (words at its top) is in the way of the lines that cross the frame.
+      const title = titleBandOf({ x, y, width, height, text: o.text, fontSize: o.fontSize, lineHeight: o.lineHeight, textXAlign: o.textXAlign, textYAlign: o.textYAlign });
+      out.push({ x, y, width, height, ...(o.groupId && { group: String(o.groupId) }), ...(o.groupId && linked.has(o.id) && { linked: true as const }), ...(title && { title }) });
     }
     return out;
   }
