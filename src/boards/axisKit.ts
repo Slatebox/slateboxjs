@@ -241,6 +241,9 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
   const trayRows = Math.max(1, Math.ceil(waiting.length / perRow))
   const height = trayTop + (layout.lesson && !waiting.length ? trayHead + 14 : Math.max(r(TRAY_H), trayHead + trayRows * (waitH + 8)))
   parts.find(part => part.name === 'column-' + tray)!.height = height - trayTop
+  // A lesson's tray waits in the spread's room (trayInSpread), inside the line's lighter band: the band reaches the
+  // tray's foot, so a waiting marker's tip never hangs below it (TEST v2.10.11, 1440: 11px out).
+  if (trayInSpread) { const band = parts.find(part => part.name === 'column-' + line)!; band.height = Math.max(band.height, height - band.y) }
   return { parts, width, height, lineY, pad, bands, histTop, trayTop, r, nameH }
 }
 
@@ -416,10 +419,18 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
     if (board.tally.median !== undefined) labels.push({ at: board.tally.median, text: 'class median', color: ink.ink })
     const truth = state.release?.truth
     if (truth?.t === 'values' && revealRule(board)?.truth) for (const value of Object.values(truth.at)) labels.push({ at: value, text: 'truth', color: ink.close.full })
-    labels.forEach((label, i) => {
-      out.push({ t: 'line', x1: x(label.at), y1: top - 4 - i * fs(17) + 2, x2: x(label.at), y2: top + HIST_H, color: label.color, width: 2, dash: label.text === 'class median' ? '6 4' : undefined, role: 'axis-mark-' + label.text.replace(' ', '-') })
-      out.push({ t: 'text', x: x(label.at), y: top - 8 - i * fs(17), text: label.text, color: label.color, size: fs(14), anchor: 'middle', bold: true, halo: ink.halo, role: 'axis-label' })
-    })
+    // One row just above the spread, under the tick words (stacking them upward ran "class median" into the 50, 60 and
+    // 70 on a phone, TEST v2.10.11): labels packed left to right so none covers another, kept on the board; a label
+    // pushed off its own mark is tied to it by a short leader.
+    for (const place of axisSpreadLabels(labels.map(label => ({ x: x(label.at), text: label.text })), fs(14), width)) {
+      const label = labels[place.i]
+      out.push({ t: 'line', x1: place.at, y1: top - 4, x2: place.at, y2: top + HIST_H, color: label.color, width: 2, dash: label.text === 'class median' ? '6 4' : undefined, role: 'axis-mark-' + label.text.replace(' ', '-') })
+      if (place.at < place.left + 2 || place.at > place.right - 2) {
+        const near = Math.min(Math.max(place.at, place.left + 2), place.right - 2)
+        out.push({ t: 'line', x1: place.at, y1: top - 4, x2: near, y2: top - 8, color: label.color, width: 1.5, role: 'axis-label-leader' })
+      }
+      out.push({ t: 'text', x: (place.left + place.right) / 2, y: top - 8, text: label.text, color: label.color, size: fs(14), anchor: 'middle', bold: true, halo: ink.halo, role: 'axis-label' })
+    }
     out.push({ t: 'text', x: width - pad, y: top + HIST_H + fs(20), text: board.tally.n + (board.tally.n === 1 ? ' answer' : ' answers'), color: ink.ink, size: fs(13), anchor: 'end' })
   }
   // A paired spectrum: how far this person moved since their earlier answer (the host passes only their own).
@@ -455,6 +466,20 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
     })
   }
   return out
+}
+
+/**
+ * Where the spread's labels (you, class median, truth) sit along one row: each centred on its mark where it can be,
+ * else pushed along just far enough that no two cover each other, all within the board (a 4-unit margin). Widths are
+ * a bold face's (0.62 of the size a letter), generous so the row holds in any face the host draws.
+ */
+export function axisSpreadLabels(labels: { x: number; text: string }[], size: number, width: number): { i: number; at: number; left: number; right: number }[] {
+  const gap = 8, edge = 4
+  const rows = labels.map((label, i) => ({ i, at: label.x, w: Math.ceil(label.text.length * size * 0.62) + 6 })).sort((a, b) => a.at - b.at || a.i - b.i)
+  const left: number[] = []
+  rows.forEach((row, k) => { left[k] = Math.max(edge, row.at - row.w / 2, k ? left[k - 1] + rows[k - 1].w + gap : edge) })
+  for (let k = rows.length - 1; k >= 0; k--) left[k] = Math.max(edge, Math.min(left[k], (k < rows.length - 1 ? left[k + 1] - gap : width - edge) - rows[k].w))
+  return rows.map((row, k) => ({ i: row.i, at: row.at, left: left[k], right: left[k] + row.w }))
 }
 
 function keyEdit(board: Workshop, part: string, { key, shiftKey }: { key: string; shiftKey: boolean }): WorkshopEdit[] | null {
