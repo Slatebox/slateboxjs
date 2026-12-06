@@ -8,6 +8,7 @@ import {
   hugsNoEnd,
   nearCorner,
   squareFromSides,
+  framesOf,
 } from "../../src/vendor/svg-connectable/utils/orthoRoute.js";
 
 /**
@@ -109,7 +110,8 @@ describe("orthogonal lines go around the notes in their way", () => {
       if (rnd() < 0.3) boxes.push(box(0, 0, 1500, 1200));
       const [a, b, ...rest] = boxes;
       const drawn = line(a, b, rest);
-      const filtered = orthogonalPoints({ source: a, target: b, start: edge(a, center(b)), end: edge(b, center(a)), c1: center(a), c2: center(b), boxes: blockingBoxes(rest, a, b) });
+      // (frames are crossed but not run along: the caller that filtered the boxes names them, framesOf)
+      const filtered = orthogonalPoints({ source: a, target: b, start: edge(a, center(b)), end: edge(b, center(a)), c1: center(a), c2: center(b), boxes: blockingBoxes(rest, a, b), frames: framesOf(rest, a, b) });
       expect(drawn).toEqual(filtered);
     }
   });
