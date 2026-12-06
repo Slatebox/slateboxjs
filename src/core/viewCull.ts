@@ -36,6 +36,11 @@ export interface ViewCullOptions {
   keep?: number
   /** Below this many notes the cull does nothing (the whole slate is cheap enough). Default 150. */
   minNotes?: number
+  /**
+   * A Tab pressed in the canvas turns the cull off for good (default true): a keyboard user tabs through every note,
+   * and a note set aside cannot take focus.
+   */
+  keyboard?: boolean
 }
 
 import { CULLED } from './viewCullHandle'
@@ -47,7 +52,7 @@ interface Item { els: Element[]; x0: number; y0: number; x1: number; y1: number;
 export class ViewCull {
   private slate: any
   private on = false
-  private opts: Required<ViewCullOptions> = { margin: 0.35, keep: 0.75, minNotes: 150 }
+  private opts: Required<ViewCullOptions> = { margin: 0.35, keep: 0.75, minNotes: 150, keyboard: true }
   private items: Item[] = []
   private grid = new Map<number, Item[]>()
   private shown = new Set<Item>()
@@ -57,6 +62,11 @@ export class ViewCull {
   private indexedCount = -1
   /** The index was just rebuilt (everything shown): the next pass sets aside by the margin alone, not the keep band. */
   private fresh = false
+  /** A region (slate units) whose notes are never set aside (pin()). */
+  private pinned: { x0: number; y0: number; x1: number; y1: number } | null = null
+  private keys: ((event: KeyboardEvent) => void) | null = null
+  /** Turned off by a Tab: it stays off. */
+  private byKeys = false
 
   constructor(slate: any) {
     this.slate = slate
@@ -68,13 +78,20 @@ export class ViewCull {
 
   public enable(options: ViewCullOptions = {}): void {
     this.opts = { ...this.opts, ...options }
+    if (this.byKeys) return
     if (this.on) { this.update(); return }
     this.on = true
     this.dirty = true
     const svg: Element | undefined = this.slate?.canvas?.node
+    if (svg) hideRule(svg)
     if (svg && typeof MutationObserver === 'function') {
       this.observer = new MutationObserver(() => this.update())
       this.observer.observe(svg, { attributes: true, attributeFilter: ['viewBox'] })
+    }
+    const host: HTMLElement | undefined = this.slate?.element
+    if (this.opts.keyboard && host?.addEventListener) {
+      this.keys = (event) => { if (event.key === 'Tab') { this.byKeys = true; this.disable() } }
+      host.addEventListener('keydown', this.keys, true)
     }
     this.update()
   }
@@ -84,8 +101,11 @@ export class ViewCull {
     this.on = false
     this.observer?.disconnect()
     this.observer = null
+    if (this.keys) this.slate?.element?.removeEventListener?.('keydown', this.keys, true)
+    this.keys = null
     this.showAll()
     this.items = []
+    this.shown.clear()
     this.grid.clear()
   }
 
@@ -93,6 +113,22 @@ export class ViewCull {
   public refresh(): void {
     this.dirty = true
     if (this.on) this.update()
+  }
+
+  /**
+   * Never set aside the notes meeting `box` (slate units), wherever the view goes: what a host measures on screen while
+   * the person may look elsewhere (a course stop's question and reveal). null lets go.
+   */
+  public pin(box: CullBox | null): void {
+    this.pinned = box ? { x0: box.x, y0: box.y, x1: box.x + box.width, y1: box.y + box.height } : null
+    if (this.on) this.update()
+  }
+
+  /** Run `fn` with every note laid out (a host measuring notes), then set aside again what is far from the view. */
+  public measure<T>(fn: () => T): T {
+    if (!this.on) return fn()
+    this.showAll()
+    try { return fn() } finally { this.update() }
   }
 
   /** How many notes are left out now, of how many (for hosts and tests). */
@@ -113,15 +149,23 @@ export class ViewCull {
   }
 
   private rebuild(): void {
-    // Everything shown first: a note new since the last index must not stay hidden by a stale attribute.
-    this.showAll()
+    // What is set aside now stays so if it is still indexed (a refresh after a room change does not lay out the whole
+    // slate again); anything else shows: a note gone from the index must not stay hidden by a stale attribute.
+    const hidden = new Set<Element>()
+    for (const it of this.items) if (!it.shown) hidden.add(it.els[0])
     this.items = []
     this.grid.clear()
     const svg: Element | undefined = this.slate?.canvas?.node
     const nodes: any[] = this.slate?.nodes?.allNodes ?? []
     this.indexedCount = nodes.length
     this.dirty = false
-    if (!svg || nodes.length < this.opts.minNotes) return
+    const settle = () => {
+      for (const it of this.items) if (hidden.delete(it.els[0])) it.shown = false
+      for (const el of hidden) el.removeAttribute(CULLED)
+      this.shown = new Set(this.items.filter((it) => it.shown))
+      this.fresh = this.shown.size === this.items.length
+    }
+    if (!svg || nodes.length < this.opts.minNotes) return settle()
     const byId = new Map<string, Item>()
     for (const n of nodes) {
       const el: Element | undefined = n?.svgGroup?.node
@@ -149,8 +193,7 @@ export class ViewCull {
           list.push(it)
         }
     }
-    this.shown = new Set(this.items)
-    this.fresh = true
+    settle()
   }
 
   private showAll(): void {
@@ -190,6 +233,7 @@ export class ViewCull {
     const want: Item[] = []
     const showMark = ++this.mark
     this.query(band(this.opts.margin), showMark, want)
+    if (this.pinned) this.query(this.pinned, showMark, want)
     // Shown notes still inside the keep band stay (hysteresis).
     const keep = band(this.opts.keep)
     const next = new Set<Item>(want)
@@ -211,3 +255,20 @@ export class ViewCull {
 }
 
 const key = (cx: number, cy: number) => cx * 1_000_003 + cy
+
+/**
+ * The rule that hides a set-aside note, put in the page the canvas is in (once): slateboxjs.css carries it too, but a
+ * host that does not load that stylesheet (a Meteor app bundles only what its modules import) would mark notes and
+ * hide nothing. In a shadow root it goes there, else in the document's head.
+ */
+export const CULL_RULE_ID = 'sb-view-cull'
+function hideRule(svg: Element): void {
+  const doc = svg.ownerDocument
+  const root: any = svg.getRootNode?.()
+  const host: any = root && root !== doc && typeof root.appendChild === 'function' ? root : doc?.head
+  if (!doc || !host || host.querySelector?.(`#${CULL_RULE_ID}`)) return
+  const style = doc.createElement('style')
+  style.id = CULL_RULE_ID
+  style.textContent = `svg [${CULLED}], svg [${CULLED}] * { display: none !important; }`
+  host.appendChild(style)
+}

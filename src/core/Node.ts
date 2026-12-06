@@ -10,7 +10,7 @@ import {
   off as svgOff,
 } from "@svgdotjs/svg.js";
 
-import { CULLED } from "./viewCullHandle";
+import { CULLED, unculled } from "./viewCullHandle";
 import "@svgdotjs/svg.draggable.js";
 // Outline-aware edge point (attaches to the real shape outline incl. svgContent
 // artwork) — used to make the connect-drag PREVIEW match the committed connector.
@@ -1625,6 +1625,8 @@ export class Node {
     if (!this.textElement || this.nestedSvg) return;
     // Growing a custom outline would distort it: its text shrinks to fit instead.
     if (this.isCustomShape()) return;
+    const g = this.svgGroup?.node;
+    if (g?.hasAttribute?.(CULLED)) return unculled(g, () => this.fitHeightToText());
     let textHeight = 0;
     try {
       textHeight = (this.textElement.node as any).getBBox?.()?.height || 0;
@@ -1724,8 +1726,9 @@ export class Node {
    */
   private fitTextToNode(): void {
     if (!this.textElement || this.nestedSvg) return;
-    // A note the view cull set aside (core/viewCull.ts) measures as nothing: it keeps the fit it has.
-    if (this.svgGroup?.node?.hasAttribute?.(CULLED)) return;
+    // A note the view cull set aside (core/viewCull.ts) measures as nothing: it is laid out for the measure.
+    const g = this.svgGroup?.node;
+    if (g?.hasAttribute?.(CULLED)) return unculled(g, () => this.fitTextToNode());
     const t = this.textElement as any;
     // Clear any prior fit-scale so we measure the NATURAL text size.
     try {

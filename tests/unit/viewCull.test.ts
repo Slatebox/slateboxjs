@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { ViewCull, CULLED } from "../../src/core/viewCull";
+import { ViewCull, CULLED, CULL_RULE_ID } from "../../src/core/viewCull";
 import { Camera } from "../../src/core/Camera";
 
 const SVGNS = "http://www.w3.org/2000/svg";
@@ -43,6 +43,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 
 afterEach(() => {
   document.body.innerHTML = "";
+  document.getElementById(CULL_RULE_ID)?.remove();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -98,6 +99,7 @@ describe("ViewCull", () => {
     cull.disable();
     expect(far.hasAttribute(CULLED)).toBe(false);
     expect(culled(s)).toEqual([]);
+    expect(cull.stats()).toEqual({ culled: 0, total: 0 });
   });
 
   it("a note added later is indexed (and shown) at the next view change", async () => {
@@ -173,5 +175,124 @@ describe("slate.viewCull (fetched on first use)", () => {
     h.destroy();
     await h.enable();
     expect(h.enabled()).toBe(false);
+  });
+});
+
+describe("ViewCull for hosts that measure (pin, measure, unculled), keyboard users and room changes", () => {
+  it("a pinned region stays laid out wherever the view goes; null lets it go", async () => {
+    const s = fakeSlate(200);
+    const cull = new ViewCull(s);
+    cull.enable();
+    cull.pin({ x: 20000, y: 0, width: 500, height: 100 }); // n100..n102
+    expect(culled(s)).not.toContain("n100");
+    expect(culled(s)).not.toContain("n102");
+    expect(culled(s)).toContain("n99");
+    s.canvas.viewbox(35000, 0, 1000, 600);
+    await tick();
+    expect(culled(s)).not.toContain("n101");
+    cull.pin(null);
+    expect(culled(s)).toContain("n101");
+  });
+
+  it("measure lays every note out for the measure, then sets aside again what is far from the view", () => {
+    const s = fakeSlate(200);
+    const cull = new ViewCull(s);
+    cull.enable();
+    const far = s.nodes.allNodes[150].svgGroup.node;
+    expect(far.hasAttribute(CULLED)).toBe(true);
+    const seen = cull.measure(() => far.hasAttribute(CULLED));
+    expect(seen).toBe(false);
+    expect(far.hasAttribute(CULLED)).toBe(true);
+    // off, it just runs
+    cull.disable();
+    expect(cull.measure(() => 7)).toBe(7);
+  });
+
+  it("unculled lays one set-aside note out for its own measure and puts it back", async () => {
+    const { unculled } = await import("../../src/core/viewCullHandle");
+    const g = document.createElementNS(SVGNS, "g");
+    g.setAttribute(CULLED, "");
+    expect(unculled(g, () => g.hasAttribute(CULLED))).toBe(false);
+    expect(g.hasAttribute(CULLED)).toBe(true);
+    const plain = document.createElementNS(SVGNS, "g");
+    expect(unculled(plain, () => plain.hasAttribute(CULLED))).toBe(false);
+    expect(plain.hasAttribute(CULLED)).toBe(false);
+  });
+
+  it("a Tab in the canvas turns the cull off for good: every note can take focus", () => {
+    const s: any = fakeSlate(200);
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    s.element = host;
+    const cull = new ViewCull(s);
+    cull.enable();
+    expect(cull.stats().culled).toBeGreaterThan(0);
+    host.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    expect(cull.enabled()).toBe(true);
+    host.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+    expect(cull.enabled()).toBe(false);
+    expect(culled(s)).toEqual([]);
+    cull.enable();
+    expect(cull.enabled()).toBe(false);
+    // keyboard: false keeps it on
+    const s2: any = fakeSlate(200);
+    s2.element = host;
+    const c2 = new ViewCull(s2);
+    c2.enable({ keyboard: false });
+    host.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+    expect(c2.enabled()).toBe(true);
+  });
+
+  it("refresh after notes moved (a room change) indexes them again without laying the whole slate out", () => {
+    const s = fakeSlate(200);
+    const cull = new ViewCull(s);
+    cull.enable();
+    const far = s.nodes.allNodes[150];
+    const other = s.nodes.allNodes[160].svgGroup.node;
+    expect(far.svgGroup.node.hasAttribute(CULLED)).toBe(true);
+    const writes = vi.spyOn(other, "removeAttribute");
+    // someone else moves n150 into the view: shown at the refresh, with no view change
+    far.options.x = 300;
+    cull.refresh();
+    expect(far.svgGroup.node.hasAttribute(CULLED)).toBe(false);
+    // a note still far away was never shown in between
+    expect(writes).not.toHaveBeenCalled();
+    expect(other.hasAttribute(CULLED)).toBe(true);
+  });
+
+  it("a note that leaves the index (removed, or no longer drawable) does not stay hidden", () => {
+    const s = fakeSlate(200);
+    const cull = new ViewCull(s);
+    cull.enable();
+    const far = s.nodes.allNodes[150];
+    expect(far.svgGroup.node.hasAttribute(CULLED)).toBe(true);
+    far.options.width = NaN;
+    cull.refresh();
+    expect(far.svgGroup.node.hasAttribute(CULLED)).toBe(false);
+  });
+});
+
+describe("ViewCull's own rule", () => {
+  it("puts the rule that hides a set-aside note in the page once, for hosts without slateboxjs.css", () => {
+    expect(document.getElementById(CULL_RULE_ID)).toBeNull();
+    const a = new ViewCull(fakeSlate(200));
+    a.enable();
+    const b = new ViewCull(fakeSlate(200));
+    b.enable();
+    const rules = document.querySelectorAll(`#${CULL_RULE_ID}`);
+    expect(rules.length).toBe(1);
+    expect(rules[0].parentNode).toBe(document.head);
+    expect(rules[0].textContent).toBe(`svg [${CULLED}], svg [${CULLED}] * { display: none !important; }`);
+  });
+
+  it("inside a shadow root it goes in that root", () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const shadow = host.attachShadow({ mode: "open" });
+    const s = fakeSlate(200);
+    shadow.appendChild(s.svg);
+    new ViewCull(s).enable();
+    expect(shadow.querySelector(`#${CULL_RULE_ID}`)).not.toBeNull();
+    expect(document.getElementById(CULL_RULE_ID)).toBeNull();
   });
 });
