@@ -29,6 +29,7 @@ import {
   setConnectorColor,
 } from "./utils/markers.js";
 import { updateHandles } from "./utils/handles.js";
+import { unculledAll } from "../../core/viewCullHandle";
 import { onOrthoRouteReady } from "./utils/connectorPath.js";
 import {
   selectConnector,
@@ -264,7 +265,14 @@ function connectable(options, elmTarget) {
    * @function
    * @return {undefined}
    */
+  // A note the view cull set aside (core/viewCull.ts) measures as nothing: the line and both of its notes are laid
+  // out for the measure (a drag of one end, a collaborator's move of a note off screen).
+  const laidOut = (fn) =>
+    unculledAll([con.source && con.source.node, con.target && con.target.node, con.connector && con.connector.node], fn);
   con.update = function () {
+    return laidOut(updateNow);
+  };
+  function updateNow() {
     if (con.connector.attr("connectortype") == "default") {
       const pathData = con.computeConnectorCoordinates(con);
 
@@ -294,7 +302,7 @@ function connectable(options, elmTarget) {
         console.error("Skipping plot due to invalid path data");
       }
     }
-  };
+  }
 
   // Initialize markers using utility function
   setMarker(con, con.markerSourceType, con.markerTargetType, markers);
@@ -318,6 +326,9 @@ function connectable(options, elmTarget) {
   // no-op, so existing connectors are completely unaffected.
   con.positionLabel = function () {
     if (!con.label || !con.connector || !con.connector.node) return;
+    laidOut(positionLabelNow);
+  };
+  function positionLabelNow() {
     try {
       const total = con.connector.node.getTotalLength();
       if (!total || !isFinite(total)) return;
@@ -334,7 +345,7 @@ function connectable(options, elmTarget) {
     } catch (e) {
       /* noop */
     }
-  };
+  }
 
   con.setLabel = function (text) {
     con.labelText = text == null ? "" : String(text);
@@ -413,6 +424,9 @@ function connectable(options, elmTarget) {
   // {x,y} in 0..1 on the node — used to switch an endpoint to ABSOLUTE lock
   // (freeze it where it is now) for L5.
   con.getCurrentAnchor = function (which) {
+    return laidOut(() => currentAnchor(which));
+  };
+  function currentAnchor(which) {
     const shape = which === "source" ? con.source : con.target;
     const other = which === "source" ? con.target : con.source;
     if (!shape || !shape.bbox || !other) return { x: 0.5, y: 0.5 };
@@ -429,7 +443,7 @@ function connectable(options, elmTarget) {
     } catch (e) {
       return { x: 0.5, y: 0.5 };
     }
-  };
+  }
 
   // Edge-pin API: pin (or unpin with null) an endpoint to a normalized local
   // anchor {x,y} in 0..1 on the source/target node; re-solves immediately.

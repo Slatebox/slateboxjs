@@ -4540,7 +4540,7 @@ export class Node {
     const target = this.resizeTarget ?? this.backgroundRect;
     // A note that is no longer on the canvas has nowhere to put its connectors.
     if (!target?.root?.()) return;
-    const bbox = target.bbox();
+    const bbox = unculled(this.svgGroup?.node, () => target.bbox());
     const { matrix: fromShapeToUiMatrix } = this.restingGeometry(target);
 
     // Helper function to transform points (same as svg.select.js transformPoint)
@@ -4871,6 +4871,11 @@ export class Node {
    * resting matrix (core/Animations.ts restingScreenCTM), never the frame.
    */
   private restingGeometry(geo: any): { matrix: any; cx: number; cy: number } {
+    // A note the view cull set aside measures as nothing: laid out for the measure.
+    return unculled(this.svgGroup?.node, () => this.restingGeometryNow(geo));
+  }
+
+  private restingGeometryNow(geo: any): { matrix: any; cx: number; cy: number } {
     const bbox = geo.bbox();
     const rootMatrix = geo.root().screenCTM();
     let matrix: any;

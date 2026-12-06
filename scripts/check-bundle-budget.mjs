@@ -136,8 +136,11 @@ const ceilings = {
   // Measured 7025/2581 and 7060/2609 once it took pin(), measure(), the Tab switch, a refresh() that keeps what is set
   // aside and its own hide rule (the app pins a course stop, measures through the cull and loads no slateboxjs.css),
   // 7490/2740 and 7525/2767 once it followed notes that move or are drawn again (moved()), plus a little.
-  'canvas-viewCull-*.mjs': { raw: 7800, gzip: 2900 },
-  'viewCull-*.mjs': { raw: 7800, gzip: 2900 },
+  // 12152/4002 and 12187/4033 with the editor mode (editor: true holds the selection and the focused note, follows a
+  // pointer gesture frame by frame and polls; keyboard 'hold' lays out the note a Tab goes to), plus a little. Still
+  // fetched only by a host that enables the cull: no first-load bytes.
+  'canvas-viewCull-*.mjs': { raw: 12800, gzip: 4300 },
+  'viewCull-*.mjs': { raw: 12800, gzip: 4300 },
   // Transient note effects (core/effects.ts: ripple, pulse, glow, shake): fetched the first time a note asks for one
   // (Slate.effect / preloadEffects). Set from its first build, plus a little.
   'canvas-effects-*.mjs': { raw: 5000, gzip: 2000 },

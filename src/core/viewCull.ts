@@ -38,12 +38,21 @@ export interface ViewCullOptions {
   minNotes?: number
   /**
    * A Tab pressed in the canvas turns the cull off for good (default true): a keyboard user tabs through every note,
-   * and a note set aside cannot take focus.
+   * and a note set aside cannot take focus. 'hold' keeps the cull on instead: the note a Tab goes to is laid out before
+   * focus moves, and the focused note is held (never set aside) while it has focus. false: Tab is left alone.
    */
-  keyboard?: boolean
+  keyboard?: boolean | 'hold'
+  /**
+   * An editor (default false): the selection is held (a drag, rotation or resize of notes off screen moves laid-out
+   * notes), the index is refreshed every frame while a pointer is down (a drag, a rotation, a resize, a connector drawn
+   * to a note), and every `poll` ms besides, so a note an undo, an agent or a collaborator moves into view shows.
+   */
+  editor?: boolean
+  /** Editor only: how often (ms) the cull looks for notes moved some way it did not see. Default 250. */
+  poll?: number
 }
 
-import { CULLED } from './viewCullHandle'
+import { CULLED, culling } from './viewCullHandle'
 export { CULLED }
 const CELL = 1024
 
@@ -52,9 +61,11 @@ interface Item { els: Element[]; x0: number; y0: number; x1: number; y1: number;
 export class ViewCull {
   private slate: any
   private on = false
-  private opts: Required<ViewCullOptions> = { margin: 0.35, keep: 0.75, minNotes: 150, keyboard: true }
+  private opts: Required<ViewCullOptions> = { margin: 0.35, keep: 0.75, minNotes: 150, keyboard: true, editor: false, poll: 250 }
   private items: Item[] = []
   private grid = new Map<number, Item[]>()
+  /** Each indexed note's item by its element (moved() reads the slate's notes as they are now through it). */
+  private byEl = new Map<Element, Item>()
   private shown = new Set<Item>()
   private observer: MutationObserver | null = null
   private dirty = true
@@ -67,6 +78,12 @@ export class ViewCull {
   private keys: ((event: KeyboardEvent) => void) | null = null
   /** Turned off by a Tab: it stays off. */
   private byKeys = false
+  /** Editor mode: what follows gestures, focus and the poll (undone by disable()). */
+  private undo: Array<() => void> = []
+  /** The note elements a Tab is going to (held until focus lands, or the next pass after). */
+  private tabbed = new Set<Element>()
+  /** A pointer is down in an editor: the index is refreshed every frame. */
+  private frame = 0
 
   constructor(slate: any) {
     this.slate = slate
@@ -77,8 +94,14 @@ export class ViewCull {
   }
 
   public enable(options: ViewCullOptions = {}): void {
-    this.opts = { ...this.opts, ...options }
-    if (this.byKeys) return
+    // The mode (editor, keyboard) is the caller's each time: a canvas that goes from editing to view only (a phone's
+    // Done) culls as a viewer, not with the editor's holds; the bands carry over as before.
+    const mode = { editor: options.editor ?? false, keyboard: options.keyboard ?? true }
+    const changed = this.on && (mode.editor !== this.opts.editor || mode.keyboard !== this.opts.keyboard)
+    if (changed) this.disable()
+    this.opts = { ...this.opts, ...options, ...mode }
+    // A Tab turned a viewer's cull off for good; an editor's holds instead.
+    if (this.byKeys && this.opts.keyboard !== 'hold') return
     if (this.on) { this.update(); return }
     this.on = true
     this.dirty = true
@@ -89,11 +112,106 @@ export class ViewCull {
       this.observer.observe(svg, { attributes: true, attributeFilter: ['viewBox'] })
     }
     const host: HTMLElement | undefined = this.slate?.element
-    if (this.opts.keyboard && host?.addEventListener) {
+    if (this.opts.keyboard === 'hold' && host?.addEventListener) {
+      this.keys = (event) => { if (event.key === 'Tab' && !event.defaultPrevented) this.tabTo(event.shiftKey ? -1 : 1) }
+      host.addEventListener('keydown', this.keys, true)
+    } else if (this.opts.keyboard && host?.addEventListener) {
       this.keys = (event) => { if (event.key === 'Tab') { this.byKeys = true; this.disable() } }
       host.addEventListener('keydown', this.keys, true)
     }
+    culling.active++
+    if (this.opts.editor) this.follow(host)
     this.update()
+  }
+
+  /**
+   * Editor mode: hold the selection and the focused note, refresh the index every frame a pointer is down (a drag, a
+   * rotation, a resize, a connector drawn to a note), and look for notes moved some other way every `poll` ms.
+   */
+  private follow(host: HTMLElement | undefined): void {
+    const win: any = host?.ownerDocument?.defaultView ?? (typeof window !== 'undefined' ? window : null)
+    if (!host?.addEventListener || !win) return
+    const raf: (fn: () => void) => number = win.requestAnimationFrame?.bind(win) ?? ((fn: () => void) => win.setTimeout(fn, 16))
+    const caf: (id: number) => void = win.cancelAnimationFrame?.bind(win) ?? ((id: number) => win.clearTimeout(id))
+    const tick = () => { this.frame = raf(tick); this.update() }
+    const down = () => { if (!this.frame) this.frame = raf(tick) }
+    const up = () => {
+      if (!this.frame) return
+      caf(this.frame)
+      this.frame = 0
+      // The gesture's last move (a drop, a release) lands after the last frame: one more pass on the final boxes.
+      raf(() => this.update())
+    }
+    const focus = () => this.update()
+    // A hidden tab is not polled (it draws nothing): it catches up the moment it shows, before its first frame.
+    const shown = () => { if (!win.document?.hidden) this.update() }
+    win.document?.addEventListener?.('visibilitychange', shown)
+    host.addEventListener('pointerdown', down, true)
+    win.addEventListener('pointerup', up, true)
+    win.addEventListener('pointercancel', up, true)
+    host.addEventListener('focusin', focus)
+    host.addEventListener('focusout', focus)
+    const poll = win.setInterval(() => { if (!win.document?.hidden) this.update() }, Math.max(50, Number(this.opts.poll) || 250))
+    this.undo.push(() => {
+      host.removeEventListener('pointerdown', down, true)
+      win.removeEventListener('pointerup', up, true)
+      win.removeEventListener('pointercancel', up, true)
+      host.removeEventListener('focusin', focus)
+      host.removeEventListener('focusout', focus)
+      win.clearInterval(poll)
+      win.document?.removeEventListener?.('visibilitychange', shown)
+      if (this.frame) caf(this.frame)
+      this.frame = 0
+    })
+  }
+
+  /**
+   * A Tab in the canvas with the cull holding (keyboard 'hold'): the element focus goes to next, in the canvas's tab
+   * order, is laid out now (before the browser moves focus), so every note stays reachable from the keyboard.
+   */
+  private tabTo(step: 1 | -1): void {
+    const svg: Element | undefined = this.slate?.canvas?.node
+    if (!svg) return
+    const all = Array.from(svg.querySelectorAll('[tabindex]')).filter((el) => {
+      const t = Number(el.getAttribute('tabindex'))
+      return Number.isFinite(t) && t >= 0
+    })
+    if (!all.length) return
+    const active = svg.ownerDocument?.activeElement ?? null
+    let at = active ? all.indexOf(active) : -1
+    if (at < 0 && active && svg.contains(active)) at = all.findIndex((el) => el.contains(active))
+    const next = at < 0 ? (step > 0 ? all[0] : all[all.length - 1]) : all[at + step]
+    if (!next) return
+    const host = next.hasAttribute(CULLED) ? next : next.closest(`[${CULLED}]`)
+    if (!host) return
+    this.tabbed.add(host)
+    host.removeAttribute(CULLED)
+    for (const it of this.items) if (it.els[0] === host) { it.shown = true; this.shown.add(it) }
+  }
+
+  /** The notes held laid out whatever the view: the pin's (a box), plus, in an editor, the selection and the focus. */
+  private heldEls(): Set<Element> {
+    const out = new Set<Element>(this.tabbed)
+    if (!this.opts.editor && this.opts.keyboard !== 'hold') return out
+    const doc: Document | undefined = this.slate?.canvas?.node?.ownerDocument
+    const active = doc?.activeElement
+    if (active && this.slate?.canvas?.node?.contains?.(active)) {
+      const note = active.closest?.('[data-node-id]')
+      if (note) { out.add(note); this.tabbed.clear() }
+    }
+    if (this.opts.editor) {
+      let selected: any[] = []
+      try { selected = this.slate?.getSelectedNodes?.() ?? [] } catch { selected = [] }
+      for (const n of selected) { const el = n?.svgGroup?.node; if (el) out.add(el) }
+    }
+    return out
+  }
+
+  /** The ids of the notes held laid out now (editor mode: the selection, the focused note, a note Tab goes to). */
+  public held(): string[] {
+    const ids: string[] = []
+    for (const el of this.heldEls()) { const id = el.getAttribute?.('data-node-id'); if (id) ids.push(id) }
+    return ids
   }
 
   public disable(): void {
@@ -103,10 +221,15 @@ export class ViewCull {
     this.observer = null
     if (this.keys) this.slate?.element?.removeEventListener?.('keydown', this.keys, true)
     this.keys = null
+    for (const off of this.undo.splice(0)) off()
+    culling.deferred.delete(this.later)
+    this.tabbed.clear()
+    culling.active = Math.max(0, culling.active - 1)
     this.showAll()
     this.items = []
     this.shown.clear()
     this.grid.clear()
+    this.byEl.clear()
   }
 
   /** The notes moved, came or went some way the cull did not see: rebuild its index at the next view change. */
@@ -155,12 +278,15 @@ export class ViewCull {
     for (const it of this.items) if (!it.shown) hidden.add(it.els[0])
     this.items = []
     this.grid.clear()
+    this.byEl.clear()
     const svg: Element | undefined = this.slate?.canvas?.node
     const nodes: any[] = this.slate?.nodes?.allNodes ?? []
     this.indexedCount = nodes.length
     this.dirty = false
     const settle = () => {
-      for (const it of this.items) if (hidden.delete(it.els[0])) it.shown = false
+      // An element drawn again may come with the attribute (a note a collaborator's change rebuilt from its old group):
+      // what it shows is read from the element, so the next pass lays it out if it is wanted.
+      for (const it of this.items) if (hidden.delete(it.els[0]) || it.els[0].hasAttribute?.(CULLED)) it.shown = false
       for (const el of hidden) el.removeAttribute(CULLED)
       this.shown = new Set(this.items.filter((it) => it.shown))
       this.fresh = this.shown.size === this.items.length
@@ -173,6 +299,7 @@ export class ViewCull {
       if (!el || !b || !n?.options?.id) continue
       const it: Item = { els: [el], x0: b[0], y0: b[1], x1: b[2], y1: b[3], shown: true, mark: 0, node: n }
       this.items.push(it)
+      this.byEl.set(el, it)
       byId.set(String(n.options.id), it)
     }
     // A connector spans its two notes (bent or curved lines bulge a little past them: a fifth of the span allowed).
@@ -205,12 +332,14 @@ export class ViewCull {
    * A note moved, resized or drawn again since the index was built (a drag, a growing card): its box is stale. No layout.
    */
   private moved(): boolean {
-    for (const it of this.items) {
-      const n = it.node
-      if (!n) continue
-      if (n.svgGroup?.node !== it.els[0]) return true
-      const b = this.noteBox(n.options)
-      if (!b || b[0] !== it.x0 || b[1] !== it.y0 || b[2] !== it.x1 || b[3] !== it.y1) return true
+    // The slate's notes as they are now (a collaborator's change may put a new note object on the same element).
+    const nodes: any[] = this.slate?.nodes?.allNodes ?? []
+    for (const n of nodes) {
+      const el = n?.svgGroup?.node
+      const b = this.noteBox(n?.options)
+      if (!el || !b || !n?.options?.id) continue
+      const it = this.byEl.get(el)
+      if (!it || b[0] !== it.x0 || b[1] !== it.y0 || b[2] !== it.x1 || b[3] !== it.y1) return true
     }
     return false
   }
@@ -232,8 +361,12 @@ export class ViewCull {
   }
 
   /** Show what is within the margin of the view, set aside what is beyond the keep band. */
+  /** A pass asked for while a measure has notes laid out runs once they are set aside again (viewCullHandle layOut). */
+  private later = () => this.update()
+
   public update(): void {
     if (!this.on) return
+    if (culling.measuring) { culling.deferred.add(this.later); return }
     const nodes: any[] = this.slate?.nodes?.allNodes ?? []
     if (this.dirty || nodes.length !== this.indexedCount || this.moved()) this.rebuild()
     if (!this.items.length) return
@@ -248,6 +381,8 @@ export class ViewCull {
     const showMark = ++this.mark
     this.query(band(this.opts.margin), showMark, want)
     if (this.pinned) this.query(this.pinned, showMark, want)
+    const held = this.heldEls()
+    if (held.size) for (const it of this.items) if (it.mark !== showMark && held.has(it.els[0])) { it.mark = showMark; want.push(it) }
     // Shown notes still inside the keep band stay (hysteresis).
     const keep = band(this.opts.keep)
     const next = new Set<Item>(want)
