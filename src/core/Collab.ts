@@ -836,6 +836,8 @@ export class Collab {
       const done = () => {
         this.scheduleTradeFix();
         if (documentChanged) this.afterRemote(before);
+        // Notes moved, came or went: a view cull indexes them again (core/viewCull.ts).
+        (this.slate as any)?.viewCull?.refresh();
       };
       if (pending) return pending.then(done);
       done();

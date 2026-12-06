@@ -130,8 +130,11 @@ const ceilings = {
   'drillNav-*.mjs': { raw: 3000, gzip: 1400 },
   // The view cull (core/viewCull.ts): fetched the first time a host enables slate.viewCull (core/viewCullHandle.ts), so a
   // slate that never culls loads none of it. Measured 5215/1951 (canvas) and 5250/1972 (main) bytes at e95a5df3.
-  'canvas-viewCull-*.mjs': { raw: 5600, gzip: 2100 },
-  'viewCull-*.mjs': { raw: 5600, gzip: 2100 },
+  // Measured 7025/2581 and 7060/2609 once it took pin(), measure(), the Tab switch, a refresh() that keeps what is set
+  // aside and its own hide rule (the app pins a course stop, measures through the cull and loads no slateboxjs.css),
+  // plus a little.
+  'canvas-viewCull-*.mjs': { raw: 7400, gzip: 2750 },
+  'viewCull-*.mjs': { raw: 7400, gzip: 2750 },
   // Transient note effects (core/effects.ts: ripple, pulse, glow, shake): fetched the first time a note asks for one
   // (Slate.effect / preloadEffects). Set from its first build, plus a little.
   'canvas-effects-*.mjs': { raw: 5000, gzip: 2000 },

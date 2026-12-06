@@ -3975,6 +3975,7 @@ export class Slate {
     useMainCanvas?: boolean
   ): Promise<void> {
     await deserialize(json, this, preserve, skipZoom);
+    this.viewCull?.refresh();
     this.collab?.documentLoaded?.();
     // Baseline snapshot of the loaded document so the first edit is undoable.
     this.undoRedo?.clear?.();
