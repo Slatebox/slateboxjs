@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "1c43adce9e3fd5c063542b556182f89b57ca45dc",
-  "branch": "train/course-c11-fu",
+  "commit": "803d151677e06515c7cf95feec0dd68aa4b3381d",
+  "branch": "engine/perf-flights",
   "dirty": false,
-  "builtAt": "2026-12-05T20:54:57.628Z"
+  "builtAt": "2026-12-06T00:10:44.121Z"
 }

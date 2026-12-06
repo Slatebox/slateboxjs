@@ -24,6 +24,7 @@ import type { LineToolResult } from "./LineTool";
 import { ZoomSlider } from "./ZoomSlider";
 import type { Presentation } from "./Presentation";
 import { Camera } from "./Camera";
+import { type ViewCullHandle } from "./viewCullHandle";
 import { type AnimationDef } from "./Animations";
 import { type DragCancelReason, type DragPolicy, type NodeCapabilities, type NodeGovernance, type WorldPoint } from "./DragPolicy";
 export interface SlateEvents {
@@ -294,6 +295,8 @@ export declare class Slate {
     presentation: Presentation;
     /** Eased camera flights over the viewbox (Prezi arcs, roll, cuts). */
     camera: Camera;
+    /** Leaves notes far outside the view out of layout and paint, once a host enables it (core/viewCull.ts, fetched then). */
+    viewCull: ViewCullHandle;
     options: SlateOptions;
     linesContainer?: any;
     markersContainer?: any;

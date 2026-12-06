@@ -1,8 +1,3 @@
-/**
- * Export.ts - SVG and PNG export functionality
- *
- * Provides methods to export the slate canvas as SVG or PNG.
- */
 import type { EmbeddedFont, ExportA11y, ExportMode, ExportReport, UsedFont } from "../operations/infographic";
 import { loadExportModes } from "./slateParts";
 /**
