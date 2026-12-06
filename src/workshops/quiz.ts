@@ -284,6 +284,20 @@ export function quizScoreText(grade: Pick<QuizGrade, 'score' | 'max'>): string {
 export const quizMarkLook = Object.freeze({ right: { borderColor: '#2e7d32', borderWidth: 3, icon: '✓' }, wrong: { borderColor: '#c62828', borderWidth: 3, icon: '✗' } })
 
 /**
+ * A card's own name, without the result mark markQuizResults drew on it (its icon before the words, with its ring).
+ * The mark is one learner's graded view, never the card's name: a chip picked up again after a grade is said as
+ * "My guess moved to Not by itself", never "✗ My guess moved to …". A card whose words merely begin with the icon,
+ * without the mark's ring, keeps them.
+ */
+export function unmarkedLabel(card: { label: string; look?: { borderColor?: string; borderWidth?: number } }): string {
+  const label = card.label ?? ''
+  for (const mark of [quizMarkLook.right, quizMarkLook.wrong]) {
+    if (label.startsWith(mark.icon + ' ') && card.look?.borderColor === mark.borderColor && card.look?.borderWidth === mark.borderWidth) return label.slice(mark.icon.length + 1)
+  }
+  return label
+}
+
+/**
  * The learner's board with each placed chip's result: a ring color and an icon, through the card look every board
  * draws (card.look). Derived only, for the learner's own view: never saved.
  */

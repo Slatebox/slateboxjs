@@ -14,7 +14,7 @@ import { freeOfPaths, learnModel, pipelineLimits } from './learnHooks'
 import type { WorkshopRank, WorkshopTruth } from './learnBoards'
 export { freeOfPaths, isPipeline, learnModelLoaded, pipelineLimits } from './learnHooks'
 export type { WorkshopRank, WorkshopTruth } from './learnBoards'
-export { readQuiz, readAnswerQuestions, readQuizKey, readQuizKeyEntry, readPlacements, applyPlacements, gradeQuiz, quizStageBoard, quizAnswerRule, quizScoreText, markQuizResults, quizMarkLook, quizLimits, quizQuestionTypes,
+export { readQuiz, readAnswerQuestions, readQuizKey, readQuizKeyEntry, readPlacements, applyPlacements, gradeQuiz, quizStageBoard, quizAnswerRule, quizScoreText, markQuizResults, quizMarkLook, unmarkedLabel, quizLimits, quizQuestionTypes,
   type WorkshopQuiz, type QuizStage, type AnswerQuestion, type QuizKey, type QuizKeyEntry, type QuizPlacement, type QuizGrade, type QuizQuestionResult, type QuizQuestionType,
   readResponse, gradeResponse, readResponseKeyEntry, axisAnswerCards, responseQuestionTypes, laterQuestionTypes, quizResponseTags,
   type QuizResponse, type QuizTruth, type QuizCloseness, type PlaceKey, type EstimateKey, type ClassicQuestionType, type ResponseQuestionType, type LaterQuestionType } from './quiz'

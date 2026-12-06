@@ -30,7 +30,7 @@ import { ruleControlsLayoutOf } from './laneHeader'
 import { mapEditsBetween, mapGripLabel, mapGripNotes, mapGripOf, mapGripSize, mapPathDrop, mapStationAt, paintMap } from './mapPaths'
 import { revealRule, writeRules, writtenText } from './learnRules'
 import { tallyAnswered } from './tally'
-import { axisAnswerCards, type QuizTruth } from './quiz'
+import { axisAnswerCards, unmarkedLabel, type QuizTruth } from './quiz'
 import { learnModel } from './learnHooks'
 
 /**
@@ -2041,7 +2041,8 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
 
   const noteName = (label: string) => label || 'This note'
   /** What a card is called in a sentence: its words, or that it has none. */
-  const cardName = (card: { label: string }) => card.label || 'The empty card'
+  // a card is said by its own name: a graded chip's result mark (✓ or ✗ with its ring) is the learner's view, not its name
+  const cardName = (card: { label: string; look?: WorkshopCardLook }) => unmarkedLabel(card) || 'The empty card'
   /**
    * What a screen reader hears of a note's shape as it joins or leaves the board: the card is
    * drawn as the board draws its cards, and the shape comes back when it is dragged off. A box
