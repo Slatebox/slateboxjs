@@ -14,19 +14,26 @@ export const CULLED = "data-sb-culled";
 export const culling = { active: 0, measuring: 0, deferred: new Set<() => void>() };
 
 /**
- * Run `fn` with `hosts` laid out, then set them aside again. A cull pass asked for meanwhile (a measure that edits the
- * slate, which refreshes the cull) waits until the hosts are set aside again: else it would decide what shows while
- * they are laid out only for the measure, and the measure's end would undo what it decided.
+ * unculled for several elements at once (a connector measures its line and both of its notes): each set-aside note
+ * (or line) an element is drawn in, or is, is laid out for `fn`, then set aside again. A cull pass asked for meanwhile
+ * (a measure that edits the slate, which refreshes the cull) waits until they are set aside again: else it would decide
+ * what shows while they are laid out only for the measure, and the measure's end would undo what it decided.
  */
-function layOut<T>(hosts: Element[], fn: () => T): T {
+export function unculledAll<T>(els: Array<Element | null | undefined>, fn: () => T): T {
+  if (!culling.active) return fn();
+  const hosts = new Set<Element>();
+  for (const el of els) {
+    const host = el?.closest?.(`[${CULLED}]`);
+    if (host) hosts.add(host);
+  }
+  if (!hosts.size) return fn();
   for (const host of hosts) host.removeAttribute(CULLED);
   culling.measuring++;
   try {
     return fn();
   } finally {
     for (const host of hosts) host.setAttribute(CULLED, "");
-    culling.measuring--;
-    if (!culling.measuring && culling.deferred.size) {
+    if (!--culling.measuring) {
       const passes = [...culling.deferred];
       culling.deferred.clear();
       for (const pass of passes) pass();
@@ -34,35 +41,11 @@ function layOut<T>(hosts: Element[], fn: () => T): T {
   }
 }
 
-/** The set-aside note (or connector) `el` is in, or itself: what to lay out to measure `el`. null when none. */
-function culledHost(el: Element | null | undefined): Element | null {
-  if (!el) return null;
-  if (el.hasAttribute?.(CULLED)) return el;
-  return typeof el.closest === "function" ? el.closest(`[${CULLED}]`) : null;
-}
-
 /**
  * Run `fn` (a measure of note `el`, or of anything drawn in it) with the note laid out for it, if the view cull set it
  * aside. Only that note comes back into layout, for the measure: the rest of the slate stays set aside.
  */
-export function unculled<T>(el: Element | null | undefined, fn: () => T): T {
-  if (!culling.active) return fn();
-  const host = culledHost(el);
-  if (!host) return fn();
-  return layOut([host], fn);
-}
-
-/** unculled for several elements at once (a connector measures its line and both of its notes). */
-export function unculledAll<T>(els: Array<Element | null | undefined>, fn: () => T): T {
-  if (!culling.active) return fn();
-  const hosts: Element[] = [];
-  for (const el of els) {
-    const host = culledHost(el);
-    if (host && !hosts.includes(host)) hosts.push(host);
-  }
-  if (!hosts.length) return fn();
-  return layOut(hosts, fn);
-}
+export const unculled = <T>(el: Element | null | undefined, fn: () => T): T => unculledAll([el], fn);
 
 export interface ViewCullHandle {
   /** Leave notes far outside the view out of layout and paint; resolves once the cull runs. */
