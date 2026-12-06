@@ -57,11 +57,16 @@ export class Relationships {
   ): Association {
     const assoc = createDefaultAssociation(this.node.id, childNode.id, data);
 
-    // A governed note is connected only by its host (slate.withPolicyAuthority).
+    // A governed note is connected only by its host (slate.withPolicyAuthority). That rule stops a NEW
+    // line (no id yet); a line that arrives with its id is one the slate already holds (a load, a
+    // collaborator's add, an end moved): it is drawn whatever the notes allow now. Owner bug 2026-12-06:
+    // a phone narrows every note to canConnect false (lines are a larger-screen tool), and the load
+    // refused every stored line, so each slate opened on a phone showed its notes without one line.
     const slate: any = (this.node as any).slate;
     if (
-      slate?.capabilitiesOf?.(this.node).canConnect === false ||
-      slate?.capabilitiesOf?.(childNode).canConnect === false
+      !data?.id &&
+      (slate?.capabilitiesOf?.(this.node).canConnect === false ||
+        slate?.capabilitiesOf?.(childNode).canConnect === false)
     ) {
       return assoc;
     }
