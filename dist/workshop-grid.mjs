@@ -1,4 +1,4 @@
-import { registerWorkshopRules as Se, workshopEditKinds as Q, workshopRuleSchema as K, said as b, nextWorkshopId as Me, workshopKeepsPicture as me, workshopFreshOverride as Oe, workshopOverrideMark as Le } from "./workshop-model.mjs";
+import { registerWorkshopRules as Se, workshopEditKinds as Q, workshopRuleSchema as K, said as b, workshopKeepsPicture as me, workshopFreshOverride as Me, nextWorkshopId as Oe, workshopOverrideMark as Le } from "./workshop-model.mjs";
 const C = 96, V = 72, L = (e) => Math.round(e * 100) / 100, Ne = { letter: [816, 1056], a4: [793.7, 1122.52] }, qe = { letter: [8.5, 11], a4: [8.27, 11.69] }, Ce = { letter: [612, 792], a4: [595.28, 841.89] }, ee = (e, t) => t === "landscape" ? [e[1], e[0]] : e, se = (e) => e === "a4" ? "A4" : "Letter";
 function be(e) {
   const [t, s] = ee(Ne[e.page.size], e.page.orientation);
@@ -351,7 +351,7 @@ function $e(e, t) {
   for (const { card: n, arrived: a, grew: l } of Qe(e, t)) {
     const d = n.tile?.type;
     if (!d) continue;
-    const f = Oe(e, n) || !!(n.override && e.cards.find((c) => c.id === n.id)?.override);
+    const f = Me(e, n) || !!(n.override && e.cards.find((c) => c.id === n.id)?.override);
     for (const c of s) {
       let r = null;
       if (c.kind === "tileTypes" && a && !f && !c.types.includes(d) && (r = ne(q(d)) + " aren’t one of this sheet’s tiles."), c.kind === "tileMax" && a && !f && n.laneId !== w && c.type === d) {
@@ -566,7 +566,7 @@ et({
     }
   }
 });
-const Z = (e) => Me(e, "tile");
+const Z = (e) => Oe(e, "tile");
 function tt(e, t) {
   let s = 2166136261;
   for (const a of t) s = Math.imul(s ^ a.charCodeAt(0), 16777619);
