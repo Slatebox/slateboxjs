@@ -268,10 +268,8 @@ function connectable(options, elmTarget) {
   // A note the view cull set aside (core/viewCull.ts) measures as nothing: the line and both of its notes are laid
   // out for the measure (a drag of one end, a collaborator's move of a note off screen).
   const laidOut = (fn) =>
-    unculledAll([con.source && con.source.node, con.target && con.target.node, con.connector && con.connector.node], fn);
-  con.update = function () {
-    return laidOut(updateNow);
-  };
+    unculledAll([con.source?.node, con.target?.node, con.connector?.node], fn);
+  con.update = () => laidOut(updateNow);
   function updateNow() {
     if (con.connector.attr("connectortype") == "default") {
       const pathData = con.computeConnectorCoordinates(con);
@@ -423,9 +421,7 @@ function connectable(options, elmTarget) {
   // Compute the endpoint's CURRENT attachment as a normalized local anchor
   // {x,y} in 0..1 on the node — used to switch an endpoint to ABSOLUTE lock
   // (freeze it where it is now) for L5.
-  con.getCurrentAnchor = function (which) {
-    return laidOut(() => currentAnchor(which));
-  };
+  con.getCurrentAnchor = (which) => laidOut(() => currentAnchor(which));
   function currentAnchor(which) {
     const shape = which === "source" ? con.source : con.target;
     const other = which === "source" ? con.target : con.source;
