@@ -776,7 +776,7 @@ export class Node {
     }
 
     if (!hasSvg) {
-      this.centerTextInitial();
+      this.centerText();
     }
 
     // Apply initial rotation if specified in options
@@ -813,8 +813,9 @@ export class Node {
     // A host policy may already claim this note (cursor, focus, pointer input).
     this.applyGovernance();
 
-    // The lines stay under the notes; a new note may make one under it a frame (core/lineLayer.ts).
-    (this.slate as any).keepLinesUnderNotes?.();
+    // The lines stay under the notes; a new note may make one under it a frame (core/lineLayer.ts). A document load
+    // puts them right once, as it ends (Serialization.ts), not once a note.
+    if (!(this.slate as any).isLoading?.()) (this.slate as any).keepLinesUnderNotes?.();
 
     // Signal that the node is fully created
     this._resolveReady();
@@ -3505,10 +3506,6 @@ export class Node {
 
   public isConnectorEnabled(): boolean {
     return this.connector.isEnabled();
-  }
-
-  private centerTextInitial() {
-    this.centerText();
   }
 
   private calculatePathBounds(

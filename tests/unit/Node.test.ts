@@ -1600,3 +1600,22 @@ describe("View-only drag", () => {
     expect(node.options.allowDrag).not.toBe(false);
   });
 });
+
+// ---------------------------------------------------------------------------
+// The line layer during a document load (course-perf 2026-12-07)
+// ---------------------------------------------------------------------------
+
+describe("the line layer during a document load", () => {
+  it("a note drawn while a load is in flight leaves the lines to the load (it settles them as it ends); one drawn after settles them itself", async () => {
+    const during = vi.fn();
+    await createNode({}, { isLoading: () => true, keepLinesUnderNotes: during });
+    expect(during).not.toHaveBeenCalled();
+    const after = vi.fn();
+    await createNode({}, { isLoading: () => false, keepLinesUnderNotes: after });
+    expect(after).toHaveBeenCalledTimes(1);
+    // a slate without isLoading (a host's own stand-in) settles as before
+    const plain = vi.fn();
+    await createNode({}, { keepLinesUnderNotes: plain });
+    expect(plain).toHaveBeenCalledTimes(1);
+  });
+});
