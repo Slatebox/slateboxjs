@@ -20,6 +20,14 @@
  * loads before play is pressed. Playing is this viewer's own: it is never saved
  * or sent to the room. The close button, Escape, or the next presentation step
  * puts the poster back.
+ *
+ * A pointer over the play button (or focus on it) opens the connections to the
+ * player's origins early (a preconnect: no request, no cookie). After a press the
+ * poster stays up with a spinner, under a still-hidden player, until the player
+ * says the video shows (YouTube's state messages; another host's frame load),
+ * so a press never leaves a black box while the player starts. A clip (a course's
+ * lecture segment: media.end) names its times in the caption and the button, and
+ * YouTube's player stops at its end.
  */
 import type { Node } from "./Node";
 import { type MediaValue } from "../operations/media";
@@ -34,6 +42,16 @@ export declare const MEDIA_CLASSES: Readonly<{
 /** The sandbox a player iframe runs in: the player's own scripts, nothing reaching the page. */
 export declare const MEDIA_IFRAME_SANDBOX = "allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox";
 export declare const MEDIA_IFRAME_ALLOW = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+/**
+ * How long a pressed player stays hidden under the poster: at most `cap`; `afterLoad` after its frame loads unless it
+ * says it is buffering (a player that never speaks, or one waiting for a press of its own, as Safari asks, shows then).
+ */
+export declare const MEDIA_REVEAL_MS: Readonly<{
+    cap: 8000;
+    afterLoad: 2500;
+}>;
+/** Open the connections to a provider's player origins once per page (a preconnect sends no request). */
+export declare function preconnectMedia(provider: string): void;
 /** Cut text to roughly fit `width` at `fontSize` (no layout pass: the caption is plain SVG). */
 export declare function fitText(text: string, width: number, fontSize: number): string;
 export declare class MediaNote {
@@ -44,6 +62,7 @@ export declare class MediaNote {
     private player;
     private closeButton;
     private openButton;
+    private waiting;
     constructor(node: Node);
     enable(): void;
     /** Stops any playback; the poster stays drawn. */
@@ -72,6 +91,16 @@ export declare class MediaNote {
     stop(): void;
     toggle(): void;
     destroy(): void;
+    /** Whether a pressed player is still hidden under the poster, starting. */
+    isStarting(): boolean;
+    /** A small turning ring over the poster while the player starts (still for reduced motion). */
+    private spinner;
+    /**
+     * Keep the player hidden over the poster until it shows a picture: YouTube's own state messages (playing, paused,
+     * cued, ended, or an error), else a short wait after its frame loads unless it says it is buffering, else a cap.
+     * Another host's player shows on load.
+     */
+    private waitToShow;
     /** Where the note's box starts inside its group (the background shape's corner). */
     private origin;
     private sizePlayer;

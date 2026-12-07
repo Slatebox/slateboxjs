@@ -56,6 +56,8 @@ export interface MediaValue {
     hash?: string;
     /** Where to start, in whole seconds. */
     start?: number;
+    /** Where a clip of the video ends, in whole seconds (a course's lecture segment). YouTube's player stops there. */
+    end?: number;
     title?: string;
     author?: string;
     /**
@@ -74,6 +76,13 @@ export declare function parseStart(raw: string | null | undefined): number | und
  * scheme is not a video address.
  */
 export declare function parseMediaUrl(raw: unknown): MediaValue | null;
+/** "0:07:52 to 0:22:11" for a clip (a video with an end), or undefined. */
+export declare function mediaClip(media: Pick<MediaValue, "start" | "end"> | null | undefined): string | undefined;
+/**
+ * The origins a press on this provider's play button reaches first: a pointer over the button (or focus on it)
+ * opens the connections early, so the player starts sooner. A preconnect sends no request and no cookie.
+ */
+export declare const MEDIA_PRECONNECT: Readonly<Record<MediaProvider, readonly string[]>>;
 /** True when the address is a video a media note can play. */
 export declare const isMediaUrl: (raw: unknown) => boolean;
 /**
@@ -81,8 +90,9 @@ export declare const isMediaUrl: (raw: unknown) => boolean;
  * pressed play: the player then starts at once, so one press plays. A note never
  * plays on its own.
  */
-export declare function mediaEmbedUrl(media: Pick<MediaValue, "provider" | "id" | "hash" | "start">, { play }?: {
+export declare function mediaEmbedUrl(media: Pick<MediaValue, "provider" | "id" | "hash" | "start" | "end">, { play, origin }?: {
     play?: boolean;
+    origin?: string;
 }): string | null;
 /**
  * A media value as an operation sends it ({url, title?, author?, poster?, ...}),
