@@ -730,7 +730,10 @@ export declare class Node {
     startConnectDrag(startEvent: any): void;
     /** Called by the Slate when this node is deselected. */
     onDeselected(): void;
-    /** A member of a group shows its plugs only once its group is entered (a closed group moves as one). */
+    /**
+     * A member of a group shows its plugs only once its group is entered (a closed group moves as one). A note left
+     * alone in its group (the rest deleted) is selected on its own, so it keeps them.
+     */
     private canUseConnectionHandles;
     /** The plugs live outside the node group so their geometry does not affect the note. */
     focusFirstConnectionHandle(): boolean;

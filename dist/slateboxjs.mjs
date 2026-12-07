@@ -15531,10 +15531,13 @@ const tn = class tn {
   onDeselected() {
     console.log("SELECTION_DEBUG: Node deselected", this.id);
   }
-  /** A member of a group shows its plugs only once its group is entered (a closed group moves as one). */
+  /**
+   * A member of a group shows its plugs only once its group is entered (a closed group moves as one). A note left
+   * alone in its group (the rest deleted) is selected on its own, so it keeps them.
+   */
   canUseConnectionHandles() {
     const t = this.options.groupId;
-    return (!t || this.slate.getEnteredGroupId() === t) && this.slate.options.enabled !== !1 && !this.slate.isReadOnly() && !this.slate.isCommentOnly() && !this.options.isLocked && this.slate.capabilitiesOf?.(this).canConnect !== !1;
+    return (!t || this.slate.getEnteredGroupId() === t || this.slate.getGroupMembers(t).length < 2) && this.slate.options.enabled !== !1 && !this.slate.isReadOnly() && !this.slate.isCommentOnly() && !this.options.isLocked && this.slate.capabilitiesOf?.(this).canConnect !== !1;
   }
   /** The plugs live outside the node group so their geometry does not affect the note. */
   focusFirstConnectionHandle() {
@@ -20847,7 +20850,7 @@ const ls = class ls {
    */
   enterGroup(t, e) {
     const i = this.getGroupMembers(t);
-    !i.length || this.isReadOnly() || (this.enteredGroupId = t, this.selectNodes([e && i.includes(e) ? e : i[0]]));
+    i.length < 2 || this.isReadOnly() || (this.enteredGroupId = t, this.selectNodes([e && i.includes(e) ? e : i[0]]));
   }
   /** Exit the currently-entered group and re-select it as a whole. */
   exitGroup() {
