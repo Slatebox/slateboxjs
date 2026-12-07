@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "50757429a0c462851d6116557b326546539111ad",
-  "branch": "train/batch-b",
+  "commit": "056f4e212b4b0ba886727dc53dd1fc1b074ab3f5",
+  "branch": "fix/gpu-camera",
   "dirty": false,
-  "builtAt": "2026-12-07T14:45:45.049Z"
+  "builtAt": "2026-12-07T16:20:10.470Z"
 }

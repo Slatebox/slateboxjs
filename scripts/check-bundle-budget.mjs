@@ -146,6 +146,10 @@ const ceilings = {
   // fetched only by a host that enables the cull: no first-load bytes.
   'canvas-viewCull-*.mjs': { raw: 12800, gzip: 4300 },
   'viewCull-*.mjs': { raw: 12800, gzip: 4300 },
+  // The composited camera (core/gpuCamera.ts): fetched the first time a host asks (gpuCamera(slate) from the main entry:
+  // the presenter, a course, the library's live slate, a view-only canvas), so a slate that never asks loads none of it.
+  // Measured 8664/3378 at its first build, plus a little. Not in the canvas entry: no first-load bytes.
+  'gpuCamera-*.mjs': { raw: 9200, gzip: 3600 },
   // Transient note effects (core/effects.ts: ripple, pulse, glow, shake): fetched the first time a note asks for one
   // (Slate.effect / preloadEffects). Set from its first build, plus a little.
   'canvas-effects-*.mjs': { raw: 5000, gzip: 2000 },

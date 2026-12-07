@@ -24460,6 +24460,7 @@ function xS(n, t, { holdMs: e = V_, fadeMs: i = Z_, max: s = K_ } = {}) {
   }
   return o.sort((r, a) => (Te(a.record.updatedAt) ?? 0) - (Te(r.record.updatedAt) ?? 0)), o.slice(0, s);
 }
+const _S = (n, t) => import("./gpuCamera-CqCgwg9K.mjs").then((e) => e.attachGpuCamera(n, t));
 function nS(n, t = {}) {
   return new Qn(n, t);
 }
@@ -24534,6 +24535,7 @@ export {
   hx as flightDuration,
   Pv as fontsUsed,
   cS as getFilterNames,
+  _S as gpuCamera,
   jw as hitTestNodeBoxes,
   pa as inkNote,
   Ms as isInkNote,
