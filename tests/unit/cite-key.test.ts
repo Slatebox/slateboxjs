@@ -76,3 +76,15 @@ describe("backdrop role", () => {
     expect(readSlate(result.slate, { ids: ["a"] }).nodes[0]).toMatchObject({ role: "backdrop" });
   });
 });
+
+describe("an infographic's page", () => {
+  it("is known by its role or its part, and nothing else is", async () => {
+    const { isPageBackdrop } = await import("../../src/core/Slate");
+    expect(isPageBackdrop({ options: { sbRole: "backdrop" } })).toBe(true);
+    expect(isPageBackdrop({ options: { sbRole: "background", sbPart: { section: "page", slot: "backdrop", index: 0 } } })).toBe(true);
+    expect(isPageBackdrop({ options: { sbRole: "background", sbPart: { section: "page", slot: "glow", index: 1 } } })).toBe(true);
+    expect(isPageBackdrop({ options: { sbRole: "card", sbPart: { section: "steps", slot: "card" } } })).toBe(false);
+    expect(isPageBackdrop({ options: { sbRole: "background" } })).toBe(false);
+    expect(isPageBackdrop(null)).toBe(false);
+  });
+});
