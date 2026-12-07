@@ -117,6 +117,21 @@ test.describe("plug-circle hover reveal (§node)", () => {
     expect(nearB).toHaveLength(4);
   });
 
+  test("a note left alone in its group (the rest deleted) keeps its dots", async ({ page }) => {
+    await page.goto("/test.html");
+    await page.waitForFunction(() => (window as any).Slatebox);
+    await boot(page);
+    await page.evaluate(() => {
+      const v2 = (window as any).__s.v2;
+      v2.groupNodes([v2.nodes.one("A"), v2.nodes.one("B")]);
+      v2.clearSelection();
+      v2.removeNode("B");
+    });
+    await page.waitForTimeout(200);
+    expect(await page.evaluate(() => (window as any).__s.v2.nodes.one("A").options.groupId)).toBeTruthy();
+    expect(await hoverAndRead(page, "A")).toHaveLength(4);
+  });
+
   test("the page behind an infographic shows no dots", async ({ page }) => {
     await page.goto("/test.html");
     await page.waitForFunction(() => (window as any).Slatebox);

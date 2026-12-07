@@ -3448,8 +3448,8 @@ export class Slate {
    */
   public enterGroup(groupId: string, member?: Node): void {
     const members = this.getGroupMembers(groupId);
-    // A viewer (read-only, a presenter's audience) sees a group as one thing.
-    if (!members.length || this.isReadOnly()) return;
+    // A viewer (read-only, a presenter's audience) sees a group as one thing; a note alone in its group is no group.
+    if (members.length < 2 || this.isReadOnly()) return;
     this.enteredGroupId = groupId;
     this.selectNodes([member && members.includes(member) ? member : members[0]]);
   }

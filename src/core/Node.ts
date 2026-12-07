@@ -4350,10 +4350,13 @@ export class Node {
     // Note: Slate now handles resize/rotate disabling
   }
 
-  /** A member of a group shows its plugs only once its group is entered (a closed group moves as one). */
+  /**
+   * A member of a group shows its plugs only once its group is entered (a closed group moves as one). A note left
+   * alone in its group (the rest deleted) is selected on its own, so it keeps them.
+   */
   private canUseConnectionHandles(): boolean {
     const gid = this.options.groupId;
-    return (!gid || this.slate.getEnteredGroupId() === gid) &&
+    return (!gid || this.slate.getEnteredGroupId() === gid || this.slate.getGroupMembers(gid).length < 2) &&
       this.slate.options.enabled !== false && !this.slate.isReadOnly() &&
       !this.slate.isCommentOnly() && !this.options.isLocked &&
       this.slate.capabilitiesOf?.(this).canConnect !== false;
