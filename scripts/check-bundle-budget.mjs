@@ -150,6 +150,11 @@ const ceilings = {
   // the presenter, a course, the library's live slate, a view-only canvas), so a slate that never asks loads none of it.
   // Measured 8664/3378 at its first build, plus a little. Not in the canvas entry: no first-load bytes.
   'gpuCamera-*.mjs': { raw: 9200, gzip: 3600 },
+  // The alignment guides (core/alignGuides.ts: dashed guides and snap while notes are dragged): fetched on a note's first
+  // drag, in both the canvas and the main entry. Moving the old snap-to-neighbors code here took 229 bytes off the canvas
+  // first load. Measured 5113/2271 (canvas) and 5151/2295 (main) at their first build, plus a little.
+  'canvas-alignGuides-*.mjs': { raw: 5500, gzip: 2450 },
+  'alignGuides-*.mjs': { raw: 5500, gzip: 2450 },
   // Transient note effects (core/effects.ts: ripple, pulse, glow, shake): fetched the first time a note asks for one
   // (Slate.effect / preloadEffects). Set from its first build, plus a little.
   'canvas-effects-*.mjs': { raw: 5000, gzip: 2000 },

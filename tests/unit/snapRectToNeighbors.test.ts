@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { snapRectToNeighbors } from "../../src/core/Node";
+import { snapRectToNeighbors } from "../../src/core/alignGuides";
 
 // Snap-to-neighbors (Miro smart-align): a dragged rect snaps so one of its
 // edges/centers lines up with a neighbor's, within the threshold. No-op otherwise.

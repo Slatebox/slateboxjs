@@ -284,8 +284,11 @@ export interface SlateOptions {
     top?: number;
     showGrid?: boolean;
     gridSize?: number;
+    /** A dragged note snaps to the edges and centers of its neighbors (with alignment guides; Alt holds it off). */
     snapToObjects?: boolean;
     snapToGrid?: boolean;
+    /** Dashed alignment guides while notes are dragged (core/alignGuides.ts). On unless false. */
+    alignmentGuides?: boolean;
     showCoordinates?: boolean;
     useInertiaScrolling?: boolean;
     zoom?: {

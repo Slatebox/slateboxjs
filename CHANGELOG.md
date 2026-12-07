@@ -13,6 +13,16 @@
 
 ### Added
 
+- Alignment guides while notes are dragged (owner: "the guiding dashed lines that show alignment while dragging ...
+  this used to be there", v1's `gridLines.js`). Thin dashed lines show where a dragged note, or a whole dragged
+  selection, lines up with a nearby note's left, center or right (top, middle or bottom); rotated notes count by
+  their bounding boxes. With snap to objects on (`viewPort.snapToObjects`) the drag snaps to a guide within 6 screen
+  pixels (10 for a finger) at any zoom, and a guide in reach wins over the grid on its axis; with it off a guide shows
+  only once the notes are aligned. Holding Alt (Option) holds the snap and the guides off for that move. Lines are one
+  screen pixel wide at any zoom, local only (never broadcast, saved or undone), and gone on release; none on a
+  view-only slate or in a presentation. `viewPort.alignmentGuides: false` turns them off. The code is its own chunk
+  (core/alignGuides.ts), fetched on a note's first drag: the old snap-to-neighbors scan moved into it, so the canvas
+  first load is 229 bytes smaller.
 - `camera.bounds(box | null)` keeps the view inside a box (world units) while a host lets people explore, for
   example a course stop: every pan and zoom (wheel, drag, pinch, touch, the zoom calls) stops at the box's edges, and
   zooming out stops at the whole box. `null` restores free movement; `camera.bounds()` reads the box. The camera's own

@@ -96,55 +96,8 @@ const plugLabels: Record<PlugDirection, string> = {
   left: "Add connected note to the left",
 };
 
-interface SnapRect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/**
- * Smart-align a rect to a set of neighbor rects: return the position where the
- * rect's nearest edge/center (left/center/right, top/middle/bottom) lines up
- * with a neighbor's matching edge/center, within `threshold` px. Unchanged when
- * nothing is close. Pure + independently testable (drives node snap-to-objects).
- */
-export function snapRectToNeighbors(
-  rect: SnapRect,
-  others: SnapRect[],
-  threshold = 8
-): { x: number; y: number } {
-  const { x, y, width: w, height: h } = rect;
-  const myXs = [x, x + w / 2, x + w];
-  const myYs = [y, y + h / 2, y + h];
-  let snapX = x;
-  let snapY = y;
-  let bestDX = threshold;
-  let bestDY = threshold;
-  for (const o of others) {
-    const otherXs = [o.x, o.x + o.width / 2, o.x + o.width];
-    const otherYs = [o.y, o.y + o.height / 2, o.y + o.height];
-    for (const mx of myXs) {
-      for (const oX of otherXs) {
-        const d = Math.abs(mx - oX);
-        if (d < bestDX) {
-          bestDX = d;
-          snapX = x + (oX - mx);
-        }
-      }
-    }
-    for (const my of myYs) {
-      for (const oY of otherYs) {
-        const d = Math.abs(my - oY);
-        if (d < bestDY) {
-          bestDY = d;
-          snapY = y + (oY - my);
-        }
-      }
-    }
-  }
-  return { x: snapX, y: snapY };
-}
+/** The alignment guides (core/alignGuides.ts): fetched on a note's first drag, so a slate's first load carries none. */
+let guides: any;
 
 export interface NodeLinkOptions {
   show?: boolean;
@@ -1361,51 +1314,22 @@ export class Node {
    * was not on the grid (a library copy's title jumped 6 units), and that jump
    * counted as a move: an undo step and a save for a click.
    */
-  private placeFromDragDelta(dx: number, dy: number): { dx: number; dy: number } {
+  private placeFromDragDelta(dx: number, dy: number, event?: any): { dx: number; dy: number } {
     const from = this.preDragPosition ?? { x: this.options.x ?? 0, y: this.options.y ?? 0 };
     if (Math.abs(dx) <= Node.CLICK_SLOP && Math.abs(dy) <= Node.CLICK_SLOP) {
       this.options.x = from.x;
       this.options.y = from.y;
+      guides?.hide?.(this);
       return { dx: 0, dy: 0 };
     }
-    this.options.x = from.x + dx;
-    this.options.y = from.y + dy;
-    // Snap to grid when enabled — no-op unless slate.grid.snapToGrid is on.
-    const snapped = this.slate.grid?.snapPoint?.(this.options.x, this.options.y);
-    if (snapped) {
-      this.options.x = snapped.x;
-      this.options.y = snapped.y;
-    }
-    // Snap to neighbors (align edges/centers) when enabled — no-op otherwise.
-    if (this.slate.options.viewPort?.snapToObjects) {
-      const aligned = this.snapToNeighbors(this.options.x, this.options.y);
-      this.options.x = aligned.x;
-      this.options.y = aligned.y;
-    }
-    return { dx: this.options.x - from.x, dy: this.options.y - from.y };
-  }
-
-  /**
-   * "Snap to neighbors" (Miro smart-align): nudge (x, y) so one of this node's
-   * edges or center lines up with a nearby node's matching edge/center. Gated by
-   * the caller on viewPort.snapToObjects.
-   */
-  private snapToNeighbors(x: number, y: number): { x: number; y: number } {
-    const rect = {
-      x,
-      y,
-      width: this.options.width || 0,
-      height: this.options.height || 0,
-    };
-    const others = this.slate.nodes.allNodes
-      .filter((n: Node) => n !== this)
-      .map((n: Node) => ({
-        x: n.options.x || 0,
-        y: n.options.y || 0,
-        width: n.options.width || 0,
-        height: n.options.height || 0,
-      }));
-    return snapRectToNeighbors(rect, others);
+    const x = from.x + dx;
+    const y = from.y + dy;
+    // The guides snap to the notes it lines up with (snap to objects) and to the grid (snap to grid), and show where it
+    // lines up; until their chunk arrives, only the grid snaps (a no-op unless slate.grid.snapToGrid is on).
+    const at = guides?.place?.(this, x, y, event) ?? this.slate.grid?.snapPoint?.(x, y) ?? { x, y };
+    this.options.x = at.x;
+    this.options.y = at.y;
+    return { dx: at.x - from.x, dy: at.y - from.y };
   }
 
   /**
@@ -1884,6 +1808,8 @@ export class Node {
       const governance = this.slate.governanceOf?.(this);
       if (governance) this.beginGovernedDrag(governance.policy, event);
       else try {
+        // Fetch the alignment guides on the first drag; a drag that never ended leaves no guides behind.
+        (guides ||= import("./alignGuides").then((m) => (guides = m), () => (guides = 0))).end?.(this);
         const selected: Node[] = this.slate.getSelectedNodes?.() || [];
         if (selected.length > 1 && selected.includes(this)) {
           for (const other of selected) {
@@ -1936,7 +1862,7 @@ export class Node {
         // The FINAL (persisted) position, snapped like every dragmove frame: this
         // is the value that broadcasts + saves. A click (no real pointer travel)
         // keeps the note where it was, unsnapped (see placeFromDragDelta).
-        const { dx: feffDx, dy: feffDy } = this.placeFromDragDelta(fdx, fdy);
+        const { dx: feffDx, dy: feffDy } = this.placeFromDragDelta(fdx, fdy, event);
         // Finalize group siblings with the same (snapped) delta.
         for (const sib of this._groupDragSiblings) {
           sib.node.options.x = sib.x + feffDx;
@@ -1945,6 +1871,7 @@ export class Node {
         }
       }
 
+      guides?.end?.(this);
       // Capture the moved group before clearing pre-drag state.
       const movedSiblings = this._groupDragSiblings;
       this._groupDragSiblings = [];
@@ -2061,7 +1988,7 @@ export class Node {
         // Snap the primary node (grid, neighbors), then move group siblings by the
         // SNAPPED delta so a multi-selection keeps its relative layout instead of
         // each node snapping independently.
-        const { dx: effDx, dy: effDy } = this.placeFromDragDelta(dx, dy);
+        const { dx: effDx, dy: effDy } = this.placeFromDragDelta(dx, dy, event);
         this.applyPositionAndRotation();
         // A single ordinary note: a host may show what dropping it here would do.
         if (!this._groupDragSiblings.length) this.slate.offerFreeMove?.(this, this.slate.clientToWorld(ptr));
