@@ -188,7 +188,7 @@ export interface StoredArtwork {
 export const NOTE_ROLES = [
   "title", "subtitle", "kicker", "body", "stat", "label", "callout", "badge",
   "icon", "art", "hero", "chart-mark", "legend", "divider", "source", "footer",
-  "card", "frame", "background",
+  "card", "frame", "background", "backdrop",
 ] as const;
 export type NoteRole = (typeof NOTE_ROLES)[number];
 

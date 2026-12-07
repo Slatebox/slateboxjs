@@ -82,6 +82,7 @@ describe("open-slate: every key a write accepts reads back equal", () => {
     artwork: { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="40" height="20" data-sb-token-fill="bg"/></svg>`, fit: "slice", align: "xMinYMid", tokens: { bg: "#336699" } },
     role: "stat",
     part: { section: "kpis", slot: "value", index: 1 },
+    cite: { facts: [{ id: "f-hybrid", display: "62%", status: "sourced", value: 62, source: { kind: "url", ref: "https://example.org/report", title: "The report" } }] },
   };
   // A read gives the artwork's settings and size, never its markup (keys/artwork.ts): the one key
   // whose read is not the value written.
