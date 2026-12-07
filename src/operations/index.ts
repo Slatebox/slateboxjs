@@ -68,6 +68,8 @@ export {
   readMediaValue,
   readMedia,
   mediaLabel,
+  mediaClip,
+  MEDIA_PRECONNECT,
 } from "./media";
 export type { MediaValue, MediaProvider } from "./media";
 export { PHOTO_LIMITS, PHOTO_NOTE_LONG_SIDE, readPhotoValue, photoNoteSize, storePhoto, readPhoto } from "./photo";

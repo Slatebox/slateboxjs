@@ -59,6 +59,8 @@ export interface MediaValue {
   hash?: string;
   /** Where to start, in whole seconds. */
   start?: number;
+  /** Where a clip of the video ends, in whole seconds (a course's lecture segment). YouTube's player stops there. */
+  end?: number;
   title?: string;
   author?: string;
   /**
@@ -194,6 +196,25 @@ export function parseMediaUrl(raw: unknown): MediaValue | null {
   return null;
 }
 
+/** h:mm:ss, as a chapter list writes it. */
+const clock = (s: number): string => `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+
+/** "0:07:52 to 0:22:11" for a clip (a video with an end), or undefined. */
+export function mediaClip(media: Pick<MediaValue, "start" | "end"> | null | undefined): string | undefined {
+  return media?.end ? `${clock(media.start || 0)} to ${clock(media.end)}` : undefined;
+}
+
+/**
+ * The origins a press on this provider's play button reaches first: a pointer over the button (or focus on it)
+ * opens the connections early, so the player starts sooner. A preconnect sends no request and no cookie.
+ */
+export const MEDIA_PRECONNECT: Readonly<Record<MediaProvider, readonly string[]>> = Object.freeze({
+  youtube: Object.freeze(["https://www.youtube-nocookie.com", "https://www.youtube.com", "https://i.ytimg.com"]),
+  vimeo: Object.freeze(["https://player.vimeo.com", "https://i.vimeocdn.com", "https://f.vimeocdn.com"]),
+  loom: Object.freeze(["https://www.loom.com", "https://cdn.loom.com"]),
+  gamma: Object.freeze(["https://gamma.app"]),
+});
+
 /** True when the address is a video a media note can play. */
 export const isMediaUrl = (raw: unknown): boolean => parseMediaUrl(raw) !== null;
 
@@ -202,13 +223,22 @@ export const isMediaUrl = (raw: unknown): boolean => parseMediaUrl(raw) !== null
  * pressed play: the player then starts at once, so one press plays. A note never
  * plays on its own.
  */
-export function mediaEmbedUrl(media: Pick<MediaValue, "provider" | "id" | "hash" | "start">, { play = false }: { play?: boolean } = {}): string | null {
+export function mediaEmbedUrl(
+  media: Pick<MediaValue, "provider" | "id" | "hash" | "start" | "end">,
+  { play = false, origin }: { play?: boolean; origin?: string } = {}
+): string | null {
   const auto = play ? "1" : "0";
   switch (media?.provider) {
     case "youtube": {
       if (!YOUTUBE_ID.test(media.id)) return null;
       const query = new URLSearchParams({ autoplay: auto, rel: "0", playsinline: "1", modestbranding: "1" });
       if (media.start) query.set("start", String(media.start));
+      if (media.end && media.end > (media.start || 0)) query.set("end", String(media.end));
+      // The page that frames the player (origin) hears its state (enablejsapi): the poster stays up until the video shows.
+      if (origin && /^https?:\/\/[^/\s]+$/.test(origin)) {
+        query.set("enablejsapi", "1");
+        query.set("origin", origin);
+      }
       return `https://www.youtube-nocookie.com/embed/${media.id}?${query}`;
     }
     case "vimeo": {
@@ -253,7 +283,7 @@ const dimension = (value: unknown) => (typeof value === "number" && Number.isFin
 export function readMediaValue(value: unknown): { ok: true; media: MediaValue } | { ok: false; message: string } {
   if (!value || typeof value !== "object" || Array.isArray(value)) return { ok: false, message: "must be an object with the video's url." };
   const input = value as Record<string, unknown>;
-  const allowed = ["url", "provider", "id", "hash", "start", "title", "author", "poster", "posterWidth", "posterHeight"];
+  const allowed = ["url", "provider", "id", "hash", "start", "end", "title", "author", "poster", "posterWidth", "posterHeight"];
   const unknown = Object.keys(input).filter((key) => !allowed.includes(key));
   if (unknown.length) return { ok: false, message: `has fields it does not take: ${unknown.join(", ")}.` };
   const parsed = parseMediaUrl(input.url);
@@ -264,6 +294,9 @@ export function readMediaValue(value: unknown): { ok: true; media: MediaValue } 
     return { ok: false, message: "poster must be an https address or a poster this app stored (/sbimages/media-posters/...)." };
   const start = input.start === undefined ? parsed.start : Number.isSafeInteger(input.start) && (input.start as number) > 0 && (input.start as number) <= MEDIA_LIMITS.startSeconds ? (input.start as number) : NaN;
   if (Number.isNaN(start)) return { ok: false, message: `start must be whole seconds from 1 to ${MEDIA_LIMITS.startSeconds}.` };
+  const end = input.end;
+  if (end !== undefined && !(Number.isSafeInteger(end) && (end as number) > (start || 0) && (end as number) <= MEDIA_LIMITS.startSeconds))
+    return { ok: false, message: `end must be whole seconds after start, up to ${MEDIA_LIMITS.startSeconds}.` };
   const title = cleanText(input.title, MEDIA_LIMITS.titleLength);
   const author = cleanText(input.author, MEDIA_LIMITS.authorLength);
   const posterWidth = dimension(input.posterWidth);
@@ -273,6 +306,7 @@ export function readMediaValue(value: unknown): { ok: true; media: MediaValue } 
     media: {
       ...parsed,
       ...(start ? { start } : {}),
+      ...(end !== undefined ? { end: end as number } : {}),
       ...(title ? { title } : {}),
       ...(author ? { author } : {}),
       ...(typeof input.poster === "string" ? { poster: input.poster } : {}),
@@ -313,6 +347,7 @@ export function readMedia(options: Record<string, any>): Record<string, any> | n
     ...(media.title ? { title: media.title } : {}),
     ...(media.author ? { author: media.author } : {}),
     ...(media.start ? { start: media.start } : {}),
+    ...(media.end ? { end: media.end } : {}),
     ...(media.poster ? { poster: media.poster } : {}),
   };
 }

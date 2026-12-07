@@ -20,9 +20,17 @@
  * loads before play is pressed. Playing is this viewer's own: it is never saved
  * or sent to the room. The close button, Escape, or the next presentation step
  * puts the poster back.
+ *
+ * A pointer over the play button (or focus on it) opens the connections to the
+ * player's origins early (a preconnect: no request, no cookie). After a press the
+ * poster stays up with a spinner, under a still-hidden player, until the player
+ * says the video shows (YouTube's state messages; another host's frame load),
+ * so a press never leaves a black box while the player starts. A clip (a course's
+ * lecture segment: media.end) names its times in the caption and the button, and
+ * YouTube's player stops at its end.
  */
 import type { Node } from "./Node";
-import { isVideoProvider, mediaEmbedUrl, mediaLabel, MEDIA_HOST_NAMES, type MediaValue } from "../operations/media";
+import { isVideoProvider, mediaClip, mediaEmbedUrl, mediaLabel, MEDIA_HOST_NAMES, MEDIA_PRECONNECT, type MediaValue } from "../operations/media";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const XHTML_NS = "http://www.w3.org/1999/xhtml";
@@ -42,6 +50,30 @@ export const MEDIA_IFRAME_ALLOW = "autoplay; encrypted-media; picture-in-picture
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
+/**
+ * How long a pressed player stays hidden under the poster: at most `cap`; `afterLoad` after its frame loads unless it
+ * says it is buffering (a player that never speaks, or one waiting for a press of its own, as Safari asks, shows then).
+ */
+export const MEDIA_REVEAL_MS = Object.freeze({ cap: 8000, afterLoad: 2500 });
+const BUFFERING = 3;
+// YouTube's player states that mean a picture shows: playing, paused, ended, cued.
+const SHOWING = new Set([1, 2, 0, 5]);
+const YOUTUBE_PLAYER = "https://www.youtube-nocookie.com";
+// A poster address safe inside a CSS url(""): https or a path on the app, nothing that closes the string.
+const CSS_POSTER = /^(?:https:\/\/|\/(?!\/))[^\s"'()\\]+$/;
+
+/** Open the connections to a provider's player origins once per page (a preconnect sends no request). */
+export function preconnectMedia(provider: string): void {
+  const head = typeof document !== "undefined" ? document.head : null;
+  for (const origin of MEDIA_PRECONNECT[provider as keyof typeof MEDIA_PRECONNECT] || []) {
+    if (!head || head.querySelector(`link[rel="preconnect"][href="${origin}"]`)) continue;
+    const link = document.createElement("link");
+    link.rel = "preconnect";
+    link.href = origin;
+    head.appendChild(link);
+  }
+}
+
 /** Cut text to roughly fit `width` at `fontSize` (no layout pass: the caption is plain SVG). */
 export function fitText(text: string, width: number, fontSize: number): string {
   const max = Math.max(1, Math.floor(width / (fontSize * 0.56)));
@@ -56,6 +88,7 @@ export class MediaNote {
   private player: SVGForeignObjectElement | null = null;
   private closeButton: SVGGElement | null = null;
   private openButton: SVGGElement | null = null;
+  private waiting: (() => void) | null = null;
 
   constructor(node: Node) {
     this.node = node;
@@ -149,7 +182,9 @@ export class MediaNote {
       const host = MEDIA_HOST_NAMES[media.provider] || "Video";
       const video = isVideoProvider(media.provider);
       // A gamma's caption names where it lives, so a picture of the slate (an export) says where to open it.
-      const where = video ? (media.author ? `${host} · ${media.author}` : host) : `${host} · ${media.url.replace(/^https:\/\//, "")}`;
+      const named = video ? (media.author ? `${host} · ${media.author}` : host) : `${host} · ${media.url.replace(/^https:\/\//, "")}`;
+      const clip = mediaClip(media);
+      const where = clip ? `${named} · ${clip}` : named;
       const lines: Array<[string, number, string, string]> = [
         [media.title || (video ? `${host} video` : host), titleSize, "700", "1"],
         [where, hostSize, "500", "0.82"],
@@ -181,7 +216,15 @@ export class MediaNote {
     if (playable) {
       play.setAttribute("role", "button");
       play.setAttribute("tabindex", "0");
-      play.setAttribute("aria-label", isVideoProvider(media.provider) ? `Play ${mediaLabel(media)}` : `Open ${mediaLabel(media)} here`);
+      const clip = mediaClip(media);
+      play.setAttribute(
+        "aria-label",
+        !isVideoProvider(media.provider)
+          ? `Open ${mediaLabel(media)} here`
+          : clip
+            ? `Play video: ${media.title || `${MEDIA_HOST_NAMES[media.provider]} video`}, ${clip}`
+            : `Play ${mediaLabel(media)}`
+      );
       play.setAttribute("style", "cursor:pointer");
     } else {
       // A still picture: the button is part of the look, not something to press.
@@ -205,7 +248,12 @@ export class MediaNote {
     tri.setAttribute("pointer-events", "none");
     play.appendChild(tri);
     overlay.appendChild(play);
-    if (playable) this.bindActivate(play, () => this.play());
+    if (playable) {
+      this.bindActivate(play, () => this.play());
+      const warm = () => preconnectMedia(media.provider);
+      play.addEventListener("pointerenter", warm, { once: true });
+      play.addEventListener("focus", warm, { once: true });
+    }
 
     group.appendChild(overlay);
     this.overlay = overlay;
@@ -232,13 +280,21 @@ export class MediaNote {
     const group = this.node?.svgGroup?.node as SVGGElement | undefined;
     if (!this.canPlay() || !media || !group) return false;
     if (this.player) return true;
-    const src = mediaEmbedUrl(media, { play: true });
+    const youtube = media.provider === "youtube";
+    const origin = typeof location !== "undefined" ? location.origin : undefined;
+    const src = mediaEmbedUrl(media, { play: true, ...(youtube && origin ? { origin } : {}) });
     if (!src) return false;
+    preconnectMedia(media.provider);
 
     const fo = document.createElementNS(SVG_NS, "foreignObject");
     fo.setAttribute("class", MEDIA_CLASSES.player);
     const box = document.createElementNS(XHTML_NS, "div") as HTMLDivElement;
-    box.setAttribute("style", "width:100%;height:100%;margin:0;padding:0;background:#000;overflow:hidden");
+    // The poster under the player while it starts: never a black box.
+    const poster = typeof this.node.options.image === "string" && CSS_POSTER.test(this.node.options.image) ? this.node.options.image : "";
+    box.setAttribute(
+      "style",
+      `width:100%;height:100%;margin:0;padding:0;position:relative;overflow:hidden;background:#111418${poster ? ` url("${poster}") center/cover no-repeat` : ""}`
+    );
     const frame = document.createElementNS(XHTML_NS, "iframe") as HTMLIFrameElement;
     frame.setAttribute("src", src);
     frame.setAttribute("title", mediaLabel(media));
@@ -246,8 +302,10 @@ export class MediaNote {
     frame.setAttribute("allow", MEDIA_IFRAME_ALLOW);
     frame.setAttribute("allowfullscreen", "");
     frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-    frame.setAttribute("style", "width:100%;height:100%;border:0;display:block");
+    frame.setAttribute("style", "width:100%;height:100%;border:0;display:block;opacity:0;transition:opacity .2s");
     box.appendChild(frame);
+    const spinner = this.spinner();
+    box.appendChild(spinner);
     fo.appendChild(box);
     // Under the selection chrome the slate draws outside the group; over the poster.
     group.appendChild(fo);
@@ -280,12 +338,14 @@ export class MediaNote {
 
     if (this.overlay) this.overlay.setAttribute("display", "none");
     this.sizePlayer();
+    this.waitToShow(frame, spinner, youtube);
     this.node.slate?.announce?.(`${isVideoProvider(media.provider) ? "Playing" : "Showing"} ${mediaLabel(media)}`);
     return true;
   }
 
   /** Take the player away and show the poster again. */
   public stop(): void {
+    this.waiting?.();
     const was = this.player !== null;
     this.player?.remove();
     this.player = null;
@@ -314,7 +374,79 @@ export class MediaNote {
     (this as any).node = null;
   }
 
+  /** Whether a pressed player is still hidden under the poster, starting. */
+  public isStarting(): boolean {
+    return this.waiting !== null;
+  }
+
   // ─── Private ─────────────────────────────────────────────────────
+
+  /** A small turning ring over the poster while the player starts (still for reduced motion). */
+  private spinner(): HTMLElement {
+    const wrap = document.createElementNS(XHTML_NS, "div") as HTMLDivElement;
+    wrap.setAttribute("class", "media-note-starting");
+    wrap.setAttribute("role", "status");
+    wrap.setAttribute("aria-label", "Starting the video");
+    wrap.setAttribute("style", "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none");
+    const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    wrap.innerHTML =
+      '<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#000" fill-opacity=".55"/>' +
+      '<path d="M22 8a14 14 0 0 1 14 14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round">' +
+      (still ? "" : '<animateTransform attributeName="transform" type="rotate" from="0 22 22" to="360 22 22" dur=".9s" repeatCount="indefinite"/>') +
+      "</path></svg>";
+    return wrap;
+  }
+
+  /**
+   * Keep the player hidden over the poster until it shows a picture: YouTube's own state messages (playing, paused,
+   * cued, ended, or an error), else a short wait after its frame loads unless it says it is buffering, else a cap.
+   * Another host's player shows on load.
+   */
+  private waitToShow(frame: HTMLIFrameElement, spinner: HTMLElement, youtube: boolean): void {
+    let state: number | undefined;
+    let afterLoad: ReturnType<typeof setTimeout> | undefined;
+    const show = () => {
+      done();
+      frame.style.opacity = "1";
+    };
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== YOUTUBE_PLAYER || event.source !== frame.contentWindow) return;
+      let data: any;
+      try {
+        data = typeof event.data === "string" ? JSON.parse(event.data) : event.data;
+      } catch {
+        return;
+      }
+      if (data?.event === "onError") return show();
+      const said = data?.info?.playerState;
+      if (typeof said !== "number") return;
+      state = said;
+      if (SHOWING.has(said)) show();
+    };
+    const onLoad = () => {
+      if (!youtube) return show();
+      try {
+        frame.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: this.node?.id ?? "media", channel: "widget" }), YOUTUBE_PLAYER);
+      } catch {
+        /* the cap still shows it */
+      }
+      afterLoad = setTimeout(() => {
+        if (state !== BUFFERING) show();
+      }, MEDIA_REVEAL_MS.afterLoad);
+    };
+    const cap = setTimeout(show, MEDIA_REVEAL_MS.cap);
+    const done = () => {
+      clearTimeout(cap);
+      if (afterLoad) clearTimeout(afterLoad);
+      frame.removeEventListener("load", onLoad);
+      if (youtube && typeof window !== "undefined") window.removeEventListener("message", onMessage);
+      spinner.remove();
+      this.waiting = null;
+    };
+    frame.addEventListener("load", onLoad);
+    if (youtube && typeof window !== "undefined") window.addEventListener("message", onMessage);
+    this.waiting = done;
+  }
 
   /** Where the note's box starts inside its group (the background shape's corner). */
   private origin(): { x: number; y: number } {
