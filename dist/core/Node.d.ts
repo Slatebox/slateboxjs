@@ -225,6 +225,8 @@ export declare class Node {
     private draggedPlug?;
     private _connHandleHideTimer;
     private _connHandlesPinned;
+    /** The plug dot whose ghost is wanted while plugPreview.ts is still on its way. */
+    private _previewWanted?;
     private connectionPreview?;
     slate: Slate;
     private isDragging;
@@ -660,7 +662,6 @@ export declare class Node {
      */
     getConnection(targetNodeId: string): import("./Connector").Connection | null;
     isConnectorEnabled(): boolean;
-    private centerTextInitial;
     private calculatePathBounds;
     private setupSelectionBehavior;
     /**
@@ -728,6 +729,10 @@ export declare class Node {
     startConnectDrag(startEvent: any): void;
     /** Called by the Slate when this node is deselected. */
     onDeselected(): void;
+    /**
+     * A member of a group shows its plugs only once its group is entered (a closed group moves as one). A note left
+     * alone in its group (the rest deleted) is selected on its own, so it keeps them.
+     */
     private canUseConnectionHandles;
     /** The plugs live outside the node group so their geometry does not affect the note. */
     focusFirstConnectionHandle(): boolean;
@@ -735,7 +740,13 @@ export declare class Node {
     /** A touch on empty canvas can start at most 14 displayed CSS pixels from a selected plug. */
     beginNearbyTouchConnection(event: PointerEvent): boolean;
     private beginPlugGesture;
-    private updateConnectionHandlePositions;
+    /**
+     * Places the plug dots: 9 px dots on 18 px hit circles, 12 px out from the middle of each edge. A coarse
+     * pointer has no hover: its dots show on a selected note, where a touch up to 14 px from one takes it
+     * (beginNearbyTouchConnection), so its hit circle is the dot itself. Every size is in screen pixels, so a dot looks the same at every zoom (as the rotate
+     * knob does, RotateKnob.ts); the slate calls this again when the view zooms (Slate.frameViewChanged).
+     */
+    updateConnectionHandlePositions(): void;
     /**
      * Miro-style: reveal the plug-circles when the node is hovered (not just when
      * selected), so you can drag-to-connect without selecting first. A hide
@@ -767,7 +778,6 @@ export declare class Node {
     private hideHandlesForDrag;
     private showConnectionHandles;
     private hideConnectionHandles;
-    private showConnectionPreview;
     /**
      * The note's box at rest, in canvas coordinates: the matrix from `geo`'s own
      * units to the canvas, and the box's centre. A running or finished node
@@ -776,10 +786,8 @@ export declare class Node {
      * resting matrix (core/Animations.ts restingScreenCTM), never the frame.
      */
     private restingGeometry;
-    /** The outline the plug preview draws: any path shape but the plain rectangle (kept as the rounded ghost). */
-    private previewOutline;
-    private createPreviewShape;
-    private addArrowheadToConnector;
+    /** The ghost for a hovered plug dot: drawn by plugPreview.ts, at once once it is here, else when it arrives. */
+    private showConnectionPreview;
     private hideConnectionPreview;
     /** Show connection handles (4 blue dots) on this node for creating connected siblings. */
     enableConnectionHandles(): void;
