@@ -16,12 +16,12 @@ export { applyTypePackage } from "./typePackage";
 const NOTE_ROLE_KEYS: Record<string, (value: unknown) => boolean> = {
   sbRole: (value) => typeof value === "string" && (NOTE_ROLES as readonly string[]).includes(value),
   sbPart: isNotePart,
-  sbCite: isNoteCite,
+  cite: isNoteCite,
 };
 
 /** A note's infographic role and part from onNodeOptionsChanged (null removes one), drawn as data-sb-role, -section and -slot. */
 export function applyNoteRoleOptions(node: any, data: Record<string, unknown>): void {
-  if (!node || !data || !("sbRole" in data || "sbPart" in data || "sbCite" in data)) return;
+  if (!node || !data || !("sbRole" in data || "sbPart" in data || "cite" in data)) return;
   for (const [key, valid] of Object.entries(NOTE_ROLE_KEYS)) {
     if (!(key in data)) continue;
     const value = data[key];

@@ -1,5 +1,5 @@
 /**
- * The facts a note shows and where each comes from (keys/artwork.ts cite, stored as options.sbCite): its check, with
+ * The facts a note shows and where each comes from (keys/artwork.ts cite, stored as options.cite, the app's key): its check, with
  * no imports beyond the shared types, so the canvas's Invoker checks a room's package without the key tables in its
  * first load. The engine stores, copies and exports it and never interprets it; the app's Facts and sources panel and
  * its facts actions own its meaning (app docs/infographics-contract.md, E1).

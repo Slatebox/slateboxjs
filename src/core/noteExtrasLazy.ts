@@ -28,7 +28,7 @@ function load(): Promise<ExtrasModule> {
 const later = (fn: (m: ExtrasModule) => void) => void load().then(fn, () => {});
 
 /** Whether a note carries a role, a part or an accent to write on its group. */
-const hasRole = (o: Record<string, any> | null | undefined) => Boolean(o && (o.sbRole != null || o.sbPart != null || o.sbCite != null || o.sbAccent != null));
+const hasRole = (o: Record<string, any> | null | undefined) => Boolean(o && (o.sbRole != null || o.sbPart != null || o.cite != null || o.sbAccent != null));
 
 /** Nothing was written before the code arrived, so a note with no role has nothing to take off until then. */
 export function applyRoleAttributes(node: any): void {
@@ -65,5 +65,5 @@ export function applyArtworkPackage(slate: Slate, pkg: SlatePackage): void {
 }
 export function applyNoteRoleOptions(node: any, data: Record<string, unknown>): void {
   if (extras) return extras.applyNoteRoleOptions(node, data);
-  if (data && ("sbRole" in data || "sbPart" in data || "sbCite" in data)) later((m) => node?.isRemoved || m.applyNoteRoleOptions(node, data));
+  if (data && ("sbRole" in data || "sbPart" in data || "cite" in data)) later((m) => node?.isRemoved || m.applyNoteRoleOptions(node, data));
 }

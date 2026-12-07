@@ -155,10 +155,10 @@ export const ARTWORK_KEYS: Record<string, NodeKey> = {
     description:
       "The facts the note shows and where each comes from: {facts: [{id, display, status (sourced, unsourced or changed), text?, value?, source? {kind url or doc, ref?, title?}}]}, 1 to 12 facts. Kept, copied and exported with the note; the engine never reads it. null for none.",
     store: (options, value) => {
-      if (value === null) delete options.sbCite;
-      else options.sbCite = copyCite(value);
+      if (value === null) delete options.cite;
+      else options.cite = copyCite(value);
     },
-    read: (options) => (isNoteCite(options.sbCite) ? copyCite(options.sbCite) : null),
+    read: (options) => (isNoteCite(options.cite) ? copyCite(options.cite) : null),
   },
 };
 
@@ -173,6 +173,6 @@ export function artworkPackages(id: string, changes: Record<string, any>, option
   }
   if (changes.role !== undefined) packages.push({ type: "onNodeOptionsChanged", data: { id, options: { sbRole: options.sbRole ?? null } } });
   if (changes.part !== undefined) packages.push({ type: "onNodeOptionsChanged", data: { id, options: { sbPart: options.sbPart ?? null } } });
-  if (changes.cite !== undefined) packages.push({ type: "onNodeOptionsChanged", data: { id, options: { sbCite: options.sbCite ?? null } } });
+  if (changes.cite !== undefined) packages.push({ type: "onNodeOptionsChanged", data: { id, options: { cite: options.cite ?? null } } });
   return packages;
 }
