@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "290dfa0eda42fdcf1fe8c60d322d9d94b38cfaa5",
+  "commit": "787bd5b41b1b4eade5b2dc82163e6f00949e470a",
   "branch": "fix/video-facade",
-  "dirty": true,
-  "builtAt": "2026-12-07T14:00:29.817Z"
+  "dirty": false,
+  "builtAt": "2026-12-07T14:10:42.683Z"
 }
