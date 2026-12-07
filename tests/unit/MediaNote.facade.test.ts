@@ -1,5 +1,5 @@
 // The lite embed (2026-12-07, a course's lecture stop showed a black box for a long time): the poster shows with no
-// player and no request to the video host; a pointer over the button preconnects; a press keeps the poster up under a
+// player and no request to the video host; nothing reaches the video host before the press, not even a preconnect; a press keeps the poster up under a
 // hidden player until the player says the video shows; a clip names its times and YouTube's player stops at its end.
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { MediaNote, MEDIA_CLASSES, MEDIA_REVEAL_MS } from "../../src/core/MediaNote";
@@ -39,16 +39,19 @@ describe("MediaNote lite embed", () => {
     expect(group.querySelector(`.${MEDIA_CLASSES.play}`)!.getAttribute("aria-label")).toBe("Play video: Let's build GPT, 0:07:52 to 0:22:11");
   });
 
-  it("preconnects to the player's origins once when a pointer or focus reaches the button", () => {
+  it("opens no connection to the video host on hover or focus; the press preconnects once to the player's origins", () => {
     const { node, group } = fakeNode();
     new MediaNote(node).render();
     const play = group.querySelector(`.${MEDIA_CLASSES.play}`)!;
     play.dispatchEvent(new Event("pointerenter"));
+    play.dispatchEvent(new Event("pointerover", { bubbles: true }));
     play.dispatchEvent(new Event("focus"));
+    expect(document.head.querySelector("link")).toBeNull();
+    expect(group.querySelector("iframe")).toBeNull();
+    press(group);
     const links = [...document.head.querySelectorAll('link[rel="preconnect"]')].map((l) => l.getAttribute("href"));
     expect(links).toContain("https://www.youtube-nocookie.com");
     expect(new Set(links).size).toBe(links.length);
-    expect(group.querySelector("iframe")).toBeNull();
   });
 
   it("a press puts the official nocookie player in with autoplay and the clip's start and end", () => {
