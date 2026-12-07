@@ -296,6 +296,8 @@ function drawExport(
       // selection shape) — matched by prefix so none are missed.
       '[class*="svg_select"]',
       ".connection-handle", // node drag-to-connect plugs
+      ".connection-handle-hit", // and their invisible hit circles
+      ".sb-entered-group", // the dashed outline round a group being edited member by member
       ".connector-handle", // line endpoint drag handles (distinct class!)
       ".connector-handle-glyph", // the marks on those handles (follows / pinned / free)
       "[data-sb-effect]", // a ripple or glow playing on a note (core/effects): transient, never part of the slate

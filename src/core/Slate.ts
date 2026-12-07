@@ -125,6 +125,11 @@ export interface SlateEvents {
    * the selection starts, and with `moving: false` and the new place when it ends.
    */
   onSelectionFrame?: (frame: SelectionFrame) => void;
+  /**
+   * A group was entered to edit its members one by one (a double-click, a slow second click, Enter), with its
+   * groupId, or left (Escape, a click outside it), with null. Local to this viewer: never sent to the room.
+   */
+  onGroupEntered?: (groupId: string | null) => void;
   isReadOnly?: () => boolean;
   isCommentOnly?: () => boolean;
   canRemoveComments?: () => boolean;
@@ -390,7 +395,21 @@ export class Slate {
    * just that member instead of expanding to the whole group. null = not inside
    * any group.
    */
-  private enteredGroupId: string | null = null;
+  private _entered: string | null = null;
+  private get enteredGroupId(): string | null {
+    return this._entered;
+  }
+  /** Every way in or out of a group tells the host (events.onGroupEntered) and redraws the dashed outline. */
+  private set enteredGroupId(groupId: string | null) {
+    if (groupId === this._entered) return;
+    this._entered = groupId;
+    // A member's plug dots belong to the group it was in: the next hover asks again.
+    (this as any)._connHoverOwner?.releaseConnHover();
+    this.scheduleSelectionFrame();
+    this.options.events?.onGroupEntered?.(groupId);
+  }
+  /** The dashed outline round the entered group (outlineEnteredGroup). */
+  private _groupOutline?: any;
   private _coordinateIntervalId: ReturnType<typeof setInterval> | null = null;
   /**
    * Provenance of the last real pointerdown (client coords, whether it hit the
@@ -2925,8 +2944,9 @@ export class Slate {
    */
   public frameViewChanged(): void {
     if (this._destroyed) return;
-    // The rotate knobs are sized in screen px: a zoom re-sizes them.
+    // The rotate knobs and the plug dots are sized in screen px: a zoom re-sizes them.
     relayoutRotateKnobs(this.element);
+    for (const node of [...this.selectedNodes, (this as any)._connHoverOwner]) node?.updateConnectionHandlePositions();
     if (this._frameViewTimer) clearTimeout(this._frameViewTimer);
     this._frameViewTimer = setTimeout(() => {
       this._frameViewTimer = null;
@@ -2980,7 +3000,9 @@ export class Slate {
       this._frameQueued = false;
       if (this._destroyed) return;
       // While something moves, the frame is sent once it stops.
-      if (this._frameGestures.size || this._frameViewTimer || this._frameSettleTimer) return;
+      const moving = this._frameGestures.size || this._frameViewTimer || this._frameSettleTimer;
+      this.outlineEnteredGroup(!!moving);
+      if (moving) return;
       this.emitSelectionFrame(this.getSelectionFrame());
       // Handles drawn a frame later can change the clearance; check once more then.
       if (typeof requestAnimationFrame !== "undefined" && this._frameRecheck === null) {
@@ -2991,6 +3013,28 @@ export class Slate {
         });
       }
     });
+  }
+
+  /**
+   * A light dashed outline round the entered group's members, so it reads that they are being edited one by
+   * one (Escape steps out). Its line stays 1.5 screen px at every zoom; hidden while something moves.
+   */
+  private outlineEnteredGroup(hide: boolean): void {
+    this._groupOutline?.remove();
+    this._groupOutline = undefined;
+    const members = hide ? [] : this.getGroupMembers(this._entered);
+    if (!members.length) return;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const node of members) {
+      const b = this.rotatedBounds(node);
+      x0 = Math.min(x0, b.minX), y0 = Math.min(y0, b.minY), x1 = Math.max(x1, b.maxX), y1 = Math.max(y1, b.maxY);
+    }
+    this._groupOutline = (this.markersContainer || this.canvas)
+      .rect(x1 - x0 + 12, y1 - y0 + 12)
+      .move(x0 - 6, y0 - 6)
+      .fill("none")
+      .stroke({ color: "#2d6cdf", width: 1.5, dasharray: "6 4" })
+      .attr({ "vector-effect": "non-scaling-stroke", "pointer-events": "none", class: "sb-entered-group" });
   }
 
   private emitSelectionFrame(frame: SelectionFrame): void {
@@ -3404,7 +3448,8 @@ export class Slate {
    */
   public enterGroup(groupId: string, member?: Node): void {
     const members = this.getGroupMembers(groupId);
-    if (!members.length) return;
+    // A viewer (read-only, a presenter's audience) sees a group as one thing.
+    if (!members.length || this.isReadOnly()) return;
     this.enteredGroupId = groupId;
     this.selectNodes([member && members.includes(member) ? member : members[0]]);
   }
@@ -3528,7 +3573,8 @@ export class Slate {
     // selected: a drag that starts on empty paper pans or box-selects instead of pulling the page out from under
     // its sections. Selected, it moves like any note; nothing is locked (E1).
     // (what an unselected page keeps from a person: moving it)
-    const held = isPageBackdrop(node) && !(this.selectedNodes || []).includes(node as Node) ? { canMove: false } : null;
+    // Nor is a line drawn from it: it is the page, not a note (no plug dots, at any time).
+    const held = isPageBackdrop(node) ? { canConnect: false, ...(!(this.selectedNodes || []).includes(node as Node) && { canMove: false }) } : null;
     return narrowed || held ? Object.freeze({ ...base, ...held, ...narrowed }) : base;
   }
 

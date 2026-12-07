@@ -169,6 +169,17 @@ describe("events.nodeCapabilities: a host keeps some notes for itself", () => {
     expect(slate.isHostNarrowed({ id: "n" })).toBe(true);
   });
 
+  it("an infographic's page never shows plug dots (canConnect false), selected or not; it is held still only unselected", () => {
+    const page = { id: "p", options: { sbRole: "backdrop" } };
+    const slate = capsOf({}, { selectedNodes: [] });
+    expect(slate.capabilitiesOf(page)).toMatchObject({ canConnect: false, canMove: false });
+    slate.selectedNodes = [page];
+    expect(slate.capabilitiesOf(page)).toMatchObject({ canConnect: false, canMove: true });
+    const glow = { id: "g", options: { sbRole: "background", sbPart: { section: "page", slot: "glow", index: 1 } } };
+    expect(slate.capabilitiesOf(glow).canConnect).toBe(false);
+    expect(slate.capabilitiesOf({ id: "n", options: { sbRole: "card" } }).canConnect).toBe(true);
+  });
+
   it("a note it does not answer for, a hook that throws, and the host's own changes are free", () => {
     expect(capsOf({ nodeCapabilities: () => null }).capabilitiesOf({ id: "n" }).canEditText).toBe(true);
     expect(capsOf({ nodeCapabilities: () => { throw new Error("x"); } }).capabilitiesOf({ id: "n" }).canEditText).toBe(true);

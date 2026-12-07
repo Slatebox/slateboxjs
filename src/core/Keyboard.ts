@@ -9,7 +9,8 @@
  * - Ctrl+C / Ctrl+V: copy / paste selected nodes
  * - Ctrl+D: duplicate selected nodes in place (offset)
  * - Arrow keys: nudge selected nodes (a host that took them over, slate.claimArrowKeys, gets them first)
- * - Escape: deselect all
+ * - Escape: step back one level (out of an entered group, then deselect all)
+ * - Enter with a group selected: go into the group, on one of its notes
  * - Enter, or simply typing, with one note selected: edit its text on the canvas
  */
 
@@ -215,9 +216,9 @@ export class Keyboard {
       case "Enter":
         // A held connector activation can continue repeating after focus moves to its child.
         if (e.repeat && target.matches("[data-node-id]")) break;
-        // If exactly one node is selected, Enter begins inline text editing
-        // (Miro parity); otherwise fall back to selecting the focused node.
-        if (this.startInlineEditSelected(e)) break;
+        // A selected group: Enter goes into it. If exactly one node is selected, Enter begins inline text
+        // editing (Miro parity); otherwise fall back to selecting the focused node.
+        if (this.enterSelectedGroup(e) || this.startInlineEditSelected(e)) break;
         this.selectFocused(e);
         break;
 
@@ -648,6 +649,25 @@ export class Keyboard {
 
     e.preventDefault();
     return node.editor.startInline({ caret: "end", insert: e.key, heldKey: e.key }) === true;
+  }
+
+  /**
+   * Enter on a selected group (all its members, not yet entered) goes into it, selecting the member last under
+   * the pointer, else its first note with words to edit; Enter again then edits that note, Escape steps back out.
+   */
+  private enterSelectedGroup(e: KeyboardEvent): boolean {
+    const slate: any = this.slate;
+    const selected: any[] = slate.selectedNodes || [];
+    const gid = selected[0]?.options?.groupId;
+    if (selected.length < 2 || !gid || slate.getEnteredGroupId?.() === gid || slate.isReadOnly?.()) return false;
+    if (selected.some((node) => node.options?.groupId !== gid)) return false;
+    e.preventDefault();
+    const hovered = slate._hoverNode;
+    slate.enterGroup(
+      gid,
+      selected.includes(hovered) ? hovered : selected.find((node) => String(node.options?.text ?? "").trim() && node.canEditTextInline?.()),
+    );
+    return true;
   }
 
   /**

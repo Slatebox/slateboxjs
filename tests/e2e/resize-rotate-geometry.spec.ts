@@ -28,26 +28,30 @@ async function geometry(page: Page) {
         .matrixTransform(poly.getScreenCTM());
       return Math.hypot(handle.x - pt.x, handle.y - pt.y);
     });
-    const offsets = [
-      [0.5, 0, 0, -35],
-      [1, 0.5, 20, 0],
-      [0.5, 1, 0, 20],
-      [0, 0.5, -20, 0],
+    // Each plug dot sits 12 screen px out from the middle of its edge, along the line from the note's centre
+    // through that middle, at any zoom, size or turn (Node.updateConnectionHandlePositions).
+    const mids = [
+      [0.5, 0],
+      [1, 0.5],
+      [0.5, 1],
+      [0, 0.5],
     ];
+    const middle = new DOMPoint(box.x + box.width / 2, box.y + box.height / 2).matrixTransform(target.getScreenCTM());
     const plugs = ["top", "right", "bottom", "left"].map((name, i) => {
       const el = document.querySelector(
         ".connection-handle-" + name,
       ) as SVGCircleElement;
       const r = el?.getBoundingClientRect();
       if (!r?.width) return null;
-      const [x, y, dx, dy] = offsets[i];
-      const expected = new DOMPoint(
-        box.x + x * box.width + dx,
-        box.y + y * box.height + dy,
+      const [x, y] = mids[i];
+      const edge = new DOMPoint(
+        box.x + x * box.width,
+        box.y + y * box.height,
       ).matrixTransform(target.getScreenCTM());
+      const out = 12 / (Math.hypot(edge.x - middle.x, edge.y - middle.y) || 1);
       return Math.hypot(
-        r.x + r.width / 2 - expected.x,
-        r.y + r.height / 2 - expected.y,
+        r.x + r.width / 2 - (edge.x + (edge.x - middle.x) * out),
+        r.y + r.height / 2 - (edge.y + (edge.y - middle.y) * out),
       );
     });
     const center = {

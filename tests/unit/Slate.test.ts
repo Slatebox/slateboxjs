@@ -635,6 +635,22 @@ describe("Slate", () => {
       expect(slate.getEnteredGroupId()).toBe(gid);
     });
 
+    it("tells the host when a group is entered and left (events.onGroupEntered), once each way", () => {
+      const { slate, add } = makeGroupSlate();
+      const seen: Array<string | null> = [];
+      (slate as any).options.events = { onGroupEntered: (gid: string | null) => seen.push(gid) };
+      const a = add({ id: "a" });
+      const b = add({ id: "b" });
+      const outsider = add({ id: "z" });
+      const gid = slate.groupNodes([a, b])!;
+      slate.enterGroup(gid, a);
+      slate.selectNodes([b]); // still inside: no news
+      slate.exitGroup();
+      slate.enterGroup(gid, b);
+      slate.selectNodes([outsider]); // a click outside steps out
+      expect(seen).toEqual([gid, null, gid, null]);
+    });
+
     it("exitGroup re-selects the whole group and clears entered state", () => {
       const { slate, add } = makeGroupSlate();
       const a = add({ id: "a" });
