@@ -164,6 +164,11 @@ export type { PresentationStep } from './core/Presentation'
 // Eased camera flights (Prezi arcs, roll, cuts) and the maths behind them.
 export { Camera, cameraFor, cameraBetween, viewboxFor, viewboxWithin, flightDuration } from './core/Camera'
 export type { CameraState, CameraBox, CameraTarget, CameraViewport, CameraArc, FlyOptions } from './core/Camera'
+// The composited camera for a slate that is only looked at (a presenter, a course, a view-only page): the view moves
+// as one GPU layer and is drawn again once it settles. core/gpuCamera.ts, fetched the first time a host asks for it.
+export const gpuCamera = (slate: any, options?: GpuCameraOptions): Promise<GpuCamera> => import('./core/gpuCamera').then((m) => m.attachGpuCamera(slate, options))
+export type { GpuCamera, GpuCameraOptions } from './core/gpuCamera'
+import type { GpuCamera, GpuCameraOptions } from './core/gpuCamera'
 // The drill between a note and the slate it opens (the pile a drill-in note is drawn as, the zoom's frames).
 export type { DrillInput, DrillKind, DrillPlan } from './core/drillNav'
 export type { FilterDef } from './core/Filters'
