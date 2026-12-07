@@ -382,7 +382,13 @@ export function attachGpuCamera(slate: any, options: GpuCameraOptions = {}): Gpu
       const flight = fly0.call(camera, target, opts);
       const done = () => {
         flights = Math.max(0, flights - 1);
-        if (flights || down || gesture) return;
+        if (flights) return;
+        // A wheel or a press during the flight (its own settle timer found the flight still running): it settles after
+        // the gesture, never leaving the view drawn at the old viewBox and stretched by the layer once the camera lands.
+        if (down || gesture) {
+          later();
+          return;
+        }
         // The next frame: a flight of several legs (out, across, in) moves as one.
         if (frame) win.cancelAnimationFrame(frame);
         frame = win.requestAnimationFrame(() => {

@@ -252,6 +252,38 @@ describe("gpuCamera on a page (jsdom)", () => {
     vi.useRealTimers();
   });
 
+  it("a wheel or a press during a flight still commits once the flight lands and the gesture is over", async () => {
+    // review 2026-12-07: a wheel over the course during a flight (the player ignores it) set the gesture, its settle
+    // timer fired while the flight still ran, and the landing skipped its settle: the view stayed stretched by the layer
+    // over the old viewBox (blurry text) until the next gesture.
+    const run = frames();
+    const { host, svg, slate } = page();
+    const gpu = attachGpuCamera(slate, { settle: 30 });
+    const layer = svg.parentNode as HTMLElement;
+    for (const press of [false, true]) {
+      const stop = press ? { x: 0, y: 0, width: 1000, height: 600 } : { x: 3000, y: 2000, width: 500, height: 300 };
+      const flight = slate.camera.flyTo({ bbox: stop }, { duration: 200 });
+      await run(3);
+      if (press) {
+        host.dispatchEvent(new Event("pointerdown"));
+        window.dispatchEvent(new Event("pointerup"));
+      } else host.dispatchEvent(new Event("wheel"));
+      // the gesture's own timer runs out while the flight still flies
+      await new Promise((r) => setTimeout(r, 60));
+      expect(gpu.moving()).toBe(true);
+      await run();
+      await flight;
+      await run();
+      await new Promise((r) => setTimeout(r, 60));
+      expect(gpu.moving(), press ? "press" : "wheel").toBe(false);
+      expect(layer.style.transform).toBe("");
+      const [x, y, w, h] = svg.getAttribute("viewBox")!.split(" ").map(Number);
+      expect(x + w / 2).toBeCloseTo(stop.x + stop.width / 2, 3);
+      expect(y + h / 2).toBeCloseTo(stop.y + stop.height / 2, 3);
+    }
+    expect(gpu.stats().commits).toBe(2);
+  });
+
   it("keeps the camera's bounds hold over its own writes", () => {
     frames();
     const { host, svg, canvas, slate } = page();
