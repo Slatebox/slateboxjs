@@ -21,8 +21,9 @@
  * or sent to the room. The close button, Escape, or the next presentation step
  * puts the poster back.
  *
- * A pointer over the play button (or focus on it) opens the connections to the
- * player's origins early (a preconnect: no request, no cookie). After a press the
+ * Nothing reaches the video host before the press, not even a preconnect (a
+ * connection tells the host who is looking); the press opens the connections to
+ * the player's origins alongside the player itself. After a press the
  * poster stays up with a spinner, under a still-hidden player, until the player
  * says the video shows (YouTube's state messages; another host's frame load),
  * so a press never leaves a black box while the player starts. A clip (a course's
@@ -248,12 +249,8 @@ export class MediaNote {
     tri.setAttribute("pointer-events", "none");
     play.appendChild(tri);
     overlay.appendChild(play);
-    if (playable) {
-      this.bindActivate(play, () => this.play());
-      const warm = () => preconnectMedia(media.provider);
-      play.addEventListener("pointerenter", warm, { once: true });
-      play.addEventListener("focus", warm, { once: true });
-    }
+    // No preconnect on hover or focus: until the press the video host hears nothing, not even a connection (privacy).
+    if (playable) this.bindActivate(play, () => this.play());
 
     group.appendChild(overlay);
     this.overlay = overlay;
