@@ -2846,6 +2846,9 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     wanted = { model, skip: how.skip, grip: how.grip, animate: how.animate !== false }
     const nodes = artwork(model)
     const waiting: Promise<void>[] = []
+    // The board's columns go to the back as they are drawn; the slate's frames and lines are put right once for the
+    // whole board, not once a column (each pass reads every note on the slate: 1.5 s of a big course's load at 4x CPU).
+    let restack = false
     for (const { options: v1 } of nodes) {
       const id = v1.id as string
       if (owned.has(id)) continue
@@ -2859,7 +2862,10 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
         if (owned.get(id) !== node) return
         node.applyGovernance?.()
         hitBox(node, v1)
-        if (behind(id)) node.toBack?.(false)
+        if (behind(id)) {
+          node.svgGroup?.back?.()
+          restack = true
+        }
         if (kindOf(id)?.kind === 'handle') node.svgGroup?.front?.()
         const label = accessibleName(wanted?.model ?? model, id)
         if (label) node.svgGroup?.node?.setAttribute('aria-label', label)
@@ -2867,6 +2873,11 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     }
     const request = wanted
     pending = Promise.all([pending, ...waiting]).then(() => {
+      // as Node.toBack(false) does for one note: a frame stays behind what it holds, the lines under the notes
+      if (restack && !destroyed) {
+        slate.keepFramesBehind?.({ list: false })
+        slate.keepLinesUnderNotes?.()
+      }
       // Only the latest request is applied; earlier ones were superseded while notes were being created.
       if (destroyed || wanted !== request) return
       settle(artwork(request.model), request)
