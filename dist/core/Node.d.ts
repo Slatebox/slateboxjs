@@ -660,7 +660,6 @@ export declare class Node {
      */
     getConnection(targetNodeId: string): import("./Connector").Connection | null;
     isConnectorEnabled(): boolean;
-    private centerTextInitial;
     private calculatePathBounds;
     private setupSelectionBehavior;
     /**
