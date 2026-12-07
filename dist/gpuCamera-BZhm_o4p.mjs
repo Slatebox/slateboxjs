@@ -11,7 +11,7 @@ function ht(t, n, i, e, s, f = !1) {
   const r = j(n, e, s, f);
   return { x: i.tx + i.s * (r.k * t.x + r.tx), y: i.ty + i.s * (r.k * t.y + r.ty) };
 }
-const _ = (t, n) => {
+const b = (t, n) => {
   const i = Math.min(t.x, n.x), e = Math.min(t.y, n.y);
   return { x: i, y: e, width: Math.max(t.x + t.width, n.x + n.width) - i, height: Math.max(t.y + t.height, n.y + n.height) - e };
 }, E = (t, n) => {
@@ -20,7 +20,7 @@ const _ = (t, n) => {
 }, nt = (t, n) => n.x >= t.x && n.y >= t.y && n.x + n.width <= t.x + t.width && n.y + n.height <= t.y + t.height;
 function ot(t, n, i, e, s, f, r = 32) {
   let w = I(t, i, f);
-  for (let l = 1; l <= r; l++) w = _(w, I(tt(t, n, l / r, i, e, s), i, f));
+  for (let l = 1; l <= r; l++) w = b(w, I(tt(t, n, l / r, i, e, s), i, f));
   return w;
 }
 function st(t) {
@@ -59,8 +59,8 @@ class lt {
   }
   /** Keep `box` laid out for this move (a flight's path) from now until it settles. */
   coverWith(n, i) {
-    let e = this.covered ? _(this.covered, n) : n;
-    i && (e = _(e, E(i, J))), this.covered = e, this.io.cover(e);
+    let e = this.covered ? b(this.covered, n) : n;
+    i && (e = b(e, E(i, J))), this.covered = e, this.io.cover(e);
   }
   /** Commit: the viewBox takes the view shown, the layer is cleared, the cover let go. */
   settle() {
@@ -76,20 +76,20 @@ function at(t, n = {}) {
     return { moving: () => !1, settle() {
     }, stats: () => ({ moves: 0, frames: 0, redraws: 0, commits: 0 }), destroy() {
     } };
-  const w = Math.max(0, n.settle ?? 120), l = t.camera, b = l?.bounds?.() ?? null;
-  b && l.bounds(null);
+  const w = Math.max(0, n.settle ?? 120), l = t.camera, P = l?.bounds?.() ?? null;
+  P && l.bounds(null);
   const U = Object.prototype.hasOwnProperty.call(i, "viewbox"), C = i.viewbox, g = f.createElement("div");
   g.className = "sb-gpu-camera", g.style.cssText = "display:block;width:100%;height:100%;transform-origin:0 0;will-change:transform", s.insertBefore(g, e), g.appendChild(e);
   const V = e.style.overflow;
   e.style.overflow = "visible";
   const Q = s.style.overflow;
   r.getComputedStyle?.(s)?.overflow === "visible" && (s.style.overflow = "hidden"), e.setAttribute(K, "");
-  let P = null;
-  const X = () => P || (P = { w: e.clientWidth || 1, h: e.clientHeight || 1 }), Y = () => /slice/.test(e.getAttribute("preserveAspectRatio") || "");
+  let S = null;
+  const X = () => S || (S = { w: e.clientWidth || 1, h: e.clientHeight || 1 }), Y = () => /slice/.test(e.getAttribute("preserveAspectRatio") || "");
   let F = null;
   const v = t.viewCull, p = v?.pin;
   let A = null, T = null;
-  const W = () => p?.call(v, T && A ? _(T, A) : T ?? A);
+  const W = () => p?.call(v, T && A ? b(T, A) : T ?? A);
   v && p && (v.pin = (o) => {
     A = o, W();
   });
@@ -117,7 +117,7 @@ function at(t, n = {}) {
   let y = 0, x = !1, B = !1, O = 0, m = 0;
   const M = () => {
     r.clearTimeout(O), O = 0, m && r.cancelAnimationFrame?.(m), m = 0, B = !1, d.settle();
-  }, S = () => {
+  }, _ = () => {
     r.clearTimeout(O), O = r.setTimeout(() => {
       O = 0, !y && !x && M();
     }, w);
@@ -127,9 +127,9 @@ function at(t, n = {}) {
     const c = st(o);
     if (!c) return C.apply(this, o);
     const h = y > 0 || x || B;
-    return d.write(c, h), d.moving && !y && S(), this;
+    return d.write(c, h), d.moving && !y && _(), this;
   };
-  i.viewbox = G, b && l.bounds(b);
+  i.viewbox = G, P && l.bounds(P);
   const k = Object.prototype.hasOwnProperty.call(e, "getBoundingClientRect") ? e.getBoundingClientRect : null;
   e.getBoundingClientRect = function() {
     const o = (k ?? Object.getPrototypeOf(this).getBoundingClientRect).call(this);
@@ -142,9 +142,9 @@ function at(t, n = {}) {
   const $ = () => {
     x = !0;
   }, Z = () => {
-    B = !0, S();
+    B = !0, _();
   }, z = () => {
-    x && (x = !1, d.moving && S());
+    x && (x = !1, d.moving && _());
   }, q = [
     [s, "wheel", Z, !0],
     [s, "pointerdown", $, !0],
@@ -155,7 +155,7 @@ function at(t, n = {}) {
   ];
   for (const [o, c, h, a] of q) o.addEventListener(c, h, { capture: a, passive: !0 });
   const L = typeof r.ResizeObserver == "function" ? new r.ResizeObserver(() => {
-    P = null, d.moving && M();
+    S = null, d.moving && M();
   }) : null;
   L?.observe?.(e);
   const R = l?.flyTo;
@@ -173,9 +173,15 @@ function at(t, n = {}) {
     } catch {
     }
     const N = R.call(l, o, c), H = () => {
-      y = Math.max(0, y - 1), !(y || x || B) && (m && r.cancelAnimationFrame(m), m = r.requestAnimationFrame(() => {
-        m = 0, !y && !x && !B && M();
-      }));
+      if (y = Math.max(0, y - 1), !y) {
+        if (x || B) {
+          _();
+          return;
+        }
+        m && r.cancelAnimationFrame(m), m = r.requestAnimationFrame(() => {
+          m = 0, !y && !x && !B && M();
+        });
+      }
     };
     return Promise.resolve(N).then(H, H), N;
   });
@@ -201,6 +207,6 @@ export {
   nt as insideBox,
   it as layerTransform,
   ht as shownAt,
-  _ as unionBox
+  b as unionBox
 };
-//# sourceMappingURL=gpuCamera-CqCgwg9K.mjs.map
+//# sourceMappingURL=gpuCamera-BZhm_o4p.mjs.map
