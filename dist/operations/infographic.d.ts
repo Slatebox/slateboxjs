@@ -147,7 +147,7 @@ export interface StoredArtwork {
  * exports, so design tools, screen readers and the PPTX writer can find the title, the stats
  * and the chart marks.
  */
-export declare const NOTE_ROLES: readonly ["title", "subtitle", "kicker", "body", "stat", "label", "callout", "badge", "icon", "art", "hero", "chart-mark", "legend", "divider", "source", "footer", "card", "frame", "background"];
+export declare const NOTE_ROLES: readonly ["title", "subtitle", "kicker", "body", "stat", "label", "callout", "badge", "icon", "art", "hero", "chart-mark", "legend", "divider", "source", "footer", "card", "frame", "background", "backdrop"];
 export type NoteRole = (typeof NOTE_ROLES)[number];
 /**
  * Which section of a data-bound component a note belongs to (operations key `part`, stored as

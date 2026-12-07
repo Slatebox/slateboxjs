@@ -167,6 +167,8 @@ export interface NodeOptions {
     artwork?: import("../operations/infographic").StoredArtwork | null;
     sbRole?: import("../operations/infographic").NoteRole | null;
     sbPart?: import("../operations/infographic").NotePart | null;
+    /** The facts the note shows and their sources (operations key cite; the app reads it, the engine keeps it). */
+    cite?: import("../operations/keys/cite").NoteCite | null;
     /** Provenance of a note drawn by an outside model, written as data-sb-accent ("raster", "svg"). */
     sbAccent?: string | null;
     customRender?: (group: G, options: NodeOptions) => void;

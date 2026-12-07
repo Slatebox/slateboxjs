@@ -27,6 +27,10 @@ import { Camera } from "./Camera";
 import { type ViewCullHandle } from "./viewCullHandle";
 import { type AnimationDef } from "./Animations";
 import { type DragCancelReason, type DragPolicy, type NodeCapabilities, type NodeGovernance, type WorldPoint } from "./DragPolicy";
+/** Whether a note is an infographic's page: role backdrop, or role background with part page/backdrop or page/glow. */
+export declare const isPageBackdrop: (node: {
+    options?: Record<string, any>;
+} | null | undefined) => boolean;
 export interface SlateEvents {
     onSlateChanged?: (pkg: SlatePackage, collabUsers?: CollabUser[]) => void;
     /**
