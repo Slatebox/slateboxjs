@@ -8,7 +8,8 @@ import type { NodeKey } from "./node";
 import { checkValue, isObject } from "./values";
 import { sanitizeArtwork } from "../artwork-sanitize";
 import { checkPart, isNotePart } from "./part";
-export { checkPart, isNotePart };
+import { checkCite, copyCite, isNoteCite } from "./cite";
+export { checkPart, isNotePart, checkCite, isNoteCite };
 import { ARTWORK_ALIGNS, ARTWORK_FITS, ARTWORK_LIMITS, NOTE_ROLES, type StoredArtwork } from "../infographic";
 
 const ARTWORK_FIELDS = ["svg", "fit", "align", "tokens"];
@@ -73,7 +74,34 @@ function partSchema(): Record<string, any> {
   };
 }
 
-/** artwork, role, part. */
+function citeSchema(): Record<string, any> {
+  return {
+    type: ["object", "null"],
+    additionalProperties: false,
+    required: ["facts"],
+    properties: {
+      facts: {
+        type: "array", minItems: 1, maxItems: 12,
+        items: {
+          type: "object", additionalProperties: false, required: ["id", "display", "status"],
+          properties: {
+            id: { type: "string", pattern: "^[A-Za-z0-9_-]{1,64}$" },
+            display: { type: "string", minLength: 1, maxLength: 80 },
+            status: { type: "string", enum: ["sourced", "unsourced", "changed"] },
+            text: { type: "string", maxLength: 300 },
+            value: { type: "number" },
+            source: {
+              type: "object", additionalProperties: false, required: ["kind"],
+              properties: { kind: { type: "string", enum: ["url", "doc"] }, ref: { type: "string", maxLength: 2000 }, title: { type: "string", maxLength: 200 } },
+            },
+          },
+        },
+      },
+    },
+  };
+}
+
+/** artwork, role, part, cite. */
 export const ARTWORK_KEYS: Record<string, NodeKey> = {
   artwork: {
     spec: () => ({ type: "custom", check: checkArtwork, schema: artworkSchema() }),
@@ -122,6 +150,16 @@ export const ARTWORK_KEYS: Record<string, NodeKey> = {
     },
     read: (options) => (isNotePart(options.sbPart) ? { ...options.sbPart } : null),
   },
+  cite: {
+    spec: () => ({ type: "custom", check: checkCite, schema: citeSchema() }),
+    description:
+      "The facts the note shows and where each comes from: {facts: [{id, display, status (sourced, unsourced or changed), text?, value?, source? {kind url or doc, ref?, title?}}]}, 1 to 12 facts. Kept, copied and exported with the note; the engine never reads it. null for none.",
+    store: (options, value) => {
+      if (value === null) delete options.sbCite;
+      else options.sbCite = copyCite(value);
+    },
+    read: (options) => (isNoteCite(options.sbCite) ? copyCite(options.sbCite) : null),
+  },
 };
 
 /**
@@ -135,5 +173,6 @@ export function artworkPackages(id: string, changes: Record<string, any>, option
   }
   if (changes.role !== undefined) packages.push({ type: "onNodeOptionsChanged", data: { id, options: { sbRole: options.sbRole ?? null } } });
   if (changes.part !== undefined) packages.push({ type: "onNodeOptionsChanged", data: { id, options: { sbPart: options.sbPart ?? null } } });
+  if (changes.cite !== undefined) packages.push({ type: "onNodeOptionsChanged", data: { id, options: { sbCite: options.sbCite ?? null } } });
   return packages;
 }
