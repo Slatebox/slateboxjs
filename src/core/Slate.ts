@@ -70,16 +70,11 @@ import {
 } from "./DragPolicy";
 
 
-/** What an unselected infographic page keeps from a person: moving it (capabilitiesOf). */
-const HELD_PAGE = Object.freeze({ canMove: false });
 /** Whether a note is an infographic's page: role backdrop, or role background with part page/backdrop or page/glow. */
-export function isPageBackdrop(node: { options?: Record<string, any> } | null | undefined): boolean {
-  const o = node?.options;
-  if (!o) return false;
-  if (o.sbRole === "backdrop") return true;
-  const part = o.sbPart;
-  return Boolean(part && part.section === "page" && (part.slot === "backdrop" || part.slot === "glow"));
-}
+export const isPageBackdrop = (node: { options?: Record<string, any> } | null | undefined): boolean => {
+  const o = node?.options, part = o?.sbPart;
+  return o?.sbRole === "backdrop" || (part?.section === "page" && (part.slot === "backdrop" || part.slot === "glow"));
+};
 
 /** The capabilities a host may take away from a note through events.nodeCapabilities. */
 const HOST_NARROWABLE = ["canMove", "canResize", "canRotate", "canDuplicate", "canConnect", "canEditText"] as const;
@@ -3532,7 +3527,8 @@ export class Slate {
     // An infographic's page (role backdrop, or its part page/backdrop or page/glow) is held still until it is
     // selected: a drag that starts on empty paper pans or box-selects instead of pulling the page out from under
     // its sections. Selected, it moves like any note; nothing is locked (E1).
-    const held = isPageBackdrop(node) && !(this.selectedNodes || []).includes(node as Node) ? HELD_PAGE : null;
+    // (what an unselected page keeps from a person: moving it)
+    const held = isPageBackdrop(node) && !(this.selectedNodes || []).includes(node as Node) ? { canMove: false } : null;
     return narrowed || held ? Object.freeze({ ...base, ...held, ...narrowed }) : base;
   }
 
