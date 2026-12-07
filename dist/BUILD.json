@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "02bfce65b2dd180c57c5936c1e790ac2161f790e",
-  "branch": "q/axis-tray-band-t3-c11",
-  "dirty": false,
-  "builtAt": "2026-12-06T03:25:14.200Z"
+  "commit": "132ad0bf879201cdb0cf8927abacbdeab1081461",
+  "branch": "c21/viewcull",
+  "dirty": true,
+  "builtAt": "2026-12-07T03:50:47.134Z"
 }

@@ -5,8 +5,27 @@
 import type { ViewCullOptions } from "./viewCull";
 /** The attribute a set-aside note carries (slateboxjs.css hides it and everything in it). */
 export declare const CULLED = "data-sb-culled";
-/** Run `fn` (a measure of note `el`) with the note laid out for it, if the view cull set it aside. */
-export declare function unculled<T>(el: Element | null | undefined, fn: () => T): T;
+/**
+ * How many view culls run on the page now (core/viewCull.ts counts them in and out). While none runs, nothing on the page
+ * carries the attribute, so unculled and unculledAll call `fn` and touch nothing else.
+ */
+export declare const culling: {
+    active: number;
+    measuring: number;
+    deferred: Set<() => void>;
+};
+/**
+ * unculled for several elements at once (a connector measures its line and both of its notes): each set-aside note
+ * (or line) an element is drawn in, or is, is laid out for `fn`, then set aside again. A cull pass asked for meanwhile
+ * (a measure that edits the slate, which refreshes the cull) waits until they are set aside again: else it would decide
+ * what shows while they are laid out only for the measure, and the measure's end would undo what it decided.
+ */
+export declare function unculledAll<T>(els: Array<Element | null | undefined>, fn: () => T): T;
+/**
+ * Run `fn` (a measure of note `el`, or of anything drawn in it) with the note laid out for it, if the view cull set it
+ * aside. Only that note comes back into layout, for the measure: the rest of the slate stays set aside.
+ */
+export declare const unculled: <T>(el: Element | null | undefined, fn: () => T) => T;
 export interface ViewCullHandle {
     /** Leave notes far outside the view out of layout and paint; resolves once the cull runs. */
     enable(options?: ViewCullOptions): Promise<void>;
@@ -29,6 +48,8 @@ export interface ViewCullHandle {
         culled: number;
         total: number;
     };
+    /** The notes kept laid out whatever the view (editor mode: the selection, the focused note, a note Tab goes to). */
+    held(): string[];
     destroy(): void;
 }
 export declare function viewCullHandle(slate: any): ViewCullHandle;

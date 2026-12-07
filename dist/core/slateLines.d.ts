@@ -19,6 +19,14 @@ export interface LineNote extends LineBox {
     outlineBox: LineBox | null;
     /** A circle keeps its aspect (the canvas's preserveAspectRatio meet). */
     keepAspect: boolean;
+    /** Its words when they sit at its top (a frame's title), which the router measures and lines go around. */
+    words?: {
+        text: string;
+        fontSize?: unknown;
+        lineHeight?: unknown;
+        textXAlign?: unknown;
+        textYAlign: "top";
+    };
 }
 /** One line, drawn. Points are in canvas units. */
 export interface SlateLine {

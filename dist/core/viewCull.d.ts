@@ -42,9 +42,18 @@ export interface ViewCullOptions {
     minNotes?: number;
     /**
      * A Tab pressed in the canvas turns the cull off for good (default true): a keyboard user tabs through every note,
-     * and a note set aside cannot take focus.
+     * and a note set aside cannot take focus. 'hold' keeps the cull on instead: the note a Tab goes to is laid out before
+     * focus moves, and the focused note is held (never set aside) while it has focus. false: Tab is left alone.
      */
-    keyboard?: boolean;
+    keyboard?: boolean | 'hold';
+    /**
+     * An editor (default false): the selection is held (a drag, rotation or resize of notes off screen moves laid-out
+     * notes), the index is refreshed every frame while a pointer is down (a drag, a rotation, a resize, a connector drawn
+     * to a note), and every `poll` ms besides, so a note an undo, an agent or a collaborator moves into view shows.
+     */
+    editor?: boolean;
+    /** Editor only: how often (ms) the cull looks for notes moved some way it did not see. Default 250. */
+    poll?: number;
 }
 import { CULLED } from './viewCullHandle';
 export { CULLED };
@@ -54,6 +63,8 @@ export declare class ViewCull {
     private opts;
     private items;
     private grid;
+    /** Each indexed note's item by its element (moved() reads the slate's notes as they are now through it). */
+    private byEl;
     private shown;
     private observer;
     private dirty;
@@ -66,9 +77,29 @@ export declare class ViewCull {
     private keys;
     /** Turned off by a Tab: it stays off. */
     private byKeys;
+    /** Editor mode: what follows gestures, focus and the poll (undone by disable()). */
+    private undo;
+    /** The note elements a Tab is going to (held until focus lands, or the next pass after). */
+    private tabbed;
+    /** A pointer is down in an editor: the index is refreshed every frame. */
+    private frame;
     constructor(slate: any);
     enabled(): boolean;
     enable(options?: ViewCullOptions): void;
+    /**
+     * Editor mode: hold the selection and the focused note, refresh the index every frame a pointer is down (a drag, a
+     * rotation, a resize, a connector drawn to a note), and look for notes moved some other way every `poll` ms.
+     */
+    private follow;
+    /**
+     * A Tab in the canvas with the cull holding (keyboard 'hold'): the element focus goes to next, in the canvas's tab
+     * order, is laid out now (before the browser moves focus), so every note stays reachable from the keyboard.
+     */
+    private tabTo;
+    /** The notes held laid out whatever the view: the pin's (a box), plus, in an editor, the selection and the focus. */
+    private heldEls;
+    /** The ids of the notes held laid out now (editor mode: the selection, the focused note, a note Tab goes to). */
+    held(): string[];
     disable(): void;
     /** The notes moved, came or went some way the cull did not see: rebuild its index at the next view change. */
     refresh(): void;
@@ -94,6 +125,8 @@ export declare class ViewCull {
     /** The items meeting `r`, each once. */
     private query;
     /** Show what is within the margin of the view, set aside what is beyond the keep band. */
+    /** A pass asked for while a measure has notes laid out runs once they are set aside again (viewCullHandle layOut). */
+    private later;
     update(): void;
     destroy(): void;
 }
