@@ -75,6 +75,11 @@ export interface SlateEvents {
      * the selection starts, and with `moving: false` and the new place when it ends.
      */
     onSelectionFrame?: (frame: SelectionFrame) => void;
+    /**
+     * A group was entered to edit its members one by one (a double-click, a slow second click, Enter), with its
+     * groupId, or left (Escape, a click outside it), with null. Local to this viewer: never sent to the room.
+     */
+    onGroupEntered?: (groupId: string | null) => void;
     isReadOnly?: () => boolean;
     isCommentOnly?: () => boolean;
     canRemoveComments?: () => boolean;
@@ -321,7 +326,12 @@ export declare class Slate {
      * just that member instead of expanding to the whole group. null = not inside
      * any group.
      */
-    private enteredGroupId;
+    private _entered;
+    private get enteredGroupId();
+    /** Every way in or out of a group tells the host (events.onGroupEntered) and redraws the dashed outline. */
+    private set enteredGroupId(value);
+    /** The dashed outline round the entered group (outlineEnteredGroup). */
+    private _groupOutline?;
     private _coordinateIntervalId;
     /**
      * Provenance of the last real pointerdown (client coords, whether it hit the
@@ -893,6 +903,11 @@ export declare class Slate {
     private settleFrameSoon;
     /** Send the frame once the current change has settled (coalesced, and only when it changed). */
     private scheduleSelectionFrame;
+    /**
+     * A light dashed outline round the entered group's members, so it reads that they are being edited one by
+     * one (Escape steps out). Its line stays 1.5 screen px at every zoom; hidden while something moves.
+     */
+    private outlineEnteredGroup;
     private emitSelectionFrame;
     /** The notes' (rotated) boxes, together, on screen. */
     private screenRectOfNodes;

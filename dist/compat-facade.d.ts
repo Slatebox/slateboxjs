@@ -270,6 +270,10 @@ declare class slate {
      */
     groupNodes(nodes?: Array<node | V2Node>): string | null;
     ungroupNodes(nodes?: Array<node | V2Node>): void;
+    /** The group being edited member by member (entered by a double-click or Enter), or null. */
+    getEnteredGroupId(): string | null;
+    /** Step out of the entered group, as Escape does, and select it whole (the host's "Exit group"). */
+    exitGroup(): void;
     lockNodes(nodes?: Array<node | V2Node>): void;
     unlockNodes(nodes?: Array<node | V2Node>): void;
     isSelectionLocked(nodes?: Array<node | V2Node>): boolean;
