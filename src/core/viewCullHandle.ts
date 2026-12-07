@@ -9,37 +9,24 @@ export const CULLED = "data-sb-culled";
 
 /**
  * How many view culls run on the page now (core/viewCull.ts counts them in and out). While none runs, nothing on the page
- * carries the attribute, so unculled and unculledAll call `fn` and touch nothing else.
+ * carries the attribute, so unculled and unculledAll call `fn` and touch nothing else. The rest (all: the measure
+ * itself, with measuring and deferred, its bookkeeping) arrives with core/viewCull.ts, which a running cull has loaded:
+ * none of it is in the canvas first load.
  */
-export const culling = { active: 0, measuring: 0, deferred: new Set<() => void>() };
+export interface Culling {
+  active: number;
+  measuring: number;
+  deferred: Set<() => void>;
+  all?: <T>(els: Array<Element | null | undefined>, fn: () => T) => T;
+}
+export const culling = { active: 0 } as Culling;
 
 /**
  * unculled for several elements at once (a connector measures its line and both of its notes): each set-aside note
- * (or line) an element is drawn in, or is, is laid out for `fn`, then set aside again. A cull pass asked for meanwhile
- * (a measure that edits the slate, which refreshes the cull) waits until they are set aside again: else it would decide
- * what shows while they are laid out only for the measure, and the measure's end would undo what it decided.
+ * (or line) an element is drawn in, or is, is laid out for `fn`, then set aside again (core/viewCull.ts layOut).
  */
-export function unculledAll<T>(els: Array<Element | null | undefined>, fn: () => T): T {
-  if (!culling.active) return fn();
-  const hosts = new Set<Element>();
-  for (const el of els) {
-    const host = el?.closest?.(`[${CULLED}]`);
-    if (host) hosts.add(host);
-  }
-  if (!hosts.size) return fn();
-  for (const host of hosts) host.removeAttribute(CULLED);
-  culling.measuring++;
-  try {
-    return fn();
-  } finally {
-    for (const host of hosts) host.setAttribute(CULLED, "");
-    if (!--culling.measuring) {
-      const passes = [...culling.deferred];
-      culling.deferred.clear();
-      for (const pass of passes) pass();
-    }
-  }
-}
+export const unculledAll = <T>(els: Array<Element | null | undefined>, fn: () => T): T =>
+  culling.active && culling.all ? culling.all(els, fn) : fn();
 
 /**
  * Run `fn` (a measure of note `el`, or of anything drawn in it) with the note laid out for it, if the view cull set it

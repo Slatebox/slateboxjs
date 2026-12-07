@@ -54,6 +54,36 @@ export interface ViewCullOptions {
 
 import { CULLED, culling } from './viewCullHandle'
 export { CULLED }
+
+/**
+ * viewCullHandle unculledAll while a cull runs: each set-aside note (or line) an element is drawn in, or is, is laid out
+ * for `fn`, then set aside again. A cull pass asked for meanwhile (a measure that edits the slate, which refreshes the
+ * cull) waits until they are set aside again: else it would decide what shows while they are laid out only for the
+ * measure, and the measure's end would undo what it decided.
+ */
+function layOut<T>(els: Array<Element | null | undefined>, fn: () => T): T {
+  const hosts = new Set<Element>()
+  for (const el of els) {
+    const host = el?.closest?.(`[${CULLED}]`)
+    if (host) hosts.add(host)
+  }
+  if (!hosts.size) return fn()
+  for (const host of hosts) host.removeAttribute(CULLED)
+  culling.measuring++
+  try {
+    return fn()
+  } finally {
+    for (const host of hosts) host.setAttribute(CULLED, '')
+    if (!--culling.measuring) {
+      const passes = [...culling.deferred]
+      culling.deferred.clear()
+      for (const pass of passes) pass()
+    }
+  }
+}
+culling.measuring = 0
+culling.deferred = new Set()
+culling.all = layOut
 const CELL = 1024
 
 interface Item { els: Element[]; x0: number; y0: number; x1: number; y1: number; shown: boolean; mark: number; node?: any }
