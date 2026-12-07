@@ -1,4 +1,4 @@
-// E1: the cite key (the facts a note shows and their sources, stored as options.sbCite) and the backdrop role
+// E1: the cite key (the facts a note shows and their sources, stored as options.cite) and the backdrop role
 // (an infographic's page, an ordinary unlocked note at the back). App: docs/infographics-contract.md E1.
 import { describe, expect, it } from "vitest";
 import { applyPlanToJSON, NODE_KEYS, NOTE_ROLES, readSlate, validatePlan } from "../../src/operations";
@@ -16,21 +16,21 @@ const optionsOf = (result: any, id: string) => result.slate.nodes.find((n: any) 
 const CITE = { facts: [{ id: "f-hybrid", text: "Share of knowledge workers who work hybrid", display: "62%", value: 62, status: "sourced", source: { kind: "url", ref: "https://example.org/report", title: "The report" } }] };
 
 describe("cite key", () => {
-  it("stores a copy as sbCite, reads it back, and null takes it off", () => {
+  it("stores a copy as options.cite, reads it back, and null takes it off", () => {
     const given = structuredClone(CITE);
     const result = applyPlanToJSON(slate(), plan({ kind: "update_nodes", target: { ids: ["a"] }, changes: { cite: given } }));
-    expect(optionsOf(result, "a").sbCite).toEqual(CITE);
+    expect(optionsOf(result, "a").cite).toEqual(CITE);
     given.facts[0].display = "70%";
-    expect(optionsOf(result, "a").sbCite.facts[0].display).toBe("62%");
+    expect(optionsOf(result, "a").cite.facts[0].display).toBe("62%");
     expect(readSlate(result.slate, { ids: ["a"] }).nodes[0]).toMatchObject({ cite: CITE });
     const cleared = applyPlanToJSON(result.slate, plan({ kind: "update_nodes", target: { ids: ["a"] }, changes: { cite: null } }));
-    expect(optionsOf(cleared, "a").sbCite).toBeUndefined();
+    expect(optionsOf(cleared, "a").cite).toBeUndefined();
     expect(NODE_KEYS.cite.description).toMatch(/facts/);
   });
 
   it("add_nodes takes it in style", () => {
     const added = applyPlanToJSON(slate(), plan({ kind: "add_nodes", count: 1, ids: ["c"], shape: "rectangle", text: "62%", style: { cite: CITE, role: "stat", part: { section: "model", slot: "value" } } }));
-    expect(optionsOf(added, "c")).toMatchObject({ sbCite: CITE, sbRole: "stat", sbPart: { section: "model", slot: "value" } });
+    expect(optionsOf(added, "c")).toMatchObject({ cite: CITE, sbRole: "stat", sbPart: { section: "model", slot: "value" } });
   });
 
   it("refuses what is not a cite", () => {
@@ -54,16 +54,16 @@ describe("cite key", () => {
   });
 
   it("goes out as onNodeOptionsChanged, which a room's note takes only when it checks", () => {
-    expect(artworkPackages("a", { cite: CITE }, { sbCite: CITE })).toEqual([{ type: "onNodeOptionsChanged", data: { id: "a", options: { sbCite: CITE } } }]);
-    expect(artworkPackages("a", { cite: null }, {})).toEqual([{ type: "onNodeOptionsChanged", data: { id: "a", options: { sbCite: null } } }]);
+    expect(artworkPackages("a", { cite: CITE }, { cite: CITE })).toEqual([{ type: "onNodeOptionsChanged", data: { id: "a", options: { cite: CITE } } }]);
+    expect(artworkPackages("a", { cite: null }, {})).toEqual([{ type: "onNodeOptionsChanged", data: { id: "a", options: { cite: null } } }]);
     const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
     const node: any = { options: {}, svgGroup: { node: group } };
-    applyNoteRoleOptions(node, { sbCite: CITE });
-    expect(node.options.sbCite).toEqual(CITE);
-    applyNoteRoleOptions(node, { sbCite: { facts: "no" } });
-    expect(node.options.sbCite).toEqual(CITE);
-    applyNoteRoleOptions(node, { sbCite: null });
-    expect(node.options.sbCite).toBeUndefined();
+    applyNoteRoleOptions(node, { cite: CITE });
+    expect(node.options.cite).toEqual(CITE);
+    applyNoteRoleOptions(node, { cite: { facts: "no" } });
+    expect(node.options.cite).toEqual(CITE);
+    applyNoteRoleOptions(node, { cite: null });
+    expect(node.options.cite).toBeUndefined();
   });
 });
 
