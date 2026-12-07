@@ -651,6 +651,19 @@ describe("Slate", () => {
       expect(seen).toEqual([gid, null, gid, null]);
     });
 
+    it("a note left alone in its group is no group: enterGroup does nothing (no outline, no host chip)", () => {
+      const { slate, add } = makeGroupSlate();
+      const seen: Array<string | null> = [];
+      (slate as any).options.events = { onGroupEntered: (gid: string | null) => seen.push(gid) };
+      const a = add({ id: "a" });
+      const b = add({ id: "b" });
+      const gid = slate.groupNodes([a, b])!;
+      b.options.groupId = undefined; // the rest of the group deleted or moved out
+      slate.enterGroup(gid, a);
+      expect(slate.getEnteredGroupId()).toBeNull();
+      expect(seen).toEqual([]);
+    });
+
     it("exitGroup re-selects the whole group and clears entered state", () => {
       const { slate, add } = makeGroupSlate();
       const a = add({ id: "a" });
