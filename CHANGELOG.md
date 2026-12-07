@@ -24,6 +24,20 @@
 
 ### Changed
 
+- Editing inside a group (owner report on an infographic copy, 2026-12-07). A double-click on a grouped note with
+  words enters the group and opens that note's editor in one gesture; on a note with no words (an icon, a badge) it
+  enters the group on that note. A slow second click on a member of a selected group, or Enter on the selected
+  group, enters it on that member (Enter picks the note last under the pointer, else the first with words). Escape
+  steps back one level at a time (editor, note, group, nothing). The entered group is outlined (a dashed
+  `.sb-entered-group` rectangle, 1.5 screen px) and `events.onGroupEntered(groupId | null)` tells the host on the
+  way in and out (local to the viewer, never sent to the room). The facade gains `getEnteredGroupId()` and
+  `exitGroup()`. A read-only slate never enters a group.
+- Plug dots: a member of a group shows them only once its group is entered, an infographic's page never does
+  (`capabilitiesOf` answers `canConnect: false` for it, selected or not), and every dot is 9 screen px on an 18 px
+  hit circle (a touch keeps its 14 px reach), 12 screen px out from the middle of its edge at every zoom (they were 16
+  canvas units, 35 above the note, so they grew with the zoom and sat on the next row). A zoom re-sizes the dots
+  shown. The ghost a hovered dot shows (`plugPreview.ts`) arrives when a note first draws its dots, not with the
+  canvas first load.
 - TypeScript: `ValueSpec` (operations keys) gains a `custom` member. A consumer that switches over `ValueSpec.type`
   exhaustively needs a `custom` case; this is why the next release is a major.
 

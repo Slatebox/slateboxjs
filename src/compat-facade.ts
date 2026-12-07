@@ -855,6 +855,18 @@ class slate {
     this.v2!.ungroupNodes(this.unwrapNodes(nodes));
   }
 
+  /** The group being edited member by member (entered by a double-click or Enter), or null. */
+  public getEnteredGroupId(): string | null {
+    this.assertReady();
+    return this.v2!.getEnteredGroupId();
+  }
+
+  /** Step out of the entered group, as Escape does, and select it whole (the host's "Exit group"). */
+  public exitGroup(): void {
+    this.assertReady();
+    this.v2!.exitGroup();
+  }
+
   public lockNodes(nodes?: Array<node | V2Node>): void {
     this.assertReady();
     this.v2!.lockNodes(this.unwrapNodes(nodes));

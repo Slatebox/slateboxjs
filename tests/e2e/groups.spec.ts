@@ -195,7 +195,7 @@ test.describe("Miro-style groups (e2e, real interactions)", () => {
     expect(Math.round(after.y)).toBe(Math.round(before.y));
   });
 
-  test("enter-to-edit: double-click a grouped node selects just that member; Escape exits", async ({
+  test("enter-to-edit: double-click a grouped note with words enters the group AND opens its editor in one gesture", async ({
     page,
   }) => {
     await boot(page);
@@ -214,23 +214,167 @@ test.describe("Miro-style groups (e2e, real interactions)", () => {
       return {
         enteredGid: v2.getEnteredGroupId(),
         sel: v2.getSelectedNodes().map((n: any) => n.id),
+        editing: v2.nodes.one("A").editor.isInlineEditing(),
+        editors: document.querySelectorAll("#slateCanvas .sb-inline-editor").length,
       };
     });
     expect(entered.enteredGid).toBeTruthy();
     expect(entered.sel).toEqual(["A"]);
+    expect(entered.editing).toBe(true);
+    expect(entered.editors).toBe(1);
 
-    // Escape steps out of the group (re-selects the whole group).
-    await page.keyboard.press("Escape");
+    // Typing goes straight into A, and Enter keeps it.
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("Pick criteria");
+    await page.keyboard.press("Enter");
     await page.waitForTimeout(200);
-    const exited = await page.evaluate(() => {
+    expect((await opts(page, "A")).text).toBe("Pick criteria");
+  });
+
+  test("double-click a grouped note with no words (an icon) enters the group on it, with no editor", async ({ page }) => {
+    await boot(page);
+    await page.evaluate(() => {
+      const sb = (window as any).Slatebox;
+      const s = (window as any).__s;
+      s.nodes.add(new sb.node({ id: "I", xPos: 360, yPos: 420, width: 60, height: 60, text: "" }));
+      const v2 = s.v2;
+      v2.groupNodes([v2.nodes.one("A"), v2.nodes.one("B"), v2.nodes.one("I")]);
+      v2.clearSelection();
+    });
+    await page.waitForTimeout(200);
+    const ci = await nodeCenter(page, "I");
+    await page.mouse.dblclick(ci.x, ci.y);
+    await page.waitForTimeout(250);
+    const state = await page.evaluate(() => {
       const v2 = (window as any).__s.v2;
       return {
         enteredGid: v2.getEnteredGroupId(),
-        selCount: v2.getSelectedNodes().length,
+        sel: v2.getSelectedNodes().map((n: any) => n.id),
+        editors: document.querySelectorAll("#slateCanvas .sb-inline-editor").length,
       };
     });
-    expect(exited.enteredGid).toBeNull();
-    expect(exited.selCount).toBe(2);
+    expect(state.enteredGid).toBeTruthy();
+    expect(state.sel).toEqual(["I"]);
+    expect(state.editors).toBe(0);
+  });
+
+  test("a slow second click on a member of the selected group goes in on that member", async ({ page }) => {
+    await boot(page);
+    await page.evaluate(() => {
+      const v2 = (window as any).__s.v2;
+      v2.groupNodes([v2.nodes.one("A"), v2.nodes.one("B")]);
+      v2.clearSelection();
+    });
+    const cb = await nodeCenter(page, "B");
+    await page.mouse.click(cb.x, cb.y);
+    await page.waitForTimeout(600); // slower than a double-click
+    expect(await page.evaluate(() => (window as any).__s.v2.getSelectedNodes().length)).toBe(2);
+    await page.mouse.click(cb.x, cb.y);
+    await page.waitForTimeout(250);
+    const state = await page.evaluate(() => {
+      const v2 = (window as any).__s.v2;
+      return { enteredGid: v2.getEnteredGroupId(), sel: v2.getSelectedNodes().map((n: any) => n.id), editors: document.querySelectorAll("#slateCanvas .sb-inline-editor").length };
+    });
+    expect(state.enteredGid).toBeTruthy();
+    expect(state.sel).toEqual(["B"]);
+    expect(state.editors).toBe(0);
+  });
+
+  test("Enter on a selected group goes in on the member under the pointer; Enter again edits it", async ({ page }) => {
+    await boot(page);
+    await page.evaluate(() => {
+      const v2 = (window as any).__s.v2;
+      v2.groupNodes([v2.nodes.one("A"), v2.nodes.one("B")]);
+      v2.clearSelection();
+    });
+    const cb = await nodeCenter(page, "B");
+    await page.mouse.click(cb.x, cb.y);
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => (window as any).__s.v2.getSelectedNodes().length)).toBe(2);
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(200);
+    const state = await page.evaluate(() => {
+      const v2 = (window as any).__s.v2;
+      return { enteredGid: v2.getEnteredGroupId(), sel: v2.getSelectedNodes().map((n: any) => n.id), editors: document.querySelectorAll("#slateCanvas .sb-inline-editor").length };
+    });
+    expect(state.enteredGid).toBeTruthy();
+    expect(state.sel).toEqual(["B"]);
+    expect(state.editors).toBe(0);
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(200);
+    expect(await page.evaluate(() => (window as any).__s.v2.nodes.one("B").editor.isInlineEditing())).toBe(true);
+  });
+
+  test("Escape steps back one level at a time: editor, member, group, nothing", async ({ page }) => {
+    await boot(page);
+    await page.evaluate(() => {
+      const v2 = (window as any).__s.v2;
+      v2.groupNodes([v2.nodes.one("A"), v2.nodes.one("B")]);
+      v2.clearSelection();
+    });
+    const ca = await nodeCenter(page, "A");
+    await page.mouse.dblclick(ca.x, ca.y);
+    await page.waitForTimeout(250);
+    const read = () =>
+      page.evaluate(() => {
+        const v2 = (window as any).__s.v2;
+        return {
+          editing: document.querySelectorAll("#slateCanvas .sb-inline-editor").length,
+          entered: !!v2.getEnteredGroupId(),
+          sel: v2.getSelectedNodes().length,
+        };
+      });
+    expect(await read()).toEqual({ editing: 1, entered: true, sel: 1 });
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(150);
+    expect(await read()).toEqual({ editing: 0, entered: true, sel: 1 });
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(150);
+    expect(await read()).toEqual({ editing: 0, entered: false, sel: 2 });
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(150);
+    expect(await read()).toEqual({ editing: 0, entered: false, sel: 0 });
+  });
+
+  test("the entered group is outlined and the host is told (onGroupEntered), in and out", async ({ page }) => {
+    await boot(page);
+    await page.evaluate(() => {
+      const s = (window as any).__s;
+      const v2 = s.v2;
+      (window as any).__entered = [];
+      v2.options.events = { ...(v2.options.events || {}), onGroupEntered: (g: string | null) => (window as any).__entered.push(g) };
+      v2.groupNodes([v2.nodes.one("A"), v2.nodes.one("B")]);
+      v2.clearSelection();
+    });
+    const ca = await nodeCenter(page, "A");
+    await page.mouse.dblclick(ca.x, ca.y);
+    await page.waitForTimeout(250);
+    const inside = await page.evaluate(() => {
+      const outline = document.querySelector("#slateCanvas .sb-entered-group") as SVGGraphicsElement | null;
+      const r = outline?.getBoundingClientRect();
+      const a = document.querySelector('#slateCanvas [data-node-id="A"]')!.getBoundingClientRect();
+      const b = document.querySelector('#slateCanvas [data-node-id="B"]')!.getBoundingClientRect();
+      return {
+        events: (window as any).__entered.map((g: string | null) => (g ? "gid" : null)),
+        outline: !!outline,
+        dashed: outline?.getAttribute("stroke-dasharray"),
+        covers: !!r && r.left <= Math.min(a.left, b.left) && r.right >= Math.max(a.right, b.right) && r.top <= Math.min(a.top, b.top) && r.bottom >= Math.max(a.bottom, b.bottom),
+      };
+    });
+    expect(inside.events).toEqual(["gid"]);
+    expect(inside.outline).toBe(true);
+    expect(inside.dashed).toBeTruthy();
+    expect(inside.covers).toBe(true);
+
+    // Clicking empty canvas steps out: the outline goes and the host hears null.
+    await page.mouse.click(60, 650);
+    await page.waitForTimeout(250);
+    const outside = await page.evaluate(() => ({
+      events: (window as any).__entered.map((g: string | null) => (g ? "gid" : null)),
+      outline: document.querySelectorAll("#slateCanvas .sb-entered-group").length,
+    }));
+    expect(outside.events).toEqual(["gid", null]);
+    expect(outside.outline).toBe(0);
   });
 
   test("keyboard: Cmd/Ctrl+G groups, Cmd/Ctrl+Shift+G ungroups", async ({

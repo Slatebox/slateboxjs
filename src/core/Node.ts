@@ -41,7 +41,7 @@ import { prefersReducedMotion } from "./DragPolicy";
 import { DEFAULT_NOTE_STYLE } from "./NoteDefaults";
 import { wrapWords } from "./wrapText";
 import { applyTypeAttributes, canvasFont, displayText, letterSpacingOf, lineHeightOf, svgFontWeight } from "./Typography";
-import { drawArtwork, applyRoleAttributes, previewMarkup } from "./noteExtras";
+import { drawArtwork, applyRoleAttributes } from "./noteExtras";
 import { legacySvgDrawable } from "./legacySvg";
 import { anchorForDrop, normalizedOn } from "./LineEnds";
 import type {
@@ -83,6 +83,10 @@ const EDGE_PAN_ZONE = 56;
 /** How fast the canvas pans, in CSS pixels a second, with the pointer at the very edge. */
 const EDGE_PAN_SPEED = 900;
 
+// The plug dots' ghost (plugPreview.ts) arrives when a note first draws its dots, not with the first load.
+let plugPreview: typeof import("./plugPreview") | null = null;
+let plugPreviewLoading: Promise<typeof import("./plugPreview")> | null = null;
+const loadPlugPreview = () => (plugPreviewLoading ??= import("./plugPreview").then((m) => (plugPreview = m)));
 const plugDirections = ["top", "right", "bottom", "left"] as const;
 type PlugDirection = typeof plugDirections[number];
 const plugLabels: Record<PlugDirection, string> = {
@@ -428,6 +432,8 @@ export class Node {
   // handles are pinned by SELECTION (so hover-leave must not hide them).
   private _connHandleHideTimer: ReturnType<typeof setTimeout> | null = null;
   private _connHandlesPinned: boolean = false;
+  /** The plug dot whose ghost is wanted while plugPreview.ts is still on its way. */
+  private _previewWanted?: PlugDirection;
   private connectionPreview?: {
     node?: Rect | Circle | Ellipse | any;
     connector?: any;
@@ -3551,7 +3557,8 @@ export class Node {
     });
 
     // SOLUTION: Use pointerdown/pointerup with position-based click detection
-    let clickStartPosition: { x: number; y: number } | null = null;
+    // g: this note's whole group was already selected when the press began (before a drag start selects it).
+    let clickStartPosition: { x: number; y: number; g?: boolean } | null = null;
     const CLICK_THRESHOLD = 5; // pixels - if movement is less than this, it's a click
 
     this.svgGroup.on("pointerdown", (event: any) => {
@@ -3564,9 +3571,11 @@ export class Node {
       }
 
       // Record starting position for click detection
+      const gid = this.options.groupId, sel = this.slate.getSelectedNodes();
       clickStartPosition = {
         x: event.clientX || event.detail?.x || 0,
         y: event.clientY || event.detail?.y || 0,
+        g: !!gid && sel.length > 1 && sel.includes(this) && this.slate.getEnteredGroupId() !== gid && sel.every((n) => n.options.groupId === gid),
       };
     });
 
@@ -3619,13 +3628,15 @@ export class Node {
             // selection interplay is subtle, and additive shift-click is the
             // behavior that matters. Documented as future work; needs a careful
             // rework of the selection event flow, not a spot toggle here.)
-            this.slate.selectNodes([this], isMultiSelect);
+            // A slow second click on a member of a selected group goes into the group, on that member (Figma).
+            const now = Date.now(), quick = now - this._lastClickTime < 400;
+            if (!quick && !isMultiSelect && clickStartPosition.g) this.slate.enterGroup(this.options.groupId!, this);
+            else this.slate.selectNodes([this], isMultiSelect);
 
             // Double-click detection: svg.draggable's pointer handling
             // suppresses native dblclick synthesis, so detect two quick
             // clicks ourselves and request the host's text pane
-            const now = Date.now();
-            if (now - this._lastClickTime < 400) {
+            if (quick) {
               this._lastClickTime = 0;
               this.handleDoubleClickEdit();
             } else {
@@ -3698,8 +3709,9 @@ export class Node {
       this.media.play();
       return;
     }
-    // Miro parity: double-clicking a GROUPED node enters the group for member
-    // editing (instead of text editing), unless we're already inside that group.
+    // Double-clicking a GROUPED note enters its group on that note and, when the
+    // note has words that may be edited, opens its editor in the same gesture
+    // (Miro); a note with no words (an icon, a badge) is selected inside the group.
     const slate: any = this.slate;
     const gid = this.options.groupId;
     if (
@@ -3708,7 +3720,7 @@ export class Node {
       slate.getEnteredGroupId?.() !== gid
     ) {
       slate.enterGroup(gid, this);
-      return;
+      if (!String(this.options.text ?? "").trim() || !this.canEditTextInline()) return;
     }
     if (slate?.capabilitiesOf?.(this).canEditText === false) return;
     if (
@@ -4338,8 +4350,11 @@ export class Node {
     // Note: Slate now handles resize/rotate disabling
   }
 
+  /** A member of a group shows its plugs only once its group is entered (a closed group moves as one). */
   private canUseConnectionHandles(): boolean {
-    return this.slate.options.enabled !== false && !this.slate.isReadOnly() &&
+    const gid = this.options.groupId;
+    return (!gid || this.slate.getEnteredGroupId() === gid) &&
+      this.slate.options.enabled !== false && !this.slate.isReadOnly() &&
       !this.slate.isCommentOnly() && !this.options.isLocked &&
       this.slate.capabilitiesOf?.(this).canConnect !== false;
   }
@@ -4392,33 +4407,20 @@ export class Node {
       for (const direction of plugDirections) this.connectionHandles[direction]?.attr("tabindex", -1);
     });
 
-    const handleRadius = 8;
-    const handleColor = "#007cff";
-    const handleStroke = "#ffffff";
-    const handleStrokeWidth = 2;
-
-    // Create four connection handles positioned around the node
+    void loadPlugPreview().catch(() => {});
+    // Four plug dots round the note. Each is a small dot drawn over a larger invisible hit circle that takes
+    // the same pointer events; both are sized in screen pixels (updateConnectionHandlePositions).
     plugDirections.forEach(direction => {
-      if (!this.connectionHandles.container) return;
-
-      const handle = this.connectionHandles.container
-        .circle(handleRadius * 2)
-        .fill(handleColor)
-        .stroke({ color: handleStroke, width: handleStrokeWidth })
+      const container = this.connectionHandles.container;
+      if (!container) return;
+      const hit = container.circle(0).attr({ "fill-opacity": 0 }).addClass("connection-handle-hit");
+      const handle = container
+        .circle(0)
+        .fill("#007cff")
+        .stroke("#ffffff")
         .attr({ role: "button", tabindex: -1, "aria-label": plugLabels[direction] })
         .addClass(`connection-handle connection-handle-${direction}`);
-
-      // Set cursor style using DOM node
-      handle.node.style.cursor = "pointer";
-
-      // Store reference
       this.connectionHandles[direction] = handle;
-
-      // Add hover effects for preview
-      handle.on("mouseenter", () =>
-        this.showConnectionPreview(direction)
-      );
-      handle.on("mouseleave", () => this.hideConnectionPreview());
 
       handle.on("keydown", (event: KeyboardEvent) => {
         if (event.key === "Tab" && event.shiftKey && direction === "top") {
@@ -4447,30 +4449,29 @@ export class Node {
         this.createConnectedNode(direction, true);
       });
 
-      // Add click handler for node creation and connection
-      handle.on("click", (event: any) => {
-        event.stopPropagation();
-        if (this.draggedPlug === handle || !this.canUseConnectionHandles()) return;
-        console.log(
-          `CONNECTION_HANDLES_DEBUG: ${direction} handle clicked on`,
-          this.id
-        );
-
-        // Create new connected node
-        this.createConnectedNode(direction, event.detail === 0 && this._connHandlesPinned);
-      });
-
-      // Miro-style: DRAG from a plug-circle to connect to another node (or create
-      // one at the drop). A plain click still creates a node in that direction
-      // (above). We distinguish drag from click with a small movement threshold —
-      // once the pointer moves past it, we hand off to startConnectDrag (same path
-      // as the plug tool) and suppress the ensuing click.
-      handle.node.style.touchAction = 'none';
-      handle.on("pointerdown", (event: PointerEvent) => {
-        this.beginPlugGesture(event, handle, event.pointerType === 'touch'
-          ? () => this.createConnectedNode(direction)
-          : undefined);
-      });
+      for (const el of [hit, handle]) {
+        el.node.style.cursor = "pointer";
+        // The ghost of the note a click would add.
+        el.on("mouseenter", () => this.showConnectionPreview(direction));
+        el.on("mouseleave", (event: MouseEvent) => {
+          // Moving between the dot and its hit circle keeps the ghost.
+          if (event.relatedTarget !== hit.node && event.relatedTarget !== handle.node) this.hideConnectionPreview();
+        });
+        // A click adds a connected note in that direction.
+        el.on("click", (event: any) => {
+          event.stopPropagation();
+          if (this.draggedPlug === handle || !this.canUseConnectionHandles()) return;
+          this.createConnectedNode(direction, event.detail === 0 && this._connHandlesPinned);
+        });
+        // Miro-style: DRAG from a plug to connect to another note (or create one at the drop). Past a small
+        // movement threshold the press hands off to startConnectDrag (as the plug tool does) and the click is ignored.
+        el.node.style.touchAction = "none";
+        el.on("pointerdown", (event: PointerEvent) => {
+          this.beginPlugGesture(event, handle, event.pointerType === "touch"
+            ? () => this.createConnectedNode(direction)
+            : undefined);
+        });
+      }
     });
 
     // Initially hidden
@@ -4533,46 +4534,37 @@ export class Node {
     window.addEventListener('pointercancel', cancel, true);
   }
 
-  private updateConnectionHandlePositions() {
-    if (!this.connectionHandles.container || !this.connectionHandlesVisible)
-      return;
-
+  /**
+   * Places the plug dots: 9 px dots on 18 px hit circles, 12 px out from the middle of each edge. A coarse
+   * pointer has no hover: its dots show on a selected note, where a touch up to 14 px from one takes it
+   * (beginNearbyTouchConnection), so its hit circle is the dot itself. Every size is in screen pixels, so a dot looks the same at every zoom (as the rotate
+   * knob does, RotateKnob.ts); the slate calls this again when the view zooms (Slate.frameViewChanged).
+   */
+  public updateConnectionHandlePositions() {
+    const container = this.connectionHandles.container;
+    if (!container || !this.connectionHandlesVisible) return;
     // Use the selector's target. Nested artwork has its own scaled viewBox;
     // using its units for plug offsets moves the plugs further away on every resize.
     const target = this.resizeTarget ?? this.backgroundRect;
     // A note that is no longer on the canvas has nowhere to put its connectors.
     if (!target?.root?.()) return;
-    const bbox = target.bbox();
-    const { matrix: fromShapeToUiMatrix } = this.restingGeometry(target);
-
-    // Helper function to transform points (same as svg.select.js transformPoint)
-    const transformPoint = ([x, y]: number[], { a, b, c, d, e, f }: any) => {
-      return [x * a + y * c + e, x * b + y * d + f];
-    };
-
-    const centerX = bbox.x + bbox.width / 2;
-    const centerY = bbox.y + bbox.height / 2;
-
-    // Better spacing to avoid overlaps and clear the rotate icon
-    const topOffset = 35;
-    const sideOffset = 20;
-
-    // Define positions in bbox space (before transformation)
-    const bboxPositions = {
-      top: [centerX, bbox.y - topOffset],
-      right: [bbox.x + bbox.width + sideOffset, centerY],
-      bottom: [centerX, bbox.y + bbox.height + sideOffset],
-      left: [bbox.x - sideOffset, centerY],
-    };
-
-    // Transform each position using the transformation matrix
-    Object.entries(bboxPositions).forEach(([direction, pos]) => {
-      const handle = this.connectionHandles[direction as keyof typeof bboxPositions];
-      if (handle) {
-        const [transformedX, transformedY] = transformPoint(pos, fromShapeToUiMatrix);
-        handle.center(transformedX, transformedY);
-      }
-    });
+    const { x, y, width, height } = target.bbox();
+    const { matrix: m, cx, cy } = this.restingGeometry(target);
+    // Canvas units per screen pixel.
+    const px = 1 / ((container.node as any).getScreenCTM?.()?.a || 1);
+    const hit = (globalThis.matchMedia?.("(pointer: coarse)")?.matches ? 4.5 : 9) * px;
+    const mids = { top: [x + width / 2, y], right: [x + width, y + height / 2], bottom: [x + width / 2, y + height], left: [x, y + height / 2] };
+    for (const direction of plugDirections) {
+      const handle = this.connectionHandles[direction];
+      if (!handle) continue;
+      // The edge's middle on the canvas, then out along the line from the note's centre through it.
+      const [lx, ly] = mids[direction];
+      const ex = lx * m.a + ly * m.c + m.e, ey = lx * m.b + ly * m.d + m.f;
+      const out = (12 * px) / (Math.hypot(ex - cx, ey - cy) || 1);
+      const hx = ex + (ex - cx) * out, hy = ey + (ey - cy) * out;
+      handle.radius(4.5 * px).center(hx, hy).attr("stroke-width", 1.5 * px);
+      (handle.prev() as Circle | undefined)?.radius(hit).center(hx, hy);
+    }
   }
 
   /**
@@ -4583,7 +4575,11 @@ export class Node {
    */
   private wireConnectionHandleHover(): void {
     if (!this.svgGroup) return;
-    this.svgGroup.on("mouseenter", () => this.revealConnHandlesOnHover());
+    this.svgGroup.on("mouseenter", () => {
+      // The note last under the pointer: Enter on its selected group goes in on it (Keyboard.ts).
+      (this.slate as any)._hoverNode = this;
+      this.revealConnHandlesOnHover();
+    });
     this.svgGroup.on("mouseleave", () => this.scheduleConnHandlesHide());
   }
 
@@ -4696,175 +4692,6 @@ export class Node {
     this.hideConnectionPreview();
   }
 
-  private showConnectionPreview(
-    direction: "top" | "right" | "bottom" | "left"
-  ) {
-    // Prevent creating duplicate previews
-    if (this.connectionPreview?.container) {
-      return; // Preview already exists, don't create another
-    }
-
-    console.log(
-      "CONNECTION_HANDLES_DEBUG: Showing preview for",
-      direction,
-      "on",
-      this.id
-    );
-
-    // Clean up existing preview (shouldn't be needed now, but safe)
-    this.hideConnectionPreview();
-
-    // Create preview container in ROOT space (not in node's group) to avoid coordinate system issues
-    // The node's svgGroup might be rotated, which would interfere with the preview rotation
-    const viewport = this.svgGroup.root();
-    this.connectionPreview = {
-      container: viewport.group().attr("pointer-events", "none"),
-    };
-
-    const nodeWidth = this.options.width!;
-    const nodeHeight = this.options.height!;
-    const spacing = 75; // Reduced spacing for better layout (was 120)
-
-    // Get the current node's rotation angle
-    const rotationAngle = this.getRotation();
-
-    // Get the ACTUAL center of the rotated shape (not the bbox center)
-    // For rotated shapes, bbox() gives the axis-aligned bounding box which has a different center
-    // We need to use rbox() to get the real position after rotation
-    // Measure the note's box (the selector's proxy, as the plug dots do), never
-    // the drawn outline: an animation moves the outline, and a path shape's
-    // nested <svg> measures in its own viewBox units.
-    const geo = (this.resizeTarget ?? this.backgroundRect) as any;
-    const { matrix: fromShapeToUiMatrix, cx: actualCenterX, cy: actualCenterY } = this.restingGeometry(geo);
-
-    // Get the connection handle's position (the blue dot that was hovered)
-    const handle = this.connectionHandles[direction];
-    if (!handle) {
-      console.warn("CONNECTION_HANDLES_DEBUG: Handle not found for direction", direction);
-      return;
-    }
-
-    // Get the handle's center position (the blue dot)
-    const handleBBox = handle.bbox();
-    const handleCenter = {
-      x: handleBBox.x + handleBBox.width / 2,
-      y: handleBBox.y + handleBBox.height / 2,
-    };
-
-    // Calculate the perpendicular direction from geometry
-    // The vector from node center to handle IS the perpendicular direction to that edge
-    const dirX = handleCenter.x - actualCenterX;
-    const dirY = handleCenter.y - actualCenterY;
-    const dirLength = Math.sqrt(dirX * dirX + dirY * dirY);
-
-    // Normalize to unit vector (this is our perpendicular direction)
-    const rotatedDirX = dirX / dirLength;
-    const rotatedDirY = dirY / dirLength;
-
-    // Calculate edge distance by finding the actual edge position using transformation matrix
-    const bbox = geo.bbox();
-    const bboxCenterX = bbox.x + bbox.width / 2;
-    const bboxCenterY = bbox.y + bbox.height / 2;
-
-    // Inverse transform the direction vector to bbox space to correctly identify the edge
-    const inverseMatrix = fromShapeToUiMatrix.inverse();
-
-    // Transform direction vector (not point) - use matrix without translation
-    const bboxDirX = rotatedDirX * inverseMatrix.a + rotatedDirY * inverseMatrix.c;
-    const bboxDirY = rotatedDirX * inverseMatrix.b + rotatedDirY * inverseMatrix.d;
-
-    // Now determine which bbox edge based on bbox-space direction
-    let bboxEdgeX, bboxEdgeY;
-    const absX = Math.abs(bboxDirX);
-    const absY = Math.abs(bboxDirY);
-
-    if (absY > absX) {
-      // Top or bottom edge in bbox space
-      if (bboxDirY < 0) {
-        // Top edge
-        bboxEdgeX = bboxCenterX;
-        bboxEdgeY = bbox.y;
-      } else {
-        // Bottom edge
-        bboxEdgeX = bboxCenterX;
-        bboxEdgeY = bbox.y + bbox.height;
-      }
-    } else {
-      // Left or right edge in bbox space
-      if (bboxDirX < 0) {
-        // Left edge
-        bboxEdgeX = bbox.x;
-        bboxEdgeY = bboxCenterY;
-      } else {
-        // Right edge
-        bboxEdgeX = bbox.x + bbox.width;
-        bboxEdgeY = bboxCenterY;
-      }
-    }
-
-    // Transform edge position to world space
-    const transformPoint = ([x, y]: number[], { a, b, c, d, e, f }: any) => {
-      return [x * a + y * c + e, x * b + y * d + f];
-    };
-
-    const [worldEdgeX, worldEdgeY] = transformPoint([bboxEdgeX, bboxEdgeY], fromShapeToUiMatrix);
-
-    // Calculate actual edge distance in world space
-    const sourceEdgeDistance = Math.sqrt(
-      Math.pow(worldEdgeX - actualCenterX, 2) + Math.pow(worldEdgeY - actualCenterY, 2)
-    );
-
-    const previewEdgeDistance = sourceEdgeDistance; // Same size and rotation
-
-    // Position preview with consistent edge-to-edge gap
-    // Total distance = source center to edge + gap + preview edge to center
-    const totalDistance = sourceEdgeDistance + spacing + previewEdgeDistance;
-
-    const newCenterX = actualCenterX + rotatedDirX * totalDistance;
-    const newCenterY = actualCenterY + rotatedDirY * totalDistance;
-    const newNodeX = newCenterX - nodeWidth / 2;
-    const newNodeY = newCenterY - nodeHeight / 2;
-
-    // Ensure container exists
-    if (!this.connectionPreview.container) {
-      console.warn("CONNECTION_HANDLES_DEBUG: Preview container not found");
-      return;
-    }
-
-    // Create ghost node preview that mirrors the original node's shape
-    this.connectionPreview.node = this.createPreviewShape(
-      this.connectionPreview.container,
-      newNodeX,
-      newNodeY,
-      nodeWidth,
-      nodeHeight,
-      rotationAngle // Pass rotation angle to preview
-    );
-
-    // Calculate arrow endpoint to touch the preview node's near edge
-    // Preview near edge is at: sourceCenter + direction * (sourceEdgeDistance + spacing)
-    // Arrow should extend from handle to this exact point
-    const previewNearEdgeDistance = sourceEdgeDistance + spacing;
-    const arrowLength = previewNearEdgeDistance - dirLength; // dirLength is distance from center to handle
-    const arrowEnd = {
-      x: handleCenter.x + rotatedDirX * arrowLength,
-      y: handleCenter.y + rotatedDirY * arrowLength,
-    };
-
-    // Create the connector line from handle center extending perpendicular to the edge
-    this.connectionPreview.connector = this.connectionPreview.container
-      .line(handleCenter.x, handleCenter.y, arrowEnd.x, arrowEnd.y)
-      .stroke({ color: "#007cff", width: 2, opacity: 0.7 })
-      .attr("pointer-events", "none");
-
-    // Add arrowhead at the end of the perpendicular line
-    this.addArrowheadToConnector(
-      this.connectionPreview.container,
-      handleCenter,
-      arrowEnd
-    );
-  }
-
   /**
    * The note's box at rest, in canvas coordinates: the matrix from `geo`'s own
    * units to the canvas, and the box's centre. A running or finished node
@@ -4888,208 +4715,15 @@ export class Node {
     return { matrix, cx: lx * matrix.a + ly * matrix.c + matrix.e, cy: lx * matrix.b + ly * matrix.d + matrix.f };
   }
 
-  /** The outline the plug preview draws: any path shape but the plain rectangle (kept as the rounded ghost). */
-  private previewOutline() {
-    const name = String(this.options.vectorPath || this.options.shape || "rectangle");
-    if (name.toLowerCase() === "rectangle") return undefined;
-    return resolveShapePath(this.options.shape, this.options.vectorPath);
-  }
-
-  private createPreviewShape(
-    container: any,
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-    rotationAngle: number = 0
-  ): any {
-    let previewNode;
-    const fillColor = this.options.backgroundColor || "#007cff"; // Use node's actual color
-    const strokeColor = "#ffffff";
-    const strokeWidth = 2;
-    const opacity = 0.6;
-
-    // Calculate the center point for rotation
-    const centerX = x + width / 2;
-    const centerY = y + height / 2;
-
-    // Mirror the original node's shape
-    switch (this.options.shape) {
-      case "circle":
-        const radius = Math.min(width, height) / 2;
-        previewNode = container
-          .circle(radius * 2)
-          .center(centerX, centerY)
-          .fill(fillColor)
-          .stroke({ color: strokeColor, width: strokeWidth })
-          .opacity(opacity);
-        if (rotationAngle !== 0) {
-          previewNode.rotate(rotationAngle, centerX, centerY);
-        }
-        break;
-
-      case "ellipse":
-        previewNode = container
-          .ellipse(width, height)
-          .center(centerX, centerY)
-          .fill(fillColor)
-          .stroke({ color: strokeColor, width: strokeWidth })
-          .opacity(opacity);
-        if (rotationAngle !== 0) {
-          previewNode.rotate(rotationAngle, centerX, centerY);
-        }
-        break;
-
-      default: // rectangle or any other shape defaults to rectangle
-        if (this.options.svgContent) {
-          // For SVG content nodes, create a preview that shows the actual SVG
-          previewNode = container
-            .rect(width, height)
-            .move(x, y)
-            .fill("none")
-            .stroke({ color: strokeColor, width: strokeWidth })
-            .opacity(opacity)
-            .radius(4);
-
-          // Create nested SVG with the actual content
-          // never the stored markup as it is: an artwork note's is rebuilt from its sanitized tree (Artwork.ts)
-          const previewSvg = container.nested().size(width, height).move(x, y);
-          const markup = previewMarkup(this);
-          if (markup) previewSvg.svg(markup);
-
-          // Apply the preview styling to the nested content
-          this._previewViewboxTimeoutId = setTimeout(() => {
-            if (this._destroyed) return;
-            const content = previewSvg.children()[0] as any;
-            if (content) {
-              let bb = content.bbox();
-              if (bb.width <= 0 || bb.height <= 0) {
-                bb = this.calculatePathBounds(
-                  this.options.svgContent!,
-                  width,
-                  height
-                );
-              }
-
-              if (bb.width > 0 && bb.height > 0) {
-                previewSvg.viewbox(bb.x, bb.y, bb.width, bb.height);
-                previewSvg.node.setAttribute("preserveAspectRatio", "none");
-              }
-
-              // Apply blue color and opacity to the SVG content
-              content.fill(fillColor).opacity(opacity);
-            }
-          }, 1);
-
-          previewSvg.attr("pointer-events", "none");
-
-          // Apply rotation if specified
-          if (rotationAngle !== 0) {
-            previewNode.rotate(rotationAngle, centerX, centerY);
-            previewSvg.rotate(rotationAngle, centerX, centerY);
-          }
-        } else if (this.previewOutline()) {
-          // A path shape (star, diamond, a custom outline…): the ghost is the same
-          // outline fitted to the new note's box, as the note itself is drawn.
-          const def = this.previewOutline()!;
-          const sized = shapePathAt(def, width, height);
-          previewNode = container.nested().size(width, height).move(x, y);
-          const outline = previewNode
-            .path(sized ? sized.path : def.path)
-            .fill(fillColor)
-            .stroke({ color: strokeColor, width: strokeWidth })
-            .attr("vector-effect", "non-scaling-stroke");
-          if (this.isCustomShape()) outline.attr("fill-rule", this.options.fillRule === "evenodd" ? "evenodd" : "nonzero");
-          if (sized) {
-            previewNode.viewbox(sized.viewBox);
-          } else {
-            try {
-              const bb = outline.bbox();
-              previewNode.viewbox(bb.width > 0 && bb.height > 0 ? `${bb.x} ${bb.y} ${bb.width} ${bb.height}` : def.viewBox);
-            } catch {
-              previewNode.viewbox(def.viewBox);
-            }
-          }
-          if (String(this.options.vectorPath || this.options.shape || "").toLowerCase() !== "circle") {
-            previewNode.attr("preserveAspectRatio", "none");
-          }
-          previewNode.attr({ overflow: "visible", opacity }).attr("data-preview-shape", "path");
-          if (rotationAngle !== 0) {
-            // A nested <svg> takes no transform of its own: rotate a group around it.
-            const holder = container.group();
-            holder.add(previewNode);
-            holder.rotate(rotationAngle, centerX, centerY);
-          }
-        } else {
-          // Regular rectangle node
-          previewNode = container
-            .rect(width, height)
-            .move(x, y)
-            .fill(fillColor)
-            .stroke({ color: strokeColor, width: strokeWidth })
-            .opacity(opacity)
-            .radius(4);
-
-          // Apply rotation if specified
-          if (rotationAngle !== 0) {
-            previewNode.rotate(rotationAngle, centerX, centerY);
-          }
-        }
-        break;
-    }
-
-    return previewNode.attr("pointer-events", "none");
-  }
-
-  private addArrowheadToConnector(
-    container: any,
-    start: { x: number; y: number },
-    end: { x: number; y: number }
-  ) {
-    // Calculate arrow direction
-    const dx = end.x - start.x;
-    const dy = end.y - start.y;
-    const length = Math.sqrt(dx * dx + dy * dy);
-
-    if (length === 0) return;
-
-    // Normalize direction
-    const unitX = dx / length;
-    const unitY = dy / length;
-
-    // Arrow size
-    const arrowLength = 12;
-    const arrowWidth = 6;
-
-    // Position arrowhead at the end of the line
-    const arrowTipX = end.x;
-    const arrowTipY = end.y;
-
-    // Calculate arrow base points
-    const baseX = arrowTipX - unitX * arrowLength;
-    const baseY = arrowTipY - unitY * arrowLength;
-
-    // Perpendicular vector for arrow width
-    const perpX = -unitY * arrowWidth;
-    const perpY = unitX * arrowWidth;
-
-    // Arrow points
-    const arrowPoints = [
-      [arrowTipX, arrowTipY],
-      [baseX + perpX, baseY + perpY],
-      [baseX - perpX, baseY - perpY],
-      [arrowTipX, arrowTipY],
-    ];
-
-    // Create arrowhead
-    container
-      .polygon(arrowPoints)
-      .fill("#007cff")
-      .opacity(0.8)
-      .attr("pointer-events", "none");
+  /** The ghost for a hovered plug dot: drawn by plugPreview.ts, at once once it is here, else when it arrives. */
+  private showConnectionPreview(direction: PlugDirection) {
+    this._previewWanted = direction;
+    if (plugPreview) return plugPreview.showPlugPreview(this, direction);
+    void loadPlugPreview().then((m) => this._previewWanted === direction && m.showPlugPreview(this, direction), () => {});
   }
 
   private hideConnectionPreview() {
+    this._previewWanted = undefined;
     if (this.connectionPreview?.container) {
       this.connectionPreview.container.remove();
       this.connectionPreview = undefined;

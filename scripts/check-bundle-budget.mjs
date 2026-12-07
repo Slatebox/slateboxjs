@@ -111,6 +111,11 @@ const ceilings = {
   // fixes; measured at their first build (7,537 / 2,750; 10,111 / 3,216), plus a little.
   'canvas-Presentation-*.mjs': { raw: 8000, gzip: 3000 },
   'canvas-MediaNote-*.mjs': { raw: 10600, gzip: 3500 },
+  // The ghost a hovered plug dot shows (core/plugPreview.ts, group-editing 2026-12-07): fetched when a note first draws
+  // its dots, so the canvas first load paid for screen-sized dots and the way into groups with it. Measured at its first
+  // build (4988 / 1956 here, 5117 / 2010 as the main entry's chunk), plus a little.
+  'canvas-plugPreview-*.mjs': { raw: 5200, gzip: 2050 },
+  'plugPreview-*.mjs': { raw: 5300, gzip: 2100 },
   // The video addresses and their checks (operations/media.ts), shared by the video note and the video-address paste
   // and so a chunk of their own, fetched with whichever comes first (4,653 / 1,763 at its first build, plus a little).
   'canvas-media-*.mjs': { raw: 5000, gzip: 2000 },
