@@ -4,7 +4,7 @@
  * While a note (or a selection of notes) is dragged, thin dashed lines show where its left, center or right lines up
  * with another note's left, center or right, and likewise its top, middle or bottom. With the slate's snap to objects
  * on (viewPort.snapToObjects, "Snap to neighbors"), the drag also snaps to that line when it is within a few screen
- * pixels; with it off, a guide shows only once the notes are actually aligned. Holding Alt (Option) while dragging
+ * pixels; with it off, the same guides show within that reach but the note is not pulled over. Holding Alt (Option) while dragging
  * turns both off for that move. viewPort.alignmentGuides: false turns the guides off for a slate (they are on unless
  * a host says otherwise). The guides are local drawing only: never broadcast, saved or undone.
  *
@@ -90,22 +90,31 @@ export function nearestStop(ax: GuideAxis, mine: number[], tol: number): number 
 
 /**
  * The guide lines for a box where it is: one per value of the box (start, center, end on each axis) that a stop meets
- * within `eps`, reaching from the box to the farthest note it lines up with. At most three a direction.
+ * within `eps`, drawn on that nearest stop (the other note's own line) and reaching from the box to the farthest note
+ * that lines up on it. At most three a direction.
  */
 export function guideLines(index: GuideIndex, box: GuideBox, eps: number): GuideLine[] {
   const lines: GuideLine[] = [];
   const along = (ax: GuideAxis, mine: number[], vertical: boolean) => {
     for (const m of mine) {
+      let at: number | null = null;
+      let bestD = Infinity;
+      for (let i = lowerBound(ax.v, m - eps); i < ax.v.length && ax.v[i] <= m + eps; i++) {
+        const d = Math.abs(ax.v[i] - m);
+        if (d < bestD) {
+          bestD = d;
+          at = ax.v[i];
+        }
+      }
+      if (at === null) continue;
       let lo = vertical ? box.t : box.l;
       let hi = vertical ? box.b : box.r;
-      let hit = false;
-      for (let i = lowerBound(ax.v, m - eps); i < ax.v.length && ax.v[i] <= m + eps; i++) {
+      for (let i = lowerBound(ax.v, at - 0.01); i < ax.v.length && ax.v[i] <= at + 0.01; i++) {
         const o = index.boxes[ax.box[i]];
-        hit = true;
         lo = Math.min(lo, vertical ? o.t : o.l);
         hi = Math.max(hi, vertical ? o.b : o.r);
       }
-      if (hit) lines.push(vertical ? { x1: m, y1: lo, x2: m, y2: hi } : { x1: lo, y1: m, x2: hi, y2: m });
+      lines.push(vertical ? { x1: at, y1: lo, x2: at, y2: hi } : { x1: lo, y1: at, x2: hi, y2: at });
     }
   };
   along(index.x, [box.l, (box.l + box.r) / 2, box.r], true);
@@ -224,7 +233,7 @@ function draw(slate: any, s: Session, lines: GuideLine[], zoom: number): void {
 /**
  * Where the dragged note goes for a pointer that would put it at (x, y): snapped to a guide on each axis that is within
  * a few screen pixels (when the slate snaps to objects), else to the grid (when it snaps to the grid), and the guides
- * for where it lands drawn. A session starts with the first move of a drag and ends with end().
+ * within that reach of where it lands drawn (whether or not it snaps). A session starts with the first move of a drag and ends with end().
  */
 export function place(node: any, x: number, y: number, event?: any): { x: number; y: number } {
   const slate = node.slate;
@@ -248,8 +257,9 @@ export function place(node: any, x: number, y: number, event?: any): { x: number
     if (hit.snappedX) px = x + hit.dx;
     if (hit.snappedY) py = y + hit.dy;
   }
-  // Without snapping, a guide shows once the notes are aligned (to half a screen pixel).
-  draw(slate, s, guideLines(s.index, at(px, py), snap ? 0.01 : 0.5 / zoom), zoom);
+  // Without snapping, the guides still show within the same reach (on the other note's line, as v1 did), so a slate
+  // with snap to objects off (agent-built ones, the engine default) gets them too; the note just is not pulled over.
+  draw(slate, s, guideLines(s.index, at(px, py), snap ? 0.01 : tol), zoom);
   return { x: px, y: py };
 }
 

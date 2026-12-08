@@ -189,12 +189,27 @@ describe("a drag with the guides", () => {
     end(h.node);
   });
 
-  it("with snap to objects off, it does not snap, and a guide shows only once aligned", () => {
-    const h = harness({ snapToObjects: false, others: [{ x: 100, y: 0, width: 100, height: 50 }] });
+  it("with snap to objects off, it does not snap, but the guide still shows within reach, on the other note's line", () => {
+    // A wide neighbor (stops 100, 250, 400), so only the left edges come near each other.
+    const h = harness({ snapToObjects: false, others: [{ x: 100, y: 0, width: 300, height: 50 }] });
     expect(place(h.node, 105, 300)).toEqual({ x: 105, y: 300 });
-    expect(h.visible()).toHaveLength(0);
+    expect(h.visible()).toHaveLength(1);
+    expect(h.visible()[0].a).toMatchObject({ x1: 100, x2: 100, y1: 0, y2: 340 });
     expect(place(h.node, 100, 300)).toEqual({ x: 100, y: 300 });
     expect(h.visible()).toHaveLength(1);
+    // Out of reach (8 px with a mouse): no guide.
+    expect(place(h.node, 108, 300)).toEqual({ x: 108, y: 300 });
+    expect(h.visible()).toHaveLength(0);
+    end(h.node);
+  });
+
+  it("with snap to objects off at 50% zoom, a note that can only land on odd x still shows the even-x guide", () => {
+    // Each screen pixel is 2 world units here, so the note never lands exactly on 100: the guide must not need it to.
+    const h = harness({ zoom: 0.5, snapToObjects: false, others: [{ x: 100, y: 0, width: 300, height: 50 }] });
+    for (const x of [105, 103, 101, 99, 97]) {
+      expect(place(h.node, x, 300)).toEqual({ x, y: 300 });
+      expect(h.visible().some((el) => el.a.x1 === 100 && el.a.x2 === 100)).toBe(true);
+    }
     end(h.node);
   });
 

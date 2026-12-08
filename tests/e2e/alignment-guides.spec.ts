@@ -3,16 +3,16 @@ import { test, expect, type Page } from "@playwright/test";
 // Alignment guides (core/alignGuides.ts, fetched on a note's first drag): a note dragged near another's edge shows a
 // dashed guide and snaps to it; let go, the guides are gone; on a view-only slate there are none (the note does not
 // move either).
-async function setup(page: Page, readOnly = false) {
+async function setup(page: Page, readOnly = false, snapToObjects = true) {
   await page.goto("/test.html");
-  await page.evaluate(async (readOnly) => {
+  await page.evaluate(async ([readOnly, snapToObjects]) => {
     const { Slate } = await import("/src/index.ts");
     const host = document.createElement("div");
     host.id = "slateCanvas";
     host.style.cssText = "width:800px;height:600px;position:fixed;top:0;left:0;background:#fff";
     document.body.replaceChildren(host);
     const board = new Slate(host, {
-      viewPort: { originalWidth: 800, originalHeight: 600, snapToObjects: true },
+      viewPort: { originalWidth: 800, originalHeight: 600, snapToObjects },
       showBirdsEye: false,
       showZoom: false,
       events: { isReadOnly: () => readOnly },
@@ -21,7 +21,7 @@ async function setup(page: Page, readOnly = false) {
     const a = board.addNode({ id: "A", x: 100, y: 100, width: 100, height: 60, text: "A" });
     const b = board.addNode({ id: "B", x: 300, y: 300, width: 100, height: 60, text: "B" });
     await Promise.all([a.ready, b.ready]);
-  }, readOnly);
+  }, [readOnly, snapToObjects] as const);
   return page.evaluate(() => {
     const board = (window as any).__board;
     const r = (document.querySelector('#slateCanvas [data-node-id="B"]') as SVGGraphicsElement).getBoundingClientRect();
@@ -82,6 +82,27 @@ test.describe("alignment guides", () => {
     await page.waitForTimeout(300);
     expect(await page.locator("#slateCanvas [data-sb-guides]").count()).toBe(0);
     expect(await bx(page)).toBe(100);
+  });
+
+  test("with snap to objects off (agent-built slates), a guide still shows near another's edge, without a snap", async ({ page }) => {
+    const c = await setup(page, false, false);
+    // 3 screen pixels right of A's left: never exactly aligned, but within reach.
+    const dx = (100 + 3 / c.zoom - 300) * c.zoom;
+    await dragTo(page, c, dx);
+    await page.waitForTimeout(150);
+    await page.mouse.move(c.x + dx + 1, c.y);
+    await page.waitForTimeout(30);
+    await page.mouse.move(c.x + dx, c.y);
+    await page.waitForTimeout(50);
+
+    const during = await guides(page);
+    expect(during.find((g) => g.x1 === g.x2 && Math.abs(g.x1 - 100) < 0.01)).toBeTruthy();
+    // Not pulled over: B stays where the pointer put it.
+    expect(Math.abs((await bx(page)) - 100)).toBeGreaterThan(1);
+
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    expect(await page.locator("#slateCanvas [data-sb-guides]").count()).toBe(0);
   });
 
   test("a view-only slate shows no guides (and the note stays put)", async ({ page }) => {
