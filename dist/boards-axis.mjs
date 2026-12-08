@@ -1,13 +1,13 @@
-import { workshopEditsBetween as At, partNotes as Et, registerBoardKit as Tt } from "./boards.mjs";
+import { partNotes as At, workshopEditsBetween as Et, registerBoardKit as Tt } from "./boards.mjs";
 import { m as re } from "./boards.mjs";
-import { axisLocked as L, axisPlace as b, axisValueOfX as U, axisSetRange as F, closenessInk as Ht, axisText as R, axisAreas as ht, axisRules as st, axisX as C, axisTicks as dt, axisAnswered as Rt, axisHistogram as _t, axisSnap as B, axisStep as zt } from "./workshop-axis.mjs";
+import { axisText as R, axisLocked as L, axisAreas as ht, axisPlace as b, axisValueOfX as U, axisSetRange as F, axisRules as st, axisX as C, axisSnap as B, axisTicks as dt, axisAnswered as Ht, axisHistogram as Rt, axisStep as _t, closenessInk as zt } from "./workshop-axis.mjs";
 import { axisValueAt as ft, axisDistance as Wt } from "./workshop-learn.mjs";
-import { layerInk as I, boardPalette as Lt, mix as ot, createBoardLayer as Nt, tallyRule as xt, revealRule as rt, readableOn as Z, contrast as lt, axisAnswerCards as Pt } from "./workshop-model.mjs";
+import { createBoardLayer as Lt, tallyRule as xt, revealRule as ot, axisAnswerCards as Nt, layerInk as I, boardPalette as Pt, mix as rt, readableOn as Z, contrast as lt } from "./workshop-model.mjs";
 const Bt = "var(--slatebox-board-shift, #a855f7)", Ot = "var(--slatebox-board-bin, #7fa6c4)", Yt = 1600, ut = 90, Dt = 120, $t = 168, pt = 60, ct = 104, z = 86, jt = 40, wt = 1.35, mt = 1.5, It = 64;
 function Ct(t) {
   const o = t.appearance?.palette;
-  if (!o) return { ink: I.canvasInk, week: I.week, bar: I.bar, faint: I.faint, halo: I.halo, bin: Ot, shift: Bt, close: { ...Ht } };
-  const r = Lt(o).column, n = (...a) => {
+  if (!o) return { ink: I.canvasInk, week: I.week, bar: I.bar, faint: I.faint, halo: I.halo, bin: Ot, shift: Bt, close: { ...zt } };
+  const r = Pt(o).column, n = (...a) => {
     const i = Z(r, ...a);
     return lt(i, r) >= 4.5 ? i : Z(r, "#111111", "#ffffff");
   }, l = (...a) => {
@@ -17,15 +17,15 @@ function Ct(t) {
   return {
     ink: e,
     halo: r,
-    faint: ot(r, e, 0.25),
-    week: ot(r, e, 0.5),
+    faint: rt(r, e, 0.25),
+    week: rt(r, e, 0.5),
     bar: l(o.accent, e),
     bin: l("#7fa6c4", "#3f6f8e"),
     shift: n("#c4a1ff", "#7e22ce"),
     close: { full: n("#6fd0a4", "#1f7a5c"), half: n("#f6cf86", "#a15c07"), off: n("#ff9a62", "#b93c0b") }
   };
 }
-const gt = (t) => new Set(Pt(t)), Kt = (t) => xt(t)?.as === "distribution", q = 44;
+const gt = (t) => new Set(Nt(t)), Kt = (t) => xt(t)?.as === "distribution", q = 44;
 function Ut(t, o = {}) {
   const s = !!o.narrow, r = o.lesson ? s ? mt : wt : 1, n = (m) => Math.round(m * r), l = n(s ? 12 : 14), e = l * 1.3, a = 6, i = 0.8, c = t.cards;
   if (!c.length || t.axis.range) return null;
@@ -133,7 +133,7 @@ function Y(t, o = {}) {
   }
   return { parts: w, width: n, height: Q, lineY: E, pad: l, bands: p, histTop: H, trayTop: N, r: a, nameH: h };
 }
-const Xt = (t) => zt(t), P = (t, o, s) => {
+const Xt = (t) => _t(t), P = (t, o, s) => {
   const r = t.axis;
   if (r.scale === "log") {
     const n = B(t, o), l = Math.sign(s);
@@ -189,7 +189,7 @@ function Qt(t, o) {
     const l = t.cards.find((e) => e.id === n.id);
     l && (l.at === n.at && l.row === n.row && l.laneId === n.laneId && JSON.stringify(l.range) === JSON.stringify(n.range) || (n.at === void 0 ? s.push({ kind: "place_card", card: { id: n.id }, tray: !0 }) : n.range ? s.push({ kind: "set_value", card: { id: n.id }, low: n.range[0], high: n.range[1] }) : s.push({ kind: "place_card", card: { id: n.id }, at: n.at, ...n.row !== void 0 && n.row !== l.row && { row: { id: n.row } } }), r = { ...r, cards: r.cards.map((e) => e.id === n.id ? n : e) }));
   }
-  return [...s, ...At(r, o)];
+  return [...s, ...Et(r, o)];
 }
 function Zt(t, o) {
   const s = t.axis, r = Y(t, o.layout), { width: n, pad: l, lineY: e } = r, a = r.r, i = (d) => C(t, d, n, l), c = [], g = gt(t), h = Ct(t), k = r.parts.filter((d) => d.marker), v = (d, x) => k.reduce((p, y) => d >= y.x - 4 && d <= y.x + y.width + 4 && p > y.y - 6 && p < y.y + y.height + 18 ? Math.min(p, y.y - 8) : p, x);
@@ -217,16 +217,16 @@ function Zt(t, o) {
       d.marker && d.y + d.height >= e - 4 || (c.push({ t: "line", x1: i(x.at), y1: d.y + d.height, x2: i(x.at), y2: e, color: h.ink, width: 2, role: "axis-stem" }), c.push({ t: "rect", x: i(x.at) - 6, y: e - 6, w: 12, h: 12, rx: 6, color: g.has(x.id) ? h.bar : h.week }));
     }
   }
-  const w = xt(t), T = t.tally?.viewer === "host", m = w && (w.show === "always" || T || w.show === "after-answer" && Rt(t));
+  const w = xt(t), T = t.tally?.viewer === "host", m = w && (w.show === "always" || T || w.show === "after-answer" && Ht(t));
   if (r.histTop !== null && t.tally?.as === "distribution" && m) {
     const d = r.histTop;
-    for (const f of _t(t, n, l, z))
+    for (const f of Rt(t, n, l, z))
       f.h > 0 && c.push({ t: "rect", x: f.x + 2, y: d + z - f.h, w: Math.max(1, f.w - 4), h: f.h, rx: 3, color: h.bin, opacity: 0.6, role: "axis-bin", anim: { kind: "drop", key: "bin-" + f.x, delay: 30 } });
     c.push({ t: "line", x1: l, y1: d + z, x2: n - l, y2: d + z, color: h.faint, width: 1 });
     const x = [], p = t.cards.find((f) => g.has(f.id) && f.at !== void 0);
     p && x.push({ at: p.range ? (p.range[0] + p.range[1]) / 2 : p.at, text: "you", color: h.shift }), t.tally.median !== void 0 && x.push({ at: t.tally.median, text: "class median", color: h.ink });
     const y = o.release?.truth;
-    if (y?.t === "values" && rt(t)?.truth) for (const f of Object.values(y.at)) x.push({ at: f, text: "truth", color: h.close.full });
+    if (y?.t === "values" && ot(t)?.truth) for (const f of Object.values(y.at)) x.push({ at: f, text: "truth", color: h.close.full });
     for (const f of qt(x.map((M) => ({ x: i(M.at), text: M.text })), a(14), n)) {
       const M = x[f.i];
       if (c.push({ t: "line", x1: f.at, y1: d - 4, x2: f.at, y2: d + z, color: M.color, width: 2, dash: M.text === "class median" ? "6 4" : void 0, role: "axis-mark-" + M.text.replace(" ", "-") }), f.at < f.left + 2 || f.at > f.right - 2) {
@@ -249,7 +249,7 @@ function Zt(t, o) {
     c.push({ t: "text", x: (y + f) / 2, y: v((y + f) / 2, M - 6), text: Math.abs(f - y) > 8 ? "You moved " + E : "You stayed put", color: h.shift, size: a(15), anchor: "middle", bold: !0, halo: h.halo, role: "axis-shift-label" });
   }
   const A = o.release?.truth;
-  return A?.t === "values" && rt(t)?.truth && Object.keys(A.at).sort((x, p) => A.at[x] - A.at[p]).forEach((x, p) => {
+  return A?.t === "values" && ot(t)?.truth && Object.keys(A.at).sort((x, p) => A.at[x] - A.at[p]).forEach((x, p) => {
     const y = A.at[x], f = i(y), M = A.close[x] ?? "off", E = h.close[M], H = t.cards.find((K) => K.id === x), _ = H?.range ? void 0 : H?.at;
     _ !== void 0 && Math.abs(i(_) - f) > 2 && c.push({
       t: "path",
@@ -291,9 +291,9 @@ function bt(t, o, { key: s, shiftKey: r }) {
 const te = {
   laneCues: !1,
   places: (t, o) => Y(t, o),
-  notes: (t, o, s, r) => Et(Y(t, o).parts, t, s, r),
+  notes: (t, o, s, r) => At(Y(t, o).parts, t, s, r),
   editsBetween: Qt,
-  layer: (t) => Nt(t, (o, s) => Zt(o, s)),
+  layer: (t) => Lt(t, (o, s) => Zt(o, s)),
   chooser: (t, o, s, r) => Gt(t, o, s, r),
   refusalAt(t, o) {
     const s = t.cards.find((r) => r.id === o);

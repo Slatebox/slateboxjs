@@ -13,7 +13,11 @@
  * - A move: the first write while a flight runs or a gesture is under way (wheel, pointer, touch on the canvas). A lone
  *   write (a fit, a cut, a resize, the camera's bounds) goes straight to the viewBox, as before.
  * - Settle: a flight's end (the next frame, so a flight of several legs moves as one), or `settle` ms after a gesture's
- *   last write. The viewBox takes the view, the transform is cleared, and the text is drawn sharp at its new size.
+ *   last write that moved the view. The viewBox takes the view, the transform is cleared, and the text is drawn sharp at
+ *   its new size. A write that changes nothing (a wheel held at the camera's bounds, a pan of 0) and a wheel event that
+ *   writes nothing never put the settle off: a trackpad's momentum sends wheel events for 1-3 s after the fingers lift,
+ *   and each used to restart the timer, so a flight that landed under them stayed stretched by the layer (blurry) for
+ *   as long (camera-sharpen 2026-12-08).
  * - The zoom between the drawn view and the view shown is held within `maxScale` either way: past it the view is drawn
  *   again where it is (one layout), so the picture is never stretched far (blurry text) or shrunk far (a huge layer).
  * - The view cull (core/viewCull.ts) keeps laid out, from the start of a move, what the move will show: a flight's whole

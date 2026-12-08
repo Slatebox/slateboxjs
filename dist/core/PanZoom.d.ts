@@ -65,7 +65,8 @@ export declare class PanZoom {
      * and pan (the plugin), a finger on a note still moves the note, and a mouse on
      * empty canvas still draws the selection rectangle. Hosts hear the same
      * panStart / panning / panEnd events a mouse pan sends. On a view-only slate
-     * (slate.isReadOnly()) no note moves, so a finger pans wherever it starts.
+     * (slate.isReadOnly()) no note moves, so a finger pans wherever it starts; on
+     * any slate it pans from a note that never moves (slate.fingerPansAt).
      */
     private attachTouchPan;
     /**

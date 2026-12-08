@@ -1,5 +1,5 @@
-import { readTallyShow as he, tallyAses as pe, isPipeline as H, pipelineLimits as D, axisAnswerCards as _, tallyAnswered as me, freeOfPaths as we, quizAnswerRule as Q, g as O, h as d, readPlacements as X, i as R, j as ee, laterQuestionTypes as te, quizLimits as q, k as v, o as k, m as j, w as F, quizResponseTags as ge, revealAfters as ye, learnRuleLimits as T, n as Ae } from "./workshop-model.mjs";
-import { b as ne, o as ke, a as be, i as ve } from "./order-hqAVKycC.mjs";
+import { readTallyShow as he, tallyAses as pe, axisAnswerCards as _, tallyAnswered as me, isPipeline as H, pipelineLimits as D, freeOfPaths as we, i as X, laterQuestionTypes as ee, g as R, h as d, quizLimits as q, j as v, o as k, k as j, w as F, m as O, quizAnswerRule as Q, quizResponseTags as ge, readPlacements as te, revealAfters as ye, learnRuleLimits as T, n as Ae } from "./workshop-model.mjs";
+import { i as ke, b as ne, o as be, a as ve } from "./order-hqAVKycC.mjs";
 const xe = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 function Me(e, t) {
   return e.scale === "log" ? (Math.log10(t) - Math.log10(e.min)) / (Math.log10(e.max) - Math.log10(e.min)) : (t - e.min) / (e.max - e.min);
@@ -92,7 +92,7 @@ function _e(e) {
   (e.behaviour?.rules.find((i) => i.on && i.kind === "capacity" && i.where === t)?.max ?? e.lanes.find((i) => i.id === t).capacity) !== n && g("A top " + n + " ranking holds " + n + ": give its column that limit.");
 }
 function Ce(e) {
-  return ve(e) ? e : g("A card’s place is a short key.");
+  return ke(e) ? e : g("A card’s place is a short key.");
 }
 function S(e) {
   return e.rank ? e.cards.filter((t) => t.laneId === e.rank.lane).sort(ne).map((t) => t.id) : [];
@@ -101,9 +101,9 @@ function E(e, t, n) {
   const s = e.rank ?? g("This board is not a ranking."), a = e.cards.find((l) => l.id === t) ?? g("That card is not on this board."), i = S(e), r = i.filter((l) => l !== t), c = Math.max(0, Math.min(r.length, Math.floor(n)));
   if (a.laneId === s.lane && i.indexOf(t) === c && a.order) return e;
   const o = new Map(e.cards.map((l) => [l.id, l])), f = /* @__PURE__ */ new Map();
-  if (r.some((l) => !o.get(l).order)) ke(r.length).forEach((l, h) => f.set(r[h], l));
+  if (r.some((l) => !o.get(l).order)) be(r.length).forEach((l, h) => f.set(r[h], l));
   else for (const l of r) f.set(l, o.get(l).order);
-  const u = be(c > 0 ? f.get(r[c - 1]) : null, c < r.length ? f.get(r[c]) : null);
+  const u = ve(c > 0 ? f.get(r[c - 1]) : null, c < r.length ? f.get(r[c]) : null);
   f.set(t, u);
   const p = e.cards.map((l) => f.has(l.id) ? { ...l, laneId: s.lane, order: f.get(l.id) } : l);
   return { ...e, cards: se(p, s.lane) };
@@ -275,7 +275,7 @@ const Ue = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   revealDue: Be
 }, Symbol.toStringTag, { value: "Module" })), Ge = (e) => e + (e % 10 === 1 && e % 100 !== 11 ? "st" : e % 10 === 2 && e % 100 !== 12 ? "nd" : e % 10 === 3 && e % 100 !== 13 ? "rd" : "th");
 function He(e, t) {
-  if ((Array.isArray(e) ? e.map((r) => r && typeof r == "object" ? r.type : void 0) : []).some((r) => typeof r == "string" && !R(r) && (ee(r) || te.includes(r))))
+  if ((Array.isArray(e) ? e.map((r) => r && typeof r == "object" ? r.type : void 0) : []).some((r) => typeof r == "string" && !R(r) && (X(r) || ee.includes(r))))
     return ie(e, t);
   const s = t.quiz ?? d("Make the board a knowledge check first: it needs its questions.");
   (!Array.isArray(e) || e.length < 1 || e.length > q.questions) && d("An answer rule grades 1 to " + q.questions + " questions.");
@@ -328,7 +328,7 @@ function ie(e, t) {
   const n = v(e[0], "A question is an object.");
   ["key", "answer", "answers", "correct", "lane", "lanes", "order", "pairs", "at", "value", "parent", "slot"].some((r) => r in n) && d("A question’s answer is kept apart from the board. Send it as key, and Slatebox keeps it in the answer store."), k(n, ["qid", "type", "keyRef", "explain"], "A question");
   const s = n.type;
-  te.includes(s) && d(tt[s] + " is not available yet.");
+  ee.includes(s) && d(tt[s] + " is not available yet.");
   const a = nt(t, s);
   a && d(a);
   const i = { qid: j(n.qid, "Question IDs are short alphanumeric slugs."), type: s, keyRef: j(n.keyRef, "Name where a question’s answer is kept with a short slug.") };
@@ -448,7 +448,7 @@ function rt(e, t) {
   return d({ edges: "Connecting cards", points: "Placing cards on a 2 by 2", flags: "Flagging a picture", route: "Choosing a path" }[s] + " is not answered on a board yet.");
 }
 function J(e, t) {
-  if (e.quiz) return X(e, t);
+  if (e.quiz) return te(e, t);
   e.lanes.some((s) => s.station) || d("This board is not answered with placements."), (!Array.isArray(t) || t.length > 24) && d("Send up to 24 placements.");
   const n = /* @__PURE__ */ new Set();
   return t.map((s) => {
@@ -466,7 +466,7 @@ function at(e, t, n) {
   if (s.t === "placements" && e.quiz && a.questions.every((r) => R(r.type))) return ue(e, s.placements, n);
   const i = a.questions.map((r, c) => {
     const o = c + 1;
-    ee(r.type) || d("Question " + o + " is answered with chips in columns.");
+    X(r.type) || d("Question " + o + " is answered with chips in columns.");
     const f = r.type;
     U[f].includes(s.t) || d("Question " + o + " takes " + U[f].join(" or ") + ", not " + s.t + ".");
     const u = n[r.keyRef] ?? d("Question " + o + " has no answer kept yet. Ask an editor to set it."), p = $(e, r, u), l = f === "place" ? ot(e, s, p) : f === "estimate" ? lt(e, s, p) : f === "rank" ? ft(s, p) : f === "tree" ? ut(e, s, p) : dt(s, p), h = l.points >= l.max - 1e-9, w = [h ? "Question " + o + ": right." : l.points > 0 ? "Question " + o + ": close." : "Question " + o + ": not quite.", l.note, r.explain ?? ""].filter(Boolean).join(" ").replace(/\s+/g, " ").trim(), A = { qid: r.qid, type: f, correct: h, points: P(l.points), max: l.max, sentence: w, marks: l.marks, partial: l.max ? P(l.points / l.max) : 0 };
@@ -591,7 +591,7 @@ function ht(e, t) {
   return a;
 }
 function ue(e, t, n) {
-  const s = e.quiz ?? d("This board is not a knowledge check."), a = Q(e) ?? d("This board is not a knowledge check: it has no answer rule."), i = X(e, t), r = new Map(i.filter((o) => o.laneId !== s.tray).map((o) => [o.cardId, o.laneId])), c = a.questions.map((o) => {
+  const s = e.quiz ?? d("This board is not a knowledge check."), a = Q(e) ?? d("This board is not a knowledge check: it has no answer rule."), i = te(e, t), r = new Map(i.filter((o) => o.laneId !== s.tray).map((o) => [o.cardId, o.laneId])), c = a.questions.map((o) => {
     const f = s.questions.find((b) => b.qid === o.qid), u = s.questions.indexOf(f) + 1, p = n[o.keyRef] ?? d("Question " + u + " has no answer kept yet. Ask an editor to set it.");
     R(o.type) || d("Question " + u + " is answered on its own board, not with chips in columns.");
     const l = V(f, o.type, p), h = {};

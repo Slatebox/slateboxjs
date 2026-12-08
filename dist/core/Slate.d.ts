@@ -1034,6 +1034,15 @@ export declare class Slate {
     editsWhileViewOnly(node: Node | null | undefined): boolean;
     /** Whether the note an element of the canvas belongs to may be written in on a view-only slate (editsWhileViewOnly). */
     viewOnlyEditorAt(target: EventTarget | null | undefined): boolean;
+    /**
+     * Whether a finger pressed on this element of the canvas pans the slate as empty canvas does: the element
+     * is part of a note that never moves (locked, or drawn with allowDrag off, so no drag is attached to it)
+     * and takes no other gesture there (words a person writes in, a note a policy lets move, a plug dot, a
+     * handle, a host's own control drawn in the note). A course stop is art baked in as such notes, so a
+     * finger on a phone nearly always lands on one: the slate did not move under it, though the player
+     * paused its path for the pan it saw.
+     */
+    fingerPansAt(target: EventTarget | null | undefined): boolean;
     /** Whether the note an element of the canvas belongs to (its [data-node-id] group) may be dragged on a view-only slate. */
     viewOnlyMoverAt(target: EventTarget | null | undefined): boolean;
     /** The policy governing `node` and the note's capabilities, or null for an ordinary note. */

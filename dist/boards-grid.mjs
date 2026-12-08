@@ -2,8 +2,8 @@ var gt = Object.defineProperty;
 var wt = (e, n, t) => n in e ? gt(e, n, { enumerable: !0, configurable: !0, writable: !0, value: t }) : e[n] = t;
 var S = (e, n, t) => wt(e, typeof n != "symbol" ? n + "" : n, t);
 import { partNotes as mt, tint as G, w as pt, inside as tt, registerBoardKit as yt } from "./boards.mjs";
-import { applyWorkshopEdits as P, appearanceEditsBetween as Mt, createBoardLayer as xt, layerInk as Z, H as bt } from "./workshop-model.mjs";
-import { GRID_TRAY as M, pageSize as L, gridPages as At, cellSize as Y, defaultSpan as T, spanOf as C, tileName as kt, cellAt as et, printSize as zt, gridCardText as Et, cellBox as nt, gridCaption as $t } from "./workshop-grid.mjs";
+import { createBoardLayer as Mt, applyWorkshopEdits as P, appearanceEditsBetween as xt, layerInk as Z, H as bt } from "./workshop-model.mjs";
+import { GRID_TRAY as M, defaultSpan as L, spanOf as C, tileName as At, cellAt as et, cellSize as Y, printSize as kt, pageSize as T, gridPages as zt, gridCardText as Et, cellBox as nt, gridCaption as $t } from "./workshop-grid.mjs";
 import { gridNeeds as we, gridPrintProblems as me } from "./workshop-grid.mjs";
 var E = /* @__PURE__ */ ((e) => (e[e.Border = -1] = "Border", e[e.Data = 0] = "Data", e[e.Function = 1] = "Function", e[e.Position = 2] = "Position", e[e.Timing = 3] = "Timing", e[e.Alignment = 4] = "Alignment", e))(E || {});
 const Pt = [0, 1], it = [1, 0], ot = [2, 3], st = [3, 2], St = {
@@ -523,7 +523,7 @@ function Zt(e) {
 }
 const W = 220, $ = 84, jt = 48, qt = 8, b = (e) => Math.round(e * 100) / 100;
 function v(e, n = {}) {
-  const t = e.grid, i = L(t), o = !!n.narrow, s = o ? Math.min(1, Math.max(280, (n.width ?? 358) - 16) / i.width) : 1, r = b(i.width * s), l = b(i.height * s), a = At(e).map((m, w) => o ? { id: m.id, x: 8, y: $ + w * (l + $), width: r, height: l } : { id: m.id, x: W + 24 + w * (r + jt), y: $, width: r, height: l }), c = Y(t), g = o ? r : W - 16, u = { width: b(Math.min(g, c.width)), height: b(Math.min(g, c.width) * c.height / c.width) }, d = o ? a.at(-1).y + l + 24 : 0;
+  const t = e.grid, i = T(t), o = !!n.narrow, s = o ? Math.min(1, Math.max(280, (n.width ?? 358) - 16) / i.width) : 1, r = b(i.width * s), l = b(i.height * s), a = zt(e).map((m, w) => o ? { id: m.id, x: 8, y: $ + w * (l + $), width: r, height: l } : { id: m.id, x: W + 24 + w * (r + jt), y: $, width: r, height: l }), c = Y(t), g = o ? r : W - 16, u = { width: b(Math.min(g, c.width)), height: b(Math.min(g, c.width) * c.height / c.width) }, d = o ? a.at(-1).y + l + 24 : 0;
   return { scale: s, pages: a, tile: u, narrow: o, tray: o ? { x: 2, y: d, width: r + 12 } : { x: 2, y: 0, width: W - 4 } };
 }
 function X(e, n, t, i) {
@@ -628,7 +628,7 @@ function ft(e, n, t, i = 24) {
   return { f: o, page: o.pages.find((s) => tt(s, n, i)) ?? null };
 }
 function ie(e, n, t) {
-  return n.laneId === t && n.cell ? C(n.cell) : T(e, n.tile.type);
+  return n.laneId === t && n.cell ? C(n.cell) : L(e, n.tile.type);
 }
 function ut(e, n, t, i, o) {
   const s = e.cards.find((f) => f.id === n);
@@ -640,7 +640,7 @@ function ut(e, n, t, i, o) {
     const y = P(e, [{ kind: "place_tile", card: { id: n }, page: { id: M }, row: 1, col: 1 }]);
     return "refused" in y ? null : { board: y.workshop };
   }
-  const a = e.grid, c = ie(e, s, l.id), g = Y(a), u = { x: (i.x - t.x - l.x) / r.scale, y: (i.y - t.y - l.y) / r.scale }, d = et(a, { x: Math.min(L(a).width, Math.max(0, u.x + g.width / 2)), y: Math.min(L(a).height, Math.max(0, u.y + g.height / 2)) });
+  const a = e.grid, c = ie(e, s, l.id), g = Y(a), u = { x: (i.x - t.x - l.x) / r.scale, y: (i.y - t.y - l.y) / r.scale }, d = et(a, { x: Math.min(T(a).width, Math.max(0, u.x + g.width / 2)), y: Math.min(T(a).height, Math.max(0, u.y + g.height / 2)) });
   if (!d) return null;
   const m = (f, y, x = !1) => P(e, [{
     kind: "place_tile",
@@ -771,10 +771,10 @@ function se(e, n) {
     const p = r.lanes.find((f) => f.id === h.id);
     p && p.label !== h.label && u.push({ kind: "rename_lane", lane: { id: h.id }, label: h.label });
   }
-  return e.title !== n.title && u.push({ kind: "rename_workshop", title: n.title }), [...t, ...l, ...c, ...m, ...u, ...Mt(e, n)];
+  return e.title !== n.title && u.push({ kind: "rename_workshop", title: n.title }), [...t, ...l, ...c, ...m, ...u, ...xt(e, n)];
 }
 function fe(e, n = {}, t = { x: 0, y: 0 }, i) {
-  const o = v(e, n), s = zt(e.grid);
+  const o = v(e, n), s = kt(e.grid);
   return o.pages.filter((r) => !i || i.includes(r.id)).map((r) => ({
     pageId: r.id,
     label: e.lanes.find((l) => l.id === r.id).label,
@@ -794,12 +794,12 @@ const le = {
   places: (e, n) => R(e, n),
   notes: (e, n, t, i) => mt(R(e, n).parts, e, t, i),
   editsBetween: se,
-  layer: (e) => xt(e, ne, { exportNever: !0 }),
+  layer: (e) => Mt(e, ne, { exportNever: !0 }),
   cardKeys: "Arrows move it a cell, Shift and an arrow make it bigger or smaller, Delete puts it back in the tray.",
   label(e, n) {
     const t = e.cards.find((r) => "card-" + r.id === n);
     if (!t?.tile) return null;
-    const i = kt(t.tile.type).toLowerCase();
+    const i = At(t.tile.type).toLowerCase();
     if (t.laneId === M) return t.label + ", " + i + (t.tile.stamp ? " stamp, in the tray: dropping it on a page makes a copy" : ", in the tray");
     const { rows: o, cols: s } = C(t.cell);
     return t.label + ", " + i + ", on " + e.lanes.find((r) => r.id === t.laneId).label + ", row " + (t.cell.row + 1) + ", column " + (t.cell.col + 1) + (o * s > 1 ? ", " + o + " by " + s : "");
@@ -816,7 +816,7 @@ const le = {
   dropTargets(e, n, t = {}) {
     const i = e.cards.find((a) => a.id === n);
     if (!i?.tile) return null;
-    const o = v(e, t), s = i.cell ? C(i.cell) : T(e, i.tile.type), r = [];
+    const o = v(e, t), s = i.cell ? C(i.cell) : L(e, i.tile.type), r = [];
     for (const a of o.pages)
       for (let c = 0; c < e.grid.cells.rows; c++) for (let g = 0; g < e.grid.cells.cols; g++) {
         if (i.laneId === a.id && i.cell?.row === c && i.cell?.col === g) continue;
@@ -837,7 +837,7 @@ const le = {
     const o = { id: i.id };
     if (i.laneId === M) {
       if (t.key !== "ArrowRight" && t.key !== "Enter") return null;
-      const g = e.lanes[1].id, u = T(e, i.tile.type);
+      const g = e.lanes[1].id, u = L(e, i.tile.type);
       for (const d of [u, { rows: 1, cols: 1 }])
         for (let m = 0; m < e.grid.cells.rows; m++) for (let w = 0; w < e.grid.cells.cols; w++) {
           const h = { kind: "place_tile", card: o, page: { id: g }, row: m + 1, col: w + 1, rows: d.rows, cols: d.cols };

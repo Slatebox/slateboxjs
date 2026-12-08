@@ -5913,7 +5913,7 @@ function jg(n, t) {
 const Ui = "data-sb-culled", Gs = { active: 0 }, _h = (n, t) => Gs.active && Gs.all ? Gs.all(n, t) : t(), Tn = (n, t) => _h([n], t);
 function Ug(n) {
   let t = null, e = null, i = !1, s = !1, o = null;
-  const r = () => e || (e = import("./viewCull-C2IbFq_Q.mjs").then(
+  const r = () => e || (e = import("./viewCull-CKfWqZ8a.mjs").then(
     (a) => s ? null : t = new a.ViewCull(n),
     (a) => (e = null, console.warn("SLATE: the view cull could not load", a), null)
   ));
@@ -13621,7 +13621,7 @@ function uv(n, t) {
 }
 const to = /* @__PURE__ */ new Map(), fv = 4, pv = 56, mv = 900;
 let nr = null, gv = null;
-const Pc = () => gv ?? (gv = import("./plugPreview-DfEggiOY.mjs").then((n) => nr = n)), kn = ["top", "right", "bottom", "left"], yv = {
+const Pc = () => gv ?? (gv = import("./plugPreview-Jjre0kg3.mjs").then((n) => nr = n)), kn = ["top", "right", "bottom", "left"], yv = {
   top: "Add connected note above",
   right: "Add connected note to the right",
   bottom: "Add connected note below",
@@ -13812,7 +13812,7 @@ const en = class en {
       }
       const h = this.svgGroup.group();
       if (h.node.setAttribute("class", "node-link-badge"), h.node.setAttribute("style", "cursor:pointer"), h.node.setAttribute("role", "link"), h.node.setAttribute("tabindex", "0"), h.node.setAttribute("aria-label", c(a.linkLabel) || "Open link"), l)
-        import("./drillNav-JnEjFe91.mjs").then((p) => {
+        import("./drillNav-DwVchvTv.mjs").then((p) => {
           this._linkBadge === h && p.drawLinkStack(h, this.options, l);
         }).catch(() => {
         });
@@ -14321,7 +14321,7 @@ const en = class en {
       const r = this.slate.governanceOf?.(this);
       if (r) this.beginGovernedDrag(r.policy, t);
       else try {
-        (Ue || (Ue = import("./alignGuides-4zNL-TmX.mjs").then((c) => Ue = c, () => Ue = 0))).end?.(this);
+        (Ue || (Ue = import("./alignGuides-C1mnOd_V.mjs").then((c) => Ue = c, () => Ue = 0))).end?.(this);
         const a = this.slate.getSelectedNodes?.() || [];
         if (a.length > 1 && a.includes(this))
           for (const c of a)
@@ -15154,38 +15154,47 @@ const en = class en {
   }
   // Selection Management
   setupSelectionBehavior() {
-    this.svgGroup.on("dblclick", (i) => {
-      this.isResizeRotateHandle(i.target) || this.handleDoubleClickEdit();
+    this.svgGroup.on("dblclick", (s) => {
+      this.isResizeRotateHandle(s.target) || this.handleDoubleClickEdit();
     });
     let t = null;
     const e = 5;
-    this.svgGroup.on("pointerdown", (i) => {
-      if (this.isResizeRotateHandle(i.target)) {
+    this.svgGroup.on("pointerdown", (s) => {
+      if (this.isResizeRotateHandle(s.target)) {
         console.log(
           "SELECTION_DEBUG: Clicked on resize/rotate handle, skipping selection logic"
         );
         return;
       }
-      const s = this.options.groupId, o = this.slate.getSelectedNodes();
-      t = {
-        x: i.clientX || i.detail?.x || 0,
-        y: i.clientY || i.detail?.y || 0,
-        g: !!s && o.length > 1 && o.includes(this) && this.slate.getEnteredGroupId() !== s && o.every((r) => r.options.groupId === s)
-      };
-    }), this.svgGroup.on("pointerup", (i) => {
-      if (this.isResizeRotateHandle(i.target)) {
+      const o = this.options.groupId, r = this.slate.getSelectedNodes();
+      if (t = {
+        x: s.clientX || s.detail?.x || 0,
+        y: s.clientY || s.detail?.y || 0,
+        g: !!o && r.length > 1 && r.includes(this) && this.slate.getEnteredGroupId() !== o && r.every((a) => a.options.groupId === o)
+      }, (s.pointerType === "touch" || s.pointerType === "pen") && typeof window < "u") {
+        const a = s.pointerId, c = (l) => {
+          if (l.pointerId !== a) return;
+          window.removeEventListener("pointerup", c, !0), window.removeEventListener("pointercancel", c, !0);
+          const d = l.target;
+          l.type === "pointerup" && !(d && this.svgGroup?.node?.contains?.(d)) && i(l);
+        };
+        window.addEventListener("pointerup", c, !0), window.addEventListener("pointercancel", c, !0);
+      }
+    }), this.svgGroup.on("pointerup", (s) => i(s));
+    const i = (s) => {
+      if (this.isResizeRotateHandle(s.target)) {
         console.log(
           "SELECTION_DEBUG: Clicked on resize/rotate handle, skipping selection logic"
         ), t = null;
         return;
       }
       if (t) {
-        const s = {
-          x: i.clientX || i.detail?.x || 0,
-          y: i.clientY || i.detail?.y || 0
+        const o = {
+          x: s.clientX || s.detail?.x || 0,
+          y: s.clientY || s.detail?.y || 0
         };
         if (Math.sqrt(
-          Math.pow(s.x - t.x, 2) + Math.pow(s.y - t.y, 2)
+          Math.pow(o.x - t.x, 2) + Math.pow(o.y - t.y, 2)
         ) <= e)
           if (console.log(
             "SELECTION_DEBUG: Node clicked (position-based detection)",
@@ -15194,15 +15203,15 @@ const en = class en {
             this.media.play();
           else if (this.slate.isReadOnly?.() && this.slate.editsWhileViewOnly?.(this))
             this.editor?.startInline?.();
-          else if (this.links?.hasLink?.() && (this.slate.isReadOnly?.() || this.followsLinkOnClick(i)))
-            this.links.navigate(i);
+          else if (this.links?.hasLink?.() && (this.slate.isReadOnly?.() || this.followsLinkOnClick(s)))
+            this.links.navigate(s);
           else {
-            const r = i.ctrlKey || i.metaKey || i.shiftKey, a = Date.now(), c = a - this._lastClickTime < 400;
-            !c && !r && t.g ? this.slate.enterGroup(this.options.groupId, this) : this.slate.selectNodes([this], r), c ? (this._lastClickTime = 0, this.handleDoubleClickEdit()) : this._lastClickTime = a;
+            const a = s.ctrlKey || s.metaKey || s.shiftKey, c = s.pointerType === "touch" || s.pointerType === "pen", l = Date.now(), d = l - this._lastClickTime < (c ? 500 : 400);
+            !d && !a && t.g ? this.slate.enterGroup(this.options.groupId, this) : this.slate.selectNodes([this], a), d ? (this._lastClickTime = 0, this.handleDoubleClickEdit()) : this._lastClickTime = l;
           }
         t = null;
       }
-    });
+    };
   }
   /**
    * Whether a plain click on this linked note follows its link in edit mode: the host
@@ -16510,7 +16519,8 @@ class su {
    * and pan (the plugin), a finger on a note still moves the note, and a mouse on
    * empty canvas still draws the selection rectangle. Hosts hear the same
    * panStart / panning / panEnd events a mouse pan sends. On a view-only slate
-   * (slate.isReadOnly()) no note moves, so a finger pans wherever it starts.
+   * (slate.isReadOnly()) no note moves, so a finger pans wherever it starts; on
+   * any slate it pans from a note that never moves (slate.fingerPansAt).
    */
   attachTouchPan() {
     const t = this.canvas.node;
@@ -16521,7 +16531,7 @@ class su {
     }, a = (u) => {
       r(), e && (e = null, i && (i = !1, this.canvas.dispatch("panEnd", { event: u })));
     }, c = (u) => {
-      const f = u.target === t || !!this.slate?.isReadOnly?.() && !this.slate?.viewOnlyMoverAt?.(u.target) && !this.slate?.viewOnlyEditorAt?.(u.target);
+      const f = u.target === t || !!this.slate?.isReadOnly?.() && !this.slate?.viewOnlyMoverAt?.(u.target) && !this.slate?.viewOnlyEditorAt?.(u.target) || !!this.slate?.fingerPansAt?.(u.target);
       if (!this.pansByTouch() || u.touches.length !== 1 || !f || u.defaultPrevented) {
         a(u);
         return;
@@ -19105,7 +19115,7 @@ class dx {
    * viewport. Resolves with the camera it lands on; rejects with an AbortError as flyTo does.
    */
   async drill(t, e = {}) {
-    const { drillPlan: i } = await import("./drillNav-JnEjFe91.mjs"), s = i({ ...t, view: this.viewport() });
+    const { drillPlan: i } = await import("./drillNav-DwVchvTv.mjs"), s = i({ ...t, view: this.viewport() });
     if (!this.slate) return s.to;
     if (this.stop(), e.signal?.aborted) throw Ei();
     return this.apply(s.from), this.flyTo({ state: s.to }, { arc: s.arc, duration: s.duration, reduced: s.arc === "cut", signal: e.signal, onFrame: e.onFrame });
@@ -19153,7 +19163,7 @@ class dx {
 let sr = null, ux = null;
 const Kc = () => ux ?? (ux = Promise.resolve().then(() => U_).then((n) => sr = n));
 let or = null, fx = null;
-const Jc = () => fx ?? (fx = import("./pathEffects-m1NAzDVg.mjs").then((n) => or = n)), Qc = vs + Yi / 2 + 4, px = (n) => {
+const Jc = () => fx ?? (fx = import("./pathEffects-DaQC6tsd.mjs").then((n) => or = n)), Qc = vs + Yi / 2 + 4, px = (n) => {
   const t = n?.options, e = t?.sbPart;
   return t?.sbRole === "backdrop" || e?.section === "page" && (e.slot === "backdrop" || e.slot === "glow");
 }, mx = ["canMove", "canResize", "canRotate", "canDuplicate", "canConnect", "canEditText"];
@@ -20958,6 +20968,20 @@ const hs = class hs {
   viewOnlyEditorAt(t) {
     const i = t?.closest?.("[data-node-id]")?.getAttribute("data-node-id");
     return !!i && this.editsWhileViewOnly(this.nodes.one(i));
+  }
+  /**
+   * Whether a finger pressed on this element of the canvas pans the slate as empty canvas does: the element
+   * is part of a note that never moves (locked, or drawn with allowDrag off, so no drag is attached to it)
+   * and takes no other gesture there (words a person writes in, a note a policy lets move, a plug dot, a
+   * handle, a host's own control drawn in the note). A course stop is art baked in as such notes, so a
+   * finger on a phone nearly always lands on one: the slate did not move under it, though the player
+   * paused its path for the pan it saw.
+   */
+  fingerPansAt(t) {
+    const e = t;
+    if (!e?.closest || e.closest("foreignObject,a,[data-governed='movable'],.connection-handle,.connector-handle,[class*='svg_select'],[class*='svg-select'],[class*='svg-resize']")) return !1;
+    const i = e.closest("[data-node-id]")?.getAttribute("data-node-id"), s = i ? this.nodes.one(i) : null;
+    return !s || !(s.options.isLocked || s.options.allowDrag === !1) ? !1 : !this.movesWhileViewOnly(s) && !this.editsWhileViewOnly(s);
   }
   /** Whether the note an element of the canvas belongs to (its [data-node-id] group) may be dragged on a view-only slate. */
   viewOnlyMoverAt(t) {
@@ -24421,7 +24445,7 @@ function xS(n, t, { holdMs: e = V_, fadeMs: i = Z_, max: s = K_ } = {}) {
   }
   return o.sort((r, a) => (Te(a.record.updatedAt) ?? 0) - (Te(r.record.updatedAt) ?? 0)), o.slice(0, s);
 }
-const _S = (n, t) => import("./gpuCamera-7tQuF_bf.mjs").then((e) => e.attachGpuCamera(n, t));
+const _S = (n, t) => import("./gpuCamera-CEBqJtL3.mjs").then((e) => e.attachGpuCamera(n, t));
 function nS(n, t = {}) {
   return new ti(n, t);
 }
