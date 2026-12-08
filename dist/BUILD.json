@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "d7488e3770c998f8b38a4da4d4e31b8f9e0679bb",
-  "branch": "fix/alignment-guides",
-  "dirty": true,
-  "builtAt": "2026-12-08T00:05:07.869Z"
+  "commit": "b13d8d75f837cc7b6e86cd384bc0a229765b14ec",
+  "branch": "fix/camera-sharpen",
+  "dirty": false,
+  "builtAt": "2026-12-08T03:32:46.852Z"
 }
