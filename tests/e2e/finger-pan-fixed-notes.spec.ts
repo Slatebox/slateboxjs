@@ -5,6 +5,8 @@ import { test, expect, Page } from "@playwright/test";
 // lands on one: the slate did not move under it (TEST, 2026-12-08), though the course player paused its
 // path for the pan it saw. A note that moves still moves under the finger, and the canvas still pans.
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+// Real touch input comes through Chromium (CDP Input.dispatchTouchEvent); other engines have no such channel.
+test.skip(({ browserName }) => browserName !== "chromium", "Uses Chromium device input for real touch events");
 
 async function boot(page: Page) {
   await page.goto("/test.html");

@@ -6,6 +6,8 @@ import { test, expect, Page } from "@playwright/test";
 // starts a drag that raises the pressed note, which ends the finger's pointer capture, so the lift could
 // go to the card or the note beside it and neither tap counted: the group was selected, no editor opened.
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+// Real touch input comes through Chromium (CDP Input.dispatchTouchEvent); other engines have no such channel.
+test.skip(({ browserName }) => browserName !== "chromium", "Uses Chromium device input for real touch events");
 
 async function boot(page: Page) {
   await page.goto("/test.html");
