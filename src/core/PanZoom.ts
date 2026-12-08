@@ -163,7 +163,8 @@ export class PanZoom {
    * and pan (the plugin), a finger on a note still moves the note, and a mouse on
    * empty canvas still draws the selection rectangle. Hosts hear the same
    * panStart / panning / panEnd events a mouse pan sends. On a view-only slate
-   * (slate.isReadOnly()) no note moves, so a finger pans wherever it starts.
+   * (slate.isReadOnly()) no note moves, so a finger pans wherever it starts; on
+   * any slate it pans from a note that never moves (slate.fingerPansAt).
    */
   private attachTouchPan(): void {
     const node = this.canvas.node as SVGSVGElement
@@ -198,7 +199,8 @@ export class PanZoom {
     const start = (e: TouchEvent) => {
       // A second finger makes it a pinch; a gesture another handler has claimed
       // (a connector pulled from a note) is not a pan either.
-      const onCanvas = e.target === node || (Boolean(this.slate?.isReadOnly?.()) && !this.slate?.viewOnlyMoverAt?.(e.target) && !this.slate?.viewOnlyEditorAt?.(e.target))
+      // On a view-only slate a finger pans wherever it starts; on any slate, from a note that never moves too.
+      const onCanvas = e.target === node || (Boolean(this.slate?.isReadOnly?.()) && !this.slate?.viewOnlyMoverAt?.(e.target) && !this.slate?.viewOnlyEditorAt?.(e.target)) || Boolean(this.slate?.fingerPansAt?.(e.target))
       if (!this.pansByTouch() || e.touches.length !== 1 || !onCanvas || e.defaultPrevented) {
         stop(e)
         return

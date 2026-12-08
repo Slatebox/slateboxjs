@@ -3501,9 +3501,29 @@ export class Node {
         y: event.clientY || event.detail?.y || 0,
         g: !!gid && sel.length > 1 && sel.includes(this) && this.slate.getEnteredGroupId() !== gid && sel.every((n) => n.options.groupId === gid),
       };
+      // A finger's lift belongs to the note it pressed. The browser picks that note from the whole
+      // contact patch, and the drag that starts on the first pixel of roll raises the note (toFront),
+      // which ends the finger's pointer capture: the lift then goes to whatever lies under the patch's
+      // center, often the card the note rests on or the note beside it. This note's own pointerup never
+      // came, so neither tap of a double-tap counted (a phone selected the group, or went into it on
+      // the card, and no editor opened). Such a lift is taken here.
+      if ((event.pointerType === "touch" || event.pointerType === "pen") && typeof window !== "undefined") {
+        const pointerId = event.pointerId;
+        const done = (e: PointerEvent) => {
+          if (e.pointerId !== pointerId) return;
+          window.removeEventListener("pointerup", done, true);
+          window.removeEventListener("pointercancel", done, true);
+          const t = e.target as any;
+          if (e.type === "pointerup" && !(t && this.svgGroup?.node?.contains?.(t))) finishPress(e);
+        };
+        window.addEventListener("pointerup", done, true);
+        window.addEventListener("pointercancel", done, true);
+      }
     });
 
-    this.svgGroup.on("pointerup", (event: any) => {
+    this.svgGroup.on("pointerup", (event: any) => finishPress(event));
+
+    const finishPress = (event: any) => {
       // Skip if clicking on resize/rotate handles
       if (this.isResizeRotateHandle(event.target)) {
         console.log(
@@ -3553,7 +3573,10 @@ export class Node {
             // behavior that matters. Documented as future work; needs a careful
             // rework of the selection event flow, not a spot toggle here.)
             // A slow second click on a member of a selected group goes into the group, on that member (Figma).
-            const now = Date.now(), quick = now - this._lastClickTime < 400;
+            // Two taps of a finger are slower, lift to lift, than two clicks: each tap rests on the glass
+            // for a tenth of a second or so (a phone counts a double-tap up to ~300 ms from lift to press).
+            const touch = event.pointerType === "touch" || event.pointerType === "pen";
+            const now = Date.now(), quick = now - this._lastClickTime < (touch ? 500 : 400);
             if (!quick && !isMultiSelect && clickStartPosition.g) this.slate.enterGroup(this.options.groupId!, this);
             else this.slate.selectNodes([this], isMultiSelect);
 
@@ -3571,7 +3594,7 @@ export class Node {
 
         clickStartPosition = null;
       }
-    });
+    };
   }
 
   /**

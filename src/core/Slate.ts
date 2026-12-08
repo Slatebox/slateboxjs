@@ -3551,6 +3551,23 @@ export class Slate {
     return Boolean(id) && this.editsWhileViewOnly(this.nodes.one(id as string));
   }
 
+  /**
+   * Whether a finger pressed on this element of the canvas pans the slate as empty canvas does: the element
+   * is part of a note that never moves (locked, or drawn with allowDrag off, so no drag is attached to it)
+   * and takes no other gesture there (words a person writes in, a note a policy lets move, a plug dot, a
+   * handle, a host's own control drawn in the note). A course stop is art baked in as such notes, so a
+   * finger on a phone nearly always lands on one: the slate did not move under it, though the player
+   * paused its path for the pan it saw.
+   */
+  public fingerPansAt(target: EventTarget | null | undefined): boolean {
+    const element = target as Element | null;
+    if (!element?.closest || element.closest("foreignObject,a,[data-governed='movable'],.connection-handle,.connector-handle,[class*='svg_select'],[class*='svg-select'],[class*='svg-resize']")) return false;
+    const id = element.closest("[data-node-id]")?.getAttribute("data-node-id");
+    const node = id ? this.nodes.one(id) : null;
+    if (!node || !(node.options.isLocked || node.options.allowDrag === false)) return false;
+    return !this.movesWhileViewOnly(node) && !this.editsWhileViewOnly(node);
+  }
+
   /** Whether the note an element of the canvas belongs to (its [data-node-id] group) may be dragged on a view-only slate. */
   public viewOnlyMoverAt(target: EventTarget | null | undefined): boolean {
     const element = target as Element | null;
