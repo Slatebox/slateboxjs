@@ -284,6 +284,80 @@ describe("gpuCamera on a page (jsdom)", () => {
     expect(gpu.stats().commits).toBe(2);
   });
 
+  it("a wheel's momentum that moves nothing never puts the settle off (camera-sharpen 2026-12-08)", () => {
+    // A trackpad flick sends wheel events for 1-3 s after the fingers lift. Held at the camera's bounds (a course stop)
+    // each one wrote the same view and restarted the settle timer: the view stayed stretched by the layer (blurry) until
+    // the momentum ran out. Now only a write that moves the view sets the timer again.
+    vi.useFakeTimers();
+    const { host, svg, canvas, slate } = page();
+    const gpu = attachGpuCamera(slate, { settle: 120 });
+    host.dispatchEvent(new Event("wheel"));
+    canvas.viewbox(100, 0, 500, 300);
+    expect(gpu.moving()).toBe(true);
+    // 2 s of momentum, every write the same view (held), plus a sub-pixel jitter
+    let settledAt = -1;
+    for (let t = 16; t <= 2000; t += 16) {
+      vi.advanceTimersByTime(16);
+      host.dispatchEvent(new Event("wheel"));
+      canvas.viewbox(100 + (t % 32 ? 0.0001 : 0), 0, 500, 300);
+      if (settledAt < 0 && !gpu.moving()) settledAt = t;
+    }
+    expect(settledAt).toBeGreaterThan(0);
+    expect(settledAt).toBeLessThanOrEqual(144);
+    expect(svg.getAttribute("viewBox")).toBe("100 0 500 300");
+    expect(gpu.stats()).toMatchObject({ moves: 1, commits: 1 });
+    // a write that moves the view still moves the layer and puts the settle off, as before
+    host.dispatchEvent(new Event("wheel"));
+    canvas.viewbox(140, 0, 500, 300);
+    expect(gpu.moving()).toBe(true);
+    vi.advanceTimersByTime(100);
+    canvas.viewbox(180, 0, 500, 300);
+    vi.advanceTimersByTime(100);
+    expect(gpu.moving()).toBe(true);
+    vi.advanceTimersByTime(30);
+    expect(gpu.moving()).toBe(false);
+    expect(svg.getAttribute("viewBox")).toBe("180 0 500 300");
+    vi.useRealTimers();
+  });
+
+  it("a gesture's write that moves nothing starts no move", () => {
+    vi.useFakeTimers();
+    const { host, svg, canvas, slate } = page();
+    const gpu = attachGpuCamera(slate, { settle: 120 });
+    host.dispatchEvent(new Event("wheel"));
+    canvas.viewbox(0, 0, 1000, 600);
+    expect(gpu.moving()).toBe(false);
+    expect((svg.parentNode as HTMLElement).style.transform).toBe("");
+    expect(gpu.stats().moves).toBe(0);
+    vi.useRealTimers();
+  });
+
+  it("a flight that lands under a wheel's momentum settles at once, not when the momentum stops", async () => {
+    const run = frames();
+    const { host, svg, slate } = page();
+    const gpu = attachGpuCamera(slate, { settle: 30 });
+    const layer = svg.parentNode as HTMLElement;
+    const stop = { x: 3000, y: 2000, width: 500, height: 300 };
+    const flight = slate.camera.flyTo({ bbox: stop }, { duration: 200 });
+    await run(3);
+    // momentum: a wheel event every 5 ms from mid-flight until well after it lands (the player writes nothing for them)
+    const wheels = setInterval(() => host.dispatchEvent(new Event("wheel")), 5);
+    try {
+      await new Promise((r) => setTimeout(r, 60));
+      await run();
+      await flight;
+      await run();
+      await new Promise((r) => setTimeout(r, 60));
+      expect(gpu.moving()).toBe(false);
+      expect(layer.style.transform).toBe("");
+      const [x, y, w, h] = svg.getAttribute("viewBox")!.split(" ").map(Number);
+      expect(x + w / 2).toBeCloseTo(stop.x + stop.width / 2, 3);
+      expect(y + h / 2).toBeCloseTo(stop.y + stop.height / 2, 3);
+    } finally {
+      clearInterval(wheels);
+    }
+  });
+
   it("keeps the camera's bounds hold over its own writes", () => {
     frames();
     const { host, svg, canvas, slate } = page();

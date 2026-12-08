@@ -13,7 +13,11 @@
  * - A move: the first write while a flight runs or a gesture is under way (wheel, pointer, touch on the canvas). A lone
  *   write (a fit, a cut, a resize, the camera's bounds) goes straight to the viewBox, as before.
  * - Settle: a flight's end (the next frame, so a flight of several legs moves as one), or `settle` ms after a gesture's
- *   last write. The viewBox takes the view, the transform is cleared, and the text is drawn sharp at its new size.
+ *   last write that moved the view. The viewBox takes the view, the transform is cleared, and the text is drawn sharp at
+ *   its new size. A write that changes nothing (a wheel held at the camera's bounds, a pan of 0) and a wheel event that
+ *   writes nothing never put the settle off: a trackpad's momentum sends wheel events for 1-3 s after the fingers lift,
+ *   and each used to restart the timer, so a flight that landed under them stayed stretched by the layer (blurry) for
+ *   as long (camera-sharpen 2026-12-08).
  * - The zoom between the drawn view and the view shown is held within `maxScale` either way: past it the view is drawn
  *   again where it is (one layout), so the picture is never stretched far (blurry text) or shrunk far (a huge layer).
  * - The view cull (core/viewCull.ts) keeps laid out, from the start of a move, what the move will show: a flight's whole
@@ -295,7 +299,15 @@ export function attachGpuCamera(slate: any, options: GpuCameraOptions = {}): Gpu
     timer = win.setTimeout(() => {
       timer = 0;
       if (!flights && !down) settle();
+      // A wheel during a flight: the flight's own landing settles the view (its writes would have set the timer again).
+      else if (flights) gesture = false;
     }, settleMs);
+  };
+  // Within 2e-5 of the view's width (a thirtieth of a pixel on a 1,440 px canvas): a write that shows nothing new.
+  const same = (a: Box | null, b: Box) => {
+    if (!a) return false;
+    const e = b.width * 2e-5;
+    return Math.abs(a.x - b.x) <= e && Math.abs(a.y - b.y) <= e && Math.abs(a.width - b.width) <= e && Math.abs(a.height - b.height) <= e;
   };
 
   const ours = function (this: any, ...args: any[]) {
@@ -306,6 +318,8 @@ export function attachGpuCamera(slate: any, options: GpuCameraOptions = {}): Gpu
     const b = boxOf(args);
     if (!b) return prev.apply(this, args);
     const motion = flights > 0 || down || gesture;
+    // A gesture's write that moves nothing (held at the bounds, a pan of 0): no move starts, the settle is not put off.
+    if (motion && !flights && same(move.moving ? move.logical : move.read(), b)) return this;
     move.write(b, motion);
     if (move.moving && !flights) later();
     return this;
@@ -330,10 +344,11 @@ export function attachGpuCamera(slate: any, options: GpuCameraOptions = {}): Gpu
   const start = () => {
     down = true;
   };
-  // A wheel has no end: its gesture settles after its last write, or at once when it moved nothing.
+  // A wheel has no end: its gesture settles `settle` ms after its last write that moved the view (each such write sets
+  // the timer again). The event alone never puts the settle off: momentum keeps sending them after the view stops.
   const wheel = () => {
     gesture = true;
-    later();
+    if (!timer) later();
   };
   const end = () => {
     if (!down) return;
