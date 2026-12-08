@@ -12,23 +12,23 @@ The code that handles keys and shapes.
 
 ```mermaid
 flowchart LR
-  ga_hsbaadlsaq6k["Main engine<br>11 components"]
+  ga_hsbaadlsaq6k["Main engine<br>12 components"]
   subgraph ga_jfk46tkcde45["Keys and shapes"]
+    ga_45fg3u6wqxcf[/"Paint"/]
     ga_6daxivcqmvwh["Index"]
-    ga_acbc4tjo4kal[/"Slate"/]
-    ga_jhvhvmxk6qqw[/"Node"/]
+    ga_j2st3pv2anrk[/"Artwork"/]
     ga_yeo5aapabzmz[/"Type"/]
     ga_yt6lzg77ri5q[/"Values"/]
   end
   ga_wacdoyqydfut[/"Operation handling<br>5 components"/]
+  ga_hsbaadlsaq6k -->|"uses"| ga_45fg3u6wqxcf
   ga_hsbaadlsaq6k -->|"uses"| ga_6daxivcqmvwh
-  ga_hsbaadlsaq6k -->|"uses"| ga_jhvhvmxk6qqw
-  ga_jhvhvmxk6qqw -->|"uses"| ga_yt6lzg77ri5q
-  ga_wacdoyqydfut -->|"uses"| ga_jhvhvmxk6qqw
+  ga_hsbaadlsaq6k -->|"uses"| ga_j2st3pv2anrk
+  ga_wacdoyqydfut -->|"uses"| ga_j2st3pv2anrk
   ga_wacdoyqydfut -->|"uses"| ga_yt6lzg77ri5q
 ```
 
-As of Slatebox/slateboxjs @ f939466.
+As of Slatebox/slateboxjs @ fd7b65a.
 
 Keys and shapes: The code that handles keys and shapes. Each part links to its folder on GitHub.
 
@@ -38,8 +38,8 @@ Icons from Noun Project (public domain): Package by zahrotul fuadah, code by Blo
 
 ## Parts
 
-- **Node**: Code in src: artwork.ts, controls.ts and node.ts and 2 more.
+- **Artwork**: Code in src: artwork.ts, cite.ts and controls.ts and 2 more.
 - **Values**: Code in src: connector.ts, selector.ts and values.ts.
-- **Slate**: Code in src: slate.ts.
+- **Paint**: Code in src: paint.ts and slate.ts.
 - **Type**: Code in src: type.ts.
 - **Index**: Code in src: index.ts.

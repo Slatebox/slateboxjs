@@ -13,7 +13,7 @@ The main code that handles operations.
 ```mermaid
 flowchart LR
   ga_bhvgocob3vqf[/"Keys and shapes<br>5 components"/]
-  ga_hsbaadlsaq6k["Main engine<br>11 components"]
+  ga_hsbaadlsaq6k["Main engine<br>12 components"]
   subgraph ga_ynwjq7mev6lg["Operation handling"]
     ga_asnkcrslyiry[/"Contract"/]
     ga_fzcenr4cheqn[/"Read"/]
@@ -34,7 +34,7 @@ flowchart LR
   ga_l6v5oezumvxv -->|"uses"| ga_pglefwoluucw
 ```
 
-As of Slatebox/slateboxjs @ f939466.
+As of Slatebox/slateboxjs @ fd7b65a.
 
 Operation handling: The main code that handles operations. Each part links to its folder on GitHub.
 

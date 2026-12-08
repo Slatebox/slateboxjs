@@ -14,7 +14,7 @@ flowchart LR
   subgraph ga_xb26gvrjbf5k["SlateboxJS"]
     ga_2aff4q4ipipa["Board handling<br>5 components"]
     ga_bhvgocob3vqf[/"Keys and shapes<br>5 components"/]
-    ga_hsbaadlsaq6k["Main engine<br>11 components"]
+    ga_hsbaadlsaq6k["Main engine<br>12 components"]
     ga_tknkfh2dvxdi["Public interface"]
     ga_wacdoyqydfut[/"Operation handling<br>5 components"/]
     ga_yzfai3hcxpxl["Workshops and darkroom<br>12 components"]
@@ -29,7 +29,7 @@ flowchart LR
   ga_yzfai3hcxpxl -->|"uses"| ga_hsbaadlsaq6k
 ```
 
-As of Slatebox/slateboxjs @ f939466.
+As of Slatebox/slateboxjs @ fd7b65a.
 
 Not drawn: tooling, tests and build files; services seen only once.
 

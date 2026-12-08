@@ -27,7 +27,7 @@ flowchart LR
     ga_wxict7pl53lv["Rule controls"]
     ga_yedxgk436osc["Listening"]
   end
-  ga_hsbaadlsaq6k["Main engine<br>11 components"]
+  ga_hsbaadlsaq6k["Main engine<br>12 components"]
   ga_2aff4q4ipipa -->|"uses"| ga_g6tkcmwkb7zq
   ga_2aff4q4ipipa -->|"uses"| ga_qjmaqojdtdog
   ga_2clow4m6vawe -->|"uses"| ga_myefcw4z4juf
@@ -44,7 +44,7 @@ flowchart LR
   ga_qjmaqojdtdog -->|"uses"| ga_hsbaadlsaq6k
 ```
 
-As of Slatebox/slateboxjs @ f939466.
+As of Slatebox/slateboxjs @ fd7b65a.
 
 Workshops and darkroom: The code that handles workshops and the darkroom. Each part links to its folder on GitHub.
 

@@ -2,7 +2,7 @@
 
 The MIT-licensed SVG canvas engine behind Slatebox, the open-source whiteboard for teams and agents.
 
-This file is kept by the Living architecture recipe from Slatebox/slateboxjs as of f939466. Edits people make on the architecture slates are kept on the next update.
+This file is kept by the Living architecture recipe from Slatebox/slateboxjs as of fd7b65a. Edits people make on the architecture slates are kept on the next update.
 
 ## System context
 
@@ -35,27 +35,28 @@ The code that handles boards. 5 components.
 
 ### Main engine
 
-The main code that powers the engine. 11 components.
+The main code that powers the engine. 12 components.
 
 - **Slate**: Code in src/core: Artwork.ts, BirdsEye.ts and Collab.ts and 16 more.
-- **Node**: Code in src/core: Animations.ts, Camera.ts and CardLook.ts and 14 more.
+- **Node**: Code in src/core: Animations.ts, CardLook.ts and DragPolicy.ts and 13 more.
 - **Main parts**: Code in src/core: ArtworkDraw.ts, ContextMenu.ts and MediaInput.ts and 4 more.
+- **Type package**: Code in src/core: InkTool.ts, Invoker.ts and SlateOperations.ts and 3 more.
 - **Slate lines**: Code in src/core: PathGeometry.ts, ShapeRegistry.ts and lineLayer.ts and 2 more.
 - **View cull handle**: Code in src/core: Export.ts, exportFonts.ts and exportModes.ts and 2 more.
-- **Note extras**: Code in src/core: Typography.ts, legacySvg.ts and noteExtras.ts and 2 more.
 - **Line**: Code in src/core: Comments.ts, Connector.ts and LineEnds.ts and 1 more.
-- **Invoker**: Code in src/core: InkTool.ts, Invoker.ts and SlateOperations.ts and 1 more.
 - **Container background**: Code in src/core: Paint.ts, backgroundGrain.ts and containerBackground.ts and 1 more.
+- **Note**: Code in src/core: legacySvg.ts, noteExtras.ts and noteExtrasLazy.ts and 1 more.
 - **Undo redo**: Code in src/core: Serialization.ts, SlateDelta.ts and UndoRedo.ts.
 - **Agent**: Code in src/core: AgentPresence.ts, AgentSuggestions.ts and agentPresenceText.ts.
+- **Camera**: Code in src/core: Camera.ts, drillNav.ts and gpuCamera.ts.
 
 ### Keys and shapes
 
 The code that handles keys and shapes. 5 components.
 
-- **Node**: Code in src: artwork.ts, controls.ts and node.ts and 2 more.
+- **Artwork**: Code in src: artwork.ts, cite.ts and controls.ts and 2 more.
 - **Values**: Code in src: connector.ts, selector.ts and values.ts.
-- **Slate**: Code in src: slate.ts.
+- **Paint**: Code in src: paint.ts and slate.ts.
 - **Type**: Code in src: type.ts.
 - **Index**: Code in src: index.ts. Folders: `src/shapes`.
 
@@ -92,18 +93,18 @@ The code that handles workshops and the darkroom. 12 components.
 
 Main links between components:
 
+- Artwork → Infographic
 - Axis → Grid kit
 - Axis → Learn
 - Axis → Model
 - Axis → Native
 - Axis → Shared
-- Contract → Node
+- Contract → Artwork
+- Contract → Paint
 - Contract → Photo
-- Contract → Slate
 - Contract → Values
 - Dragology candidates → Model
 - Edits → Learn
-- Edits → Model
 
 ## Not drawn
 
