@@ -14321,7 +14321,7 @@ const en = class en {
       const r = this.slate.governanceOf?.(this);
       if (r) this.beginGovernedDrag(r.policy, t);
       else try {
-        (Ue || (Ue = import("./alignGuides-koDo8qUc.mjs").then((c) => Ue = c, () => Ue = 0))).end?.(this);
+        (Ue || (Ue = import("./alignGuides-4zNL-TmX.mjs").then((c) => Ue = c, () => Ue = 0))).end?.(this);
         const a = this.slate.getSelectedNodes?.() || [];
         if (a.length > 1 && a.includes(this))
           for (const c of a)

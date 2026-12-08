@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "5afd6340eb7151f71583f94a66c59235e910146e",
+  "commit": "d7488e3770c998f8b38a4da4d4e31b8f9e0679bb",
   "branch": "fix/alignment-guides",
-  "dirty": false,
-  "builtAt": "2026-12-07T23:47:56.033Z"
+  "dirty": true,
+  "builtAt": "2026-12-08T00:05:07.869Z"
 }

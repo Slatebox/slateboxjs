@@ -36,7 +36,8 @@ export declare function buildGuideIndex(boxes: GuideBox[]): GuideIndex;
 export declare function nearestStop(ax: GuideAxis, mine: number[], tol: number): number | null;
 /**
  * The guide lines for a box where it is: one per value of the box (start, center, end on each axis) that a stop meets
- * within `eps`, reaching from the box to the farthest note it lines up with. At most three a direction.
+ * within `eps`, drawn on that nearest stop (the other note's own line) and reaching from the box to the farthest note
+ * that lines up on it. At most three a direction.
  */
 export declare function guideLines(index: GuideIndex, box: GuideBox, eps: number): GuideLine[];
 /**
@@ -67,7 +68,7 @@ export declare function snapRectToNeighbors(rect: SnapRect, others: SnapRect[], 
 /**
  * Where the dragged note goes for a pointer that would put it at (x, y): snapped to a guide on each axis that is within
  * a few screen pixels (when the slate snaps to objects), else to the grid (when it snaps to the grid), and the guides
- * for where it lands drawn. A session starts with the first move of a drag and ends with end().
+ * within that reach of where it lands drawn (whether or not it snaps). A session starts with the first move of a drag and ends with end().
  */
 export declare function place(node: any, x: number, y: number, event?: any): {
     x: number;
