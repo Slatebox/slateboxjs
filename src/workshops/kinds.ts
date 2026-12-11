@@ -11,6 +11,7 @@ import type { BusinessBoardKind, Workshop, WorkshopCard, WorkshopLane, WorkshopN
 import type { NodeJSON } from '../core/Serialization'
 import type { WorkshopEdit, WorkshopEditRefusalCode, WorkshopRef } from './edits'
 import type { Behaviour, BehaviourVerdict, RuleAudit, WorkshopMoveCheck } from './behaviour'
+import { sharedRegistries } from '../core/sharedRegistries'
 
 /** A numeric edit's legal range, with the sentence a person gets at each end. */
 export interface WorkshopLimits { field: string; min: number; max: number; reasons: { min?: string; max?: string } }
@@ -123,7 +124,9 @@ export interface RuleFamily {
   builtIn(board: Workshop): string[]
 }
 
-const registry = new Map<string, BusinessBoardRules>()
+// One registry per page or process, shared by every copy of the package (core/sharedRegistries.ts).
+const shared = sharedRegistries
+const registry = shared.rules as Map<string, BusinessBoardRules>
 const names: Record<BusinessBoardKind, string> = { 'launch-plan': 'launch plan', pipeline: 'sales pipeline', budget: 'budget', 'hiring-plan': 'hiring plan', nest: 'nested board', grid: 'grid sheet', axis: 'axis board' }
 
 /** Plug a kind's rules into the gate. Each rule module calls it once when it loads. */
@@ -176,10 +179,9 @@ export interface RulebookHooks {
   /** The diff a rule edit is previewed as. */
   diff(before: Workshop, after: Workshop): { from: number; to: number; lines: string[]; over: string[] }
 }
-let rulebookHooks: RulebookHooks | null = null
-export function registerRulebook(hooks: RulebookHooks): void { rulebookHooks = hooks }
-export function rulebookLoaded(): boolean { return rulebookHooks !== null }
+export function registerRulebook(hooks: RulebookHooks): void { shared.rulebook = hooks }
+export function rulebookLoaded(): boolean { return shared.rulebook !== null }
 export function rulebook(): RulebookHooks {
-  if (!rulebookHooks) throw new Error('This board has rules, and they have not loaded. Load slateboxjs/workshops/behaviour first.')
-  return rulebookHooks
+  if (!shared.rulebook) throw new Error('This board has rules, and they have not loaded. Load slateboxjs/workshops/behaviour first.')
+  return shared.rulebook as RulebookHooks
 }

@@ -40,5 +40,16 @@ test('every exports subpath with a require target has a root shim that requires 
 test('the boards/axis shim loads under require', () => {
   const require = createRequire(join(root, 'package.json'))
   if (!existsSync(join(root, 'dist', 'boards-axis.cjs'))) return
-  assert.equal(typeof require(join(root, 'boards', 'axis.js')), 'object')
+  // The shim is a directory (boards/axis/index.js beside a package.json naming the ES file as "module"), resolved as
+  // Meteor's server resolves it: the directory, then its package.json "main".
+  assert.equal(typeof require(join(root, 'boards', 'axis')), 'object')
+  assert.equal(require(join(root, 'boards', 'axis')), require(join(root, 'dist', 'boards-axis.cjs')))
+})
+
+test('every shim resolves, under require, to the same module the exports map names', () => {
+  const require = createRequire(join(root, 'package.json'))
+  for (const [sub, target] of Object.entries(pkg.exports || {})) {
+    if (sub === '.' || typeof target !== 'object' || !target.require || !existsSync(join(root, target.require))) continue
+    assert.equal(require(join(root, sub)), require(join(root, target.require)), sub)
+  }
 })

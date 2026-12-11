@@ -4,12 +4,18 @@
 import { describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 
+// A fresh page: new module instances and none of the registries a copy of the package keeps on globalThis
+// (core/sharedRegistries.ts), so nothing an earlier import registered is still there.
+const freshPage = () => {
+  vi.resetModules()
+  delete (globalThis as any)[Symbol.for('slateboxjs.workshops.registry@4')]
+}
 const boards = () => import('../../src/workshops/rules').then(rules => [rules.sampleLaunchPlan(), rules.samplePipeline(), rules.sampleBudget()])
 
 describe('the business boards\' rules, split from the model', () => {
   it('refuses to read a business board before its rules load, and reads it after', async () => {
     const samples = JSON.parse(JSON.stringify(await boards()))
-    vi.resetModules()
+    freshPage()
     const model = await import('../../src/workshops/model')
     for (const board of samples) {
       expect(model.workshopRulesLoaded(board.kind)).toBe(false)
@@ -27,7 +33,7 @@ describe('the business boards\' rules, split from the model', () => {
   })
 
   it('loads them with the kits: importing slateboxjs/boards plugs in the same rule objects the rules entry exports', async () => {
-    vi.resetModules()
+    freshPage()
     const model = await import('../../src/workshops/model')
     await import('../../src/boards')
     const rules = await import('../../src/workshops/rules')

@@ -1,0 +1,5 @@
+{
+  "main": "./index.js",
+  "module": "../dist/operations.mjs",
+  "types": "../dist/operations/index.d.ts"
+}

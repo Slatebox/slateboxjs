@@ -1,0 +1,5 @@
+{
+  "main": "./index.js",
+  "module": "../../dist/boards-still.mjs",
+  "types": "../../dist/boards/still.d.ts"
+}

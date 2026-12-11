@@ -20,6 +20,8 @@ const lazyOrthoRoute = {
     // The infographic note code (role and part attributes, artwork, the type and artwork packages: noteExtras.ts) waits
     // for the first note or package that asks for it: the core's ./noteExtras imports take core/noteExtrasLazy.ts.
     if (source === './noteExtras' && /\/src\/core\/(Node|Invoker|plugPreview)\.ts$/.test(importer ?? '')) return resolve(__dirname, 'src/core/noteExtrasLazy.ts')
+    // The canvas is a page's only engine: its shapes stay its own (core/sharedRegistriesLocal.ts), not on globalThis.
+    if (source === './sharedRegistries' && importer?.endsWith('/src/core/ShapeRegistry.ts')) return resolve(__dirname, 'src/core/sharedRegistriesLocal.ts')
     // The zoom control waits too: it is fetched as the slate starts (core/zoomSliderLazy.ts stands in until it lands).
     if (source === './ZoomSlider' && importer?.endsWith('/src/core/Slate.ts')) return resolve(__dirname, 'src/core/zoomSliderLazy.ts')
     return null

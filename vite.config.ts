@@ -31,10 +31,21 @@ export default defineConfig({
     include: ['@svgdotjs/svg.panzoom.js']
   },
   build: {
+    // The ES build holds the main entry and the DOM-free entries a page also imports (slateboxjs/operations, /shapes,
+    // /lines) in one module graph: the code they share with the slate sits in shared chunks the main entry imports,
+    // so an app that loads the slate and its operations gets one copy of each module (one ShapeRegistry, one
+    // operations contract), and a server that loads slateboxjs/operations alone still gets no DOM code. The UMD file
+    // (slateboxjs.js, for require) is built on its own: vite.umd.config.ts. The CommonJS twins of the three DOM-free
+    // entries come from vite.workshops.config.ts, as before.
     lib: {
-      entry: resolve(__dirname, 'src/index.ts'),
-      name: 'SlateboxJS',
-      fileName: (format) => `slateboxjs.${format === 'es' ? 'mjs' : 'js'}`
+      entry: {
+        slateboxjs: resolve(__dirname, 'src/index.ts'),
+        operations: resolve(__dirname, 'src/operations/index.ts'),
+        shapes: resolve(__dirname, 'src/shapes/index.ts'),
+        lines: resolve(__dirname, 'src/core/slateLines.ts'),
+      },
+      formats: ['es'],
+      fileName: (_format, entry) => `${entry}.mjs`
     },
     rollupOptions: {
       // Make sure to externalize deps that shouldn't be bundled

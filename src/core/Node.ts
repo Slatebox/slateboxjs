@@ -3544,7 +3544,10 @@ export class Node {
             Math.pow(endPosition.y - clickStartPosition.y, 2)
         );
 
-        if (distance <= CLICK_THRESHOLD) {
+        // Only the primary button clicks. A right click (a mouse's other buttons, a pen's barrel button) opens the
+        // context menu (ContextMenu.ts selects the note), so it never counts as the first or second click of a
+        // double click, and never selects here.
+        if (distance <= CLICK_THRESHOLD && !(event.button > 0)) {
           console.log(
             "SELECTION_DEBUG: Node clicked (position-based detection)",
             this.id

@@ -1,1 +1,1 @@
-module.exports = require("../dist/lines.cjs")
+module.exports = require('../dist/lines.cjs')

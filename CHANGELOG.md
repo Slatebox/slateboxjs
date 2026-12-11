@@ -95,6 +95,23 @@ A minor release: freehand ink, the board card look, connecting lines under the n
 
 ### Fixed
 
+- One engine per page. Meteor (and any resolver without `exports` support) read the subpath stubs, which were
+  CommonJS, so an app shipped `operations.cjs`, `shapes.cjs`, `lines.cjs` and a `ShapeRegistry` chunk beside
+  `slateboxjs.mjs`: two copies of the operation contract and the shape registry (about 69 KB brotli on the app's first
+  page), and two registries. Each subpath stub is now a directory whose `package.json` names the ES file as `module`
+  (the CommonJS file stays `main`, for a server). `slateboxjs/operations`, `/shapes` and `/lines` are built with the
+  main entry, so their ES files import the chunks the main entry loads instead of carrying copies; their CommonJS
+  twins still stand alone, so a server that requires `slateboxjs/operations` gets no DOM code. An app's first load
+  (slate, model, operations, shapes, lines) drops from 477,393 to 389,538 bytes gzip. The main UMD file
+  (`slateboxjs.js`) is built on its own (`vite.umd.config.ts`).
+- Two copies of the package (ES and CommonJS, or two installs) share one set of registries: the workshop rules, the
+  rulebook and the named shapes live on `globalThis[Symbol.for('slateboxjs.workshops.registry@4')]`. Rules loaded
+  through `slateboxjs/workshops/rules` are no longer "not loaded" in the other copy, and a shape registered through
+  one copy draws through the other. (`slateboxjs/canvas`, a page's only engine, keeps its shapes to itself.)
+- A right click on a note no longer counts as the first or second click of a double click: a left click and then a
+  right click within 400 ms opened the note's text editor. Only the primary button clicks; the right click opens the
+  context menu, and the note still drags.
+
 - Connecting lines paint under the notes. A fresh open drew a slate's lines over its notes, because the lines group
   was created after the notes had loaded. The canvas now keeps one order, back to front: background, frames, lines,
   notes and board cards, handles; it is restored after load, undo, redo, a sync from the room, a drag or a note sent

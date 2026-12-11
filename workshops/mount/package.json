@@ -1,0 +1,5 @@
+{
+  "main": "./index.js",
+  "module": "../../dist/workshop-mount.mjs",
+  "types": "../../dist/workshops/mount.d.ts"
+}

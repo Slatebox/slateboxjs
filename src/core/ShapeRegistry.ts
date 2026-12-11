@@ -6,6 +6,7 @@
  */
 
 import { outlineSamples } from "./PathGeometry";
+import { sharedShapes } from "./sharedRegistries";
 
 export interface ShapeDefinition {
   /** SVG path data string (d attribute) */
@@ -80,7 +81,9 @@ export function shapePathAt(
 
 // ─── Named shape definitions ─────────────────────────────────────────
 
-const shapes: Map<string, ShapeDefinition> = new Map();
+// One registry per page or process, shared by every copy of the package (sharedRegistries.ts): a shape registered
+// through one copy draws through another. Each copy puts the same built-in shapes in as it loads.
+const shapes = sharedShapes as Map<string, ShapeDefinition>;
 
 // Rectangle (basic - handled natively by SVG.js rect, but registered for completeness)
 shapes.set("rectangle", {

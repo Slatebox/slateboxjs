@@ -1,0 +1,5 @@
+{
+  "main": "./index.js",
+  "module": "../dist/shapes.mjs",
+  "types": "../dist/shapes/index.d.ts"
+}

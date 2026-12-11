@@ -1,0 +1,5 @@
+{
+  "main": "./index.js",
+  "module": "../../dist/workshop-behaviour.mjs",
+  "types": "../../dist/workshops/behaviour.d.ts"
+}

@@ -72,7 +72,13 @@ try {
     'dist/workshop-rules.mjs',
     'dist/workshop-rules.cjs',
     'dist/workshops/rules.d.ts',
-    'workshops/rules.js',
+    'workshops/rules/index.js',
+    'workshops/rules/package.json',
+    'workshops/model/index.js',
+    'workshops/model/package.json',
+    'operations/package.json',
+    'shapes/package.json',
+    'lines/package.json',
   ]) {
     if (!paths.has(required)) {
       throw new Error(`Packed artifact is missing ${required}`)

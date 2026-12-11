@@ -1,0 +1,5 @@
+{
+  "main": "./index.js",
+  "module": "../../dist/workshop-controls.mjs",
+  "types": "../../dist/workshops/ruleControls.d.ts"
+}

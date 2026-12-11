@@ -1,0 +1,5 @@
+{
+  "main": "./index.js",
+  "module": "../dist/dragology.mjs",
+  "types": "../dist/dragology/index.d.ts"
+}

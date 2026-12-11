@@ -14,7 +14,18 @@ const ceilings = {
   'dragology.mjs': { raw: 206000, gzip: 61000 },
   // Measured at release/combined 5d21cac, plus what they may grow.
   'workshops.mjs': { raw: 84089 + 2000, gzip: 24120 + 1000 },
-  'operations.mjs': { raw: 80276 + 2000, gzip: 22791 + 1000 },
+  // slateboxjs/operations, /shapes and /lines are built with the main entry (vite.config.ts, fix/engine-one-instance):
+  // each holds only its own code and imports the rest from the chunks the main entry loads, so a page that loads the
+  // slate and its operations gets one copy of each module. Measured at that build (6,993 / 3,004 and 9,904 / 3,798),
+  // plus a little; their old ceilings (82,276 / 23,791 and 26,000 / 9,000) held the whole contract and line code.
+  'operations.mjs': { raw: 7500, gzip: 3300 },
+  // The shapes entry (shapes as data) is itself the module the main entry and lines.mjs import. Measured 15,665 / 5,402.
+  'shapes.mjs': { raw: 16000, gzip: 5600 },
+  // The code the main entry shares with operations.mjs (the operation contract, its keys and readers) and with
+  // lines.mjs (the line paths): shared chunks of the main build, counted with the main entry in a plain slate.
+  // Measured at their first build (175,802 / 50,728 and 18,873 / 6,320), plus a little.
+  'describe-*.mjs': { raw: 176500, gzip: 51000 },
+  'connectorPath-*.mjs': { raw: 19300, gzip: 6500 },
   // The agents' pointers and tags: their own entry, loaded when the first agent arrives. Its ceiling was set when it
   // also drew the live suggestions (32254 / 11004 then); those are their own entry now (suggestions.mjs, below).
   'presence.mjs': { raw: 34000, gzip: 11500 },
@@ -174,7 +185,7 @@ const ceilings = {
   'boards-still.mjs': { raw: 9500, gzip: 4000 },
   // A stored slate's lines as the canvas draws them, for every picture drawn without a canvas (slateboxjs/lines: the
   // server's export, the agents' view). First build 24,105 / 8,194, plus a little.
-  'lines.mjs': { raw: 26000, gzip: 9000 },
+  'lines.mjs': { raw: 10500, gzip: 4100 },
   // The shape registry and its path geometry, shared by the whole-slate operations and slateboxjs/lines (it was inside
   // operations.mjs until lines took it too). First build 134,610 / 36,155, plus a little.
   'ShapeRegistry-*.mjs': { raw: 140000, gzip: 38000 },
@@ -296,6 +307,29 @@ if (read('slateboxjs.mjs').toString('utf8').includes('data-agent-suggestions')) 
   if (!/connectable\s*\(/.test(all)) problems.push('slateboxjs/canvas does not register the SVG plugins a slate draws with (no connectable plugin): its lines would not draw.')
   if (/SLATEBOX_COMPAT|invalid_operation_plan/.test(all)) problems.push('slateboxjs/canvas carries the v1 facade or the whole-slate operations: they belong to the main entry.')
   if (/^\s*import[^;]*from\s*["'](yjs|y-websocket)["']/m.test(all)) problems.push('slateboxjs/canvas imports yjs up front: it loads only when a slate goes live.')
+}
+
+// One copy of the engine: slateboxjs/operations, /shapes and /lines load only chunks the main entry loads as well
+// (no ES copy of the shape registry or the operation contract beside slateboxjs.mjs), and the shape registry is one file.
+{
+  const staticOf = name => [...read(name).toString('utf8').matchAll(/(?:^|[;\n])\s*(?:import|export)\s[^;]*?from\s*["'](\.\/[^"']+)["']|(?:^|[;\n])\s*import\s*["'](\.\/[^"']+)["']/g)].map(match => (match[1] ?? match[2]).slice(2))
+  const reach = (...entries) => { const seen = new Set(), queue = [...entries]; while (queue.length) { const name = queue.shift(); if (seen.has(name)) continue; seen.add(name); queue.push(...staticOf(name)) } return seen }
+  const main = reach('slateboxjs.mjs')
+  for (const entry of ['operations.mjs', 'shapes.mjs', 'lines.mjs']) {
+    if (reach(entry).has('slateboxjs.mjs')) problems.push(`${entry} loads slateboxjs.mjs: a server that loads it alone must not get the slate.`)
+    for (const file of reach(entry)) if (file !== entry && !main.has(file)) problems.push(`${entry} loads ${file}, which the main entry does not: it carries its own copy of the main entry's code.`)
+  }
+  const registries = dist.filter(file => file.endsWith('.mjs') && !file.startsWith('canvas-') && read(file).toString('utf8').includes('M1 1l18 0.1l-0.1 17.8'))
+  if (registries.length !== 1 || !main.has(registries[0])) problems.push(`The shape registry is in ${registries.join(', ') || 'no file'}: it must be one chunk the main entry imports.`)
+
+  // What an app loads up front: the slate, the model and the DOM-free entries it imports beside them (the app imports
+  // slateboxjs/operations, /shapes and /lines from its first page), each with every chunk it imports up front. Before
+  // fix/engine-one-instance those entries carried their own copies of the main entry's code: 477,393 bytes gzip
+  // (engine main fd7b65a4, ES files); 389,528 after. Never more than that.
+  const appFiles = [...reach('slateboxjs.mjs', 'workshop-model.mjs', 'operations.mjs', 'shapes.mjs', 'lines.mjs')]
+  const app = appFiles.reduce((sum, name) => sum + gzipSync(read(name), { level: 9 }).length, 0)
+  rows.push({ entry: 'an app\'s first load (' + appFiles.length + ' files: slate, model, operations, shapes, lines)', raw: '', 'raw ceiling': '', gzip: app, 'gzip ceiling': 390000 })
+  if (app > 390000) problems.push(`An app's first load (${appFiles.join(', ')}) is ${app} bytes gzip, over 390,000.`)
 }
 
 // What a plain slate loads: the canvas and the model, each with every chunk it imports up front (gzip -9 of each
