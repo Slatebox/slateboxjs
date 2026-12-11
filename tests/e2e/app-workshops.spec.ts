@@ -1,5 +1,5 @@
 import {resumeArchivedDraft} from './workshop-archive.shared'
-import { exitWithEscape, expectLane, expectWholeSlate, nextView, openPresenter, stepCounter } from './app-presenter.shared'
+import { exitWithEscape, expectFramed, expectLane, expectWholeSlate, nextView, openPresenter, stepCounter } from './app-presenter.shared'
 import {laneChat,sendLaneEdit,expectRejectedLaneEdit} from './workshop-conversation.shared'
 import {dismissWelcome,getSlate,userId,removeTestGuest} from './workshop-guests.shared'
 import { test, expect, type Page } from '@playwright/test'
@@ -55,9 +55,15 @@ test('review a workshop, move a card, present and open a private editable slate'
     const viewport = page.viewportSize()!
     await page.setViewportSize({ width: 390, height: 760 })
     await expectLane(deck, 'Fund this quarter', 'pilot', pilot)
+    // Restated 2026-12-11 (feat/striking-decks): a workshop deck is the styled wrapper that keeps the host's lanes: a
+    // title over the whole slate, then each lane, and after a lane with cards a close-up of its first card.
     for (let pass = 0; pass < 3; pass++) {
       await page.keyboard.press('ArrowRight')
+      await expectFramed(deck, ['card-' + pilot[0]])
+      await page.keyboard.press('ArrowRight')
       await expectLane(deck, 'Gather evidence', 'evidence', ['spares', 'cooling'])
+      await page.keyboard.press('ArrowLeft')
+      await expectFramed(deck, ['card-' + pilot[0]])
       await page.keyboard.press('ArrowLeft')
       await expectLane(deck, 'Fund this quarter', 'pilot', pilot)
     }

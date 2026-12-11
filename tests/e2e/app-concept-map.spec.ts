@@ -60,9 +60,13 @@ test('author a branching concept map, follow a consequence, present and reopen t
     const player = await openPresenter(page)
     const narrative = player.locator('.sb-presentation-narrative')
     await expectWholeSlate(player)
-    for (let step=0; step<state.lanes.length; step++) {
+    // Restated 2026-12-11 (feat/striking-decks): the wrapped deck adds a first-card close-up after a lane with cards and
+    // pull-backs between runs, so Depot is reached within the deck's own step count, not the lane count; those wrapper steps carry no narrative.
+    const steps = Number((await player.getByLabel('Presentation steps', { exact: true }).textContent())!.split('/')[1])
+    for (let step=0; step<steps; step++) {
       await nextView(page,player)
-      if ((await narrative.textContent())?.startsWith('Depot')) break
+      // a close-up or pull-back step has no narrative of its own (no narrative element): read it without waiting
+      if ((await narrative.textContent({ timeout: 1000 }).catch(() => ''))?.startsWith('Depot')) break
     }
     const dispatcher = state.cards.find((x:{label:string})=>x.label==='Dispatcher')
     await expectLane(player,'Depot',depot.id,['rider',dispatcher.id])
