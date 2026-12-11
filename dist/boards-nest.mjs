@@ -1,6 +1,6 @@
-import { partNotes as me, headlessDrag as we, inside as U, tint as R, o as xe, w as ye, partsGeometry as ge, registerBoardKit as ke } from "./boards.mjs";
-import { createBoardLayer as Ie, applyWorkshopEdits as P, appearanceEditsBetween as Me, H as ee, layerInk as b } from "./workshop-model.mjs";
-import { nestKids as T, nestAreas as D, nestSubtree as Y, nestPlace as Q, checkNest as re, nestLegal as oe, nestEmptyDrop as le, nestRules as ze, nestRoots as de, nestCardText as Se } from "./workshop-nest.mjs";
+import { headlessDrag as me, inside as U, partNotes as we, tint as R, o as xe, w as ye, partsGeometry as ge, registerBoardKit as ke } from "./boards.mjs";
+import { applyWorkshopEdits as P, createBoardLayer as Ie, appearanceEditsBetween as Me, H as ee, layerInk as b } from "./workshop-model.mjs";
+import { nestKids as T, nestAreas as D, nestSubtree as Y, nestPlace as Q, checkNest as re, nestLegal as oe, nestEmptyDrop as le, nestRoots as de, nestCardText as ze, nestRules as Se } from "./workshop-nest.mjs";
 import { nestScores as F, nestAxes as ce, nestQuadrants as _e, quadrantOf as ve } from "./workshop-nest-plus.mjs";
 const Oe = {
   pile: "#fbdfac",
@@ -37,11 +37,11 @@ function X(e, t) {
   for (const s of de(e, t)) i(s, 0);
   return l;
 }
-const te = (e, t) => ye(Se(e, t), t);
+const te = (e, t) => ye(ze(e, t), t);
 function H(e, t = {}) {
   const l = W(e, t), { main: i, tray: s } = D(e), r = [], h = t.lesson && l === "tree" ? Ee : t.lesson && l === "outline" ? Be : 1, a = (d) => Math.round(d * h), x = !!t.lesson && l === "outline", c = (d, g, S, v, z) => {
     r.push({ name: "lane-" + d, x: g, y: S, width: v - ee, height: a(40), text: e.lanes.find((E) => E.id === d).label, fill: d === s ? "#e9e5da" : "#d5e9e3", fontSize: a(16) }), r.push({ name: "caption-" + d, x: g, y: S + a(x ? 41 : 44), width: v, height: a(26), text: z, fill: "transparent", lineWidth: 0, fontSize: a(14) });
-  }, y = (d) => ze.caption(e, d), u = (d, g, S, v, z = C) => r.push({ name: "card-" + d.id, x: g, y: S, width: v, height: z, text: te(e, d), fill: Ae(d), fontSize: a(14) });
+  }, y = (d) => Se.caption(e, d), u = (d, g, S, v, z = C) => r.push({ name: "card-" + d.id, x: g, y: S, width: v, height: z, text: te(e, d), fill: Ae(d), fontSize: a(14) });
   if (l === "matrix") {
     const d = fe(t), g = ce(e), S = (m) => (e.behaviour?.rules ?? []).find((n) => n.on && n.kind === "quadrant" && n.quadrant === m);
     for (const m of _e) {
@@ -347,7 +347,7 @@ function Pe(e, t, l, i) {
 const Ue = {
   laneCues: !0,
   places: (e, t) => H(e, t),
-  notes: (e, t, l, i) => me(H(e, t).parts, e, l, i),
+  notes: (e, t, l, i) => we(H(e, t).parts, e, l, i),
   editsBetween: We,
   layer: (e) => Ie(e, Te),
   cardKeys: "Right puts it under the card above it, Left takes it out, Up and Down move it among its neighbors.",
@@ -359,7 +359,7 @@ const Ue = {
   },
   chooser(e, t, l, i = {}) {
     if (W(e, i) === "matrix") return Pe(e, t, l, i);
-    const s = Ce(e, t, i), r = oe(e, t), h = r.map((M) => M.next), { main: a, tray: x } = D(e), c = e.cards.find((M) => M.id === t), y = W(e, i), u = y === "outline" && !!i.lesson && e.nest?.layout === "tree", p = h.length > 1 ? we(e, "card-" + t, l, (M) => ge(H(M, i).parts), (M, N) => M.closest(h, { stickiness: 4 }).withFloating({ ghost: { opacity: 0.3 } }).whenFar(N, { gapIn: 40, gapOut: 56 })) : null, { parts: w } = H(e, i), k = new Set(Y(e, t));
+    const s = Ce(e, t, i), r = oe(e, t), h = r.map((M) => M.next), { main: a, tray: x } = D(e), c = e.cards.find((M) => M.id === t), y = W(e, i), u = y === "outline" && !!i.lesson && e.nest?.layout === "tree", p = h.length > 1 ? me(e, "card-" + t, l, (M) => ge(H(M, i).parts), (M, N) => M.closest(h, { stickiness: 4 }).withFloating({ ghost: { opacity: 0.3 } }).whenFar(N, { gapIn: 40, gapOut: 56 })) : null, { parts: w } = H(e, i), k = new Set(Y(e, t));
     let B, q;
     return (M) => {
       const N = s(M);

@@ -1,5 +1,5 @@
-import { registerWorkshopRules as K, said as m, axisAnswerCards as j, readAnswerQuestions as F, revealRuleSentence as Z, tallyRuleSentence as H, b as X, readRevealBody as Q, workshopEditKinds as P, workshopRuleSchema as _, validateWorkshop as U } from "./workshop-model.mjs";
-import { axisValueText as v, axisValueAt as E, axisSnapValue as D, axisDistance as N, readTallyBody as ee, axisFraction as ae } from "./workshop-learn.mjs";
+import { registerWorkshopRules as K, said as m, axisAnswerCards as j, readAnswerQuestions as F, revealRuleSentence as Z, tallyRuleSentence as H, b as X, workshopEditKinds as P, workshopRuleSchema as _, readRevealBody as Q, validateWorkshop as U } from "./workshop-model.mjs";
+import { axisValueAt as E, axisValueText as v, axisSnapValue as D, axisDistance as N, readTallyBody as ee, axisFraction as ae } from "./workshop-learn.mjs";
 const ke = ["axisSnap", "axisRows", "axisSpacing", "rangeWidth", "locked", "answer", "tally", "reveal"], f = Object.freeze({ chips: 12, rows: 6, anchors: 6, label: 40, cards: 16 }), B = ["year", "month", "day", "number", "percent"], ne = ["percent", "count", "money", "plain"], c = (e) => {
   throw new Error(e);
 }, x = (e, a) => typeof e == "number" && Number.isFinite(e) ? e : c(a), w = (e, a, n) => ((typeof e != "string" || !e.trim() || e.trim().length > a || /[<>\u0000-\u001f\u007f]/.test(e)) && c(n + " has 1 to " + a + " characters of plain text."), e.replace(/\s+/g, " ").trim());

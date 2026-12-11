@@ -426,3 +426,4 @@ export {
   ht as storeCustomShape,
   tt as validateShapePath
 };
+//# sourceMappingURL=shapes.mjs.map
