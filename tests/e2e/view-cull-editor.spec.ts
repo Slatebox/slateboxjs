@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Browser } from "@playwright/test";
+import { needsRelay } from "./relay.shared";
 
 // The view cull in an EDITOR (core/viewCull.ts editor: true, keyboard: 'hold'; the app turns it on behind
 // Meteor.settings.public.editorViewCull). A 400-note slate at 1440 in Chromium, the cull on, each editor path that
@@ -268,6 +269,7 @@ test.describe("view cull in an editor (400 notes, 1440)", () => {
 });
 
 test.describe("view cull in an editor with a collaborator", () => {
+  test.beforeEach(async () => { await needsRelay("ws://localhost:1234") });
   async function client(browser: Browser, room: string, name: string, cull: boolean) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();

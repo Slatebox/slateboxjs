@@ -1,4 +1,8 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { needsRelay } from "./relay.shared";
+
+// Every test here talks through the collab relay: skipped, with the reason, when none answers.
+test.beforeEach(async () => { await needsRelay("ws://localhost:1234") });
 
 // Two people on one slate, in isolated browser contexts joined through the standalone
 // relay (tests/collab-server-standalone.cjs, started by playwright.config.ts).

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { needsRelay } from "./relay.shared";
 
 // Regression guard for collaborator presence cursors (commit 3b44d20).
 // Collab has updateCursor()/renderCursor() but they were never wired: no
@@ -8,6 +9,7 @@ test.describe("presence cursors (§I)", () => {
   test("remote cursor is broadcast via awareness and rendered on the peer", async ({
     page,
   }) => {
+    await needsRelay("ws://localhost:1234");
     test.setTimeout(60_000);
     await page.goto("/test.html");
     await page.waitForFunction(() => (window as any).Slatebox);
@@ -131,6 +133,7 @@ test.describe("presence cursors (§I)", () => {
   test("nameless peer renders arrow only — no 'Anonymous' label", async ({
     page,
   }) => {
+    await needsRelay("ws://localhost:1234");
     test.setTimeout(60_000);
     await page.goto("/test.html");
     await page.waitForFunction(() => (window as any).Slatebox);

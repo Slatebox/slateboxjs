@@ -3,6 +3,10 @@ import {
   installHelpers,
   runCollabSurfaceMatrix,
 } from "./collab-surfaces.shared";
+import { needsRelay } from "./relay.shared";
+
+// Every test here talks through the collab relay: skipped, with the reason, when none answers.
+test.beforeEach(async () => { await needsRelay("ws://localhost:1234") });
 
 // STANDALONE runner for the collab surface matrix: two isolated browser
 // contexts on the library test page, joined through the local relay

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { needsRelay } from "./relay.shared";
 
 // Lines paint under the notes (owner bug 2026-11-30: "opening a slate always shows the connecting
 // lines over the top of the nodes"). The lines group was made lazily when the first line was drawn,
@@ -211,6 +212,7 @@ test.describe("lines paint under the notes", () => {
   });
 
   test("a peer's notes and lines from the room land under the notes on every screen", async ({ browser }) => {
+    await needsRelay(RELAY);
     test.setTimeout(90_000);
     const room = "line-layer-collab-" + Math.random().toString(36).slice(2);
     const a = await (await browser.newContext({ viewport: { width: 1100, height: 800 } })).newPage();
