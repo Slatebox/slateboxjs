@@ -42,16 +42,16 @@ test.describe("a right click never counts toward a double click", () => {
     await expect(page.locator(".sb-context-menu")).toHaveCount(0);
 
     // The note still drags 80 px.
-    const before = await page.evaluate(() => ({ x: (window as any).__A.options.xPos, y: (window as any).__A.options.yPos }));
+    const before = await page.evaluate(() => ({ x: (window as any).__A.options.x, y: (window as any).__A.options.y }));
     const from = await center(page);
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     for (let step = 1; step <= 8; step++) await page.mouse.move(from.x + step * 10, from.y);
     await page.mouse.up();
     await expect
-      .poll(() => page.evaluate(() => (window as any).__A.options.xPos))
+      .poll(() => page.evaluate(() => (window as any).__A.options.x))
       .toBeGreaterThan(before.x + 60);
-    const after = await page.evaluate(() => ({ x: (window as any).__A.options.xPos, y: (window as any).__A.options.yPos }));
+    const after = await page.evaluate(() => ({ x: (window as any).__A.options.x, y: (window as any).__A.options.y }));
     expect(Math.abs(after.x - before.x - 80)).toBeLessThan(20);
     expect(Math.abs(after.y - before.y)).toBeLessThan(5);
     await expect(page.locator(".sb-inline-editor")).toHaveCount(0);
