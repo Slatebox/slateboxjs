@@ -22,7 +22,6 @@ flowchart LR
   end
   ga_wacdoyqydfut[/"Operation handling<br>5 components"/]
   ga_hsbaadlsaq6k -->|"uses"| ga_45fg3u6wqxcf
-  ga_hsbaadlsaq6k -->|"uses"| ga_6daxivcqmvwh
   ga_hsbaadlsaq6k -->|"uses"| ga_j2st3pv2anrk
   ga_wacdoyqydfut -->|"uses"| ga_j2st3pv2anrk
   ga_wacdoyqydfut -->|"uses"| ga_yt6lzg77ri5q
