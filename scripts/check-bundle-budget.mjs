@@ -325,7 +325,7 @@ if (read('slateboxjs.mjs').toString('utf8').includes('data-agent-suggestions')) 
   // What an app loads up front: the slate, the model and the DOM-free entries it imports beside them (the app imports
   // slateboxjs/operations, /shapes and /lines from its first page), each with every chunk it imports up front. Before
   // fix/engine-one-instance those entries carried their own copies of the main entry's code: 477,393 bytes gzip
-  // (engine main fd7b65a4, ES files); 389,528 after. Never more than that.
+  // (engine main fd7b65a4, ES files); 389,538 after. Never more than that.
   const appFiles = [...reach('slateboxjs.mjs', 'workshop-model.mjs', 'operations.mjs', 'shapes.mjs', 'lines.mjs')]
   const app = appFiles.reduce((sum, name) => sum + gzipSync(read(name), { level: 9 }).length, 0)
   rows.push({ entry: 'an app\'s first load (' + appFiles.length + ' files: slate, model, operations, shapes, lines)', raw: '', 'raw ceiling': '', gzip: app, 'gzip ceiling': 390000 })
