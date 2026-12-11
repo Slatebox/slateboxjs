@@ -150,6 +150,7 @@
     "serve": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "bench": "vitest run --config vitest.bench.config.ts",
     "test:node": "node --test tests/node/*.test.mjs",
     "test:e2e": "npx playwright test --project=chromium",
     "test:app": "npx playwright test --config playwright.app.config.ts",
