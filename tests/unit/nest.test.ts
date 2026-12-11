@@ -560,7 +560,7 @@ describe('a board emptied into its tray takes every card back (owner, 2026-12-04
   })
 })
 
-describe('bench 0 (headless): drag start and per-move cost at the cap', () => {
+describe('at the cap and past it: the chooser answers every move (timing: npm run bench)', () => {
   const big = (n: number) => {
     const board = sortEvidenceSample()
     const piles = Math.max(3, Math.round(n / 5))
@@ -570,38 +570,26 @@ describe('bench 0 (headless): drag start and per-move cost at the cap', () => {
     for (let i = 0; cards.length < n; i++) cards.push({ id: 'n' + i, label: 'Evidence note number ' + i, laneId: 'piles', role: 'note', parentId: 'p' + (i % piles), order: keys[i], source: 'Customer ' + (i % 9) })
     return { ...board, cards }
   }
-  // The budgets are real and never relaxed. Shared CI machines are too noisy to time them, so
-  // the bench is skipped there (CI set); it runs on the build box and dev machines, and
-  // SLATEBOX_BENCH=strict runs it anywhere, CI included.
-  const timed = !process.env.CI || process.env.SLATEBOX_BENCH === 'strict'
-  const p95 = (values: number[]) => values.sort((a, b) => a - b)[Math.floor(values.length * 0.95)]
-  const bench = (board: Workshop, layout = {}) => {
-    const starts: number[] = [], moves: number[] = []
-    for (let run = 0; run < 6; run++) {
-      const t0 = performance.now()
-      const choose = nestKit.chooser(board, 'n' + run, { x: 20, y: 20 }, layout)!
-      starts.push(performance.now() - t0)
-      for (let i = 0; i < 60; i++) {
-        const t = performance.now()
-        choose({ x: 250 + (i * 37) % 800, y: 90 + (i * 53) % 500 })
-        moves.push(performance.now() - t)
+  // The drag start and per-move budgets (12.5 ms / 2 ms) are timed in tests/bench/nest.bench.test.ts, run by
+  // `npm run bench` on a quiet machine: timed inside the full suite they failed under load and became a tolerated red.
+  const moves = (board: Workshop, layout = {}) => {
+    for (let run = 0; run < 3; run++) {
+      const choose = nestKit.chooser(board, 'n' + run, { x: 20, y: 20 }, layout)
+      expect(typeof choose).toBe('function')
+      for (let i = 0; i < 20; i++) {
+        const next = choose!({ x: 250 + (i * 37) % 800, y: 90 + (i * 53) % 500 })
+        expect(next.cards).toHaveLength(board.cards.length)
+        expect(next.cards.find(card => card.id === 'n' + run)).toBeTruthy()
       }
     }
-    starts.sort((a, b) => a - b)
-    return { start: starts[Math.floor(starts.length / 2)], move: p95(moves) }
   }
-  it.skipIf(!timed)('40 items (the cap): drag start ≤ 12.5 ms and p95 per move ≤ 2 ms (the 50 / 8 ms phone budget at 4× CPU, here unthrottled)', () => {
-    const { start, move } = bench(validateWorkshop(big(40)))
-    console.log(`bench0 40 items: drag start ${start.toFixed(1)} ms (median), p95 move ${move.toFixed(2)} ms`)
-    expect(start).toBeLessThanOrEqual(12.5)
-    expect(move).toBeLessThanOrEqual(2)
+  it('40 items (the cap): every move gives a board with every card', () => {
+    moves(validateWorkshop(big(40)))
   })
-  it.skipIf(!timed)('150 items and 30 piles (what raising the cap needs): measured, and the phone outline too', () => {
-    // Not a valid board yet (the cap is 40): the chooser is measured on it as it would be after bench 0.
+  it('150 items and 30 piles (what raising the cap needs): every move answers, and on the phone outline too', () => {
     const board = big(150)
-    const wide = bench(board), phone = bench(board, { narrow: true, width: 358 })
-    console.log(`bench0 150 items: drag start ${wide.start.toFixed(1)} ms, p95 move ${wide.move.toFixed(2)} ms; outline at 390: ${phone.start.toFixed(1)} ms, ${phone.move.toFixed(2)} ms`)
-    expect(wide.move).toBeLessThanOrEqual(2)
+    moves(board)
+    moves(board, { narrow: true, width: 358 })
   })
 })
 
