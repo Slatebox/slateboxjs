@@ -1,4 +1,8 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import { needsRelay } from "./relay.shared";
+
+// Every test here talks through the collab relay: skipped, with the reason, when none answers.
+test.beforeEach(async () => { await needsRelay(RELAY) });
 
 // Undo, then keep working, then reload: what comes back must be what was on screen.
 //

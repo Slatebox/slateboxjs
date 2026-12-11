@@ -1,4 +1,8 @@
 import { test, expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { needsRelay } from "./relay.shared";
+
+// Every test here talks through the collab relay: skipped, with the reason, when none answers.
+test.beforeEach(async () => { await needsRelay("ws://localhost:1234") });
 
 type Client = { context: BrowserContext; page: Page };
 

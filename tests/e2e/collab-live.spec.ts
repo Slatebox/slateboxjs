@@ -1,4 +1,8 @@
 import { test, expect } from "@playwright/test";
+import { needsRelay } from "./relay.shared";
+
+// Every test here talks through the collab relay: skipped, with the reason, when none answers.
+test.beforeEach(async () => { await needsRelay("ws://localhost:1234") });
 
 // §I of docs/drop-in-contract.md: live two-client collaboration through a
 // real y-websocket relay (tests/collab-server-standalone.cjs, started by

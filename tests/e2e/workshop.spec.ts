@@ -301,10 +301,11 @@ for (const state of ['empty lane', 'populated lane', 'map station']) {
   })
 }
 
-test('selectable cards distinguish a tap, keyboard selection and an actual drag', async ({ browser }) => {
-  const page = await browser.newPage({hasTouch:true})
+test('selectable cards distinguish a tap, keyboard selection and an actual drag', async ({ browser, baseURL }) => {
+  // browser.newPage takes no options from the config, so the run's baseURL is passed in (no hardcoded dev port).
+  const page = await browser.newPage({hasTouch:true, baseURL})
   try {
-    await page.goto('http://localhost:5173/tests/fixtures/workshop.html?select')
+    await page.goto('/tests/fixtures/workshop.html?select')
     const target = page.getByRole('button',{name:'Select Invoice download'})
     const lane = page.getByRole('button',{name:'Edit Friday release'})
     const selected = page.getByLabel('Selected object')
