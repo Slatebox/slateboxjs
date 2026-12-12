@@ -690,7 +690,8 @@ export class Slate {
       });
       for (const [listener, heard] of this._undoListenersWaiting) heard(this.undoRedo.subscribe?.(listener) ?? (() => {}));
       this._undoListenersWaiting.clear();
-      this.undoRedo.snap?.(true);
+      // A canvas without a history (a still, a read-only preview) takes no baseline.
+      if (this.options.showUndoRedo !== false) this.undoRedo.snap?.(true);
     };
     const undoPart = undoRedoNow();
     if (partsBuiltIn || undoPart) startUndo(undoPart!);
@@ -2967,8 +2968,9 @@ export class Slate {
   /** A note's place or size changed outside a gesture: the frame may have moved. */
   public nodeGeometryChanged(node: Node): void {
     if (this._frameGestures.size || this._frameViewTimer) return;
-    // Moved or resized from elsewhere (the room, an agent, a glide): it may now frame notes, or no longer.
-    this.keepLinesUnderNotes();
+    // Moved or resized from elsewhere (the room, an agent, a glide): it may now frame notes, or no longer. A note
+    // placed by a document load is put right with all the others once, as the load ends (Serialization.ts).
+    if (!this.isLoading()) this.keepLinesUnderNotes();
     const line = this._selectedLine;
     if (
       this.selectedNodes.includes(node) ||
@@ -4050,16 +4052,39 @@ export class Slate {
    * @param preserve - If true, merge with existing nodes instead of replacing
    * @param skipZoom - If true, don't adjust zoom/pan after load
    * @param useMainCanvas - Reserved for future use
+   * @param load - `partial`: one piece of a load taken in slices (a still, boards/still.ts). The passes a load ends
+   *   with (paint order, view culling, the room's baseline, the undo baseline) are left for settleLoad, called once
+   *   after the last piece, so k pieces cost one load rather than k passes over every note made so far.
+   *   `linesOnly`: the piece only draws lines between notes an earlier piece made (they are not re-placed).
+   *   `history: false`: no undo baseline (a read-only canvas keeps no history).
    */
   public async loadJSON(
     json: string | SlateJSON,
     preserve: boolean = false,
     skipZoom: boolean = false,
-    useMainCanvas?: boolean
+    useMainCanvas?: boolean,
+    load: { partial?: boolean; linesOnly?: boolean; history?: boolean } = {}
   ): Promise<void> {
-    await deserialize(json, this, preserve, skipZoom);
+    await deserialize(json, this, preserve, skipZoom, { settle: !load.partial, linesOnly: load.linesOnly });
+    if (!load.partial) this.loaded(load.history);
+  }
+
+  /**
+   * Finish a load taken in pieces (loadJSON with `partial`): the paint order, view culling, the room's baseline and
+   * (unless `history` is false) the undo baseline, each once for the whole document.
+   */
+  public settleLoad({ history }: { history?: boolean } = {}): void {
+    if (this._destroyed) return;
+    this.keepFramesBehind();
+    this.keepLinesUnderNotes();
+    this.loaded(history);
+  }
+
+  /** What every load ends with, once its notes and the paint order are in place. */
+  private loaded(history?: boolean): void {
     this.viewCull?.refresh();
     this.collab?.documentLoaded?.();
+    if (history === false) return;
     // Baseline snapshot of the loaded document so the first edit is undoable.
     this.undoRedo?.clear?.();
     this.undoRedo?.snap?.(true);

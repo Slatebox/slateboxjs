@@ -34,6 +34,14 @@
 
 ### Changed
 
+- A large slate loads in time that grows with its size, not its square. A sliced still (`renderStill` with `slice`)
+  loads its slices as pieces of one load (`loadJSON`'s new `partial` option, then `Slate.settleLoad` once), keeps no
+  undo history (a still is read-only: no snapshot, no baseline), and places each note once (the slices after the
+  notes pass `linesOnly`). Every load now puts the lines under the notes once, as it ends, instead of once per line
+  and once per note placed; a note's defs are found by the page's id index; arrowheads find the canvas's `<defs>`
+  once. Measured in jsdom: a 2,000-note still in slices of 24 draws in about 2 seconds (before, 500, 1,000 and 2,000
+  notes together did not finish in 10 minutes); 400 notes went from 4.8 s to about 0.3 s. The per-note creation debug logs are gone (about ten console lines per note).
+
 - Editing inside a group (owner report on an infographic copy, 2026-12-07). A double-click on a grouped note with
   words enters the group and opens that note's editor in one gesture; on a note with no words (an icon, a badge) it
   enters the group on that note. A slow second click on a member of a selected group, or Enter on the selected

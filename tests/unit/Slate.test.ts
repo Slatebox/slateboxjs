@@ -1071,7 +1071,8 @@ describe("Slate", () => {
         '{"nodes":[]}',
         slate,
         false,
-        false
+        false,
+        { settle: true, linesOnly: undefined }
       );
     });
 
@@ -1082,8 +1083,15 @@ describe("Slate", () => {
         {},
         slate,
         true,
-        true
+        true,
+        { settle: true, linesOnly: undefined }
       );
+    });
+
+    it("a piece of a sliced load leaves the settling to settleLoad", async () => {
+      const slate = new Slate(container);
+      await slate.loadJSON({} as any, true, true, undefined, { partial: true, linesOnly: true });
+      expect(Serialization.deserialize).toHaveBeenCalledWith({}, slate, true, true, { settle: false, linesOnly: true });
     });
   });
 

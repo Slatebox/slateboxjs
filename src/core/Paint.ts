@@ -55,10 +55,23 @@ const num = (n: number) => String(Math.round(n * 10000) / 10000);
  * The canvas <defs> element, or null off the DOM. Made only when `make` is set (something is about
  * to be written): a slate without paint keeps the canvas it always had.
  */
+const foundDefs = new WeakMap<Element, Element>();
+
 function defsOf(canvas: any, make = true): Element | null {
   if (!make) {
     const root: Element | undefined = canvas?.node;
-    return (root?.children ? Array.from(root.children).find((el) => el.tagName.toLowerCase() === "defs") : null) ?? null;
+    if (!root) return null;
+    // Every note asks as it is drawn and as it goes: the <defs> found once is kept while it stays on the canvas, and
+    // the canvas's children are walked, not copied (a copy of them for each note made a slate cost the square of its size).
+    const known = foundDefs.get(root);
+    if (known && known.parentNode === root) return known;
+    for (let el = root.firstElementChild; el; el = el.nextElementSibling) {
+      if (el.tagName.toLowerCase() === "defs") {
+        foundDefs.set(root, el);
+        return el;
+      }
+    }
+    return null;
   }
   try {
     const defs = canvas?.defs?.();
@@ -66,6 +79,16 @@ function defsOf(canvas: any, make = true): Element | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * The def with this id in `defs`, or null. The page's id index finds it at once (each note asks for its own defs as it
+ * is drawn and as it goes; a search of a <defs> that holds every line's arrowhead made that cost the square of the
+ * slate's size). An id another canvas on the page also uses (one without a scope) falls back to the search.
+ */
+function defById(defs: Element, id: string): Element | null {
+  const found = defs.isConnected ? defs.ownerDocument.getElementById(id) : undefined;
+  return found === null ? null : found && defs.contains(found) ? found : defs.querySelector(`[id="${id}"]`);
 }
 
 function canvasOfNode(node: any): any {
@@ -78,7 +101,7 @@ const scopeOfNode = (node: any) => defsScopeOf(canvasOfNode(node));
 /** Make or replace the def with this id. */
 function replaceDef(defs: Element, id: string, tag: string): Element {
   const doc = defs.ownerDocument!;
-  const old = defs.querySelector(`[id="${id}"]`);
+  const old = defById(defs, id);
   const el = doc.createElementNS(SVG_NS, tag);
   el.setAttribute("id", id);
   if (old) old.replaceWith(el);
@@ -234,12 +257,12 @@ export function paintFilterOf(node: any): string | null {
   const scope = scopeOfNode(node);
   const [glowId, elevationId] = [glowIdOf(node.id, scope), elevationIdOf(node.id, scope)];
   if (o.glow) {
-    defs.querySelector(`[id="${elevationId}"]`)?.remove();
+    defById(defs, elevationId)?.remove();
     return writeGlowFilter(defs, glowId, o.glow, level, o.shadowColor, sizeOf(o));
   }
-  defs.querySelector(`[id="${glowId}"]`)?.remove();
+  defById(defs, glowId)?.remove();
   if (!level || level === "e0") {
-    defs.querySelector(`[id="${elevationId}"]`)?.remove();
+    defById(defs, elevationId)?.remove();
     return null;
   }
   return writeElevationFilter(defs, elevationId, level, o.shadowColor, sizeOf(o));
@@ -294,7 +317,7 @@ export function effectFilterId(element: any, effect: string): string | null {
   if (!known || !defs) return null;
   const scope = defsScopeOf(root);
   const id = scope ? `${known[0]}-${scope}` : known[0];
-  if (defs.querySelector(`[id="${id}"]`)) return id;
+  if (defById(defs, id)) return id;
   const filter = replaceDef(defs, id, "filter");
   const shadow = known[1];
   const box = shadow ? { x: "-25%", y: "-25%", width: "160%", height: "170%", "color-interpolation-filters": "sRGB" } : { x: "-10%", y: "-10%", width: "120%", height: "120%" };
@@ -349,7 +372,8 @@ export function refreshNotePaint(node: any): void {
     if (paintGradientFill(node, el)) keepTextReadable(node);
   } else {
     const id = gradientIdOf(node.id, scopeOfNode(node));
-    defsOf(canvasOfNode(node), false)?.querySelector(`[id="${id}"]`)?.remove();
+    const defs = defsOf(canvasOfNode(node), false);
+    if (defs) defById(defs, id)?.remove();
     const current = (() => {
       try {
         return el?.attr?.("fill");
@@ -367,7 +391,7 @@ export function removeNotePaint(node: any): void {
   const defs = defsOf(canvasOfNode(node), false);
   if (!defs) return;
   const scope = scopeOfNode(node);
-  for (const id of [gradientIdOf(node.id, scope), glowIdOf(node.id, scope), elevationIdOf(node.id, scope)]) defs.querySelector(`[id="${id}"]`)?.remove();
+  for (const id of [gradientIdOf(node.id, scope), glowIdOf(node.id, scope), elevationIdOf(node.id, scope)]) defById(defs, id)?.remove();
 }
 
 /** A note's shadow and glow are measured in its box: a new size rewrites them. */

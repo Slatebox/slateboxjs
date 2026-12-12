@@ -387,10 +387,17 @@ export function createStillRenderer(modules: StillModules): StillRenderer {
     // Sliced (options.slice), the page gets the main thread back between slices, between boards and before the measure.
     const slices = stillSlices(slateJson, slice)
     const sliced = slices.length > 1 || slice > 0
+    // Each slice is a piece of one load: what a load ends with (the paint order, the undo baseline) is done once, after
+    // the last slice, and never the undo baseline (a still is read-only and keeps no history). The slices after the
+    // notes only draw lines, so a note is placed once: k slices cost one load, not k passes over every note made so
+    // far. A canvas from before settleLoad (an older engine handed in by the host) loads each slice whole.
+    const pieces = slices.length > 1 && typeof slate.settleLoad === 'function'
+    const noteSlices = Math.ceil((slateJson?.nodes?.length ?? 0) / slice)
     for (const [i, piece] of slices.entries()) {
       if (i > 0) await yieldTo()
-      await slate.loadJSON(piece, i > 0, true)
+      await (pieces ? slate.loadJSON(piece, i > 0, true, undefined, { partial: true, linesOnly: i >= noteSlices, history: false }) : slate.loadJSON(piece, i > 0, true))
     }
+    if (pieces) slate.settleLoad({ history: false })
     const boards = await drawSlateBoards(slate, slateJson, { width, plainCards, ...(sliced && { yieldTo }) })
     if (sliced) await yieldTo()
     // What was drawn, measured on the canvas itself where the browser can: a still's chrome (its title, and the "How this

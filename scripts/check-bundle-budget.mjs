@@ -130,7 +130,8 @@ const ceilings = {
   'canvas.mjs': { raw: 1000, gzip: 500 },
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 640,000 / 174,000, measured 654,988 / 184,461; only the kind over its ceiling moved, to the measured size.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 654,988 / 184,461, the measured size.
-  'canvas-canvas-*.mjs': { raw: 559019, gzip: 147132 },
+  // Raised 2026-12-12 (perf/engine-still-1212): a load settles once, not once a note or a line (Slate.settleLoad, loadJSON's partial pieces), less the per-note debug logs; was 559,019 / 147,132, the measured size.
+  'canvas-canvas-*.mjs': { raw: 559441, gzip: 147348 },
   // Its parts that wait for a person or a request: the line tool, and the bird's-eye view.
   'canvas-LineTool-*.mjs': { raw: 7000, gzip: 2600 },
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 19,000 / 5,200, the measured size.
@@ -184,7 +185,8 @@ const ceilings = {
   // Re-baselined 2026-12-12 for the per-slate SVG def scope (fix/engine-svg-ids-1211, reviewed: two slates on one page each keep their own gradients/filters): the effect filters moved into Paint.effectFilterId, 11,422 / 4,286 -> 12,932 / 4,784.
   // +1 gzip 2026-12-12 (fix/engine-ids-2-1212): the code is unchanged; only the hash of the canvas chunk it imports
   // from changed (canvas-canvas-<hash>.mjs), and the new name compresses one byte worse. Measured 12,932 / 4,785.
-  'canvas-Paint-*.mjs': { raw: 12932, gzip: 4785 },
+  // Raised 2026-12-12 (perf/engine-still-1212): a note's defs are found by the page's id index and the canvas's <defs> is kept once found; was 12,932 / 4,785, the measured size.
+  'canvas-Paint-*.mjs': { raw: 13141, gzip: 4929 },
   // The pile a drill-in note is drawn as and the drill zoom between a note and its slate (core/drillNav.ts): fetched the first
   // time a host asks for a pile or a drill. 2,675 / 1,200 (canvas) and 2,718 / 1,230 (main) at their first build, plus a little.
   'canvas-drillNav-*.mjs': { raw: 3000, gzip: 1400 },
@@ -198,7 +200,8 @@ const ceilings = {
   // pointer gesture frame by frame and polls; keyboard 'hold' lays out the note a Tab goes to), plus a little. Still
   // fetched only by a host that enables the cull: no first-load bytes.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 12,800 / 4,300, the measured size.
-  'canvas-viewCull-*.mjs': { raw: 11235, gzip: 3493 },
+  // Raised 2026-12-12 (perf/engine-still-1212): the names of the chunks it imports; was gzip 3,493, the measured size.
+  'canvas-viewCull-*.mjs': { raw: 11235, gzip: 3494 },
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 12,800 / 4,300, the measured size.
   'viewCull-*.mjs': { raw: 11270, gzip: 3522 },
   // The composited camera (core/gpuCamera.ts): fetched the first time a host asks (gpuCamera(slate) from the main entry:
@@ -235,7 +238,8 @@ const ceilings = {
   // The one still renderer for every read-only surface (library spec §7.2). First build 8501 / 3421, plus a little.
   // Raised 2026-12-12 (perf/engine-lean-1212): renderStill draws a large slate in slices that give the page back
   // (StillOptions.slice, stillSlices, yieldToPage), net of the comments the build now leaves out; was 9,500 / 4,000, the measured size.
-  'boards-still.mjs': { raw: 10162, gzip: 4035 },
+  // Raised 2026-12-12 (perf/engine-still-1212): a sliced still loads its slices as pieces of one load and settles once; was 10,162 / 4,035, the measured size.
+  'boards-still.mjs': { raw: 10391, gzip: 4118 },
   // A stored slate's lines as the canvas draws them, for every picture drawn without a canvas (slateboxjs/lines: the
   // server's export, the agents' view). First build 24,105 / 8,194, plus a little.
   'lines.mjs': { raw: 10500, gzip: 4100 },

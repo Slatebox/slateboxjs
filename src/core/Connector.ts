@@ -120,8 +120,6 @@ export class Connector {
     if (this.isActive) return;
 
     try {
-      console.log("CONNECTOR_DEBUG: Enabling connector for node", this.node.id);
-
       // Check if svg.connectable.js is compatible
       if (!(this.node.svgGroup as any).connectable) {
         console.warn(
@@ -137,7 +135,6 @@ export class Connector {
       this.ensureContainers();
 
       this.isActive = true;
-      console.log("CONNECTOR_DEBUG: Connector enabled for node", this.node.id);
     } catch (error) {
       console.warn("CONNECTOR_DEBUG: Failed to enable connector:", error);
     }
@@ -343,14 +340,19 @@ export class Connector {
       this.connections.set(connectionId, connection);
 
       // The line paints under the notes (core/lineLayer.ts): the lines group is made lazily, after
-      // the notes a slate loads first, so it is put back in its place for every line drawn.
-      (this.slate as any).keepLinesUnderNotes?.();
+      // the notes a slate loads first, so it is put back in its place for every line drawn. A document load
+      // puts it right once, as it ends (Serialization.ts), not once a line: a pass over every note for each line
+      // made loading a slate cost the square of its size.
+      if (!(this.slate as any).isLoading?.()) (this.slate as any).keepLinesUnderNotes?.();
 
       // Keep arrowheads above the nodes (M4): the markers container is a lazy
       // canvas group whose z-order otherwise depends on creation order, so a
       // node created later would cover the arrowhead pointing into it.
+      // Already last (each line drawn after the first, in a load): left where it is. Moving it again moved every
+      // arrowhead it holds, once per line.
       try {
-        this.slate.markersContainer?.front?.();
+        const markers = this.slate.markersContainer;
+        if (markers?.node?.nextElementSibling !== null) markers?.front?.();
       } catch (e) {
         /* noop */
       }

@@ -88,15 +88,6 @@ export class Relationships {
     // Broadcast to collaborators (suppressed during remote apply/load)
     (this.node as any).slate?.broadcast?.("addRelationship", { ...assoc });
 
-    console.log(
-      "RELATIONSHIP_DEBUG: Added association",
-      assoc.id,
-      "from",
-      this.node.id,
-      "to",
-      childNode.id
-    );
-
     return assoc;
   }
 

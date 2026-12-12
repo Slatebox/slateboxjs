@@ -89,12 +89,15 @@ export function serialize(
  * @param slate - The Slate instance to load into
  * @param preserve - If true, don't clear existing nodes (merge mode)
  * @param skipZoom - If true, don't adjust zoom/pan after load
+ * @param load - How this piece of a load is taken (DeserializeLoad): a piece of a larger load leaves the paint order to
+ *   the caller, and a piece that only draws lines leaves the notes already on the canvas as they are.
  */
 export async function deserialize(
   json: SlateJSON | string,
   slate: any,
   preserve: boolean = false,
-  skipZoom: boolean = false
+  skipZoom: boolean = false,
+  load: DeserializeLoad = {}
 ): Promise<void> {
   const data: SlateJSON =
     typeof json === "string" ? JSON.parse(json) : json;
@@ -109,8 +112,8 @@ export async function deserialize(
   try {
     // Packages from the room wait for this load: one applied to a slate that is
     // half loaded is lost with the notes it was meant for.
-    const load = deserializeInner(data, slate, preserve, skipZoom);
-    await (slate.holdUntilLoaded?.(load) ?? load);
+    const inner = deserializeInner(data, slate, preserve, skipZoom, load);
+    await (slate.holdUntilLoaded?.(inner) ?? inner);
     loaded = true;
   } finally {
     slate.endRemoteApply?.();
@@ -130,11 +133,27 @@ export async function deserialize(
   if (draft) slate.resumeInlineDraft?.(draft);
 }
 
+/**
+ * A piece of a load taken in slices (a still drawn a slice at a time, boards/still.ts). Each whole-slate pass a load
+ * ends with is put off to the caller, so loading a slate in k slices costs what one load does, not k passes over the
+ * notes made so far.
+ */
+export interface DeserializeLoad {
+  /**
+   * False: the paint order (frames behind, lines under the notes) is not put right at the end of this piece; the
+   * caller does it once, after the last piece (Slate.settleLoad). Default true.
+   */
+  settle?: boolean;
+  /** Only the lines: a note already on the canvas is left where it is, as it is (not re-placed). */
+  linesOnly?: boolean;
+}
+
 async function deserializeInner(
   data: SlateJSON,
   slate: any,
   preserve: boolean,
-  skipZoom: boolean
+  skipZoom: boolean,
+  { settle = true, linesOnly = false }: DeserializeLoad = {}
 ): Promise<void> {
   // Apply slate options (merge with existing)
   if (data.options) {
@@ -180,7 +199,10 @@ async function deserializeInner(
 
       // Check if node already exists (in merge mode)
       const existing = slate.nodes.one(nodeOpts.id);
-      if (existing) {
+      if (existing && linesOnly) {
+        // A piece that only draws lines: the note was made by an earlier piece.
+        nodeMap.set(nodeOpts.id!, existing);
+      } else if (existing) {
         // Update existing node options
         Object.assign(existing.options, nodeOpts);
         if (nodeOpts.x !== undefined && nodeOpts.y !== undefined) {
@@ -266,9 +288,12 @@ async function deserializeInner(
 
   // A frame saved over the notes it holds is put behind them (core/frameLayer.ts); the next save
   // keeps the order, nothing is sent for it.
-  (slate as any).keepFramesBehind?.();
-  // The lines drawn above paint under the notes and over the frames (core/lineLayer.ts).
-  (slate as any).keepLinesUnderNotes?.();
+  // A piece of a sliced load leaves both to its caller, once, after the last piece (Slate.settleLoad).
+  if (settle) {
+    (slate as any).keepFramesBehind?.();
+    // The lines drawn above paint under the notes and over the frames (core/lineLayer.ts).
+    (slate as any).keepLinesUnderNotes?.();
+  }
 
   // Adjust zoom/pan to fit content unless skipped.
   //

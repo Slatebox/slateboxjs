@@ -6,6 +6,19 @@
 import { calculateAngle, getTangentAngle } from "./geometry.js";
 import { defsScopeOf } from "../../../core/defsScope";
 
+// The canvas's <defs>, found once per canvas: svg.js looks it up with querySelector("defs") from the root, which walks
+// every note drawn before the <defs> was made, so asking once per line made a slate's lines cost the square of its size.
+const markerDefsByRoot = new WeakMap();
+function markerDefs(markers) {
+  const root = typeof markers?.root === "function" ? markers.root() : null;
+  const key = root?.node;
+  const known = key ? markerDefsByRoot.get(key) : null;
+  if (known?.node?.parentNode && key.contains(known.node)) return known;
+  const defs = markers.defs();
+  if (key && defs?.node) markerDefsByRoot.set(key, defs);
+  return defs;
+}
+
 /**
  * createMarker
  * Creates a marker with proper orientation and proportional sizing
@@ -26,7 +39,7 @@ function createMarker(type, angle, isSource, strokeWidth, markers, color) {
     "triangle-" +
     (scope ? scope + "-" : "") +
     Math.random().toString(16).slice(2, 10);
-  const markerEl = markers.defs().marker(arrowWidth, arrowHeight);
+  const markerEl = markerDefs(markers).marker(arrowWidth, arrowHeight);
 
   markerEl.attr({
     id: markerId,

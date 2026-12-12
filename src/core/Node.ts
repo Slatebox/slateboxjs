@@ -461,7 +461,6 @@ export class Node {
     this.id = options.id || this.generateId();
     this.slate = slate;
 
-    console.log("NODE_DEBUG: Constructor called", { id: this.id, options });
 
     // Default options
     this.options = {
@@ -519,7 +518,6 @@ export class Node {
       this._rejectReady = reject;
     });
 
-    console.log("NODE_DEBUG: Calling createAsync for", this.id);
     this.createAsync();
   }
 
@@ -528,12 +526,10 @@ export class Node {
   }
 
   private async createAsync() {
-    console.log("NODE_DEBUG: createAsync started for", this.id);
 
     try {
       // Wait for viewport to be ready, then create the node
       const viewport = await this.slate.getViewportAsync();
-      console.log("NODE_DEBUG: Got viewport for", this.id, viewport);
 
       // Removed while waiting: drawing it now would leave a note on the canvas
       // that the slate no longer holds.
@@ -553,7 +549,6 @@ export class Node {
       if (this.svgGroup.node.style) this.svgGroup.node.style.cursor = "move";
       // Miro-style: reveal the connection plug-circles on hover (not just select).
       this.wireConnectionHandleHover();
-      console.log("NODE_DEBUG: Created svgGroup for", this.id, this.svgGroup);
 
       // Continue with the rest of the creation process
       this.finishCreate();
@@ -565,41 +560,25 @@ export class Node {
   }
 
   private finishCreate() {
-    console.log("NODE_DEBUG: finishCreate started for", this.id);
     // What the note is in an infographic: data-sb-role, -section, -slot (keys/artwork.ts).
     applyRoleAttributes(this);
 
     // If svgContent is provided, use transparent background and skip default text
     const hasSvg = !!this.options.svgContent;
-    console.log("NODE_DEBUG: hasSvg =", hasSvg, "for", this.id);
 
     if (hasSvg) {
       // Force transparent background and no stroke so resize handles still work
       this.options.backgroundColor = "none";
       this.options.borderWidth = 0;
-      console.log("NODE_DEBUG: Updated options for SVG content", this.id);
     }
 
     // Create the background shape (always needed for handles)
-    console.log("NODE_DEBUG: About to call createBackground for", this.id);
     this.createBackground();
 
     // Create the text element only when no custom SVG
-    if (!hasSvg) {
-      console.log("NODE_DEBUG: About to call createText for", this.id);
-      this.createText();
-    } else {
-      console.log("NODE_DEBUG: Skipping createText (SVG content) for", this.id);
-    }
+    if (!hasSvg) this.createText();
 
     // Position the node
-    console.log(
-      "NODE_DEBUG: About to position node",
-      this.id,
-      "at",
-      this.options.x,
-      this.options.y
-    );
     this.position(this.options.x!, this.options.y!);
 
     // A first-class artwork note (keys/artwork.ts): sanitized markup drawn at its fit, with no
@@ -627,12 +606,10 @@ export class Node {
         if (content) {
           // Try to get bbox first (laid out for it if the view cull set the note aside: it measures as nothing then)
           let bb = unculled(this.svgGroup?.node, () => content.bbox());
-          console.log("NODE_DEBUG: Delayed bbox:", bb, "Node size:", w, h);
 
           // If bbox is invalid, try getting path bounds from the SVG content string
           if (bb.width <= 0 || bb.height <= 0) {
             bb = this.calculatePathBounds(this.options.svgContent!, w, h);
-            console.log("NODE_DEBUG: Calculated bounds:", bb);
           }
 
           if (bb.width > 0 && bb.height > 0) {
@@ -644,11 +621,7 @@ export class Node {
             // node's ratio when that is what the user wants.
             this.nestedSvg.node.setAttribute("preserveAspectRatio", "none");
 
-            console.log(
-              `NODE_DEBUG: Set viewbox(${bb.x}, ${bb.y}, ${bb.width}, ${bb.height}) with preserveAspectRatio="none"`
-            );
           } else {
-            console.log("NODE_DEBUG: Invalid bounds, trying default viewbox approach");
             // Fallback: set a reasonable viewbox for typical icon content
             this.nestedSvg.viewbox(0, 0, 24, 24);
             this.nestedSvg.node.setAttribute("preserveAspectRatio", "none");
@@ -737,7 +710,6 @@ export class Node {
       this.applyPositionAndRotation();
     }
 
-    console.log("NODE_DEBUG: finishCreate continuing for", this.id);
 
     // Set initial accessibility label from node text
     this.svgGroup.node.setAttribute("aria-label", this.options.text || "Unnamed node");
@@ -922,12 +894,6 @@ export class Node {
   }
 
   private createBackground() {
-    console.log(
-      "NODE_DEBUG: createBackground called for",
-      this.id,
-      "shape:",
-      this.options.shape
-    );
 
     const {
       width,
@@ -1099,12 +1065,6 @@ export class Node {
     // A note gradient, elevation or glow (keys/paint.ts) is drawn on the new shape.
     refreshNotePaint(this);
 
-    console.log(
-      "NODE_DEBUG: createBackground completed for",
-      this.id,
-      "backgroundRect:",
-      this.backgroundRect
-    );
   }
 
   /**
@@ -1187,7 +1147,6 @@ export class Node {
   }
 
   private createText() {
-    console.log("NODE_DEBUG: createText called for", this.id);
 
     const { text, fontSize, fontFamily, fontColor, fontStyle, textOpacity } =
       this.options;
@@ -1214,12 +1173,6 @@ export class Node {
     this.textElement.on("rebuild", () => this.applyLineStyles());
     this.applyLineStyles();
 
-    console.log(
-      "NODE_DEBUG: createText completed for",
-      this.id,
-      "textElement:",
-      this.textElement
-    );
     this.centerText();
     this.fitHeightToText();
   }
