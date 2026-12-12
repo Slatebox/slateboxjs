@@ -357,8 +357,11 @@ if (read('slateboxjs.mjs').toString('utf8').includes('data-agent-suggestions')) 
   // (engine main fd7b65a4, ES files); 389,538 after. Never more than that.
   const appFiles = [...reach('slateboxjs.mjs', 'workshop-model.mjs', 'operations.mjs', 'shapes.mjs', 'lines.mjs')]
   const app = appFiles.reduce((sum, name) => sum + gzipSync(read(name), { level: 9 }).length, 0)
-  rows.push({ entry: 'an app\'s first load (' + appFiles.length + ' files: slate, model, operations, shapes, lines)', raw: '', 'raw ceiling': '', gzip: app, 'gzip ceiling': 390000 })
-  if (app > 390000) problems.push(`An app's first load (${appFiles.join(', ')}) is ${app} bytes gzip, over 390,000.`)
+  // Lowered 2026-12-12 (fix/engine-ids-2-1212, review): the line end handles left slateboxjs.mjs, 389,771 -> 385,531;
+  // the ceiling is that measured size, so the saving cannot quietly drift back.
+  const appCeiling = 385531
+  rows.push({ entry: 'an app\'s first load (' + appFiles.length + ' files: slate, model, operations, shapes, lines)', raw: '', 'raw ceiling': '', gzip: app, 'gzip ceiling': appCeiling })
+  if (app > appCeiling) problems.push(`An app's first load (${appFiles.join(', ')}) is ${app} bytes gzip, over ${appCeiling.toLocaleString('en-US')}.`)
 }
 
 // What a plain slate loads: the canvas and the model, each with every chunk it imports up front (gzip -9 of each
