@@ -1,5 +1,7 @@
 # Applies .github/labels.yml to the repository's labels. Labels that are not in the file
-# are kept (skip-delete), so nothing in use disappears.
+# are kept (skip-delete), so nothing in use disappears. The labeler (v7) reads the file through
+# the GitHub API at the pushed commit, so no checkout step is needed; `files` replaces v6's
+# `yaml-file` (v7 ignores the old name).
 name: Labels
 
 on:
@@ -20,11 +22,8 @@ jobs:
       contents: read
       issues: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: crazy-max/ghaction-github-labeler@548a7c3603594ec17c819e1239f281a3b801ab4d  # v6.0.0
+      - uses: crazy-max/ghaction-github-labeler@092cfbf23c7572d3b5d55be3d667ede3df412e52  # v7.0.0
         with:
           github-token: ${{ github.token }}
-          yaml-file: .github/labels.yml
+          files: .github/labels.yml
           skip-delete: true
