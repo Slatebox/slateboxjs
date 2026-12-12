@@ -4,7 +4,7 @@ import { defineConfig } from 'vite'
 import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { createRequire } from 'node:module'
-import { stripComments } from './scripts/vite-lean-build.mjs'
+import { stripComments, vendoredNotices } from './scripts/vite-lean-build.mjs'
 
 const resolve = createRequire(import.meta.url).resolve
 const dragologyEntry = resolve('dragology')
@@ -55,7 +55,7 @@ export default defineConfig({
         const license = readdirSync(directory).find(file => /^(?:LICENSE|LICENCE|COPYING)(?:\..*)?$/i.test(file))
         if (!license) throw new Error('Missing bundled dependency license for ' + name)
         return name + ' ' + version + '\n' + readFileSync(join(directory, license), 'utf8')
-      })
+      }).concat(vendoredNotices(bundle))
       this.emitFile({ type: 'asset', fileName: 'workshops-LICENSE.txt', source: notices.join('\n') })
     },
   }, stripComments()],

@@ -55,6 +55,13 @@ describe('withoutComments', () => {
     expect(out.code).not.toContain('between')
   })
 
+  it('two comments side by side (they share the blank between them) are both cut, and the code still runs', () => {
+    const code = 'const a = 1 /* a */ /* b */ + 2\nconst b = [/* c */ /* d */ 3]\nconst c = 4 /* e */ /* f */\nreturn [a, b[0], c]'
+    const out = withoutComments(code, { module: false })
+    expect(run(out.code)).toEqual([3, 3, 4])
+    for (const gone of ['/* a */', '/* b */', '/* c */', '/* d */', '/* e */', '/* f */']) expect(out.code).not.toContain(gone)
+  })
+
   it('nothing to cut: no change (null, so the build keeps its own map)', () => {
     expect(withoutComments('const a = 1\nexport { a }')).toBeNull()
   })

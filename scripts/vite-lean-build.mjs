@@ -36,9 +36,12 @@ export function withoutComments(code, { fileName = 'chunk.js', module = true } =
   if (!cuts.length) return null
   const out = new MagicString(code)
   const isBlank = c => c === ' ' || c === '\t'
+  // Where the last cut ended: two comments side by side (`1 /* a */ /* b */ + 2`) share the blank between them, and
+  // magic-string refuses to edit a range it has already edited, so a cut never reaches back past the one before it.
+  let done = 0
   for (const { block, text, start, end } of cuts) {
     let from = start, to = end
-    while (from > 0 && isBlank(code[from - 1])) from--
+    while (from > done && isBlank(code[from - 1])) from--
     const lineStart = from === 0 || code[from - 1] === '\n'
     let after = to
     while (after < code.length && isBlank(code[after])) after++
@@ -49,15 +52,18 @@ export function withoutComments(code, { fileName = 'chunk.js', module = true } =
       if (code[to] === '\r') to++
       if (code[to] === '\n') to++
       out.remove(from, to)
+      done = to
     } else if (lineEnd) {
       // A comment after the code on its line: the code keeps its line.
       out.remove(from, after)
+      done = after
     } else {
       // Between two tokens: a newline if the comment spanned lines (semicolon insertion reads it as one), else a space.
       const gap = block && /[\n\r\u2028\u2029]/.test(text) ? '\n' : (lineStart ? '' : ' ')
       if (lineStart) out.remove(from, after)
       else if (gap) out.overwrite(from, after, gap)
       else out.remove(from, after)
+      done = after
     }
   }
   return { code: out.toString(), map: out.generateMap({ hires: 'boundary', source: fileName, includeContent: false }) }
@@ -76,6 +82,27 @@ export function stripComments() {
   }
 }
 
+/**
+ * The notices of code vendored into src/vendor/<name>/ that a bundle holds, for each such folder with a LICENSE file
+ * (uqr, the QR encoder the grid sheet carries). A vendored file's own header comment is not a legal comment, so the
+ * comment pass drops it; its license goes into the build's LICENSE file instead.
+ * @param {Record<string, any>} bundle @returns {string[]}
+ */
+export function vendoredNotices(bundle) {
+  const folders = new Set()
+  for (const output of Object.values(bundle)) {
+    if (output.type !== 'chunk') continue
+    for (const moduleId of Object.keys(output.modules)) {
+      const directory = moduleId.match(/^(.*\/src\/vendor\/[^/]+)\//)?.[1]
+      if (directory) folders.add(directory)
+    }
+  }
+  return [...folders].sort().flatMap(directory => {
+    const license = readdirSync(directory).find(file => /^(?:LICENSE|LICENCE|COPYING)(?:\..*)?$/i.test(file))
+    return license ? [directory.split('/').pop() + ' (vendored in src/vendor)\n' + readFileSync(join(directory, license), 'utf8')] : []
+  })
+}
+
 /** @param {string} fileName @returns {import('vite').Plugin} */
 export function dependencyNotices(fileName) {
   return {
@@ -90,13 +117,14 @@ export function dependencyNotices(fileName) {
           if (directory) packages.add(directory)
         }
       }
-      if (!packages.size) return
+      const vendored = vendoredNotices(bundle)
+      if (!packages.size && !vendored.length) return
       const notices = [...packages].sort().map(directory => {
         const { name, version } = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8'))
         const license = readdirSync(directory).find(file => /^(?:LICENSE|LICENCE|COPYING)(?:\..*)?$/i.test(file))
         if (!license) throw new Error('Missing bundled dependency license for ' + name)
         return name + ' ' + version + '\n' + readFileSync(join(directory, license), 'utf8')
-      })
+      }).concat(vendored)
       this.emitFile({ type: 'asset', fileName, source: notices.join('\n') })
     },
   }
