@@ -4,6 +4,7 @@
  */
 
 import { calculateAngle, getTangentAngle } from "./geometry.js";
+import { defsScopeOf } from "../../../core/defsScope";
 
 /**
  * createMarker
@@ -18,10 +19,13 @@ function createMarker(type, angle, isSource, strokeWidth, markers, color) {
   const arrowWidth = markerSize;
   const arrowHeight = markerSize * 0.8; // Slightly narrower for better proportions
 
+  // In its slate's scope (core/defsScope.ts): two slates on one page never share an arrowhead.
+  const scope = defsScopeOf(markers);
   const markerId =
     (isSource ? "source-" : "target-") +
     "triangle-" +
-    Math.random().toString(16).substr(2, 8);
+    (scope ? scope + "-" : "") +
+    Math.random().toString(16).slice(2, 10);
   const markerEl = markers.defs().marker(arrowWidth, arrowHeight);
 
   markerEl.attr({

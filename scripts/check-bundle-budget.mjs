@@ -8,7 +8,10 @@ import { gzipSync } from 'node:zlib'
 const ceilings = {
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 692,000 / 187,000, measured 694,163 / 196,516; only the kind over its ceiling moved, to the measured size.
   // Re-baselined 2026-12-12 for the per-slate SVG def scope (fix/engine-svg-ids-1211, reviewed: two slates on one page each keep their own gradients/filters): gzip 196,516 -> 196,749 (+233), raw unchanged.
-  'slateboxjs.mjs': { raw: 694163, gzip: 196749 },
+  // Lowered 2026-12-12 (fix/engine-ids-2-1212): a selected line's end handles left the main entry for their own chunk
+  // (handles-*.mjs, below), fetched once the page is idle; the arrowheads and svg.js's own ids took the slate's scope
+  // (+230 gzip). Measured 677,169 / 192,499 (was 694,163 / 196,749); the ceiling is that measured size.
+  'slateboxjs.mjs': { raw: 677169, gzip: 192499 },
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 140,000 / 39,000, measured 299,818 / 86,496; only the kind over its ceiling moved, to the measured size.
   'workshop-model.mjs': { raw: 299818, gzip: 86496 },
   // The launch plan's, pipeline's and budget's rules: loaded with the kits, or by a server.
@@ -150,6 +153,9 @@ const ceilings = {
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 12,000 / 4,500, measured 14,273 / 4,968; only the kind over its ceiling moved, to the measured size.
   'canvas-orthoRoute-*.mjs': { raw: 14273, gzip: 4968 },
   'canvas-handles-*.mjs': { raw: 19000, gzip: 6000 },
+  // The main entry's copy of the same handles (utils/handlesPrefetched.js, vite.config.ts): fetched once the page has
+  // painted and gone idle, before anyone selects a line. Measured at its first build (19,113 / 5,783).
+  'handles-*.mjs': { raw: 19113, gzip: 5783 },
   // An artwork note's drawing (the markup parser and sanitizer, fetched the first time an artwork note is drawn) and the
   // portable and designTools export modes (fetched for the first export in a mode): 13,438 / 5,122 and 17,100 / 5,880 at
   // their first build, plus a little.
@@ -159,7 +165,9 @@ const ceilings = {
   // (8,467 / 3,148 at its first build, plus a little).
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 9,000 / 3,500, measured 11,422 / 4,286; only the kind over its ceiling moved, to the measured size.
   // Re-baselined 2026-12-12 for the per-slate SVG def scope (fix/engine-svg-ids-1211, reviewed: two slates on one page each keep their own gradients/filters): the effect filters moved into Paint.effectFilterId, 11,422 / 4,286 -> 12,932 / 4,784.
-  'canvas-Paint-*.mjs': { raw: 12932, gzip: 4784 },
+  // +1 gzip 2026-12-12 (fix/engine-ids-2-1212): the code is unchanged; only the hash of the canvas chunk it imports
+  // from changed (canvas-canvas-<hash>.mjs), and the new name compresses one byte worse. Measured 12,932 / 4,785.
+  'canvas-Paint-*.mjs': { raw: 12932, gzip: 4785 },
   // The pile a drill-in note is drawn as and the drill zoom between a note and its slate (core/drillNav.ts): fetched the first
   // time a host asks for a pile or a drill. 2,675 / 1,200 (canvas) and 2,718 / 1,230 (main) at their first build, plus a little.
   'canvas-drillNav-*.mjs': { raw: 3000, gzip: 1400 },
@@ -384,8 +392,14 @@ for (const marker of ['The plan now starts ', 'There is no role band ', 'Overlap
 const plainOnMain = 270028
 const plainBefore = 182795 + 32956
 // Re-baselined 2026-12-12 for the per-slate SVG def scope (fix/engine-svg-ids-1211, reviewed: two slates on one page each keep their own gradients/filters): 382,703 -> 382,936 (+233, all in slateboxjs.mjs).
-const plainCeiling = 382936
-if (plain > plainCeiling) problems.push(`A plain slate (${plainFiles.join(', ')}) loads ${plain} bytes gzip, ${plain - plainCeiling} over its re-baselined ceiling of ${plainCeiling} (2026-12-12, per-slate SVG def scope).`)
+// Lowered 2026-12-12 (fix/engine-ids-2-1212): the line end handles left slateboxjs.mjs for a chunk fetched when the
+// page is idle, net of the arrowhead and svg.js id scope (+240): 382,936 -> 378,695 (-4,241). Still +108,667 over the
+// goal: what is left is the slate itself (Node, Slate, Collab, Connector) and the parts the main entry keeps eager on
+// purpose (undo, keyboard, bird's-eye view, export modes, video notes: slatePartsEager.ts), each with a sync API.
+const plainCeiling = 378695
+if (plain > plainCeiling) problems.push(`A plain slate (${plainFiles.join(', ')}) loads ${plain} bytes gzip, ${plain - plainCeiling} over its ceiling of ${plainCeiling} (2026-12-12, line handles lazy).`)
+// A selected line's end handles are fetched on their own (handles-*.mjs), never with a plain slate's first load.
+for (const name of plainFiles) if (/^handles-/.test(name)) problems.push(`A plain slate loads ${name}: a line's end handles are fetched once the page is idle (utils/handlesPrefetched.js).`)
 
 console.table(rows)
 console.log(`A plain slate (${plainFiles.length} files: canvas + model, with what they import): ${plain} bytes gzip (ceiling ${plainCeiling}); goal: ${plain - plainOnMain >= 0 ? '+' : ''}${plain - plainOnMain} against engine main 1e5d702 (${plainOnMain}), ${plain - plainBefore >= 0 ? '+' : ''}${plain - plainBefore} over 5d21cac (+10200 allowed there).`)

@@ -11,6 +11,9 @@ export default defineConfig({
     resolveId(source, importer) {
       if (source === './slateParts' && (importer?.endsWith('/src/core/Slate.ts') || importer?.endsWith('/src/core/Node.ts') || importer?.endsWith('/src/core/Artwork.ts') || importer?.endsWith('/src/core/Export.ts'))) return resolve(__dirname, 'src/core/slatePartsEager.ts')
       if (source === './core/mainParts' && importer?.endsWith('/src/index.ts')) return '\0main-parts-built-in'
+      // A selected line's end handles are a chunk of their own, fetched once the page is idle, before anyone selects a
+      // line (utils/handlesPrefetched.js; the canvas entry fetches them the same way, vite.canvas.config.ts).
+      if (source === './utils/handles.js' && importer?.endsWith('/svg-connectable/svg.connectable.js')) return resolve(__dirname, 'src/vendor/svg-connectable/utils/handlesPrefetched.js')
     },
     load(id) {
       if (id === '\0main-parts-built-in') return 'export {}'

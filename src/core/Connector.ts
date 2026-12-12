@@ -246,16 +246,19 @@ export class Connector {
       const connType = co.lineType
         ? typeMap[co.lineType] || "curved"
         : this.options.type;
+      // The default end is the string "null" (no arrow), so a saved arrow falls back to "arrow" past it: before, a
+      // saved parent arrow (showParentArrow) read the source default "null" and drew nothing until edited.
+      const arrowOr = (marker?: string) => (marker && marker !== "null" ? marker : "arrow");
       const markerSource =
         co.showParentArrow != null
           ? co.showParentArrow
-            ? this.options.markerSource || "arrow"
+            ? arrowOr(this.options.markerSource)
             : "null"
           : this.options.markerSource;
       const markerTarget =
         co.showChildArrow != null
           ? co.showChildArrow
-            ? this.options.markerTarget || "arrow"
+            ? arrowOr(this.options.markerTarget)
             : "null"
           : this.options.markerTarget;
 

@@ -430,3 +430,10 @@ ship consumes it. `scripts/engine-imports.test.mjs` fails otherwise.
   (notes and pencil lines) and artwork's `sbart-<scope>-<noteId>-<id>`. The prefixes are unchanged, so
   `[filter*="drop-shadow"]` and `[filter^="url(#sb-elev-"]` still match. A canvas without the attribute (a bare
   svg.js canvas) keeps the old names. The v1 facade (`Slatebox.slate`) wraps the same `Slate`, so it is covered.
+- 2026-12-12 (branch `fix/engine-ids-2-1212`): **arrowheads and svg.js's own ids carry the scope too.** A
+  connector's arrowheads are `source-triangle-<scope>-<random>` and `target-triangle-<scope>-<random>`, and an id
+  svg.js makes up itself (a two-color `a-b` fill's gradient, the connect-drag preview's marker) is
+  `Svgjs<Type>-<scope>-<n>` inside a slate's canvas (src/core/svgjsIds.ts), so two copies of the engine on one page,
+  each counting from the same start, never write the same one. An id set on purpose is never touched. A saved parent
+  arrow (`showParentArrow`) now draws when the slate loads; before, it read the default end `"null"` and drew nothing
+  until the line was edited.
