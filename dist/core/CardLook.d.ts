@@ -20,7 +20,7 @@ export declare const DEFAULT_CARD_LOOK: Readonly<{
     borderWidth: 2;
     cornerRadius: 10;
     /** The filter (Filters.ts) a plain card wears. */
-    effect: "dropShadow";
+    effect: 'dropShadow';
 }>;
 /** The fill a kit names for a plain card before the card look (it now means DEFAULT_CARD_LOOK's paper). */
 export declare const PLAIN_CARD_FILL = "#fffdf6";

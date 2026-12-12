@@ -24,12 +24,17 @@ export declare function goalsSample(): Board;
 export declare function sortTreeSample(): Board;
 /** The boards the library's business entries add (catalogPreset's samples), each made fresh, dated from the next Monday. */
 export declare const catalogSamples: {
-    timeline: typeof import("./axis").timelineSample;
-    estimate: typeof import("./axis").estimateSample;
-    spectrum: typeof import("./axis").spectrumSample;
     worksheet: typeof import("./grid").worksheetSample;
     bingo: typeof import("./grid").bingoSample;
     flashcards: typeof import("./grid").flashcardSample;
+    timeline: typeof import("./axis").timelineSample;
+    estimate: typeof import("./axis").estimateSample;
+    spectrum: typeof import("./axis").spectrumSample;
+    'launch-plan': typeof import("./launchPlan").launchPlanSample;
+    'go-live': typeof import("./launchPlan").goLiveSample;
+    'hiring-plan': typeof import("./hiringPlan").hiringPlanSample;
+    pipeline: typeof import("./pipeline").samplePipeline;
+    budget: typeof import("./budget").sampleBudget;
     'sort-evidence': typeof sortEvidenceSample;
     'discovery-tree': typeof discoveryTreeSample;
     'break-down': typeof breakDownSample;
@@ -38,10 +43,5 @@ export declare const catalogSamples: {
     reorg: typeof reorgSample;
     goals: typeof goalsSample;
     'sort-tree': typeof sortTreeSample;
-    'launch-plan': typeof import("./launchPlan").launchPlanSample;
-    'go-live': typeof import("./launchPlan").goLiveSample;
-    'hiring-plan': typeof import("./hiringPlan").hiringPlanSample;
-    pipeline: typeof import("./pipeline").samplePipeline;
-    budget: typeof import("./budget").sampleBudget;
 };
 export {};

@@ -62,12 +62,13 @@ export interface FlyOptions {
     onFrame?: (state: CameraState, t: number) => void;
     ease?: (t: number) => number;
 }
+declare const easeInOutCubic: (t: number) => number;
 /** The camera that frames `box` in `view`, leaving `top`/`bottom` pixels clear. */
 export declare function cameraFor(box: CameraBox, view: CameraViewport, opts?: CameraFrameOptions & {
     roll?: number;
 }): CameraState;
 /** The camera `t` (0-1) of the way from `a` to `b`. */
-export declare function cameraBetween(a: CameraState, b: CameraState, t: number, view: CameraViewport, arc?: CameraArc, ease?: (t: number) => number): CameraState;
+export declare function cameraBetween(a: CameraState, b: CameraState, t: number, view: CameraViewport, arc?: CameraArc, ease?: typeof easeInOutCubic): CameraState;
 /**
  * The viewbox that shows `cam`: centred on (cx, cy) moved by the screen offset
  * `dy` (mapped through the roll), `side` pixels square when the canvas sits in a
@@ -155,3 +156,4 @@ export declare class Camera {
     bounds(box?: CameraBox | null): CameraBox | null;
     destroy(): void;
 }
+export {};
