@@ -30,7 +30,7 @@ export interface NestPlus {
 /** Plug in nestPlus.ts (it calls this once as it loads). */
 export declare function registerNestPlus(more: NestPlus): void;
 /** The board's two areas: where cards are placed, and the tray of cards not placed yet. */
-export declare const nestAreas: (board: Pick<Board, "lanes">) => {
+export declare const nestAreas: (board: Pick<Board, 'lanes'>) => {
     main: string;
     tray: string;
 };

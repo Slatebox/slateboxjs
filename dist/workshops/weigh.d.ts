@@ -2,7 +2,7 @@ import type { Workshop, WorkshopCard } from './model';
 /** The most a card weighs on a board that weighs two columns (pros and cons). */
 export declare const maxCardWeight = 5;
 /** What a card weighs on a board that weighs two columns: its weight, or 1. */
-export declare const workshopCardWeight: (card: Pick<WorkshopCard, "points">) => number;
+export declare const workshopCardWeight: (card: Pick<WorkshopCard, 'points'>) => number;
 /** What a column weighs: the weights of its cards (a card with none counts 1). */
 export declare function workshopLaneWeight(board: Pick<Workshop, 'cards'>, laneId: string): number;
 /** Which way a board that weighs two columns leans, and by how much; null on any other board. */

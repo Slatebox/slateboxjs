@@ -16,7 +16,7 @@ export declare const tileName: (type: GridTileType) => string;
 /** The kind of tile these words name ("word banks", "pictures", "QR code"), or null. */
 export declare function tileTypeOf(words: string): GridTileType | null;
 /** The pages of a sheet (every lane but the tray). */
-export declare const gridPages: (board: Pick<Board, "lanes">) => import("./model").WorkshopLane[];
+export declare const gridPages: (board: Pick<Board, 'lanes'>) => import("./model").WorkshopLane[];
 /** How big a kind of tile is by default: a heading the full row, every other 1 by 1. */
 export declare function defaultSpan(board: Pick<Board, 'grid'>, type: GridTileType): {
     rows: number;
@@ -48,22 +48,22 @@ export declare function gridNoteText(_board: Board, card: WorkshopCard): string;
  */
 export declare function gridFromNote(_board: Board, text: string, unnamed: string, note?: WorkshopNoteOffer): {
     label: string;
-    type: "image";
+    type: 'image';
     image: {
         src: string;
         alt: string;
     };
     body?: undefined;
 } | {
+    image?: undefined;
     label: string;
-    type: "question";
+    type: 'question';
     body: string;
-    image?: undefined;
 } | {
-    body?: string | undefined;
-    label: string;
-    type: "text";
     image?: undefined;
+    label: string;
+    type: 'text';
+    body?: string | undefined;
 };
 /**
  * What would print badly, as sentences, before a print or a PDF: a page short of what its rules need, a picture frame

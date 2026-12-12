@@ -29,8 +29,8 @@ export declare function describeOperations(options?: ContractOptions): {
         };
     };
     selector: Record<string, any>;
-    layouts: ("circle" | "grid" | "row" | "column" | "align-left" | "align-center" | "align-right" | "align-top" | "align-middle" | "align-bottom" | "distribute-horizontal" | "distribute-vertical" | "tidy" | "tree")[];
-    presets: ("text" | "sticky")[];
+    layouts: ("align-bottom" | "align-center" | "align-left" | "align-middle" | "align-right" | "align-top" | "circle" | "column" | "distribute-horizontal" | "distribute-vertical" | "grid" | "row" | "tidy" | "tree")[];
+    presets: ("sticky" | "text")[];
     limits: import("./contract").Limits;
     shapes: string[];
     fonts: string[];
