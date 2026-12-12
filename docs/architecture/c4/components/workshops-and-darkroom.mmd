@@ -1,0 +1,51 @@
+%% slatebox:1d86eb9d25 rev:9 hash:7886d47fa8329261
+%% Components: Workshops and darkroom
+%% As of Slatebox/slateboxjs @ 96d9589
+%% Workshops and darkroom: The code that handles workshops and the darkroom. Each part links to its folder on GitHub.
+%% Not drawn: more links between these parts; single-import links.
+%% Icons from Noun Project (public domain): Cursor by Cagri Yurtbasi, Package by zahrotul fuadah, grid by Leman Kwok, hierarchy by Stephen Copinger, website by Selot Lo.
+flowchart LR
+  ga_2aff4q4ipipa["Board handling<br>5 components"]
+  subgraph ga_cglvqjy2izfx["Workshops and darkroom"]
+    ga_2clow4m6vawe["Edits"]
+    ga_4gzdw6obyxuj["Grid"]
+    ga_cvc5wm4prdjl["Native"]
+    ga_g6tkcmwkb7zq["Hiring plan"]
+    ga_geepfseongy7["Kinds"]
+    ga_misgqtms2y7z["Fit lanes"]
+    ga_myefcw4z4juf["Learn"]
+    ga_ntanancgzntf["Nest"]
+    ga_qjmaqojdtdog["Model"]
+    ga_wvvdmjty6osl("Dragology candidates")
+    ga_wxict7pl53lv["Rule controls"]
+    ga_yedxgk436osc["Listening"]
+  end
+  ga_hsbaadlsaq6k["Main engine<br>12 components"]
+  ga_2aff4q4ipipa -->|"uses"| ga_g6tkcmwkb7zq
+  ga_2aff4q4ipipa -->|"uses"| ga_qjmaqojdtdog
+  ga_2clow4m6vawe -->|"uses"| ga_myefcw4z4juf
+  ga_2clow4m6vawe -->|"uses"| ga_qjmaqojdtdog
+  ga_cvc5wm4prdjl -->|"uses"| ga_hsbaadlsaq6k
+  ga_cvc5wm4prdjl -->|"uses"| ga_myefcw4z4juf
+  ga_g6tkcmwkb7zq -->|"uses"| ga_qjmaqojdtdog
+  ga_geepfseongy7 -->|"uses"| ga_2clow4m6vawe
+  ga_misgqtms2y7z -->|"uses"| ga_qjmaqojdtdog
+  ga_myefcw4z4juf <-->|"uses"| ga_qjmaqojdtdog
+  ga_ntanancgzntf -->|"uses"| ga_2clow4m6vawe
+  ga_ntanancgzntf -->|"uses"| ga_qjmaqojdtdog
+  ga_qjmaqojdtdog <-->|"uses"| ga_cvc5wm4prdjl
+  ga_qjmaqojdtdog -->|"uses"| ga_hsbaadlsaq6k
+  click ga_2aff4q4ipipa "https://app.slatebox.com/canvas/163866e85d" _blank
+  click ga_2clow4m6vawe "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
+  click ga_4gzdw6obyxuj "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
+  click ga_cvc5wm4prdjl "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
+  click ga_g6tkcmwkb7zq "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
+  click ga_geepfseongy7 "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
+  click ga_hsbaadlsaq6k "https://app.slatebox.com/canvas/8ff0038f57" _blank
+  click ga_misgqtms2y7z "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
+  click ga_myefcw4z4juf "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
+  click ga_ntanancgzntf "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
+  click ga_qjmaqojdtdog "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
+  click ga_wvvdmjty6osl "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
+  click ga_wxict7pl53lv "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
+  click ga_yedxgk436osc "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank

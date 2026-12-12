@@ -1,0 +1,52 @@
+%% slatebox:8ff0038f57 rev:10 hash:14610616020794cb
+%% Components: Main engine
+%% As of Slatebox/slateboxjs @ 96d9589
+%% Main engine: The main code that powers the engine. A part with modules opens them; the others link to their folder on GitHub.
+%% Not drawn: more links between these parts; single-import links.
+%% Icons from Noun Project (public domain): Lightning Bolt by Robin Locksley, Package by zahrotul fuadah, Paint Brush by Kurt Rasos, Puzzle by CRUIZY GRAPHIC, code by BlockSurvey, hierarchy by Stephen Copinger, website by Selot Lo.
+flowchart LR
+  subgraph ga_5y6whsryqhr5["Main engine"]
+    ga_25qnahacpewl["View cull handle"]
+    ga_2misvfyrsjpi["Line"]
+    ga_3ghdxb47jfpv["Shape registry"]
+    ga_7o53zgzpnzzs["Note"]
+    ga_hc7xh7jxp5eq["Type package"]
+    ga_i4o2wh5lqyyr["Agent"]
+    ga_ksmeeikok6vl["Defs scope"]
+    ga_mdcf2kvxetbd["Camera"]
+    ga_nmgd7slg4blb["Main parts"]
+    ga_oadlk34dwjfh["Container background"]
+    ga_p2brgrfhmwom["Node"]
+    ga_pkbbqx75sx3a["Slate<br>3 modules"]
+  end
+  ga_bhvgocob3vqf[/"Keys and shapes<br>5 components"/]
+  ga_tknkfh2dvxdi["Public interface"]
+  ga_wacdoyqydfut[/"Operation handling<br>5 components"/]
+  ga_yzfai3hcxpxl["Workshops and darkroom<br>12 components"]
+  ga_hc7xh7jxp5eq -->|"uses"| ga_bhvgocob3vqf
+  ga_hc7xh7jxp5eq -->|"uses"| ga_wacdoyqydfut
+  ga_ksmeeikok6vl <-->|"uses"| ga_nmgd7slg4blb
+  ga_ksmeeikok6vl <-->|"uses"| ga_pkbbqx75sx3a
+  ga_nmgd7slg4blb <-->|"uses"| ga_pkbbqx75sx3a
+  ga_p2brgrfhmwom -->|"uses"| ga_7o53zgzpnzzs
+  ga_p2brgrfhmwom <-->|"uses"| ga_pkbbqx75sx3a
+  ga_pkbbqx75sx3a -->|"uses"| ga_hc7xh7jxp5eq
+  ga_pkbbqx75sx3a -->|"uses"| ga_wacdoyqydfut
+  ga_tknkfh2dvxdi -->|"uses"| ga_p2brgrfhmwom
+  ga_tknkfh2dvxdi -->|"uses"| ga_pkbbqx75sx3a
+  ga_yzfai3hcxpxl -->|"uses"| ga_pkbbqx75sx3a
+  click ga_25qnahacpewl "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
+  click ga_2misvfyrsjpi "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
+  click ga_3ghdxb47jfpv "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
+  click ga_7o53zgzpnzzs "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
+  click ga_bhvgocob3vqf "https://app.slatebox.com/canvas/b96fbcd2e9" _blank
+  click ga_hc7xh7jxp5eq "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
+  click ga_i4o2wh5lqyyr "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
+  click ga_ksmeeikok6vl "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
+  click ga_mdcf2kvxetbd "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
+  click ga_nmgd7slg4blb "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
+  click ga_oadlk34dwjfh "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
+  click ga_p2brgrfhmwom "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
+  click ga_pkbbqx75sx3a "https://app.slatebox.com/canvas/5954cc4854" _blank
+  click ga_wacdoyqydfut "https://app.slatebox.com/canvas/a3e0748768" _blank
+  click ga_yzfai3hcxpxl "https://app.slatebox.com/canvas/1d86eb9d25" _blank
