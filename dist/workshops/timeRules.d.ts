@@ -5,7 +5,7 @@ type Rule = BehaviourRule;
 /** What one rule says: the caption, the refusal's second half, the note's line, the loop's caption. */
 export declare function timeSentence(rule: Rule, board: Workshop): string;
 /** A plan's seven rule kinds. */
-export declare const timeRuleKindIds: readonly ["deadline", "overlap", "snap", "workdays", "blackout", "cascade", "locked"];
+export declare const timeRuleKindIds: readonly ['deadline', 'overlap', 'snap', 'workdays', 'blackout', 'cascade', 'locked'];
 /**
  * Whether `after` keeps the rules `before` has: one rule named per refusal, in a fixed order; a rule that
  * only warns lets the change land and says its sentence. Only what changed is held to a rule: a task

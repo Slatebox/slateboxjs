@@ -24,9 +24,9 @@ export declare const learnRuleLimits: Readonly<{
     cardLabel: 80;
 }>;
 export declare const readRevealBody: (rule: Record<string, unknown>) => RevealRuleBody;
-export declare const readWriteBody: (rule: Record<string, unknown>, board: Pick<Workshop, "cards" | "quiz">) => WriteRuleBody;
+export declare const readWriteBody: (rule: Record<string, unknown>, board: Pick<Workshop, 'cards' | 'quiz'>) => WriteRuleBody;
 export declare const revealRuleSentence: (rule: RevealRuleBody) => string;
-export declare const writeRuleSentence: (rule: WriteRuleBody, board: Pick<Workshop, "cards" | "lanes">) => string;
+export declare const writeRuleSentence: (rule: WriteRuleBody, board: Pick<Workshop, 'cards' | 'lanes'>) => string;
 /** The board's reveal rule when it is on, or null. */
 export declare function revealRule(board: Pick<Workshop, 'behaviour'>): (RevealRuleBody & {
     id: string;

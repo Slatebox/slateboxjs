@@ -24,7 +24,7 @@ export declare function axisStep(board: Pick<Workshop, 'axis' | 'behaviour'>): n
 /** The chips that are anchors: locked, never answered, never moved. */
 export declare function axisLocked(board: Pick<Workshop, 'behaviour'>): Set<string>;
 /** A value as the board writes it ("2012", "Feb 2019", "175 billion", "15.3%"). */
-export declare const axisText: (board: Pick<Workshop, "axis">, value: number) => string;
+export declare const axisText: (board: Pick<Workshop, 'axis'>, value: number) => string;
 /** The board's value for a chip, snapped to its step and kept on its line. */
 export declare function axisSnap(board: Pick<Workshop, 'axis' | 'behaviour'>, value: number): number;
 /** The axis board's structure: null when it holds, otherwise the sentence (validateWorkshop asks it after reading). */

@@ -156,13 +156,13 @@ export declare function appearanceChips(board: {
         on: boolean;
         said: string;
         edit: {
-            emphasis?: "subtle" | "normal" | "strong";
-            borders?: "subtle" | "normal" | "strong";
-            headers?: "subtle" | "normal" | "strong";
-            headerSize?: "normal" | "large";
-            fill?: "soft" | "normal" | "strong";
+            emphasis?: 'subtle' | 'normal' | 'strong';
+            borders?: 'subtle' | 'normal' | 'strong';
+            headers?: 'subtle' | 'normal' | 'strong';
+            headerSize?: 'normal' | 'large';
+            fill?: 'soft' | 'normal' | 'strong';
             lines?: boolean;
-            density?: "normal" | "compact";
+            density?: 'normal' | 'compact';
             color?: string;
             kind: string;
         };

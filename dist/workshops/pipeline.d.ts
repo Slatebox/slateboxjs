@@ -21,7 +21,7 @@ export declare const amountRules: {
     renamed(_board: Workshop, cardId: string, text: string): {
         label: string;
         edits: {
-            kind: "set_amount";
+            kind: 'set_amount';
             card: {
                 id: string;
             };

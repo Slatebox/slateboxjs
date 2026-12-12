@@ -399,6 +399,9 @@ export declare const maxWorkshopLines = 96;
 export declare function workshopPresentationLanes({ lanes, presentationOrder }: Pick<Workshop, 'lanes' | 'presentationOrder'>): WorkshopLane[];
 /** Resolve authored outcomes against this exact committed or transient candidate board. */
 export declare function resolveWorkshopSignals(board: Workshop): ResolvedWorkshopSignal[];
+declare const laneNodeId: (id: string) => string;
+declare const cardNodeId: (id: string) => string;
+declare const imageNodeId: (id: string) => string;
 export interface WorkshopPresentationScene {
     lane: WorkshopLane;
     cards: WorkshopCard[];
@@ -763,6 +766,8 @@ export interface WorkshopArtworkOptions {
      */
     scope?: string;
 }
+declare const captionNodeId: (id: string) => string;
+declare const columnNodeId: (id: string) => string;
 /**
  * A board's scope on a slate of many boards, checked: 1 to 12 lowercase letters and digits. `main` (the
  * slate's first board) and no scope at all are the same thing: undefined, the names a slate of one board has.
@@ -784,11 +789,11 @@ export interface WorkshopNodeNames {
  * one board of a slate that holds several (`b2:card-<id>`); `of('main')` and `of()` are these names.
  */
 export declare const workshopNodeIds: {
-    lane: (id: string) => string;
-    card: (id: string) => string;
-    image: (id: string) => string;
-    caption: (id: string) => string;
-    column: (id: string) => string;
+    lane: typeof laneNodeId;
+    card: typeof cardNodeId;
+    image: typeof imageNodeId;
+    caption: typeof captionNodeId;
+    column: typeof columnNodeId;
     rules: string;
     of(scope?: string | null): WorkshopNodeNames;
 };

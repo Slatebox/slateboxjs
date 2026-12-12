@@ -27,11 +27,11 @@ export declare function provideSlateParts(given: SlateParts): void;
 /** The line tool, when it is here already. */
 export declare const lineToolNow: () => Pick<typeof LineToolModule, "startLineTool"> | null;
 /** The line tool, fetched the first time a slate draws a line. */
-export declare const loadLineTool: () => Promise<typeof LineToolModule>;
+export declare const loadLineTool: () => Promise<Pick<typeof LineToolModule, "startLineTool">>;
 /** The bird's-eye view, when it is here already. */
 export declare const birdsEyeNow: () => Pick<typeof BirdsEyeModule, "BirdsEye"> | null;
 /** The bird's-eye view, fetched the first time a slate asks for it. */
-export declare const loadBirdsEye: () => Promise<typeof BirdsEyeModule>;
+export declare const loadBirdsEye: () => Promise<Pick<typeof BirdsEyeModule, "BirdsEye">>;
 /** The undo history, when it is here already. */
 export declare const undoRedoNow: () => Pick<typeof UndoRedoModule, "UndoRedo"> | null;
 /** The undo history, fetched as soon as a slate starts (a read-only page's first paint never waits on it). */
@@ -43,23 +43,23 @@ export declare const loadMediaInput: () => Promise<Pick<typeof MediaInputModule,
 /** The right-click menu, when it is here already. */
 export declare const contextMenuNow: () => Pick<typeof ContextMenuModule, "ContextMenu"> | null;
 /** The right-click menu, fetched for a slate that can be edited. */
-export declare const loadContextMenu: () => Promise<typeof ContextMenuModule>;
+export declare const loadContextMenu: () => Promise<Pick<typeof ContextMenuModule, "ContextMenu">>;
 /** The keyboard, when it is here already. */
 export declare const keyboardNow: () => Pick<typeof KeyboardModule, "Keyboard"> | null;
 /** The keyboard, fetched as soon as a slate starts. */
-export declare const loadKeyboard: () => Promise<typeof KeyboardModule>;
+export declare const loadKeyboard: () => Promise<Pick<typeof KeyboardModule, "Keyboard">>;
 /** The presentation mode, when it is here already. */
 export declare const presentationNow: () => Pick<typeof PresentationModule, "Presentation"> | null;
 /** The presentation mode, fetched as soon as a slate starts. */
-export declare const loadPresentation: () => Promise<typeof PresentationModule>;
+export declare const loadPresentation: () => Promise<Pick<typeof PresentationModule, "Presentation">>;
 /** A video note's poster, play button and player, when they are here already. */
 export declare const mediaNoteNow: () => Pick<typeof MediaNoteModule, "MediaNote"> | null;
 /** A video note's poster, play button and player, fetched the first time a note with a video is drawn. */
 export declare const loadMediaNote: () => Promise<Pick<typeof MediaNoteModule, "MediaNote">>;
 /** Drawing an artwork note (the markup parser), when it is here already. */
-export declare const artworkDrawNow: () => Pick<typeof ArtworkDrawModule, "drawArtwork" | "applyArtworkData" | "artworkMarkup"> | null;
+export declare const artworkDrawNow: () => Pick<typeof ArtworkDrawModule, "applyArtworkData" | "artworkMarkup" | "drawArtwork"> | null;
 /** Drawing an artwork note, fetched the first time a note with artwork is drawn. */
-export declare const loadArtworkDraw: () => Promise<Pick<typeof ArtworkDrawModule, "drawArtwork" | "applyArtworkData" | "artworkMarkup">>;
+export declare const loadArtworkDraw: () => Promise<Pick<typeof ArtworkDrawModule, "applyArtworkData" | "artworkMarkup" | "drawArtwork">>;
 /** The portable and designTools export modes, when they are here already. */
 export declare const exportModesNow: () => Pick<typeof ExportModesModule, "finishForMode"> | null;
 /** The export modes, fetched the first time a picture is exported in one (exportSVGFile, exportPNG, loadExportModes). */

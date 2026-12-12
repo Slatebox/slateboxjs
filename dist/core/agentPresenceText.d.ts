@@ -69,7 +69,7 @@ export declare const clip: (text: string, max: number) => string;
 /** Text as it is drawn: one line of plain characters (the server cleans it; this keeps the canvas safe anyway). */
 export declare const plainLine: (text: unknown) => string;
 /** Whether a record points at suggestions: its targets are ghost notes (ghost-<id>, as the suggestions draw them). */
-export declare const agentSuggests: (record: Pick<AgentPresenceRecord, "targets">) => boolean;
+export declare const agentSuggests: (record: Pick<AgentPresenceRecord, 'targets'>) => boolean;
 export declare const AGENT_SUGGESTING = "Suggesting\u2026";
 export declare const AGENT_WAITING = "Waiting for you";
 /**
@@ -88,8 +88,8 @@ export declare function agentChecklist(record: AgentPresenceRecord): string[];
  * silent), an ended one for holdMs and then fading for fadeMs. At most `max`, newest first.
  */
 export declare function visibleAgents(records: AgentPresenceRecord[], now: number, { holdMs, fadeMs, max }?: {
-    holdMs?: number | undefined;
     fadeMs?: number | undefined;
+    holdMs?: number | undefined;
     max?: number | undefined;
 }): {
     record: AgentPresenceRecord;

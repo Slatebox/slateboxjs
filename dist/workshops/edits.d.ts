@@ -452,9 +452,9 @@ export interface WorkshopEditOptions {
     /** When, as an ISO time (for tests and replays). Left out, now. */
     now?: string;
 }
-type Limit = number | Partial<Record<WorkshopBoardKind, number>> & {
+type Limit = number | (Partial<Record<WorkshopBoardKind, number>> & {
     default: number;
-};
+});
 export type WorkshopEditField = {
     type: 'text';
     max: number;
@@ -534,7 +534,7 @@ export interface WorkshopEditKind {
     refusals: Partial<Record<WorkshopBoardKind, string>>;
 }
 export declare const workshopEditKinds: WorkshopEditKind[];
-export declare const isRuleEdit: (kind: string) => kind is "add_rule" | "set_rule" | "remove_rule";
+export declare const isRuleEdit: (kind: string) => kind is "add_rule" | "remove_rule" | "set_rule";
 /**
  * What add_rule's body may hold: the rulebook's kinds and keys. A rules module that brings its own
  * (slateboxjs/workshops/plans) adds to these and to the table above as it loads.

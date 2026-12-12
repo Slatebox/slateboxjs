@@ -2,20 +2,20 @@ import type { Workshop, WorkshopCard } from './model';
 type Board = Workshop;
 /** The four squares: which way each axis runs in it (true: the high half, a score of 5 or more). */
 export declare const nestQuadrants: readonly [{
-    readonly id: "do-now";
-    readonly label: "Do now";
+    readonly id: 'do-now';
+    readonly label: 'Do now';
     readonly high: readonly [false, true];
 }, {
-    readonly id: "plan";
-    readonly label: "Plan it";
+    readonly id: 'plan';
+    readonly label: 'Plan it';
     readonly high: readonly [true, true];
 }, {
-    readonly id: "later";
-    readonly label: "Later";
+    readonly id: 'later';
+    readonly label: 'Later';
     readonly high: readonly [false, false];
 }, {
-    readonly id: "skip";
-    readonly label: "Skip";
+    readonly id: 'skip';
+    readonly label: 'Skip';
     readonly high: readonly [true, false];
 }];
 /** A 2 by 2's axes: the fields across and up. */

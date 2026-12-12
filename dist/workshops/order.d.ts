@@ -6,6 +6,6 @@ export declare function orderBetween(a?: string | null, b?: string | null): stri
 export declare const byOrder: <T extends {
     id: string;
     order?: string;
-}>(a: T, b: T) => 0 | 1 | -1;
+}>(a: T, b: T) => -1 | 0 | 1;
 /** `count` keys in order, for cards laid down together (a sample, a paste). */
 export declare function orderKeys(count: number): string[];
