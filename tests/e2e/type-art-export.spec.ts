@@ -109,7 +109,8 @@ test("type, artwork and export modes on a live canvas", async ({ page }) => {
   // E4: meet keeps the 2:1 scene at 2:1 in a square note; survives a shape change; tokens repaint.
   expect(result.before.aspect).toBe("xMidYMid meet");
   expect(result.before.sun).toBe("#ff7a00");
-  expect(result.before.ids).toMatch(/^sbart-art-/);
+  // Artwork ids are the note's and its slate's own (sbart-<scope>-<noteId>-, src/core/defsScope.ts).
+  expect(result.before.ids).toMatch(/^sbart-s[a-z0-9]+-art-/);
   expect(result.afterResize.w / result.afterResize.h).toBeCloseTo(2, 1);
   expect(result.survived).toBe(true);
   expect(result.recolored).toEqual({ sun: "#e11d48", hill: "#1d4ed8", groups: 1 });

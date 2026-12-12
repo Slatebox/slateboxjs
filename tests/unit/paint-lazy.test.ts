@@ -11,6 +11,7 @@ vi.mock("../../src/core/Paint", () => ({
   paintShapeFilter: (n: any) => calls.push(`filter:${n.id}`),
   applyPaintPackage: () => calls.push("package"),
   paintBackdrop: () => calls.push("backdrop"),
+  effectFilterId: (_el: any, effect: string) => (calls.push(`effect:${effect}`), `sb-${effect}-s1`),
 }));
 
 beforeEach(() => {
@@ -44,5 +45,22 @@ describe("paintLazy", () => {
     expect(lazy.contrastColorOf({ backgroundColor: "#123456" })).toBe("#123456");
     expect(lazy.asksForPaint({ elevation: "e0" })).toBe(false);
     expect(lazy.asksForPaint({ glow: { color: "#fff" } })).toBe(true);
+  });
+  it("an effect keeps its CSS fallback until the code lands, then wears its filter, unless its filter changed", async () => {
+    const lazy = await import("../../src/core/paintLazy");
+    const element = (filter: string | null) => {
+      const el: any = { filter, attr: (key: string, value?: any) => (value === undefined ? el.filter : (el.filter = value)) };
+      return el;
+    };
+    const kept = element("drop-shadow(3px 3px 4px rgba(0,0,0,0.3))");
+    const changed = element("drop-shadow(0 4px 2px rgba(0,0,0,0.5))");
+    expect(lazy.effectFilterId(kept, "dropShadow")).toBeNull();
+    expect(lazy.effectFilterId(changed, "postItNote")).toBeNull();
+    changed.attr("filter", null);
+    await flush();
+    expect(kept.filter).toBe("url(#sb-dropShadow-s1)");
+    expect(changed.filter).toBeNull();
+    expect(calls).toEqual(["effect:dropShadow"]);
+    expect(lazy.effectFilterId(kept, "pencil")).toBe("sb-pencil-s1");
   });
 });

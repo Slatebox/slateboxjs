@@ -56,6 +56,7 @@ import type { Presentation } from "./Presentation";
 import { Camera } from "./Camera";
 import { viewCullHandle, type ViewCullHandle } from "./viewCullHandle";
 import { getAvailableFilters } from "./Filters";
+import { DEFS_SCOPE_ATTR, newDefsScope } from "./defsScope";
 import { getAvailableAnimations, type AnimationDef } from "./Animations";
 import { loadAllFonts as loadAllFontsForSlate } from "./FontLoader";
 import {
@@ -575,6 +576,8 @@ export class Slate {
   private init() {
     // Initialize SVG canvas
     this.canvas = SVG().addTo(this.element);
+    // This slate's own names for its <defs> (defsScope.ts): another slate on the page never shares one.
+    this.canvas.node.setAttribute(DEFS_SCOPE_ATTR, newDefsScope());
 
     // Accessibility: label the canvas for screen readers
     this.canvas.node.setAttribute("role", this.options.enabled === false ? "img" : "group");

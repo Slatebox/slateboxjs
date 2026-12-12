@@ -641,9 +641,10 @@ export class Connector {
         dropShadow: "drop-shadow(3px 3px 4px rgba(0,0,0,0.3))",
         postItNote: "drop-shadow(0 4px 2px rgba(0,0,0,0.5))",
         blur: "blur(2px)",
-        pencil: "url(#sb-pencil-filter)",
       };
       line.attr("filter", filters[connection.lineEffect] || null);
+      // The pencil filter is a def of this slate's canvas, named in its scope (Filters.ts).
+      if (connection.lineEffect === "pencil") (this.node as any)?.filters?.applyTo?.("pencil", line);
     }
   }
 
