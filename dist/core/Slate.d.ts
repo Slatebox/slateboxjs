@@ -1198,8 +1198,26 @@ export declare class Slate {
      * @param preserve - If true, merge with existing nodes instead of replacing
      * @param skipZoom - If true, don't adjust zoom/pan after load
      * @param useMainCanvas - Reserved for future use
+     * @param load - `partial`: one piece of a load taken in slices (a still, boards/still.ts). The passes a load ends
+     *   with (paint order, view culling, the room's baseline, the undo baseline) are left for settleLoad, called once
+     *   after the last piece, so k pieces cost one load rather than k passes over every note made so far.
+     *   `linesOnly`: the piece only draws lines between notes an earlier piece made (they are not re-placed).
+     *   `history: false`: no undo baseline (a read-only canvas keeps no history).
      */
-    loadJSON(json: string | SlateJSON, preserve?: boolean, skipZoom?: boolean, useMainCanvas?: boolean): Promise<void>;
+    loadJSON(json: string | SlateJSON, preserve?: boolean, skipZoom?: boolean, useMainCanvas?: boolean, load?: {
+        partial?: boolean;
+        linesOnly?: boolean;
+        history?: boolean;
+    }): Promise<void>;
+    /**
+     * Finish a load taken in pieces (loadJSON with `partial`): the paint order, view culling, the room's baseline and
+     * (unless `history` is false) the undo baseline, each once for the whole document.
+     */
+    settleLoad({ history }?: {
+        history?: boolean;
+    }): void;
+    /** What every load ends with, once its notes and the paint order are in place. */
+    private loaded;
     /**
      * Take a snapshot of the current slate state.
      * Used by undo/redo system.
