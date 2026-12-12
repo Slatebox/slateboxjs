@@ -539,6 +539,8 @@ describe("Position", () => {
   it("should translate the group to the new position (immediate)", async () => {
     const node = await createNode({ x: 100, y: 100 });
     const spy = vi.spyOn(node.svgGroup.node, "setAttribute");
+    // setAttribute may already be a mock (with the creation's calls); Vitest 3+ hands back that same mock.
+    spy.mockClear();
     node.position(300, 400);
     // Immediate position sets an explicit transform string translate(300 400)
     const call = spy.mock.calls.find((c) => c[0] === "transform");

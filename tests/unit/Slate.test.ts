@@ -78,7 +78,7 @@ vi.mock("svg.connectable.js", () => ({}));
 // Sub-module mocks — every class instantiated inside Slate.init()
 // ---------------------------------------------------------------------------
 vi.mock("../../src/core/NodesManager", () => ({
-  NodesManager: vi.fn().mockImplementation((_slate: any) => ({
+  NodesManager: vi.fn().mockImplementation(function (...args: any[]) { return ((_slate: any) => ({
     add: vi.fn((opts: any) => ({
       id: opts?.id ?? "mock-node",
       options: { ...opts },
@@ -109,19 +109,19 @@ vi.mock("../../src/core/NodesManager", () => ({
     addRelationship: vi.fn(),
     removeRelationship: vi.fn(),
     count: vi.fn().mockReturnValue(0),
-  })),
+  }))(...args); }),
 }));
 
 vi.mock("../../src/core/Invoker", () => ({
-  Invoker: vi.fn().mockImplementation(() => ({
+  Invoker: vi.fn().mockImplementation(function (...args: any[]) { return (() => ({
     execute: vi.fn(),
     undo: vi.fn(),
     redo: vi.fn(),
-  })),
+  }))(...args); }),
 }));
 
 vi.mock("../../src/core/PanZoom", () => ({
-  PanZoom: vi.fn().mockImplementation(() => ({
+  PanZoom: vi.fn().mockImplementation(function (...args: any[]) { return (() => ({
     enable: vi.fn(),
     disable: vi.fn(),
     enablePan: vi.fn(),
@@ -144,67 +144,67 @@ vi.mock("../../src/core/PanZoom", () => ({
     getPan: vi.fn().mockReturnValue({ x: 0, y: 0 }),
     resize: vi.fn(),
     isInitialized: vi.fn().mockReturnValue(true),
-  })),
+  }))(...args); }),
 }));
 
 vi.mock("../../src/core/BirdsEye", () => ({
-  BirdsEye: vi.fn().mockImplementation(() => ({
+  BirdsEye: vi.fn().mockImplementation(function (...args: any[]) { return (() => ({
     enable: vi.fn(),
     disable: vi.fn(),
     isEnabled: vi.fn().mockReturnValue(false),
     scheduleRefresh: vi.fn(),
-  })),
+  }))(...args); }),
 }));
 
 vi.mock("../../src/core/UndoRedo", () => ({
-  UndoRedo: vi.fn().mockImplementation(() => ({
+  UndoRedo: vi.fn().mockImplementation(function (...args: any[]) { return (() => ({
     undo: vi.fn(),
     redo: vi.fn(),
     snapshot: vi.fn(),
-  })),
+  }))(...args); }),
 }));
 
 vi.mock("../../src/core/MultiSelection", () => ({
-  MultiSelection: vi.fn().mockImplementation(() => ({
+  MultiSelection: vi.fn().mockImplementation(function (...args: any[]) { return (() => ({
     enable: vi.fn(),
     disable: vi.fn(),
-  })),
+  }))(...args); }),
 }));
 
 vi.mock("../../src/core/Grid", () => ({
-  Grid: vi.fn().mockImplementation(() => ({
+  Grid: vi.fn().mockImplementation(function (...args: any[]) { return (() => ({
     show: vi.fn(),
     hide: vi.fn(),
     isShown: vi.fn().mockReturnValue(false),
     toggle: vi.fn(),
-  })),
+  }))(...args); }),
 }));
 
 vi.mock("../../src/core/Keyboard", () => ({
-  Keyboard: vi.fn().mockImplementation(() => ({
+  Keyboard: vi.fn().mockImplementation(function (...args: any[]) { return (() => ({
     bindGlobal: vi.fn(),
     unbindGlobal: vi.fn(),
-  })),
+  }))(...args); }),
 }));
 
 vi.mock("../../src/core/Collab", () => ({
-  Collab: vi.fn().mockImplementation(() => ({
+  Collab: vi.fn().mockImplementation(function (...args: any[]) { return (() => ({
     init: vi.fn(),
     destroy: vi.fn(),
-  })),
+  }))(...args); }),
 }));
 
 vi.mock("../../src/core/ZoomSlider", () => ({
-  ZoomSlider: vi.fn().mockImplementation(() => ({
+  ZoomSlider: vi.fn().mockImplementation(function (...args: any[]) { return (() => ({
     show: vi.fn(),
     hide: vi.fn(),
     update: vi.fn(),
     destroy: vi.fn(),
-  })),
+  }))(...args); }),
 }));
 
 vi.mock("../../src/core/Presentation", () => ({
-  Presentation: vi.fn().mockImplementation(() => ({
+  Presentation: vi.fn().mockImplementation(function (...args: any[]) { return (() => ({
     start: vi.fn(),
     stop: vi.fn(),
     next: vi.fn(),
@@ -213,7 +213,7 @@ vi.mock("../../src/core/Presentation", () => ({
     extractLayout: vi.fn().mockReturnValue([]),
     goToStep: vi.fn(),
     getCurrentStep: vi.fn().mockReturnValue(0),
-  })),
+  }))(...args); }),
 }));
 
 // ---------------------------------------------------------------------------

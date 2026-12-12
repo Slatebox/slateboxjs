@@ -36,11 +36,11 @@ afterEach(() => {
 });
 
 // Mock ResizeObserver for responsive behavior
-global.ResizeObserver = vi.fn().mockImplementation(() => ({
-  observe: vi.fn(),
-  unobserve: vi.fn(),
-  disconnect: vi.fn(),
-}));
+// A function, not an arrow: the code under test calls `new ResizeObserver(...)`, and Vitest 4 mocks are
+// constructible only when their implementation is.
+global.ResizeObserver = vi.fn().mockImplementation(function () {
+  return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+});
 
 // Mock window.getComputedStyle
 Object.defineProperty(window, "getComputedStyle", {

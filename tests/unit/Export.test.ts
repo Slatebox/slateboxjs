@@ -528,7 +528,7 @@ describe("Export", () => {
       });
 
       // Replace the global Image constructor with our controllable mock
-      vi.stubGlobal("Image", vi.fn(() => mockImage) as any);
+      vi.stubGlobal("Image", vi.fn(function () { return mockImage; }) as any);
     });
 
     afterEach(() => {
