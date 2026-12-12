@@ -27,7 +27,7 @@ flowchart LR
   ga_pxf354pphte5 -->|"uses"| ga_yzfai3hcxpxl
 ```
 
-As of Slatebox/slateboxjs @ fd7b65a.
+As of Slatebox/slateboxjs @ 96d9589.
 
 Board handling: The code that handles boards. Each part links to its folder on GitHub.
 

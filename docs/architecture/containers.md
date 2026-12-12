@@ -29,7 +29,7 @@ flowchart LR
   ga_yzfai3hcxpxl -->|"uses"| ga_hsbaadlsaq6k
 ```
 
-As of Slatebox/slateboxjs @ fd7b65a.
+As of Slatebox/slateboxjs @ 96d9589.
 
 Not drawn: tooling, tests and build files; services seen only once.
 

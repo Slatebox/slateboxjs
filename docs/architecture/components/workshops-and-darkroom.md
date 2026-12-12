@@ -44,7 +44,7 @@ flowchart LR
   ga_qjmaqojdtdog -->|"uses"| ga_hsbaadlsaq6k
 ```
 
-As of Slatebox/slateboxjs @ fd7b65a.
+As of Slatebox/slateboxjs @ 96d9589.
 
 Workshops and darkroom: The code that handles workshops and the darkroom. Each part links to its folder on GitHub.
 

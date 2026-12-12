@@ -13,7 +13,7 @@ flowchart LR
   ga_s577qz22elfp -->|"import it [npm]"| ga_sgaotcfprc3s
 ```
 
-As of Slatebox/slateboxjs @ fd7b65a.
+As of Slatebox/slateboxjs @ 96d9589.
 
 SlateboxJS: The MIT-licensed SVG canvas engine behind Slatebox, the open-source whiteboard for teams and agents.
 
@@ -29,6 +29,6 @@ Icons from Noun Project (public domain): Globe by Judith Lau, group by Icons8.
 
 ## About these files
 
-Each page draws one view of the architecture as a Mermaid diagram, kept by Slatebox's Living architecture from Slatebox/slateboxjs as of fd7b65a. The same diagrams are in `.mmd` files beside these pages, for tools.
+Each page draws one view of the architecture as a Mermaid diagram, kept by Slatebox's Living architecture from Slatebox/slateboxjs as of 96d9589. The same diagrams are in `.mmd` files beside these pages, for tools.
 
 The architecture in words: [SPEC.md](SPEC.md).
