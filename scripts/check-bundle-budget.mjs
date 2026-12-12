@@ -7,7 +7,8 @@ import { gzipSync } from 'node:zlib'
 
 const ceilings = {
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 692,000 / 187,000, measured 694,163 / 196,516; only the kind over its ceiling moved, to the measured size.
-  'slateboxjs.mjs': { raw: 694163, gzip: 196516 },
+  // Re-baselined 2026-12-12 for the per-slate SVG def scope (fix/engine-svg-ids-1211, reviewed: two slates on one page each keep their own gradients/filters): gzip 196,516 -> 196,749 (+233), raw unchanged.
+  'slateboxjs.mjs': { raw: 694163, gzip: 196749 },
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 140,000 / 39,000, measured 299,818 / 86,496; only the kind over its ceiling moved, to the measured size.
   'workshop-model.mjs': { raw: 299818, gzip: 86496 },
   // The launch plan's, pipeline's and budget's rules: loaded with the kits, or by a server.
@@ -157,7 +158,8 @@ const ceilings = {
   // A note's paint (core/Paint.ts behind core/paintLazy.ts): fetched the first time a note or the slate asks for paint
   // (8,467 / 3,148 at its first build, plus a little).
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 9,000 / 3,500, measured 11,422 / 4,286; only the kind over its ceiling moved, to the measured size.
-  'canvas-Paint-*.mjs': { raw: 11422, gzip: 4286 },
+  // Re-baselined 2026-12-12 for the per-slate SVG def scope (fix/engine-svg-ids-1211, reviewed: two slates on one page each keep their own gradients/filters): the effect filters moved into Paint.effectFilterId, 11,422 / 4,286 -> 12,932 / 4,784.
+  'canvas-Paint-*.mjs': { raw: 12932, gzip: 4784 },
   // The pile a drill-in note is drawn as and the drill zoom between a note and its slate (core/drillNav.ts): fetched the first
   // time a host asks for a pile or a drill. 2,675 / 1,200 (canvas) and 2,718 / 1,230 (main) at their first build, plus a little.
   'canvas-drillNav-*.mjs': { raw: 3000, gzip: 1400 },
@@ -381,8 +383,9 @@ for (const marker of ['The plan now starts ', 'There is no role band ', 'Overlap
 // the old targets stay as the goal to trim back to (printed below), not as a pass/fail line.
 const plainOnMain = 270028
 const plainBefore = 182795 + 32956
-const plainCeiling = 382703
-if (plain > plainCeiling) problems.push(`A plain slate (${plainFiles.join(', ')}) loads ${plain} bytes gzip, ${plain - plainCeiling} over its re-baselined ceiling of ${plainCeiling} (2026-12-11, engine 592aefc7).`)
+// Re-baselined 2026-12-12 for the per-slate SVG def scope (fix/engine-svg-ids-1211, reviewed: two slates on one page each keep their own gradients/filters): 382,703 -> 382,936 (+233, all in slateboxjs.mjs).
+const plainCeiling = 382936
+if (plain > plainCeiling) problems.push(`A plain slate (${plainFiles.join(', ')}) loads ${plain} bytes gzip, ${plain - plainCeiling} over its re-baselined ceiling of ${plainCeiling} (2026-12-12, per-slate SVG def scope).`)
 
 console.table(rows)
 console.log(`A plain slate (${plainFiles.length} files: canvas + model, with what they import): ${plain} bytes gzip (ceiling ${plainCeiling}); goal: ${plain - plainOnMain >= 0 ? '+' : ''}${plain - plainOnMain} against engine main 1e5d702 (${plainOnMain}), ${plain - plainBefore >= 0 ? '+' : ''}${plain - plainBefore} over 5d21cac (+10200 allowed there).`)
