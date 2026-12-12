@@ -16,7 +16,7 @@
     "declaration": true,
     "outDir": "dist",
     "rootDir": "src",
-    "jsx": "preserve",
+    "jsx": "react",
     "types": ["node", "vite/client"]
   },
   "include": [
