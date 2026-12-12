@@ -4,10 +4,12 @@
  * survive export. See docs/infographics-engine-contract.md.
  *
  * Every def lives in the canvas's own <defs>, so exportSVG's clone carries them:
- * - sb-g-<noteId>: a note's gradient (objectBoundingBox units).
- * - sb-elev-<noteId>: a note's elevation, two shadow layers from ELEVATION_LAYERS.
- * - sb-glow-<noteId>: a note's glow, with its elevation layers under it when it has both (one filter).
- * - the slate background's glows: radial gradients in a backdrop group behind the notes.
+ * - sb-g-<scope>-<noteId>: a note's gradient (objectBoundingBox units).
+ * - sb-elev-<scope>-<noteId>: a note's elevation, two shadow layers from ELEVATION_LAYERS.
+ * - sb-glow-<scope>-<noteId>: a note's glow, with its elevation layers under it when it has both (one filter).
+ * - sb-bg-glow-<scope>-<i>: the slate background's glows, radial gradients in a backdrop group behind the notes.
+ * <scope> is the slate's own (defsScope.ts), so two slates on one page never share a def; a canvas without one
+ * (a bare svg.js canvas) writes the names without it.
  *
  * Shadow and glow filters are written in the note's bounding-box units (primitiveUnits
  * objectBoundingBox): a path shape is a nested <svg> whose viewBox stretches its inside, and
@@ -25,9 +27,9 @@ import { type BackgroundGlow, type Elevation, type NoteGradient, type NoteGlow }
 import type { ContainerBackground } from "./containerBackground";
 /** A note id as it may sit in an element id and a url(#...) reference. */
 export declare function safeId(id: unknown): string;
-export declare const gradientIdOf: (noteId: unknown) => string;
-export declare const glowIdOf: (noteId: unknown) => string;
-export declare const elevationIdOf: (noteId: unknown) => string;
+export declare const gradientIdOf: (noteId: unknown, scope?: string) => string;
+export declare const glowIdOf: (noteId: unknown, scope?: string) => string;
+export declare const elevationIdOf: (noteId: unknown, scope?: string) => string;
 /** Write a note gradient as a <linearGradient> or <radialGradient> with this id into defs. */
 export declare function writeGradient(defs: Element, id: string, gradient: NoteGradient): Element;
 /**
@@ -52,6 +54,14 @@ export declare function paintFilterOf(node: any): string | null;
  * the note's effect on the shape), else its effect (dropShadow, postItNote, ...), else none.
  */
 export declare function paintShapeFilter(node: any): void;
+/**
+ * An effect's <filter> on the canvas an element is drawn on, written into its <defs> the first time: one per slate,
+ * named in its scope (sb-drop-shadow-<scope>, sb-postit-drop-shadow-<scope>, sb-pencil-filter-<scope>). A shadow is
+ * the CSS drop-shadow(dx dy blur color) it replaced (the CSS blur radius is twice the SVG standard deviation), and its
+ * id keeps "drop-shadow", so `[filter*="drop-shadow"]` (slateboxjs.css's moving rule, PanZoom's shadow count) finds
+ * it. The pencil jitters the edges with feTurbulence and feDisplacementMap. null off a canvas, or for another effect.
+ */
+export declare function effectFilterId(element: any, effect: string): string | null;
 /**
  * Keep a note's text readable on its gradient: an automatic text color (black, white or none)
  * that reads poorly on the gradient's mean color flips to black or white, as setColors does on
