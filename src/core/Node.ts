@@ -2883,6 +2883,14 @@ export class Node {
    * gradient string was passed straight to SVG fill and rendered black.
    */
   private applyShapeFill(el: any, color?: string): void {
+    // A note that holds a picture shows the picture, whatever its color: a see-through photo note's { color, opacity }
+    // package (Invoker.onNodeColorChanged) painted the plain color over the picture's pattern, a colored box until a
+    // reload. The picture is drawn again on the shape (a new shape, after createBackground); the color stays in the
+    // options and shows once the picture is taken away (Images.clear).
+    if (this.images?.hasImage() && el === (this.contentPath ?? this.backgroundRect)) {
+      this.images.update();
+      return;
+    }
     // A note gradient (fillGradient) wins over the plain color and a legacy "a-b" fill.
     if (this.options.fillGradient && paintGradientFill(this, el)) return;
     if (!el?.fill || !color) return;

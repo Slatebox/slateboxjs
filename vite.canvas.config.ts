@@ -3,6 +3,7 @@
 // needs them (the line tool). yjs and y-websocket stay the host's optional peers, as in the main entry.
 import { defineConfig } from 'vite'
 import { resolve } from 'path'
+import { stripComments, dependencyNotices } from './scripts/vite-lean-build.mjs'
 
 // The parts of a line a page that only draws slates never uses wait for their first use: the routing around notes
 // (utils/orthoRoute.js) waits for an orthogonal line that has notes in its way: this entry's
@@ -29,7 +30,7 @@ const lazyOrthoRoute = {
 }
 
 export default defineConfig({
-  plugins: [lazyOrthoRoute],
+  plugins: [lazyOrthoRoute, stripComments(), dependencyNotices('canvas-LICENSE.txt')],
   resolve: {
     dedupe: ['@svgdotjs/svg.js'],
     preserveSymlinks: false,

@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import { resolve } from 'path'
+import { stripComments, dependencyNotices } from './scripts/vite-lean-build.mjs'
 
 export default defineConfig({
   plugins: [{
@@ -18,7 +19,7 @@ export default defineConfig({
     load(id) {
       if (id === '\0main-parts-built-in') return 'export {}'
     },
-  }],
+  }, stripComments(), dependencyNotices('slateboxjs-LICENSE.txt')],
   resolve: {
     // Deduplicate @svgdotjs/svg.js to ensure all plugins extend the same SVG instance
     dedupe: ['@svgdotjs/svg.js'],

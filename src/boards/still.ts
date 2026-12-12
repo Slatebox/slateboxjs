@@ -239,6 +239,38 @@ export interface StillOptions {
   width?: number
   /** The slate's boards were made before the card look: their cards are drawn as they were (WorkshopNoteStyle.plainCards). */
   plainCards?: boolean
+  /**
+   * Draw the slate in slices of this many notes, giving the page back between slices (and between boards, and before
+   * the picture is measured), so a page that draws many cards never holds the main thread for one long task. 0 or
+   * unset: the whole slate in one go, as before. The app's slate cards pass about 24.
+   */
+  slice?: number
+  /** How a slice gives the page back (yieldToPage by default: scheduler.yield where the browser has it, else a task). */
+  yieldTo?: () => Promise<unknown>
+}
+
+/** Give the page back for a moment: scheduler.yield() where the browser has it (the rest of the work keeps its place), else a new task. */
+export function yieldToPage(): Promise<unknown> {
+  const scheduler = (globalThis as any).scheduler
+  if (typeof scheduler?.yield === 'function') return scheduler.yield()
+  return new Promise(resolve => setTimeout(resolve, 0))
+}
+
+/**
+ * A saved slate cut into slices of `size` notes to load one after another (loadJSON, the first replacing, the rest
+ * merged in). Every note is made before any line: the first slices carry the notes without their lines, the last ones
+ * the same notes again with their lines (a merge only re-places a note that is already there), so a line between two
+ * slices always finds both ends. Only the first slice carries the slate's options. One slice when the slate is small.
+ */
+export function stillSlices(slateJson: any, size: number): any[] {
+  const { creative: _creative, boards: _boards, nodes: _nodes, ...rest } = slateJson ?? {}
+  const nodes: any[] = Array.isArray(slateJson?.nodes) ? slateJson.nodes : []
+  if (!(size > 0) || nodes.length <= size) return [{ ...rest, nodes }]
+  const { options: _options, ...noOptions } = rest
+  const cut = (list: any[]) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size))
+  const linked = nodes.filter(node => node?.relationships?.associations?.length)
+  const bare = nodes.map(node => (node?.relationships?.associations?.length ? { ...node, relationships: { ...node.relationships, associations: [] } } : node))
+  return [...cut(bare), ...cut(linked)].map((slice, i) => ({ ...(i === 0 ? rest : noOptions), nodes: slice }))
 }
 
 export interface Still {
@@ -257,7 +289,7 @@ export interface Still {
 export interface StillRenderer {
   loadBoardKit(workshop: any): Promise<BoardKit>
   drawBoard(engine: any, workshop: Workshop, options?: DrawBoardOptions): Promise<AttachedWorkshop>
-  drawSlateBoards(engine: any, slate: any, options?: { width?: number; plainCards?: boolean }): Promise<AttachedWorkshop[]>
+  drawSlateBoards(engine: any, slate: any, options?: { width?: number; plainCards?: boolean; yieldTo?: () => Promise<unknown> }): Promise<AttachedWorkshop[]>
   renderStill(host: HTMLElement, slateJson: any, options?: StillOptions): Promise<Still>
 }
 
@@ -320,12 +352,14 @@ export function createStillRenderer(modules: StillModules): StillRenderer {
    * at the slate's workshop origin, a further board at its own origin and in its scope (b2:…). A board this build cannot
    * draw is left off the picture rather than failing the list. → the attached boards (destroy each to take them away).
    */
-  async function drawSlateBoards(engine: any, slate: any, { width = 1440, plainCards = false }: { width?: number; plainCards?: boolean } = {}): Promise<AttachedWorkshop[]> {
+  async function drawSlateBoards(engine: any, slate: any, { width = 1440, plainCards = false, yieldTo }: { width?: number; plainCards?: boolean; yieldTo?: () => Promise<unknown> } = {}): Promise<AttachedWorkshop[]> {
     const own = Array.isArray(slate?.nodes) ? slate.nodes : []
     const style = workshopStyle(own, await loadModel(), base, { plainCards })
     const drawn: AttachedWorkshop[] = []
     for (const board of slateBoards(slate)) {
       if (!board.origin) continue
+      // Given a way to (renderStill's slice), the page gets the main thread back before each board is drawn.
+      if (yieldTo) await yieldTo()
       const main = board.id === 'main'
       try {
         const attached = await drawBoard(engine, board.workshop, { how: 'still', origin: board.origin, scope: main ? undefined : board.id, width, style })
@@ -343,16 +377,22 @@ export function createStillRenderer(modules: StillModules): StillRenderer {
    * drawn by its kit (drawSlateBoards), the whole fitted to the host and kept fitted when it resizes. A smart component
    * is drawn by passing componentSlate(workshop). → the still, to destroy when the host goes.
    */
-  async function renderStill(host: HTMLElement, slateJson: any, { frame, width = 1440, plainCards = false }: StillOptions = {}): Promise<Still> {
+  async function renderStill(host: HTMLElement, slateJson: any, { frame, width = 1440, plainCards = false, slice = 0, yieldTo = yieldToPage }: StillOptions = {}): Promise<Still> {
     if (!modules.Slate) throw new Error('renderStill needs the canvas: pass a Slate loader to createStillRenderer.')
     const Canvas = await modules.Slate()
     const slate = new Canvas(host, {
       name: slateJson?.options?.name, enabled: false, showMultiSelect: false, showUndoRedo: false, showZoom: false, showbirdsEye: false,
       viewPort: { showCoordinates: false, allowDrag: false }, panZoom: { enabled: false }, events: { isReadOnly: () => true },
     })
-    const { creative: _creative, boards: _boards, ...notesOnly } = slateJson ?? {}
-    await slate.loadJSON({ ...notesOnly, nodes: Array.isArray(slateJson?.nodes) ? slateJson.nodes : [] }, false, true)
-    const boards = await drawSlateBoards(slate, slateJson, { width, plainCards })
+    // Sliced (options.slice), the page gets the main thread back between slices, between boards and before the measure.
+    const slices = stillSlices(slateJson, slice)
+    const sliced = slices.length > 1 || slice > 0
+    for (const [i, piece] of slices.entries()) {
+      if (i > 0) await yieldTo()
+      await slate.loadJSON(piece, i > 0, true)
+    }
+    const boards = await drawSlateBoards(slate, slateJson, { width, plainCards, ...(sliced && { yieldTo }) })
+    if (sliced) await yieldTo()
     // What was drawn, measured on the canvas itself where the browser can: a still's chrome (its title, and the "How this
     // board behaves" legend under it) is drawn at the board's scale, larger than the full-size chrome a board's frame
     // reports, so the reported boxes alone would leave space above and cut the legend off below.
