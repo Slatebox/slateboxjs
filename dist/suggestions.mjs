@@ -52,7 +52,6 @@ function jt(d, a = {}) {
   const xt = typeof u.setDragPolicy == "function" ? u.setDragPolicy({
     governs: (t) => typeof t?.id == "string" && O.has(t.id) ? Kt : null,
     onEnd: () => ({ accept: !1 }),
-    // A load from the room replaced every note, the ghosts too: draw them again.
     onNotesReplaced() {
       O.clear(), ft(!0);
     }

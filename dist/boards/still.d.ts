@@ -122,7 +122,24 @@ export interface StillOptions {
     width?: number;
     /** The slate's boards were made before the card look: their cards are drawn as they were (WorkshopNoteStyle.plainCards). */
     plainCards?: boolean;
+    /**
+     * Draw the slate in slices of this many notes, giving the page back between slices (and between boards, and before
+     * the picture is measured), so a page that draws many cards never holds the main thread for one long task. 0 or
+     * unset: the whole slate in one go, as before. The app's slate cards pass about 24.
+     */
+    slice?: number;
+    /** How a slice gives the page back (yieldToPage by default: scheduler.yield where the browser has it, else a task). */
+    yieldTo?: () => Promise<unknown>;
 }
+/** Give the page back for a moment: scheduler.yield() where the browser has it (the rest of the work keeps its place), else a new task. */
+export declare function yieldToPage(): Promise<unknown>;
+/**
+ * A saved slate cut into slices of `size` notes to load one after another (loadJSON, the first replacing, the rest
+ * merged in). Every note is made before any line: the first slices carry the notes without their lines, the last ones
+ * the same notes again with their lines (a merge only re-places a note that is already there), so a line between two
+ * slices always finds both ends. Only the first slice carries the slate's options. One slice when the slate is small.
+ */
+export declare function stillSlices(slateJson: any, size: number): any[];
 export interface Still {
     /** The read-only canvas. */
     slate: any;
@@ -141,6 +158,7 @@ export interface StillRenderer {
     drawSlateBoards(engine: any, slate: any, options?: {
         width?: number;
         plainCards?: boolean;
+        yieldTo?: () => Promise<unknown>;
     }): Promise<AttachedWorkshop[]>;
     renderStill(host: HTMLElement, slateJson: any, options?: StillOptions): Promise<Still>;
 }

@@ -148,7 +148,6 @@ function Oe(i, p, f = {}) {
           anchor: { kind: "lane", id: n.id },
           group: r,
           pointerOnly: !0,
-          // Its hit area stays inside the column (a wrapped row's next column starts just under its foot).
           hit: W(o.x + v / 2, Math.min(X, S - a / 2), Math.max(a * 2.4, 104 * s), a),
           state: { value: e?.max ?? null, sentence: u, ...e?.rule && { ruleId: e.rule.id } },
           label: u + ". Drag the line, or press the up and down arrows, to change it" + (e ? "; Delete removes it" : "") + (O ? "; Shift+Enter makes it " + (d ? "refuse" : "a warning only") : "") + ".",
@@ -388,7 +387,6 @@ function _(i, p, f) {
 }
 function ke(i, p, f, h, s) {
   const a = {
-    // An archive box (a bin keeps what is dropped in it; it never deletes): a lid, a box, a handle.
     bin: "M1.5 2 L10.5 2 L10.5 4.5 L1.5 4.5 Z M2.5 4.5 L2.5 10.5 L9.5 10.5 L9.5 4.5 M4.5 6.8 L7.5 6.8",
     gate: "M3 6 L9 6 L9 11 L3 11 Z M4.5 6 L4.5 4 Q6 1.5 7.5 4 L7.5 6",
     oneway: "M1 6 L10 6 M7 3 L10 6 L7 9",
@@ -403,7 +401,6 @@ function ke(i, p, f, h, s) {
     rank: "M2 10 L2 6 M6 10 L6 3 M10 10 L10 1",
     depth: "M3 1 L3 11 M9 1 L9 11 M3 3 L9 3 M3 6 L9 6 M3 9 L9 9",
     holds: "M6 1 L6 4 M2 7 L2 11 M6 7 L6 11 M10 7 L10 11 M2 7 L10 7 M6 4 L6 7",
-    // A drop of paint: the lane's color.
     color: "M6 1.5 C6 1.5 2.5 5.6 2.5 7.8 A3.5 3.5 0 0 0 9.5 7.8 C9.5 5.6 6 1.5 6 1.5 Z"
   };
   if (!i || !a[i]) return null;

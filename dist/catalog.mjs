@@ -13,7 +13,6 @@ const G = "1.0", Y = [
     lanes: [{ id: "now", label: "Now" }, { id: "next", label: "Next" }, { id: "later", label: "Later" }],
     rules: [{ kind: "capacity", where: "next", max: 3 }]
   },
-  // Pros weigh against cons (each card 1 to 5); the criteria the choice is judged by and what it costs sit beside them.
   "pros-cons": {
     title: "Pros and cons",
     lanes: [{ id: "pros", label: "Pros" }, { id: "cons", label: "Cons" }, { id: "criteria", label: "Criteria" }, { id: "costs", label: "Costs" }],
@@ -125,22 +124,19 @@ const G = "1.0", Y = [
 ] : [
   ...t,
   e("nest_card", "Move a card under another", "Move {item} under {parent}")
-], e("rename_card", "Rename a card", "Rename {item} to Self-serve import"), e("remove_card", "Remove a card", "Remove {item}")], x = [e("set_rule", "Make a warning a rule", "Stop me when an action is not under a cause", "nests"), e("add_card", "Ask why once more", "Add a cause called Unclear pricing page under {parent}")], b = (a, t, r, s, i, l, o, n, d) => (
-  // A name that is a verb ("Sort the evidence") is added as a board to do it.
-  {
-    id: a,
-    group: t,
-    name: r,
-    line: s,
-    synonyms: i,
-    build: { kind: "nest", sample: l },
-    addSay: [0, 1].map((p) => "Add " + (/^(?:sort|break)\b/i.test(r) ? "a board to " : h(r)) + r.toLowerCase() + (p ? " about {topic}" : "")),
-    ...u(d),
-    limits: ["Up to 40 cards. On a phone it is an outline.", c[0]],
-    loop: { src: "/library/" + a + ".svg", alt: r + ": " + n.join(" "), caption: o, steps: n },
-    multiPerSlate: !0
-  }
-), E = [
+], e("rename_card", "Rename a card", "Rename {item} to Self-serve import"), e("remove_card", "Remove a card", "Remove {item}")], x = [e("set_rule", "Make a warning a rule", "Stop me when an action is not under a cause", "nests"), e("add_card", "Ask why once more", "Add a cause called Unclear pricing page under {parent}")], b = (a, t, r, s, i, l, o, n, d) => ({
+  id: a,
+  group: t,
+  name: r,
+  line: s,
+  synonyms: i,
+  build: { kind: "nest", sample: l },
+  addSay: [0, 1].map((p) => "Add " + (/^(?:sort|break)\b/i.test(r) ? "a board to " : h(r)) + r.toLowerCase() + (p ? " about {topic}" : "")),
+  ...u(d),
+  limits: ["Up to 40 cards. On a phone it is an outline.", c[0]],
+  loop: { src: "/library/" + a + ".svg", alt: r + ": " + n.join(" "), caption: o, steps: n },
+  multiPerSlate: !0
+}), E = [
   e("add_rule", "Limit a square", "Plan it holds 2", "quadrant"),
   e("set_rule", "Make room in Do now", "Do now holds 4", "quadrant"),
   e("score_card", "Move an idea to a square", "Move {scored} to Later"),
@@ -238,8 +234,6 @@ const G = "1.0", Y = [
     quiz: { mode: "practice", tray: "answer-tray", questions: [{ qid: "confidence", prompt: "How sure are you about this?", lanes: ["level-1", "level-2", "level-3", "level-4", "level-5"], cards: ["confidence"] }] },
     behaviour: { version: 1, rev: 0, rules: [m(1, { kind: "tally", show: "after-answer" })] }
   }),
-  // Its answer is kept apart from the board (the app's key store, under keyRef); a reveal rule names the note beside it
-  // that shows what really happened once the guess is in (withRevealNote).
   predict: () => ({
     version: 1,
     title: "Prediction",
@@ -257,8 +251,6 @@ const G = "1.0", Y = [
     cards: [{ id: "reflection", label: "Write your answer here", laneId: "reflection-lane" }],
     behaviour: { version: 1, rev: 0, rules: [m(1, { kind: "write", card: "reflection", maxChars: 500, private: !0 })] }
   }),
-  // A ranking (learnBoards.ts): items wait in To rank, Your top 3 holds three in order, the class's order shows once
-  // you have ranked. Ungraded (an opinion); add_component's rank { graded } grades it against a key.
   rank: () => ({
     version: 1,
     title: "Ranking",
@@ -269,8 +261,6 @@ const G = "1.0", Y = [
     rank: { lane: "ranked", top: 3 },
     behaviour: { version: 1, rev: 0, rules: [m(1, { kind: "tally", show: "after-answer" }), { ...m(2, { kind: "capacity", where: "ranked", max: 3 }), severity: "refuse" }] }
   }),
-  // A pipeline (learnBoards.ts): stations left to right with fixed arrows, each a slot that holds one piece, the
-  // pieces in a tray. Its key (which piece goes where) and slot captions are kept apart from the board.
   pipeline: () => ({
     version: 1,
     title: "Assemble the flow",
@@ -619,7 +609,6 @@ const F = (a) => {
     "Up to 8 cards in 2 to 5 groups. The answers are kept apart from the board."
   ),
   ...$(),
-  // Round 2 (learnBoards.ts, learnKinds.ts): each says in its line what it shows that a column of chips can't.
   {
     ...w(
       "rank",

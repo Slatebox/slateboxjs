@@ -1,27 +1,15 @@
 const M = Object.freeze({
-  /** Raw input characters. */
   maxInput: 8e3,
-  /** Normalised output characters. */
   maxNormalized: 6e3,
   maxSegments: 300,
   maxParts: 24,
   maxMagnitude: 1e4,
-  /** A sub-path whose end is this close to its start (of the larger side) is closed for you. */
   closeTolerance: 0.02,
-  /** A side shorter than this fraction of the other is a line, not a shape. */
   minSideRatio: 0.05,
-  /** The filled area must cover at least this much of the bounds. */
   minFill: 0.08,
-  /** Text never touches an edge. */
   textBoxCap: 0.92,
-  /** A smaller best box than this (each side) means text will not fit well. */
   minTextBox: 0.15,
   maxName: 60,
-  /**
-   * Flattened outline points, all parts together. Curves and arcs are drawn
-   * with fewer steps when a path would go over it, so a check costs about the
-   * same for every path the grammar allows.
-   */
   maxPoints: 2400
 }), E = {
   empty: "The shape has no path.",

@@ -340,7 +340,6 @@ function bs(e, t) {
 }
 const nr = "[^\\p{L}\\p{N}]", Wi = [
   (e, t) => e === t,
-  // “Customer calls” for “Customer calls · $50 per call”.
   (e, t) => e.startsWith(t + " · "),
   (e, t) => t.length > 1 && new RegExp("^" + _i(t) + "(?:$|" + nr + ")", "u").test(e),
   (e, t) => t.length > 2 && new RegExp("(?:^|" + nr + ")" + _i(t) + "(?:$|" + nr + ")", "u").test(e)
@@ -372,7 +371,6 @@ function or(e, t, n, r, o) {
   return d ? { item: d, rank: Wi.length } : {};
 }
 class po extends Error {
-  /** `unknown`: nothing has that name; `ambiguous`: several things do; `no-selection`: “this” with nothing selected. */
   constructor(t, n, r = []) {
     super(t), this.reason = n, this.candidates = r;
   }
@@ -860,14 +858,12 @@ function io() {
   return { ...Ce(["lanes"], Q.businessLines), "release-plan": Q.lines, "customer-interviews": Q.lines, "experiment-budget": Q.lines, map: Q.lines };
 }
 const il = (e) => e === "add_rule" || e === "set_rule" || e === "remove_rule", qi = { kinds: ["capacity", "path", "gate", "bin", "answer", "tally", "reveal", "write"], keys: {
-  // A poll's tally (tally.ts), a reveal of slate notes once you answer, and a card to write in (learnRules.ts).
   show: { enum: ["after-answer", "always", "host"] },
   after: { const: "answer" },
   notes: { type: "array", minItems: 1, maxItems: 8, items: { type: "string", maxLength: 128 } },
   card: { anyOf: [{ type: "string", minLength: 1, maxLength: 200 }, { type: "object", additionalProperties: !1, required: ["id"], properties: { id: { type: "string", minLength: 1, maxLength: 64 } } }] },
   maxChars: { type: "integer", minimum: 20, maximum: 2e3 },
   private: { type: "boolean" },
-  // A knowledge check's answer rule: how each question is graded, never its answer (quiz.ts).
   questions: { type: "array", minItems: 1, maxItems: 12, items: {
     type: "object",
     required: ["qid", "type", "keyRef"],
@@ -1746,7 +1742,6 @@ const Hi = Object.freeze({
   borderColor: Os(ir.sticky.style.backgroundColor),
   borderWidth: 2,
   cornerRadius: 10,
-  /** The filter (Filters.ts) a plain card wears. */
   effect: "dropShadow"
 }), Nc = "#fffdf6", Ll = 48, Ft = 44, Tt = 4, Et = 40, Ur = 22, Ls = 84, Gi = (e) => Math.min(Ft, Math.max(Ur, Math.ceil(e * 1.45) + 14)), Kr = 98, Ml = 88, Tl = (e) => !(e.kind || e.experience || e.lanes.some((t) => t.station));
 function Ms(e, t, n, r = 228, o = Ur, i = !0) {
@@ -1964,13 +1959,10 @@ const nn = {
   bar: "var(--slatebox-board-bar, #3f6f8e)",
   track: "var(--slatebox-board-track, #e4e7df)",
   launch: "var(--slatebox-board-launch, #7b3fa0)",
-  /** Words set on the canvas itself (a plan's header and dates), not on a lane's pale fill: they follow the slate's background. */
   canvasInk: "var(--slatebox-board-canvas-ink, #34433f)",
-  /** A phone's plan rows lie on the canvas: their grid, week lines and tracks follow the slate's background too. */
   canvasFaint: "var(--slatebox-board-canvas-grid, #d9ddd5)",
   canvasWeek: "var(--slatebox-board-canvas-week, #b5bdb3)",
   canvasTrack: "var(--slatebox-board-canvas-track, #e4e7df)",
-  /** The canvas's own colour, for a halo behind words. */
   halo: "var(--slatebox-board-halo, #ffffff)"
 }, Fl = "var(--slatebox-board-font, system-ui, sans-serif)", Ir = "http://www.w3.org/2000/svg", Yi = (e) => /var\([^,]+,\s*([^)]+)\)/.exec(e)?.[1].trim() ?? e;
 function pt(e, t, n) {
@@ -2160,7 +2152,6 @@ function Hl(e) {
   let t = null, n = !1, r = null;
   return {
     now: () => t ?? (Ar && !n ? t = Ar.createCardCues(e) : null),
-    /** Run `then` once the chunk has arrived (the latest asked for only; never after the board went). */
     whenReady(o) {
       const i = !r;
       r = o, i && mo().then(() => {
@@ -5626,7 +5617,6 @@ function Gd(e, t) {
         ...Ge.borderColor ? { borderColor: Ge.borderColor } : {},
         ...Ge.borderWidth !== void 0 ? { borderWidth: Ge.borderWidth } : {},
         ...Ue ? { filters: { vect: Ue } } : {},
-        // a roomy write card keeps its words off its edges, as a page has margins
         ...Le ? { textInset: { left: 0.025, right: 0.025, top: 18 / Xe, bottom: 12 / Xe } } : {},
         fontSize: ho(he, Ge.fontSize ?? C, Pe - 16, Xe - 8)
       });

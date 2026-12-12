@@ -197,11 +197,7 @@ var ua = typeof exports == "object" && exports && !exports.nodeType && exports, 
 function Jl(t, e) {
   var r = Ct(t), n = !r && oa(t), i = !r && !n && zn(t), s = !r && !n && !i && ca(t), a = r || n || i || s, o = a ? ml(t.length, String) : [], l = o.length;
   for (var u in t)
-    Ql.call(t, u) && !(a && // Safari 9 has enumerable `arguments.length` in strict mode.
-    (u == "length" || // Node.js 0.10 has enumerable non-index properties on buffers.
-    i && (u == "offset" || u == "parent") || // PhantomJS 2 has enumerable non-index properties on typed arrays.
-    s && (u == "buffer" || u == "byteLength" || u == "byteOffset") || // Skip index properties.
-    hi(u, l))) && o.push(u);
+    Ql.call(t, u) && !(a && (u == "length" || i && (u == "offset" || u == "parent") || s && (u == "buffer" || u == "byteLength" || u == "byteOffset") || hi(u, l))) && o.push(u);
   return o;
 }
 function tu(t, e) {
@@ -891,16 +887,6 @@ S(96);
 S(1152);
 const ps = Math.pow(2, -52), vr = new Uint32Array(512);
 class Er {
-  /**
-   * Constructs a delaunay triangulation object given an array of points (`[x, y]` by default).
-   * `getX` and `getY` are optional functions of the form `(point) => value` for custom point formats.
-   *
-   * @template P
-   * @param {P[]} points
-   * @param {(p: P) => number} [getX]
-   * @param {(p: P) => number} [getY]
-   */
-  // @ts-expect-error TS2322
   static from(e, r = gh, n = yh) {
     const i = e.length, s = new Float64Array(i * 2);
     for (let a = 0; a < i; a++) {
@@ -909,12 +895,6 @@ class Er {
     }
     return new Er(s);
   }
-  /**
-   * Constructs a delaunay triangulation object given an array of point coordinates of the form:
-   * `[x0, y0, x1, y1, ...]` (use a typed array for best performance). Duplicate points are skipped.
-   *
-   * @param {T} coords
-   */
   constructor(e) {
     const r = e.length >> 1;
     if (r > 0 && typeof e[0] != "number") throw new Error("Expected coords to contain numbers.");
@@ -922,10 +902,6 @@ class Er {
     const n = Math.max(2 * r - 5, 0);
     this._triangles = new Uint32Array(n * 3), this._halfedges = new Int32Array(n * 3), this._hashSize = Math.ceil(Math.sqrt(r)), this._hullPrev = new Uint32Array(r), this._hullNext = new Uint32Array(r), this._hullTri = new Uint32Array(r), this._hullHash = new Int32Array(this._hashSize), this._ids = new Uint32Array(r), this._dists = new Float64Array(r), this.trianglesLen = 0, this._cx = 0, this._cy = 0, this._hullStart = 0, this.hull = this._triangles, this.triangles = this._triangles, this.halfedges = this._halfedges, this.update();
   }
-  /**
-   * Updates the triangulation if you modified `delaunay.coords` values in place, avoiding expensive memory allocations.
-   * Useful for iterative relaxation algorithms such as Lloyd's.
-   */
   update() {
     const { coords: e, _hullPrev: r, _hullNext: n, _hullTri: i, _hullHash: s } = this, a = e.length >> 1;
     let o = 1 / 0, l = 1 / 0, u = -1 / 0, f = -1 / 0;
@@ -1005,22 +981,9 @@ class Er {
       this.hull[$] = F, F = n[F];
     this.triangles = this._triangles.subarray(0, this.trianglesLen), this.halfedges = this._halfedges.subarray(0, this.trianglesLen);
   }
-  /**
-   * Calculate an angle-based key for the edge hash used for advancing convex hull.
-   *
-   * @param {number} x
-   * @param {number} y
-   * @private
-   */
   _hashKey(e, r) {
     return Math.floor(hh(e - this._cx, r - this._cy) * this._hashSize) % this._hashSize;
   }
-  /**
-   * Flip an edge in a pair of triangles if it doesn't satisfy the Delaunay condition.
-   *
-   * @param {number} a
-   * @private
-   */
   _legalize(e) {
     const { _triangles: r, _halfedges: n, coords: i } = this;
     let s = 0, a = 0;
@@ -1064,26 +1027,9 @@ class Er {
     }
     return a;
   }
-  /**
-   * Link two half-edges to each other.
-   * @param {number} a
-   * @param {number} b
-   * @private
-   */
   _link(e, r) {
     this._halfedges[e] = r, r !== -1 && (this._halfedges[r] = e);
   }
-  /**
-   * Add a new triangle given vertex indices and adjacent half-edge ids.
-   *
-   * @param {number} i0
-   * @param {number} i1
-   * @param {number} i2
-   * @param {number} a
-   * @param {number} b
-   * @param {number} c
-   * @private
-   */
   _addTriangle(e, r, n, i, s, a) {
     const o = this.trianglesLen;
     return this._triangles[o] = e, this._triangles[o + 1] = r, this._triangles[o + 2] = n, this._link(o, i), this._link(o + 1, s), this._link(o + 2, a), this.trianglesLen += 3, o;
@@ -1148,8 +1094,7 @@ function yh(t) {
 const gs = 1e-6;
 class re {
   constructor() {
-    this._x0 = this._y0 = // start of current subpath
-    this._x1 = this._y1 = null, this._ = "";
+    this._x0 = this._y0 = this._x1 = this._y1 = null, this._ = "";
   }
   moveTo(e, r) {
     this._ += `M${this._x0 = this._x1 = +e},${this._y0 = this._y1 = +r}`;
@@ -1739,7 +1684,6 @@ De(Xt, qe, {
     return this.rgb().displayable();
   },
   hex: ms,
-  // Deprecated! Use color.formatHex.
   formatHex: ms,
   formatHex8: Ch,
   formatHsl: Rh,
@@ -1794,7 +1738,6 @@ De(rt, xe, nr(Xt, {
     return -0.5 <= this.r && this.r < 255.5 && -0.5 <= this.g && this.g < 255.5 && -0.5 <= this.b && this.b < 255.5 && 0 <= this.opacity && this.opacity <= 1;
   },
   hex: vs,
-  // Deprecated! Use color.formatHex.
   formatHex: vs,
   formatHex8: Eh,
   formatRgb: ws,
@@ -2447,7 +2390,6 @@ var lf = function t(e, r) {
   }, i;
 })(_i, Pi);
 var Ra = Symbol.for("immer-nothing"), Cs = Symbol.for("immer-draftable"), at = Symbol.for("immer-state"), uf = process.env.NODE_ENV !== "production" ? [
-  // All error codes, starting by 0:
   function(t) {
     return `The plugin for '${t}' has not been loaded into Immer. To enable the plugin, import and call \`enable${t}()\` when initializing your application.`;
   },
@@ -2474,8 +2416,6 @@ var Ra = Symbol.for("immer-nothing"), Cs = Symbol.for("immer-draftable"), at = S
   function(t) {
     return `'original' expects a draft, got: ${t}`;
   }
-  // Note: if more errors are added, the errorOffset in Patches.ts should be increased
-  // See Patches.ts for additional errors
 ] : [];
 function pt(t, ...e) {
   if (process.env.NODE_ENV !== "production") {
@@ -2514,10 +2454,7 @@ function ir(t) {
   const e = t[at];
   return e ? e.type_ : on(t) ? 1 : ln(t) ? 2 : sr(t) ? 3 : 0;
 }
-var En = (t, e, r = ir(t)) => r === 2 ? t.has(e) : gt[sn].hasOwnProperty.call(t, e), qn = (t, e, r = ir(t)) => (
-  // @ts-ignore
-  r === 2 ? t.get(e) : t[e]
-), Vr = (t, e, r, n = ir(t)) => {
+var En = (t, e, r = ir(t)) => r === 2 ? t.has(e) : gt[sn].hasOwnProperty.call(t, e), qn = (t, e, r = ir(t)) => r === 2 ? t.get(e) : t[e], Vr = (t, e, r, n = ir(t)) => {
   n === 2 ? t.set(e, r) : n === 3 ? t.add(r) : t[e] = r;
 };
 function hf(t, e) {
@@ -2546,7 +2483,6 @@ function Gn(t, e) {
       o[Ir] === !1 && (o[Ir] = !0, o[Hn] = !0), (o.get || o.set) && (n[a] = {
         [Hn]: !0,
         [Ir]: !0,
-        // could live with !!desc.set as well here...
         [Lr]: o[Lr],
         [Ke]: t[a]
       });
@@ -2592,8 +2528,6 @@ var Ds = (t) => !!Da[t], Ze, Fa = () => Ze, pf = (t, e) => ({
   drafts_: [],
   parent_: t,
   immer_: e,
-  // Whenever the modified draft contains a draft from another scope, we
-  // need to prevent auto-freezing so the unowned draft can be finalized.
   canAutoFreeze_: !0,
   unfinalizedDrafts_: 0,
   handledSet_: /* @__PURE__ */ new Set(),
@@ -2727,28 +2661,16 @@ function Ur(t, e, r) {
 function vf(t, e) {
   const r = on(t), n = {
     type_: r ? 1 : 0,
-    // Track which produce call this is associated with.
     scope_: e ? e.scope_ : Fa(),
-    // True for both shallow and deep changes.
     modified_: !1,
-    // Used during finalization.
     finalized_: !1,
-    // Track which properties have been assigned (true) or deleted (false).
-    // actually instantiated in `prepareCopy()`
     assigned_: void 0,
-    // The parent draft state.
     parent_: e,
-    // The base state.
     base_: t,
-    // The base proxy.
     draft_: null,
-    // set below
-    // The base copy with any updated values.
     copy_: null,
-    // Called by the `produce` function.
     revoke_: null,
     isManual_: !1,
-    // `callbacks` actually gets assigned in `createProxy`
     callbacks_: void 0
   };
   let i = n, s = Wr;
@@ -2797,15 +2719,11 @@ var Wr = {
         return !0;
       Ar(t), Jn(t);
     }
-    return t.copy_[e] === r && // special case: handle new props with value 'undefined'
-    (r !== void 0 || En(t.copy_, e, t.type_)) || // special case: NaN
-    Number.isNaN(r) && Number.isNaN(t.copy_[e]) || (t.copy_[e] = r, t.assigned_.set(e, !0), xf(t, e, r)), !0;
+    return t.copy_[e] === r && (r !== void 0 || En(t.copy_, e, t.type_)) || Number.isNaN(r) && Number.isNaN(t.copy_[e]) || (t.copy_[e] = r, t.assigned_.set(e, !0), xf(t, e, r)), !0;
   },
   deleteProperty(t, e) {
     return Ar(t), Fn(t.base_, e) !== void 0 || e in t.base_ ? (t.assigned_.set(e, !1), Jn(t)) : t.assigned_.delete(e), t.copy_ && delete t.copy_[e], !0;
   },
-  // Note: We never coerce `desc.value` into an Immer draft, because we can't make
-  // the same guarantee in ES5 mode.
   getOwnPropertyDescriptor(t, e) {
     const r = Tt(t), n = Reflect.getOwnPropertyDescriptor(r, e);
     return n && {
@@ -2847,11 +2765,7 @@ function wf(t, e, r) {
 }
 function _f(t, e, r) {
   const n = La(e, r);
-  return n ? Ke in n ? n[Ke] : (
-    // This is a very special case, if the prop is a getter defined by the
-    // prototype, we should invoke it with the draft as context!
-    n.get?.call(t.draft_)
-  ) : void 0;
+  return n ? Ke in n ? n[Ke] : n.get?.call(t.draft_) : void 0;
 }
 function La(t, e) {
   if (!(e in t))
@@ -2928,28 +2842,12 @@ var Pf = class {
     const { scope_: n } = r;
     return Fs(n, e), js(void 0, n);
   }
-  /**
-   * Pass true to automatically freeze all copies created by Immer.
-   *
-   * By default, auto-freezing is enabled.
-   */
   setAutoFreeze(t) {
     this.autoFreeze_ = t;
   }
-  /**
-   * Pass true to enable strict shallow copy.
-   *
-   * By default, immer does not copy the object descriptors such as getter, setter and non-enumrable properties.
-   */
   setUseStrictShallowCopy(t) {
     this.useStrictShallowCopy_ = t;
   }
-  /**
-   * Pass false to use faster iteration that skips non-enumerable properties
-   * but still handles symbols for compatibility.
-   *
-   * By default, strict iteration is enabled (includes all own properties).
-   */
   setUseStrictIteration(t) {
     this.useStrictIteration_ = t;
   }

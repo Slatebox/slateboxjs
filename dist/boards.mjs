@@ -158,7 +158,6 @@ function vt(t, e, n, a) {
       height: r.height,
       shapeHint: "rectangle",
       vectorPath: r.marker ? Et(r) : r.vectorPath ?? `M 0 0 H ${r.width} V ${r.height} H 0 Z`,
-      // A tile's picture (a grid sheet's image, QR code or sticker), with the picture's own size so it is drawn true.
       ...r.image && { image: r.image, imageOrigWidth: r.imageOrigWidth ?? r.width, imageOrigHeight: r.imageOrigHeight ?? r.height },
       ...r.borderStyle && { borderStyle: r.borderStyle },
       ...r.textXAlign && { textXAlign: r.textXAlign },
@@ -170,7 +169,6 @@ function vt(t, e, n, a) {
       ...m ? { fontFamily: a.headerFontFamily } : f && a.card?.fontFamily || a.fontFamily ? { fontFamily: f && a.card?.fontFamily || a.fontFamily } : {},
       ...r.weight && { fontWeight: r.weight },
       ...g && { filters: { vect: g } },
-      // A marker is a triangle in a box a finger can hold: the whole box takes the pointer (native.ts hitBox).
       ...r.marker && { hitBox: !0 },
       fontSize: x?.fontSize ?? Jn(p, r.fontSize ?? l, r.width - 12, r.height - 6)
     }, relationships: { associations: [] } };
@@ -496,7 +494,6 @@ const pt = {
     const l = e.slice(7);
     return t.cards.some((i) => i.id === l) ? Ht(t, l, "end", n, s, e) : e === "handle-launch" ? de(t, n, s, a) : e === "handle-funding" && t.hiring?.funding ? ge(t, n, s) : e === ot && t.clock ? ue(t, n, s, a) : e === lt && t.hiring ? fe(t, n, s, a) : null;
   },
-  // A note let go over the days starts its task on the day under it; on the team names, or on a phone (rows, not days), at the start.
   noteDay(t, e, n) {
     const a = E(t, n);
     return a.narrow || e.x < a.x0 ? null : (e.x - a.x0) / a.dayW;
@@ -708,10 +705,6 @@ const we = {
     }
     return null;
   },
-  /**
-   * The target's grip: dragged right it raises the target, left it lowers it, in the gauge's steps, on the scale the
-   * drag started with (the gauge draws on past its end for a target held beyond it). One set_target on the drop.
-   */
   handleDrag(t, e, n, a) {
     if (e !== "handle-target") return null;
     const s = P(t, a), c = s.parts.find((m) => m.name === "handle-target"), l = Z(t, a), i = yt(l), o = l / (s.width - 8), h = { ...a, gaugeScale: l }, r = Hn(t, { field: "target" });

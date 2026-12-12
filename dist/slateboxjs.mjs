@@ -1,7 +1,7 @@
-import { e as pt, E as fe, o as V, B as Et, G as rn, a as B, M as ee, S as Os, P as Ps, b as Is, L as Ds, g as Uo, c as Ls, d as pe, r as He, s as $e, p as ge, t as an, R as Gs, C as zs, f as Bs, D as On, h as Pn, i as Fs } from "./ShapeRegistry-COccCkU9.mjs";
+import { e as pt, E as fe, o as V, B as Et, G as rn, a as B, M as ee, S as Os, P as Ps, b as Is, L as Ds, g as Uo, c as Ls, d as pe, r as He, s as $e, p as ge, t as an, R as Gs, C as zs, f as Bs, D as On, h as Pn, i as Fs } from "./ShapeRegistry-D2JKY-fe.mjs";
 import { c as Hs, s as $s } from "./connectorPath-Bx1yE8EO.mjs";
-import { n as ne, s as In, f as Us, a as Ws, N as Dn, b as ln, c as Ys, d as Zs, p as Wo, m as Xs, e as js, M as Wt, i as kt, g as Ln, h as Tt, j as Vs, k as qs, l as Ks, o as Js, q as Qs, A as tr, r as er, t as Gn, u as nr, E as Dt, v as Yo, w as or, x as Zo, y as ir, D as zn, z as sr, B as rr, C as ar, T as it, F as Xo, G as jo, H as lr, I as cr, J as hr, K as dr, L as ur, O as yt, P as fr, Q as pr, R as Vo, S as Bn, U as gr, V as mr, W as qo, X as yr, Y as br, Z as vr, _ as Fn, $ as wr, a0 as Ue, a1 as xr, a2 as Sr, a3 as Ar, a4 as Ko, a5 as Cr, a6 as at, a7 as Er, a8 as _r, a9 as kr } from "./describe-9x8b0sRa.mjs";
-import { aa as vd, ab as wd, ac as xd, ad as Sd, ae as Ad, af as Cd, ag as Ed, ah as _d, ai as kd, aj as Td, ak as Md, al as Rd } from "./describe-9x8b0sRa.mjs";
+import { n as ne, s as In, f as Us, a as Ws, N as Dn, b as ln, c as Ys, d as Zs, p as Wo, m as Xs, e as js, M as Wt, i as kt, g as Ln, h as Tt, j as Vs, k as qs, l as Ks, o as Js, q as Qs, A as tr, r as er, t as Gn, u as nr, E as Dt, v as Yo, w as or, x as Zo, y as ir, D as zn, z as sr, B as rr, C as ar, T as it, F as Xo, G as jo, H as lr, I as cr, J as hr, K as dr, L as ur, O as yt, P as fr, Q as pr, R as Vo, S as Bn, U as gr, V as mr, W as qo, X as yr, Y as br, Z as vr, _ as Fn, $ as wr, a0 as Ue, a1 as xr, a2 as Sr, a3 as Ar, a4 as Ko, a5 as Cr, a6 as at, a7 as Er, a8 as _r, a9 as kr } from "./describe-CIrePt5w.mjs";
+import { aa as vd, ab as wd, ac as xd, ad as Sd, ae as Ad, af as Cd, ag as Ed, ah as _d, ai as kd, aj as Td, ak as Md, al as Rd } from "./describe-CIrePt5w.mjs";
 import { shapeTextBox as Tr } from "./shapes.mjs";
 var Hn = (i) => (i.changedTouches && (i = i.changedTouches[0]), {
   x: i.clientX,
@@ -683,21 +683,10 @@ function Zn(i, t, e, n, o, s) {
   u.attr({
     id: d,
     viewBox: "0 0 " + l + " " + c,
-    // Both ends are BASE-anchored. Geometry trims the drawn line by one marker
-    // length, leaving the head to fill the gap to the node edge. The thin stroke
-    // therefore never runs through the triangle or blunts its point.
     refX: e ? String(l) : "0",
     refY: c / 2,
-    // Center vertically
-    // userSpaceOnUse (was "strokeWidth"): with strokeWidth units the rendered
-    // marker is markerWidth × strokeWidth, but markerSize ALREADY scales with
-    // strokeWidth (strokeWidth*3+6) — so the arrowhead was double-scaled and grew
-    // ~10× the line width (a huge triangle). In user space the arrowhead is a
-    // sensible absolute size that still grows with thicker lines via markerSize,
-    // matching Miro's slim proportional heads.
     markerUnits: "userSpaceOnUse",
     markerWidth: l,
-    // absolute px (viewBox already 0..arrowWidth)
     markerHeight: c,
     orient: "auto"
   });
@@ -744,7 +733,7 @@ function Xn(i, t) {
 }
 let Ze = null, Ce = null;
 function ei() {
-  return Ce || (Ce = import("./handles-CbUB1I5R.mjs").then((i) => Ze = i)), Ce;
+  return Ce || (Ce = import("./handles-ULy9LtTP.mjs").then((i) => Ze = i)), Ce;
 }
 function jn(i, t) {
   if (Ze) return Ze.updateHandles(i, t);
@@ -779,7 +768,7 @@ zr(globalThis, () => {
 const ie = "data-sb-culled", Ee = { active: 0 }, ni = (i, t) => Ee.active && Ee.all ? Ee.all(i, t) : t(), Pt = (i, t) => ni([i], t);
 function Br(i) {
   let t = null, e = null, n = !1, o = !1, s = null;
-  const r = () => e || (e = import("./viewCull-C2IbFq_Q.mjs").then(
+  const r = () => e || (e = import("./viewCull-xXHckysn.mjs").then(
     (a) => o ? null : t = new a.ViewCull(i),
     (a) => (e = null, console.warn("SLATE: the view cull could not load", a), null)
   ));
@@ -929,7 +918,6 @@ function qr(i, t) {
     stroke: e.debugMode ? "#ff0000" : "#000000",
     "stroke-width": e.clickAreaWidth,
     "stroke-opacity": e.debugMode ? 0.5 : 0.01,
-    // Visible in debug mode, nearly invisible otherwise
     "pointer-events": "stroke"
   });
   try {
@@ -1062,16 +1050,6 @@ function qr(i, t) {
 }
 pt(fe, {
   connectable: qr,
-  /**
-   * makeConnectableAndInteractive
-   * Creates a connection to target and makes both elements interactive
-   *
-   * @param {Object} connectOptions Options for the connectable plugin
-   * @param {SVGElement} target The target element to connect to
-   * @param {Object} selectOptions Options for the select plugin
-   * @param {Object} dragOptions Options for the draggable plugin
-   * @return {Connectable} The connectable instance.
-   */
   makeConnectableAndInteractive: function(i, t, e, n) {
     const o = this.connectable(i, t);
     return o.makeInteractive(e, n), o;
@@ -1229,10 +1207,6 @@ class ui {
   constructor() {
     this.el = null;
   }
-  /**
-   * @param coarse - a finger: the pill goes above the touch point, where the hand
-   *                 does not cover it (a mouse: below and to the right)
-   */
   show(t, e, n, o = !1) {
     if (typeof document > "u") return;
     if (!this.el) {
@@ -1258,12 +1232,6 @@ function fa(i, t, e) {
   ) ? u : null;
 }
 class fi {
-  /**
-   * Creates resize/rotate handle management for a node.
-   *
-   * @param node    - The parent Node instance
-   * @param options - Resize/rotate configuration
-   */
   constructor(t, e = {}) {
     this.isActive = !1, this._interacting = !1, this._didRotate = !1, this._didResize = !1, this._readout = new ui(), this._cancelled = !1, this._keyPending = !1, this.onGestureKey = (n) => {
       if (n.key !== "Escape" || !this._interacting || !this._rot) return;
@@ -1282,7 +1250,6 @@ class fi {
       ...e
     };
   }
-  /** Enable resize and rotate handles on the node. */
   enable() {
     if (this.isActive) return;
     if (this.target = this.node.resizeTarget ?? this.node.backgroundRect, !this.target) {
@@ -1297,18 +1264,10 @@ class fi {
       const s = this.target;
       if (typeof s.select == "function" && (s.select({
         rotationPoint: e ? o : this.options.rotateEnabled,
-        // svg.select.js' default updateHandle divides by the distance between
-        // adjacent handle points; when a transient/degenerate bbox makes points
-        // coincide (or the screenCTM collapses), that divide-by-zero plots
-        // "NaN" polyline points and floods the console (notably on multi-select
-        // via the keyboard). This replicates the default L-bracket exactly but
-        // guards the division and never plots non-finite points.
         updateHandle: (r, a, l, c) => {
           const h = c[(l - 1 + c.length) % c.length], d = c[(l + 1) % c.length], u = fa(a, h, d);
           u && r.plot(u);
         },
-        // A screen-sized knob with a rotate icon outside the top-right corner,
-        // in place of the plugin's 5-unit dot above top-centre.
         createRot: ci,
         updateRot: hi
       }), (e ? o : this.options.rotateEnabled) && this.wireKnobKeyboard()), (e ? n || o : this.options.resizeEnabled) && typeof s.resize == "function" && s.resize({
@@ -1325,11 +1284,6 @@ class fi {
       console.warn("Failed to enable resize/rotate:", s);
     }
   }
-  /**
-   * Keep svg.select.js' generated control layer non-obscuring and make the
-   * L-shaped polyline handles easier to grab. These inline attributes are
-   * intentional because consumers can use the built JS without loading CSS.
-   */
   styleSelectionUi() {
     try {
       const t = this.target.node, e = t.ownerSVGElement || t;
@@ -1347,7 +1301,6 @@ class fi {
       );
     }
   }
-  /** The rotate knob's group in the overlay, if drawn. */
   knobElement() {
     try {
       return this.target?.remember?.("_selectHandler")?.selection?.node?.querySelector?.("g.svg_select_handle_rot") ?? null;
@@ -1355,11 +1308,6 @@ class fi {
       return null;
     }
   }
-  /**
-   * The knob is a keyboard control too: Tab reaches it, arrows turn the note by 1°
-   * (Shift: to the next 15°), Home puts it back to 0°. It handles its own keys so
-   * the canvas's arrow-key nudge never sees them.
-   */
   wireKnobKeyboard() {
     const t = this.knobElement();
     if (!t) return;
@@ -1396,24 +1344,20 @@ class fi {
       /^Arrow|^Home$/.test(n.key) && this.commitKeyRotation();
     });
   }
-  /** Move keyboard focus to the rotate knob, if it is drawn and usable. */
   focusKnob() {
     const t = this.isActive ? this.knobElement() : null;
     return !t || t.style.display === "none" || !(t.getBoundingClientRect().width > 0) ? !1 : (t.focus(), document.activeElement === t);
   }
-  /** Turn the note from the keyboard now; save it when the key is released or after a pause. */
   previewKeyRotation(t) {
     const e = this.node;
     e && (e.applyInteractionRotation(St(t)), e.finalizeInteraction(), e.slate?.notifyNodeChanged(e), this._keyPending = !0, clearTimeout(this._keyCommitTimer), this._keyCommitTimer = setTimeout(() => this.commitKeyRotation(), 700));
   }
-  /** Save the keyboard's pending turn as one step (broadcast + announce), if there is one. */
   commitKeyRotation() {
     if (clearTimeout(this._keyCommitTimer), !this._keyPending) return;
     this._keyPending = !1;
     const t = this.node;
     t && this.rotateTo(t.options.rotate?.rotationAngle ?? 0);
   }
-  /** Turn the note to an absolute angle as one finished step (keyboard). */
   rotateTo(t) {
     const e = this.node;
     if (!e) return;
@@ -1437,7 +1381,6 @@ class fi {
       return 1;
     }
   }
-  /** A client point in the canvas's world coordinates (the note's options space). */
   toWorld(t) {
     try {
       const e = this.node.slate?.canvas?.node?.getScreenCTM?.();
@@ -1448,7 +1391,6 @@ class fi {
       return null;
     }
   }
-  /** Keep the selection outline but remove the handles a governed note may not use. */
   hideHandles(t, e) {
     const n = [
       t ? ".svg_select_handle:not(.svg_select_handle_rot)" : "",
@@ -1463,7 +1405,6 @@ class fi {
       } catch {
       }
   }
-  /** Disable resize and rotate handles on the node. */
   disable() {
     if (this.isActive) {
       this.commitKeyRotation();
@@ -1552,7 +1493,6 @@ class fi {
   isEnabled() {
     return this.isActive;
   }
-  /** Destroy the resize/rotate instance, disabling all plugins and clearing references */
   destroy() {
     this.disable(), this.node = null, this.target = null;
   }
@@ -1569,19 +1509,12 @@ function pa(i, t) {
   return i === "dashed" ? `${e * 4} ${e * 3}` : i === "dotted" ? `0.1 ${e * 2.5}` : null;
 }
 class pi {
-  /**
-   * Creates a connector for a node. Manages connection lines to other nodes.
-   *
-   * @param node    - The parent Node instance
-   * @param options - Connector configuration (line color, width, type, etc.)
-   */
   constructor(t, e = {}) {
     this.connections = /* @__PURE__ */ new Map(), this.isActive = !1, this.node = t, this.slate = t.slate, this.options = {
       enabled: !1,
       padEllipse: !0,
       defaultLineColor: "#666666",
       defaultLineWidth: 2,
-      // svg.connectable.js defaults as specified by user
       type: "curved",
       color: "#007cff",
       strokeWidth: 3,
@@ -1594,7 +1527,6 @@ class pi {
       ...e
     }, console.log("CONNECTOR_DEBUG: Created connector for node", this.node.id);
   }
-  /** Enable the connector, making connection handles available. */
   enable() {
     if (!this.isActive)
       try {
@@ -1607,7 +1539,6 @@ class pi {
         console.warn("CONNECTOR_DEBUG: Failed to enable connector:", t);
       }
   }
-  /** Disable the connector and remove all connections. */
   disable() {
     if (this.isActive)
       try {
@@ -1669,10 +1600,8 @@ class pi {
           curveRadius: this.options.curveRadius,
           lineCurviness: o.lineCurviness,
           lineCurveType: o.lineCurveType,
-          // Edge-pin mode (optional): normalized local anchors {x,y} 0..1
           sourceAnchor: e.sourceAnchor,
           targetAnchor: e.targetAnchor,
-          // An orthogonal line goes around the other notes in its way (vendor utils/orthoRoute.js).
           obstacles: () => this.otherNoteBoxes(t)
         },
         t.svgGroup
@@ -1714,12 +1643,6 @@ class pi {
       ), null;
     }
   }
-  /**
-   * Connect this node to a bare WORLD point (free-floating endpoint, L1b).
-   * Backed by an invisible 1px "phantom" rect at the point so the existing
-   * svg.connectable geometry (edge-solve on the target's bbox) works unchanged.
-   * The synthetic id keys the connection like a normal one.
-   */
   connectToPoint(t, e, n = {}) {
     this.isActive || this.enable();
     const o = this.options.lineContainer || this.slate.canvas;
@@ -1803,13 +1726,6 @@ class pi {
       return console.error("CONNECTOR_DEBUG: Failed to update connection:", n), !1;
     }
   }
-  /**
-   * The boxes of the notes other than this line's two ends (canvas units, which are the canvas's SVG
-   * user units), for an orthogonal line to go around (vendor utils/orthoRoute.js decides which of them
-   * block it: not the ends' own parts, not the frames around notes). A note's group and whether a line
-   * reaches it tell its decorations (an icon on it) from the notes it frames (a grouped lane's linked
-   * cards), as core/lineLayer.ts reads them. Comments and hidden notes are left out.
-   */
   otherNoteBoxes(t) {
     const e = this.slate?.nodes?.allNodes ?? [], n = /* @__PURE__ */ new Set();
     for (const s of e)
@@ -1827,7 +1743,6 @@ class pi {
     }
     return o;
   }
-  /** Apply v1 line opacity/effect fields to the visible connector path. */
   applyLineAppearance(t, e) {
     const n = t?.connector;
     if (n?.attr && (n.attr(
@@ -1842,26 +1757,14 @@ class pi {
       n.attr("filter", o[e.lineEffect] || null), e.lineEffect === "pencil" && this.node?.filters?.applyTo?.("pencil", n);
     }
   }
-  /**
-   * Edge-pin mode: pin (or unpin with null) a connection's endpoint to a
-   * normalized local anchor {x,y} in 0..1 on the source or target node.
-   * A pinned endpoint stays on that point and rotates with the node; null
-   * restores auto-flow (nearest-edge). Re-solves immediately.
-   */
   setConnectionAnchor(t, e, n) {
     const o = this.getConnection(t);
     return o ? (e === "source" ? o.sourceAnchor = n : o.targetAnchor = n, o.connectable?.setAttachmentAnchor?.(e, n), !0) : !1;
   }
-  // ─── A line's ends (see LineEnds.ts) ─────────────────────────────
-  /** Whether an end of one of this note's lines follows its note, is pinned to a spot on its edge, or is free. */
   endState(t, e) {
     const n = this.connections.get(t), o = n?.connectable;
     return o ? (e === "source" ? o.source : o.target)?._isPhantomRect || e === "target" && n._phantom ? "free" : (e === "source" ? o.sourceAnchor : o.targetAnchor) ? "pinned" : "follow" : null;
   }
-  /**
-   * Where an end is on its note now, as an anchor: read from the line as drawn,
-   * so pinning an end that follows keeps it exactly where it is. Null for a free end.
-   */
   currentAnchor(t, e) {
     const n = this.connections.get(t);
     if (!n || this.endState(t, e) === "free") return null;
@@ -1877,26 +1780,12 @@ class pi {
       return n.connectable?.getCurrentAnchor?.(e) ?? null;
     }
   }
-  /**
-   * Pin an end where it is now ("pinned"), at a given spot ({x, y}), or let it
-   * follow its note ("follow"). Saved on the line, shared and undoable, like
-   * every line property. False for a free end or a line this note does not hold.
-   */
   setEnd(t, e, n) {
     const o = this.connections.get(t), s = o?.source;
     if (!o || s !== this.node || this.endState(t, e) === "free") return !1;
     const r = n === "follow" ? null : n === "pinned" ? this.currentAnchor(t, e) : In(n), a = e === "source" ? "sourceAnchor" : "targetAnchor";
     return s.relationships?.applyLineProperty(o.id, a, r), this.slate.broadcast?.("onLinePropertiesChanged", { id: s.id, associationId: o.id, prop: a, val: r }), this.describeHandles(o), this.slate.scheduleSelectionFrame?.(), !0;
   }
-  /**
-   * An end was dropped (the vendored lib has already moved the VIEW). The model
-   * follows: on another note the end moves there, pinned to the spot when dropped
-   * near the note's edge and following the note when dropped on its middle; on
-   * empty canvas the end stays where it was let go, free. A line whose starting
-   * end is let go belongs to the note at its far end from then on (drawn the same
-   * way). The line keeps its id. Deferred a tick so the lib's dragend finishes
-   * before the connection is drawn again.
-   */
   handleEndpointChange(t, e) {
     const { which: n, targetNodeId: o, isPhantom: s, point: r } = e;
     setTimeout(() => {
@@ -1957,21 +1846,13 @@ class pi {
     }
     this.reselect(h.id, c);
   }
-  /** Select a line again once it has been drawn anew (after its end moved). */
   reselect(t, e) {
     setTimeout(() => this.slate.selectLine?.(t, e), 0);
   }
-  /** Select one of this note's lines, as clicking it does. */
   selectConnection(t) {
     const e = this.connections.get(t);
     return !e || e.source !== this.node ? !1 : (this.showLineCog(e, e.connectable, e.target?.id), !0);
   }
-  /**
-   * Name each end handle of a selected line for what it is and does (a button
-   * in the tab order, with a tooltip), and handle its keys: Enter or Space pins
-   * an end where it is or lets it follow again; the arrow keys slide a pinned
-   * end round its note's edge; Delete removes the line; Escape leaves it.
-   */
   describeHandles(t, e = !0) {
     const n = t.connectable, o = (s) => {
       const r = String(s?.options?.text ?? "").replace(/\s+/g, " ").trim();
@@ -2005,14 +1886,6 @@ class pi {
       }));
     }
   }
-  /**
-   * Miro-style hover reveal for a connection's endpoint handles. Handles are
-   * hidden by default (CSS) and shown while the pointer is over the line, its
-   * hit area, or a handle — then hidden again on leave, UNLESS the connection is
-   * selected (`_handlesPinned`, set by showLineCog / cleared by clearLineCog).
-   * Handles are created lazily by the vendored lib, so we resolve them at event
-   * time rather than capturing them now.
-   */
   wireHandleReveal(t) {
     const e = () => [t.sourceHandle?.element, t.targetHandle?.element].filter(
       (r) => r && r.node
@@ -2081,11 +1954,6 @@ class pi {
       });
     }), m.attr("pointer-events", "all"), o._activeLineCog = m, this.selectLineConnectable(e), o.setSelectedLine?.(this.node, t.id, n, e), this.describeHandles(t);
   }
-  /**
-   * Select the connector so its endpoint handles show — this is what makes the
-   * endpoints draggable (L1 snap-anywhere). Tracked on the slate so
-   * clearLineCog() (canvas click / node select) deselects it — no stuck state.
-   */
   selectLineConnectable(t) {
     const e = this.slate;
     try {
@@ -2144,11 +2012,6 @@ class gi {
   constructor(t, e = {}) {
     this.assocMap = /* @__PURE__ */ new Map(), this.isActive = !1, this.node = t, this.slate = t.slate, this.isActive = e.enabled ?? !0;
   }
-  /**
-   * v1 contract: `.associations` is a plain ARRAY whose entries carry live
-   * `parent`/`child` node references (host apps read `a.parent.options.id`
-   * and PropType it as an array). The Map stays internal.
-   */
   get associations() {
     const t = this.node?.slate;
     return Array.from(this.assocMap.values()).map((e) => ({
@@ -2157,11 +2020,6 @@ class gi {
       child: t?.nodes?.one?.(e.childId) ?? (e.childId === this.node.id ? this.node : void 0)
     }));
   }
-  // ─── Association management ──────────────────────────────────────
-  /**
-   * Add an association from this node (parent) to a child node.
-   * Creates the visual connection via the Connector system.
-   */
   addAssociation(t, e) {
     const n = Ve(this.node.id, t.id, e), o = this.node.slate;
     return !e?.id && (o?.capabilitiesOf?.(this.node).canConnect === !1 || o?.capabilitiesOf?.(t).canConnect === !1) || (e?.id || (n.id = this.unusedId(n.id)), this.assocMap.set(n.id, n), this.renderAssociation(n, t), this.node.slate?.broadcast?.("addRelationship", { ...n }), console.log(
@@ -2173,9 +2031,6 @@ class gi {
       t.id
     )), n;
   }
-  /**
-   * Remove a specific association by child node ID.
-   */
   removeAssociation(t) {
     const e = this.assocMap.get(t), n = e ? [e] : Array.from(this.assocMap.values()).filter(
       (o) => o.childId === t
@@ -2193,20 +2048,11 @@ class gi {
       });
     return !0;
   }
-  /**
-   * Remove all associations from this node.
-   */
   removeAll() {
     const t = Array.from(this.assocMap.keys());
     for (const e of t)
       this.removeAssociation(e);
   }
-  /**
-   * Apply a single line property (from the line-properties pane) to one
-   * association: update the stored record (so it serializes/persists) AND
-   * re-render the connector. Used by the onLinePropertiesChanged apply path
-   * (local invoke + remote collab), which is why line edits now sync + persist.
-   */
   applyLineProperty(t, e, n) {
     let o = this.assocMap.get(t);
     if (!o) {
@@ -2225,9 +2071,6 @@ class gi {
       this.node.connector?.updateConnection(s, { [e]: n });
     return !0;
   }
-  /**
-   * Update all associations with new options (e.g., line color change).
-   */
   updateAssociationsWith(t) {
     for (const [e, n] of this.assocMap)
       Object.assign(n, t), this.node.connector && this.node.connector.updateConnection(n.id, {
@@ -2238,20 +2081,12 @@ class gi {
         lineDash: n.lineDash
       });
   }
-  /**
-   * Refresh all visual connections (e.g., after drag/move).
-   * Called during node drag to update connector positions.
-   */
   refresh() {
     console.log(
       "RELATIONSHIP_DEBUG: Refreshing associations for",
       this.node.id
     );
   }
-  /**
-   * Refresh only this node's own relationships (as parent).
-   * Used by Invoker when line color changes.
-   */
   refreshOwnRelationships() {
     for (const [t, e] of this.assocMap)
       if (this.slate.nodes.one(e.childId) && this.node.connector) {
@@ -2265,35 +2100,26 @@ class gi {
         });
       }
   }
-  // ─── Query methods ───────────────────────────────────────────────
-  /** Get all associations where this node is the parent */
   getAssociations() {
     return Array.from(this.assocMap.values());
   }
-  /** Get a specific association by child ID (the canonical edge to that child) */
   getAssociation(t) {
     return this.assocMap.get(`${this.node.id}->${t}`);
   }
-  /** True if an association with this exact id exists (parallel-edge aware). */
   hasAssociationId(t) {
     return this.assocMap.has(t);
   }
-  /** Check if this node has any associations */
   hasAssociations() {
     return this.assocMap.size > 0;
   }
-  /** Get count of associations */
   count() {
     return this.assocMap.size;
   }
-  // ─── Serialization ───────────────────────────────────────────────
-  /** Serialize all associations to JSON-compatible format */
   serialize() {
     return {
       associations: Array.from(this.assocMap.values())
     };
   }
-  // ─── Lifecycle ───────────────────────────────────────────────────
   enable() {
     this.isActive = !0;
   }
@@ -2303,16 +2129,9 @@ class gi {
   isEnabled() {
     return this.isActive;
   }
-  /** Destroy the relationships, removing all associations and clearing references */
   destroy() {
     this.removeAll(), this.disable(), this.assocMap.clear(), this.node = null, this.slate = null;
   }
-  // ─── Private helpers ─────────────────────────────────────────────
-  /**
-   * `id`, or `id~N` when a line on the slate already has it. Ids are unique across
-   * the slate, not only on this note: a line keeps its id when its starting end moves
-   * to another note, so `A->B` may be held by B while A connects to B again.
-   */
   unusedId(t) {
     const e = this.slate?.nodes?.allNodes || [], n = (s) => this.assocMap.has(s) || e.some((r) => r && r !== this.node && r.relationships !== this && r.relationships?.hasAssociationId?.(s));
     if (!n(t)) return t;
@@ -2324,9 +2143,6 @@ class gi {
     if (!this.node.connector) return;
     this.node.connector.isEnabled() || this.node.connector.enable();
     const n = {
-      // Drive the connection identity from the association id so parallel edges
-      // (`parent->child~N`) render as separate connections instead of colliding
-      // on the pair-based key.
       connectionId: t.id,
       lineColor: t.lineColor,
       lineWidth: t.lineWidth,
@@ -2353,27 +2169,16 @@ class gi {
     }
     e && this.node.connector.connectTo(e, n);
   }
-  /**
-   * Draw one of this note's lines again from its record (no change to the
-   * model, nothing sent): puts back a line whose end was dropped somewhere it
-   * cannot go, and redraws one whose end was re-pinned on its own note.
-   */
   redraw(t) {
     const e = this.assocMap.get(t);
     return !e || !this.node.connector ? !1 : (this.node.connector.disconnectById(e.id), this.renderAssociation(e, e.targetPoint ? null : this.slate.nodes.one(e.childId)), !0);
   }
-  /**
-   * Add a free-floating association whose target is a bare world point rather
-   * than a node (L1b). Backed by a phantom endpoint; broadcasts + persists like
-   * a normal association (targetPoint travels in the record).
-   */
   addFloatingAssociation(t, e) {
     const n = e?.childId || `__free_${Math.random().toString(36).slice(2, 10)}`, o = Ve(this.node.id, n, {
       ...e,
       parentId: this.node.id,
       childId: n,
       targetPoint: t,
-      // A free end is on no note, so it is not pinned to one.
       targetAnchor: null
     });
     return e?.id || (o.id = this.unusedId(o.id)), this.assocMap.set(o.id, o), this.renderAssociation(o, null), this.node.slate?.broadcast?.("addRelationship", { ...o }), o;
@@ -2383,37 +2188,23 @@ class mi {
   constructor(t) {
     this.patternElement = null, this.imageUrl = "", this.origWidth = 0, this.origHeight = 0, this.preserveAspectRatio = !0, this.node = t;
   }
-  /**
-   * Set an image fill on the node's background.
-   *
-   * Uses SVG pattern fills for proper scaling within the shape.
-   */
   set(t, e, n, o = !0) {
     this.imageUrl = t, this.origWidth = e || this.node.options.width || 100, this.origHeight = n || this.node.options.height || 60, this.preserveAspectRatio = this.node.options.imageFit === "cover" ? !1 : o, this.node.options.image = t, this.node.options.imageOrigWidth = this.origWidth, this.node.options.imageOrigHeight = this.origHeight, this.render();
   }
-  /**
-   * Clear the image fill and restore the background color.
-   */
   clear() {
     this.patternElement && (this.patternElement.remove(), this.patternElement = null), this.imageUrl = "", this.node.options.image = void 0;
     const t = this.node.contentPath ?? this.node.backgroundRect;
     t && t.fill(this.node.options.backgroundColor || "#f0f0f0");
   }
-  /** Destroy the images instance, clearing all image data */
   destroy() {
     this.clear(), this.node = null;
   }
-  /**
-   * Update the image (e.g., after resize).
-   */
   update() {
     this.imageUrl && this.render();
   }
-  /** Check if an image is set */
   hasImage() {
     return !!this.imageUrl;
   }
-  // ─── Private ─────────────────────────────────────────────────────
   render() {
     const t = this.node.contentPath ?? this.node.backgroundRect;
     if (!(!this.imageUrl || !t))
@@ -2547,19 +2338,15 @@ class yi {
     this.container = null, this.miniCanvas = null, this.viewportIndicator = null, this.nodeLayer = null, this.nodeShapes = /* @__PURE__ */ new Map(), this._enabled = !1, this.isDragging = !1, this.scale = 0.1, this.dragStartX = 0, this.dragStartY = 0, this.viewportStartX = 0, this.viewportStartY = 0, this.zoomControlsContainer = null, this.boundMouseMove = null, this.boundMouseUp = null, this.boundTouchMove = null, this.boundTouchEnd = null, this.refreshTimeoutId = null, this.pollIntervalId = null, this.zoomDisplayIntervalId = null, this.slate = t, this.options = {
       enabled: !1,
       position: "bottom-right",
-      // Miro-style: bottom-right by default
       width: 200,
       height: 150,
       backgroundColor: "rgba(255, 255, 255, 0.95)",
-      // Light enough that the notes and lanes under the rectangle read through it;
-      // the border carries the outline.
       viewportColor: "rgba(66, 133, 244, 0.12)",
       viewportBorderColor: "#4285f4",
       nodeColor: "#666666",
       borderRadius: 4,
       margin: 10,
       showZoomControls: !0,
-      // Show zoom controls by default
       ...e
     };
   }
@@ -2596,11 +2383,6 @@ class yi {
     const a = (t.options.width || 100) * this.scale, l = (t.options.height || 60) * this.scale;
     this.applyShapeRotation(e, t, s, r, a, l);
   }
-  /**
-   * Rotate a minimap shape to match the node's rotation, about its center.
-   * Absolute (transform, not the relative .rotate()) so repeated updates don't
-   * accumulate. Position (x/y attrs from move) is unaffected.
-   */
   applyShapeRotation(t, e, n, o, s, r) {
     const a = e.options.rotate?.rotationAngle || 0;
     try {
@@ -2608,10 +2390,6 @@ class yi {
     } catch {
     }
   }
-  /**
-   * Q4: tween a minimap shape to (x,y) with a short easeInOutQuad rAF animation,
-   * cancelling any in-flight tween so it retargets smoothly (e.g. during a drag).
-   */
   animateShapeMove(t, e, n, o = 220) {
     if (typeof requestAnimationFrame > "u") {
       try {
@@ -2643,11 +2421,6 @@ class yi {
     };
     t._beRaf = requestAnimationFrame(c);
   }
-  /**
-   * A note's silhouette in the minimap: a circle, the note's own outline for a
-   * path shape (a star stays a star, here and in its connected copies), or the
-   * box for a plain rectangle and anything without an outline.
-   */
   drawShape(t, e, n, o, s, r) {
     if (e.options.shape === "circle") {
       const c = Math.min(s, r) / 2;
@@ -2675,7 +2448,6 @@ class yi {
     }
     this.keepIndicatorOnTop();
   }
-  /** The viewport rectangle is the last thing painted in the minimap. */
   keepIndicatorOnTop() {
     if (this.viewportIndicator)
       try {
@@ -2781,7 +2553,6 @@ class yi {
     const n = this.viewportIndicator.bbox();
     this.viewportStartX = n.x, this.viewportStartY = n.y;
   }
-  /** Center the view on a point of the minimap. */
   jumpTo(t, e) {
     try {
       const n = this.miniCanvas.point(t, e), o = this.viewportIndicator?.bbox().width || 50, s = this.viewportIndicator?.bbox().height || 40, r = this.calculateContentBounds(), a = 100, l = (n.x - o / 2) / this.scale + r.minX - a, c = (n.y - s / 2) / this.scale + r.minY - a;
@@ -2811,11 +2582,6 @@ class yi {
       this.updateViewport();
     })), this.startPolling();
   }
-  /**
-   * Schedule a refresh using trailing-edge debounce.
-   * Waits until events settle (300ms of no activity) before refreshing.
-   * This avoids unnecessary updates during continuous operations like rotation.
-   */
   scheduleRefresh() {
     this.refreshTimeoutId !== null && window.clearTimeout(this.refreshTimeoutId), this.refreshTimeoutId = window.setTimeout(() => {
       this.refresh(), this.refreshTimeoutId = null;
@@ -2925,8 +2691,6 @@ function gn(i) {
   const t = { ...i };
   return i.showbirdsEye !== void 0 && (t.birdsEye = {
     enabled: !!i.showbirdsEye,
-    // Top-right by default so it doesn't collide with the host's bottom
-    // chat/huddle panel (slatebox docks those bottom-right).
     position: "top-right",
     ...i.sizeOfbirdsEye ? { width: i.sizeOfbirdsEye, height: i.sizeOfbirdsEye } : {},
     ...i.birdsEye || {}
@@ -2961,8 +2725,6 @@ function mn(i) {
 }
 function yn(i) {
   return {
-    // Persist the association id so parallel edges (`A->B~2`) survive a save/reload
-    // round-trip instead of collapsing back onto the canonical `A->B` and deduping.
     id: i.id,
     childId: i.childId,
     parentId: i.parentId,
@@ -3253,9 +3015,7 @@ function Aa(i) {
     "allowCollaboration",
     "defaultLineColor",
     "style",
-    // The infographic record (operations slate key infographic): the app's, kept as sent.
     "infographic",
-    // The slate as it was before it first wore a style (the host's "Revert to original").
     "styleOriginal",
     "layoutType",
     "disableAutoLayoutOfManuallyPositionedNodes",
@@ -3266,8 +3026,6 @@ function Aa(i) {
     "templateMarkdown",
     "templatePrompt",
     "ai",
-    // Which whole-slate replacement (undo/redo) this document already holds, so a
-    // client that loads it does not rebuild the slate from the room's copy (Collab.ts).
     "collabBaseline"
   ];
   for (const n of e)
@@ -3365,18 +3123,10 @@ class Y {
     this.undoStack = [], this.redoStack = [], this.undoHost = [], this.redoHost = [], this.debounceTimer = null, this.isRestoring = !1, this.restoreQueue = Promise.resolve(), this.pendingRestores = 0, this.gestureRecordDue = !1, this.undoSteps = [], this.redoSteps = [], this.undoTouched = [], this.redoTouched = [], this.gestureDepth = 0, this.gestureChanged = !1, this.listeners = /* @__PURE__ */ new Set(), this.lastState = "", this.carried = /* @__PURE__ */ new WeakMap(), this.slate = t, this.options = {
       enabled: !0,
       maxHistory: 50,
-      // Coalesce a burst of edits into one undo step, but land the snapshot soon
-      // after activity stops so undo is responsive.
       debounceMs: 500,
       ...e
     };
   }
-  /**
-   * Take a snapshot of the current state.
-   * Debounced to avoid excessive snapshots during rapid changes.
-   *
-   * @param init - If true, take immediately without debounce (initial state)
-   */
   snap(t = !1) {
     if (!(!this.options.enabled || this.isRestoring)) {
       if (t) {
@@ -3394,15 +3144,6 @@ class Y {
       }
     }
   }
-  /**
-   * Record a step as soon as the current gesture has made all its changes,
-   * without the pause that groups a burst of edits into one step.
-   *
-   * Deleting is one deliberate act: two notes deleted one after the other are
-   * two steps, and undo brings back the last one only. (Several selected notes
-   * deleted by one key press are still one step: their packages are all sent
-   * before this record is taken.)
-   */
   snapAfterGesture() {
     if (!(!this.options.enabled || this.isRestoring)) {
       if (this.debounceTimer && (clearTimeout(this.debounceTimer), this.debounceTimer = null), this.gestureDepth > 0) {
@@ -3414,52 +3155,29 @@ class Y {
       }));
     }
   }
-  /**
-   * Take an immediate snapshot, bypassing the debounce timer.
-   * Useful for programmatic undo/redo sequences where you need
-   * guaranteed snapshot state right now (e.g., tests, scripts).
-   */
   forceSnapshot() {
     !this.options.enabled || this.isRestoring || (this.debounceTimer && (clearTimeout(this.debounceTimer), this.debounceTimer = null), this.gestureRecordDue = !1, this.gestureChanged = !1, this.takeSnapshot());
   }
-  /** True while a change of this person's own waits to be recorded. */
   hasPending() {
     return !!(this.debounceTimer || this.gestureRecordDue || this.gestureChanged);
   }
-  /**
-   * Record a change still waiting for its pause (or its gesture) now, as a step of
-   * its own. Nothing happens when nothing is waiting.
-   */
   flushPending() {
     this.hasPending() && this.forceSnapshot();
   }
-  /**
-   * A pointer gesture began on the canvas (a drag, a resize, a rotation, a line drawn):
-   * whatever it changes is one step, recorded by {@link endGesture}. An edit already
-   * waiting for its pause is recorded first, as a step of its own.
-   */
   beginGesture() {
     this.options.enabled && (this.gestureDepth === 0 && this.debounceTimer && this.forceSnapshot(), this.gestureDepth += 1);
   }
-  /** True while a pointer gesture on the canvas is under way. */
   inGesture() {
     return this.gestureDepth > 0;
   }
-  /** The gesture begun with {@link beginGesture} is over: its changes, if any, are one step. */
   endGesture() {
     this.gestureDepth !== 0 && (this.gestureDepth -= 1, !(this.gestureDepth > 0 || !this.gestureChanged) && (this.gestureChanged = !1, this.gestureRecordDue = !0, queueMicrotask(() => {
       this.gestureRecordDue && (this.gestureRecordDue = !1, !(!this.slate || this.isRestoring) && this.takeSnapshot());
     })));
   }
-  /**
-   * Record a step a host made in its own state (see {@link HostStep}) as the next step
-   * of this person's history. A change of the drawing still waiting to be recorded is
-   * recorded first, as a step of its own. Redo history is cleared, as by any new step.
-   */
   recordHostStep(t) {
     !this.options.enabled || !this.slate || !t || typeof t.undo != "function" || typeof t.redo != "function" || (this.flushPending(), this.takeSnapshot(t));
   }
-  /** Whether there is something to undo and to redo now. */
   state() {
     const t = this.undoSteps[this.undoStack.length - 1], e = this.redoSteps[this.redoStack.length - 1];
     return {
@@ -3469,10 +3187,6 @@ class Y {
       redoLabel: this.canRedo() ? e?.label ?? null : null
     };
   }
-  /**
-   * Hear whenever there comes to be something, or nothing, to undo or redo, and what each
-   * undo or redo did. Called at once with the state as it is. Returns a function that stops it.
-   */
   subscribe(t) {
     if (typeof t != "function") return () => {
     };
@@ -3505,11 +3219,9 @@ class Y {
       }
     }
   }
-  /** Bring what the host keeps with the current record up to date (see Slate.beginHostStep). */
   refreshHostState() {
     !this.options.enabled || !this.slate || !this.undoStack.length || (this.undoHost[this.undoStack.length - 1] = this.hostState());
   }
-  /** True when going back from record `index` to the one before changes nothing (drawing and host state alike). */
   sameAsBefore(t) {
     if (t < 1) return !1;
     try {
@@ -3519,7 +3231,6 @@ class Y {
     }
     return Y.sameHost(this.undoHost[t - 1], this.undoHost[t]);
   }
-  /** True when redoing the top redo record changes nothing from the current record. */
   redoChangesNothing() {
     const t = this.redoStack[this.redoStack.length - 1], e = this.undoStack[this.undoStack.length - 1];
     if (!t || !e) return !1;
@@ -3530,7 +3241,6 @@ class Y {
     }
     return Y.sameHost(this.undoHost[this.undoStack.length - 1], this.redoHost[this.redoStack.length - 1]);
   }
-  /** Whether two records' host states (Map of policy to state) hold the same. */
   static sameHost(t, e) {
     const n = (o) => {
       try {
@@ -3541,11 +3251,6 @@ class Y {
     };
     return n(t) === n(e);
   }
-  /**
-   * Undo this person's last step. A step someone else has since changed so that going
-   * back would change nothing is passed over (and listeners are told so); the step
-   * before it is undone instead. Returns false when there was nothing to undo.
-   */
   undo() {
     this.hasPending() && this.forceSnapshot();
     let t = 0;
@@ -3561,10 +3266,6 @@ class Y {
     }
     return t && this.notify({ action: "undo", done: !1, skipped: t, message: jt }), !1;
   }
-  /**
-   * Redo the last undone step. A step someone else has since changed so that redoing it
-   * would change nothing is passed over. Returns false when there was nothing to redo.
-   */
   redo() {
     let t = 0;
     for (; this.redoStack.length > 0; ) {
@@ -3580,11 +3281,6 @@ class Y {
     }
     return t && this.notify({ action: "redo", done: !1, skipped: t, message: jt }), !1;
   }
-  /**
-   * The slate as it is now, taken just before other people's changes are
-   * applied to it; pass it to {@link absorbRemote} once they have been. Null
-   * when this slate keeps no history.
-   */
   beforeRemote() {
     if (!this.options.enabled || !this.slate) return null;
     try {
@@ -3593,16 +3289,6 @@ class Y {
       return null;
     }
   }
-  /**
-   * Other people's changes were applied to the slate (ordinary edits, or a
-   * whole-slate replacement from their undo or redo). Records are whole slates,
-   * so going back to one would put back the slate as this person recorded it and
-   * take away everything the others did since, however long ago this person's
-   * own step was. Their change is therefore carried into every record, undo and
-   * redo alike: an undo then takes back only this person's own step.
-   *
-   * @param before - the slate just before those changes (see {@link beforeRemote})
-   */
   absorbRemote(t) {
     if (!this.options.enabled || !this.slate) return;
     let e;
@@ -3633,23 +3319,18 @@ class Y {
     const o = t && this.carried.get(t) || /* @__PURE__ */ new Set();
     return [...n].some((s) => !o.has(s));
   }
-  /** Check if undo is available */
   canUndo() {
     return this.undoStack.length > 1;
   }
-  /** Check if redo is available */
   canRedo() {
     return this.redoStack.length > 0;
   }
-  /** Clear all history */
   clear() {
     this.undoStack = [], this.redoStack = [], this.undoHost = [], this.redoHost = [], this.undoSteps = [], this.redoSteps = [], this.undoTouched = [], this.redoTouched = [], this.debounceTimer && (clearTimeout(this.debounceTimer), this.debounceTimer = null), this.gestureRecordDue = !1, this.gestureChanged = !1, this.notify();
   }
-  /** Destroy the undo/redo system, clearing all history and references */
   destroy() {
     this.clear(), this.listeners.clear(), this.isRestoring = !1, this.gestureDepth = 0, this.slate = null;
   }
-  // ─── Private ─────────────────────────────────────────────────────
   takeSnapshot(t = null) {
     let e;
     try {
@@ -3659,16 +3340,9 @@ class Y {
     }
     this.redoStack = [], this.redoHost = [], this.redoSteps = [], this.redoTouched = [], this.undoStack.push(e), this.undoHost.push(this.hostState()), this.undoSteps.push(t), this.undoTouched.push(!1), this.undoStack.length > this.options.maxHistory && (this.undoStack.shift(), this.undoHost.shift(), this.undoSteps.shift(), this.undoTouched.shift(), this.undoSteps[0] = null), this.notify();
   }
-  /**
-   * The slate as a record: plain data, copied all the way down. A serialized note can share
-   * nested objects with the live note (its `rotate` while it is not rotated), and a later
-   * change to the live note would otherwise change the record with it (undoing a first
-   * rotation left the note rotated).
-   */
   static capture(t) {
     return JSON.parse(JSON.stringify(ye(t)));
   }
-  /** What the slate's host policies keep with a record taken now. */
   hostState() {
     try {
       return this.slate?.undoHostState?.() ?? null;
@@ -3676,11 +3350,9 @@ class Y {
       return null;
     }
   }
-  /** The ids of the ordinary notes a slate document holds. */
   static noteIds(t) {
     return new Set((t?.nodes ?? []).map((e) => e?.options?.id).filter((e) => typeof e == "string"));
   }
-  /** A host step that did nothing is not offered the other way round. */
   dropStep(t, e) {
     const o = (e === "undo" ? this.redoSteps : this.undoSteps).lastIndexOf(t);
     if (!(o < 0))
@@ -3748,7 +3420,6 @@ class Y {
       this.pendingRestores -= 1, this.pendingRestores === 0 && (this.isRestoring = !1), this.notify(a);
     });
   }
-  /** Resolves once every undo and redo asked for so far has been carried out. */
   whenRestored() {
     return this.restoreQueue.then(() => {
     });
@@ -3908,7 +3579,6 @@ class Ai {
   updateOptions(t) {
     this.options = { ...this.options, ...t }, this.options.enabled ? this.enable() : this.disable();
   }
-  /** Listen for pastes on the page and drops on this canvas. */
   enable() {
     if (this.options.enabled = !0, this.onPaste || typeof document > "u") return;
     this.onPaste = (e) => this.handlePaste(e), this.onDragOver = (e) => this.handleDragOver(e), this.onDrop = (e) => this.handleDrop(e), this.onPress = () => {
@@ -3925,11 +3595,6 @@ class Ai {
   destroy() {
     this.disable(), this.slate = null;
   }
-  /**
-   * Make a media note for `url` with its centre at `at` (canvas coordinates; the
-   * middle of the view when left out). False when the address is not a video a
-   * note plays, or this viewer may not add notes.
-   */
   add(t, e, n = "call") {
     const o = Wo(t);
     if (!o || !this.canAdd()) return !1;
@@ -3951,7 +3616,6 @@ class Ai {
     }
     return !0;
   }
-  // ─── Private ─────────────────────────────────────────────────────
   canAdd() {
     const t = this.slate;
     return !!t && t.options?.enabled !== !1 && !t.isReadOnly?.() && !t.isCommentOnly?.();
@@ -3965,7 +3629,6 @@ class Ai {
       return { x: 0, y: 0 };
     }
   }
-  /** A paste belongs to the canvas when focus is on the page itself or inside this canvas, never in a field. */
   ownsPaste(t) {
     const e = t;
     return !e || !this.slate?.element || e.tagName === "INPUT" || e.tagName === "TEXTAREA" || e.isContentEditable || e.closest?.('[role="dialog"], [aria-modal="true"]') ? !1 : this.slate.element.contains(e) ? !0 : e !== document.body && e !== document.documentElement ? !1 : Rt ? Rt === this : Me.size === 1;
@@ -4005,15 +3668,12 @@ class Ci {
   constructor(t) {
     this.el = null, this.targetNodes = [], this.boundContext = null, this.boundDismiss = null, this.boundEsc = null, this.slate = t;
   }
-  /** Bind the global contextmenu handler. */
   enable() {
     this.boundContext || (this.boundContext = (t) => this.onContextMenu(t), document.addEventListener("contextmenu", this.boundContext, !0));
   }
-  /** Unbind + close. */
   disable() {
     this.boundContext && (document.removeEventListener("contextmenu", this.boundContext, !0), this.boundContext = null), this.close();
   }
-  // ─── Private ─────────────────────────────────────────────────────
   onContextMenu(t) {
     const e = t.target;
     if (e?.closest?.(".sb-inline-editor")) {
@@ -4093,18 +3753,15 @@ class Ci {
   forEachTarget(t) {
     for (const e of this.targetNodes) t(e);
   }
-  /** Delete the target nodes (removeNode broadcasts onNodeDeleted → persists). */
   deleteTargets() {
     if (!(this.slate.isReadOnly?.() || this.slate.isCommentOnly?.())) {
       for (const t of [...this.targetNodes]) this.slate.mayDelete?.(t) !== !1 && this.slate.removeNode?.(t.id);
       this.slate.clearSelection?.();
     }
   }
-  /** Duplicate these notes (offset +20,+20, connections between them kept) and select the copies. */
   duplicate(t) {
     this.targetNodes = [...t], this.duplicateTargets();
   }
-  /** Duplicate the target nodes offset (+20,+20); addNode broadcasts → persists. */
   duplicateTargets() {
     if (this.slate.isReadOnly?.() || this.slate.isCommentOnly?.()) return;
     const t = [], e = /* @__PURE__ */ new Map(), n = new Set(this.targetNodes.map((s) => s.id));
@@ -4167,23 +3824,18 @@ const Ft = class Ft {
       ...e
     };
   }
-  /** Bind global keyboard shortcuts */
   bindGlobal() {
     this.boundHandler || (this.boundHandler = (t) => this.handleKeyDown(t), document.addEventListener("keydown", this.boundHandler), console.log("KEYBOARD_DEBUG: Global bindings active"));
   }
-  /** Unbind global keyboard shortcuts */
   unbindGlobal() {
     this.boundHandler && (document.removeEventListener("keydown", this.boundHandler), this.boundHandler = null, console.log("KEYBOARD_DEBUG: Global bindings removed"));
   }
-  /** Enable keyboard shortcuts */
   enable() {
     this.options.enabled = !0;
   }
-  /** Disable keyboard shortcuts (keeps bindings, ignores events) */
   disable() {
     this.options.enabled = !1;
   }
-  // ─── Private ─────────────────────────────────────────────────────
   handleKeyDown(t) {
     if (!this.options.enabled) return;
     const e = t.target;
@@ -4279,7 +3931,6 @@ const Ft = class Ft {
       }
     }
   }
-  /** A host that took the arrows over (slate.claimArrowKeys) gets them first; true means it kept the key. */
   offerArrowToHost(t) {
     const e = this.slate.arrowKeysClaim?.();
     if (typeof e != "function") return !1;
@@ -4300,15 +3951,12 @@ const Ft = class Ft {
       this.slate.clearSelection();
     }
   }
-  /** What may be done to `node` (everything, unless a host policy governs it). */
   caps(t) {
     return this.slate.capabilitiesOf?.(t) ?? {};
   }
-  /** Whether a host policy governs `node`. */
   governed(t) {
     return !!this.slate.governanceOf?.(t);
   }
-  /** Give a key to the policy of the single selected governed note. True when it handled the key. */
   offerKeyToPolicy(t) {
     const e = this.slate.getSelectedNodes?.() ?? [];
     if (e.length !== 1) return !1;
@@ -4333,7 +3981,6 @@ const Ft = class Ft {
     const e = this.slate.nodes.allNodes;
     e.length > 0 && this.slate.selectNodes(e, !1);
   }
-  /** Stop every video playing on the slate; true when one was. */
   stopPlayingMedia() {
     let t = !1;
     for (const e of this.slate.nodes?.allNodes ?? [])
@@ -4347,11 +3994,6 @@ const Ft = class Ft {
     }
     this.slate.clearSelection();
   }
-  /**
-   * A serializable snapshot of a node's paintable options — enough to recreate
-   * it, minus identity (id) and relationship arrays (which reference the OLD node
-   * ids and would create dangling connections on a copy).
-   */
   snapshotNode(t) {
     let e = {};
     try {
@@ -4362,11 +4004,6 @@ const Ft = class Ft {
     const n = e.id;
     return delete e.id, delete e.parentArrowForChildren, delete e.noChildArrowForChildren, delete e.associations, delete e.relationships, n && (e.__srcId = n), e;
   }
-  /**
-   * Capture the connectors whose BOTH endpoints are within `nodes` — the internal
-   * edges of a selection. Duplicating/pasting a connected group must recreate these
-   * between the copies (Miro parity), or the copies come out disconnected.
-   */
   internalEdges(t) {
     const e = new Set(t.map((o) => o.id)), n = [];
     for (const o of t) {
@@ -4386,18 +4023,15 @@ const Ft = class Ft {
     }
     return n;
   }
-  /** Ctrl/Cmd+C — copy the selected nodes to the internal clipboard. */
   copySelected(t) {
     const e = (this.slate.getSelectedNodes?.() || []).filter(
       (n) => this.caps(n).canDuplicate !== !1
     );
     e.length !== 0 && (t.preventDefault(), this.clipboard = e.map((n) => this.snapshotNode(n)), this.clipboardEdges = this.internalEdges(e), this.pasteCount = 0, this.slate.announce?.(`Copied ${this.clipboard.length} node(s)`));
   }
-  /** Ctrl/Cmd+V — paste the clipboard nodes (offset), then select the copies. */
   pasteClipboard(t) {
     this.clipboard.length !== 0 && (t.preventDefault(), this.pasteCount++, this.createCopies(this.clipboard, 20 * this.pasteCount, this.clipboardEdges));
   }
-  /** Ctrl/Cmd+] — bring the selected node(s) to the front of the z-order. */
   bringToFront(t) {
     const e = (this.slate.getSelectedNodes?.() || []).filter((n) => !this.governed(n));
     if (e.length !== 0) {
@@ -4405,7 +4039,6 @@ const Ft = class Ft {
       for (const n of e) n.toFront?.();
     }
   }
-  /** Ctrl/Cmd+[ — send the selected node(s) to the back of the z-order. */
   sendToBack(t) {
     const e = (this.slate.getSelectedNodes?.() || []).filter((n) => !this.governed(n));
     if (e.length !== 0) {
@@ -4413,7 +4046,6 @@ const Ft = class Ft {
       for (const n of e) n.toBack?.();
     }
   }
-  /** Ctrl/Cmd+D — duplicate the current selection in place (offset). */
   duplicateSelected(t) {
     const e = (this.slate.getSelectedNodes?.() || []).filter(
       (o) => this.caps(o).canDuplicate !== !1
@@ -4423,11 +4055,6 @@ const Ft = class Ft {
     const n = e.map((o) => this.snapshotNode(o));
     this.createCopies(n, 20, this.internalEdges(e));
   }
-  /**
-   * Create fresh nodes from option snapshots, offset by (offset,offset) and each
-   * given a new id, then select the new nodes. addNode() broadcasts onNodeAdded,
-   * so copies persist + sync to collab peers like any other added node.
-   */
   createCopies(t, e, n = []) {
     if (this.slate.isReadOnly?.() || this.slate.isCommentOnly?.()) return;
     const o = [], s = /* @__PURE__ */ new Map();
@@ -4509,19 +4136,9 @@ const Ft = class Ft {
     const e = document.activeElement, o = this.slate.getAllNodes().find((s) => s.svgGroup?.node === e);
     o && (t.preventDefault(), this.slate.selectNodes([o], !1));
   }
-  /** A key press that produces one character of text, with no Ctrl/Cmd/Alt chord. */
   static isTypingKey(t) {
     return t.ctrlKey || t.metaKey || t.altKey || t.isComposing ? !1 : typeof t.key == "string" && Array.from(t.key).length === 1;
   }
-  /**
-   * Type-to-edit: with exactly one editable note selected and no editor open, a
-   * character key opens the note's editor with the caret after its existing text and
-   * types that character there. It appends; it never replaces what the note says.
-   *
-   * Returns false (leaving the key to its existing meaning) for read-only and
-   * comment-only viewers, locked notes, comments, artwork and multi-selections, and
-   * whenever keyboard focus is on some other control of the canvas.
-   */
   typeIntoSelected(t) {
     if (t.defaultPrevented) return !1;
     const e = this.slate.getSelectedNodes?.() ?? this.slate.selectedNodes ?? [];
@@ -4531,10 +4148,6 @@ const Ft = class Ft {
     const o = t.target, s = n.svgGroup?.node, r = !!s && s.contains(o), a = o === document.body || o === document.documentElement || o === this.slate.element || o === this.slate.canvas?.node;
     return !r && !a || t.key === " " && !a ? !1 : (t.preventDefault(), n.editor.startInline({ caret: "end", insert: t.key, heldKey: t.key }) === !0);
   }
-  /**
-   * Enter on a selected group (all its members, not yet entered) goes into it, selecting the member last under
-   * the pointer, else its first note with words to edit; Enter again then edits that note, Escape steps back out.
-   */
   enterSelectedGroup(t) {
     const e = this.slate, n = e.selectedNodes || [], o = n[0]?.options?.groupId;
     if (n.length < 2 || !o || e.getEnteredGroupId?.() === o || e.isReadOnly?.() || n.some((r) => r.options?.groupId !== o)) return !1;
@@ -4545,11 +4158,6 @@ const Ft = class Ft {
       n.includes(s) ? s : n.find((r) => String(r.options?.text ?? "").trim() && r.canEditTextInline?.())
     ), !0;
   }
-  /**
-   * If exactly one node is selected, begin inline text editing on it.
-   * Returns true when it started an edit (so callers can stop falling through).
-   * Skips SVG-content nodes (they have no editable text).
-   */
   startInlineEditSelected(t) {
     const e = this.slate.selectedNodes || [];
     if (e.length !== 1) return !1;
@@ -4567,19 +4175,10 @@ class Ei {
   constructor(t) {
     this.steps = [], this.currentStep = -1, this.isActive = !1, this.zoomLevel = 1.5, this._animRaf = null, this.slate = t;
   }
-  /**
-   * The notes a presentation may stop at. Decoration a host draws behind or beside
-   * its own notes (a drag policy's `canSelect: false`: a workshop's lane columns and
-   * captions) is scenery, never a stop.
-   */
   stops() {
     const t = this.slate.nodes?.allNodes || [];
     return typeof this.slate.capabilitiesOf != "function" ? [...t] : t.filter((e) => this.slate.capabilitiesOf(e).canSelect !== !1);
   }
-  /**
-   * Extract presentation layout from current nodes.
-   * Orders nodes by their _presentationIndex or by position (top-to-bottom, left-to-right).
-   */
   extractLayout(t) {
     let e = this.stops();
     if (t?.nodeIds) {
@@ -4596,14 +4195,6 @@ class Ei {
       index: o
     })), this.steps;
   }
-  /**
-   * Build the hierarchical presentation layout (preziData) — a tree of root
-   * nodes → children with per-node metrics + descriptions. This is the structure
-   * the AI consumes to decide the presentation ORDER (ported from v1
-   * slate.extractPresentationLayout). Bbox is relative to `orientData`'s left/top
-   * when the host gives it (as v1 did: the origin of the SVG export the host
-   * plays the presentation over), otherwise to the stops' own top-left.
-   */
   extractPresentationLayout(t = {}) {
     const e = this.stops().filter((g) => !g.options?.isCategory);
     let n = 1 / 0, o = 1 / 0, s = -1 / 0, r = -1 / 0;
@@ -4645,11 +4236,6 @@ class Ei {
       nodes: p
     };
   }
-  /**
-   * Set the step order explicitly (e.g. from the AI's returned ordering). IDs
-   * that don't exist are skipped; any nodes the AI omitted are appended in the
-   * default layout order so nothing is lost.
-   */
   setStepOrder(t) {
     const e = new Set(this.stops().map((s) => s.id)), n = /* @__PURE__ */ new Set(), o = [];
     return (t || []).forEach((s) => {
@@ -4658,30 +4244,21 @@ class Ei {
       n.has(s.nodeId) || (n.add(s.nodeId), o.push(s.nodeId));
     }), this.steps = o.map((s, r) => ({ nodeId: s, index: r })), this.currentStep = -1, this.steps;
   }
-  /** Start presentation mode */
   start(t = 450) {
     this.steps.length === 0 && this.extractLayout(), this.isActive = !0, this.currentStep = -1, this.next(t);
   }
-  /** Stop presentation mode */
   stop() {
     this.stopMedia(), this.isActive = !1, this.currentStep = -1, this._animRaf !== null && (cancelAnimationFrame(this._animRaf), this._animRaf = null);
   }
-  /** Stop every video playing on the slate (media notes play only while their step shows). */
   stopMedia() {
     for (const t of this.slate.nodes?.allNodes ?? []) t?.media?.stop?.();
   }
-  /** Go to next step */
   next(t = 450) {
     return this.currentStep >= this.steps.length - 1 ? !1 : (this.currentStep++, this.goToStep(this.currentStep, t), !0);
   }
-  /** Go to previous step */
   previous(t = 450) {
     return this.currentStep <= 0 ? !1 : (this.currentStep--, this.goToStep(this.currentStep, t), !0);
   }
-  /**
-   * Go to a specific step, smoothly panning+zooming the viewport so the step's
-   * node is centered (P3). Pass duration 0 for an instant jump.
-   */
   goToStep(t, e = 450) {
     if (t < 0 || t >= this.steps.length) return;
     this.stopMedia(), this.currentStep = t;
@@ -4701,7 +4278,6 @@ class Ei {
       } catch {
       }
   }
-  /** Tween the canvas viewbox from → to over `duration` ms (easeInOutQuad). */
   animateViewbox(t, e, n) {
     const o = this.slate.canvas, s = (c, h, d, u) => {
       try {
@@ -4734,19 +4310,15 @@ class Ei {
     };
     this._animRaf = requestAnimationFrame(l);
   }
-  /** Get current step index */
   getCurrentStep() {
     return this.currentStep;
   }
-  /** Get total steps */
   getTotalSteps() {
     return this.steps.length;
   }
-  /** Check if presentation is active */
   isPresenting() {
     return this.isActive;
   }
-  /** Destroy the presentation, stopping if active */
   destroy() {
     this.stop(), this.steps = [], this.currentStep = -1, this.slate = null;
   }
@@ -4774,22 +4346,18 @@ class _i {
   constructor(t) {
     this.enabled = !0, this.overlay = null, this.playButton = null, this.player = null, this.closeButton = null, this.openButton = null, this.waiting = null, this.node = t;
   }
-  // ─── Isolated class contract ─────────────────────────────────────
   enable() {
     this.enabled = !0;
   }
-  /** Stops any playback; the poster stays drawn. */
   disable() {
     this.stop(), this.enabled = !1;
   }
   isEnabled() {
     return this.enabled;
   }
-  /** Store a new video on the note and draw it. */
   updateOptions(t) {
     t ? this.node.options.media = { ...t } : delete this.node.options.media, this.render();
   }
-  // ─── Reading ─────────────────────────────────────────────────────
   get() {
     const t = this.node?.options?.media;
     return t && typeof t == "object" && t.provider && t.id ? t : null;
@@ -4800,18 +4368,9 @@ class _i {
   isPlaying() {
     return this.player !== null;
   }
-  /**
-   * Whether this note may play here. A host that draws a still picture of a slate
-   * (a slate's card, a gallery tile, a draft, a presenter's overview) sets the
-   * slate option `mediaPlayback: false`: the note shows its poster, play button
-   * and caption, and pressing it does nothing (a press opens what the picture
-   * stands for, as on any other note).
-   */
   canPlay() {
     return this.enabled && this.node?.slate?.options?.mediaPlayback !== !1;
   }
-  // ─── Drawing ─────────────────────────────────────────────────────
-  /** Draw (or redraw, after a resize) the poster's play button and caption. */
   render() {
     this.removeOverlay();
     const t = this.get(), e = this.node?.svgGroup?.node;
@@ -4852,12 +4411,9 @@ class _i {
     const w = document.createElementNS(H, "path"), x = f * 0.42;
     w.setAttribute("d", `M ${p - x * 0.7} ${g - x} L ${p + x} ${g} L ${p - x * 0.7} ${g + x} Z`), w.setAttribute("fill", "#ffffff"), w.setAttribute("pointer-events", "none"), m.appendChild(w), a.appendChild(m), y && this.bindActivate(m, () => this.play()), e.appendChild(a), this.overlay = a, this.playButton = m, e.setAttribute("aria-label", Tt(t)), e.setAttribute("data-media-note", t.provider), this.player && (a.setAttribute("display", "none"), this.sizePlayer());
   }
-  /** Redraw for a new size (Node.setSize calls this). */
   update() {
     this.hasMedia() && this.render();
   }
-  // ─── Playing ─────────────────────────────────────────────────────
-  /** Put the player over the poster and start it. Returns false when there is nothing to play. */
   play() {
     const t = this.get(), e = this.node?.svgGroup?.node;
     if (!this.canPlay() || !t || !e) return !1;
@@ -4883,7 +4439,6 @@ class _i {
     const f = document.createElementNS(H, "path");
     return f.setAttribute("d", "M -4 -4 L 4 4 M 4 -4 L -4 4"), f.setAttribute("stroke", "#ffffff"), f.setAttribute("stroke-width", "2"), f.setAttribute("stroke-linecap", "round"), f.setAttribute("pointer-events", "none"), d.appendChild(f), e.appendChild(d), this.closeButton = d, this.bindActivate(d, () => this.stop()), kt(t.provider) || this.addOpenButton(e, t), this.overlay && this.overlay.setAttribute("display", "none"), this.sizePlayer(), this.waitToShow(c, h, n), this.node.slate?.announce?.(`${kt(t.provider) ? "Playing" : "Showing"} ${Tt(t)}`), !0;
   }
-  /** Take the player away and show the poster again. */
   stop() {
     this.waiting?.();
     const t = this.player !== null;
@@ -4899,23 +4454,15 @@ class _i {
   destroy() {
     this.stop(), this.removeOverlay(), this.node = null;
   }
-  /** Whether a pressed player is still hidden under the poster, starting. */
   isStarting() {
     return this.waiting !== null;
   }
-  // ─── Private ─────────────────────────────────────────────────────
-  /** A small turning ring over the poster while the player starts (still for reduced motion). */
   spinner() {
     const t = document.createElementNS(Re, "div");
     t.setAttribute("class", "media-note-starting"), t.setAttribute("role", "status"), t.setAttribute("aria-label", "Starting the video"), t.setAttribute("style", "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none");
     const e = typeof matchMedia == "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     return t.innerHTML = '<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#000" fill-opacity=".55"/><path d="M22 8a14 14 0 0 1 14 14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round">' + (e ? "" : '<animateTransform attributeName="transform" type="rotate" from="0 22 22" to="360 22 22" dur=".9s" repeatCount="indefinite"/>') + "</path></svg>", t;
   }
-  /**
-   * Keep the player hidden over the poster until it shows a picture: YouTube's own state messages (playing, paused,
-   * cued, ended, or an error), else a short wait after its frame loads unless it says it is buffering, else a cap.
-   * Another host's player shows on load.
-   */
   waitToShow(t, e, n) {
     let o, s;
     const r = () => {
@@ -4945,7 +4492,6 @@ class _i {
     };
     t.addEventListener("load", l), n && typeof window < "u" && window.addEventListener("message", a), this.waiting = h;
   }
-  /** Where the note's box starts inside its group (the background shape's corner). */
   origin() {
     const t = this.node.backgroundRect, e = Number(t?.x?.()) || 0, n = Number(t?.y?.()) || 0;
     return { x: e, y: n };
@@ -4955,11 +4501,6 @@ class _i {
     const t = Number(this.node.options.width) || 0, e = Number(this.node.options.height) || 0, { x: n, y: o } = this.origin();
     this.player.setAttribute("x", String(n)), this.player.setAttribute("y", String(o)), this.player.setAttribute("width", String(t)), this.player.setAttribute("height", String(e)), this.closeButton?.setAttribute("transform", `translate(${n + t - 15} ${o + 15})`), this.openButton?.setAttribute("transform", `translate(${n + t - 32} ${o + 4})`);
   }
-  /**
-   * "Open in Gamma": a small button left of the close button, opening the gamma's own
-   * address (the stored canonical https://gamma.app/docs/... address, never one the
-   * page supplies) in a new tab with no opener.
-   */
   addOpenButton(t, e) {
     const o = `Open in ${Wt[e.provider]}`, s = 96, r = document.createElementNS(H, "g");
     r.setAttribute("class", Nt.open), r.setAttribute("role", "link"), r.setAttribute("tabindex", "0"), r.setAttribute("aria-label", `${o} (opens a new tab)`), r.setAttribute("style", "cursor:pointer");
@@ -4974,11 +4515,6 @@ class _i {
   removeOverlay() {
     this.overlay?.remove(), this.overlay = null, this.playButton = null;
   }
-  /**
-   * A button on the note: a press never starts a drag of the note, and the action
-   * runs on pointerup (the drag machinery captures the pointer, so no native click
-   * follows), on a synthetic click, and on Enter or Space when it has focus.
-   */
   bindActivate(t, e) {
     let n = -1 / 0;
     const o = (s) => {
@@ -5510,20 +5046,12 @@ class zi {
   constructor(t) {
     this._inlineEditing = !1, this._inlineFO = null, this._inlineDiv = null, this._returnFocus = !1, this.node = t;
   }
-  /** Destroy the editor, clearing all references */
   destroy() {
     this._inlineEditing && this.cancelInline(), this.node = null;
   }
-  /** Whether an inline (on-canvas) edit is currently active. */
   isInlineEditing() {
     return this._inlineEditing;
   }
-  /**
-   * The edit in progress, or null. A load that replaces the slate's notes (an
-   * undo or redo by someone else on the slate) destroys this note and its open
-   * editor; the slate takes the draft first and opens it again on the note's new
-   * copy (Slate.takeInlineDraft), so what the person was typing is not lost.
-   */
   draft() {
     const t = this._inlineDiv;
     if (!this._inlineEditing || !t) return null;
@@ -5540,19 +5068,6 @@ class zi {
     }
     return { text: (t.innerText || t.textContent || "").replace(/\n+$/, ""), selection: e, returnFocus: this._returnFocus };
   }
-  /**
-   * Start inline (on-canvas) text editing — Miro-style. Overlays a
-   * contenteditable box exactly on the node (inside its group so it tracks
-   * pan/zoom/position), pre-filled + all-selected. Enter commits, Shift+Enter
-   * inserts a newline, Escape cancels, blur commits.
-   *
-   * Commit routes through collab.invoke + collab.send (the same persist/sync path
-   * the drawer uses via onNodeTextChanged), so the edit survives reload and syncs
-   * to collaborators. SVG-content nodes (no textElement) are skipped.
-   *
-   * Opening the editor is local only: nothing is broadcast until a commit changes
-   * the text. Returns true when an editor was opened by this call.
-   */
   startInline(t = {}) {
     const e = this.node;
     if (this._inlineEditing || !e || e.nestedSvg || e.options.ink || e.slate?.capabilitiesOf?.(e).canEditText === !1) return !1;
@@ -5568,7 +5083,6 @@ class zi {
       `width:${s}px`,
       `height:${r}px`,
       "box-sizing:border-box",
-      // The box sits where the note draws its text, so typing never jumps to the centre.
       ...Wl(e.options),
       "outline:none",
       "padding:4px",
@@ -5659,7 +5173,6 @@ class zi {
       this._inlineEditing && this._inlineFO === l && document.activeElement !== h && f();
     }, 0), !0;
   }
-  /** Cancel an in-progress inline edit without saving. */
   cancelInline() {
     if (this._inlineEditing) {
       this._inlineEditing = !1;
@@ -5670,17 +5183,9 @@ class zi {
       this._inlineFO = null, this._inlineDiv = null, this.node?.textElement?.show?.();
     }
   }
-  /**
-   * Set text content and properties on the node.
-   * This is the primary method used by collaboration events
-   * and the text editing pane.
-   */
   async set(t, e, n, o, s, r, a) {
     t !== void 0 && (this.node.options.text = t), e !== void 0 && (this.node.options.fontSize = e), o !== void 0 && (this.node.options.fontColor = o), s !== void 0 && (this.node.options.textOpacity = s), r !== void 0 && (this.node.options.textXAlign = r), a !== void 0 && (this.node.options.textYAlign = a), n !== void 0 && n !== this.node.options.fontFamily && (this.node.options.fontFamily = n, await xn(n)), this.applyText();
   }
-  /**
-   * Get current text properties.
-   */
   get() {
     return {
       text: this.node.options.text || "",
@@ -5692,9 +5197,6 @@ class zi {
       textYAlign: this.node.options.textYAlign || "middle"
     };
   }
-  /**
-   * Calculate auto text offset based on node shape and text size.
-   */
   calculateAutoOffset() {
     if (!this.node.textElement)
       return { x: 0, y: 0 };
@@ -5708,7 +5210,6 @@ class zi {
       return { x: 0, y: 0 };
     }
   }
-  // ─── Private ─────────────────────────────────────────────────────
   applyText() {
     if (!this.node.textElement) return;
     const { text: t, fontSize: e, fontFamily: n, fontColor: o, textOpacity: s } = this.node.options;
@@ -5735,12 +5236,6 @@ class Bi {
   constructor(t) {
     this.linkData = null, this.node = t, t.options.link?.show && (this.linkData = { ...t.options.link });
   }
-  /**
-   * Set a link on this node.
-   *
-   * @param linkOptions - Link configuration
-   * @param sendCollab - If true, broadcast via collaboration
-   */
   set(t, e = !0) {
     this.linkData = {
       show: !0,
@@ -5753,36 +5248,21 @@ class Bi {
       }
     });
   }
-  /**
-   * Remove the link from this node.
-   *
-   * @param sendCollab - If true, broadcast via collaboration
-   */
   unset(t = !0) {
     this.linkData = null, this.node.options.link = void 0, this.node.updateLinkIndicator?.(), console.log("LINKS_DEBUG: Removed link from", this.node.id), t && this.node.slate?.collab?.isCollabConnected() && this.node.slate.collab.send({
       type: "onNodeLinkRemoved",
       data: { id: this.node.id }
     });
   }
-  /** Get current link data */
   get() {
     return this.linkData;
   }
-  /** Check if a link is set */
   hasLink() {
     return this.linkData?.show === !0;
   }
-  /** Get link type */
   getType() {
     return this.linkData?.type;
   }
-  /**
-   * Follow the link. The host goes first (`events.onFollowLink`): when it returns true it has
-   * followed the link itself (a slate of the same app opened in place, say) and nothing else
-   * happens. Otherwise a web address opens in a new tab.
-   *
-   * @param event - The click, tap or key press that asked for it, when there is one.
-   */
   navigate(t) {
     if (!this.linkData) return;
     const e = this.node.slate?.options?.events?.onFollowLink;
@@ -5805,7 +5285,6 @@ class Bi {
         break;
     }
   }
-  /** Destroy the links instance, unsetting any active link */
   destroy() {
     this.linkData && this.unset(!1), this.linkData = null, this.node = null;
   }
@@ -6121,12 +5600,6 @@ class Ji {
   constructor(t) {
     this.activeFilters = /* @__PURE__ */ new Set(), this.hidden = !1, this.node = t;
   }
-  /**
-   * Apply a named filter to the node.
-   *
-   * @param filterName - Name of the filter (e.g., "dropShadow", "blur")
-   * @param target - "vect" for shape, "text" for text, or both
-   */
   apply(t, e = "both") {
     const n = $.get(t);
     if (!n) {
@@ -6142,34 +5615,23 @@ class Ji {
       e
     );
   }
-  /**
-   * Remove a specific filter from the node.
-   */
   remove(t) {
     const e = $.get(t);
     e && (this.node.backgroundRect && (e.remove(this.node.backgroundRect), Ie(this.node) && zt(this.node)), this.node.textElement && e.remove(this.node.textElement), this.activeFilters.delete(t));
   }
-  /**
-   * Remove all filters from the node.
-   */
   removeAll() {
     for (const t of this.activeFilters)
       this.remove(t);
     this.activeFilters.clear();
   }
-  /** Apply one exclusive animation to a node element. */
   applyAnimation(t, e) {
     const n = e === "text" ? this.node.textElement : this.node.backgroundRect;
     return rr(n, t) ? (this.node.options.animations || (this.node.options.animations = {}), this.node.options.animations[e] = t, !0) : !1;
   }
-  /** Clear the animation from a node element without affecting filter effects. */
   removeAnimation(t) {
     const e = t === "text" ? this.node.textElement : this.node.backgroundRect;
     ar(e), this.node.options.animations && (this.node.options.animations[t] = void 0);
   }
-  /**
-   * Toggle filter visibility (hide/show without removing).
-   */
   toggleVisibility(t) {
     if (this.hidden = t, t)
       for (const e of this.activeFilters) {
@@ -6183,19 +5645,15 @@ class Ji {
       }
     this.node.backgroundRect && Ie(this.node) && zt(this.node);
   }
-  /** Get list of active filter names */
   getActive() {
     return Array.from(this.activeFilters);
   }
-  /** Check if a specific filter is active */
   isActive(t) {
     return this.activeFilters.has(t);
   }
-  /** Put a registered effect on any element of this note's canvas (Connector's pencil line effect). */
   applyTo(t, e) {
     $.get(t)?.apply(e);
   }
-  /** Destroy the filters instance, removing all active filters */
   destroy() {
     this.removeAll(), this.activeFilters.clear(), this.hidden = !1, this.node = null;
   }
@@ -6219,10 +5677,6 @@ class ts {
       ...e
     };
   }
-  /**
-   * Open the menu for this node.
-   * Delegates to the slate's onMenuRequested event for actual UI rendering.
-   */
   open() {
     if (!this.options.enabled || this.node.options.allowMenu === !1) return;
     const t = this.getVisibleTabs();
@@ -6235,20 +5689,16 @@ class ts {
       t
     );
   }
-  /** Close the menu */
   close() {
     this.isOpen = !1;
   }
-  /** Check if menu is currently open */
   isMenuOpen() {
     return this.isOpen;
   }
-  /** Get list of visible tabs based on node options */
   getVisibleTabs() {
     const t = [], e = this.node.options;
     return e.showColorTab !== !1 && t.push("color"), e.showTextTab !== !1 && t.push("text"), e.showShapeTab !== !1 && t.push("shape"), e.showImageTab !== !1 && t.push("image"), e.showEffectTab !== !1 && t.push("effect"), e.showAITab !== !1 && t.push("ai"), t;
   }
-  /** Enable/disable the menu */
   enable() {
     this.options.enabled = !0;
   }
@@ -6258,7 +5708,6 @@ class ts {
   isEnabled() {
     return this.options.enabled;
   }
-  /** Destroy the menu, closing it and clearing references */
   destroy() {
     this.close(), this.options.enabled = !1, this.node = null, this.slate = null;
   }
@@ -6525,7 +5974,7 @@ function Tc(i, t) {
 }
 const Le = /* @__PURE__ */ new Map(), Mc = 4, Rc = 56, Nc = 900;
 let tn = null, Oc = null;
-const vo = () => Oc ?? (Oc = import("./plugPreview-Bwg2ICrT.mjs").then((i) => tn = i)), Ot = ["top", "right", "bottom", "left"], Pc = {
+const vo = () => Oc ?? (Oc = import("./plugPreview-B82xVnGl.mjs").then((i) => tn = i)), Ot = ["top", "right", "bottom", "left"], Pc = {
   top: "Add connected note above",
   right: "Add connected note to the right",
   bottom: "Add connected note below",
@@ -6549,26 +5998,6 @@ function Lc(i, t, e, n = !1, o = 12, s = null) {
   return !n && s && s.w >= 2 * o && s.h >= 2 * o ? { cx: s.x + s.w - o - 2, cy: s.y + o + 2 } : !n && (rs(r) || !r) ? { cx: t - o - 4, cy: o + 4 } : !n && (r === "circle" || r === "ellipse") ? { cx: t * 0.85, cy: e * 0.15 } : { cx: t * 0.72, cy: e * 0.28 };
 }
 const Ct = class Ct {
-  /**
-   * Creates a new diagram node.
-   *
-   * Nodes support two mutually exclusive content types: text content (default)
-   * and SVG content (when `options.svgContent` is set). The node is created
-   * asynchronously — await `node.ready` before using sub-modules.
-   *
-   * @param options - Node configuration (position, size, shape, text, colors, etc.)
-   * @param slate  - The parent Slate instance
-   *
-   * @example
-   * ```ts
-   * const node = slate.addNode({
-   *   x: 100, y: 100, width: 120, height: 80,
-   *   text: 'Hello', shape: 'rectangle', backgroundColor: '#4ecdc4'
-   * });
-   * await node.ready;
-   * node.setRotation(45);
-   * ```
-   */
   constructor(t, e) {
     this.connectionHandles = {}, this.connectionHandlesVisible = !1, this._connHandleHideTimer = null, this._connHandlesPinned = !1, this.isDragging = !1, this.wasSelectedBeforeDrag = !1, this.preDragTransform = null, this.preDragPosition = null, this._dragStartPointer = null, this._handlesHiddenForDrag = !1, this._groupDragSiblings = [], this._governed = null, this._governanceApplied = !1, this._glide = null, this._lastClickTime = 0, this._initFailed = !1, this._destroyed = !1, this._removed = !1, this.announcedByCreator = !1, this._svgViewboxTimeoutId = null, this._dragEndTimeoutId = null, this._previewViewboxTimeoutId = null, this._wrappedLinkRoom = 0, this._noteOpacity = 1, this._lineParas = null, this._textExtraHeight = null, this.id = t.id || this.generateId(), this.slate = e, console.log("NODE_DEBUG: Constructor called", { id: this.id, options: t }), this.options = {
       x: 50,
@@ -6589,7 +6018,6 @@ const Ct = class Ct {
       isLocked: !1,
       shape: "rectangle",
       isCategory: !1,
-      // The style bar leaves a control off a note whose flag is false.
       showMenu: !0,
       showColorTab: !0,
       showTextTab: !0,
@@ -6619,7 +6047,6 @@ const Ct = class Ct {
       this._resolveReady = n, this._rejectReady = o;
     }), console.log("NODE_DEBUG: Calling createAsync for", this.id), this.createAsync();
   }
-  /** True once the note has been taken off its slate (deleted, or replaced by undo, redo or a load). */
   get isRemoved() {
     return this._removed;
   }
@@ -6827,12 +6254,6 @@ const Ct = class Ct {
       this.backgroundRect
     );
   }
-  /**
-   * Change the node's shape at runtime (U5). `shape` may be a named shape or a
-   * raw SVG path string. Removes the old shape element, re-renders the new one
-   * behind the text/content, and re-binds selection so resize/rotate follow the
-   * new shape. No-op for SVG-content nodes.
-   */
   setShape(t, e) {
     if (!this.svgGroup || this.nestedSvg) return;
     const n = !!this.resizeRotate && this.resizeRotate.isEnabled();
@@ -6888,20 +6309,10 @@ const Ct = class Ct {
       this.textElement
     ), this.centerText(), this.fitHeightToText();
   }
-  /**
-   * Apply the node's fill opacity (options.opacity) to the shape element. Mirrors
-   * what createBackground does on load, for the edit path (color pane opacity
-   * slider), which otherwise only updated options.
-   */
   applyOpacity() {
     const t = this.contentPath ?? this.backgroundRect;
     t?.opacity && (this.options.opacity !== void 0 ? t.opacity(this.options.opacity) : t.node?.removeAttribute?.("opacity"));
   }
-  /**
-   * Draw the whole note (its fill, border, words, picture and link badge) at an opacity, for this screen only: never
-   * saved, sent or undone. 0 hides it from the pointer and from a screen reader as well; 1 is the note as drawn. A host
-   * shows a note to one person (a predict-then-reveal answer, workshops/learnRules.ts). `duration` fades to it.
-   */
   setNoteOpacity(t, e = {}) {
     const n = Math.min(1, Math.max(0, Number.isFinite(t) ? t : 1)), o = this._noteOpacity;
     this._noteOpacity = n;
@@ -6919,15 +6330,9 @@ const Ct = class Ct {
     }, l = Math.max(0, Number(e.duration) || 0);
     l && o !== n && typeof s.animate == "function" && s.animate([{ opacity: o }, { opacity: n }], { duration: l, easing: "ease-out" }), a();
   }
-  /** The opacity setNoteOpacity drew the note at. */
   get noteOpacity() {
     return this._noteOpacity;
   }
-  /**
-   * Re-apply font (size / family / color / opacity) from options to the text
-   * element and re-center for alignment. The text pane sends font changes via
-   * onNodeTextChanged; without this they only updated options, never the render.
-   */
   applyTextStyle() {
     if (!this.textElement) return;
     const { fontSize: t, fontFamily: e, fontColor: n, fontStyle: o, textOpacity: s } = this.options;
@@ -6938,16 +6343,6 @@ const Ct = class Ct {
       opacity: s
     }), this.textElement.attr("font-style", o || null), this.textElement.attr("font-weight", wo(this.options.fontWeight)), bo(this.textElement, this.options), this.options.text && this.renderWrappedText(this.options.text), this.centerText();
   }
-  /**
-   * Where a dragged note goes for a pointer that has moved (dx, dy) world units
-   * since the press: from its pre-drag position, snapped to the grid and to its
-   * neighbors when those are on. Sets options.x/y and returns the effective delta,
-   * which group siblings follow. A pointer that has hardly moved (within
-   * CLICK_SLOP on both axes) is a click, not a drag: the note keeps its pre-drag
-   * position, unsnapped, and the delta is zero. Snapping a click moved a note that
-   * was not on the grid (a library copy's title jumped 6 units), and that jump
-   * counted as a move: an undo step and a save for a click.
-   */
   placeFromDragDelta(t, e, n) {
     const o = this.preDragPosition ?? { x: this.options.x ?? 0, y: this.options.y ?? 0 };
     if (Math.abs(t) <= Ct.CLICK_SLOP && Math.abs(e) <= Ct.CLICK_SLOP)
@@ -6955,38 +6350,10 @@ const Ct = class Ct {
     const s = o.x + t, r = o.y + e, a = vt?.place?.(this, s, r, n) ?? this.slate.grid?.snapPoint?.(s, r) ?? { x: s, y: r };
     return this.options.x = a.x, this.options.y = a.y, { dx: a.x - o.x, dy: a.y - o.y };
   }
-  /**
-   * Word-wrap `text` to the node's inner width, returning it with newlines
-   * inserted at break points (SVG.js renders one tspan per line). Explicit
-   * newlines are preserved; a single word longer than the width stays on its own
-   * line rather than being split mid-word. Falls back to a character estimate
-   * when canvas measurement isn't available.
-   */
-  /**
-   * Fraction of the bounding box usable for text, by shape. Tapering shapes
-   * (diamond, triangle, star) have a much smaller INSCRIBED area than their
-   * bounding box, so text laid out to the full width spills past the angled
-   * edges (e.g. a diamond's usable width is roughly half its bbox). Rectangles
-   * use the full box. Applied to BOTH wrap width and fit scale so text wraps +
-   * shrinks to stay inside the actual shape, not just its bounding rect.
-   */
-  /**
-   * A custom outline (a shape from slateboxjs/shapes): `shape: "custom"` with
-   * a raw path and at least one of the options every writer stores with it
-   * (fillRule, textBox, shapeRef). Older raw-path notes (quick-add shapes,
-   * theme outlines, icons, comments, v1 "custom" icon notes) carry none of
-   * them and keep their old behaviour: grow to fit text, the inset text box,
-   * the scaled border.
-   */
   isCustomShape() {
     const t = this.options;
     return t.shape !== "custom" || !/^[Mm]/.test(String(t.vectorPath || "").trim()) ? !1 : t.fillRule === "evenodd" || t.fillRule === "nonzero" || t.textBox !== void 0 || !!t.shapeRef;
   }
-  /**
-   * Where text sits, in node pixels. A custom outline uses its stored text box
-   * (or one measured once from its path); a named shape keeps its centred
-   * inset; anything else gets the full box.
-   */
   textArea() {
     const t = this.options.width || 100, e = this.options.height || 60;
     if (this.isCustomShape()) {
@@ -7001,30 +6368,20 @@ const Ct = class Ct {
     const n = this.shapeTextInset(), o = this.linkBadgeRoom();
     return this.insetArea({ x: t * (1 - n) / 2 + o, y: e * (1 - n) / 2, w: t * n - 2 * o, h: e * n, custom: !1 });
   }
-  /**
-   * The room (node pixels, each side) a link's badge takes from a corner-badged note's words: none without a shown
-   * link, for artwork, for a pile drawn in place of the badge (a drill link), or on a note too narrow to give any.
-   */
   linkBadgeRoom() {
     const t = this.options.link;
     if (!t?.show || !t.data || this.nestedSvg || this._linkBadge?.node?.hasAttribute?.("data-link-stack")) return 0;
     const e = String(this.options.shape && this.options.shape !== "custom" ? this.options.shape : this.options.vectorPath || "rectangle").toLowerCase();
     return rs(e) && (this.options.width || 0) >= 140 ? 28 : 0;
   }
-  /**
-   * The box text is placed in: a custom outline's text area, otherwise the
-   * whole box; either one narrowed by options.textInset.
-   */
   placeArea() {
     const t = this.textArea();
     return t.custom ? t : this.insetArea({ x: 0, y: 0, w: this.options.width || 100, h: this.options.height || 60, custom: !1 });
   }
-  /** An area narrowed by the note's text inset (each side a share of the area). */
   insetArea(t) {
     const e = this.textInsetSides(), n = 1 - e.left - e.right, o = 1 - e.top - e.bottom;
     return { ...t, x: t.x + t.w * e.left, y: t.y + t.h * e.top, w: t.w * n, h: t.h * o };
   }
-  /** The note's text inset (options.textInset), each side clamped to 0-0.45. */
   textInsetSides() {
     const t = this.options.textInset || {}, e = (n) => {
       const o = Number(n);
@@ -7036,24 +6393,13 @@ const Ct = class Ct {
     const t = String(this.options.shape || "rectangle").toLowerCase();
     return t.includes("diamond") ? 0.6 : t.includes("triangle") ? 0.55 : t.includes("star") ? 0.5 : t.includes("ellipse") || t.includes("circle") ? 0.82 : 1;
   }
-  /** The note's paragraph styles (options.textLines), or null when it has none that style anything. */
   lineStylesOf() {
     const t = this.options.textLines;
     return Array.isArray(t) && t.some((e) => e && typeof e == "object") ? t : null;
   }
-  /** Draw the words wrapped to the note, then style each paragraph's lines (textLines). */
   renderWrappedText(t) {
     this.textElement && (this.textElement.text(this.wrapTextToWidth(t)), this.applyLineStyles());
   }
-  /**
-   * Give each drawn line its paragraph's size, colour and weight (textLines), and space
-   * the lines by their own sizes (1.3 x the size when both are the same, SVG.js's
-   * leading). Each line is placed by the baseline the text uses for its alignment, so the
-   * step from one line to the next is measured where that baseline sits: top-aligned
-   * text hangs each line from its top (the step is the line above's height and a gap),
-   * bottom-aligned text sits on the alphabetic baseline (the line above's descent and
-   * this line's ascent), centred text is placed by each line's middle (half of each).
-   */
   applyLineStyles() {
     this._textExtraHeight = null;
     const t = this.lineStylesOf(), e = this._lineParas;
@@ -7100,13 +6446,6 @@ const Ct = class Ct {
     const c = mo(t, e, l);
     return this._textFitScale = c.scale, c.text;
   }
-  /**
-   * Grow the node's height so wrapped text fits inside it (Miro-style: nodes
-   * grow to fit typed content). Only ever grows — never shrinks — to avoid
-   * jumpiness when text is removed. Derived from the text, so it's re-applied on
-   * load without needing to be persisted separately. No-op in headless tests
-   * where getBBox is unavailable.
-   */
   fitHeightToText() {
     if (!this.textElement || this.nestedSvg || this.isCustomShape()) return;
     const t = this.svgGroup?.node;
@@ -7121,7 +6460,6 @@ const Ct = class Ct {
     const n = Math.min(1, Math.max(0.3, Number(this._textFitScale) || 1)), o = Math.ceil(e * n) + 14;
     o > (this.options.height || 0) + 1 && this.setSize(this.options.width || 100, o);
   }
-  /** Position the text element within the background shape based on alignment settings. */
   centerText() {
     if (!this.textElement) return;
     pn(this.options);
@@ -7156,11 +6494,6 @@ const Ct = class Ct {
     }
     this.textElement.attr({ x: f, y: p }), this.fitTextToNode();
   }
-  /**
-   * Shrink the rendered text to fit within the node bounds (Miro shape behavior).
-   * Applies a uniform scale transform about the text's aligned edge; never grows
-   * beyond 1 (the set size) and never shrinks below a readable floor.
-   */
   fitTextToNode() {
     if (!this.textElement || this.nestedSvg) return;
     const t = this.svgGroup?.node;
@@ -7302,14 +6635,6 @@ const Ct = class Ct {
       }
     });
   }
-  /**
-   * After any drag (ordinary or governed) ends: tell a drag from a click, keep the
-   * note selected, and put its handles back at the new position.
-   */
-  /**
-   * A selected note glided back to where its drag began (a host refused the drop): its outline,
-   * handles and plugs are drawn again round where it now is.
-   */
   reframeAfterGlide() {
     this._destroyed || !this.isOnSlate() || this.slate.getSelectedNodes().includes(this) && (this.slate.updateSelectionResizeRotate?.(), this._connHandlesPinned && this.showConnectionHandles());
   }
@@ -7336,16 +6661,9 @@ const Ct = class Ct {
       }, 10);
     }
   }
-  // ─── Governed drags (host drag policy) ─────────────────────────────
-  /** Whether this note is still one of the slate's notes (remove() does not mark it destroyed). */
   isOnSlate() {
     return this.slate?.nodes?.one?.(this.id) === this;
   }
-  /**
-   * Show what a host policy allows on this note: a grab cursor on a note that may
-   * be dragged, a plain one on a note that may not, and no pointer input, focus or
-   * accessibility role at all on decoration. Ordinary notes are left untouched.
-   */
   applyGovernance() {
     const t = this.svgGroup?.node;
     if (!t?.setAttribute) return;
@@ -7362,7 +6680,6 @@ const Ct = class Ct {
       n.canSelect ? n.canMove ? "movable" : "fixed" : "decoration"
     ), n.canConnect ? t.removeAttribute("data-no-connect") : t.setAttribute("data-no-connect", "1"), n.canSelect ? (t.removeAttribute("aria-hidden"), t.setAttribute("tabindex", "0"), t.setAttribute("role", "button")) : (t.setAttribute("aria-hidden", "true"), t.removeAttribute("tabindex"), t.removeAttribute("role")), t.style && (t.style.cursor = n.canSelect ? n.canMove ? n.cursor ?? "grab" : "default" : "", t.style.pointerEvents = n.canSelect ? "" : "none"), n.canConnect || this.hideConnectionHandles();
   }
-  /** The press that may become a governed drag. Nothing is asked of the policy yet. */
   beginGovernedDrag(t, e) {
     const n = e?.detail?.event ?? e, o = this.pointerFromDragEvent(e) ?? { x: 0, y: 0 }, s = typeof n?.type == "string" && n.type.indexOf("touch") === 0 ? "touch" : "mouse", r = (w) => this.cancelGovernedDrag(w), a = (w) => {
       w.key === "Escape" && this._governed?.started && (w.preventDefault(), w.stopPropagation(), r("escape"));
@@ -7412,7 +6729,6 @@ const Ct = class Ct {
     }
     this.followGovernedPointer(t, o), this.panWhileHeldNearEdge(t);
   }
-  /** Put the held note under the pointer and let the policy know where it is. */
   followGovernedPointer(t, e) {
     const n = this.slate.clientToWorld({ x: e.clientX, y: e.clientY });
     this.options.x = t.grabbed.x + (n.x - t.startWorld.x), this.options.y = t.grabbed.y + (n.y - t.startWorld.y), this.applyPositionAndRotation();
@@ -7429,12 +6745,6 @@ const Ct = class Ct {
         }
     }));
   }
-  /**
-   * How fast the canvas should pan (CSS pixels a second, each axis) for a note held
-   * at `gesture`: nothing in the middle of the visible canvas, faster the nearer the
-   * pointer is to an edge. An edge only pulls once the pointer has travelled toward
-   * it, so a note that starts beside an edge can be carried away from it in peace.
-   */
   edgePanVelocity(t, e) {
     const n = this.slate.element?.getBoundingClientRect?.();
     if (!n || typeof window > "u") return { x: 0, y: 0 };
@@ -7450,11 +6760,6 @@ const Ct = class Ct {
       y: (d > 0 ? c(a - e.clientY) : 0) - (d < 0 ? c(e.clientY - s) : 0)
     };
   }
-  /**
-   * While a governed note is held near an edge of the visible canvas, pan the canvas
-   * toward that edge so the note can be carried to a place that started off screen.
-   * The note stays under the pointer and the policy hears each step as a move.
-   */
   panWhileHeldNearEdge(t) {
     if (t.pan || !t.started || !t.last || typeof requestAnimationFrame > "u" || this.slate?.capabilitiesOf?.(this)?.edgePan === !1) return;
     const e = this.edgePanVelocity(t, t.last.gesture);
@@ -7471,11 +6776,6 @@ const Ct = class Ct {
     };
     t.pan = requestAnimationFrame(o);
   }
-  /**
-   * End a governed drag. With `release` the policy rules on the drop; without it
-   * the drag was cancelled, which is a refusal. Either way nothing is broadcast:
-   * the host persists what it accepted.
-   */
   finishGovernedDrag(t, e, n = "host") {
     this._governed = null, this.slate._governedDragNode === this && (this.slate._governedDragNode = null), t.stopListening(), t.frame && typeof cancelAnimationFrame < "u" && cancelAnimationFrame(t.frame), t.frame = 0, t.pan && typeof cancelAnimationFrame < "u" && cancelAnimationFrame(t.pan), t.pan = 0, this.preDragTransform = null, this.preDragPosition = null, this._dragStartPointer = null;
     let o = !1;
@@ -7500,10 +6800,6 @@ const Ct = class Ct {
     } else
       s();
   }
-  /**
-   * Abandon the governed drag in progress on this note, as a refusal: the note
-   * glides back to where it started and the policy's onCancel runs.
-   */
   cancelGovernedDrag(t = "host") {
     const e = this._governed;
     if (!e) return !1;
@@ -7513,11 +6809,6 @@ const Ct = class Ct {
     }
     return this.finishGovernedDrag(e, null, t), !0;
   }
-  /**
-   * Extract the pointer position in client coordinates from an svg.draggable
-   * event (or a raw DOM event). svg.draggable exposes the source event at
-   * event.detail.event; touch events carry it under touches/changedTouches.
-   */
   pointerFromDragEvent(t) {
     const e = t?.detail?.event ?? t;
     if (!e) return null;
@@ -7548,17 +6839,9 @@ const Ct = class Ct {
     } else
       this.applyPositionAndRotation(), n && n(), this.refreshSelectionDecorations();
   }
-  /** Whether this note is part of its slate's selection. */
   isSelected() {
     return !!this.slate?.selectedNodes?.includes?.(this);
   }
-  /** Bring the node to the front of the SVG z-order. */
-  /**
-   * Raise this node to the top of the SVG z-order. When `persist` is true
-   * (deliberate "bring to front"), it broadcasts + records an undo step. Pass
-   * false for the transient raise on pointer-down/drag-start so a plain click
-   * doesn't persist a z-order change or pollute the undo stack.
-   */
   toFront(t = !0) {
     const e = this.slate;
     if (!t) {
@@ -7567,19 +6850,11 @@ const Ct = class Ct {
     }
     this.svgGroup.front(), this.slate.nodes?.reorder?.(this.id, "front"), e.keepFramesBehind?.(), this.slate.broadcast?.("onNodeToFront", { id: this.id });
   }
-  /** Send the node to the back of the SVG z-order. */
   toBack(t = !0) {
     this.svgGroup.back();
     const e = this.slate;
     t && this.slate.nodes?.reorder?.(this.id, "back"), e.keepFramesBehind?.({ list: t }), e.keepLinesUnderNotes?.(), t && this.slate.broadcast?.("onNodeToBack", { id: this.id });
   }
-  /**
-   * Comment-count badge (Miro-style): a small count bubble at the node's
-   * top-right corner. NON-destructive — it lives in the node's SVG group (so it
-   * tracks pan/zoom/position/rotation for free) and never touches the node's text
-   * or fill. `resolved` picks the color (green = resolved, red = unresolved,
-   * grey = unknown/empty). Pass count <= 0 (or call clearCommentBadge) to remove.
-   */
   setCommentBadge(t, e = "unresolved") {
     if (this.clearCommentBadge(), !t || t < 0 || !this.svgGroup) return;
     const n = this.options.width || 100, o = this.options.height || 100, s = 11;
@@ -7601,7 +6876,6 @@ const Ct = class Ct {
       weight: "bold"
     }).fill("#ffffff").center(r, a).attr("dy", "0.05em"), h.attr("pointer-events", "none"), this._commentBadge = h, this._commentBadgeState = { count: t, kind: e };
   }
-  /** Remove the comment-count badge if present. */
   clearCommentBadge() {
     const t = this._commentBadge;
     if (t) {
@@ -7613,10 +6887,6 @@ const Ct = class Ct {
     }
     this._commentBadgeState = void 0;
   }
-  /**
-   * Remove the node from the canvas (light teardown).
-   * Cleans up DOM elements but does NOT disable sub-modules. Use `destroy()` for full teardown.
-   */
   remove() {
     try {
       this.slate?._lineTool?.nodeId === this.id && this.slate.cancelLineTool?.();
@@ -7624,26 +6894,15 @@ const Ct = class Ct {
     }
     this.connectionHandles.container && (this.connectionHandles.container.remove(), this.connectionHandles.container = void 0), this.connectionPreview?.container && (this.connectionPreview.container.remove(), this.connectionPreview.container = void 0), this.hideNodeCog(), this._removed = !0, this.slate?._connHoverOwner === this && (this.slate._connHoverOwner = null), this.svgGroup?.remove(), co(this);
   }
-  /**
-   * Destroy the node completely, cleaning up all timers, event handlers,
-   * and owned sub-modules. Pattern matches PanZoom.ts.
-   */
   destroy() {
     this._destroyed = !0, this.slate?._connHoverOwner === this && (this.slate._connHoverOwner = null), this._svgViewboxTimeoutId !== null && (clearTimeout(this._svgViewboxTimeoutId), this._svgViewboxTimeoutId = null), this._dragEndTimeoutId !== null && (clearTimeout(this._dragEndTimeoutId), this._dragEndTimeoutId = null), this._previewViewboxTimeoutId !== null && (clearTimeout(this._previewViewboxTimeoutId), this._previewViewboxTimeoutId = null), this.resizeRotate && this.resizeRotate.isEnabled() && this.resizeRotate.disable(), this.connector && this.connector.isActive && this.connector.disable(), this.relationships && (this.relationships.disable(), this.relationships.removeAll()), this.connectionHandles.container && (this.connectionHandles.container.remove(), this.connectionHandles.container = void 0), this.connectionPreview?.container && (this.connectionPreview.container.remove(), this.connectionPreview.container = void 0), this.media?.destroy(), this.svgGroup.remove(), co(this), this.isDragging = !1;
   }
-  /** Hide the node visually (sets display:none). */
   hide() {
     this.svgGroup.hide();
   }
-  /** Show the node after hide(). */
   show() {
     this.svgGroup.show();
   }
-  /**
-   * Set the node[s text content. No-op on SVG content nodes.
-   *
-   * @param text - New text string
-   */
   setText(t) {
     if (!this.svgGroup && !this._removed) {
       const n = this.options.text !== t;
@@ -7654,11 +6913,6 @@ const Ct = class Ct {
     const e = this.options.text !== t;
     this.options.text = t, this.renderWrappedText(t), this.centerText(), this.fitHeightToText(), this.svgGroup.node.setAttribute("aria-label", t || "Unnamed node"), e && this.slate.broadcast?.("onNodeTextChanged", { id: this.id, text: t });
   }
-  /**
-   * Redraw a size-aware outline (a rounded rectangle) at `width` x `height` in
-   * the node's pixel space, so its corners keep their radius instead of
-   * stretching with the box. A no-op for every other shape.
-   */
   redrawSizedOutline(t, e) {
     const n = this.contentPath;
     if (!n || this.nestedSvg) return;
@@ -7673,12 +6927,6 @@ const Ct = class Ct {
       } catch {
       }
   }
-  /**
-   * Resize the node to new dimensions. For circles, forces width === height.
-   *
-   * @param width  - New width
-   * @param height - New height
-   */
   setSize(t, e) {
     if (this.queueGeometryNotice(), this.options.shape === "circle") {
       const o = Math.min(t, e);
@@ -7712,18 +6960,11 @@ const Ct = class Ct {
     const n = this._commentBadgeState;
     n && this.setCommentBadge(n.count, n.kind);
   }
-  /**
-   * Change the node[s background and/or border colors.
-   *
-   * @param backgroundColor - New fill color (or undefined to keep current)
-   * @param borderColor     - New stroke color (or undefined to keep current)
-   */
-  /**
-   * Apply a fill to `el` that may be a solid hex OR a v1-style "colorA-colorB"
-   * gradient (slatebox.com stores gradient fills dash-separated). Without this a
-   * gradient string was passed straight to SVG fill and rendered black.
-   */
   applyShapeFill(t, e) {
+    if (this.images?.hasImage() && t === (this.contentPath ?? this.backgroundRect)) {
+      this.images.update();
+      return;
+    }
     if (this.options.fillGradient && Wi(this, t) || !t?.fill || !e) return;
     const n = String(e).split("-").filter(Boolean);
     if (n.length >= 2)
@@ -7765,26 +7006,12 @@ const Ct = class Ct {
       borderColor: this.options.borderColor
     }));
   }
-  /**
-   * Re-apply the border stroke (color / width / style / opacity) from options.
-   * The app's border pane sends one { prop, val } at a time, so we repaint the
-   * whole stroke from current options each change. borderStyle accepts the app's
-   * symbols ('-', '.', '--.') or words ('dashed', 'dotted'); dash lengths scale
-   * with the border width. No-op when there's no plain shape stroke (e.g. SVG
-   * content / nested path shapes).
-   */
   applyBorder() {
     const t = this.contentPath ?? this.backgroundRect;
     if (!t || typeof t.stroke != "function") return;
     const { borderColor: e, borderWidth: n, borderOpacity: o } = this.options, s = { dasharray: this.borderDashArray() };
     e && (s.color = e), n !== void 0 && (s.width = n), o !== void 0 && (s.opacity = o), t.stroke(s);
   }
-  /**
-   * SVG stroke-dasharray for the current borderStyle, scaled by border width.
-   * Accepts the app's symbols ('-', '.', '--.') and words ('dashed', 'dotted').
-   * Returns "none" for solid. Shared by createBackground (load path) and
-   * applyBorder (edit path) so border style survives a reload.
-   */
   borderDashArray() {
     const { borderStyle: t, borderWidth: e } = this.options, n = e || 1, o = {
       "-": [3, 1],
@@ -7796,16 +7023,12 @@ const Ct = class Ct {
     };
     return t && o[t] ? o[t].map((s) => s * n).join(",") : "none";
   }
-  /** Lock the node, disabling drag and resize/rotate. */
   lock() {
     this.options.isLocked = !0, this.options.allowDrag = !1, this.svgGroup.draggable && this.svgGroup.draggable(!1), this.disableResizeRotate();
   }
-  /** Unlock the node, re-enabling drag and resize/rotate. */
   unlock() {
     this.options.isLocked = !1, this.options.allowDrag = !0, this.makeDraggable(), this.enableResizeRotate();
   }
-  // Resize/Rotate functionality - managed by Slate
-  /** Enable resize and rotate handles. Delegates to the Slate for centralized selection management. */
   enableResizeRotate() {
     console.log(
       "NODE_DEBUG: enableResizeRotate called on",
@@ -7813,7 +7036,6 @@ const Ct = class Ct {
       "- delegating to Slate"
     ), this.slate.enableNodeResizeRotate(this);
   }
-  /** Disable resize and rotate handles. Delegates to the Slate. */
   disableResizeRotate() {
     console.log(
       "NODE_DEBUG: disableResizeRotate called on",
@@ -7821,30 +7043,21 @@ const Ct = class Ct {
       "- delegating to Slate"
     ), this.slate.disableNodeResizeRotate(this);
   }
-  /** Enable resize handles only. */
   enableResize() {
     this.resizeRotate.updateOptions({ resizeEnabled: !0 });
   }
-  /** Disable resize handles only. */
   disableResize() {
     this.resizeRotate.updateOptions({ resizeEnabled: !1 });
   }
-  /** Enable rotate handle only. */
   enableRotate() {
     this.resizeRotate.updateOptions({ rotateEnabled: !0 });
   }
-  /** Disable rotate handle only. */
   disableRotate() {
     this.resizeRotate.updateOptions({ rotateEnabled: !1 });
   }
   isResizeRotateEnabled() {
     return this.resizeRotate.isEnabled();
   }
-  /**
-   * Set the node[s rotation angle.
-   *
-   * @param angle - Rotation in degrees (positive = clockwise)
-   */
   setRotation(t, e) {
     this.options.rotate || (this.options.rotate = { rotationAngle: 0 });
     const n = this.options.rotate.rotationAngle || 0;
@@ -7858,28 +7071,10 @@ const Ct = class Ct {
     } else
       this.options.rotate.rotationAngle = t, this.applyPositionAndRotation(), this.refreshSelectionDecorations();
   }
-  /**
-   * The selection ring + plug-dots are positioned from the selected shape's
-   * axis-aligned box, and their MutationObserver watches the shape elements —
-   * but position and rotation live on the PARENT group transform, which those
-   * observers never see. Interactive drags refresh via finalizeInteraction; this
-   * call covers the non-drag paths (position(), setRotation, collab
-   * onNodeRotated, group rotate, SlateOperations, host API) where nothing else
-   * re-positions the decorations and they would strand at the old box.
-   */
   refreshSelectionDecorations() {
     const t = this.slate;
     !t || this._destroyed || t.selectedNodes?.includes?.(this) && t.queueSelectionDecorationRefresh?.();
   }
-  /**
-   * Set the group's transform to translate(options.x, options.y) followed by a
-   * rotation around the node's visual center. The shape/text are drawn at the
-   * group's local origin, so position is a pure translate and rotation must be
-   * COMPOSED on top of it — replacing the matrix (as an origin:'center' rotate
-   * alone does) would drop the translate and fling the node far off-screen on
-   * reload. Single source of truth for the group transform.
-   */
-  /** Tell the slate this note's place or size changed (for a host bar over the selection). */
   queueGeometryNotice() {
     try {
       this.slate?.nodeGeometryChanged?.(this);
@@ -7919,20 +7114,12 @@ const Ct = class Ct {
     } catch {
     }
   }
-  /** Rotate the parent once. Text, image fills, custom paths and badges all follow. */
   applyInteractionRotation(t) {
     this.options.rotate = { ...this.options.rotate, rotationAngle: t }, this.applyPositionAndRotation(!1);
   }
-  /** Normalize the plugin's local resize offset after its last mouse/touch frame. */
   finalizeInteraction() {
     this.applyPositionAndRotation(), this.textElement && this.centerText(), this.slate?.getSelectedNodes().includes(this) && (this.resizeRotate?.syncOverlay(), this.updateConnectionHandlePositions(), this.showNodeCog());
   }
-  /**
-   * Get the current rotation angle. Reads from options.rotate first,
-   * then falls back to svgGroup transform and backgroundRect transform.
-   *
-   * @returns Rotation angle in degrees
-   */
   getRotation() {
     if (this.options.rotate?.rotationAngle !== void 0 && this.options.rotate.rotationAngle !== 0)
       return this.options.rotate.rotationAngle;
@@ -7956,16 +7143,9 @@ const Ct = class Ct {
       }
     return 0;
   }
-  // Connector functionality
-  /** Enable the node[s connector so it can form connections to other nodes. */
   enableConnector() {
     this.connector.enable();
   }
-  /**
-   * Enable connector with interactive features (selectable, draggable lines).
-   *
-   * @param makeInteractiveCallback - Optional callback after interactive features are set up
-   */
   enableConnectorWithInteractive(t) {
     console.log(
       "NODE_DEBUG: enableConnectorWithInteractive called for",
@@ -7995,22 +7175,9 @@ const Ct = class Ct {
     } else
       console.log("NODE_DEBUG: svg.connectable.js not available for", this.id);
   }
-  /** Disable the node[s connector and remove all connections. */
   disableConnector() {
     this.connector.disable();
   }
-  /**
-   * Create a connection line from this node to a target node.
-   *
-   * @param targetNode - The node to connect to
-   * @param connectionOptions - Line color, width, type, etc.
-   * @returns The connection object
-   *
-   * @example
-   * ```ts
-   * node1.connectTo(node2, { lineColor: '#e94560', lineWidth: 3, type: 'curved' });
-   * ```
-   */
   connectTo(t, e) {
     return this.connector.connectTo(t, e);
   }
@@ -8020,16 +7187,9 @@ const Ct = class Ct {
   disconnectAll() {
     this.connector.disconnectAll();
   }
-  /** @returns All connection objects for this node. */
   getConnections() {
     return this.connector.getConnections();
   }
-  /**
-   * Get a specific connection by target node ID.
-   *
-   * @param targetNodeId - The target node[s ID
-   * @returns The connection object or null if not found
-   */
   getConnection(t) {
     return this.connector.getConnection(t);
   }
@@ -8056,7 +7216,6 @@ const Ct = class Ct {
     }
     return { x: 0, y: 0, width: 24, height: 24 };
   }
-  // Selection Management
   setupSelectionBehavior() {
     this.svgGroup.on("dblclick", (o) => {
       this.isResizeRotateHandle(o.target) || this.handleDoubleClickEdit();
@@ -8117,10 +7276,6 @@ const Ct = class Ct {
       }
     };
   }
-  /**
-   * Whether a plain click on this linked note follows its link in edit mode: the host
-   * says so (events.followLinkOnClick), and no modifier key asks to select instead.
-   */
   followsLinkOnClick(t) {
     if (t?.shiftKey || t?.metaKey || t?.ctrlKey || t?.altKey || this.editor?.isInlineEditing?.()) return !1;
     const e = this.slate?.options?.events?.followLinkOnClick, n = this.options.link;
@@ -8131,12 +7286,6 @@ const Ct = class Ct {
       return !1;
     }
   }
-  /**
-   * Ask the host application to render its text-editing pane (v1's
-   * onTextPaneRequested contract). The callback the host invokes applies
-   * the edits via the Editor. No-op for read-only viewers, locked nodes,
-   * or when the host registered no handler.
-   */
   requestTextPane() {
     const t = this.slate.options.events;
     t?.onTextPaneRequested && (this.slate.isReadOnly?.() || this.slate.isCommentOnly?.() || this.options.isLocked || this.slate.governanceOf?.(this) || this.slate.capabilitiesOf?.(this)?.canEditText !== !1 && t.onTextPaneRequested(this, (e = {}) => {
@@ -8151,45 +7300,18 @@ const Ct = class Ct {
       );
     }));
   }
-  /**
-   * Double-click behaviour. Miro parity: double-clicking an ordinary text node
-   * edits its text inline on the canvas. Comment nodes, SVG-content nodes, locked
-   * / read-only nodes have no inline-editable text, so they fall back to the host
-   * text pane. The properties drawer stays reachable either way via the selection
-   * cog (which opens the same pane), so this doesn't remove drawer access.
-   */
   handleDoubleClickEdit() {
     if (this.media?.hasMedia()) {
       this.media.play();
       return;
     }
     const t = this.slate, e = this.options.groupId;
-    e && typeof t?.enterGroup == "function" && t.getEnteredGroupId?.() !== e && (t.enterGroup(e, this), !String(this.options.text ?? "").trim() || !this.canEditTextInline()) || t?.capabilitiesOf?.(this).canEditText !== !1 && (!this.options.isComment && !this.nestedSvg && !this.options.isLocked && // A view-only slate opens no editor, except on a note its host lets be written in there (a learner's answer).
-    (!this.slate.isReadOnly?.() || t?.editsWhileViewOnly?.(this)) && !this.slate.isCommentOnly?.() && typeof this.editor?.startInline == "function" ? this.editor.startInline() : this.requestTextPane());
+    e && typeof t?.enterGroup == "function" && t.getEnteredGroupId?.() !== e && (t.enterGroup(e, this), !String(this.options.text ?? "").trim() || !this.canEditTextInline()) || t?.capabilitiesOf?.(this).canEditText !== !1 && (!this.options.isComment && !this.nestedSvg && !this.options.isLocked && (!this.slate.isReadOnly?.() || t?.editsWhileViewOnly?.(this)) && !this.slate.isCommentOnly?.() && typeof this.editor?.startInline == "function" ? this.editor.startInline() : this.requestTextPane());
   }
-  /**
-   * Whether this note's text may be edited on the canvas right now. The same rules a
-   * double-click follows: comments and artwork have no inline text, and locked notes,
-   * read-only or comment-only viewers and disabled slates never open an editor.
-   */
   canEditTextInline() {
     const t = this.slate;
-    return !this._destroyed && !!this.svgGroup && !this.options.isComment && !this.media?.hasMedia() && // A freehand stroke (operations/ink.ts) is drawing, not a note to type in.
-    !this.options.ink && !this.nestedSvg && !this.options.isLocked && t?.options?.enabled !== !1 && (!t?.isReadOnly?.() || !!t?.editsWhileViewOnly?.(this)) && !t?.isCommentOnly?.() && t?.capabilitiesOf?.(this).canEditText !== !1 && typeof this.editor?.startInline == "function";
+    return !this._destroyed && !!this.svgGroup && !this.options.isComment && !this.media?.hasMedia() && !this.options.ink && !this.nestedSvg && !this.options.isLocked && t?.options?.enabled !== !1 && (!t?.isReadOnly?.() || !!t?.editsWhileViewOnly?.(this)) && !t?.isCommentOnly?.() && t?.capabilitiesOf?.(this).canEditText !== !1 && typeof this.editor?.startInline == "function";
   }
-  /**
-   * The person just created `newNode` from one of this note's connectors. Select it
-   * and open its editor so the next thing they type is its name; with nothing typed,
-   * Escape or clicking away leaves it blank.
-   *
-   * Only the three creation gestures call this. Notes that arrive any other way (the
-   * API, loaded JSON, collaborators, paste, duplicate, undo/redo) never open an editor.
-   *
-   * @param gesture "plug": a click or tap on a connector. "keyboard": a direction
-   *   button activated from the keyboard, so focus must stay on the canvas. "drop": a
-   *   connector dragged into open space; the note is under the pointer, so the view
-   *   is left where it is.
-   */
   beginNamingCreatedNode(t, e) {
     const n = this.slate, o = () => n.announce?.(`Node added: ${t.options.text || "(unnamed)"}`), s = t.canEditTextInline();
     if (!s && e === "plug") return o();
@@ -8221,7 +7343,6 @@ const Ct = class Ct {
     }
     e === "keyboard" && t.svgGroup.node.focus({ preventScroll: !0 }), o();
   }
-  // Helper method to identify resize/rotate handles
   isResizeRotateHandle(t) {
     if (!t || !t.classList) return !1;
     const e = [
@@ -8244,20 +7365,9 @@ const Ct = class Ct {
         return !0;
     return !!(t.getAttribute && (t.getAttribute("data-handle") || t.getAttribute("data-resize") || t.getAttribute("data-rotate")));
   }
-  // Selection state management (handled by Slate)
-  /** Called by the Slate when this node is selected. */
   onSelected() {
     console.log("SELECTION_DEBUG: Node selected", this.id);
   }
-  /**
-   * Show the node context toolbar (G1) — a compact strip CENTERED ABOVE the
-   * node (legacy parity) with: delete, plug (drag-to-connect), cog (settings).
-   * Only shown on single selection (Slate.updateSelectionResizeRotate drives it).
-   *
-   * Delete and plug are the engine's own. The cog only asks the host to open its
-   * note settings (events.onMenuRequested), so it is drawn only when the host
-   * supplied that callback: a button that could do nothing is not shown.
-   */
   showNodeCog() {
     if (this.options.allowMenu === !1) return;
     this.hideNodeCog();
@@ -8295,7 +7405,6 @@ const Ct = class Ct {
     } catch {
     }
   }
-  /** Draw a crisp monochrome line-icon (delete/plug/cog) centered at (cx,cy). */
   static drawToolIcon(t, e, n, o, s) {
     const r = { color: s, width: 1.6, linecap: "round", linejoin: "round" };
     e === "delete" ? (t.line(n - 6, o - 5, n + 6, o - 5).stroke(r), t.line(n - 2.5, o - 5, n - 2, o - 7.5).stroke(r), t.line(n + 2.5, o - 5, n + 2, o - 7.5).stroke(r), t.line(n - 2, o - 7.5, n + 2, o - 7.5).stroke(r), t.path(`M ${n - 4.5} ${o - 4} L ${n - 3.8} ${o + 6.5} L ${n + 3.8} ${o + 6.5} L ${n + 4.5} ${o - 4}`).fill("none").stroke(r), t.line(n - 1.3, o - 2, n - 1.3, o + 4).stroke({ color: s, width: 1.1, linecap: "round" }), t.line(n + 1.3, o - 2, n + 1.3, o + 4).stroke({ color: s, width: 1.1, linecap: "round" })) : e === "plug" ? (t.line(n - 4, o + 4, n + 4, o - 4).stroke(r), t.circle(4.4).center(n - 4.5, o + 4.5).fill(s), t.circle(4.4).center(n + 4.5, o - 4.5).fill("#ffffff").stroke(r)) : t.text("⚙").font({ size: 17, anchor: "middle", family: "sans-serif" }).fill(s).center(n, o).attr("dy", "0.05em");
@@ -8309,11 +7418,6 @@ const Ct = class Ct {
       this._nodeCog = void 0;
     }
   }
-  /**
-   * Plug drag-to-connect (G3): press the plug and drag — a dashed rubber-band
-   * line follows the pointer from this node; dropping on another node creates an
-   * association (connector) to it. Dropping on empty canvas does nothing.
-   */
   startConnectDrag(t) {
     const e = this.slate, n = e.canvas;
     if (!n || e.capabilitiesOf?.(this).canConnect === !1 || this._connectDragging) return;
@@ -8479,23 +7583,16 @@ const Ct = class Ct {
     };
     window.addEventListener("pointermove", y, !0), window.addEventListener("pointerup", m, !0), window.addEventListener("pointercancel", m, !0);
   }
-  /** Called by the Slate when this node is deselected. */
   onDeselected() {
     console.log("SELECTION_DEBUG: Node deselected", this.id);
   }
-  /**
-   * A member of a group shows its plugs only once its group is entered (a closed group moves as one). A note left
-   * alone in its group (the rest deleted) is selected on its own, so it keeps them.
-   */
   canUseConnectionHandles() {
     const t = this.options.groupId;
     return (!t || this.slate.getEnteredGroupId() === t || this.slate.getGroupMembers(t).length < 2) && this.slate.options.enabled !== !1 && !this.slate.isReadOnly() && !this.slate.isCommentOnly() && !this.options.isLocked && this.slate.capabilitiesOf?.(this).canConnect !== !1;
   }
-  /** The plugs live outside the node group so their geometry does not affect the note. */
   focusFirstConnectionHandle() {
     return !this._connHandlesPinned || !this.connectionHandlesVisible || !this.canUseConnectionHandles() ? !1 : (this.connectionHandles.top?.node.focus(), !0);
   }
-  // Connection Handles for New Node Creation
   createConnectionHandles() {
     if (this.connectionHandles.container) {
       console.log(
@@ -8554,7 +7651,6 @@ const Ct = class Ct {
         });
     }), this.connectionHandles.container && this.connectionHandles.container.hide(), this.updateConnectionHandlePositions();
   }
-  /** A touch on empty canvas can start at most 14 displayed CSS pixels from a selected plug. */
   beginNearbyTouchConnection(t) {
     if (!this.connectionHandlesVisible || !this.canUseConnectionHandles()) return !1;
     let e, n = 14;
@@ -8584,12 +7680,6 @@ const Ct = class Ct {
     };
     window.addEventListener("pointermove", c, !0), window.addEventListener("pointerup", l, !0), window.addEventListener("pointercancel", a, !0);
   }
-  /**
-   * Places the plug dots: 9 px dots on 18 px hit circles, 12 px out from the middle of each edge. A coarse
-   * pointer has no hover: its dots show on a selected note, where a touch up to 14 px from one takes it
-   * (beginNearbyTouchConnection), so its hit circle is the dot itself. Every size is in screen pixels, so a dot looks the same at every zoom (as the rotate
-   * knob does, RotateKnob.ts); the slate calls this again when the view zooms (Slate.frameViewChanged).
-   */
   updateConnectionHandlePositions() {
     const t = this.connectionHandles.container;
     if (!t || !this.connectionHandlesVisible) return;
@@ -8603,33 +7693,16 @@ const Ct = class Ct {
       p.radius(4.5 * h).center(x, v).attr("stroke-width", 1.5 * h), p.prev()?.radius(d).center(x, v);
     }
   }
-  /**
-   * Miro-style: reveal the plug-circles when the node is hovered (not just when
-   * selected), so you can drag-to-connect without selecting first. A hide
-   * debounce bridges the small gap between the node edge and the offset circles;
-   * selection pins them (`_connHandlesPinned`); a connect-drag keeps them alive.
-   */
   wireConnectionHandleHover() {
     this.svgGroup && (this.svgGroup.on("mouseenter", () => {
       this.slate._hoverNode = this, this.revealConnHandlesOnHover();
     }), this.svgGroup.on("mouseleave", () => this.scheduleConnHandlesHide()));
   }
-  /**
-   * One note at a time shows its plug-circles on hover: the slate remembers the
-   * note that has them (`_connHoverOwner`). Entering another note hides the last
-   * one's at once, unless selection pins them or a connect-drag holds them, so
-   * moving across stacked or grouped notes (a card's rows, a frame and its
-   * members) never leaves several notes' circles on screen together.
-   */
   revealConnHandlesOnHover(t = !1) {
     if (!this.canUseConnectionHandles()) return;
     const e = this.slate, n = e?._connHoverOwner;
     t && n !== this || this.isDragging || (n && n !== this && n.releaseConnHover(), e && (e._connHoverOwner = this), this._connHandleHideTimer && (clearTimeout(this._connHandleHideTimer), this._connHandleHideTimer = null), this.connectionHandlesVisible || this.showConnectionHandles());
   }
-  /**
-   * Another note took the hover: hide these circles now (no debounce), unless
-   * selection pins them or a connect-drag from them is under way.
-   */
   releaseConnHover() {
     const t = this.slate;
     t?._connHoverOwner === this && (t._connHoverOwner = null), this._connHandleHideTimer && (clearTimeout(this._connHandleHideTimer), this._connHandleHideTimer = null), !(this._connHandlesPinned || this._connectDragging) && this.connectionHandlesVisible && this.hideConnectionHandles();
@@ -8641,13 +7714,6 @@ const Ct = class Ct {
       t?._connHoverOwner === this && (t._connHoverOwner = null), this.hideConnectionHandles();
     }, 220));
   }
-  /**
-   * Put resize/rotate away and hide the drag-to-connect plug handles for the
-   * rest of a drag that has begun to move. The handles live in a global canvas
-   * group (not this node's group), so they don't follow the node while it moves,
-   * leaving "ghost" dots behind at the old position. Force-hide past the
-   * selection pin; drag-end re-anchors them.
-   */
   hideHandlesForDrag() {
     this._handlesHiddenForDrag || (this._handlesHiddenForDrag = !0, this.slate.frameGestureStart?.("drag"), this.slate.disableNodeResizeRotate(this), this.hideConnectionHandles(), this.slate.getSelectedNodes?.().forEach((t) => {
       t !== this && t.hideConnectionHandles?.();
@@ -8665,13 +7731,6 @@ const Ct = class Ct {
       this.id
     ), this.connectionHandlesVisible = !1, this.connectionHandles.container && this.connectionHandles.container.hide(), this.hideConnectionPreview());
   }
-  /**
-   * The note's box at rest, in canvas coordinates: the matrix from `geo`'s own
-   * units to the canvas, and the box's centre. A running or finished node
-   * animation moves the drawn shape (a rectangle note is animated directly), so
-   * the plug dots, the sibling preview and the sibling are placed from the
-   * resting matrix (core/Animations.ts restingScreenCTM), never the frame.
-   */
   restingGeometry(t) {
     const e = t.bbox(), n = t.root().screenCTM();
     let o;
@@ -8684,7 +7743,6 @@ const Ct = class Ct {
     const r = e.x + e.width / 2, a = e.y + e.height / 2;
     return { matrix: o, cx: r * o.a + a * o.c + o.e, cy: r * o.b + a * o.d + o.f };
   }
-  /** The ghost for a hovered plug dot: drawn by plugPreview.ts, at once once it is here, else when it arrives. */
   showConnectionPreview(t) {
     if (this._previewWanted = t, tn) return tn.showPlugPreview(this, t);
     vo().then((e) => this._previewWanted === t && e.showPlugPreview(this, t), () => {
@@ -8693,14 +7751,12 @@ const Ct = class Ct {
   hideConnectionPreview() {
     this._previewWanted = void 0, this.connectionPreview?.container && (this.connectionPreview.container.remove(), this.connectionPreview = void 0);
   }
-  /** Show connection handles (4 blue dots) on this node for creating connected siblings. */
   enableConnectionHandles() {
     this.canUseConnectionHandles() && (console.log(
       "CONNECTION_HANDLES_DEBUG: enableConnectionHandles called for",
       this.id
     ), this._connHandlesPinned = !0, this._connHandleHideTimer && (clearTimeout(this._connHandleHideTimer), this._connHandleHideTimer = null), !(this.isDragging && this._handlesHiddenForDrag) && this.showConnectionHandles());
   }
-  /** Hide connection handles on this node. */
   disableConnectionHandles() {
     console.log(
       "CONNECTION_HANDLES_DEBUG: disableConnectionHandles called for",
@@ -8723,7 +7779,6 @@ const Ct = class Ct {
         return { x: t.x, y: o };
     }
   }
-  /** @param focusChild the gesture came from the keyboard (or assistive technology) */
   createConnectedNode(t, e = !1) {
     console.log(
       "CONNECTION_HANDLES_DEBUG: Creating connected node in direction",
@@ -8795,12 +7850,6 @@ const Ct = class Ct {
       x: t,
       y: e,
       text: "",
-      // Inherit the source node's rotation angle so the new node MATCHES the drag preview,
-      // but give it its OWN independent rotate object — a fresh object, NOT the shared
-      // reference the `...this.options` spread would leave. That shared reference was the
-      // bug: rotating the source LATER also rotated the new node (both pointed at the same
-      // object, applied on the new node's next drag). A fresh copy makes each node rotate
-      // independently from then on.
       rotate: {
         rotationAngle: (n !== void 0 ? n : this.options.rotate?.rotationAngle) || 0
       }
@@ -8853,11 +7902,9 @@ class zc {
       o();
     return e;
   }
-  /** The notes still being drawn, as promises that settle when each is ready. */
   building() {
     return Array.from(this.unbuilt);
   }
-  /** Give up on notes that never finished drawing (see Slate.whenBuilt). */
   stopWaitingFor(t) {
     t.forEach((e) => this.unbuilt.delete(e));
   }
@@ -8887,11 +7934,6 @@ class zc {
   get allNodes() {
     return Array.from(this.nodes.values());
   }
-  /**
-   * Move a note to the front (the end of the list, drawn last) or the back
-   * (the start). The list is the order notes are saved and loaded in, so a
-   * reload keeps the z-order a person or an agent chose.
-   */
   reorder(t, e) {
     const n = this.nodes.get(t);
     if (n) {
@@ -8902,37 +7944,16 @@ class zc {
       this.nodes = new Map([[t, n], ...this.nodes]);
     }
   }
-  /**
-   * Put the list in `order` (note ids, back first) without touching the drawing; a note it does not
-   * name keeps its place after the ones it names. Used to keep frames behind what they hold
-   * (Slate.keepFramesBehind), which puts the drawing right itself.
-   */
   setOrder(t) {
     const e = t.filter((o, s) => this.nodes.has(o) && t.indexOf(o) === s), n = Array.from(this.nodes.keys()).filter((o) => !e.includes(o));
     this.nodes = new Map([...e, ...n].map((o) => [o, this.nodes.get(o)]));
   }
-  /**
-   * Take a z-order result from the room: the notes `order` names go, in that
-   * order, into the places those notes hold now; a note it does not name (one
-   * added after the order was sent) keeps its place. Then the drawing follows
-   * the list, the last note on top.
-   */
   applyOrder(t) {
     const e = Array.from(this.nodes.keys()), n = t.filter((a, l) => this.nodes.has(a) && t.indexOf(a) === l), o = new Set(n);
     let s = 0;
     const r = e.map((a) => o.has(a) ? n[s++] : a);
     this.nodes = new Map(r.map((a) => [a, this.nodes.get(a)])), this.nodes.forEach((a) => a.svgGroup?.front?.()), this.slate?.keepFramesBehind?.(), this.slate?.keepLinesUnderNotes?.();
   }
-  /**
-   * Take every note off the slate (a whole-slate replace: load, undo/redo, a style worn,
-   * switched, removed or reverted, a replace from the room; or the slate going away). Each note
-   * leaves as remove() lets one go, less the per-line bookkeeping (every note is going): its lines
-   * are taken down with everything they drew outside the note, the end handles and arrowheads in
-   * the slate's shared markers layer too (removing the note's group alone left those behind, one
-   * more set of orphan end dots per replace), and a selected note puts its outline, plug and cog
-   * away, so none stays round empty canvas (it leaves the selection itself when the replace is
-   * told, notifyNotesReplaced). Nothing is broadcast or recorded: the replace is the change.
-   */
   clear() {
     const t = this.slate, e = this.allNodes;
     e.length && t?.clearLineCog?.(), e.forEach((n) => {
@@ -8947,16 +7968,9 @@ class zc {
       n.remove();
     }), this.nodes.clear();
   }
-  /** Destroy the nodes manager, clearing all nodes */
   destroy() {
     this.clear(), this.slate = null;
   }
-  /**
-   * Move nodes from a collab package. Accepts BOTH shapes:
-   *  - v2: `data.nodes: [{id, x, y}]`
-   *  - v1: `data.nodeOptions: [{id, xPos, yPos, groupId, isLocked}]`
-   *    (drag, arrangement, grouping, and group-lock broadcasts)
-   */
   moveNodes(t, e = {}) {
     const n = t?.data ?? t ?? {}, o = e.animate === !1 || n.dur === 0 ? 0 : n.dur ?? 400, s = [];
     Array.isArray(n.nodes) && n.nodes.forEach(
@@ -8982,7 +7996,6 @@ class zc {
       a && (typeof r.x == "number" && typeof r.y == "number" && a.position(r.x, r.y, void 0, void 0, o), r.hasGroupId && (a.options.groupId = r.groupId || void 0), r.isLocked === !0 && !a.options.isLocked ? a.lock() : r.isLocked === !1 && a.options.isLocked && a.unlock());
     });
   }
-  /** Create an association from a collab package: `{parentId, childId, ...opts}` */
   addRelationship(t, e = !1) {
     const { parentId: n, childId: o, targetPoint: s } = t || {}, r = n ? this.one(n) : void 0;
     if (!r) {
@@ -9022,7 +8035,6 @@ class zc {
     }
     r.relationships?.addAssociation(c, t);
   }
-  /** Remove an association from a collab package: `{parentId, childId, id?}` */
   removeRelationship(t) {
     const { parentId: e, childId: n, id: o } = t || {}, s = e ? this.one(e) : void 0;
     !s || !n && !o || s.relationships?.removeAssociation(o || n);
@@ -9052,7 +8064,6 @@ class Fc {
   constructor(t) {
     this.slate = t;
   }
-  /** Destroy the invoker, clearing all callback references */
   destroy() {
     this.slate = null;
   }
@@ -9089,10 +8100,6 @@ class Fc {
     const e = this.slate.nodes.one(t.data.id);
     e && e.lock();
   }
-  /**
-   * A note's plain data, set by chat and exec (operations keys templateCategory and
-   * hiddenControls): only these keys ride on the package; null removes one.
-   */
   onNodeOptionsChanged(t) {
     const e = this.slate.nodes.one(t.data.id);
     if (e) {
@@ -9109,12 +8116,6 @@ class Fc {
   onNodeToFront(t) {
     this.reorder(t, "front");
   }
-  /**
-   * A package from the room carries the list order the change left
-   * (Collab.send adds it); the order is applied as a whole, so a replay cannot
-   * lift a note above notes added later. A host's own request to move one
-   * note carries no order.
-   */
   reorder(t, e) {
     if (Array.isArray(t.data?.order)) {
       this.slate.nodes.applyOrder?.(t.data.order);
@@ -9280,7 +8281,6 @@ class Fc {
   onSlateDescriptionChanged(t) {
     this.slate.options.description = t.data.description;
   }
-  /** Apply an authoritative full-document baseline (undo/redo collaboration). */
   async onSlateReplaced(t) {
     const e = t.data?.snapshot;
     e && await be(e, this.slate, !1, !0);
@@ -9309,21 +8309,15 @@ class Fc {
   onSlateFollowMeChanged(t) {
     this.slate.options.followMe = t.data.followMe;
   }
-  // Infographic packages (docs/infographics-engine-contract.md). Each builder fills in its own
-  // module; these handlers stay as they are.
-  /** Builder X: {id, fillGradient, elevation, shadowColor, glow}. */
   onNodePaintChanged(t) {
     lc(this.slate, t);
   }
-  /** Builder Y: {id, fontWeight, fontStyle, letterSpacing, lineHeight, textTransform, numeric}. */
   onNodeTypeChanged(t) {
     _c(this.slate, t);
   }
-  /** Builder Y: {id, svgContent, artwork}. */
   onNodeArtworkChanged(t) {
     Cc(this.slate, t);
   }
-  /** The slate's infographic record (slate key infographic): stored as sent, never read by the engine. */
   onSlateInfographicChanged(t) {
     const e = t.data?.infographic;
     e && typeof e == "object" && !Array.isArray(e) ? this.slate.options.infographic = e : delete this.slate.options.infographic;
@@ -9340,22 +8334,12 @@ function $c(i) {
 }
 const Uc = 40, qt = "data-sb-moving";
 class as {
-  /**
-   * Creates the pan/zoom handler. Enables panning and zooming on the canvas.
-   *
-   * @param slate   - The parent Slate instance
-   * @param options - Pan/zoom configuration (zoom factor, min/max, controls, etc.)
-   */
   constructor(t, e = {}) {
     this._shadowsBack = null, this.isEnabled = !1, this.controlsContainer = null, this._moved = null, this._wheelHandler = null, this._touchPan = null, this._viewOnlyMouse = null, this.slate = t, this.canvas = t.canvas, this.options = {
       enabled: !0,
       panning: !0,
       pinchZoom: !0,
       wheelZoom: !0,
-      // Enable wheel zoom for Ctrl+scroll
-      // Middle-mouse drag pans (Miro/Figma convention). This frees LEFT-drag on
-      // empty canvas for rubber-band multi-select (MultiSelection) instead of
-      // both firing at once. Trackpad/wheel pan is a separate custom handler.
       panButton: 1,
       oneFingerPan: !1,
       margins: !1,
@@ -9365,11 +8349,8 @@ class as {
       wheelZoomDeltaModeLinePixels: 17,
       wheelZoomDeltaModeScreenPixels: 53,
       momentum: !0,
-      // Enable kinetic scrolling with inertia
       momentumSlowdown: 0.8,
-      // Slowdown factor for momentum panning
       showControls: !1,
-      // BirdsEye has integrated zoom controls now
       controlsPosition: "bottom-right",
       ...e
     }, this.options.enabled && this.init();
@@ -9397,28 +8378,13 @@ class as {
       console.warn("Failed to initialize pan/zoom:", t);
     }
   }
-  /**
-   * The view is moving: on a slate with many shadowed shapes (SHADOWS_REST_FROM), mark the canvas as moving until it has
-   * rested for 180ms; slateboxjs.css sets the shadows aside on a moving canvas (a CSS rule outranks the shapes' filter
-   * attribute). A host without slateboxjs.css keeps them.
-   */
   viewMoving() {
     const t = this.canvas?.node;
     !t?.setAttribute || !t.hasAttribute(qt) && t.querySelectorAll('[filter*="drop-shadow"], [filter^="url(#sb-elev-"], [filter^="url(#sb-glow-"]').length < Uc || (t.setAttribute(qt, ""), clearTimeout(this._shadowsBack), this._shadowsBack = setTimeout(() => t.removeAttribute(qt), 180));
   }
-  /** Whether a finger on empty canvas pans it (so it does not start a selection rectangle). */
   pansByTouch() {
     return this.isEnabled && this.options.panning !== !1;
   }
-  /**
-   * One finger on empty canvas pans it, as a finger scrolls any page: on a phone
-   * that is how a person reaches what is below the screen. Two fingers still pinch
-   * and pan (the plugin), a finger on a note still moves the note, and a mouse on
-   * empty canvas still draws the selection rectangle. Hosts hear the same
-   * panStart / panning / panEnd events a mouse pan sends. On a view-only slate
-   * (slate.isReadOnly()) no note moves, so a finger pans wherever it starts; on
-   * any slate it pans from a note that never moves (slate.fingerPansAt).
-   */
   attachTouchPan() {
     const t = this.canvas.node;
     if (!t || typeof t.addEventListener != "function" || this._touchPan) return;
@@ -9454,11 +8420,6 @@ class as {
     };
     t.addEventListener("touchstart", l, { passive: !0 }), document.addEventListener("touchmove", h, { passive: !1 }), document.addEventListener("touchend", d), document.addEventListener("touchcancel", d), this._touchPan = { start: l, move: h, end: d, unfollow: r }, this.attachViewOnlyMousePan(t);
   }
-  /**
-   * On a view-only slate the main mouse button pans too: there is no selection
-   * rectangle to draw (MultiSelection) and no note to move. A click that barely
-   * moves stays a click (a note's link, its selection).
-   */
   attachViewOnlyMousePan(t) {
     this._viewOnlyMouse || (this._viewOnlyMouse = (e) => {
       if (e.button !== 0 || !this.pansByTouch() || !this.slate?.isReadOnly?.() || this.slate?.viewOnlyMoverAt?.(e.target) || this.slate?.viewOnlyEditorAt?.(e.target)) return;
@@ -9478,14 +8439,6 @@ class as {
   detachTouchPan() {
     this._viewOnlyMouse && (this.canvas.node?.removeEventListener?.("mousedown", this._viewOnlyMouse), this._viewOnlyMouse = null), this._touchPan && (this._touchPan.unfollow(), this.canvas.node?.removeEventListener?.("touchstart", this._touchPan.start), document.removeEventListener("touchmove", this._touchPan.move), document.removeEventListener("touchend", this._touchPan.end), document.removeEventListener("touchcancel", this._touchPan.end), this._touchPan = null);
   }
-  /**
-   * Miro-style wheel behavior on the canvas:
-   *  - two-finger trackpad scroll (plain wheel) → PAN
-   *  - ctrl/⌘ + wheel (pinch on trackpads, or modifier + wheel) → ZOOM at
-   *    the cursor
-   * Works directly on the viewBox so it's consistent with the infinite
-   * canvas and independent of the plugin's wheel logic.
-   */
   attachWheelHandler() {
     const t = this.canvas.node;
     !t || typeof t.addEventListener != "function" || (this._wheelHandler = (e) => {
@@ -9574,14 +8527,12 @@ class as {
       this.canvas.zoom(e * t);
     }
   }
-  /** Zoom in one step. */
   zoomIn() {
     if (this.isEnabled) {
       const t = this.getZoom();
       this.canvas.zoom(t * 1.25);
     }
   }
-  /** Zoom out one step. */
   zoomOut() {
     if (this.isEnabled) {
       const t = this.getZoom();
@@ -9596,7 +8547,6 @@ class as {
     const t = this.getViewportSize(), e = this.canvas.viewbox() || { x: 0, y: 0, width: t.w, height: t.h }, n = (e.x || 0) + (e.width || t.w) / 2, o = (e.y || 0) + (e.height || t.h) / 2;
     this.canvas.viewbox(n - t.w / 2, o - t.h / 2, t.w, t.h), this.fit();
   }
-  /** Container pixel size (the infinite canvas fills its element). */
   getViewportSize() {
     const e = this.slate?.element?.getBoundingClientRect?.();
     return {
@@ -9651,13 +8601,6 @@ class as {
       g
     );
   }
-  /**
-   * Show a region of the world at the largest scale at which its whole width is
-   * visible, up to `maxZoom` (100% unless the host allows more, as a phone does to
-   * fill its width with one lane), with `padding` world units of room at each side.
-   * A region shorter than the canvas is centred in it; a taller one starts at the
-   * top and the rest is reached by panning.
-   */
   fitWidth(t, e = 16, n = 1) {
     if (!this.isEnabled) return;
     const o = this.getViewportSize(), s = Math.min(n > 0 ? n : 1, this.options.zoomMax ?? 10), r = Math.max(o.w / s, t.width + e * 2), a = o.h / o.w * r, l = t.x + t.width / 2 - r / 2, c = t.height + e * 2 <= a ? t.y + t.height / 2 - a / 2 : t.y - e;
@@ -9676,7 +8619,6 @@ class as {
     const a = (n + s) / 2, l = (o + r) / 2;
     this.canvas.viewbox(a - e.width / 2, l - e.height / 2, e.width, e.height);
   }
-  /** @returns Current zoom level (1 = 100%). */
   getZoom() {
     if (!this.isEnabled) return 1;
     try {
@@ -9685,7 +8627,6 @@ class as {
       return 1;
     }
   }
-  /** @returns Current pan position as { x, y }. */
   getPan() {
     if (!this.isEnabled) return { x: 0, y: 0 };
     try {
@@ -9704,7 +8645,6 @@ class as {
       clearTimeout(this._shadowsBack), this.canvas.node?.removeAttribute?.(qt), this.removeZoomControls(), this.isEnabled = !1;
     }
   }
-  /** @returns Whether pan/zoom is initialized and enabled. */
   isInitialized() {
     return this.isEnabled;
   }
@@ -9744,7 +8684,6 @@ class ls {
   isEnabled() {
     return this.options.enabled;
   }
-  // ─── Event binding ───────────────────────────────────────────────
   bindEvents() {
     const t = this.slate.canvas;
     t && t.on("pointerdown.multiselect", (e) => {
@@ -9791,7 +8730,6 @@ class ls {
   cancelSelection() {
     this.isSelecting = !1, this.startPoint = null, this.selectionRect && (this.selectionRect.remove(), this.selectionRect = null);
   }
-  // ─── Node selection ──────────────────────────────────────────────
   selectNodesInRect(t, e, n, o, s) {
     const r = [], a = this.slate.nodes.allNodes;
     for (const l of a)
@@ -9806,7 +8744,6 @@ class ls {
       "nodes in rectangle"
     ));
   }
-  // ─── Helpers ─────────────────────────────────────────────────────
   getSvgPoint(t) {
     try {
       const n = this.slate.canvas.node, o = n.createSVGPoint();
@@ -9817,15 +8754,12 @@ class ls {
       return null;
     }
   }
-  // ─── Group operations ────────────────────────────────────────────
-  /** Delete all selected nodes */
   deleteSelected() {
     const t = this.slate.getSelectedNodes();
     for (const e of t)
       this.slate.mayDelete?.(e) !== !1 && this.slate.removeNode(e.id);
     this.slate.clearSelection();
   }
-  /** Move all selected nodes by a delta */
   moveSelected(t, e) {
     const n = this.slate.getSelectedNodes().filter(
       (o) => !this.slate.governanceOf?.(o)
@@ -9848,27 +8782,21 @@ class cs {
       ...e
     };
   }
-  /** Show the grid overlay */
   show() {
     this.isVisible || (this.isVisible = !0, this.render());
   }
-  /** Hide the grid overlay */
   hide() {
     this.isVisible = !1, this.gridGroup && (this.gridGroup.remove(), this.gridGroup = null);
   }
-  /** Destroy the grid and clean up */
   destroy() {
     this.hide();
   }
-  /** Toggle grid visibility */
   toggle() {
     this.isVisible ? this.hide() : this.show();
   }
-  /** Check if grid is currently visible */
   isShown() {
     return this.isVisible;
   }
-  /** Snap a coordinate to the nearest grid point */
   snapPoint(t, e) {
     if (!this.options.snapToGrid) return { x: t, y: e };
     const n = this.options.gridSize;
@@ -9877,11 +8805,9 @@ class cs {
       y: Math.round(e / n) * n
     };
   }
-  /** Update grid options */
   updateOptions(t) {
     Object.assign(this.options, t), this.isVisible && (this.hide(), this.show());
   }
-  // ─── Private ─────────────────────────────────────────────────────
   render() {
     if (!this.slate.canvas) return;
     this.gridGroup && this.gridGroup.remove();
@@ -10023,52 +8949,27 @@ function Tn(i, t, e, n, o) {
       for (const g of r) g.removeAttribute(Ge);
     }
     const l = [
-      // All svg.select.js overlays (handles, rotate handle, bounding rect,
-      // selection shape) — matched by prefix so none are missed.
       '[class*="svg_select"]',
       ".connection-handle",
-      // node drag-to-connect plugs
       ".connection-handle-hit",
-      // and their invisible hit circles
       ".sb-entered-group",
-      // the dashed outline round a group being edited member by member
       ".connector-handle",
-      // line endpoint drag handles (distinct class!)
       ".connector-handle-glyph",
-      // the marks on those handles (follows / pinned / free)
       "[data-sb-effect]",
-      // a ripple or glow playing on a note (core/effects): transient, never part of the slate
       ".line-tool-preview",
-      // the line tool's line while drawing
       ".line-tool-tip",
-      // UI chrome that shouldn't appear in an exported diagram:
       ".comment-badge",
-      // comment-count badges (rendered in the node group)
       ".node-link-badge",
-      // link indicator badge (also in the node group)
-      // A playing video's player and its close button: a picture shows the poster
-      // with its play button and caption (kept: they are the media note's look).
       ".media-note-player",
       ".media-note-close",
       ".media-note-open",
-      // a shown gamma's "Open in Gamma" button (its caption names the address)
       ".node-cog",
-      // selection toolbar (delete/connect/cog pill)
       ".node-toolbar",
       ".line-cog",
-      // line selection pill (delete/cog) — parallel to the node cog
       ".line-toolbar",
       "#slate-coordinates",
-      // Connector hit areas: invisible wide paths used only for click detection
-      // (attribute-tagged, so the class selectors above miss them). Not visible
-      // content — strip them so the export has no near-invisible cruft / bbox skew.
       '[connectortype="hitarea"]',
-      // Layers drawn for the view and never part of the slate: the agents at work, their pointers (and edge markers) and
-      // the ghosts of what they suggest. Nothing an agent has not had kept is part of the slate, so no picture shows it.
-      // They are named by this one attribute, not by their own, so the canvas entry names nothing of the agents' drawing
-      // (that stays in slateboxjs/presence).
       `[${Xc}]`,
-      // Notes left out of exports by their host, and their lines.
       `[${Ge}]`
     ];
     for (const g of Array.from(a.querySelectorAll(`[${ie}]`))) g.removeAttribute(ie);
@@ -10300,7 +9201,6 @@ function eh(i) {
     return !n || typeof n != "object" || n.v !== 2 ? null : {
       v: 2,
       room: typeof n.room == "string" ? n.room : void 0,
-      // Anything but an explicit write grant is read: the relay enforces the same.
       role: n.role === "write" ? "write" : "read",
       exp: typeof n.exp == "number" && Number.isFinite(n.exp) ? n.exp : void 0
     };
@@ -10314,8 +9214,6 @@ function Co(i) {
     const n = eh(t.token), o = typeof t.exp == "number" && Number.isFinite(t.exp) ? t.exp : n?.exp ?? null;
     return {
       params: { token: t.token },
-      // A token the engine cannot read is still sent (the relay decides), but grants
-      // nothing here: the screen stays read-only until a readable write token arrives.
       role: n?.role ?? "read",
       exp: o,
       kind: "token"
@@ -10326,7 +9224,6 @@ function Co(i) {
     n === "token" || n === "exp" || o != null && (e[n] = String(o));
   return {
     params: e,
-    // Legacy credentials carry no role: the relay lets them write, as before.
     role: "write",
     exp: null,
     kind: Object.keys(e).length ? "legacy" : "none"
@@ -10421,19 +9318,10 @@ class gs {
       wsUrl: "ws://localhost:1234",
       roomName: "default-slate",
       userName: "",
-      // empty = no label rendered (see renderCursor); hosts pass real names via onInitCollaboration
       userColor: "#" + Math.floor(Math.random() * 16777215).toString(16),
       ...e
     };
   }
-  /**
-   * The relay answered with words instead of a Yjs message. It does so only when it
-   * refuses the connection ("Unauthenticated": the room's sign-in was missing, wrong
-   * or too old), and it then never syncs this socket. Say so once, stop this provider
-   * from waiting on (or reconnecting to) a socket that will never sync, and report
-   * the status, instead of the collaboration library throwing "Unexpected end of
-   * array" for every such frame.
-   */
   relayRefused(t) {
     if (/unauthenticated|forbidden|expired/i.test(t)) {
       if (this.refreshFn() && !this.relayGaveUp && this.authFailures < Ro) {
@@ -10452,10 +9340,6 @@ class gs {
     } catch {
     }
   }
-  /**
-   * Initialize collaboration.
-   * Requires yjs and y-websocket to be installed.
-   */
   async init(t) {
     t && Object.assign(this.options, t), this.relayGaveUp = !1, this.renewedInPlace = !1, this.authFailures = 0;
     try {
@@ -10535,22 +9419,11 @@ class gs {
       ) : console.error("COLLAB_DEBUG: Failed to initialize collaboration:", n);
     }
   }
-  /**
-   * Execute collab packages locally (from Invoker).
-   */
   invoke(t) {
     const e = Array.isArray(t) ? t : [t];
     for (const n of e)
       this.slate.screenGovernedPackage?.(n.type, n.data) !== null && (this.exe(n), this.slate.recordUndoFor?.(n.type));
   }
-  /**
-   * Send collab packages to remote peers.
-   *
-   * v1 contract: every send() surfaced back to the host through
-   * `onSlateChanged` (the yjs local-echo drove the app's save flow), so
-   * emit for each package after transmitting — the host's persistence
-   * depends on it even when no collab server is connected.
-   */
   send(t) {
     const e = (Array.isArray(t) ? t : [t]).flatMap((n) => {
       const o = this.slate.screenGovernedPackage?.(n.type, n.data);
@@ -10576,7 +9449,6 @@ class gs {
     for (const n of e)
       this.slate.emitSlateChange?.(n.type, n.data);
   }
-  /** Write one package to the room under this key (send(), or held packages once the role turns write). */
   writeToRoom(t, e) {
     for (const s of this.fromRecord) Kt(t, s) !== t && this.fromRecord.delete(s);
     for (const s of this.staleTradesIn(t)) this.tellRoomOfTrade(s);
@@ -10597,13 +9469,6 @@ class gs {
       s != null && this.pruneNodePackages(s);
     }
   }
-  /**
-   * The role in hand has settled after a renewal. Turned write: the packages held while it was read go to the
-   * room in the order they were made, each under the key it was given when held, and a key the room already
-   * has is not written again (a second settle, or a flush racing a reconnect, writes nothing twice). The
-   * host's save already has them, and a note the room adds that a screen already has is not drawn twice.
-   * `dropIfRead`: the answer to a join (accessChanged) came back without write, so what was held is let go.
-   */
   settleHeld(t = !1) {
     if (this.heldForRoom.length) {
       if (this.canWriteRoom() && this.collabMap) {
@@ -10616,17 +9481,6 @@ class gs {
       (t || !this.collabMap) && (this.heldForRoom = []);
     }
   }
-  /**
-   * Packages arrived from the room: one edit from a person on the slate, or the
-   * whole room when this client joins.
-   *
-   * They are applied in the order they were written, one after the other, each
-   * waiting until the notes before it are drawn. Yjs hands them over grouped by
-   * the client that wrote them, not by time, and a note is built a moment after
-   * it is added: applied as they came, in one go, a rename reached a note that
-   * was not drawn yet and was lost, and a replacement written by one client
-   * could land on top of later work by another.
-   */
   applyRemoteChanges(t) {
     const e = [], n = /* @__PURE__ */ new Set();
     let o = !1;
@@ -10662,8 +9516,6 @@ class gs {
       c();
     });
   }
-  // Old clients gave every label edit a separate key. Even an untouched
-  // pre-upgrade room must replay its latest stored label on a late join.
   latestLabels(t) {
     const e = /* @__PURE__ */ new Map();
     return t.size && this.collabMap.forEach((n, o) => {
@@ -10672,11 +9524,6 @@ class gs {
       (!s || r > s.timestamp || r === s.timestamp && o > s.key) && e.set(n.data.id, { key: o, timestamp: r });
     }), new Map([...e].map(([n, o]) => [n, o.key]));
   }
-  /**
-   * Apply packages in the given order. Returns nothing when all of them could be
-   * applied at once, or a promise when one had to wait for notes to be drawn or
-   * for a document load to finish.
-   */
   applyInOrder(t, e, n = 0, o = -1) {
     for (let s = n; s < t.length; s++) {
       if (!this.collabMap || !this.slate) return;
@@ -10704,13 +9551,6 @@ class gs {
         );
     }
   }
-  /**
-   * Rebuild the slate from a whole-slate replacement in the room, then apply
-   * everything else the room holds, in the order it was written. Those packages
-   * were written by people who had not seen the replacement yet, or after it, so
-   * they belong on top of it: this client may have applied some of them before,
-   * and the replacement has just removed what they did.
-   */
   async rebuildFrom(t) {
     if (!this.collabMap || !this.slate || (await this.slate.whenBuilt?.(), !this.collabMap || !this.slate)) return;
     const e = this.knownBaseline();
@@ -10743,7 +9583,6 @@ class gs {
       !h || h.type === et || h.type === nt || (l.push({ key: d, pkg: h }), h.type === "onNodeTextChanged" && typeof h.data?.text == "string" && c.add(h.data.id));
     }), l.sort(ko), await this.applyInOrder(l, this.latestLabels(c)), await this.enforceStaleTrades(), this.afterRemote(s), this.scheduleTradeFix(), (n || o) && this.slate && this.slate.emitSlateChange?.(et, { action: "superseded" });
   }
-  /** Run a batch now if nothing from the room is still being applied, else after it. */
   run(t) {
     const e = () => {
       try {
@@ -10758,11 +9597,9 @@ class gs {
     });
     this.applying = o;
   }
-  /** Resolves when every package received from the room so far has been applied. */
   whenApplied() {
     return this.applying ?? Promise.resolve();
   }
-  /** The slate just before packages from the room are applied, for the undo history (see afterRemote). */
   beforeRemote() {
     try {
       return this.slate?.undoRedo?.beforeRemote?.() ?? null;
@@ -10770,11 +9607,6 @@ class gs {
       return null;
     }
   }
-  /**
-   * Packages from the room have been applied. The person's undo history takes
-   * them in, so a later undo of their own work does not also take away what
-   * other people did, before or after that work (see UndoRedo.absorbRemote).
-   */
   afterRemote(t) {
     try {
       this.slate?.undoRedo?.absorbRemote?.(t);
@@ -10782,42 +9614,20 @@ class gs {
       console.warn("COLLAB_DEBUG: Undo history could not take in the room's changes:", e);
     }
   }
-  // ─── Trades the server decided ───────────────────────────────────
-  /**
-   * The host tells of the trades its server has stored (the newest per note) and the workshop
-   * revision they are complete through. A trade not heard of before is drawn here at once (the
-   * note leaves the canvas, or arrives as the server saved it), as a change from someone else;
-   * and when the room has not been told of it (the page that made it went away first), this
-   * client tells it a moment later, unless someone else has by then.
-   */
   settleTrades(t, e) {
     this.absorbLoadedTrades(), this.learnTrades(t, e, !1);
   }
-  /** The workshop revision this screen has every trade drawn through: what its drawing save holds. */
   tradesSettledThrough() {
     return this.absorbLoadedTrades(), this.tradesThrough;
   }
-  /**
-   * This person's own copy of a traded note was taken away (someone else made the same trade
-   * first): the note is drawn again as the server has it, when the server's trade says it is one.
-   */
   keepTrade(t) {
     this.tradeTruth.has(t) && this.run(async () => {
       await this.enforceTrade(t);
     });
   }
-  /**
-   * The page that made a trade heard the server took it: the room is told now. Returns false when
-   * the host has told of no trade of this note, so the caller sends its packages as before.
-   */
   tellRoomOfTrade(t) {
     return this.absorbLoadedTrades(), this.trades.has(t) ? (this.staleTrade(t) && this.writeTrades([t]), !0) : !1;
   }
-  /**
-   * A trade of this person's own, of note `id`, is on its way to the server until `answered`
-   * settles. Until then this screen's copy of the note is the newest there is: an older trade the
-   * server tells of meanwhile is not drawn over it, and the room is not told from it.
-   */
   holdTrade(t, e) {
     this.ownTrades.set(t, (this.ownTrades.get(t) ?? 0) + 1);
     const n = () => {
@@ -10826,22 +9636,12 @@ class gs {
     };
     e.then(n, n);
   }
-  /**
-   * The slate handed its host a change (onSlateChanged), which the host saves. A whole-slate
-   * replacement from someone else that this client rebuilds from soon after was not in that save:
-   * the host is then handed the slate again, as rebuilt (see rebuildFrom).
-   */
   noteHostChange(t) {
     Eo.has(t) || (this.hostChangeAt = Date.now());
   }
-  /** The room has been synced with (or lost). */
   roomSynced(t) {
     this.synced = t, t && (this.authFailures = 0), t && this.scheduleTradeFix();
   }
-  /**
-   * The trades the loaded document records (options.collabTrades), once it is drawn: what that
-   * document holds of each traded note is what the note is until the room is told.
-   */
   absorbLoadedTrades(t = !1) {
     const e = this.slate?.options, n = e?.collabTrades;
     !n || typeof n != "object" || !t && this.slate.isLoading?.() || (delete e.collabTrades, this.learnTrades(n.trades, n.through, !0));
@@ -10866,7 +9666,6 @@ class gs {
       return Promise.all(o.map((r) => this.enforceTrade(r))).then(() => this.afterRemote(s));
     }), this.scheduleTradeFix();
   }
-  /** The newest trade of `id` the host told of is later than the one the room was told of. */
   staleTrade(t) {
     const e = this.trades.get(t);
     if (!e || !this.collabMap) return !1;
@@ -10880,7 +9679,6 @@ class gs {
       Kt(t, n) !== t && this.staleTrade(n) && e.push(n);
     return e;
   }
-  /** The package less what it says about notes whose trade the room has not been told of. */
   screenTraded(t) {
     if (this.absorbLoadedTrades(), !this.trades.size || !t) return t;
     let e = t;
@@ -10891,12 +9689,6 @@ class gs {
     }
     return e;
   }
-  /**
-   * A package from the room. The room's half of a trade (an arrival marked `traded`) is the note as
-   * the trader had it when the room was told: a screen that drew the note from the server's record
-   * (which holds it as the play saved it) takes the half's copy instead, so a move or an edit the
-   * trader made before its answer came back is not lost there. Anything else is applied as it is.
-   */
   applyRoomPackage(t) {
     const e = t.data;
     if (t.type === "onNodeAdded" && typeof e?.traded == "number" && typeof e.id == "string") {
@@ -10909,12 +9701,6 @@ class gs {
     } else t.type === "onNodeDeleted" && typeof e?.traded == "number" && typeof e.id == "string" && this.fromRecord.delete(e.id);
     return this.handleRemotePackage(t);
   }
-  /**
-   * Take off every note the room's trade records say became a card, unless a newer trade of it is
-   * known here, or its trade is on its way (`skip`, and this person's own). A whole-slate
-   * replacement is drawn from someone's undo history, which can be older than the trade: the room
-   * never brings back a note the server's trade record says is a card.
-   */
   async dropRoomCards(t) {
     if (!this.collabMap || !this.slate) return;
     const e = [];
@@ -10933,7 +9719,6 @@ class gs {
         console.warn("COLLAB_DEBUG: A note the room's trade record says is a card could not be taken off:", o);
       }
   }
-  /** Draw note `id` as its trade says, when it is not: take it off, or put it on. */
   enforceTrade(t) {
     if (!this.slate || !this.tradeTruth.has(t) || this.ownTrades.has(t)) return;
     const e = this.tradeTruth.get(t), n = this.slate.nodes?.one?.(t);
@@ -10948,7 +9733,6 @@ class gs {
       console.warn("COLLAB_DEBUG: A traded note could not be drawn as the server has it:", o);
     }
   }
-  /** Draw the lines the server's record of a trade to a note joined it with (those both of whose notes are here). */
   joinTradeLines(t) {
     const e = [];
     for (const n of this.tradeLines.get(t) ?? [])
@@ -10964,11 +9748,6 @@ class gs {
     for (const t of this.trades.keys())
       this.staleTrade(t) && await this.enforceTrade(t);
   }
-  /**
-   * Some trade the room has not been told of: tell it in a moment (a second or two, so the page
-   * that made the trade, or another screen, usually does first). Only once this client has the
-   * room: before that it cannot know what the room was told.
-   */
   scheduleTradeFix() {
     this.tradeFixTimer || !this.synced || !this.collabMap || !this.trades.size || [...this.trades.keys()].some((t) => this.staleTrade(t) && !this.ownTrades.has(t)) && (this.tradeFixTimer = setTimeout(() => {
       this.tradeFixTimer = null, !(!this.synced || !this.collabMap) && this.run(async () => {
@@ -10978,11 +9757,6 @@ class gs {
       });
     }, 1e3 + Math.floor(Math.random() * 1e3)));
   }
-  /**
-   * Tell the room of the trades of these notes, in one step: every package about each note goes,
-   * then the note as this screen draws it (its arrival, or its removal), then the record that the
-   * room has been told. A client that joins after replays the note from there on.
-   */
   writeTrades(t) {
     if (!this.collabMap || !this.synced || !t.length) return;
     const e = () => {
@@ -11019,42 +9793,22 @@ class gs {
       console.warn("COLLAB_DEBUG: The room could not be told of a trade:", n);
     }
   }
-  /**
-   * An add or remove of a line from the room that is older than the latest one this
-   * screen has made or applied for that line: someone else's move of the line's end
-   * that lost to a later one. True means skip it; otherwise it becomes the latest.
-   */
   staleLineChange(t, e) {
     const n = _o(e);
     if (!n) return !1;
     const o = Bt(t, e), s = this.lineStamps.get(n);
     return s && ct(o, s) < 0 ? !0 : (this.lineStamps.set(n, o), !1);
   }
-  /** Stamp for a package this client is about to write: later than all it has seen. */
   tick() {
     return this.knownBaseline(), this.clock = Math.max(Date.now(), this.clock + 1), this.clock;
   }
   sawTime(t) {
     typeof t == "number" && t > this.clock && (this.clock = t);
   }
-  /**
-   * The replacement this slate is built on: the one this client last applied or
-   * wrote, or the one the loaded document says it already holds, whichever is
-   * later. A document stored after an undo carries that undo's stamp, so the
-   * client that loads it keeps the stored document and applies only what the
-   * room holds beside the replacement, instead of rebuilding the slate from the
-   * room's copy.
-   */
   knownBaseline() {
     const t = this.slate?.options?.collabBaseline, e = t && typeof t.t == "number" && t.id === this.slate.options.id ? { t: t.t, c: typeof t.c == "number" ? t.c : 0, k: t.k } : null;
     return e && this.sawTime(e.t), this.baseline ? e ? ct(e, this.baseline) > 0 ? e : this.baseline : this.baseline : e;
   }
-  /**
-   * The host loaded a document into this slate (loadJSON). If the slate already
-   * holds a later replacement than that document says it does (an older version
-   * put back by the host), the slate keeps saying so: the next stored document
-   * must not send the clients that load it back to the room's copy.
-   */
   documentLoaded() {
     this.baseline && this.knownBaseline() === this.baseline && this.adoptBaseline(this.baseline), this.absorbLoadedTrades(!0);
   }
@@ -11063,7 +9817,6 @@ class gs {
     const e = this.slate?.options;
     e && (e.collabBaseline = { id: e.id, t: t.t, c: t.c, k: t.k });
   }
-  /** The latest whole-slate replacement the room holds. */
   newestReplacement() {
     let t = null;
     return this.collabMap?.forEach((e, n) => {
@@ -11072,7 +9825,6 @@ class gs {
       (!t || ct(o, t.stamp) > 0) && (t = { key: n, pkg: e, stamp: o });
     }), t;
   }
-  /** Take replacements that lost to a later one out of the room. */
   dropOlderReplacements(t) {
     if (!this.collabMap) return;
     const e = this.knownBaseline(), n = [];
@@ -11085,11 +9837,6 @@ class gs {
     } catch {
     }
   }
-  // The room is replayed on every reload, in no fixed order, on top of the
-  // stored slate. "Bring note x to front" replayed after notes were added would
-  // lift x above them, and the next autosave would keep that. So the room keeps
-  // one z-order entry, the whole list order of the latest change; applying it
-  // (NodesManager.applyOrder) leaves notes added since in their places.
   storeNodeOrder(t) {
     const e = () => {
       this.collabMap.forEach((n, o) => {
@@ -11098,8 +9845,6 @@ class gs {
     };
     this.doc ? this.doc.transact(e) : e();
   }
-  // Y.Map chooses one convergent label per node, including simultaneous
-  // edits. Random keys retain every old label and replay them in varying order.
   storeNodeText(t, e) {
     const { id: n, text: o, ...s } = e.data, r = "node-text:" + n, a = () => {
       this.collabMap.forEach((l, c) => {
@@ -11110,12 +9855,6 @@ class gs {
     };
     this.doc ? this.doc.transact(a) : a();
   }
-  /**
-   * Remove a node's accumulated packages (onNodeAdded + onNodeXXXChanged) from
-   * the shared collab doc so a reload/sync replay can't recreate a deleted node.
-   * Keeps onNodeDeleted tombstones (harmless no-ops on replay). Node packages
-   * carry data.id; move/batch packages use array data and are left alone.
-   */
   pruneNodePackages(t) {
     if (this.collabMap)
       try {
@@ -11128,7 +9867,6 @@ class gs {
       } catch {
       }
   }
-  /** Remove the mutation replay log before installing a full-state baseline. */
   pruneBeforeSlateReplacement() {
     if (this.collabMap)
       try {
@@ -11140,14 +9878,6 @@ class gs {
       } catch {
       }
   }
-  /**
-   * Remove earlier onLinePropertiesChanged packages that target the SAME
-   * property on the SAME association, so a reload/sync replay applies only the
-   * latest value. Matches on (node id, associationId, prop). Guards the "the
-   * Absolute/Relative (and Bezier/Orthogonal) toggle reverts after reload" bug:
-   * the doc kept both the old and new value and replay order — not recency —
-   * decided the winner.
-   */
   pruneSupersededLineProperty(t) {
     if (!this.collabMap || !t || Array.isArray(t)) return;
     const { id: e, associationId: n, prop: o } = t;
@@ -11163,9 +9893,6 @@ class gs {
       } catch {
       }
   }
-  /**
-   * Execute a single collab package using the Invoker.
-   */
   exe(t) {
     const e = this.slate.invoker;
     if (!e) {
@@ -11190,14 +9917,6 @@ class gs {
       return this.slate.options.events?.onCollaboration?.(t), n;
     }
   }
-  /**
-   * Update local cursor position and broadcast to peers.
-   */
-  /**
-   * Merge additional data into this client's awareness "user" state
-   * (v1 parity: `collab.updateUserData(data)`), e.g. custom status the
-   * host app broadcasts to other collaborators.
-   */
   updateUserData(t) {
     if (!this.awareness) return;
     const e = this.awareness.getLocalState()?.user || {};
@@ -11210,11 +9929,6 @@ class gs {
       zoom: this.slate.getZoom?.() || 1
     });
   }
-  /**
-   * Track this client's pointer over the canvas and broadcast its WORLD
-   * position (via the SVG CTM, so it's pan/zoom-independent) to peers. Remote
-   * clients render it through renderCursor(). Throttled to ~25fps.
-   */
   setupCursorTracking() {
     const t = this.slate.canvas?.node;
     if (!t || typeof t.addEventListener != "function" || this._cursorMoveHandler) return;
@@ -11231,7 +9945,6 @@ class gs {
       }
     }, t.addEventListener("pointermove", this._cursorMoveHandler), this._cursorTrackingNode = t;
   }
-  /** Remove every rendered remote cursor (drops/reconnects, disconnect). */
   clearRemoteCursors() {
     for (const [, t] of this.cursorElements)
       try {
@@ -11240,10 +9953,6 @@ class gs {
       }
     this.cursorElements.clear();
   }
-  /**
-   * Render (or update) remote collaborators' cursors and remove cursors for
-   * clients that have left. Called on every awareness change.
-   */
   renderRemoteCursors(t) {
     if (!this.slate.canvas) return;
     const e = this.options.cursorStaleMs ?? 45e3, n = Date.now(), o = t.filter((r) => {
@@ -11262,10 +9971,6 @@ class gs {
     for (const r of o)
       this.renderCursor(r);
   }
-  /**
-   * Render a remote cursor on the canvas, reusing its group across updates so
-   * frequent cursor moves don't thrash the DOM.
-   */
   renderCursor(t) {
     if (!t.cursor || !this.slate.canvas) return;
     let e = this.cursorElements.get(t.clientID);
@@ -11287,9 +9992,6 @@ class gs {
     }
     e.transform({ translateX: t.cursor.x, translateY: t.cursor.y });
   }
-  /**
-   * Get all connected collaboration users.
-   */
   getCollabUsers() {
     if (!this.awareness) return [];
     const t = [];
@@ -11303,9 +10005,6 @@ class gs {
       });
     }), t;
   }
-  /**
-   * Disconnect from collaboration.
-   */
   disconnect() {
     if (this._cursorMoveHandler && this._cursorTrackingNode)
       try {
@@ -11324,24 +10023,18 @@ class gs {
     }
     this.doc && (this.doc.destroy(), this.doc = null), this.collabMap = null, this.heldForRoom = [], this.awareness = null, this.isConnected = !1, this.synced = !1, this.tradeFixTimer && clearTimeout(this.tradeFixTimer), this.tradeFixTimer = null, this.applying = null, console.log("COLLAB_DEBUG: Disconnected");
   }
-  /** Check if collaboration is connected */
   isCollabConnected() {
     return this.isConnected;
   }
-  /** Destroy the collab instance, disconnecting and cleaning up all resources */
   destroy() {
     this.disconnect(), this.slate = null, this.options = {};
   }
-  /** Get client ID */
   getClientID() {
     return this.clientID;
   }
-  // ─── Relay credentials ───────────────────────────────────────────
-  /** The role the relay grants this screen ('write' with legacy credentials). */
   getRole() {
     return this.role;
   }
-  /** True when the relay lets this screen only watch: no local edit is made or sent. */
   isReadOnlyRole() {
     return this.role === "read";
   }
@@ -11352,7 +10045,6 @@ class gs {
     const t = this.options?.refreshWebsocketParams ?? this.slate?.options?.events?.onRefreshCollaboration;
     return typeof t == "function" ? t : null;
   }
-  /** Take these credentials as the ones in hand. True when the role changed. */
   useCredentials(t) {
     this.options.wsParams = t || void 0, this.credentials = Co(t);
     const e = this.role;
@@ -11360,7 +10052,6 @@ class gs {
       "COLLAB_DEBUG: relay token in hand (role " + this.role + ", " + (this.credentials.exp ? Math.round(this.msLeft() / 1e3) + "s left" : "no expiry") + ")"
     ), e !== this.role;
   }
-  /** Milliseconds until the token in hand runs out (Infinity when it does not). */
   msLeft() {
     const t = this.credentials.exp;
     return t == null ? 1 / 0 : t * 1e3 - Date.now();
@@ -11368,11 +10059,6 @@ class gs {
   clearRenewTimer() {
     this.renewTimer && clearTimeout(this.renewTimer), this.renewTimer = null;
   }
-  /**
-   * Ask for a new token a little before this one runs out, so any reconnect has a good one.
-   * The relay closes a socket (4401) when the token it opened with runs out; the reconnect
-   * then carries the token renewed here.
-   */
   scheduleRenewal(t) {
     if (this.clearRenewTimer(), this.relayGaveUp || !this.refreshFn() || this.credentials.kind !== "token") return;
     const e = this.msLeft();
@@ -11382,23 +10068,15 @@ class gs {
       this.renewTimer = null, this.renewInPlace();
     }, Math.min(n, 24 * 60 * 60 * 1e3));
   }
-  /** Ask the host for new credentials. Null when it gave none (no access); throws on failure. */
   async askHost(t) {
     const e = this.refreshFn();
     return e ? nh(await e(t)) : null;
   }
-  /**
-   * This person's access to the slate changed while it is open (a visitor joined a board on its edit link,
-   * the owner made their link an edit link): ask the host for a token now rather than when this one runs
-   * out. A new role opens a new socket, so a screen that only watched writes from then on (and one that
-   * may no longer write stops); no answer means no access, and the screen leaves the room.
-   */
   async accessChanged() {
     const t = this.renewing;
     return t && await t.catch(() => {
     }), this.renewInPlace("access-changed");
   }
-  /** The timer's renewal (or accessChanged): new params for the next reconnect, the socket left as it is unless the role changed. */
   async renewInPlace(t) {
     if (this.renewing || !this.provider) return;
     const e = this.provider, n = ++this.renewAsk;
@@ -11418,7 +10096,6 @@ class gs {
     const s = this.useCredentials(o);
     e.params = { ...this.credentials.params }, s ? this.reconnect(e) : this.renewedInPlace = !0, this.settleHeld(t === "access-changed"), this.scheduleRenewal();
   }
-  /** The socket closed: renew first when the relay refused it or the token is about to run out. */
   connectionClosed(t) {
     if (this.relayGaveUp || this.renewing) return;
     const e = typeof t?.code == "number" ? t.code : 0, n = this.renewedInPlace;
@@ -11434,7 +10111,6 @@ class gs {
       this.credentials.kind === "token" && this.refreshFn() && this.msLeft() < Mo && this.renewAndReconnect(this.msLeft() > 0 ? "expiring" : "expired");
     }
   }
-  /** Close and open the provider's socket again with the params in hand. */
   reconnect(t) {
     this.renewedInPlace = !1;
     try {
@@ -11443,10 +10119,6 @@ class gs {
     }
     t.params = { ...this.credentials.params }, t.connect();
   }
-  /**
-   * Stop the provider's own retry (it would send the same refused token), ask the host for
-   * a new token, and connect with it.
-   */
   renewAndReconnect(t) {
     if (this.renewing || !this.provider) return;
     const e = this.provider;
@@ -11479,7 +10151,6 @@ class gs {
       this.provider === e && (this.renewing = null);
     });
   }
-  // ─── Private ─────────────────────────────────────────────────────
   handleRemotePackage(t) {
     console.log("COLLAB_DEBUG: Received remote package:", t.type);
     const e = this.exe(t);
@@ -11537,26 +10208,20 @@ class vs {
       ...e
     }, this.options.enabled && this.create();
   }
-  /** Show the zoom slider */
   show() {
     this.container || this.create(), this.container && (this.container.style.display = "flex");
   }
-  /** Hide the zoom slider */
   hide() {
     this.container && (this.container.style.display = "none");
   }
-  /** Destroy the zoom slider */
   destroy() {
     this._viewObserver?.disconnect(), this._viewObserver = null, this._sizeObserver?.disconnect(), this._sizeObserver = null, this.container && (this.container.remove(), this.container = null, this.slider = null, this.label = null);
   }
-  /** Update the slider to reflect current zoom level */
   update() {
     if (!this.slider || !this.label) return;
     const t = this.slate.getZoom?.() || 1;
     this.slider.value = String(t), this.label.textContent = `${Math.round(t * 100)}%`;
   }
-  // ─── Private ─────────────────────────────────────────────────────
-  /** Lay the control out for the canvas's width now: a slim column on a phone, a short pill on a wider screen. */
   arrange() {
     const t = this.container;
     if (!t || !this.slider || !this.label || !this.rule || !this.fitButton || !this.zoomInButton || !this.zoomOutButton) return;
@@ -11744,11 +10409,6 @@ class vh {
   constructor(t) {
     this.state = null, this.rollHost = null, this.viewportFn = null, this.raf = null, this.cancelCurrent = null, this.limits = null, this.unhold = null, this.writing = !1, this.slate = t;
   }
-  /**
-   * Where the camera looks from: `viewport` is the visible stage's size (it
-   * defaults to the canvas element's), `rollHost` the element rotated for roll,
-   * and `hostSide` the canvas's side when it sits in a square roll host.
-   */
   configure(t) {
     t.viewport && (this.viewportFn = t.viewport), t.rollHost !== void 0 && (this.rollHost = t.rollHost), t.hostSide !== void 0 && (this.hostSide = t.hostSide);
   }
@@ -11760,10 +10420,6 @@ class vh {
     const t = this.slate?.panZoom?.getViewportSize?.();
     return t ? { w: t.w, h: t.h } : { w: 800, h: 600 };
   }
-  /**
-   * The camera now: the last one set while the view still shows it, else read from the viewbox (a pan, a zoom
-   * or a fit since then moved the view without the camera: a flight must start where the view is).
-   */
   current() {
     const t = this.slate?.canvas?.viewbox?.(), e = this.viewport();
     if (this.state) {
@@ -11772,7 +10428,6 @@ class vh {
     }
     return t?.width ? { cx: t.x + t.width / 2, cy: t.y + t.height / 2, scale: (this.hostSide ?? e.w) / t.width, roll: 0, dy: 0 } : null;
   }
-  /** The box the given notes cover, from their options. */
   boxOf(t) {
     let e = 1 / 0, n = 1 / 0, o = -1 / 0, s = -1 / 0;
     for (const r of t) {
@@ -11781,7 +10436,6 @@ class vh {
     }
     return Number.isFinite(e) ? { x: e, y: n, width: o - e, height: s - n } : null;
   }
-  /** The camera that frames `target`, or null when it frames nothing. */
   resolve(t, e = !1) {
     const n = e ? 0 : t.roll ?? 0;
     if (t.state)
@@ -11789,7 +10443,6 @@ class vh {
     const o = t.bbox ?? (t.nodeIds ? this.boxOf(t.nodeIds) : null);
     return o ? gh(o, this.viewport(), { ...t, roll: n }) : null;
   }
-  /** Show `cam` at once. */
   apply(t) {
     const e = Po(t, this.viewport(), this.hostSide);
     this.writing = !0;
@@ -11801,14 +10454,9 @@ class vh {
     }
     this.rollHost && (this.rollHost.style.transform = `rotate(${Math.round(t.roll * 100) / 100}deg)`), this.state = { ...t };
   }
-  /** Stop the flight in progress (its promise rejects with an AbortError). */
   stop() {
     this.cancelCurrent?.();
   }
-  /**
-   * Fly to `target`. Resolves when the camera lands; rejects with an AbortError
-   * when `signal` aborts or a newer flight starts.
-   */
   flyTo(t, e = {}) {
     this.stop();
     const n = !!e.reduced, o = this.resolve(t, n);
@@ -11844,25 +10492,12 @@ class vh {
     return c.catch(() => {
     }), c;
   }
-  /**
-   * One step of a drill between a note and the slate it opens (core/drillNav.ts, fetched on first use): show
-   * the step's first frame at once, then fly to its last. `input` as drillNav's DrillInput, in this camera's
-   * viewport. Resolves with the camera it lands on; rejects with an AbortError as flyTo does.
-   */
   async drill(t, e = {}) {
     const { drillPlan: n } = await import("./drillNav-JnEjFe91.mjs"), o = n({ ...t, view: this.viewport() });
     if (!this.slate) return o.to;
     if (this.stop(), e.signal?.aborted) throw Jt();
     return this.apply(o.from), this.flyTo({ state: o.to }, { arc: o.arc, duration: o.duration, reduced: o.arc === "cut", signal: e.signal, onFrame: e.onFrame });
   }
-  /**
-   * Keep the view inside `box` (world units), or with null let it go anywhere again; with no argument, only read
-   * the box kept to. While a box is set every pan and zoom (the wheel, a drag, a pinch, a touch, the zoom calls) is
-   * held so the screen shows nothing outside it: zooming out stops at the whole box, a pan stops at its edges (see
-   * viewboxWithin). The view moves inside at once when the box is set. The camera's own flights and cuts are the
-   * host's and are not held (a presenter clears or changes the box as it moves to another stop). A slate that never
-   * sets a box is untouched: the hold wraps the canvas's viewbox only while a box is set.
-   */
   bounds(t) {
     if (t === void 0) return this.limits ? { ...this.limits } : null;
     if (t === null)
@@ -11927,26 +10562,6 @@ function Eh(i) {
   return { left: i.left, top: i.top, right: i.right, bottom: i.bottom, width: i.right - i.left, height: i.bottom - i.top };
 }
 const ue = class ue {
-  /**
-   * Creates a new Slate — the main orchestrator for a diagramming canvas.
-   *
-   * Initializes the SVG canvas, sets up all sub-modules (nodes manager,
-   * pan/zoom, selection, grid, keyboard shortcuts, undo/redo, etc.),
-   * and attaches event handlers.
-   *
-   * @param element - CSS selector string or HTMLElement to mount the canvas on
-   * @param options - Full slate configuration (see SlateOptions interface)
-   * @throws If element is a selector string and no matching element is found
-   *
-   * @example
-   * ```ts
-   * import { Slate } from 'slateboxjs';
-   * const slate = new Slate('#canvas', {
-   *   viewPort: { originalWidth: 1200, originalHeight: 800 },
-   *   panZoom: { enabled: true }
-   * });
-   * ```
-   */
   constructor(t, e = {}) {
     if (this._undoListenersWaiting = /* @__PURE__ */ new Map(), this._lineTool = null, this.selectedNodes = [], this.groupResizeRotate = null, this._entered = null, this._coordinateIntervalId = null, this._lastPointerDown = null, this._windowPointerDownHandler = null, this._othersChange = 0, this._undoPointers = /* @__PURE__ */ new Set(), this._undoGestureHandlers = [], this._destroyed = !1, this._applyingRemote = 0, this._onlyHere = 0, this._held = /* @__PURE__ */ new Set(), this._loadsInFlight = /* @__PURE__ */ new Set(), this._hadGroupSelection = !1, this._emitDeferred = !1, this._emitQueue = [], this._birdsEyeTimeoutId = null, this._coordDisplayTimeoutId = null, this._nodeNotifyTimeoutId = null, this._liveRegion = null, this._announcementsHeld = 0, this._resizeObserver = null, this._dragPolicies = [], this._selectionListeners = [], this._selectionNoticeQueued = !1, this._selectedLine = null, this._frameGestures = /* @__PURE__ */ new Set(), this._frameMovingSent = !1, this._frameQueued = !1, this._frameLastKey = "", this._frameViewTimer = null, this._frameSettleTimer = null, this._frameRecheck = null, this._policyAuthority = 0, this._governedDragNode = null, this._arrowKeys = null, this._viewSizeW = 0, this._viewSizeH = 0, this._decoRefreshQueued = !1, typeof t == "string") {
       const n = document.querySelector(t);
@@ -11998,7 +10613,6 @@ const ue = class ue {
         panning: !0,
         pinchZoom: !0,
         wheelZoom: !1,
-        // Disable wheel zoom - use pinch to zoom, scroll to pan
         zoomFactor: 0.3,
         zoomMin: 0.1,
         zoomMax: 10
@@ -12009,15 +10623,9 @@ const ue = class ue {
   get enteredGroupId() {
     return this._entered;
   }
-  /** Every way in or out of a group tells the host (events.onGroupEntered) and redraws the dashed outline. */
   set enteredGroupId(t) {
     t !== this._entered && (this._entered = t, this._connHoverOwner?.releaseConnHover(), this.scheduleSelectionFrame(), this.options.events?.onGroupEntered?.(t));
   }
-  /**
-   * v1-parity `slate.filters.availableFilters` — the node Effects pane reads
-   * `node.slate.filters.availableFilters` (keyed by name, each with `types`) to
-   * decide which effects to offer. Per-node application lives on `node.filters`.
-   */
   get filters() {
     return {
       availableFilters: Qi(),
@@ -12051,7 +10659,6 @@ const ue = class ue {
     }), this.grid = new cs(this, {
       enabled: this.options.viewPort?.showGrid || !1,
       gridSize: this.options.viewPort?.gridSize || 20,
-      // Re-apply the persisted snap-to-grid setting so it survives reload.
       snapToGrid: this.options.viewPort?.snapToGrid || !1
     }), this.options.viewPort?.showGrid && this.grid.show();
     const h = (b) => {
@@ -12075,10 +10682,6 @@ const ue = class ue {
       this._destroyed || this.addCoordinateDisplay();
     }, 150));
   }
-  /**
-   * Destroy the Slate, cleaning up all sub-modules, timers, and event listeners.
-   * Follows the PanZoom.ts pattern: clear timers → remove listeners → chain to owned objects.
-   */
   destroy() {
     try {
       this._lineTool?.cancel();
@@ -12096,34 +10699,17 @@ const ue = class ue {
     for (const [e, n, o] of this._undoGestureHandlers) o.removeEventListener(e, n, !0);
     this._undoGestureHandlers = [], this._undoPointers.clear(), this.undoRedo && this.undoRedo.clear(), this.collab && this.collab.disconnect(), this.camera?.destroy(), this.viewCull?.destroy(), this.presentation && this.presentation.stop(), this.grid && this.grid.hide(), this.nodes && this.nodes.clear(), this.selectedNodes = [], this._hadGroupSelection = !1, this.canvas && this.canvas.remove(), this._liveRegion && (this._liveRegion.remove(), this._liveRegion = null);
   }
-  /**
-   * Take the arrow keys over from the canvas (a presenter's Next and Back), or give them back with null. Every arrow
-   * the canvas would act on (moving the keyboard focus between notes, nudging the selection) goes to `handler` first;
-   * when it returns true the canvas leaves that key alone, otherwise it acts as before. A governed note's own keys
-   * (a workshop card staged by the arrows while it is the selection) still come first, and a control outside the
-   * canvas keeps its keys as always. The canvas does not call preventDefault for the handler: `() => true` simply
-   * steps the canvas aside for a host that listens to the keys itself. Nothing is saved.
-   */
   claimArrowKeys(t) {
     this._arrowKeys = typeof t == "function" ? t : null;
   }
-  /** The host's hold on the arrow keys, or null (see claimArrowKeys). */
   arrowKeysClaim() {
     return this._arrowKeys;
   }
-  /**
-   * Announce a message to screen readers via the hidden aria-live region.
-   * Used for state changes: node add/remove, selection changes, zoom changes.
-   */
   announce(t) {
     this._announcementsHeld > 0 || this._liveRegion && (this._liveRegion.textContent = "", setTimeout(() => {
       this._liveRegion && (this._liveRegion.textContent = t);
     }, 50));
   }
-  /**
-   * Run `fn` without live-region announcements, for a caller that will describe the
-   * whole action in one announcement of its own.
-   */
   withoutAnnouncements(t) {
     this._announcementsHeld++;
     try {
@@ -12132,17 +10718,6 @@ const ue = class ue {
       this._announcementsHeld--;
     }
   }
-  /**
-   * Emit a v1-compatible change package to the host application via
-   * `options.events.onSlateChanged(pkg, collabUsers)`.
-   *
-   * Suppressed while a remote package is being applied (see
-   * {@link beginRemoteApply}) so remote changes are never echoed back to the
-   * host as local ones — mirroring v1's clientID filtering.
-   *
-   * @param type - v1 package type (e.g. "onNodeAdded", "onNodesMove")
-   * @param data - v1-shaped package data
-   */
   emitSlateChange(t, e = {}) {
     if (this._applyingRemote > 0 || this._onlyHere > 0 || this._destroyed) return;
     const n = this.options.events?.onSlateChanged;
@@ -12166,13 +10741,6 @@ const ue = class ue {
       console.warn("SLATE_EVENTS_DEBUG: onSlateChanged handler threw", r);
     }
   }
-  /**
-   * Broadcast a library-originated change to collaborators AND surface it to
-   * the host (collab.send emits onSlateChanged — v1 echo semantics). This is
-   * what interactive mutations (drag, resize, rotate, z-order, delete…) call:
-   * in v1 every one of them went out through collab.send. Suppressed while a
-   * remote package is being applied so remote changes never re-broadcast.
-   */
   broadcast(t, e = {}) {
     if (!(this._applyingRemote > 0 || this._onlyHere > 0 || this._destroyed)) {
       if (this._dragPolicies.length) {
@@ -12185,13 +10753,6 @@ const ue = class ue {
       typeof this.collab?.send == "function" ? this.collab.send({ type: t, data: e }) : this.emitSlateChange(t, e), this.recordUndoFor(t);
     }
   }
-  /**
-   * Make a change on this screen only: nothing it broadcasts reaches collaborators or the
-   * host's save, and nothing is recorded for undo (a host step records itself, see
-   * {@link beginHostStep}). A host uses it for a step that only its own save makes real (a
-   * note and a card trading places): the person sees it at once, and the host sends it with
-   * {@link sendHeld} once saved. Until then nobody else, and no one who joins, has seen it.
-   */
   onlyHere(t) {
     this._onlyHere++;
     try {
@@ -12200,11 +10761,6 @@ const ue = class ue {
       this._onlyHere--;
     }
   }
-  /**
-   * Send packages for a change made with {@link onlyHere}, once the host has saved it: to
-   * collaborators (and so to the host's save), or to the host alone without collaboration.
-   * Sent even while a package from the room is being applied: it is this person's own change.
-   */
   sendHeld(t) {
     if (this._destroyed || !t.length) return;
     const e = t.filter((o) => {
@@ -12219,35 +10775,18 @@ const ue = class ue {
       else
         for (const o of n) this.emitSlateChange(o.type, o.data);
   }
-  /**
-   * The note and card trades the host's server has stored (the newest trade of each note) and
-   * the workshop revision they are complete through. A trade this screen has not drawn is drawn
-   * now, and the room is told of any it has not been (see Collab.settleTrades). Call it before
-   * telling the slate a trade of this person's own was saved.
-   */
   settleTrades(t, e) {
     this._destroyed || this.collab?.settleTrades?.(t, e);
   }
-  /** The workshop revision through which this screen draws every trade: for the drawing save. */
   tradesThrough() {
     return this.collab?.tradesSettledThrough?.() ?? 0;
   }
-  /**
-   * A trade of this person's own, of note `id`, waits for the host's answer: until then a trade the
-   * server tells of is not drawn over this screen's copy of the note (see Collab.holdTrade).
-   */
   holdTrade(t, e) {
     this._destroyed || !e || typeof e.then != "function" || this.collab?.holdTrade?.(t, e);
   }
-  /** Draw a traded note as the server's trade has it again (this person's own copy was taken away). */
   keepTrade(t) {
     this._destroyed || this.collab?.keepTrade?.(t);
   }
-  /**
-   * A host step made with {@link onlyHere} waits for `saved`, the host's own save of it. The
-   * host's drawing save can wait for every such step with {@link whenHeldSettled}, so it never
-   * stores a step its own save has not made real.
-   */
   holdUntil(t) {
     const e = t.then(
       () => {
@@ -12257,23 +10796,15 @@ const ue = class ue {
     );
     this._held.add(e), e.then(() => this._held.delete(e));
   }
-  /** True while a host step made on this screen waits for its save. */
   hasHeldChanges() {
     return this._held.size > 0;
   }
-  /** Resolves once no host step waits for its save (saved, refused or failed). */
   async whenHeldSettled() {
     for (; this._held.size; ) await Promise.all([...this._held]);
   }
-  /** Record a debounced undo checkpoint for a document-mutating package. */
   recordUndoFor(t) {
     this._othersChange > 0 || this.undoRedo && !ue.NON_UNDOABLE.has(t) && (t === "onNodeDeleted" && typeof this.undoRedo.snapAfterGesture == "function" ? this.undoRedo.snapAfterGesture() : t === "onNodeTextChanged" && this.undoRedo.inGesture?.() ? this.undoRedo.forceSnapshot?.() : this.undoRedo.snap?.());
   }
-  /**
-   * A press on this canvas (a drag, a resize, a rotation, a line drawn, a marquee) is one
-   * undo step, whatever it changes and however many packages it sends: the step is
-   * recorded when the last pointer pressed on the canvas is let go.
-   */
   setupUndoGestures() {
     if (typeof window > "u" || !this.element) return;
     const t = (a) => {
@@ -12299,30 +10830,21 @@ const ue = class ue {
     for (const [a, l, c] of r) c.addEventListener(a, l, !0);
     this._undoGestureHandlers = r;
   }
-  /** Undo this person's last step on this slate. False when there was nothing to undo. */
   undo() {
     return this._destroyed || this.isReadOnly?.() ? !1 : this.undoRedo?.undo?.() ?? !1;
   }
-  /** Redo the step this person last undid. False when there was nothing to redo. */
   redo() {
     return this._destroyed || this.isReadOnly?.() ? !1 : this.undoRedo?.redo?.() ?? !1;
   }
-  /** Whether this person has a step to undo. */
   canUndo() {
     return !!this.undoRedo?.canUndo?.();
   }
-  /** Whether this person has an undone step to redo. */
   canRedo() {
     return !!this.undoRedo?.canRedo?.();
   }
-  /** Whether there is something to undo and to redo, with the steps' names when their hosts gave them. */
   undoRedoState() {
     return this.undoRedo?.state?.() ?? { canUndo: !1, canRedo: !1, undoLabel: null, redoLabel: null };
   }
-  /**
-   * Hear whenever there comes to be something, or nothing, to undo or redo, and what each
-   * undo or redo did (for a host's Undo and Redo controls). Returns a function that stops it.
-   */
   onUndoRedo(t) {
     if (!this.undoRedo) {
       let e = null;
@@ -12336,19 +10858,9 @@ const ue = class ue {
     return this.undoRedo.subscribe?.(t) ?? (() => {
     });
   }
-  /**
-   * Record a step the host made in its own state (a board's cards on its server) as the next
-   * step of this person's undo history, undone and redone by the host (see HostStep).
-   */
   recordHostStep(t) {
     this._destroyed || this.undoRedo?.recordHostStep?.(t);
   }
-  /**
-   * Draw a change someone else made (an agent's saved run, another page's import) on this
-   * canvas: it is not a step of this person's own, and their undo history takes it in so
-   * that no undo of theirs takes it away (see UndoRedo.absorbRemote). `change` may return
-   * a promise: the history takes it in once it has settled.
-   */
   async othersChange(t) {
     const e = this.undoRedo?.beforeRemote?.() ?? null;
     this._othersChange++;
@@ -12360,12 +10872,6 @@ const ue = class ue {
     }
     return n;
   }
-  /**
-   * Draw a change of this person's own that their server already holds (a Keep in Ask
-   * Slatebox, an import into this slate) as one step of their undo history: everything it
-   * draws is recorded together once it has settled. Changes drawn one after another this
-   * way, with no pause between them, are one step.
-   */
   async ownStep(t) {
     this.undoRedo?.flushPending?.(), this._othersChange++;
     let e;
@@ -12376,66 +10882,42 @@ const ue = class ue {
     }
     return e;
   }
-  /** True while {@link othersChange} draws someone else's change: nothing it sends is this person's step. */
   drawingOthersChange() {
     return this._othersChange > 0;
   }
-  /** Queue onSlateChanged packages until flushEmits() (v1 collab-init timing). */
   deferEmits() {
     this._emitDeferred = !0;
   }
-  /** Deliver queued packages and resume synchronous emission. */
   flushEmits() {
     this._emitDeferred = !1;
     const t = this._emitQueue.splice(0);
     for (const e of t)
       this.emitSlateChange(e.type, e.data);
   }
-  /**
-   * Apply `options.containerStyle` (background color / gradient / image) to
-   * the container element. v1's canvas.refreshBackground equivalent — called
-   * during init and again after loadJSON replaces the options.
-   */
   applyContainerStyle() {
     const t = this.options.containerStyle;
     if (!t || !this.element) return;
     const e = hc(uh(t), t.backgroundGrain), n = this.element;
     n.style.backgroundImage = e.image, n.style.backgroundSize = e.size, n.style.backgroundRepeat = e.repeat, n.style.backgroundPosition = e.position, t.backgroundColor && (n.style.backgroundColor = t.backgroundColor), cc(this.canvas, t.backgroundGlows);
   }
-  /**
-   * v1: host-supplied permission check — true when the viewer cannot edit. Also true
-   * when the collaboration relay granted this screen only a read role (its room token):
-   * every edit guard then holds, so a viewer never makes a change it could not send.
-   */
   isReadOnly() {
     return !!this.options.events?.isReadOnly?.() || this.collab?.isReadOnlyRole?.() === !0;
   }
-  /** v1: host-supplied permission check — true when only comments are allowed. */
   isCommentOnly() {
     return !!this.options.events?.isCommentOnly?.();
   }
-  /** v1: host-supplied permission check for removing comment nodes. */
   canRemoveComments() {
     return !!this.options.events?.canRemoveComments?.();
   }
-  /**
-   * Suppress emitSlateChange while applying a remote package (v1 echo semantics).
-   * Calls nest: a package that loads a whole document holds its own begin until
-   * the load has finished, long after the caller that applied the package ended
-   * its own. Emission resumes when every begin has ended.
-   */
   beginRemoteApply() {
     this._applyingRemote++;
   }
-  /** Re-enable emitSlateChange after a remote package has been applied. */
   endRemoteApply() {
     this._applyingRemote > 0 && this._applyingRemote--;
   }
-  /** True while a document load is in flight (see holdUntilLoaded). */
   isLoading() {
     return this._loadsInFlight.size > 0;
   }
-  /** A document load started: nothing from the room is applied until it has finished. */
   holdUntilLoaded(t) {
     const e = t.then(
       () => {
@@ -12445,13 +10927,6 @@ const ue = class ue {
     );
     return this._loadsInFlight.add(e), e.then(() => this._loadsInFlight.delete(e)), t;
   }
-  /**
-   * Resolves once every note is drawn and no document load is in flight, or
-   * `null` when that is already so. A note is built a moment after it is added,
-   * and a whole document takes longer: a package applied before then (a name for
-   * a note not yet drawn, a second replacement of a slate still loading) is lost
-   * or lands on the wrong notes. Collab waits on this between packages.
-   */
   whenBuilt() {
     const t = [
       ...this._loadsInFlight,
@@ -12466,7 +10941,6 @@ const ue = class ue {
     }), o = Promise.allSettled(t).then(() => clearTimeout(e));
     return Promise.race([o, n]);
   }
-  /** Tell a host's bar over the selection when the view pans or zooms. */
   setupFrameCallbacks() {
     this.options.panZoom || (this.options.panZoom = {});
     const t = this.options.panZoom, e = t.onPan, n = t.onZoom;
@@ -12560,21 +11034,6 @@ const ue = class ue {
   }
   makeResponsive() {
   }
-  /**
-   * Add a new node to the slate.
-   *
-   * @param options - Node options including position, size, text, shape, colors, etc.
-   * @returns The newly created Node instance
-   *
-   * @example
-   * ```ts
-   * slate.addNode({
-   *   id: 'my-node', x: 200, y: 150,
-   *   width: 120, height: 80, text: 'Hello',
-   *   shape: 'rectangle', backgroundColor: '#4ecdc4'
-   * });
-   * ```
-   */
   addNode(t = {}) {
     const e = this.nodes.add(t);
     return this._nodeNotifyTimeoutId = setTimeout(() => {
@@ -12584,7 +11043,6 @@ const ue = class ue {
       nodeOptions: I(e.options)
     }), e;
   }
-  /** Remove a node by ID. */
   removeNode(t) {
     const e = this.nodes.one(t);
     if (e && !this.capabilitiesOf(e).canDelete) return !1;
@@ -12599,26 +11057,15 @@ const ue = class ue {
     const s = this.nodes.remove(t);
     return this.notifyNodeChanged(), this.announce(`Node removed: ${n}`), s && this.broadcast("onNodeDeleted", { id: t, isComment: o }), s;
   }
-  /**
-   * Notify that a node has changed (position, rotation, added, removed)
-   * This triggers BirdsEye refresh if enabled
-   */
   notifyNodeChanged(t) {
     this.birdsEye?.isEnabled() && this.birdsEye.scheduleRefresh();
   }
-  /** @returns The node with the given ID, or undefined if not found. */
   getNode(t) {
     return this.nodes.one(t);
   }
-  /** @returns All nodes currently on the slate. */
   getAllNodes() {
     return this.nodes.allNodes;
   }
-  /**
-   * Keep the lines under the notes (core/lineLayer.ts): the lines group goes after the frames at the
-   * back and before every other note, whatever order the notes and lines were drawn in. Cheap when
-   * nothing moved; called after anything that draws a line, adds a note or changes the notes' order.
-   */
   keepLinesUnderNotes() {
     const t = this.canvas?.node, e = this.linesContainer?.node;
     if (!t || !e || this._destroyed) return;
@@ -12646,18 +11093,6 @@ const ue = class ue {
     } catch {
     }
   }
-  /**
-   * Keep every frame behind the notes it holds (core/frameLayer.ts): a note that wholly holds a
-   * smaller note paints before it, whatever was moved, resized, raised or loaded last. The saved
-   * order (the note list) is put right first, then the drawing; the lines follow (keepLinesUnderNotes).
-   *
-   * `persist` sends a changed list order to the room and the host's save, as one more step of the
-   * change that asked for it (a drop, a resize, a raise). Without it the list changes on this screen
-   * only, and the next save keeps it (a load). `list: false` puts the drawing right and leaves the
-   * list alone (the drawing-only raise of a note being pressed or dragged). Returns whether anything
-   * moved.
-   */
-  /** Whether `node` wholly holds another note on the slate: it is a frame (core/frameLayer.ts). */
   holdsNotes(t) {
     const e = t?.options;
     if (!e) return !1;
@@ -12702,150 +11137,83 @@ const ue = class ue {
     }
     return s && this.keepLinesUnderNotes(), s;
   }
-  // Get the pan/zoom viewport for adding content that should pan/zoom
-  /** @returns The SVG root canvas (used as the viewport for pan/zoom). */
   getViewport() {
     return console.log("VIEWPORT_DEBUG: Using root canvas (SVG.js panzoom)"), this.canvas;
   }
-  // Get viewport with retry logic for proper initialization
-  /** @returns Promise resolving to the SVG root canvas. */
   getViewportAsync() {
     return console.log(
       "VIEWPORT_DEBUG: Returning root canvas immediately (SVG.js panzoom)"
     ), Promise.resolve(this.canvas);
   }
-  // Pan/Zoom API methods
-  /** Enable pan and zoom interactions. */
   enablePanZoom() {
     this.panZoom.enable();
   }
-  /** Disable pan and zoom interactions. */
   disablePanZoom() {
     this.panZoom.disable();
   }
-  /** Enable canvas panning. */
   enablePan() {
     this.panZoom.enablePan();
   }
-  /** Disable canvas panning. */
   disablePan() {
     this.panZoom.disablePan();
   }
-  /** Enable canvas zoom. */
   enableZoom() {
     this.panZoom.enableZoom();
   }
-  /** Disable canvas zoom. */
   disableZoom() {
     this.panZoom.disableZoom();
   }
-  /**
-   * Pan to a specific position.
-   * @param point - { x, y } target position
-   */
   pan(t) {
     this.panZoom.pan(t), this.frameViewChanged();
   }
-  /**
-   * Pan by a relative delta.
-   * @param delta - { dx, dy } distance to pan
-   */
   panBy(t) {
     this.panZoom.panBy(t), this.frameViewChanged();
   }
-  /**
-   * Set the zoom level.
-   * @param level - Zoom factor (1 = 100%)
-   */
   zoom(t) {
     this.panZoom.zoom(t), this.frameViewChanged(), this.announce(`Zoom: ${Math.round(t * 100)}%`), this.broadcast("onZoom", { zoomLevel: t });
   }
-  /**
-   * Zoom by a relative factor.
-   * @param factor - Multiplier applied to current zoom
-   */
   zoomBy(t) {
     this.panZoom.zoomBy(t), this.frameViewChanged();
   }
-  /** Zoom in one step. */
   zoomIn() {
     this.panZoom.zoomIn();
   }
-  /** Zoom out one step. */
   zoomOut() {
     this.panZoom.zoomOut();
   }
-  /**
-   * Zoom centered on a point.
-   * @param level - Target zoom level
-   * @param point - { x, y } focus point
-   */
   zoomAtPoint(t, e) {
     this.panZoom.zoomAtPoint(t, e);
   }
-  /** Reset both pan and zoom to defaults. */
   resetPanZoom() {
     this.panZoom.reset();
   }
-  /** Reset zoom to 100%. */
   resetZoom() {
     this.panZoom.resetZoom();
   }
-  /** Reset pan position to origin. */
   resetPan() {
     this.panZoom.resetPan();
   }
-  /** Zoom/pan to fit all nodes in the viewport. */
   fitToContent() {
     this.panZoom.fit();
   }
-  /**
-   * Show a region of the world (a workshop's `bounds`, say) as large as its width
-   * allows, up to `maxZoom`. Taller than the canvas, it starts at the top and the
-   * rest is reached by panning: the fit for a board on a phone.
-   *
-   * @param region  world coordinates
-   * @param padding room left at each side, in world units
-   * @param maxZoom the largest scale to use (1 = 100%, the default)
-   */
   fitToWidth(t, e = 16, n = 1) {
     this.panZoom.fitWidth(t, e, n);
   }
-  /** Pan to center all nodes in the viewport. */
   centerContent() {
     this.panZoom.center();
   }
-  /** @returns Current zoom level (1 = 100%). */
   getZoom() {
     return this.panZoom.getZoom();
   }
-  /** @returns Current pan position as { x, y }. */
   getPan() {
     return this.panZoom.getPan();
   }
-  /**
-   * Notify pan/zoom that the viewport was resized: the view box takes the element's size now,
-   * keeping the zoom and the view's centre, as the ResizeObserver would on its next turn. A host
-   * that changes the canvas's size itself (a panel beside or under it opening or closing) calls
-   * this in the same task, so nothing reads or paints a view box shaped for the old size: with
-   * preserveAspectRatio "slice", a taller element would otherwise crop the view's sides.
-   */
   resizePanZoom() {
     this.panZoom.resize(), this._syncViewBoxToElement();
   }
-  /**
-   * Keep the viewBox 1:1 with the container pixel size across resizes so the
-   * infinite canvas always fills its element and never distorts. Preserves
-   * the current zoom level and the world-point at the viewBox center.
-   */
   _setupResizeObserver() {
     typeof ResizeObserver > "u" || (this._resizeObserver = new ResizeObserver(() => this._syncViewBoxToElement()), this._resizeObserver.observe(this.element));
   }
-  /**
-   * Shape the view box to the element's pixel size, keeping the zoom and the world point at the
-   * view's centre. Does nothing when the size is the one already taken. Shared by the
-   * ResizeObserver and resizePanZoom, so a size taken by one is not taken again by the other.
-   */
   _syncViewBoxToElement() {
     if (this._destroyed || !this.element?.getBoundingClientRect) return;
     const t = this.element.getBoundingClientRect(), e = Math.max(1, Math.round(t.width)), n = Math.max(1, Math.round(t.height));
@@ -12857,11 +11225,6 @@ const ue = class ue {
     const r = o.x + o.width / 2, a = o.y + o.height / 2, l = e * s, c = n * s;
     this.canvas.viewbox(r - l / 2, a - c / 2, l, c), this.options.viewPort = this.options.viewPort || {}, this.options.viewPort.originalWidth = e, this.options.viewPort.originalHeight = n, this.frameViewChanged();
   }
-  /**
-   * Bounding-box orientation of the current content (v1 contract):
-   * `{orientation, width, height, left, top}` computed over all nodes with
-   * 10px padding, falling back to the viewport dimensions when empty.
-   */
   getOrientation() {
     const t = this.nodes?.allNodes ?? [], e = this.options.viewPort || {};
     let n = e.width ?? e.originalWidth ?? 800, o = e.height ?? e.originalHeight ?? 600, s = 0, r = 0, a = "landscape";
@@ -12886,7 +11249,6 @@ const ue = class ue {
     }
     return { orientation: a, width: n, height: o, left: s, top: r };
   }
-  // Selection Management
   setupSelectionHandling() {
     const t = (e) => {
       const n = e.target, o = document.activeElement;
@@ -12942,26 +11304,6 @@ const ue = class ue {
         }
     });
   }
-  /**
-   * Select one or more nodes on the slate.
-   *
-   * This is the SINGLE ORCHESTRATOR for selection. It:
-   * 1. Clears current selection unless addToSelection is true
-   * 2. Adds the specified nodes to the selection set
-   * 3. Calls updateSelectionResizeRotate() to enable handles on selected nodes
-   * 4. Tells onSelectionChange listeners and the host's events.onSelectionFrame
-   *
-   * @param nodes - Array of nodes to select
-   * @param addToSelection - If true, adds to existing selection instead of replacing it
-   *
-   * @example
-   * ```ts
-   * // Select a single node
-   * slate.selectNodes([node]);
-   * // Add to existing selection
-   * slate.selectNodes([node2, node3], true);
-   * ```
-   */
   selectNodes(t, e = !1) {
     if (console.log(
       "SELECTION_DEBUG: Selecting nodes",
@@ -12987,12 +11329,6 @@ const ue = class ue {
     const n = this.selectedNodes.length;
     n === 0 ? this.announce("No nodes selected") : n === 1 ? this.announce(`Node selected: ${this.selectedNodes[0].options.text || "(unnamed)"}`) : this.announce(`${n} nodes selected`), n > 1 && (this._hadGroupSelection = !0, this.options.events?.onGroupSelection?.(this.selectedNodes.slice()));
   }
-  /**
-   * Coalesce decoration-refresh storms (group rotate, collab bursts, paste +
-   * rotate) into ONE overlay rebuild per animation frame. Idempotent and
-   * cheap: the rebuild disables/re-enables handles for the whole selection,
-   * so per-node calls must not each trigger a full pipeline pass.
-   */
   queueSelectionDecorationRefresh() {
     if (this._decoRefreshQueued) return;
     this._decoRefreshQueued = !0;
@@ -13028,8 +11364,6 @@ const ue = class ue {
           "nodes (connection handles disabled for multi-selection)"
         ), this.createGroupResizeRotate();
   }
-  // Node-level resize/rotate control (called by Node methods)
-  /** Request resize/rotate enable for a specific node (checked against selection). */
   enableNodeResizeRotate(t) {
     this.selectedNodes.includes(t) ? console.log(
       "SELECTION_DEBUG: Node",
@@ -13041,7 +11375,6 @@ const ue = class ue {
       "requested resize/rotate enable - selecting it"
     ), this.selectNodes([t], !1));
   }
-  /** Disable resize/rotate for a specific node. */
   disableNodeResizeRotate(t) {
     console.log(
       "SELECTION_DEBUG: Node",
@@ -13063,15 +11396,6 @@ const ue = class ue {
       return;
     this.groupResizeRotate = this.canvas.group(), this.groupResizeRotate.rect(t.width, t.height).move(t.x, t.y).fill("transparent").stroke({ color: "#4a90e2", width: 2, dasharray: "5,5" }).attr("pointer-events", "none"), this.selectedNodes.some((n) => !this.mayMove(n) || this.capabilitiesOf(n).canRotate === !1) || this.addGroupRotateHandle(t);
   }
-  /**
-   * Attach an interactive rotate knob to the group-selection outline. Dragging it
-   * rotates every selected node about the group centre: each member's centre is
-   * revolved around the group centre and the same delta is added to the member's
-   * own rotationAngle, so the whole selection turns rigidly (Miro group rotate).
-   *
-   * Angle math is done in SCREEN space (invariant to the uniform viewBox zoom/pan),
-   * then the delta is applied in world space to positions + per-node angles.
-   */
   addGroupRotateHandle(t) {
     const e = this.groupResizeRotate;
     if (e)
@@ -13170,22 +11494,14 @@ const ue = class ue {
       o.setRotation(s + e);
     });
   }
-  /** Select a single node (convenience wrapper for selectNodes). */
   selectNode(t) {
     this.selectNodes([t], !1);
   }
-  /**
-   * Hear about changes to the selection. The listener is called with the notes now
-   * selected, once per turn of the event loop in which the selection changed (a
-   * click that replaces one selection with another is one call, not two). Returns a
-   * function that stops listening.
-   */
   onSelectionChange(t) {
     return this._selectionListeners.push(t), () => {
       this._selectionListeners = this._selectionListeners.filter((e) => e !== t);
     };
   }
-  /** The selection changed; tell the listeners once the change has settled. */
   selectionChanged() {
     this.scheduleSelectionFrame(), !(this._selectionNoticeQueued || this._selectionListeners.length === 0) && (this._selectionNoticeQueued = !0, queueMicrotask(() => {
       if (this._selectionNoticeQueued = !1, this._destroyed) return;
@@ -13198,11 +11514,6 @@ const ue = class ue {
         }
     }));
   }
-  // ─── Selection frame (for a host's own context toolbar) ─────────────
-  /**
-   * Delete the selected notes, as the Delete key does: not for a viewer, not a
-   * note the host governs, and a comment only where comments may be removed.
-   */
   deleteSelection() {
     const t = this.getSelectedNodes().slice();
     if (!(!t.length || this.isReadOnly() || this.isCommentOnly())) {
@@ -13211,19 +11522,13 @@ const ue = class ue {
       this.clearSelection();
     }
   }
-  /** Duplicate the selected notes, as the right-click menu does, and select the copies. */
   duplicateSelection() {
     const t = this.getSelectedNodes().filter((e) => this.capabilitiesOf(e).canDuplicate !== !1);
     !t.length || this.isReadOnly() || this.isCommentOnly() || this.contextMenu?.duplicate?.(t);
   }
-  /** True when the host draws the context toolbar and the engine draws no pill. */
   hostDrawsToolbar() {
     return this.options.contextToolbar === "host";
   }
-  /**
-   * What is selected and where it is on screen now (see `onSelectionFrame`).
-   * `moving` is true while a drag, resize, rotate, pan or zoom is under way.
-   */
   getSelectionFrame() {
     const t = this._frameGestures.size > 0 || this._frameViewTimer !== null, e = this.selectedNodes.filter((o) => !o.isRemoved);
     if (e.length) {
@@ -13251,7 +11556,6 @@ const ue = class ue {
           avoid: [n.node, this.getNode?.(n.childId)].filter(Boolean).map((a) => this.screenRectOfNodes([a])).filter((a) => !!a),
           ids: [n.associationId],
           rect: o,
-          // The endpoint handles stand a little proud of the line.
           topClearance: 10,
           moving: t,
           line: { nodeId: n.node.id, associationId: n.associationId, childId: n.childId }
@@ -13259,84 +11563,49 @@ const ue = class ue {
     }
     return { kind: "none", ids: [], rect: null, topClearance: 0, moving: !1 };
   }
-  /** The line selected on the canvas, with its association, or null. */
   getSelectedLine() {
     const t = this._selectedLine;
     if (!t) return null;
     const e = t.node.relationships, n = e?.associations?.find((o) => o.id === t.associationId) ?? e?.getAssociation?.(t.childId) ?? null;
     return !n || t.node.isRemoved ? null : { node: t.node, association: n };
   }
-  /**
-   * Remove the selected line, the same way the engine's own pill does (the change
-   * is broadcast, saved and undoable like any removed connection). False when no
-   * line is selected or the line may not be removed.
-   */
   removeSelectedLine() {
     const t = this._selectedLine;
     if (!t || this.isReadOnly()) return !1;
     const n = t.node.relationships?.removeAssociation?.(t.associationId);
     return this.clearLineCog(), n !== !1;
   }
-  /**
-   * Select a line, as clicking it does: its end handles show (each marking
-   * whether it follows its note, is pinned or is free) and the host hears of it
-   * through onSelectionFrame. False when the note holds no such line.
-   */
   selectLine(t, e) {
     return !!this.nodes.one(t)?.connector?.selectConnection?.(e);
   }
-  /**
-   * Where an end of a line is on its note now, as a normalized anchor {x, y}
-   * (pinning it there keeps it exactly where it is), or null for a free end.
-   */
   lineEndAnchor(t, e, n) {
     return this.nodes.one(t)?.connector?.currentAnchor?.(e, n) ?? null;
   }
-  /** Whether an end of a line follows its note, is pinned to a spot on its edge, or is free. */
   lineEndState(t, e, n) {
     return this.nodes.one(t)?.connector?.endState?.(e, n) ?? null;
   }
-  /**
-   * Pin an end of a line where it is now ("pinned"), at a spot on its note's
-   * edge ({x, y}), or let it follow its note ("follow"). Saved, shared and
-   * undoable. False for a free end, or when the slate cannot be edited.
-   */
   setLineEnd(t, e, n, o) {
     return this.isReadOnly() || this.isCommentOnly() ? !1 : !!this.nodes.one(t)?.connector?.setEnd?.(e, n, o);
   }
-  /**
-   * The line tool: a line follows the pointer from the note; a click or tap on
-   * another note connects to it, on empty canvas leaves its end free there;
-   * Escape cancels. Resolves with what happened (see LineTool.ts).
-   */
   startLineFrom(t) {
     const e = typeof t == "string" ? this.nodes.one(t) : t;
     return Ml().startLineTool(this, e);
   }
-  /** Stop the line tool, if it is drawing. */
   cancelLineTool() {
     this._lineTool?.cancel();
   }
-  /** True while the line tool is drawing a line. */
   isDrawingLine() {
     return !!this._lineTool;
   }
-  /** Called by the connector when a line is selected on the canvas. */
   setSelectedLine(t, e, n, o) {
     this.selectedNodes.length && this.clearSelection(), this._selectedLine = { node: t, associationId: e, childId: n, connectable: o }, this.scheduleSelectionFrame();
   }
-  /** A gesture of the selection started (drag, resize, rotate, pan). See onSelectionFrame. */
   frameGestureStart(t) {
     this._frameGestures.has(t) || (this._frameGestures.add(t), this._frameSettleTimer && (clearTimeout(this._frameSettleTimer), this._frameSettleTimer = null), this.sendMovingFrame());
   }
-  /** That gesture ended: once nothing else is moving, the frame is sent again, still. */
   frameGestureEnd(t) {
     this._frameGestures.delete(t) && (this.keepLinesUnderNotes(), this.settleFrameSoon());
   }
-  /**
-   * The view changed (a pan or zoom step, or the canvas was resized). Each step
-   * restarts a short wait; the frame is still again once the steps stop.
-   */
   frameViewChanged() {
     if (!this._destroyed) {
       da(this.element);
@@ -13346,7 +11615,6 @@ const ue = class ue {
       }, 180), this.sendMovingFrame();
     }
   }
-  /** A note's place or size changed outside a gesture: the frame may have moved. */
   nodeGeometryChanged(t) {
     if (this._frameGestures.size || this._frameViewTimer) return;
     this.keepLinesUnderNotes();
@@ -13363,7 +11631,6 @@ const ue = class ue {
       this._frameSettleTimer = null, !(this._destroyed || this._frameGestures.size || this._frameViewTimer) && (this._frameMovingSent && (this._frameLastKey = ""), this._frameMovingSent = !1, this.emitSelectionFrame(this.getSelectionFrame()));
     }, 60);
   }
-  /** Send the frame once the current change has settled (coalesced, and only when it changed). */
   scheduleSelectionFrame() {
     this._frameQueued || this._destroyed || (this._frameQueued = !0, queueMicrotask(() => {
       if (this._frameQueued = !1, this._destroyed) return;
@@ -13373,10 +11640,6 @@ const ue = class ue {
       })));
     }));
   }
-  /**
-   * A light dashed outline round the entered group's members, so it reads that they are being edited one by
-   * one (Escape steps out). Its line stays 1.5 screen px at every zoom; hidden while something moves.
-   */
   outlineEnteredGroup(t) {
     this._groupOutline?.remove(), this._groupOutline = void 0;
     const e = t ? [] : this.getGroupMembers(this._entered);
@@ -13405,7 +11668,6 @@ const ue = class ue {
       }
     }
   }
-  /** The notes' (rotated) boxes, together, on screen. */
   screenRectOfNodes(t) {
     let e = 1 / 0, n = 1 / 0, o = -1 / 0, s = -1 / 0;
     for (const r of t) {
@@ -13422,11 +11684,6 @@ const ue = class ue {
     }
     return [e, n, o, s].every(Number.isFinite) ? { left: e, top: n, right: o, bottom: s, width: o - e, height: s - n } : null;
   }
-  /**
-   * Room above the frame taken by the engine's handles: the top connect dot and
-   * the rotate handle of one note, or the group's rotate knob. Read from what is
-   * drawn when it is there, otherwise from the handles' known offsets.
-   */
   measureTopClearance(t, e) {
     const n = this.getZoom?.() || 1;
     let o = 1 / 0;
@@ -13445,27 +11702,15 @@ const ue = class ue {
       }
     return Number.isFinite(o) && o < e.top ? Math.ceil(e.top - o) : t.length === 1 ? Math.ceil(35 * n + 9) : me + dn / 2 + 4;
   }
-  /** Deselect a single node. */
   deselectNode(t) {
     this.selectedNodes.includes(t) && (console.log("SELECTION_DEBUG: Deselecting node", t.id), this.selectedNodes = this.selectedNodes.filter((e) => e !== t), t.onDeselected(), this.putAwaySelectionUi(t), this.selectionChanged(), this.selectedNodes.length === 0 ? this.disableGroupResizeRotate() : this.updateSelectionResizeRotate());
   }
-  /**
-   * A note's outline, handles, plugs and cog live outside the note, in an overlay
-   * the selection pass reaches only through the notes still on the slate. A note
-   * leaving the selection (deselected, removed, or replaced by an undo) puts them
-   * away itself, or they stay round empty canvas. NodesManager.clear() calls it for a
-   * selected note a whole-slate replace takes away (the selection itself is dropped by
-   * notifyNotesReplaced, once hosts have read it).
-   * @internal
-   */
   putAwaySelectionUi(t) {
     try {
       t.resizeRotate?.isEnabled?.() && t.resizeRotate.disable(), t.isConnectionHandlesEnabled?.() && t.disableConnectionHandles(), t.hideNodeCog?.();
     } catch {
     }
   }
-  /** Deselect all currently selected nodes. */
-  /** Remove the active line cog + endpoint handles (M1/L1), if any. */
   clearLineCog() {
     if (this._activeLineCog) {
       try {
@@ -13488,27 +11733,12 @@ const ue = class ue {
       t.onDeselected();
     }), this.selectedNodes.length && this.selectionChanged(), this.selectedNodes = [], this.updateSelectionResizeRotate(), this._hadGroupSelection && (this._hadGroupSelection = !1, this.options.events?.onGroupSelection?.([]));
   }
-  /** @returns Array of currently selected nodes. */
   getSelectedNodes() {
     return this.selectedNodes;
   }
-  // Backward compatibility
-  /** @returns The first selected node, or null if none selected. */
   getSelectedNode() {
     return this.selectedNodes.length > 0 ? this.selectedNodes[0] : null;
   }
-  /**
-   * Align the selected (or given) nodes to their shared bounding box (Miro-style).
-   * mode: left | centerH | right | top | middle | bottom. Broadcasts onNodesMove
-   * so the change persists + syncs to collab. No-op for < 2 nodes.
-   */
-  /**
-   * Axis-aligned bounding box of a node in WORLD coords, accounting for its
-   * rotation (the four corners rotated about the node's center). Un-rotated → the
-   * option box; rotated → the tight box enclosing the visually-rotated shape. This
-   * is what alignment, distribution and the group-selection outline must use so
-   * rotated nodes line up by what you SEE, not by their un-rotated option box.
-   */
   rotatedBounds(t) {
     const e = t.options, n = e.x || 0, o = e.y || 0, s = e.width || 0, r = e.height || 0, a = e.rotate?.rotationAngle || 0;
     if (!a) return { minX: n, minY: o, maxX: n + s, maxY: o + r };
@@ -13530,11 +11760,6 @@ const ue = class ue {
     const n = this.freeNodes(e || this.getSelectedNodes()).filter((o) => this.mayMove(o));
     !n || n.length < 2 || ["left", "right", "centerH", "top", "bottom", "middle"].includes(t) && this.moveToPositions(n, yr(t, n.map((o) => this.layoutBoxOf(o))));
   }
-  /**
-   * Evenly distribute the selected (or given) nodes along an axis so the gaps
-   * between them are equal; the outermost two stay put. axis: horizontal |
-   * vertical. Broadcasts onNodesMove. No-op for < 3 nodes.
-   */
   distributeNodes(t, e) {
     const n = this.freeNodes(e || this.getSelectedNodes()).filter((o) => this.mayMove(o));
     !n || n.length < 3 || t !== "horizontal" && t !== "vertical" || this.moveToPositions(n, br(t, n.map((o) => this.layoutBoxOf(o))));
@@ -13548,34 +11773,20 @@ const ue = class ue {
       nodeOptions: t.map((n) => I(n.options))
     }), this.updateSelectionResizeRotate();
   }
-  // ─── Grouping (Miro-style) ──────────────────────────────────────────
-  //
-  // A group is simply a set of nodes sharing a `groupId`. There is NO reparenting:
-  // nodes stay in the canvas, so connectors/serialization are untouched. Group
-  // behaviour is layered on the existing multi-selection machinery — selecting a
-  // member selects all members, and drag/rotate/lock then act on the whole set.
-  /** All nodes belonging to the given groupId (empty if none/falsy). */
   getGroupMembers(t) {
     return t ? this.nodes.allNodes.filter(
       (e) => e.options.groupId === t
     ) : [];
   }
-  /** The groupId of a node, or null if it isn't grouped. */
   getGroupIdOf(t) {
     return t?.options?.groupId || null;
   }
-  /** True if the node is a member of any group. */
   isGrouped(t) {
     return !!this.getGroupIdOf(t);
   }
-  /** The groupId currently entered for member editing, or null. */
   getEnteredGroupId() {
     return this.enteredGroupId;
   }
-  /**
-   * Expand a node list to include every group-mate of any grouped node in it
-   * (deduped, order-stable). Used so lock/rotate/etc. apply to whole groups.
-   */
   expandToGroups(t) {
     const e = /* @__PURE__ */ new Map();
     return t.forEach((n) => {
@@ -13584,13 +11795,6 @@ const ue = class ue {
       o && this.getGroupMembers(o).forEach((s) => e.set(s.id, s));
     }), [...e.values()];
   }
-  /**
-   * Group the selected (or given) nodes into ONE group so they select/move/rotate/
-   * lock as a unit. Assigns a fresh groupId to every member (flattening any prior
-   * groups in the selection into the new one, Miro-style). Persists via onNodesMove
-   * and re-selects the whole new group. No-op for < 2 nodes.
-   * @returns the new groupId, or null if nothing was grouped.
-   */
   groupNodes(t) {
     const e = this.freeNodes(t || this.getSelectedNodes()).slice();
     if (e.length < 2) return null;
@@ -13601,10 +11805,6 @@ const ue = class ue {
       nodeOptions: e.map((o) => I(o.options))
     }), this.selectNodes(e), n;
   }
-  /**
-   * Ungroup: dissolve every group represented in the selected (or given) nodes by
-   * clearing each member's groupId. Persists and keeps the nodes multi-selected.
-   */
   ungroupNodes(t) {
     const e = this.freeNodes(t || this.getSelectedNodes()), n = /* @__PURE__ */ new Set();
     if (e.forEach((s) => {
@@ -13617,61 +11817,38 @@ const ue = class ue {
         r.options.groupId = void 0, o.push(r);
       });
     }), this.enteredGroupId = null, this.broadcast("onNodesMove", {
-      // Use an explicit null tombstone in the collaboration package. JSON/Yjs
-      // transports may omit `undefined`, which would leave peers in the old
-      // group forever instead of clearing it.
       nodeOptions: o.map((s) => ({
         ...I(s.options),
         groupId: null
       }))
     }), this.selectNodes(o);
   }
-  /**
-   * Lock the selected (or given) nodes — and, for any grouped node, its whole
-   * group — disabling drag/resize. Persists via onNodesMove.
-   */
   lockNodes(t) {
     const e = this.freeNodes(this.expandToGroups(t || this.getSelectedNodes()));
     e.length && (e.forEach((n) => n.lock()), this.broadcast("onNodesMove", {
       nodeOptions: e.map((n) => I(n.options))
     }), this.updateSelectionResizeRotate());
   }
-  /** Unlock the selected (or given) nodes and their groups. */
   unlockNodes(t) {
     const e = this.freeNodes(this.expandToGroups(t || this.getSelectedNodes()));
     e.length && (e.forEach((n) => n.unlock()), this.broadcast("onNodesMove", {
       nodeOptions: e.map((n) => I(n.options))
     }), this.updateSelectionResizeRotate());
   }
-  /** True if every given (or selected) node is locked. */
   isSelectionLocked(t) {
     const e = t || this.getSelectedNodes();
     return e.length > 0 && e.every((n) => !!n.options.isLocked);
   }
-  /**
-   * Enter a group for individual-member editing (Miro double-click-into-group).
-   * Selects `member` if given, else the first member. While entered, clicking a
-   * member selects just that member instead of the whole group.
-   */
   enterGroup(t, e) {
     const n = this.getGroupMembers(t);
     n.length < 2 || this.isReadOnly() || (this.enteredGroupId = t, this.selectNodes([e && n.includes(e) ? e : n[0]]));
   }
-  /** Exit the currently-entered group and re-select it as a whole. */
   exitGroup() {
     const t = this.enteredGroupId;
     if (this.enteredGroupId = null, !t) return;
     const e = this.getGroupMembers(t);
     e.length && this.selectNodes(e);
   }
-  // ─── Governed notes (host drag policies) ─────────────────────────────
-  /**
-   * Register a host policy for some notes (see {@link DragPolicy}). The policy says
-   * which notes it governs and what a person may do to each; it is asked before a
-   * governed note is dragged, while it moves, and when it is released.
-   *
-   * @returns a function that removes the policy and returns its notes to ordinary behaviour.
-   */
   setDragPolicy(t) {
     if (!t || typeof t.governs != "function" || typeof t.onEnd != "function")
       throw new Error("A drag policy needs governs() and onEnd().");
@@ -13681,21 +11858,11 @@ const ue = class ue {
       e || (e = !0, this._governedDragNode && this.governanceOf(this._governedDragNode)?.policy === t && this.cancelGovernedDrag("host"), this._dragPolicies = this._dragPolicies.filter((n) => n !== t), this.refreshGovernance());
     };
   }
-  /**
-   * Whether `node` may be dragged although the slate is view-only: a governed note whose policy says so
-   * (viewOnlyMove), such as a learner's answer chip on a knowledge check. Never an ordinary note.
-   */
   movesWhileViewOnly(t) {
     if (!t || this._dragPolicies.length === 0 || this.options?.enabled === !1) return !1;
     const e = this.governanceOf(t)?.capabilities;
     return !!(e?.canMove && e.viewOnlyMove);
   }
-  /**
-   * A small, transient effect on one note, by id: a ripple as an answer lands, a pulse on its lane, a glow on a right
-   * answer, a gentle shake on one that is not (core/effects). Never saved. Answers whether anything was drawn. The
-   * legacy Raphael shape has no effect() at all: hosts call it as slate.effect?.(...) and get nothing there.
-   * flow, travel and sweep play across notes (core/pathEffects): a connector's id (or a note's with options.to), a path.
-   */
   effect(t, e, n = {}) {
     if (e === "flow" || e === "travel" || e === "sweep")
       return typeof t != "string" ? !1 : on ? on.playPathEffect(this, t, e, n) : e !== "flow" && ![t, ...n.path ?? []].some((l) => this.nodes?.one?.(l)?.svgGroup?.node) ? !1 : (Go().then((l) => l.playPathEffect(this, t, e, n)).catch(() => {
@@ -13706,63 +11873,37 @@ const ue = class ue {
     return !!o?.svgGroup?.node && s > 0 && r > 0 && ["ripple", "pulse", "glow", "shake"].includes(e) ? (Lo().then((l) => l.playNodeEffect(o, e, n)).catch(() => {
     }), !0) : !1;
   }
-  /** Fetch the effects module ahead of the first effect (a host that is about to give feedback calls this). */
   preloadEffects() {
     return Promise.all([Lo(), Go()]).then(() => {
     });
   }
-  /**
-   * Whether `node`'s text may be edited in place although the slate is view-only: a governed note whose policy says so
-   * (viewOnlyEdit with canEditText), such as a learner's written answer. Never an ordinary note.
-   */
   editsWhileViewOnly(t) {
     if (!t || this._dragPolicies.length === 0 || this.options?.enabled === !1) return !1;
     const e = this.governanceOf(t)?.capabilities;
     return !!(e?.canEditText && e.viewOnlyEdit);
   }
-  /** Whether the note an element of the canvas belongs to may be written in on a view-only slate (editsWhileViewOnly). */
   viewOnlyEditorAt(t) {
     const n = t?.closest?.("[data-node-id]")?.getAttribute("data-node-id");
     return !!n && this.editsWhileViewOnly(this.nodes.one(n));
   }
-  /**
-   * Whether a finger pressed on this element of the canvas pans the slate as empty canvas does: the element
-   * is part of a note that never moves (locked, or drawn with allowDrag off, so no drag is attached to it)
-   * and takes no other gesture there (words a person writes in, a note a policy lets move, a plug dot, a
-   * handle, a host's own control drawn in the note). A course stop is art baked in as such notes, so a
-   * finger on a phone nearly always lands on one: the slate did not move under it, though the player
-   * paused its path for the pan it saw.
-   */
   fingerPansAt(t) {
     const e = t;
     if (!e?.closest || e.closest("foreignObject,a,[data-governed='movable'],.connection-handle,.connector-handle,[class*='svg_select'],[class*='svg-select'],[class*='svg-resize']")) return !1;
     const n = e.closest("[data-node-id]")?.getAttribute("data-node-id"), o = n ? this.nodes.one(n) : null;
     return !o || !(o.options.isLocked || o.options.allowDrag === !1) ? !1 : !this.movesWhileViewOnly(o) && !this.editsWhileViewOnly(o);
   }
-  /** Whether the note an element of the canvas belongs to (its [data-node-id] group) may be dragged on a view-only slate. */
   viewOnlyMoverAt(t) {
     const n = t?.closest?.("[data-node-id]")?.getAttribute("data-node-id");
     return !!n && this.movesWhileViewOnly(this.nodes.one(n));
   }
-  /** The policy governing `node` and the note's capabilities, or null for an ordinary note. */
   governanceOf(t) {
     return !t || this._dragPolicies.length === 0 ? null : fc(this._dragPolicies, t);
   }
-  /**
-   * What may be done to `node` right now. Ordinary notes can do everything; so can
-   * governed notes while their host is changing them (withPolicyAuthority).
-   */
   capabilitiesOf(t) {
     if (this._policyAuthority > 0) return De;
     const e = this._dragPolicies.length === 0 ? De : this.governanceOf(t)?.capabilities ?? De, n = this.hostCapabilities(t), o = Ah(t) ? { canConnect: !1, ...!(this.selectedNodes || []).includes(t) && { canMove: !1 } } : null;
     return n || o ? Object.freeze({ ...e, ...o, ...n }) : e;
   }
-  /**
-   * Whether a person may delete `node` (the Delete key, the menus, the toolbar): not a locked note,
-   * nor one a policy keeps, nor one its host answers canDelete false for (events.nodeCapabilities).
-   * The host's answer stops a person only: capabilitiesOf leaves removal alone, so the host's own
-   * code (and slate.removeNode) can still take the note away.
-   */
   mayDelete(t) {
     if (!t || t.options?.isLocked || this.capabilitiesOf(t).canDelete === !1) return !1;
     if (this._policyAuthority > 0) return !0;
@@ -13774,18 +11915,12 @@ const ue = class ue {
       return !0;
     }
   }
-  /**
-   * Whether a person may move `node` by hand (a drag, a group drag, a nudge, tidy): not a locked
-   * note, nor one its host or a policy holds still (canMove false).
-   */
   mayMove(t) {
     return t ? !t.options?.isLocked && this.capabilitiesOf(t).canMove !== !1 : !1;
   }
-  /** True when the host's events.nodeCapabilities takes something away from `node`. */
   isHostNarrowed(t) {
     return this._policyAuthority === 0 && this.hostCapabilities(t) !== null;
   }
-  /** What the host's events.nodeCapabilities takes away from `node` (only false values), or null. */
   hostCapabilities(t) {
     const e = this.options?.events?.nodeCapabilities;
     if (!t || typeof e != "function") return null;
@@ -13800,20 +11935,14 @@ const ue = class ue {
     for (const s of Ch) n[s] === !1 && (o[s] = !1);
     return Object.keys(o).length ? o : null;
   }
-  /** True for a governed note that is a drawing of host state (left out of saves and undo). */
   isDerivedNode(t) {
     const e = this.governanceOf(t);
     return !!e && !e.capabilities.persist;
   }
-  /** The notes among `nodes` (default: all) that no policy governs. */
   freeNodes(t) {
     const e = t ?? this.nodes.allNodes;
     return this._dragPolicies.length === 0 ? e : e.filter((n) => !this.governanceOf(n));
   }
-  /**
-   * Run `fn` as the host that owns the governed notes: capability checks pass
-   * (the host may remove or connect its own notes) and nothing is broadcast.
-   */
   withPolicyAuthority(t) {
     this._policyAuthority++;
     try {
@@ -13822,26 +11951,15 @@ const ue = class ue {
       this._policyAuthority--;
     }
   }
-  /** End a governed drag in progress as a refusal. Returns whether there was one. */
   cancelGovernedDrag(t = "host") {
     const e = this._governedDragNode;
     return !e || typeof e.cancelGovernedDrag != "function" ? !1 : e.cancelGovernedDrag(t);
   }
-  /**
-   * Re-apply what governance shows on each note (cursor, focusability, pointer
-   * input). Call it after a policy starts or stops claiming notes.
-   */
   refreshGovernance() {
     this.nodes?.allNodes.forEach((e) => e.applyGovernance?.());
     const t = this.selectedNodes.filter((e) => this.capabilitiesOf(e).canSelect);
     t.length !== this.selectedNodes.length && this.selectionChanged(), this.selectedNodes = t, this.selectedNodes.length && this.updateSelectionResizeRotate();
   }
-  /**
-   * Take the inline edit in progress, if any, before a load replaces every note
-   * (loadJSON, or an undo or redo, this person's or someone else's): the load
-   * destroys the note being edited and its editor with it. Give the result to
-   * {@link resumeInlineDraft} once the load has finished.
-   */
   takeInlineDraft() {
     for (const t of this.nodes?.allNodes ?? []) {
       const e = t.editor?.draft?.();
@@ -13849,12 +11967,6 @@ const ue = class ue {
     }
     return null;
   }
-  /**
-   * Open the edit taken by {@link takeInlineDraft} again on the note's new copy,
-   * with the text typed so far and the caret where it was, so the person goes on
-   * typing as if nothing had happened. Nothing is opened when the note is gone,
-   * or when an edit is already open elsewhere.
-   */
   resumeInlineDraft(t) {
     if (!t || this._destroyed) return !1;
     const e = this.nodes?.one?.(t.id);
@@ -13862,10 +11974,6 @@ const ue = class ue {
     const { text: n, selection: o, returnFocus: s } = t.draft;
     return e.editor.startInline({ text: n, selection: o ?? { start: n.length, end: n.length }, returnFocus: s, preventScroll: !0 }) === !0;
   }
-  /**
-   * Show the policies an ordinary note on the move (see DragPolicy.onFreeMove). Only a
-   * single ordinary note is offered; a group drag and a governed note are not.
-   */
   offerFreeMove(t, e) {
     if (!(!this._dragPolicies.length || this.governanceOf(t)))
       for (const n of this._dragPolicies.slice())
@@ -13875,10 +11983,6 @@ const ue = class ue {
           console.warn("DRAG_POLICY: onFreeMove threw", o);
         }
   }
-  /**
-   * Offer a dropped ordinary note to the policies (see DragPolicy.onFreeDrop). The first
-   * that takes or refuses it decides; with none, the drop is an ordinary move.
-   */
   offerFreeDrop(t, e, n) {
     if (!this._dragPolicies.length || this.governanceOf(t)) return null;
     for (const o of this._dragPolicies.slice()) {
@@ -13892,11 +11996,6 @@ const ue = class ue {
     }
     return null;
   }
-  /**
-   * Offer several ordinary notes dropped together to the policies (see
-   * DragPolicy.onFreeGroupDrop). The first that takes or refuses them decides; with none,
-   * the drop is an ordinary move.
-   */
   offerFreeGroupDrop(t, e, n) {
     if (!this._dragPolicies.length || t.some((o) => this.governanceOf(o))) return null;
     for (const o of this._dragPolicies.slice()) {
@@ -13910,7 +12009,6 @@ const ue = class ue {
     }
     return null;
   }
-  /** Tell the policies an ordinary note's words were committed (see DragPolicy.onFreeTextCommit). */
   offerFreeTextCommit(t) {
     if (!(!this._dragPolicies.length || this.governanceOf(t)))
       for (const e of this._dragPolicies.slice())
@@ -13920,7 +12018,6 @@ const ue = class ue {
           console.warn("DRAG_POLICY: onFreeTextCommit threw", n);
         }
   }
-  /** What each policy keeps with an undo record (see DragPolicy.undoState). Null when none keeps anything. */
   undoHostState() {
     const t = /* @__PURE__ */ new Map();
     for (const e of this._dragPolicies)
@@ -13932,7 +12029,6 @@ const ue = class ue {
         }
     return t.size ? t : null;
   }
-  /** This person's undo or redo went back to a record: hand each policy what it kept with it. */
   restoreUndoHostState(t, e) {
     const n = t instanceof Map ? t : null;
     for (const o of this._dragPolicies.slice())
@@ -13943,20 +12039,12 @@ const ue = class ue {
           console.warn("DRAG_POLICY: onUndoRestore threw", s);
         }
   }
-  /**
-   * A host is about to change its own state and the drawing together as one step (a
-   * note becoming one of its governed notes, or the other way round). Records any edit
-   * still waiting to be recorded as its own step, and brings what the host keeps with
-   * the current record up to date, so an undo goes back to exactly this moment.
-   */
   beginHostStep() {
     this.undoRedo?.flushPending?.(), this.undoRedo?.refreshHostState?.();
   }
-  /** Record the step begun with {@link beginHostStep} once its changes are made. */
   endHostStep() {
     this.undoRedo?.snapAfterGesture?.();
   }
-  /** Tell each policy that loadJSON / undo / redo replaced the slate's notes. */
   notifyNotesReplaced() {
     if (this._dragPolicies.length === 0) {
       this.dropReplacedFromSelection();
@@ -13987,14 +12075,6 @@ const ue = class ue {
     }
     this.dropReplacedFromSelection();
   }
-  /**
-   * loadJSON, undo and redo replace every note by a new one, even where the id
-   * stays the same. A selection kept across that holds notes that are no longer
-   * on the slate: nothing shows as selected, yet Delete still acts on them, and
-   * the next selection change tries to draw connectors for a note that is gone
-   * ("Cannot read properties of null (reading 'screenCTM')"). Notes that were
-   * replaced leave the selection.
-   */
   dropReplacedFromSelection() {
     const t = this.selectedNodes.filter((e) => this.nodes.one(e.id) === e);
     if (t.length !== this.selectedNodes.length) {
@@ -14007,11 +12087,6 @@ const ue = class ue {
       this._hadGroupSelection && t.length < 2 && (this._hadGroupSelection = !1, this.options.events?.onGroupSelection?.([]));
     }
   }
-  /**
-   * Remove governed notes from a change package, or return null when nothing is
-   * left of it. Used for packages leaving this slate (broadcast) and arriving from
-   * collaborators, so a governed note is changed only by its host.
-   */
   screenGovernedPackage(t, e) {
     if (!e) return;
     if (this._dragPolicies.length === 0) return e;
@@ -14035,7 +12110,6 @@ const ue = class ue {
     }
     return /^onNode|^onLine/.test(t) && n(o.id) ? null : o;
   }
-  /** A note arrived and is drawn: each policy hears of it (DragPolicy.onNodeAdded). */
   nodeAdded(t) {
     if (!this._destroyed) {
       for (const e of this._dragPolicies.slice())
@@ -14047,7 +12121,6 @@ const ue = class ue {
           }
     }
   }
-  /** Hand a line change that touches a governed note to the policy that governs it (once per policy). */
   offerGovernedLine(t, e) {
     if (t !== "addRelationship" && t !== "removeRelationship" && t !== "onLinePropertiesChanged") return;
     const n = t === "onLinePropertiesChanged" ? (Array.isArray(e) ? e : [e]).map((s) => s?.id) : [e?.parentId, e?.childId], o = /* @__PURE__ */ new Set();
@@ -14063,19 +12136,15 @@ const ue = class ue {
       }
     }
   }
-  /** Keep governed and decoration notes out of selections they may not join. */
   screenSelection(t, e) {
     if (t = t.filter((o) => this.capabilitiesOf(o).canSelect), this._policyAuthority > 0) return { nodes: t, addToSelection: e };
     const n = (o) => !!this.governanceOf(o);
     return t.length > 1 ? t = t.filter((o) => !n(o)) : t.length === 1 && n(t[0]) && (e = !1), e && this.selectedNodes.some(n) && (e = !1), { nodes: t, addToSelection: e };
   }
-  // ─── Coordinates and hit testing ────────────────────────────────────
-  /** Convert a point on screen (clientX/clientY) to world coordinates. */
   clientToWorld(t) {
     const e = this.canvas.point(t.x, t.y);
     return { x: e.x, y: e.y };
   }
-  /** Convert a world point to screen (client) coordinates, through the current pan and zoom. */
   worldToClient(t) {
     let e = null;
     try {
@@ -14088,97 +12157,46 @@ const ue = class ue {
       y: e.b * t.x + e.d * t.y + e.f
     } : { x: t.x, y: t.y };
   }
-  /**
-   * The topmost note under a world point, by each note's (rotated) box.
-   *
-   * @param point  world coordinates (see clientToWorld)
-   * @param nodes  the notes to consider; defaults to every note on the slate
-   * @param options.padding  extra world units around each box that still count
-   * @param options.exclude  a note to ignore (for example the one being dragged)
-   */
   hitTestNodes(t, e, n = {}) {
     const o = (e ?? this.nodes.allNodes).filter((s) => s && s !== n.exclude);
     return pc(t, o, n.padding ?? 0);
   }
-  // ─── Serialization API ──────────────────────────────────────────────
-  /**
-   * Export the slate to a JSON string in v1-compatible format.
-   *
-   * @param nodes - Optional subset of nodes to include
-   * @param asPresentation - If true, includes presentation ordering
-   * @returns JSON string
-   */
   exportJSON(t, e) {
     const n = ye(this, t, e);
     return JSON.stringify(n);
   }
-  /**
-   * Load a v1-compatible JSON string or object into this slate.
-   *
-   * @param json - JSON string or SlateJSON object
-   * @param preserve - If true, merge with existing nodes instead of replacing
-   * @param skipZoom - If true, don't adjust zoom/pan after load
-   * @param useMainCanvas - Reserved for future use
-   */
   async loadJSON(t, e = !1, n = !1, o) {
     await be(t, this, e, n), this.viewCull?.refresh(), this.collab?.documentLoaded?.(), this.undoRedo?.clear?.(), this.undoRedo?.snap?.(!0);
   }
-  /**
-   * Take a snapshot of the current slate state.
-   * Used by undo/redo system.
-   *
-   * @returns SlateJSON object (not stringified)
-   */
   snapshot() {
     return Si(this);
   }
-  // ─── Export API ─────────────────────────────────────────────────
-  /**
-   * Export the slate as an SVG string.
-   */
   svg(t, e) {
     return kn(this, t, e);
   }
-  /**
-   * Export the slate as a PNG (async).
-   */
   async png(t, e) {
     return ps(this, t, e);
   }
-  /**
-   * Synchronous-style PNG export (returns a Promise).
-   * Alias for png() for v1 compatibility.
-   */
   pngSync(t) {
     return this.png(t);
   }
-  // ─── Layout API ─────────────────────────────────────────────────
-  /** Remove overlapping nodes by pushing them apart */
-  /** Optimize Layout: the shared tidy layout over the slate's notes, saved as one move. */
   removeLayoutOverlaps(t) {
     ms(this, t);
   }
-  /** Apply pre-computed layout moves */
   applyLayout(t, e, n) {
     ys(this, t, e, n);
   }
-  /** Package current node positions for layout transfer */
   packageLayout() {
     return bs(this);
   }
-  // ─── Lock display API ───────────────────────────────────────────
-  /** Show lock icons on all locked nodes */
   displayLocks() {
     this.nodes.allNodes.forEach((t) => {
       t.options.isLocked && console.log("LOCK_DEBUG: Displaying lock for", t.id);
     });
   }
-  /** Hide all lock icons */
   hideLocks() {
     console.log("LOCK_DEBUG: Hiding all locks");
   }
-  // ─── Font loading ───────────────────────────────────────────────
-  /** Load all fonts used by nodes in this slate */
   async loadAllFonts() {
     await Gi(this);
   }
@@ -14192,8 +12210,6 @@ ue.NON_UNDOABLE = /* @__PURE__ */ new Set([
   "onCursorMoved",
   "onPresenceChanged",
   "onSlateChanged",
-  // UndoRedo already moved the history pointer before broadcasting this
-  // authoritative state; recording it again would create a duplicate step.
   "onSlateReplaced"
 ]);
 let $t = ue;
@@ -14212,9 +12228,6 @@ function _h(i, t) {
     isComment: !0,
     showMenu: !1,
     allowResize: !0,
-    // Author/timestamp must be part of the node at creation so they're carried
-    // by the onNodeAdded broadcast + the save. Setting them AFTER addNode left
-    // them out of the persisted state, so they were lost on reload.
     commentAuthor: t.author,
     commentTimestamp: t.timestamp || Date.now()
   });
@@ -14261,7 +12274,6 @@ function Rh(i, t, e) {
       ...o("textOpacity") ? { textOpacity: n("textOpacity") } : {},
       ...o("textXAlign") ? { textXAlign: n("textXAlign") } : {},
       ...o("textYAlign") ? { textYAlign: n("textYAlign") } : {},
-      // Stored as left out when there is none: the package says so with an explicit empty value.
       ...o("textOffset") ? { textOffset: e.textOffset ?? { x: 0, y: 0 } } : {},
       ...o("textLines") ? { textLines: e.textLines ?? [] } : {}
     }
@@ -14341,13 +12353,9 @@ function _s(i, t, e) {
             image: h.backgroundImage,
             size: h.backgroundSize,
             dim: h.backgroundDim,
-            // Infographic paint (keys/slate.ts): stops with offsets, paper grain, radial glows. Left
-            // out when unset: the applier clears what a package does not carry.
             ...h.backgroundGradientStops ? { gradientStops: h.backgroundGradientStops } : {},
             ...h.backgroundGrain ? { grain: h.backgroundGrain } : {},
             ...h.backgroundGlows ? { glows: h.backgroundGlows } : {},
-            // The style record the background is kept in (overrides.bg, overrides.background),
-            // so every open copy holds the same record and Revert or the style worn again agree.
             ...e.options?.style && typeof e.options.style == "object" ? { style: e.options.style } : {}
           }
         });
@@ -14438,10 +12446,6 @@ class dt {
       }
     }), this.resize = new Oh(this), this.relationships = new Ph(this);
   }
-  /**
-   * v1: `node.png(withNodes?, cb)` — export this node (or the given group of
-   * node ids) as a transparent-background PNG blob.
-   */
   png(t, e) {
     const n = typeof t == "function" ? t : e, o = Array.isArray(t) ? t : void 0, s = this.v2;
     if (!s || !n) return;
@@ -14451,7 +12455,6 @@ class dt {
       (a) => n(a)
     );
   }
-  /** v1: `node.svg(withNodes?, cb)` — same as png but returns the SVG string. */
   svg(t, e) {
     const n = typeof t == "function" ? t : e, o = Array.isArray(t) ? t : void 0, s = this.v2;
     if (!s || !n) return;
@@ -14461,12 +12464,6 @@ class dt {
       (a) => n(a)
     );
   }
-  /**
-   * v1 API: position the node. `position('center')` centers it in the current
-   * viewport (used right after adding a node from the shape palette);
-   * `position({x, y})` / `position(x, y)` sets an explicit position. Before the
-   * node is added (no v2 yet) this just stashes coordinates on options.
-   */
   position(t, e) {
     const n = this.v2, o = t && typeof t == "object" ? { x: t.x, y: t.y } : typeof t == "number" ? { x: t, y: e } : null;
     if (!n)
@@ -14515,7 +12512,6 @@ class Ph {
   constructor(t) {
     this.owner = t;
   }
-  /** v1: `node.relationships.addAssociation(childNode, data?)` */
   addAssociation(t, e) {
     if (!this.owner.v2)
       throw new Error(
@@ -14528,7 +12524,6 @@ class Ph {
       );
     return this.owner.v2.relationships?.addAssociation(n, e);
   }
-  /** v1: `.associations` — array with live parent/child wrapper references */
   get associations() {
     const t = this.owner.v2, e = this.owner.slate;
     return !t || !e ? [] : (t.relationships?.getAssociations?.() ?? []).map((o) => ({
@@ -14549,29 +12544,21 @@ class Ih {
       );
     return this.owner.v2;
   }
-  /** v1: `slate.nodes.add(nodeInstance)` — also accepts a plain options object. */
   add(t) {
     const e = t instanceof dt ? t : new dt(t), n = gt(e.options), o = this.v2Slate.addNode(n);
     return e.v2 = o, e.slate = this.owner, this.wrappers.set(o.id, e), e;
   }
-  /** v1: `slate.nodes.addRange([...])` */
   addRange(t) {
     return (t || []).map((e) => this.add(e));
   }
-  /** v1: `slate.nodes.one(id)` → node (or undefined) */
   one(t) {
     const e = this.v2Slate.nodes.one(t);
     if (e)
       return this.wrap(e);
   }
-  /** v1: `slate.nodes.allNodes` → array property */
   get allNodes() {
     return this.v2Slate.nodes.allNodes.map((t) => this.wrap(t));
   }
-  /**
-   * v1: `slate.nodes.packageLayout()` — payload sent to the server-side
-   * layout calculator: `{layoutType, associations, nodes, uniqueIds, subgraphs}`.
-   */
   packageLayout() {
     const e = this.v2Slate.nodes.allNodes, n = [], o = {}, s = {};
     return e.forEach((r) => {
@@ -14607,10 +12594,6 @@ class Ih {
       subgraphs: s
     };
   }
-  /**
-   * v1: `slate.nodes.applyLayout(layout, cbOrOpts?)` — layout is the server
-   * response `{exportNodes: {id: {x, y}}}` with stringly coordinates.
-   */
   applyLayout(t, e) {
     const n = this.v2Slate, o = t?.exportNodes || {}, s = typeof e == "function" ? e : void 0, r = typeof e == "object" ? e : {}, a = Object.keys(o).filter((l) => n.nodes.one(l)).map((l) => ({
       id: l,
@@ -14619,11 +12602,6 @@ class Ih {
     }));
     n.applyLayout(a, s), r.skipCenter || n.centerContent();
   }
-  /**
-   * v1: `slate.nodes.nodeMovePackage({dur, moves: [{id, x: dx, y: dy}]})` —
-   * moves are RELATIVE deltas; the returned package carries the resulting
-   * ABSOLUTE positions in v1 shape, ready for `collab.exe({type:'onNodesMove'})`.
-   */
   nodeMovePackage(t = {}) {
     const e = this.v2Slate, n = new Map((t.moves || []).map((s) => [s.id, s])), o = t.nodes ? t.nodes.map((s) => s instanceof dt ? s.v2 : s).filter(Boolean) : t.moves ? t.moves.map((s) => e.nodes.one(s.id)).filter(Boolean) : e.nodes.allNodes;
     return {
@@ -14652,10 +12630,6 @@ class Ih {
       )
     };
   }
-  /**
-   * Return the stable wrapper for a v2 node, creating one lazily for nodes
-   * that came into existence outside this facade (e.g. loadJSON).
-   */
   wrap(t) {
     let e = this.wrappers.get(t.id);
     return e || (e = new dt({ ...t.options }), e.options.id = t.id, this.wrappers.set(t.id, e)), e.v2 = t, e.slate = this.owner, e;
@@ -14678,30 +12652,21 @@ class Dh {
       }
     };
   }
-  /**
-   * v1: hosts assign `slate.shareId = X` AFTER init (createSlate.js does) and
-   * expect it to persist through exportJSON. Route writes into the live v2
-   * options (which serialization reads) once available.
-   */
   get shareId() {
     return this.v2?.options?.shareId ?? this._shareId;
   }
   set shareId(t) {
     this._shareId = t, this.v2 && (this.v2.options.shareId = t);
   }
-  /** The step-through presentation controller (start/next/previous/stop). */
   get presentation() {
     return this.v2?.presentation;
   }
-  /** The eased camera (Prezi flights, roll, cuts) of the live slate. */
   get camera() {
     return this.v2?.camera;
   }
-  /** Take the arrow keys over from the canvas, or give them back with null (Slate.claimArrowKeys). */
   claimArrowKeys(t) {
     this.v2?.claimArrowKeys?.(t);
   }
-  /** Resolve v1 `options.container` (id string or element) to an HTMLElement. */
   resolveContainer() {
     const t = this.options.container;
     if (t && typeof t != "string")
@@ -14717,7 +12682,6 @@ class Dh {
     }
     throw new Error("SLATEBOX_COMPAT: options.container is required");
   }
-  /** v1: async init resolving to the slate itself. */
   async init() {
     const t = this.resolveContainer(), e = gn(this.options);
     delete e.container, this.options.shareId === void 0 && (e.shareId = this._shareId), e.events = this.events, this.v2 = new $t(t, e), await this.v2.getViewportAsync(), this.options.viewPort || (this.options.viewPort = {});
@@ -14743,7 +12707,6 @@ class Dh {
     }
     return this;
   }
-  /** A transient effect on a note or path (Slate.effect), as on the v2 slate; false before init. */
   effect(t, e, n = {}) {
     try {
       return !!this.v2?.effect?.(t, e, n);
@@ -14751,15 +12714,12 @@ class Dh {
       return !1;
     }
   }
-  /** Slate.preloadEffects. */
   preloadEffects() {
     return this.v2?.preloadEffects?.() ?? Promise.resolve();
   }
-  /** v1: `slate.exportJSON()` → JSON string */
   exportJSON() {
     return this.assertReady(), this.v2.exportJSON();
   }
-  /** v1: `slate.loadJSON(jsonString)` */
   async loadJSON(t) {
     this.assertReady(), await this.v2.loadJSON(t);
     const e = this.v2?.options;
@@ -14768,64 +12728,33 @@ class Dh {
       this.options = { ...this.options, ...e }, n && (this.options.viewPort = n);
     }
   }
-  /**
-   * Lifecycle: `slate.destroy()` — tears down the slate. Delegates to the v2
-   * Slate's destroy(), which deregisters from `window.__slateboxInstances`,
-   * disconnects the ResizeObserver, clears all timers/intervals, removes the
-   * canvas handler, and chains destroy to sub-modules (panZoom/zoomSlider/…).
-   *
-   * The host app MUST call this when unmounting a canvas (React unmount / route
-   * change) — otherwise every navigation LEAKS a Slate: its timers, observers,
-   * and `__slateboxInstances` entry persist (the array grows unbounded across
-   * navigations). Best-effort: safe to call more than once and before ready.
-   */
   destroy() {
     try {
       this.v2?.destroy();
     } catch {
     }
   }
-  /**
-   * v1: `slate.getOrientation()` → `{orientation, width, height, left, top}`
-   * computed over the bounding box of all nodes (10px padding, like v1),
-   * falling back to the viewport dimensions when the slate is empty.
-   */
   getOrientation() {
     return this.assertReady(), this.v2.getOrientation();
   }
-  /**
-   * v1: `slate.collab.exe/invoke/send/updateUserData` — the live v2 Collab
-   * instance exposes the same four methods.
-   */
   get collab() {
     return this.assertReady(), this.v2.collab;
   }
-  /** v1: `slate.keyboard.bindGlobal()/unbindGlobal()` (NodeDrawer uses it) */
   get keyboard() {
     return this.assertReady(), this.v2.keyboard;
   }
-  /**
-   * v1: `slate.filters.availableFilters` — an object keyed by filter name, each
-   * with a `types` array. The node Effects pane iterates Object.keys(...) and
-   * reads `[name].types` to decide which effects to show, so the shape matters.
-   */
   get filters() {
     return {
       availableFilters: Qi(),
       availableAnimations: qo()
     };
   }
-  /** v1: `slate.undoRedo` / `slate.birdsEye` passthroughs */
   get undoRedo() {
     return this.assertReady(), this.v2.undoRedo;
   }
   get birdsEye() {
     return this.assertReady(), this.v2.birdsEye;
   }
-  /**
-   * Undo and redo of this person's own steps, on the engine's history (Slate.undo and the
-   * rest): the same methods on this facade as on the engine's slate, so a host can use either.
-   */
   undo() {
     return this.assertReady(), this.v2.undo?.() ?? !1;
   }
@@ -14858,27 +12787,15 @@ class Dh {
     const e = this.v2;
     return typeof e.ownStep == "function" ? e.ownStep(t) : Promise.resolve(t());
   }
-  /**
-   * Grouping/locking controls used by the canonical app. These deliberately
-   * live on the facade so hosts never need to discover the active engine via
-   * the internal `window.__slateboxInstances` lifecycle registry.
-   *
-   * Event callbacks such as `onGroupSelection` carry live v2 nodes, while
-   * older integrations may pass facade node wrappers. Accept both shapes and
-   * delegate the actual mutation to the engine so persistence, collaboration,
-   * and undo continue through the normal `onNodesMove` path.
-   */
   groupNodes(t) {
     return this.assertReady(), this.v2.groupNodes(this.unwrapNodes(t));
   }
   ungroupNodes(t) {
     this.assertReady(), this.v2.ungroupNodes(this.unwrapNodes(t));
   }
-  /** The group being edited member by member (entered by a double-click or Enter), or null. */
   getEnteredGroupId() {
     return this.assertReady(), this.v2.getEnteredGroupId();
   }
-  /** Step out of the entered group, as Escape does, and select it whole (the host's "Exit group"). */
   exitGroup() {
     this.assertReady(), this.v2.exitGroup();
   }
@@ -14891,46 +12808,27 @@ class Dh {
   isSelectionLocked(t) {
     return this.assertReady(), this.v2.isSelectionLocked(this.unwrapNodes(t));
   }
-  /**
-   * Multi-node arrangement (F2, Nov 16): expose align/distribute on the v1
-   * facade so app-level selection toolbars can drive the same rotation-aware
-   * engine path the v2 context menu uses (undo/persist/collab via the normal
-   * onNodesMove flow). `nodes` accepts facade wrappers or live v2 nodes.
-   */
   alignNodes(t, e) {
     this.assertReady(), this.v2.alignNodes(t, this.unwrapNodes(e));
   }
   distributeNodes(t, e) {
     this.assertReady(), this.v2.distributeNodes(t, this.unwrapNodes(e));
   }
-  /**
-   * Optimize Layout: the engine's tidy layout over every note, saved as one
-   * move. The app's Settings button and AI layout call this on the facade.
-   */
   removeLayoutOverlaps(t) {
     this.assertReady(), this.v2.removeLayoutOverlaps(t);
   }
-  /**
-   * For a host that draws its own context toolbar (`contextToolbar: 'host'`,
-   * events.onSelectionFrame): what is selected and where it is on screen now.
-   * The same answer as the v2 engine's `getSelectionFrame()`.
-   */
   getSelectionFrame() {
     return this.assertReady(), this.v2.getSelectionFrame();
   }
-  /** The line selected on the canvas (owning note and its association), or null. */
   getSelectedLine() {
     return this.assertReady(), this.v2.getSelectedLine();
   }
-  /** Delete the selected notes, as the Delete key does. */
   deleteSelection() {
     this.assertReady(), this.v2.deleteSelection();
   }
-  /** Duplicate the selected notes, as the right-click menu does. */
   duplicateSelection() {
     this.assertReady(), this.v2.duplicateSelection();
   }
-  /** Remove the line selected on the canvas, as the engine's own pill would. */
   removeSelectedLine() {
     return this.assertReady(), this.v2.removeSelectedLine();
   }
@@ -14940,16 +12838,11 @@ class Dh {
         (e) => e instanceof dt ? e.v2 : e
       ).filter((e) => !!e);
   }
-  /**
-   * v1: `slate.disable(exemptSlate?, exemptNodes?, full?)` — freeze
-   * interactions (used when the app opens read-only/embedded views).
-   */
   disable(t, e, n) {
     this.assertReady();
     const o = this.v2;
     e || o.nodes.allNodes.forEach((s) => s.lock?.()), t || (this.options.enabled = !1, this.options.allowDrag = !1, o.disablePanZoom?.(), n && (o.birdsEye?.disable?.(), o.zoomSlider?.disable?.()));
   }
-  /** v1: `slate.enable(exemptSlate?, exemptNodes?)` — reverse of disable() */
   enable(t, e) {
     this.assertReady();
     const n = this.v2;
@@ -14957,7 +12850,6 @@ class Dh {
       o.options?.isLocked || o.unlock?.();
     }), t || (this.options.enabled = !0, this.options.allowDrag = !0, n.enablePanZoom?.());
   }
-  /** v1: `slate.png({base64: true}, cb)` — thumbnail export */
   png(t, e) {
     return this.assertReady(), this.v2.png(t, e);
   }
@@ -15231,7 +13123,7 @@ function gd(i, t, { holdMs: e = Wh, fadeMs: n = Yh, max: o = Zh } = {}) {
   }
   return s.sort((r, a) => (ht(a.record.updatedAt) ?? 0) - (ht(r.record.updatedAt) ?? 0)), s.slice(0, o);
 }
-const md = (i, t) => import("./gpuCamera-Cw0qn926.mjs").then((e) => e.attachGpuCamera(i, t));
+const md = (i, t) => import("./gpuCamera-BYr8CvFs.mjs").then((e) => e.attachGpuCamera(i, t));
 function Kh(i, t = {}) {
   return new $t(i, t);
 }
