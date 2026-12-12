@@ -1,5 +1,5 @@
 import { f as F, c as V, m as W } from "./connectorPath-Bx1yE8EO.mjs";
-import { r as Z, s as q } from "./ShapeRegistry-tOvKZKqP.mjs";
+import { r as Z, s as q } from "./ShapeRegistry-COccCkU9.mjs";
 import { parseShapePath as G, flattenShape as J } from "./shapes.mjs";
 const D = (t) => typeof t == "number" && Number.isFinite(t), I = (t, r = 0) => D(Number(t)) && t !== null && t !== "" ? Number(t) : r, K = { bezier: "curved", curved: "curved", orthogonal: "orthogonal", straight: "straight", linear: "straight" }, tt = (t) => t?.lineType && K[String(t.lineType)] || "curved", et = 30, U = 96;
 function ot(t) {
