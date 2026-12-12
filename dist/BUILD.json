@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "fd7b65a410b67739e4bc1b26aa83e7b9e3368c98",
-  "branch": "fix/engine-one-instance-1211",
+  "commit": "4db60c5096470fe9c2d3a7eef7bfc768854ed2f5",
+  "branch": "fix/engine-svg-ids-1211",
   "dirty": true,
-  "builtAt": "2026-12-11T17:14:00.573Z"
+  "builtAt": "2026-12-12T01:27:42.745Z"
 }

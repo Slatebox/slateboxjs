@@ -28,5 +28,10 @@ export declare function paintGradientFill(node: any, el?: any): boolean;
 export declare function paintShapeFilter(node: any): void;
 export declare function applyPaintPackage(slate: Slate, pkg: SlatePackage): void;
 export declare function paintBackdrop(canvas: any, glows: BackgroundGlow[] | undefined | null): void;
+/**
+ * null until the code is here: the element keeps the CSS fallback Filters.ts put on it, and wears the effect's real
+ * filter when the code lands, unless its filter changed in between (the effect was taken off or another put on).
+ */
+export declare function effectFilterId(element: any, effect: string): string | null;
 /** The background without its grain until the code is here; then `reapply` paints it again, grain and all. */
 export declare function withBackgroundGrain(base: ContainerBackground, grain: unknown, reapply?: () => void): ContainerBackground;

@@ -13,16 +13,6 @@ export interface FilterDef {
     remove: (element: any) => void;
 }
 import type { Node } from "./Node";
-/**
- * One soft shadow as a <filter>: the CSS drop-shadow(dx dy blur color) it replaces, where the CSS
- * blur radius is twice the SVG standard deviation. Exported for the canvas tests.
- */
-export declare function shadowFilterElement(doc: Document, id: string, shadow: {
-    dx: number;
-    dy: number;
-    blur: number;
-    opacity: number;
-}): Element;
 export declare class Filters {
     private node;
     private activeFilters;
@@ -55,6 +45,8 @@ export declare class Filters {
     getActive(): string[];
     /** Check if a specific filter is active */
     isActive(filterName: string): boolean;
+    /** Put a registered effect on any element of this note's canvas (Connector's pencil line effect). */
+    applyTo(filterName: string, element: any): void;
     /** Destroy the filters instance, removing all active filters */
     destroy(): void;
 }
