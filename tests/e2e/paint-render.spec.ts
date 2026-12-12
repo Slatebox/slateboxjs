@@ -3,7 +3,8 @@ import { test, expect } from "@playwright/test";
 // Infographic paint on a real canvas (docs/infographics-engine-contract.md §2): a gradient card with
 // e2 elevation, a glowing stat, a slate background with stops, grain and glows. Applied live through
 // the operations path and loaded from stored JSON, both canvases draw the same real defs; the paint
-// survives a resize, a shape change and the export, and a deleted note leaves no defs behind.
+// survives a resize, a shape change and the export, and a deleted note leaves no defs behind. Each canvas names its
+// defs in its own scope (data-sb-ids, src/core/defsScope.ts): the two slates on this page never share one.
 // SB_PAINT_SHOTS=<dir> writes the canvas and the exported SVG as PNGs to look at.
 
 const SHOTS = process.env.SB_PAINT_SHOTS;
@@ -64,19 +65,22 @@ test("gradients, elevation, glow and the grained background draw live, after a r
 
     const look = (slate: any, root: string) => {
       const svg = document.querySelector(`#${root} svg`)!;
+      const scope = svg.getAttribute("data-sb-ids") ?? "";
       const shapeOf = (id: string) => {
         const node = slate.v2.nodes.one(id);
         const fillEl = (node.contentPath ?? node.backgroundRect).node as Element;
         return { fill: fillEl.getAttribute("fill"), filter: (node.backgroundRect.node as Element).getAttribute("filter"), font: node.options.fontColor };
       };
       return {
+        scope,
         card: shapeOf("card"),
         stat: shapeOf("stat"),
         pill: shapeOf("pill"),
         defs: Array.from(svg.querySelectorAll("defs [id^='sb-']")).map((el) => el.id).sort(),
         backdrop: svg.querySelectorAll("g[data-sb-backdrop] circle").length,
         backgroundImage: (document.querySelector(`#${root}`) as HTMLElement).style.backgroundImage.slice(0, 40),
-        cardStopColors: Array.from(svg.querySelectorAll(`[id="sb-g-card"] stop`)).map((s) => s.getAttribute("stop-color")),
+        // As the browser resolves url(#id): the first element in the page with that id.
+        cardStopColors: Array.from(document.getElementById(`sb-g-${scope}-card`)?.querySelectorAll("stop") ?? []).map((s) => s.getAttribute("stop-color")),
       };
     };
     const liveLook = look(live, "liveCanvas");
@@ -86,7 +90,7 @@ test("gradients, elevation, glow and the grained background draw live, after a r
     applySlateOperations(live, { message: "x", operations: [{ kind: "delete_nodes", target: { ids: ["gone"] } }] } as any, { userMessage: "delete it", replay: true });
     await wait(300);
     const liveSvg = document.querySelector("#liveCanvas svg")!;
-    const goneDefs = Array.from(liveSvg.querySelectorAll("[id='sb-g-gone'], [id='sb-glow-gone']")).length;
+    const goneDefs = Array.from(liveSvg.querySelectorAll(`[id='sb-g-${liveLook.scope}-gone'], [id='sb-glow-${liveLook.scope}-gone']`)).length;
 
     // A resize and a shape change keep the paint.
     const card = live.v2.nodes.one("card");
@@ -96,23 +100,32 @@ test("gradients, elevation, glow and the grained background draw live, after a r
     const afterShape = { fill: (card.contentPath ?? card.backgroundRect).node.getAttribute("fill"), filter: card.backgroundRect.node.getAttribute("filter") };
 
     const exported = exportSVG(reloaded.v2);
-    return { liveLook, reloadLook, goneDefs, afterShape, exported };
+    const ids = Array.from(document.querySelectorAll("[id]")).map((el) => el.id);
+    const repeatedIds = ids.filter((id, i) => ids.indexOf(id) !== i);
+    return { liveLook, reloadLook, goneDefs, afterShape, exported, repeatedIds };
   });
 
+  expect(result.liveLook.scope).toMatch(/^s[a-z0-9]+$/);
+  expect(result.reloadLook.scope).toMatch(/^s[a-z0-9]+$/);
+  expect(result.liveLook.scope).not.toBe(result.reloadLook.scope);
+  expect(result.repeatedIds).toEqual([]);
   for (const look of [result.liveLook, result.reloadLook]) {
-    expect(look.card).toMatchObject({ fill: "url(#sb-g-card)", filter: "url(#sb-elev-card)", font: "#ffffff" });
-    expect(look.stat).toMatchObject({ filter: "url(#sb-glow-stat)" });
-    expect(look.pill).toMatchObject({ fill: "url(#sb-g-pill)", filter: "url(#sb-elev-pill)" });
-    expect(look.defs).toEqual(expect.arrayContaining(["sb-g-card", "sb-g-pill", "sb-glow-stat", "sb-elev-card", "sb-elev-pill", "sb-bg-glow-0", "sb-bg-glow-1"]));
+    const id = (base: string, of: string | number) => `${base}-${look.scope}-${of}`;
+    expect(look.card).toMatchObject({ fill: `url(#${id("sb-g", "card")})`, filter: `url(#${id("sb-elev", "card")})`, font: "#ffffff" });
+    expect(look.stat).toMatchObject({ filter: `url(#${id("sb-glow", "stat")})` });
+    expect(look.pill).toMatchObject({ fill: `url(#${id("sb-g", "pill")})`, filter: `url(#${id("sb-elev", "pill")})` });
+    expect(look.defs).toEqual(expect.arrayContaining([id("sb-g", "card"), id("sb-g", "pill"), id("sb-glow", "stat"), id("sb-elev", "card"), id("sb-elev", "pill"), id("sb-bg-glow", 0), id("sb-bg-glow", 1)]));
     expect(look.backdrop).toBe(2);
     expect(look.backgroundImage).toContain('url("data:image/svg+xml');
     expect(look.cardStopColors).toEqual(["#0ea5e9", "#2563eb", "#1e1b4b"]);
   }
   expect(result.goneDefs).toBe(0);
-  expect(result.afterShape).toEqual({ fill: "url(#sb-g-card)", filter: "url(#sb-elev-card)" });
+  const live = result.liveLook.scope;
+  const reload = result.reloadLook.scope;
+  expect(result.afterShape).toEqual({ fill: `url(#sb-g-${live}-card)`, filter: `url(#sb-elev-${live}-card)` });
   // The export carries the real defs, the stops, the grain and the glows, with no blend mode.
-  expect(result.exported).toContain('id="sb-elev-card"');
-  expect(result.exported).toContain('id="sb-glow-stat"');
+  expect(result.exported).toContain(`id="sb-elev-${reload}-card"`);
+  expect(result.exported).toContain(`id="sb-glow-${reload}-stat"`);
   expect(result.exported).toContain('id="sb-export-grain"');
   expect(result.exported).toContain("data-sb-backdrop");
   expect(result.exported).toMatch(/<stop offset="0\.8" stop-color="#e0f2fe"/);
@@ -152,8 +165,10 @@ test("the elevation ladder: e0 is flat, e1 to e4 rise, each note wears its own f
     const applied = ops.applyPlanToJSON(stored, plan, { userMessage: "lift the cards" });
     applySlateOperations(slate, applied.materializedPlan, { userMessage: "lift the cards", replay: true });
     await wait(400);
-    return levels.map((level) => slate.v2.nodes.one(level).backgroundRect.node.getAttribute("filter"));
+    const scope = slate.v2.canvas.node.getAttribute("data-sb-ids");
+    return levels.map((level) => slate.v2.nodes.one(level).backgroundRect.node.getAttribute("filter")?.replace(`-${scope}-`, "-") ?? null);
   });
+  // The filter ids are in the slate's scope (sb-elev-<scope>-e1); read here without it.
   expect(worn).toEqual([null, "url(#sb-elev-e1)", "url(#sb-elev-e2)", "url(#sb-elev-e3)", "url(#sb-elev-e4)"]);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/paint-ladder.png` });
 });

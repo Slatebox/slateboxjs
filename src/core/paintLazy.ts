@@ -71,6 +71,20 @@ export function paintBackdrop(canvas: any, glows: BackgroundGlow[] | undefined |
   if (paint) return paint.paintBackdrop(canvas, glows);
   if (Array.isArray(glows) && glows.length) later((m) => m.paintBackdrop(canvas, glows));
 }
+/**
+ * null until the code is here: the element keeps the CSS fallback Filters.ts put on it, and wears the effect's real
+ * filter when the code lands, unless its filter changed in between (the effect was taken off or another put on).
+ */
+export function effectFilterId(element: any, effect: string): string | null {
+  if (paint) return paint.effectFilterId(element, effect);
+  const was = element?.attr?.("filter");
+  later((m) => {
+    if (element?.attr?.("filter") !== was) return;
+    const id = m.effectFilterId(element, effect);
+    if (id) element.attr("filter", `url(#${id})`);
+  });
+  return null;
+}
 /** The background without its grain until the code is here; then `reapply` paints it again, grain and all. */
 export function withBackgroundGrain(base: ContainerBackground, grain: unknown, reapply?: () => void): ContainerBackground {
   if (paint) return paint.withBackgroundGrain(base, grain);

@@ -130,7 +130,7 @@ options on the node and redraws the fill and filter.
 ### 2.3 Rendering (src/core/Paint.ts, Filters.ts)
 
 - **Gradients** are real `<linearGradient>` or `<radialGradient>` elements in the canvas `<defs>`:
-  - id `sb-g-<noteId>`;
+  - id `sb-g-<scope>-<noteId>` (see the 2026-12-11 entry in the change log: every def id carries its slate's scope);
   - `gradientUnits="objectBoundingBox"`;
   - linear angle drawn with `gradientTransform="rotate(a 0.5 0.5)"`.
 - **Elevation** uses one shared `<filter id="sb-elev-e1..e4">` per canvas, with two
@@ -234,8 +234,8 @@ from `slateboxjs/operations`. It is pure, with no DOM: a small tokenizer or pars
 - **Fit.** `preserveAspectRatio` is `"<align> <fit>"`, with `none` for fit none, replacing the
   hard-coded `"none"` at Node.ts:612. The viewBox comes from `StoredArtwork.viewBox`, with no
   timeout measuring.
-- **Ids.** Rewritten per note on render (`sbart-<noteId>-<id>`), together with every `#id` and
-  `url(#id)` reference, so two copies of a scene never share gradients.
+- **Ids.** Rewritten per note on render (`sbart-<scope>-<noteId>-<id>`), together with every `#id` and
+  `url(#id)` reference, so two copies of a scene never share gradients, on one slate or across slates.
 - **Tokens.** Each element with `data-sb-token-fill`, `data-sb-token-stroke` or
   `data-sb-token-stop` gets `fill`, `stroke` or `stop-color` from `tokens`. A missing token keeps
   the markup's own color.
@@ -421,3 +421,12 @@ ship consumes it. `scripts/engine-imports.test.mjs` fails otherwise.
     one drops it), a two-line touch outside the ownership table.
   - Mode exports (portable, designTools) copy every definition the picture points at from the
     page into the file, so markers kept in the outer `<svg>` travel. canvas mode is unchanged.
+- 2026-12-11 (branch `fix/engine-svg-ids-1211`): **every def id carries its slate's scope.** Two slates on one
+  page (a gallery of infographic cards, looks side by side) both wrote `sb-g-<noteId>`, and a browser resolves
+  `url(#id)` to the first element in the page with that id, so later slates drew with the first one's gradient.
+  Each `Slate` now writes a random scope on its canvas (`data-sb-ids`, src/core/defsScope.ts), and every def and
+  reference uses it: `sb-g-<scope>-<noteId>`, `sb-elev-<scope>-<noteId>`, `sb-glow-<scope>-<noteId>`,
+  `sb-bg-glow-<scope>-<i>`, `sb-drop-shadow-<scope>`, `sb-postit-drop-shadow-<scope>`, `sb-pencil-filter-<scope>`
+  (notes and pencil lines) and artwork's `sbart-<scope>-<noteId>-<id>`. The prefixes are unchanged, so
+  `[filter*="drop-shadow"]` and `[filter^="url(#sb-elev-"]` still match. A canvas without the attribute (a bare
+  svg.js canvas) keeps the old names. The v1 facade (`Slatebox.slate`) wraps the same `Slate`, so it is covered.

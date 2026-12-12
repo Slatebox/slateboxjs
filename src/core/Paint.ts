@@ -4,10 +4,12 @@
  * survive export. See docs/infographics-engine-contract.md.
  *
  * Every def lives in the canvas's own <defs>, so exportSVG's clone carries them:
- * - sb-g-<noteId>: a note's gradient (objectBoundingBox units).
- * - sb-elev-<noteId>: a note's elevation, two shadow layers from ELEVATION_LAYERS.
- * - sb-glow-<noteId>: a note's glow, with its elevation layers under it when it has both (one filter).
- * - the slate background's glows: radial gradients in a backdrop group behind the notes.
+ * - sb-g-<scope>-<noteId>: a note's gradient (objectBoundingBox units).
+ * - sb-elev-<scope>-<noteId>: a note's elevation, two shadow layers from ELEVATION_LAYERS.
+ * - sb-glow-<scope>-<noteId>: a note's glow, with its elevation layers under it when it has both (one filter).
+ * - sb-bg-glow-<scope>-<i>: the slate background's glows, radial gradients in a backdrop group behind the notes.
+ * <scope> is the slate's own (defsScope.ts), so two slates on one page never share a def; a canvas without one
+ * (a bare svg.js canvas) writes the names without it.
  *
  * Shadow and glow filters are written in the note's bounding-box units (primitiveUnits
  * objectBoundingBox): a path shape is a nested <svg> whose viewBox stretches its inside, and
@@ -25,6 +27,7 @@ import { contrastRatio, whiteOrBlack } from "../utils";
 import { ELEVATIONS, ELEVATION_LAYERS, type BackgroundGlow, type Elevation, type NoteGradient, type NoteGlow } from "../operations/infographic";
 import { withGrain } from "./backgroundGrain";
 import type { ContainerBackground } from "./containerBackground";
+import { defsScopeOf } from "./defsScope";
 import { colorToRgb, DEFAULT_SHADOW_COLOR, linearGradientLine, meanGradientColor, rgbToHex } from "../operations/keys/paint";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -34,10 +37,11 @@ const PAINT_KEYS = ["fillGradient", "elevation", "shadowColor", "glow"] as const
 export function safeId(id: unknown): string {
   return String(id ?? "").replace(/[^A-Za-z0-9_-]/g, "_");
 }
-export const gradientIdOf = (noteId: unknown) => `sb-g-${safeId(noteId)}`;
-export const glowIdOf = (noteId: unknown) => `sb-glow-${safeId(noteId)}`;
-
-export const elevationIdOf = (noteId: unknown) => `sb-elev-${safeId(noteId)}`;
+/** `<base>-<scope>-<noteId>`, or `<base>-<noteId>` on a canvas without a scope. */
+const noteDefId = (base: string, noteId: unknown, scope = "") => `${base}-${scope ? `${scope}-` : ""}${safeId(noteId)}`;
+export const gradientIdOf = (noteId: unknown, scope?: string) => noteDefId("sb-g", noteId, scope);
+export const glowIdOf = (noteId: unknown, scope?: string) => noteDefId("sb-glow", noteId, scope);
+export const elevationIdOf = (noteId: unknown, scope?: string) => noteDefId("sb-elev", noteId, scope);
 
 /** A shadow color as #rrggbb when it reads as one; anything else falls back to the default. */
 function normalColor(color?: string | null): string {
@@ -67,6 +71,9 @@ function defsOf(canvas: any, make = true): Element | null {
 function canvasOfNode(node: any): any {
   return node?.slate?.canvas ?? node?.backgroundRect?.root?.() ?? null;
 }
+
+/** The scope of the slate a note is drawn on (defsScope.ts). */
+const scopeOfNode = (node: any) => defsScopeOf(canvasOfNode(node));
 
 /** Make or replace the def with this id. */
 function replaceDef(defs: Element, id: string, tag: string): Element {
@@ -121,7 +128,7 @@ export function paintGradientFill(node: any, el: any = fillTarget(node)): boolea
   if (!gradient || !el) return false;
   const defs = defsOf(canvasOfNode(node));
   if (!defs) return false;
-  const id = gradientIdOf(node.id);
+  const id = gradientIdOf(node.id, scopeOfNode(node));
   writeGradient(defs, id, gradient);
   try {
     if (typeof el.attr === "function") el.attr("fill", `url(#${id})`);
@@ -224,16 +231,18 @@ export function paintFilterOf(node: any): string | null {
   const level: Elevation | null = (ELEVATIONS as readonly string[]).includes(o.elevation) ? o.elevation : null;
   const defs = defsOf(canvasOfNode(node), Boolean(o.glow || (level && level !== "e0")));
   if (!defs) return null;
+  const scope = scopeOfNode(node);
+  const [glowId, elevationId] = [glowIdOf(node.id, scope), elevationIdOf(node.id, scope)];
   if (o.glow) {
-    defs.querySelector(`[id="${elevationIdOf(node.id)}"]`)?.remove();
-    return writeGlowFilter(defs, glowIdOf(node.id), o.glow, level, o.shadowColor, sizeOf(o));
+    defs.querySelector(`[id="${elevationId}"]`)?.remove();
+    return writeGlowFilter(defs, glowId, o.glow, level, o.shadowColor, sizeOf(o));
   }
-  defs.querySelector(`[id="${glowIdOf(node.id)}"]`)?.remove();
+  defs.querySelector(`[id="${glowId}"]`)?.remove();
   if (!level || level === "e0") {
-    defs.querySelector(`[id="${elevationIdOf(node.id)}"]`)?.remove();
+    defs.querySelector(`[id="${elevationId}"]`)?.remove();
     return null;
   }
-  return writeElevationFilter(defs, elevationIdOf(node.id), level, o.shadowColor, sizeOf(o));
+  return writeElevationFilter(defs, elevationId, level, o.shadowColor, sizeOf(o));
 }
 
 /**
@@ -261,6 +270,46 @@ export function paintShapeFilter(node: any): void {
   }
   const effect = node.options?.filters?.vect;
   if (effect && isPaintFilter(current)) node.filters?.apply?.(effect, "vect");
+}
+
+// ─── Effect filters (Filters.ts: dropShadow, postItNote, pencil) ─────
+
+const EFFECTS: Record<string, [string, { dx: number; dy: number; blur: number; opacity: number } | null]> = {
+  dropShadow: ["sb-drop-shadow", { dx: 3, dy: 3, blur: 4, opacity: 0.3 }],
+  postItNote: ["sb-postit-drop-shadow", { dx: 0, dy: 4, blur: 2, opacity: 0.5 }],
+  pencil: ["sb-pencil-filter", null],
+};
+
+/**
+ * An effect's <filter> on the canvas an element is drawn on, written into its <defs> the first time: one per slate,
+ * named in its scope (sb-drop-shadow-<scope>, sb-postit-drop-shadow-<scope>, sb-pencil-filter-<scope>). A shadow is
+ * the CSS drop-shadow(dx dy blur color) it replaced (the CSS blur radius is twice the SVG standard deviation), and its
+ * id keeps "drop-shadow", so `[filter*="drop-shadow"]` (slateboxjs.css's moving rule, PanZoom's shadow count) finds
+ * it. The pencil jitters the edges with feTurbulence and feDisplacementMap. null off a canvas, or for another effect.
+ */
+export function effectFilterId(element: any, effect: string): string | null {
+  const known = EFFECTS[effect];
+  const root = element?.root?.();
+  const defs = known ? defsOf(root) : null;
+  if (!known || !defs) return null;
+  const scope = defsScopeOf(root);
+  const id = scope ? `${known[0]}-${scope}` : known[0];
+  if (defs.querySelector(`[id="${id}"]`)) return id;
+  const filter = replaceDef(defs, id, "filter");
+  const shadow = known[1];
+  const box = shadow ? { x: "-25%", y: "-25%", width: "160%", height: "170%", "color-interpolation-filters": "sRGB" } : { x: "-10%", y: "-10%", width: "120%", height: "120%" };
+  for (const [key, value] of Object.entries(box)) filter.setAttribute(key, value);
+  if (shadow) {
+    child(filter, "feGaussianBlur", { in: "SourceAlpha", stdDeviation: shadow.blur / 2, result: "b" });
+    child(filter, "feOffset", { in: "b", dx: shadow.dx, dy: shadow.dy, result: "o" });
+    child(filter, "feFlood", { "flood-color": "#000000", "flood-opacity": shadow.opacity, result: "c" });
+    child(filter, "feComposite", { in: "c", in2: "o", operator: "in", result: "s" });
+    writeMerge(filter, ["s"]);
+  } else {
+    child(filter, "feTurbulence", { type: "fractalNoise", baseFrequency: 0.03, numOctaves: 3, seed: 1, result: "noise" });
+    child(filter, "feDisplacementMap", { xChannelSelector: "R", yChannelSelector: "G", scale: 3, in: "SourceGraphic", in2: "noise" });
+  }
+  return id;
 }
 
 // ─── Text contrast ───────────────────────────────────────────────────
@@ -299,7 +348,8 @@ export function refreshNotePaint(node: any): void {
   if (node.options?.fillGradient) {
     if (paintGradientFill(node, el)) keepTextReadable(node);
   } else {
-    defsOf(canvasOfNode(node), false)?.querySelector(`[id="${gradientIdOf(node.id)}"]`)?.remove();
+    const id = gradientIdOf(node.id, scopeOfNode(node));
+    defsOf(canvasOfNode(node), false)?.querySelector(`[id="${id}"]`)?.remove();
     const current = (() => {
       try {
         return el?.attr?.("fill");
@@ -307,7 +357,7 @@ export function refreshNotePaint(node: any): void {
         return undefined;
       }
     })();
-    if (String(current ?? "").startsWith(`url(#${gradientIdOf(node.id)})`)) node.applyShapeFill?.(el, node.options.backgroundColor);
+    if (String(current ?? "").startsWith(`url(#${id})`)) node.applyShapeFill?.(el, node.options.backgroundColor);
   }
   paintShapeFilter(node);
 }
@@ -316,7 +366,8 @@ export function refreshNotePaint(node: any): void {
 export function removeNotePaint(node: any): void {
   const defs = defsOf(canvasOfNode(node), false);
   if (!defs) return;
-  for (const id of [gradientIdOf(node.id), glowIdOf(node.id), elevationIdOf(node.id)]) defs.querySelector(`[id="${id}"]`)?.remove();
+  const scope = scopeOfNode(node);
+  for (const id of [gradientIdOf(node.id, scope), glowIdOf(node.id, scope), elevationIdOf(node.id, scope)]) defs.querySelector(`[id="${id}"]`)?.remove();
 }
 
 /** A note's shadow and glow are measured in its box: a new size rewrites them. */
@@ -355,11 +406,12 @@ export function paintBackdrop(canvas: any, glows: BackgroundGlow[] | undefined |
   const defs = defsOf(canvas);
   if (!defs) return;
   const doc = root.ownerDocument!;
+  const scope = defsScopeOf(root);
   const group = doc.createElementNS(SVG_NS, "g");
   group.setAttribute(BACKDROP_ATTR, "");
   group.setAttribute("pointer-events", "none");
   list.forEach((glow, i) => {
-    const id = `sb-bg-glow-${i}`;
+    const id = noteDefId("sb-bg-glow", i, scope);
     const grad = replaceDef(defs, id, "radialGradient");
     child(grad, "stop", { offset: 0, "stop-color": glow.color, "stop-opacity": num(glow.opacity) });
     child(grad, "stop", { offset: 1, "stop-color": glow.color, "stop-opacity": 0 });

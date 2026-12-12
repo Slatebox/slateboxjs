@@ -9,6 +9,7 @@
  */
 import { parseArtwork, sanitizeArtwork, serializeArtwork, type ArtworkElement } from "../operations/artwork-sanitize";
 import { ARTWORK_ALIGNS, ARTWORK_FITS, ARTWORK_LIMITS, type StoredArtwork } from "../operations/infographic";
+import { defsScopeOf } from "./defsScope";
 
 // #rgb, #rrggbb, #rrggbbaa, rgb()/rgba()/hsl()/hsla(), or a CSS color word (keys/values.ts COLOR).
 const COLOR = /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla)\([\d\s.,%+-]{1,60}\)|[a-z]{3,30}|transparent)$/i;
@@ -68,15 +69,16 @@ function unDefs(element: ArtworkElement): void {
 }
 
 /**
- * The markup a note draws for its artwork: ids rewritten to sbart-<noteId>-<id> (with every #id and
- * url(#id) that points at them), token slots painted from stored.tokens (a missing token keeps the
- * markup's own color), and the root sized to fill its note with the fit's preserveAspectRatio.
+ * The markup a note draws for its artwork: ids rewritten to sbart-<scope>-<noteId>-<id> (with every #id and
+ * url(#id) that points at them; <scope> is its slate's, defsScope.ts, left out when there is none), token slots
+ * painted from stored.tokens (a missing token keeps the markup's own color), and the root sized to fill its note with
+ * the fit's preserveAspectRatio.
  * Pure: no DOM. Returns null when the markup is not acceptable artwork.
  */
-export function artworkMarkup(svg: string, noteId: string, stored: StoredArtwork): string | null {
+export function artworkMarkup(svg: string, noteId: string, stored: StoredArtwork, scope = ""): string | null {
   const root = parseArtwork(svg);
   if (!root || !isStoredArtwork(stored)) return null;
-  const prefix = `sbart-${idPart(noteId)}-`;
+  const prefix = `sbart-${scope ? `${scope}-` : ""}${idPart(noteId)}-`;
   const rewriteUrls = (value: string) => value.replace(/url\(\s*(['"]?)#([^)'"\s]+)\1\s*\)/g, (_, _q, id) => `url(#${prefix}${id})`);
   const visit = (element: ArtworkElement) => {
     element.attrs = element.attrs.map(([name, value]) => {
@@ -113,7 +115,7 @@ export function drawArtwork(node: any): boolean {
   const stored = node?.options?.artwork;
   const svg = node?.options?.svgContent;
   if (!node?.svgGroup || typeof svg !== "string" || !isStoredArtwork(stored)) return false;
-  const markup = artworkMarkup(svg, node.id, stored);
+  const markup = artworkMarkup(svg, node.id, stored, defsScopeOf(node.svgGroup));
   if (!markup) return false;
   const w = node.options.width || 100;
   const h = node.options.height || 100;
