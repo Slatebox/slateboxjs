@@ -67,6 +67,9 @@ jobs:
       # (tests/e2e/app-*.spec.ts) run only through playwright.app.config.ts (npm run test:app), locally.
       - name: E2E tests (Chromium)
         run: npx playwright test --project=chromium
+        # playwright.config.ts starts the relay here, so a relay that never answers must fail the run, not hide as skips
+        env:
+          SLATEBOX_REQUIRE_RELAY: "1"
 
       # A red E2E run leaves its report, traces and videos to read (the step after a failed one is skipped otherwise).
       - name: Upload Playwright report
@@ -112,4 +115,6 @@ jobs:
 
       - name: E2E tests (${{ matrix.browser }})
         run: npx playwright test --project=${{ matrix.browser }}
+        env:
+          SLATEBOX_REQUIRE_RELAY: "1"
         continue-on-error: true
