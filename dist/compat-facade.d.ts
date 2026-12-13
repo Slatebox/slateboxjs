@@ -45,6 +45,14 @@ declare class node {
     resize: NodeResizeFacade;
     /** v1: `node.relationships.addAssociation(otherNode)` / `.associations` */
     relationships: NodeRelationshipsFacade;
+    /**
+     * The attached note's options in v1 shape. First it drops from this wrapper's own copy every key the engine has
+     * since removed (an ungroup deletes groupId, a collab onNodeOptionsChanged with null deletes sbRole): each such
+     * key reached the engine under its own name when the note was attached or written here, so its absence there is
+     * a removal, and the stale copy must not answer for it. Renamed v1 aliases (xPos, foregroundColor) stay: the
+     * engine holds them under their v2 names and the view brings them back.
+     */
+    private live;
     constructor(options?: Record<string, any>);
     /**
      * v1: `node.png(withNodes?, cb)` — export this node (or the given group of
