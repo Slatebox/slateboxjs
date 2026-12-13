@@ -15,7 +15,7 @@
  *   on the notes' real outlines, an orthogonal line's elbows routed around the notes in its way
  *   (utils/orthoRoute.js), a curved line's bow, the arrowheads, and where its label sits.
  *
- * The notes are read as stored (xPos/yPos, or x/y as the canvas holds them), in the order the canvas
+ * The notes are read as stored (x/y as the canvas holds them, else the v1 xPos/yPos), in the order the canvas
  * paints them (the slate's list order).
  */
 import { firstNoteOverLines } from "./lineLayer";
@@ -119,8 +119,11 @@ export function lineNotesOf(slate: any): LineNote[] {
     const rotate = num(typeof o.rotate === "object" && o.rotate ? o.rotate.rotationAngle : o.rotate, 0);
     out.push({
       id: String(o.id),
-      x: num(o.xPos ?? o.x),
-      y: num(o.yPos ?? o.y),
+      // x/y before the v1 xPos/yPos, as the engine reads them (compat.ts v1NodeToV2), the app's canvas
+      // shell (canvas-shell-board.mjs) and its agents' slate view (slate-view.mjs) do: a note that holds
+      // both (a live canvas's options after a move) has its fresh place in x/y and a stale v1 copy in xPos.
+      x: num(o.x ?? o.xPos),
+      y: num(o.y ?? o.yPos),
       width: num(o.width),
       height: num(o.height),
       ...(o.groupId ? { groupId: String(o.groupId) } : {}),

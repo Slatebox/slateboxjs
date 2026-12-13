@@ -128,3 +128,38 @@ describe("slateLineLayout: the Living architecture's Containers view (owner bug 
     expect(through).toEqual([]);
   });
 });
+
+describe("lineNotesOf: x/y before the v1 xPos/yPos (as compat.ts, the canvas shell and the slate view read them)", () => {
+  // A note that holds both: x/y is where the canvas put it last, xPos/yPos a stale v1 copy.
+  const both = { id: "moved", x: 500, y: 300, xPos: 10, yPos: 20, width: 100, height: 60 };
+
+  it("reads x/y first from a stored note ({ options })", () => {
+    const [n] = lineNotesOf({ nodes: [{ options: { ...both }, relationships: { associations: [] } }] });
+    expect([n.x, n.y]).toEqual([500, 300]);
+  });
+
+  it("reads x/y first from a canvas's bare options", () => {
+    const [n] = lineNotesOf({ nodes: [{ ...both }] });
+    expect([n.x, n.y]).toEqual([500, 300]);
+  });
+
+  it("falls back to xPos/yPos when x/y are absent", () => {
+    const [n] = lineNotesOf({ nodes: [{ options: { id: "v1", xPos: 10, yPos: 20, width: 100, height: 60 } }] });
+    expect([n.x, n.y]).toEqual([10, 20]);
+  });
+
+  it("draws a line to where x/y put the note, not the stale xPos", () => {
+    const slate = {
+      nodes: [
+        { options: { id: "a", x: 0, y: 0, width: 100, height: 60 }, relationships: { associations: [line("a", "b", { lineType: "straight" })] } },
+        { options: { ...both, id: "b" }, relationships: { associations: [] } },
+      ],
+    };
+    const { lines } = slateLineLayout(slate);
+    expect(lines).toHaveLength(1);
+    // the arrow's tip sits on b's outline where x/y put it (its top-left corner, the line coming from a's
+    // bottom-right), nowhere near the stale (10, 20) that would sit inside a
+    expect(lines[0].arrowEnd.tip).toEqual([500, 300]);
+    expect(lines[0].commands[0]).toEqual(["M", 100, 60]);
+  });
+});
