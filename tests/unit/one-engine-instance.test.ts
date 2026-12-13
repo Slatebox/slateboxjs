@@ -87,7 +87,11 @@ describe('the ES subpaths share the main entry\'s code', () => {
     const files = [...closure('operations.mjs')]
     expect(files).not.toContain('slateboxjs.mjs')
     const text = files.map(file => readFileSync(join(dist, file), 'utf8')).join('\n')
-    expect(text).not.toMatch(/class Slate\b|SELECTION_DEBUG/)
+    // The marker is the Slate class's own method definition (the build keeps method names; class names and the
+    // old SELECTION_DEBUG logs are gone). It must still match the main entry, or this check passes on nothing.
+    const slateMarker = /\bcreateGroupResizeRotate\(\) ?\{/
+    expect(readFileSync(join(dist, 'slateboxjs.mjs'), 'utf8')).toMatch(slateMarker)
+    expect(text).not.toMatch(slateMarker)
   })
 })
 
