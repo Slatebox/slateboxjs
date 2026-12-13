@@ -5,6 +5,18 @@ import { defineConfig } from 'vite'
 import { resolve } from 'path'
 import { stripComments, dependencyNotices } from './scripts/vite-lean-build.mjs'
 
+// The trace lines go through debugLog (core/debugLog.ts). Here each call becomes console.log, so the esbuild pure rule
+// below drops it with its arguments, as it did before the lines moved behind the flag. A bundler's pure list cannot
+// name an imported function itself: the bundle renames it.
+const dropTraceLines = {
+  name: 'slatebox-drop-trace-lines',
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    if (!/\/src\/core\/[^/]+\.ts$/.test(id) || id.endsWith('/debugLog.ts') || !code.includes('debugLog(')) return null
+    return { code: code.replace(/\bdebugLog\(/g, 'console.log('), map: null }
+  },
+}
+
 // The parts of a line a page that only draws slates never uses wait for their first use: the routing around notes
 // (utils/orthoRoute.js) waits for an orthogonal line that has notes in its way: this entry's
 // connectorPath.js takes utils/orthoRouteLazy.js, which draws the usual elbows until the routing's chunk arrives.
@@ -30,7 +42,7 @@ const lazyOrthoRoute = {
 }
 
 export default defineConfig({
-  plugins: [lazyOrthoRoute, stripComments(), dependencyNotices('canvas-LICENSE.txt')],
+  plugins: [dropTraceLines, lazyOrthoRoute, stripComments(), dependencyNotices('canvas-LICENSE.txt')],
   resolve: {
     dedupe: ['@svgdotjs/svg.js'],
     preserveSymlinks: false,
@@ -59,7 +71,8 @@ export default defineConfig({
   // The engine's trace lines (console.log and console.debug, e.g. NODE_DEBUG) are left out of this entry: a page that
   // only draws slates has no one reading them, and they cost its first load (about 2 KB gzip). Their arguments only
   // read values, so dropping a call changes nothing else; keep it that way. Warnings and errors stay.
-  // The main entry and the source keep every line.
+  // debugLog calls (core/debugLog.ts, the same lines behind globalThis.SLATEBOX_DEBUG) are dropped too: dropTraceLines
+  // turns each into console.log first. The main entry and the source keep every line (printed when the flag is on).
   esbuild: { pure: ['console.log', 'console.debug'] },
   define: { 'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'development') },
 })

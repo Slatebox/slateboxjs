@@ -13,7 +13,10 @@ const ceilings = {
   // (+230 gzip). Measured 677,169 / 192,499 (was 694,163 / 196,749); the ceiling is that measured size.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 677,169 / 192,499, the measured size.
   // Lowered 2026-12-13 (fix/engine-leftovers-1213): the 28 SELECTION_DEBUG console.log calls in Node.ts and Slate.ts are gone (they logged on every click and drag), net of the secondary-press guard and the facade's live option reads; was 561,031 / 147,439, the measured size.
-  'slateboxjs.mjs': { raw: 557225, gzip: 146765 },
+  // Lowered 2026-12-13 (fix/engine-ctrl-drag-1213): unused private methods gone (Slate's old group resize/rotate
+  // handlers, Node.getNodeEdgePoint), net of the secondary-press guards on every press-drag entry point and the trace
+  // lines moving behind globalThis.SLATEBOX_DEBUG (debugLog); was 557,225 / 146,765, the measured size.
+  'slateboxjs.mjs': { raw: 555770, gzip: 146528 },
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 140,000 / 39,000, measured 299,818 / 86,496; only the kind over its ceiling moved, to the measured size.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 299,818 / 86,496, the measured size.
   'workshop-model.mjs': { raw: 298867, gzip: 86033 },
@@ -133,7 +136,9 @@ const ceilings = {
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 654,988 / 184,461, the measured size.
   // Raised 2026-12-12 (perf/engine-still-1212): a load settles once, not once a note or a line (Slate.settleLoad, loadJSON's partial pieces), less the per-note debug logs; was 559,019 / 147,132, the measured size.
   // Lowered 2026-12-13 (fix/engine-leftovers-1213): the selection code's debug-log leftovers are gone, net of the secondary-press guard; was 559,441 / 147,348, the measured size.
-  'canvas-canvas-*.mjs': { raw: 559191, gzip: 147294 },
+  // Lowered 2026-12-13 (fix/engine-ctrl-drag-1213): the same dead methods gone, net of the secondary-press guards; the
+  // debugLog trace lines stay out of this entry (vite.canvas.config.ts dropTraceLines); was 559,191 / 147,294, the measured size.
+  'canvas-canvas-*.mjs': { raw: 558319, gzip: 147061 },
   // Its parts that wait for a person or a request: the line tool, and the bird's-eye view.
   'canvas-LineTool-*.mjs': { raw: 7000, gzip: 2600 },
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 19,000 / 5,200, the measured size.
@@ -395,7 +400,8 @@ if (read('slateboxjs.mjs').toString('utf8').includes('data-agent-suggestions')) 
   // the ceiling is that measured size, so the saving cannot quietly drift back.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out, 385,531 -> 338,780 (-46,751).
   // Lowered 2026-12-13 (fix/engine-leftovers-1213): the selection debug logs left slateboxjs.mjs, 338,780 -> 338,106 (-674).
-  const appCeiling = 338106
+  // Lowered 2026-12-13 (fix/engine-ctrl-drag-1213): dead group handlers and getNodeEdgePoint gone, net of the secondary-press guards, 338,106 -> 337,869 (-237).
+  const appCeiling = 337869
   rows.push({ entry: 'an app\'s first load (' + appFiles.length + ' files: slate, model, operations, shapes, lines)', raw: '', 'raw ceiling': '', gzip: app, 'gzip ceiling': appCeiling })
   if (app > appCeiling) problems.push(`An app's first load (${appFiles.join(', ')}) is ${app} bytes gzip, over ${appCeiling.toLocaleString('en-US')}.`)
 }
@@ -438,7 +444,8 @@ const plainBefore = 182795 + 32956
 // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its source comments out (scripts/vite-lean-build.mjs;
 // legal notices, pure annotations and import() hints stay): 378,695 -> 332,051 (-46,644). Still +62,023 over the goal.
 // Lowered 2026-12-13 (fix/engine-leftovers-1213): the selection debug logs left slateboxjs.mjs, 332,051 -> 331,377 (-674).
-const plainCeiling = 331377
+// Lowered 2026-12-13 (fix/engine-ctrl-drag-1213): dead group handlers and getNodeEdgePoint gone, net of the secondary-press guards, 331,377 -> 331,140 (-237).
+const plainCeiling = 331140
 if (plain > plainCeiling) problems.push(`A plain slate (${plainFiles.join(', ')}) loads ${plain} bytes gzip, ${plain - plainCeiling} over its ceiling of ${plainCeiling} (2026-12-12, built without comments).`)
 // A selected line's end handles are fetched on their own (handles-*.mjs), never with a plain slate's first load.
 for (const name of plainFiles) if (/^handles-/.test(name)) problems.push(`A plain slate loads ${name}: a line's end handles are fetched once the page is idle (utils/handlesPrefetched.js).`)

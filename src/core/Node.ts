@@ -1671,21 +1671,16 @@ export class Node {
     this.svgGroup.on("beforedrag.node", (event: any) => {
       // A secondary press (right button, pen barrel, a Mac's Control-press) is the context menu's: it never drags
       // the note. svg.draggable starts on its own mousedown, so the pointerdown guard below does not reach it.
-      // Its press keeps the browser's default off like any other drag, so focus does not land on the note.
-      const secondary = event.detail?.event;
-      if (isSecondaryPress(secondary)) {
-        event.preventDefault?.();
-        if (secondary?.type === "mousedown" && !this.editor?.isInlineEditing?.()) secondary.preventDefault?.();
-        return;
-      }
+      const secondary = isSecondaryPress(event.detail?.event);
       const slate: any = this.slate;
       // A governed note may say it moves on a view-only slate too (viewOnlyMove: a learner's answer chip).
       const learnerMove = Boolean(slate.movesWhileViewOnly?.(this));
       const viewOnly = Boolean(slate.isReadOnly?.()) && !learnerMove;
       const governance = viewOnly ? null : this.slate.governanceOf?.(this);
       // A host may hold a note still (events.nodeCapabilities) without governing it.
-      if (!viewOnly && !governance && slate.capabilitiesOf?.(this)?.canMove !== false) return;
+      if (!secondary && !viewOnly && !governance && slate.capabilitiesOf?.(this)?.canMove !== false) return;
       if (
+        secondary ||
         viewOnly ||
         !governance?.capabilities.canMove ||
         slate.options?.enabled === false ||
@@ -4656,26 +4651,6 @@ export class Node {
 
   public isConnectionHandlesEnabled(): boolean {
     return this.connectionHandlesVisible;
-  }
-
-  private getNodeEdgePoint(
-    bbox: any,
-    direction: "top" | "right" | "bottom" | "left"
-  ): { x: number; y: number } {
-    const centerX = bbox.x + bbox.width / 2;
-    const centerY = bbox.y + bbox.height / 2;
-
-    // Calculate edge points based on node shape and direction
-    switch (direction) {
-      case "top":
-        return { x: centerX, y: bbox.y };
-      case "right":
-        return { x: bbox.x + bbox.width, y: centerY };
-      case "bottom":
-        return { x: centerX, y: bbox.y + bbox.height };
-      case "left":
-        return { x: bbox.x, y: centerY };
-    }
   }
 
   /** @param focusChild the gesture came from the keyboard (or assistive technology) */
