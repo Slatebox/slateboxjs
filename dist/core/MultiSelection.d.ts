@@ -1,12 +1,3 @@
-/**
- * MultiSelection.ts - Rectangle drag selection
- *
- * Provides:
- * - Shift+click: add/remove from selection
- * - Canvas drag: rectangle selection
- * - Visual selection rectangle
- * - Group move/delete operations
- */
 export interface MultiSelectionOptions {
     enabled?: boolean;
     selectionColor?: string;

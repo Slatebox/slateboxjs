@@ -820,10 +820,6 @@ export declare class Slate {
      */
     private addGroupRotateHandle;
     private calculateGroupBoundingBox;
-    private createGroupHandle;
-    private updateGroupHandle;
-    private handleGroupResize;
-    private handleGroupRotate;
     /** Select a single node (convenience wrapper for selectNodes). */
     selectNode(node: Node): void;
     /**

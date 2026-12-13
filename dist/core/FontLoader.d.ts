@@ -1,10 +1,4 @@
 /**
- * FontLoader.ts - Google Fonts loading on demand
- *
- * Loads fonts from Google Fonts API, caches loaded fonts,
- * and provides a method to scan all nodes and load unique fonts.
- */
-/**
  * Load a single Google Font by name.
  * Idempotent — won't reload already-loaded fonts.
  */

@@ -772,7 +772,6 @@ export declare class Node {
     /** Hide connection handles on this node. */
     disableConnectionHandles(): void;
     isConnectionHandlesEnabled(): boolean;
-    private getNodeEdgePoint;
     /** @param focusChild the gesture came from the keyboard (or assistive technology) */
     private createConnectedNode;
     private cloneNodeOptions;
