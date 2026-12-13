@@ -7,6 +7,7 @@
  * - Owned by Node, coordinates with Connector for rendering
  */
 
+import { debugLog } from "./debugLog";
 import { Association, createDefaultAssociation } from "./Relationship";
 import type { Node } from "./Node";
 import type { Slate } from "./Slate";
@@ -120,7 +121,7 @@ export class Relationships {
         this.node.connector.disconnectById(assoc.id);
       }
       this.assocMap.delete(assoc.id);
-      console.log("RELATIONSHIP_DEBUG: Removed association", assoc.id);
+      debugLog("RELATIONSHIP_DEBUG: Removed association", assoc.id);
 
       // Broadcast to collaborators (suppressed during remote apply/teardown).
       // Include the id so a peer removes the exact parallel edge, not all of them.
@@ -213,7 +214,7 @@ export class Relationships {
     // svg.connectable.js handles position updates automatically during drag
     // This method is here for compatibility with v1 API
     // and for any manual refresh needs
-    console.log(
+    debugLog(
       "RELATIONSHIP_DEBUG: Refreshing associations for",
       this.node.id
     );

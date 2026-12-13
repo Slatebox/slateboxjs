@@ -7,6 +7,7 @@
  * - Manages image fills via SVG patterns
  */
 
+import { debugLog } from "./debugLog";
 import type { Node } from "./Node";
 
 export class Images {
@@ -124,7 +125,7 @@ export class Images {
       // Apply pattern as fill
       shape.fill(this.patternElement);
 
-      console.log(
+      debugLog(
         "IMAGES_DEBUG: Set image fill for",
         this.node.id,
         "url:",

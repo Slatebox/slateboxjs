@@ -11,6 +11,7 @@ export interface MenuOptions {
   enabled?: boolean;
 }
 
+import { debugLog } from "./debugLog";
 import type { Node } from "./Node";
 import type { Slate } from "./Slate";
 
@@ -45,14 +46,14 @@ export class Menu {
       this.isOpen = true;
       this.slate.options.events.onMenuRequested(this.node, (result: any) => {
         this.isOpen = false;
-        console.log("MENU_DEBUG: Menu closed for", this.node.id);
+        debugLog("MENU_DEBUG: Menu closed for", this.node.id);
       });
     } else {
       // No handler registered — don't leave isOpen stuck
       this.isOpen = false;
     }
 
-    console.log(
+    debugLog(
       "MENU_DEBUG: Menu opened for",
       this.node.id,
       "tabs:",

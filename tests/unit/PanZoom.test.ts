@@ -168,11 +168,18 @@ describe("PanZoom", () => {
       expect((pz as any).canvas).toBe(mockSlate.canvas);
     });
 
-    it("should log success on initialization", () => {
+    it("logs nothing on initialization by default, and its success line with the debug flag on", () => {
       new PanZoom(mockSlate);
-      expect(console.log).toHaveBeenCalledWith(
-        "PanZoom initialized successfully with svg.panzoom.js"
-      );
+      expect(console.log).not.toHaveBeenCalled();
+      (globalThis as any).SLATEBOX_DEBUG = true;
+      try {
+        new PanZoom(mockSlate);
+        expect(console.log).toHaveBeenCalledWith(
+          "PanZoom initialized successfully with svg.panzoom.js"
+        );
+      } finally {
+        delete (globalThis as any).SLATEBOX_DEBUG;
+      }
     });
 
     it("should handle panZoom() throwing gracefully", () => {

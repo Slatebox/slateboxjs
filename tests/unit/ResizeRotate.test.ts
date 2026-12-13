@@ -380,6 +380,32 @@ describe("ResizeRotate", () => {
       expect(handler.preserveAspectRatio).toBe(false);
     });
 
+    it("a secondary press on a handle never starts a resize or rotate (right button; Control on a Mac only)", () => {
+      const realPlatform = Object.getOwnPropertyDescriptor(window.navigator, "platform");
+      const setPlatform = (value: string) =>
+        Object.defineProperty(window.navigator, "platform", { configurable: true, get: () => value });
+      try {
+        const rr = new ResizeRotate(node);
+        rr.enable();
+        const beforeResize = getHandler(node.backgroundRect.on, "beforeresize.resizerotate");
+        const press = (pointer: Record<string, unknown>) => {
+          const event = { detail: { handler: {}, event: { type: "rb", detail: { event: pointer } } }, preventDefault: vi.fn() };
+          beforeResize(event);
+          return event.preventDefault;
+        };
+        setPlatform("MacIntel");
+        expect(press({ type: "mousedown", button: 0, ctrlKey: true })).toHaveBeenCalled();
+        expect(press({ type: "mousedown", button: 2 })).toHaveBeenCalled();
+        expect(node.disableConnectionHandles).not.toHaveBeenCalled();
+        setPlatform("Win32");
+        expect(press({ type: "mousedown", button: 0, ctrlKey: true })).not.toHaveBeenCalled();
+        expect(node.disableConnectionHandles).toHaveBeenCalledTimes(1);
+      } finally {
+        if (realPlatform) Object.defineProperty(window.navigator, "platform", realPlatform);
+        else delete (window.navigator as any).platform;
+      }
+    });
+
     it("keeps an explicitly constrained shape proportional without Shift", () => {
       const rr = new ResizeRotate(node, { preserveAspectRatio: true });
       rr.enable();

@@ -11,6 +11,8 @@ import {
 } from "@svgdotjs/svg.js";
 
 import { CULLED, unculled } from "./viewCullHandle";
+import { isSecondaryPress } from "./secondaryPress";
+import { debugLog } from "./debugLog";
 import "@svgdotjs/svg.draggable.js";
 // Outline-aware edge point (attaches to the real shape outline incl. svgContent
 // artwork) — used to make the connect-drag PREVIEW match the committed connector.
@@ -1667,6 +1669,15 @@ export class Node {
     // view-only slate a finger or the mouse on a note pans the canvas instead
     // (PanZoom). Checked per gesture: access can change while the slate is open.
     this.svgGroup.on("beforedrag.node", (event: any) => {
+      // A secondary press (right button, pen barrel, a Mac's Control-press) is the context menu's: it never drags
+      // the note. svg.draggable starts on its own mousedown, so the pointerdown guard below does not reach it.
+      // Its press keeps the browser's default off like any other drag, so focus does not land on the note.
+      const secondary = event.detail?.event;
+      if (isSecondaryPress(secondary)) {
+        event.preventDefault?.();
+        if (secondary?.type === "mousedown" && !this.editor?.isInlineEditing?.()) secondary.preventDefault?.();
+        return;
+      }
       const slate: any = this.slate;
       // A governed note may say it moves on a view-only slate too (viewOnlyMove: a learner's answer chip).
       const learnerMove = Boolean(slate.movesWhileViewOnly?.(this));
@@ -1694,7 +1705,7 @@ export class Node {
 
     // Add event listeners for drag events with proper namespacing
     this.svgGroup.on("dragstart.node", (event: any) => {
-      console.log("DRAG_DEBUG: Drag started on", this.id);
+      debugLog("DRAG_DEBUG: Drag started on", this.id);
 
       // Raise visually during drag, but DON'T persist/undo it — a plain click is
       // a zero-distance drag, and persisting z-order per click flooded the undo
@@ -1768,7 +1779,7 @@ export class Node {
       } catch (e) {
         /* noop */
       }
-      console.log("DRAG_DEBUG: Stored pre-drag transform:", this.preDragTransform, "position:", this.preDragPosition);
+      debugLog("DRAG_DEBUG: Stored pre-drag transform:", this.preDragTransform, "position:", this.preDragPosition);
 
       // Resize/rotate is put away for the drag once the note moves (see
       // hideHandlesForDrag); the selection system brings it back on drag end.
@@ -1777,7 +1788,7 @@ export class Node {
     });
 
     this.svgGroup.on("dragend.node", (event: any) => {
-      console.log("DRAG_DEBUG: Drag ended on", this.id);
+      debugLog("DRAG_DEBUG: Drag ended on", this.id);
 
       if (this._governed) {
         const drag = this._governed;
@@ -2374,7 +2385,7 @@ export class Node {
     easing?: any,
     duration?: number
   ) {
-    console.log(
+    debugLog(
       "NODE_DEBUG: position called for",
       this.id,
       "x:",
@@ -2972,7 +2983,7 @@ export class Node {
   /** Enable resize and rotate handles. Delegates to the Slate for centralized selection management. */
   public enableResizeRotate() {
     // Delegate to Slate - don't manage directly
-    console.log(
+    debugLog(
       "NODE_DEBUG: enableResizeRotate called on",
       this.id,
       "- delegating to Slate"
@@ -2983,7 +2994,7 @@ export class Node {
   /** Disable resize and rotate handles. Delegates to the Slate. */
   public disableResizeRotate() {
     // Delegate to Slate - don't manage directly
-    console.log(
+    debugLog(
       "NODE_DEBUG: disableResizeRotate called on",
       this.id,
       "- delegating to Slate"
@@ -3268,7 +3279,7 @@ export class Node {
    * @param makeInteractiveCallback - Optional callback after interactive features are set up
    */
   public enableConnectorWithInteractive(makeInteractiveCallback?: boolean) {
-    console.log(
+    debugLog(
       "NODE_DEBUG: enableConnectorWithInteractive called for",
       this.id
     );
@@ -3279,7 +3290,7 @@ export class Node {
     // Check if svg.connectable.js is available and has makeInteractive
     const svgGroup = this.svgGroup as any;
     if (svgGroup && typeof svgGroup.connectable === "function") {
-      console.log(
+      debugLog(
         "NODE_DEBUG: svg.connectable.js detected, setting up interactive features for",
         this.id
       );
@@ -3294,7 +3305,7 @@ export class Node {
             testConnection &&
             typeof testConnection.makeInteractive === "function"
           ) {
-            console.log(
+            debugLog(
               "NODE_DEBUG: makeInteractive method available, enabling connection handles for",
               this.id
             );
@@ -3310,7 +3321,7 @@ export class Node {
               testConnection.connector.remove();
             }
           } else {
-            console.log(
+            debugLog(
               "NODE_DEBUG: makeInteractive method not available for",
               this.id
             );
@@ -3323,7 +3334,7 @@ export class Node {
         }
       }
     } else {
-      console.log("NODE_DEBUG: svg.connectable.js not available for", this.id);
+      debugLog("NODE_DEBUG: svg.connectable.js not available for", this.id);
     }
   }
 
@@ -3431,7 +3442,7 @@ export class Node {
       // second click of a double click (its pointerup finds no press to finish). That is any button but the primary
       // one (a mouse's other buttons, a pen's barrel button) and, on a Mac, Control-click, which the browser reports
       // as button 0 with ctrlKey. Elsewhere Control-click still adds the note to the selection.
-      if (this.isResizeRotateHandle(event.target) || event.button > 0 || (event.ctrlKey && /^Mac/.test(navigator.platform))) {
+      if (this.isResizeRotateHandle(event.target) || isSecondaryPress(event)) {
         return void (clickStartPosition = null);
       }
 
@@ -4247,14 +4258,14 @@ export class Node {
   // Connection Handles for New Node Creation
   private createConnectionHandles() {
     if (this.connectionHandles.container) {
-      console.log(
+      debugLog(
         "CONNECTION_HANDLES_DEBUG: Handles already exist for",
         this.id
       );
       return;
     }
 
-    console.log(
+    debugLog(
       "CONNECTION_HANDLES_DEBUG: Creating connection handles for",
       this.id
     );
@@ -4381,7 +4392,8 @@ export class Node {
   }
 
   private beginPlugGesture(event: PointerEvent, handle: Circle, onTouchTap?: () => void) {
-    if (this.slate.isReadOnly()) return;
+    // A secondary press on a plug (right button, a Mac's Control-press) draws no line: it is the context menu's.
+    if (this.slate.isReadOnly() || isSecondaryPress(event)) return;
     event.stopPropagation();
     this.draggedPlug = undefined;
     const canvas = this.slate.canvas.node;
@@ -4544,7 +4556,7 @@ export class Node {
       this.createConnectionHandles();
     }
 
-    console.log(
+    debugLog(
       "CONNECTION_HANDLES_DEBUG: Showing connection handles for",
       this.id
     );
@@ -4559,7 +4571,7 @@ export class Node {
   private hideConnectionHandles() {
     if (!this.connectionHandles.container) return;
 
-    console.log(
+    debugLog(
       "CONNECTION_HANDLES_DEBUG: Hiding connection handles for",
       this.id
     );
@@ -4611,7 +4623,7 @@ export class Node {
   /** Show connection handles (4 blue dots) on this node for creating connected siblings. */
   public enableConnectionHandles() {
     if (!this.canUseConnectionHandles()) return;
-    console.log(
+    debugLog(
       "CONNECTION_HANDLES_DEBUG: enableConnectionHandles called for",
       this.id
     );
@@ -4634,7 +4646,7 @@ export class Node {
 
   /** Hide connection handles on this node. */
   public disableConnectionHandles() {
-    console.log(
+    debugLog(
       "CONNECTION_HANDLES_DEBUG: disableConnectionHandles called for",
       this.id
     );
@@ -4670,7 +4682,7 @@ export class Node {
   private createConnectedNode(
     direction: PlugDirection, focusChild = false
   ): void {
-    console.log(
+    debugLog(
       "CONNECTION_HANDLES_DEBUG: Creating connected node in direction",
       direction,
       "from",
@@ -4780,7 +4792,7 @@ export class Node {
         return;
       }
 
-      console.log(
+      debugLog(
         "CONNECTION_HANDLES_DEBUG: Created new node",
         newNode.id,
         "at",

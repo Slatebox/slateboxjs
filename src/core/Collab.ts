@@ -203,6 +203,7 @@ function withoutNote(pkg: SlatePackage, id: string): SlatePackage | null {
   return empty && !parented ? null : { ...pkg, data: next };
 }
 
+import { debugLog } from "./debugLog";
 import type { Slate } from "./Slate";
 import type { SlatePackage } from "./SlatePackage";
 import { v2NodeToV1 } from "./compat";
@@ -599,7 +600,7 @@ export class Collab {
       // WebSocket actually connects. (onInitCollaboration already ran —
       // awaited before the provider was created.)
 
-      console.log(
+      debugLog(
         "COLLAB_DEBUG: Initialized collaboration for room",
         this.options.roomName,
         "clientID:",
@@ -677,7 +678,7 @@ export class Collab {
       }
     } else {
       // Normal pre-init / no-server path: still surface to the host below
-      console.log(
+      debugLog(
         "COLLAB_DEBUG: send() before collab init — emitting locally only"
       );
     }
@@ -1821,7 +1822,7 @@ export class Collab {
     if (this.tradeFixTimer) clearTimeout(this.tradeFixTimer);
     this.tradeFixTimer = null;
     this.applying = null;
-    console.log("COLLAB_DEBUG: Disconnected");
+    debugLog("COLLAB_DEBUG: Disconnected");
   }
 
   /** Check if collaboration is connected */
@@ -1871,7 +1872,7 @@ export class Collab {
     const before = this.role;
     this.role = this.credentials.role;
     if (this.credentials.kind === "token") {
-      console.log(
+      debugLog(
         "COLLAB_DEBUG: relay token in hand (role " + this.role + ", " +
           (this.credentials.exp ? Math.round(this.msLeft() / 1000) + "s left" : "no expiry") + ")"
       );
@@ -2056,7 +2057,7 @@ export class Collab {
   // ─── Private ─────────────────────────────────────────────────────
 
   private handleRemotePackage(pkg: SlatePackage): Promise<unknown> | void {
-    console.log("COLLAB_DEBUG: Received remote package:", pkg.type);
+    debugLog("COLLAB_DEBUG: Received remote package:", pkg.type);
 
     // Execute the package locally
     const pending = this.exe(pkg);

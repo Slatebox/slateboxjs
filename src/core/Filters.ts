@@ -14,6 +14,7 @@ export interface FilterDef {
   remove: (element: any) => void;
 }
 
+import { debugLog } from "./debugLog";
 import type { Node } from "./Node";
 import { whiteOrBlack } from "../utils";
 import { applyAnimation, removeAnimations } from "./Animations";
@@ -174,7 +175,7 @@ export class Filters {
       this.node.options.filters.text = filterName;
     }
 
-    console.log(
+    debugLog(
       "FILTERS_DEBUG: Applied",
       filterName,
       "to",

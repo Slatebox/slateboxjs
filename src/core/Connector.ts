@@ -1,3 +1,4 @@
+import { debugLog } from "./debugLog";
 import { unculled } from "./viewCullHandle";
 import { SVG } from "@svgdotjs/svg.js";
 import type { Node } from "./Node";
@@ -112,7 +113,7 @@ export class Connector {
       ...options,
     };
 
-    console.log("CONNECTOR_DEBUG: Created connector for node", this.node.id);
+    debugLog("CONNECTOR_DEBUG: Created connector for node", this.node.id);
   }
 
   /** Enable the connector, making connection handles available. */
@@ -145,7 +146,7 @@ export class Connector {
     if (!this.isActive) return;
 
     try {
-      console.log(
+      debugLog(
         "CONNECTOR_DEBUG: Disabling connector for node",
         this.node.id
       );
@@ -154,7 +155,7 @@ export class Connector {
       this.disconnectAll();
 
       this.isActive = false;
-      console.log("CONNECTOR_DEBUG: Connector disabled for node", this.node.id);
+      debugLog("CONNECTOR_DEBUG: Connector disabled for node", this.node.id);
     } catch (error) {
       console.warn("CONNECTOR_DEBUG: Failed to disable connector:", error);
     }
@@ -171,7 +172,7 @@ export class Connector {
       // Create a lines container in the slate if it doesn't exist
       if (!this.slate.linesContainer) {
         this.slate.linesContainer = this.slate.canvas.group();
-        console.log("CONNECTOR_DEBUG: Created global lines container");
+        debugLog("CONNECTOR_DEBUG: Created global lines container");
       }
       this.options.lineContainer = this.slate.linesContainer;
     }
@@ -180,7 +181,7 @@ export class Connector {
       // Create a markers container in the slate if it doesn't exist
       if (!this.slate.markersContainer) {
         this.slate.markersContainer = this.slate.canvas.group();
-        console.log("CONNECTOR_DEBUG: Created global markers container");
+        debugLog("CONNECTOR_DEBUG: Created global markers container");
       }
       this.options.markerContainer = this.slate.markersContainer;
     }
@@ -199,7 +200,7 @@ export class Connector {
     }
 
     try {
-      console.log(
+      debugLog(
         "CONNECTOR_DEBUG: Connecting",
         this.node.id,
         "to",
@@ -371,7 +372,7 @@ export class Connector {
         targetNode.connector.connections.set(reverseId, connection);
       }
 
-      console.log("CONNECTOR_DEBUG: Successfully connected", connectionId);
+      debugLog("CONNECTOR_DEBUG: Successfully connected", connectionId);
 
       // Clicking a connection line shows a cog affordance; clicking the cog
       // asks the HOST to open its line-properties pane (M1/M2). Wired via the
@@ -447,7 +448,7 @@ export class Connector {
         return false;
       }
 
-      console.log("CONNECTOR_DEBUG: Disconnecting", connectionId);
+      debugLog("CONNECTOR_DEBUG: Disconnecting", connectionId);
 
       // Fully remove the connectable's DOM (line + hit area + handles + markers
       // + phantoms). The connectable exposes con.remove(); the old code removed
@@ -474,7 +475,7 @@ export class Connector {
         connection.target.connector.connections.delete(reverseId);
       }
 
-      console.log("CONNECTOR_DEBUG: Successfully disconnected", connectionId);
+      debugLog("CONNECTOR_DEBUG: Successfully disconnected", connectionId);
 
       // Trigger callback
       this.options.onDisconnect?.(connection);
@@ -487,7 +488,7 @@ export class Connector {
   }
 
   public disconnectAll(): void {
-    console.log(
+    debugLog(
       "CONNECTOR_DEBUG: Disconnecting all connections for node",
       this.node.id
     );
@@ -589,7 +590,7 @@ export class Connector {
         c.update?.();
       }
 
-      console.log("CONNECTOR_DEBUG: Updated connection", connectionId);
+      debugLog("CONNECTOR_DEBUG: Updated connection", connectionId);
       return true;
     } catch (error) {
       console.error("CONNECTOR_DEBUG: Failed to update connection:", error);
@@ -1113,6 +1114,6 @@ export class Connector {
 
   public updateOptions(options: Partial<ConnectorOptions>) {
     this.options = { ...this.options, ...options };
-    console.log("CONNECTOR_DEBUG: Updated options for node", this.node.id);
+    debugLog("CONNECTOR_DEBUG: Updated options for node", this.node.id);
   }
 }

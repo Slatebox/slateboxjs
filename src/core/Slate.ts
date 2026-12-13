@@ -60,6 +60,8 @@ import { DEFS_SCOPE_ATTR, newDefsScope } from "./defsScope";
 import { scopeSvgjsIds } from "./svgjsIds";
 import { getAvailableAnimations, type AnimationDef } from "./Animations";
 import { loadAllFonts as loadAllFontsForSlate } from "./FontLoader";
+import { isSecondaryPress } from "./secondaryPress";
+import { debugLog } from "./debugLog";
 import {
   FREE_NODE,
   hitTestNodeBoxes,
@@ -1478,7 +1480,7 @@ export class Slate {
     // Dev-only debug readout — hidden unless explicitly opted in. It must never
     // show in production (or in the presentation view).
     if (!(this.options as any).showCoordinates) return;
-    console.log("COORD_DEBUG: Starting coordinate display creation");
+    debugLog("COORD_DEBUG: Starting coordinate display creation");
 
     // Create coordinate display in upper left
     const coordDisplay = document.createElement("div");
@@ -1502,11 +1504,11 @@ export class Slate {
     this.element.style.position = this.element.style.position || "relative";
     this.element.appendChild(coordDisplay);
 
-    console.log(
+    debugLog(
       "COORD_DEBUG: Coordinate display element created and added to DOM"
     );
-    console.log("COORD_DEBUG: Element style:", coordDisplay.style.cssText);
-    console.log("COORD_DEBUG: Parent element:", this.element);
+    debugLog("COORD_DEBUG: Element style:", coordDisplay.style.cssText);
+    debugLog("COORD_DEBUG: Parent element:", this.element);
 
     // Set initial text immediately
     coordDisplay.textContent = "x: 0, y: 0, zoom: 1.00";
@@ -1520,7 +1522,7 @@ export class Slate {
 
   private startCoordinatePolling() {
     if (this._destroyed) return;
-    console.log("COORD_DEBUG: Starting coordinate polling");
+    debugLog("COORD_DEBUG: Starting coordinate polling");
 
     // Poll every 200ms to update coordinates (reduced frequency)
     this._coordinateIntervalId = setInterval(() => {
@@ -1533,7 +1535,7 @@ export class Slate {
       "#slate-coordinates"
     ) as HTMLElement;
     if (!coordDisplay) {
-      console.log("COORD_DEBUG: No coordinate display element found in DOM");
+      debugLog("COORD_DEBUG: No coordinate display element found in DOM");
       return;
     }
 
@@ -1545,7 +1547,7 @@ export class Slate {
       if (this.panZoom && this.panZoom.isInitialized()) {
         pan = this.getPan();
         zoom = this.getZoom();
-        console.log(
+        debugLog(
           "COORD_DEBUG: Got values from panZoom - pan:",
           pan,
           "zoom:",
@@ -1557,7 +1559,7 @@ export class Slate {
         pan = { x: viewBox.x, y: viewBox.y };
         const px = this.element.getBoundingClientRect().width || viewBox.width;
         zoom = px / viewBox.width || 1;
-        console.log(
+        debugLog(
           "COORD_DEBUG: Got fallback values from viewBox - pan:",
           pan,
           "zoom:",
@@ -1573,7 +1575,7 @@ export class Slate {
       // Log occasionally to verify it's working
       if (Math.random() < 0.1) {
         // 10% chance to log
-        console.log("COORD_DEBUG: Updated coordinates to:", newText);
+        debugLog("COORD_DEBUG: Updated coordinates to:", newText);
       }
     } catch (error) {
       console.error("COORD_DEBUG: Error updating coordinates:", error);
@@ -1779,7 +1781,7 @@ export class Slate {
   /** @returns The SVG root canvas (used as the viewport for pan/zoom). */
   public getViewport(): Svg {
     // SVG.js panzoom works directly with root canvas - no viewport nesting needed!
-    console.log("VIEWPORT_DEBUG: Using root canvas (SVG.js panzoom)");
+    debugLog("VIEWPORT_DEBUG: Using root canvas (SVG.js panzoom)");
     return this.canvas;
   }
 
@@ -1787,7 +1789,7 @@ export class Slate {
   /** @returns Promise resolving to the SVG root canvas. */
   public getViewportAsync(): Promise<Svg> {
     // SVG.js panzoom works directly with root canvas - immediate return
-    console.log(
+    debugLog(
       "VIEWPORT_DEBUG: Returning root canvas immediately (SVG.js panzoom)"
     );
     return Promise.resolve(this.canvas);
@@ -2532,6 +2534,8 @@ export class Slate {
     };
 
     kg.on("pointerdown", (e: any) => {
+      // A secondary press on the knob (right button, a Mac's Control-press) does not rotate the group.
+      if (isSecondaryPress(e)) return;
       e.preventDefault?.();
       e.stopPropagation?.();
       dragging = true;
@@ -4090,14 +4094,14 @@ export class Slate {
     this.nodes.allNodes.forEach((node: Node) => {
       if (node.options.isLocked) {
         // Visual lock indicator could be added here
-        console.log("LOCK_DEBUG: Displaying lock for", node.id);
+        debugLog("LOCK_DEBUG: Displaying lock for", node.id);
       }
     });
   }
 
   /** Hide all lock icons */
   public hideLocks(): void {
-    console.log("LOCK_DEBUG: Hiding all locks");
+    debugLog("LOCK_DEBUG: Hiding all locks");
   }
 
   // ─── Font loading ───────────────────────────────────────────────

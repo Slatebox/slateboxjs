@@ -7,6 +7,8 @@
  * - Visual selection rectangle
  * - Group move/delete operations
  */
+import { isSecondaryPress } from "./secondaryPress";
+import { debugLog } from "./debugLog";
 
 export interface MultiSelectionOptions {
   enabled?: boolean;
@@ -64,6 +66,9 @@ export class MultiSelection {
       if (!this.options.enabled) return;
       // A view-only slate has nothing to select in bulk: a drag there pans (PanZoom).
       if (this.slate.isReadOnly?.()) return;
+      // A secondary press (right or middle button, a Mac's Control-press) draws no rectangle: the context menu and
+      // the middle-button pan own it.
+      if (isSecondaryPress(event)) return;
 
       // Only start selection on direct canvas click (not on nodes)
       const target = event.target;
@@ -202,7 +207,7 @@ export class MultiSelection {
       // very next canvas click. (Synthetic-event tests don't fire the click, so
       // this path was invisible to the e2e.)
       (this.slate as any)._rubberBandSelectedAt = Date.now();
-      console.log(
+      debugLog(
         "MULTISELECT_DEBUG: Selected",
         nodesInRect.length,
         "nodes in rectangle"

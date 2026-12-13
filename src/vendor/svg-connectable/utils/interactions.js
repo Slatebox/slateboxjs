@@ -2,6 +2,7 @@
  * Interaction utilities for SVG Connectable
  * Handles selection, debug mode, plugin integrations, and interactive features
  */
+import { isSecondaryPress } from "../../../core/secondaryPress";
 
 /**
  * Helper function to check if a plugin method is available
@@ -85,6 +86,11 @@ function setupClickHandlers(con, activeConnectorRef) {
   const DRAG_THRESHOLD = 5; // pixels - if mouse moves more than this, it's a drag not a click
 
   function handleMouseDown(event) {
+    // A secondary press (right button, a Mac's Control-press) is the context menu's, never a click on the line.
+    if (isSecondaryPress(event)) {
+      mouseDownPos = null;
+      return;
+    }
     mouseDownPos = { x: event.clientX, y: event.clientY };
   }
 

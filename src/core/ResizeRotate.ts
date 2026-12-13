@@ -1,6 +1,7 @@
 import "@svgdotjs/svg.select.js";
 import "@svgdotjs/svg.resize.js";
 import type { Node } from "./Node";
+import { isSecondaryPress } from "./secondaryPress";
 import {
   AngleReadout,
   ROTATE_CURSOR,
@@ -440,6 +441,12 @@ export class ResizeRotate {
 
   private addEventListeners() {
     this.target.on("beforeresize.resizerotate", (event: any) => {
+      // A secondary press on a handle (a Mac's Control-press reaches here as button 1 to the plugin) never resizes
+      // or rotates: it is the context menu's.
+      if (isSecondaryPress(event.detail?.event?.detail?.event)) {
+        event.preventDefault();
+        return;
+      }
       this.finish();
       this._cancelled = false;
       const handler = event.detail.handler;

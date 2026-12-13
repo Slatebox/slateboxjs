@@ -1,3 +1,4 @@
+import { debugLog } from "./debugLog";
 import type { Slate } from "./Slate";
 import type { SlatePackage } from "./SlatePackage";
 import { v1NodeToV2 } from "./compat";
@@ -154,7 +155,7 @@ export class Invoker {
   onNodeAdded(pkg: SlatePackage) {
     if (pkg.data?.multiSelectCopy) {
       // Handle multi-selection copy
-      console.log('Multi-select copy:', pkg.data)
+      debugLog('Multi-select copy:', pkg.data)
     } else if (pkg.data.id && pkg.data.options && !pkg.data.nodeOptions) {
       // Add node connected to a specific parent (data.id = PARENT id)
       const parentNode = this.slate.nodes.one(pkg.data.id)
@@ -379,7 +380,7 @@ export class Invoker {
   onSlateBackgroundEffectChanged(pkg: SlatePackage) {
     this.slate.options.containerStyle!.backgroundEffect = pkg.data.effect
     // Apply background effect
-    console.log('Background effect changed:', pkg.data.effect)
+    debugLog('Background effect changed:', pkg.data.effect)
   }
 
   onSlateBackgroundImageChanged(pkg: SlatePackage) {

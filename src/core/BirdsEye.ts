@@ -1,3 +1,4 @@
+import { debugLog } from "./debugLog";
 import { SVG, Svg, Rect, Element, G } from "@svgdotjs/svg.js";
 import type { Slate } from "./Slate";
 import type { Node } from "./Node";
@@ -82,7 +83,7 @@ export class BirdsEye {
       this.createZoomControls();
     }
 
-    console.log("BIRDSEYE_DEBUG: BirdsEye enabled");
+    debugLog("BIRDSEYE_DEBUG: BirdsEye enabled");
   }
 
   public disable(): void {
@@ -102,7 +103,7 @@ export class BirdsEye {
     this.viewportIndicator = null;
     this.nodeShapes.clear();
 
-    console.log("BIRDSEYE_DEBUG: BirdsEye disabled");
+    debugLog("BIRDSEYE_DEBUG: BirdsEye disabled");
   }
 
   public isEnabled(): boolean {

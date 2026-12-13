@@ -199,6 +199,28 @@ describe("MultiSelection", () => {
       // No crash — silently returns from bindEvents
     });
 
+    it("a secondary press on the canvas draws no rectangle (right or middle button; Control on a Mac only)", () => {
+      const realPlatform = Object.getOwnPropertyDescriptor(window.navigator, "platform");
+      const setPlatform = (value: string) =>
+        Object.defineProperty(window.navigator, "platform", { configurable: true, get: () => value });
+      try {
+        new MultiSelection(mockSlate);
+        const down = getHandler(mockSlate.canvas.on, "pointerdown.multiselect");
+        const at = { target: mockSlate.canvas.node, clientX: 10, clientY: 10, shiftKey: false };
+        setPlatform("MacIntel");
+        down({ ...at, button: 2 });
+        down({ ...at, button: 1 });
+        down({ ...at, button: 0, ctrlKey: true });
+        expect(mockSlate.canvas.rect).not.toHaveBeenCalled();
+        setPlatform("Win32");
+        down({ ...at, button: 0, ctrlKey: true });
+        expect(mockSlate.canvas.rect).toHaveBeenCalledTimes(1);
+      } finally {
+        if (realPlatform) Object.defineProperty(window.navigator, "platform", realPlatform);
+        else delete (window.navigator as any).platform;
+      }
+    });
+
     it("should use default option values when only partial options are given", () => {
       const ms = new MultiSelection(mockSlate, {});
       expect(ms.isEnabled()).toBe(true);
@@ -455,7 +477,7 @@ describe("MultiSelection", () => {
       expect(mockSlate.selectNodes).toHaveBeenCalledWith([goodNode], false);
     });
 
-    it("should log debug message when nodes are selected in rectangle", () => {
+    function selectOneInRect() {
       new MultiSelection(mockSlate);
 
       const node = mockSlate._mockNode("n1", { x: 10, y: 10, width: 50, height: 50 });
@@ -466,7 +488,21 @@ describe("MultiSelection", () => {
 
       const pointerUp = getWin("pointerup");
       pointerUp({ clientX: 100, clientY: 100, shiftKey: false });
+    }
 
+    it("logs nothing by default when nodes are selected in rectangle", () => {
+      selectOneInRect();
+      expect(mockSlate.selectNodes).toHaveBeenCalled();
+      expect(console.log).not.toHaveBeenCalled();
+    });
+
+    it("should log debug message when nodes are selected in rectangle with the debug flag on", () => {
+      (globalThis as any).SLATEBOX_DEBUG = true;
+      try {
+        selectOneInRect();
+      } finally {
+        delete (globalThis as any).SLATEBOX_DEBUG;
+      }
       expect(console.log).toHaveBeenCalledWith(
         "MULTISELECT_DEBUG: Selected",
         1,

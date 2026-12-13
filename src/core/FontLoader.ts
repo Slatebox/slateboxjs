@@ -4,6 +4,7 @@
  * Loads fonts from Google Fonts API, caches loaded fonts,
  * and provides a method to scan all nodes and load unique fonts.
  */
+import { debugLog } from "./debugLog";
 
 const loadedFonts: Set<string> = new Set();
 const pendingLoads: Map<string, Promise<void>> = new Map();
@@ -115,7 +116,7 @@ export function loadFont(fontFamily: string): Promise<void> {
     link.onload = () => {
       loadedFonts.add(lower);
       pendingLoads.delete(lower);
-      console.log("FONT_DEBUG: Loaded font:", primaryFont);
+      debugLog("FONT_DEBUG: Loaded font:", primaryFont);
       resolve();
     };
 
@@ -149,7 +150,7 @@ export async function loadAllFonts(slate: any): Promise<void> {
   const promises = Array.from(fonts).map((f) => loadFont(f));
   await Promise.all(promises);
 
-  console.log("FONT_DEBUG: All fonts loaded:", Array.from(fonts));
+  debugLog("FONT_DEBUG: All fonts loaded:", Array.from(fonts));
 }
 
 /** Check if a font has been loaded */

@@ -1,3 +1,4 @@
+import { debugLog } from "./debugLog";
 import '@svgdotjs/svg.panzoom.js'
 
 export interface PanZoomOptions {
@@ -126,7 +127,7 @@ export class PanZoom {
         this.createZoomControls()
       }
 
-      console.log('PanZoom initialized successfully with svg.panzoom.js')
+      debugLog('PanZoom initialized successfully with svg.panzoom.js')
     } catch (error) {
       console.warn('Failed to initialize pan/zoom:', error)
     }

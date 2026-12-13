@@ -1036,6 +1036,23 @@ describe("Connector", () => {
   // -----------------------------------------------------------------------
 
   describe("console output", () => {
+    it("logs nothing by default: a session's console carries no CONNECTOR_DEBUG lines", () => {
+      const connector = new Connector(mockNodeA);
+      enableConnector(connector);
+      connector.connectTo(mockNodeB);
+      connector.disconnectFrom(mockNodeB);
+      expect(consoleLogSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("console output with the debug flag on (globalThis.SLATEBOX_DEBUG)", () => {
+    beforeEach(() => {
+      (globalThis as any).SLATEBOX_DEBUG = true;
+    });
+    afterEach(() => {
+      delete (globalThis as any).SLATEBOX_DEBUG;
+    });
+
     it("should log CONNECTOR_DEBUG messages on construction", () => {
       new Connector(mockNodeA);
       expect(consoleLogSpy).toHaveBeenCalledWith(

@@ -14,6 +14,7 @@
  * - Enter, or simply typing, with one note selected: edit its text on the canvas
  */
 
+import { debugLog } from "./debugLog";
 import { guid } from "../utils";
 import { v2NodeToV1 } from "./compat";
 
@@ -53,7 +54,7 @@ export class Keyboard {
 
     this.boundHandler = (e: KeyboardEvent) => this.handleKeyDown(e);
     document.addEventListener("keydown", this.boundHandler);
-    console.log("KEYBOARD_DEBUG: Global bindings active");
+    debugLog("KEYBOARD_DEBUG: Global bindings active");
   }
 
   /** Unbind global keyboard shortcuts */
@@ -61,7 +62,7 @@ export class Keyboard {
     if (this.boundHandler) {
       document.removeEventListener("keydown", this.boundHandler);
       this.boundHandler = null;
-      console.log("KEYBOARD_DEBUG: Global bindings removed");
+      debugLog("KEYBOARD_DEBUG: Global bindings removed");
     }
   }
 

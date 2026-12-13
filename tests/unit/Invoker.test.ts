@@ -398,12 +398,22 @@ describe("Invoker", () => {
       expect(mockSlate.nodes.add).not.toHaveBeenCalled();
     });
 
-    it("should handle multiSelectCopy by logging", () => {
+    it("should handle multiSelectCopy by logging only with the debug flag on", () => {
       invoker.onNodeAdded({
         data: { multiSelectCopy: true, items: [{ id: "a" }, { id: "b" }] },
       });
+      expect(console.log).not.toHaveBeenCalled();
 
-      expect(console.log).toHaveBeenCalled();
+      (globalThis as any).SLATEBOX_DEBUG = true;
+      try {
+        invoker.onNodeAdded({
+          data: { multiSelectCopy: true, items: [{ id: "a" }, { id: "b" }] },
+        });
+        expect(console.log).toHaveBeenCalled();
+      } finally {
+        delete (globalThis as any).SLATEBOX_DEBUG;
+      }
+      expect(mockSlate.nodes.add).not.toHaveBeenCalled();
     });
   });
 
@@ -1168,7 +1178,17 @@ describe("Invoker", () => {
       });
 
       expect(mockSlate.options.containerStyle.backgroundEffect).toBe("blur");
-      expect(console.log).toHaveBeenCalledWith("Background effect changed:", "blur");
+      expect(console.log).not.toHaveBeenCalled();
+    });
+
+    it("logs the change only with the debug flag on", () => {
+      (globalThis as any).SLATEBOX_DEBUG = true;
+      try {
+        invoker.onSlateBackgroundEffectChanged({ data: { effect: "blur" } });
+        expect(console.log).toHaveBeenCalledWith("Background effect changed:", "blur");
+      } finally {
+        delete (globalThis as any).SLATEBOX_DEBUG;
+      }
     });
   });
 

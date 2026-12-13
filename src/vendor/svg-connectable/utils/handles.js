@@ -7,6 +7,7 @@ import { getElementCenter } from "./geometry.js";
 import { computeConnectorCoordinates } from "./geometry.js";
 import { svgCoordsToLocal } from "./geometry.js";
 import { anchorForDrop } from "../../../core/LineEnds";
+import { isSecondaryPress } from "../../../core/secondaryPress";
 
 /**
  * The anchor a drop at a world point on a node gives, by the host's rule
@@ -174,6 +175,11 @@ function setupHandleDrag(con, handleObj) {
   // Set up drag event handlers
   handleObj.element
     .on("beforedrag", function (event) {
+      // A secondary press (right button, a Mac's Control-press) is the context menu's: it never drags an end.
+      if (isSecondaryPress(event.detail && event.detail.event)) {
+        event.preventDefault();
+        return;
+      }
       // Store starting position
       startPosition = [handleObj.element.cx(), handleObj.element.cy()];
 

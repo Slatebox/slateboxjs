@@ -4,6 +4,7 @@
  * a page that only shows slates never loads it; keeps the canvas first load within its budget
  * (tests/unit/canvas-first-load.test.ts). Moved from Node.ts unchanged.
  */
+import { debugLog } from "./debugLog";
 import { resolveShapePath, shapePathAt } from "./ShapeRegistry";
 import { previewMarkup } from "./noteExtras";
 
@@ -13,7 +14,7 @@ export function showPlugPreview(node: any, direction: "top" | "right" | "bottom"
     return; // Preview already exists, don't create another
   }
 
-  console.log(
+  debugLog(
     "CONNECTION_HANDLES_DEBUG: Showing preview for",
     direction,
     "on",
