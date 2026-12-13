@@ -32,8 +32,8 @@ function nt(t) {
     const s = I(typeof o.rotate == "object" && o.rotate ? o.rotate.rotationAngle : o.rotate, 0);
     r.push({
       id: String(o.id),
-      x: I(o.xPos ?? o.x),
-      y: I(o.yPos ?? o.y),
+      x: I(o.x ?? o.xPos),
+      y: I(o.y ?? o.yPos),
       width: I(o.width),
       height: I(o.height),
       ...o.groupId ? { groupId: String(o.groupId) } : {},
