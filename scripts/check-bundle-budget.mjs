@@ -12,7 +12,8 @@ const ceilings = {
   // (handles-*.mjs, below), fetched once the page is idle; the arrowheads and svg.js's own ids took the slate's scope
   // (+230 gzip). Measured 677,169 / 192,499 (was 694,163 / 196,749); the ceiling is that measured size.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 677,169 / 192,499, the measured size.
-  'slateboxjs.mjs': { raw: 561031, gzip: 147439 },
+  // Lowered 2026-12-13 (fix/engine-leftovers-1213): the 28 SELECTION_DEBUG console.log calls in Node.ts and Slate.ts are gone (they logged on every click and drag), net of the secondary-press guard and the facade's live option reads; was 561,031 / 147,439, the measured size.
+  'slateboxjs.mjs': { raw: 557225, gzip: 146765 },
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 140,000 / 39,000, measured 299,818 / 86,496; only the kind over its ceiling moved, to the measured size.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 299,818 / 86,496, the measured size.
   'workshop-model.mjs': { raw: 298867, gzip: 86033 },
@@ -131,21 +132,25 @@ const ceilings = {
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 640,000 / 174,000, measured 654,988 / 184,461; only the kind over its ceiling moved, to the measured size.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 654,988 / 184,461, the measured size.
   // Raised 2026-12-12 (perf/engine-still-1212): a load settles once, not once a note or a line (Slate.settleLoad, loadJSON's partial pieces), less the per-note debug logs; was 559,019 / 147,132, the measured size.
-  'canvas-canvas-*.mjs': { raw: 559441, gzip: 147348 },
+  // Lowered 2026-12-13 (fix/engine-leftovers-1213): the selection code's debug-log leftovers are gone, net of the secondary-press guard; was 559,441 / 147,348, the measured size.
+  'canvas-canvas-*.mjs': { raw: 559191, gzip: 147294 },
   // Its parts that wait for a person or a request: the line tool, and the bird's-eye view.
   'canvas-LineTool-*.mjs': { raw: 7000, gzip: 2600 },
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 19,000 / 5,200, the measured size.
-  'canvas-BirdsEye-*.mjs': { raw: 16851, gzip: 4323 },
+  // +1 gzip 2026-12-13 (fix/engine-leftovers-1213): the code is unchanged; only the hash of the canvas chunk it imports from changed (canvas-canvas-<hash>.mjs), and the new name compresses one byte worse. Measured 16,851 / 4,324.
+  'canvas-BirdsEye-*.mjs': { raw: 16851, gzip: 4324 },
   // Its parts a slate fetches as it starts (the undo history with its slate diff, the keyboard) and those it fetches only
   // when it can be edited (the right-click menu, the video-address paste): a read-only page's first paint waits on none.
   // Moved out of the canvas chunk with first-class undo; measured at their first build (19,695 / 5,731; 15,222 / 4,794;
   // 7,262 / 2,349; 4,846 / 1,847), plus a little.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 20,500 / 6,000, the measured size.
-  'canvas-UndoRedo-*.mjs': { raw: 15626, gzip: 4069 },
+  // +1 gzip 2026-12-13 (fix/engine-leftovers-1213): the code is unchanged; only the hash of the canvas chunk it imports from changed (canvas-canvas-<hash>.mjs), and the new name compresses one byte worse. Measured 15,626 / 4,070.
+  'canvas-UndoRedo-*.mjs': { raw: 15626, gzip: 4070 },
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 16,000 / 5,000, the measured size.
   'canvas-Keyboard-*.mjs': { raw: 12918, gzip: 3725 },
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 7,600 / 2,500, the measured size.
-  'canvas-ContextMenu-*.mjs': { raw: 6770, gzip: 2150 },
+  // +2 gzip 2026-12-13 (fix/engine-leftovers-1213): the code is unchanged; only the hash of the canvas chunk it imports from changed (canvas-canvas-<hash>.mjs), and the new name compresses two bytes worse. Measured 6,770 / 2,152.
+  'canvas-ContextMenu-*.mjs': { raw: 6770, gzip: 2152 },
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 5,200 / 2,000, the measured size.
   'canvas-MediaInput-*.mjs': { raw: 4330, gzip: 1596 },
   // The presentation mode (fetched as a slate starts) and a video note's poster, play button and player (fetched the
@@ -201,7 +206,8 @@ const ceilings = {
   // fetched only by a host that enables the cull: no first-load bytes.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 12,800 / 4,300, the measured size.
   // Raised 2026-12-12 (perf/engine-still-1212): the names of the chunks it imports; was gzip 3,493, the measured size.
-  'canvas-viewCull-*.mjs': { raw: 11235, gzip: 3494 },
+  // +1 gzip 2026-12-13 (fix/engine-leftovers-1213): the code is unchanged; only the hash of the canvas chunk it imports from changed (canvas-canvas-<hash>.mjs), and the new name compresses one byte worse. Measured 11,235 / 3,495.
+  'canvas-viewCull-*.mjs': { raw: 11235, gzip: 3495 },
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 12,800 / 4,300, the measured size.
   'viewCull-*.mjs': { raw: 11270, gzip: 3522 },
   // The composited camera (core/gpuCamera.ts): fetched the first time a host asks (gpuCamera(slate) from the main entry:
@@ -388,7 +394,8 @@ if (read('slateboxjs.mjs').toString('utf8').includes('data-agent-suggestions')) 
   // Lowered 2026-12-12 (fix/engine-ids-2-1212, review): the line end handles left slateboxjs.mjs, 389,771 -> 385,531;
   // the ceiling is that measured size, so the saving cannot quietly drift back.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out, 385,531 -> 338,780 (-46,751).
-  const appCeiling = 338780
+  // Lowered 2026-12-13 (fix/engine-leftovers-1213): the selection debug logs left slateboxjs.mjs, 338,780 -> 338,106 (-674).
+  const appCeiling = 338106
   rows.push({ entry: 'an app\'s first load (' + appFiles.length + ' files: slate, model, operations, shapes, lines)', raw: '', 'raw ceiling': '', gzip: app, 'gzip ceiling': appCeiling })
   if (app > appCeiling) problems.push(`An app's first load (${appFiles.join(', ')}) is ${app} bytes gzip, over ${appCeiling.toLocaleString('en-US')}.`)
 }
@@ -430,7 +437,8 @@ const plainBefore = 182795 + 32956
 // purpose (undo, keyboard, bird's-eye view, export modes, video notes: slatePartsEager.ts), each with a sync API.
 // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its source comments out (scripts/vite-lean-build.mjs;
 // legal notices, pure annotations and import() hints stay): 378,695 -> 332,051 (-46,644). Still +62,023 over the goal.
-const plainCeiling = 332051
+// Lowered 2026-12-13 (fix/engine-leftovers-1213): the selection debug logs left slateboxjs.mjs, 332,051 -> 331,377 (-674).
+const plainCeiling = 331377
 if (plain > plainCeiling) problems.push(`A plain slate (${plainFiles.join(', ')}) loads ${plain} bytes gzip, ${plain - plainCeiling} over its ceiling of ${plainCeiling} (2026-12-12, built without comments).`)
 // A selected line's end handles are fetched on their own (handles-*.mjs), never with a plain slate's first load.
 for (const name of plainFiles) if (/^handles-/.test(name)) problems.push(`A plain slate loads ${name}: a line's end handles are fetched once the page is idle (utils/handlesPrefetched.js).`)

@@ -1712,19 +1712,8 @@ export class Node {
         origEvt?.ctrlKey || origEvt?.metaKey || origEvt?.shiftKey;
 
       if (!isCurrentlySelected) {
-        console.log(
-          "SELECTION_DEBUG: Drag started on unselected node",
-          this.id,
-          "- selecting it, addToSelection:",
-          isMultiSelect
-        );
         // Select this node (respect Ctrl/Meta for multi-select)
         this.slate.selectNodes([this], isMultiSelect);
-      } else {
-        console.log(
-          "SELECTION_DEBUG: Drag started on already selected node",
-          this.id
-        );
       }
 
       this.isDragging = true;
@@ -2008,18 +1997,8 @@ export class Node {
           .includes(this);
 
         if (!isCurrentlySelected) {
-          console.log(
-            "SELECTION_DEBUG: Drag ended on unselected node",
-            this.id,
-            "- selecting it"
-          );
           this.slate.selectNodes([this], false);
         } else {
-          console.log(
-            "SELECTION_DEBUG: Drag ended on selected node",
-            this.id,
-            "- re-enabling resize/rotate"
-          );
           // Re-enable resize/rotate since drag is complete
           this.slate.updateSelectionResizeRotate();
         }
@@ -3447,12 +3426,13 @@ export class Node {
     const CLICK_THRESHOLD = 5; // pixels - if movement is less than this, it's a click
 
     this.svgGroup.on("pointerdown", (event: any) => {
-      // Skip if clicking on resize/rotate handles
-      if (this.isResizeRotateHandle(event.target)) {
-        console.log(
-          "SELECTION_DEBUG: Clicked on resize/rotate handle, skipping selection logic"
-        );
-        return;
+      // A press on a resize/rotate handle is not a click on the note. Neither is a secondary press: it opens the
+      // context menu (ContextMenu.ts selects the note), so it does not select here and never counts as the first or
+      // second click of a double click (its pointerup finds no press to finish). That is any button but the primary
+      // one (a mouse's other buttons, a pen's barrel button) and, on a Mac, Control-click, which the browser reports
+      // as button 0 with ctrlKey. Elsewhere Control-click still adds the note to the selection.
+      if (this.isResizeRotateHandle(event.target) || event.button > 0 || (event.ctrlKey && /^Mac/.test(navigator.platform))) {
+        return void (clickStartPosition = null);
       }
 
       // Record starting position for click detection
@@ -3487,32 +3467,18 @@ export class Node {
     const finishPress = (event: any) => {
       // Skip if clicking on resize/rotate handles
       if (this.isResizeRotateHandle(event.target)) {
-        console.log(
-          "SELECTION_DEBUG: Clicked on resize/rotate handle, skipping selection logic"
-        );
         clickStartPosition = null;
         return;
       }
 
+      // Only a primary press began one (a secondary press is refused on pointerdown, above).
       if (clickStartPosition) {
-        const endPosition = {
-          x: event.clientX || event.detail?.x || 0,
-          y: event.clientY || event.detail?.y || 0,
-        };
-
-        const distance = Math.sqrt(
-          Math.pow(endPosition.x - clickStartPosition.x, 2) +
-            Math.pow(endPosition.y - clickStartPosition.y, 2)
+        const distance = Math.hypot(
+          (event.clientX || event.detail?.x || 0) - clickStartPosition.x,
+          (event.clientY || event.detail?.y || 0) - clickStartPosition.y
         );
 
-        // Only the primary button clicks. A right click (a mouse's other buttons, a pen's barrel button) opens the
-        // context menu (ContextMenu.ts selects the note), so it never counts as the first or second click of a
-        // double click, and never selects here.
-        if (distance <= CLICK_THRESHOLD && !(event.button > 0)) {
-          console.log(
-            "SELECTION_DEBUG: Node clicked (position-based detection)",
-            this.id
-          );
+        if (distance <= CLICK_THRESHOLD) {
 
           // In read-only / view mode, clicking a linked node follows its link
           // (Miro-style — in edit mode the "↗" badge is the follow affordance so
@@ -3785,7 +3751,6 @@ export class Node {
   // Selection state management (handled by Slate)
   /** Called by the Slate when this node is selected. */
   public onSelected() {
-    console.log("SELECTION_DEBUG: Node selected", this.id);
     // Note: Slate now handles resize/rotate enabling + the node cog (M1)
   }
 
@@ -4257,7 +4222,6 @@ export class Node {
 
   /** Called by the Slate when this node is deselected. */
   public onDeselected() {
-    console.log("SELECTION_DEBUG: Node deselected", this.id);
     // Note: Slate now handles resize/rotate disabling
   }
 

@@ -56,6 +56,21 @@ class node {
   /** v1: `node.relationships.addAssociation(otherNode)` / `.associations` */
   public relationships: NodeRelationshipsFacade;
 
+  /**
+   * The attached note's options in v1 shape. First it drops from this wrapper's own copy every key the engine has
+   * since removed (an ungroup deletes groupId, a collab onNodeOptionsChanged with null deletes sbRole): each such
+   * key reached the engine under its own name when the note was attached or written here, so its absence there is
+   * a removal, and the stale copy must not answer for it. Renamed v1 aliases (xPos, foregroundColor) stay: the
+   * engine holds them under their v2 names and the view brings them back.
+   */
+  private live(target: Record<string, any>): Record<string, any> {
+    const live = v2NodeToV1(this.v2!.options || {});
+    for (const key of Object.keys(target)) {
+      if (key !== "id" && !(key in live) && key in v1NodeToV2({ [key]: target[key] })) delete target[key];
+    }
+    return live;
+  }
+
   constructor(options: Record<string, any> = {}) {
     this.optionState = { id: utilsModule.guid(), ...options };
     this.options = new Proxy(this.optionState, {
@@ -63,7 +78,7 @@ class node {
         if (typeof property !== "string" || !this.v2) {
           return Reflect.get(target, property, receiver);
         }
-        const live = v2NodeToV1(this.v2.options || {});
+        const live = this.live(target);
         return Object.prototype.hasOwnProperty.call(live, property)
           ? live[property]
           : Reflect.get(target, property, receiver);
@@ -90,17 +105,19 @@ class node {
         }
         return deleted;
       },
+      has: (target, property) =>
+        typeof property === "string" && this.v2
+          ? property in this.live(target) || property in target
+          : Reflect.has(target, property),
       ownKeys: (target) => {
         if (!this.v2) return Reflect.ownKeys(target);
-        const liveKeys = Reflect.ownKeys(v2NodeToV1(this.v2.options || {}));
+        const liveKeys = Reflect.ownKeys(this.live(target));
         return Array.from(new Set([...Reflect.ownKeys(target), ...liveKeys]));
       },
       getOwnPropertyDescriptor: (target, property) => {
+        const live = this.v2 && typeof property === "string" ? this.live(target) : null;
         const existing = Reflect.getOwnPropertyDescriptor(target, property);
-        if (existing || !this.v2 || typeof property !== "string") {
-          return existing;
-        }
-        const live = v2NodeToV1(this.v2.options || {});
+        if (existing || !live) return existing;
         if (Object.prototype.hasOwnProperty.call(live, property)) {
           return { configurable: true, enumerable: true, writable: true };
         }

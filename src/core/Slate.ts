@@ -2088,13 +2088,6 @@ export class Slate {
 
     // Add canvas click handler to deselect all nodes when clicking empty space
     this.canvas.on("click", (event: any) => {
-      console.log(
-        "SELECTION_DEBUG: Canvas click detected",
-        event.target,
-        "vs",
-        this.canvas.node
-      );
-
       // Check if the click target is the canvas itself or a child of canvas but not a node
       const isCanvasClick =
         event.target === this.canvas.node ||
@@ -2129,24 +2122,16 @@ export class Slate {
           ) > 6);
 
       if (isCanvasClick && isDragTail) {
-        console.log(
-          "SELECTION_DEBUG: Drag-tail click (started on a handle/node or traveled) - not deselecting"
-        );
         return;
       }
 
       if (isCanvasClick) {
-        console.log("SELECTION_DEBUG: Canvas clicked - deselecting all");
         // Clicking empty canvas also steps out of any entered group.
         this.enteredGroupId = null;
         this.clearSelection();
         this.clearLineCog();
         // v1 contract: notify the host (used to close app-side panes)
         this.options.events?.onCanvasClicked?.(event);
-      } else {
-        console.log(
-          "SELECTION_DEBUG: Click on non-canvas element, not deselecting"
-        );
       }
     });
 
@@ -2201,13 +2186,6 @@ export class Slate {
    * ```
    */
   public selectNodes(nodes: Node[], addToSelection: boolean = false) {
-    console.log(
-      "SELECTION_DEBUG: Selecting nodes",
-      nodes.map((n) => n.id),
-      "addToSelection:",
-      addToSelection
-    );
-
     // Selecting a node clears any line cog affordance.
     this.clearLineCog();
 
@@ -2302,12 +2280,6 @@ export class Slate {
   }
 
   public updateSelectionResizeRotate() {
-    console.log(
-      "SELECTION_DEBUG: Updating resize/rotate for",
-      this.selectedNodes.length,
-      "selected nodes"
-    );
-
     // First, disable ALL resize/rotate on ALL nodes to prevent conflicts
     // Guard: allNodes can transiently contain nodes whose finishCreate() has
     // not run yet (async creation, collab seeds, paste) — those have no
@@ -2316,13 +2288,11 @@ export class Slate {
     this.nodes.allNodes.forEach((node) => {
       if (node.resizeRotate?.isEnabled?.()) {
         node.resizeRotate.disable();
-        console.log("SELECTION_DEBUG: Disabled resize/rotate on", node.id);
       }
 
       // Also disable connection handles on all nodes
       if (node.isConnectionHandlesEnabled?.()) {
         node.disableConnectionHandles();
-        console.log("SELECTION_DEBUG: Disabled connection handles on", node.id);
       }
 
       // Remove any node-properties cog affordance (M1)
@@ -2334,9 +2304,6 @@ export class Slate {
 
     if (this.selectedNodes.length === 0) {
       // No selection - all resize/rotate disabled
-      console.log(
-        "SELECTION_DEBUG: No nodes selected - all resize/rotate disabled"
-      );
       return;
     }
 
@@ -2352,18 +2319,9 @@ export class Slate {
       selectedNode.enableConnectionHandles?.();
       // Show the node-properties cog affordance (M1)
       (selectedNode as any).showNodeCog?.();
-      console.log(
-        "SELECTION_DEBUG: Enabled individual resize/rotate and connection handles on",
-        selectedNode.id
-      );
     } else {
       // Multiple nodes - create group resize/rotate controller
       // For now, disable connection handles for multi-selection
-      console.log(
-        "SELECTION_DEBUG: Creating group resize/rotate for",
-        this.selectedNodes.length,
-        "nodes (connection handles disabled for multi-selection)"
-      );
       this.createGroupResizeRotate();
     }
   }
@@ -2372,19 +2330,8 @@ export class Slate {
   /** Request resize/rotate enable for a specific node (checked against selection). */
   public enableNodeResizeRotate(node: Node) {
     // Only enable if this node is currently selected
-    if (this.selectedNodes.includes(node)) {
-      console.log(
-        "SELECTION_DEBUG: Node",
-        node.id,
-        "requested resize/rotate enable - already selected"
-      );
-      // Already handled by updateSelectionResizeRotate
-    } else {
-      console.log(
-        "SELECTION_DEBUG: Node",
-        node.id,
-        "requested resize/rotate enable - selecting it"
-      );
+    // (A selected node is already handled by updateSelectionResizeRotate.)
+    if (!this.selectedNodes.includes(node)) {
       // Select the node (which will enable its resize/rotate)
       this.selectNodes([node], false);
     }
@@ -2392,11 +2339,6 @@ export class Slate {
 
   /** Disable resize/rotate for a specific node. */
   public disableNodeResizeRotate(node: Node) {
-    console.log(
-      "SELECTION_DEBUG: Node",
-      node.id,
-      "requested resize/rotate disable"
-    );
     // Disable the node's resize/rotate directly
     if (node.resizeRotate?.isEnabled?.()) {
       node.resizeRotate?.disable?.();
@@ -2409,8 +2351,6 @@ export class Slate {
   }
 
   private disableGroupResizeRotate() {
-    console.log("SELECTION_DEBUG: Disabling group resize/rotate");
-
     // Disable individual resize/rotate on all selected nodes
     this.selectedNodes.forEach((node) => {
       node.disableResizeRotate();
@@ -2424,8 +2364,6 @@ export class Slate {
   }
 
   private createGroupResizeRotate() {
-    console.log("SELECTION_DEBUG: Creating group resize/rotate controller");
-
     // Remove existing group controller
     if (this.groupResizeRotate) {
       this.groupResizeRotate.remove();
@@ -2679,8 +2617,6 @@ export class Slate {
   }
 
   private handleGroupResize(event: any) {
-    console.log("SELECTION_DEBUG: Group resize event", event);
-
     const { box } = event.detail;
     const originalGroupBBox = this.calculateGroupBoundingBox();
 
@@ -2705,8 +2641,6 @@ export class Slate {
   }
 
   private handleGroupRotate(event: any) {
-    console.log("SELECTION_DEBUG: Group rotate event", event);
-
     const { angle } = event.detail;
     const groupBBox = this.calculateGroupBoundingBox();
     const centerX = groupBBox.x + groupBBox.width / 2;
@@ -3131,7 +3065,6 @@ export class Slate {
   /** Deselect a single node. */
   public deselectNode(node: Node) {
     if (this.selectedNodes.includes(node)) {
-      console.log("SELECTION_DEBUG: Deselecting node", node.id);
       this.selectedNodes = this.selectedNodes.filter((n) => n !== node);
       node.onDeselected();
       this.putAwaySelectionUi(node);
@@ -3194,8 +3127,6 @@ export class Slate {
   }
 
   public clearSelection() {
-    console.log("SELECTION_DEBUG: Clearing selection");
-
     // Notify all selected nodes they're being deselected
     this.selectedNodes.forEach((node) => {
       node.onDeselected();

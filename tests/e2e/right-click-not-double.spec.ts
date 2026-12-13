@@ -66,6 +66,30 @@ test.describe("a right click never counts toward a double click", () => {
     await expect(page.locator(".sb-inline-editor")).toHaveCount(0);
   });
 
+  // A Mac's Control-click is its right click: the browser reports button 0 with ctrlKey, on press and on release.
+  test("on a Mac, left click then Control-click within 200 ms: no editor", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, "platform", { configurable: true, get: () => "MacIntel" });
+    });
+    await bootNote(page);
+    const c = await center(page);
+    const started = Date.now();
+    await page.mouse.click(c.x, c.y);
+    await page.keyboard.down("Control");
+    await page.mouse.click(c.x, c.y);
+    await page.keyboard.up("Control");
+    expect(Date.now() - started).toBeLessThan(200);
+    await page.waitForTimeout(300);
+    await expect(page.locator(".sb-inline-editor")).toHaveCount(0);
+    // Then a plain click: still no editor (the Control-click was not the first click of a pair).
+    await page.keyboard.down("Control");
+    await page.mouse.click(c.x, c.y);
+    await page.keyboard.up("Control");
+    await page.mouse.click(c.x, c.y);
+    await page.waitForTimeout(300);
+    await expect(page.locator(".sb-inline-editor")).toHaveCount(0);
+  });
+
   test("two left clicks still open the editor", async ({ page }) => {
     await bootNote(page);
     const c = await center(page);
