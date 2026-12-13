@@ -81,7 +81,9 @@ test.describe("a right click never counts toward a double click", () => {
     expect(Date.now() - started).toBeLessThan(200);
     await page.waitForTimeout(300);
     await expect(page.locator(".sb-inline-editor")).toHaveCount(0);
-    // Then a plain click: still no editor (the Control-click was not the first click of a pair).
+    // Then a plain click: still no editor (the Control-click was not the first click of a pair). Wait past the
+    // double-click window first, so the first click above cannot pair with it.
+    await page.waitForTimeout(500);
     await page.keyboard.down("Control");
     await page.mouse.click(c.x, c.y);
     await page.keyboard.up("Control");
