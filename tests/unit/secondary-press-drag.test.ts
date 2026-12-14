@@ -34,6 +34,7 @@ afterAll(() => {
 });
 
 let slate: Slate | null = null;
+const host = () => document.body;
 afterEach(() => {
   try {
     slate?.destroy();
@@ -188,6 +189,97 @@ describe("a line pressed with a secondary press", () => {
     expect(onLineClick).not.toHaveBeenCalled();
     pressRelease(con.hitArea.node);
     expect(onLineClick).toHaveBeenCalledTimes(1);
+  });
+
+  // Edges E9 (2026-12-14): after the secondary press stopped counting as a click, a right-click or a Mac's
+  // Control-click on a line showed only the browser's own menu, and the line's options lost their path. The
+  // context menu on a line now shows its cog, as a click does; the press itself still never drags or clicks.
+  it("the context menu on the line (its hit area or the line itself) asks for its cog and keeps the browser's menu away", () => {
+    setPlatform("MacIntel");
+    const { con, onLineClick } = line();
+    onLineClick.mockReturnValue(true);
+    con.hitArea = con.container.path("M0 0 L100 100");
+    con.connector = con.container.path("M0 0 L100 100");
+    setupClickHandlers(con, {});
+    // the press itself is no click on the line
+    pressRelease(con.hitArea.node, { ctrlKey: true });
+    expect(onLineClick).not.toHaveBeenCalled();
+    for (const el of [con.hitArea.node, con.connector.node]) {
+      const menu = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 0, ctrlKey: true, clientX: 50, clientY: 50 });
+      el.dispatchEvent(menu);
+      expect(menu.defaultPrevented).toBe(true);
+    }
+    expect(onLineClick).toHaveBeenCalledTimes(2);
+    // a line that does not take it (a read-only slate) leaves the browser's menu
+    onLineClick.mockReturnValue(false);
+    const menu = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 });
+    con.hitArea.node.dispatchEvent(menu);
+    expect(onLineClick).toHaveBeenCalledTimes(3);
+    expect(menu.defaultPrevented).toBe(false);
+  });
+});
+
+describe("a line on a slate, opened by its context menu", () => {
+  async function linked(options: any = {}) {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    slate = new Slate(host, options);
+    const a: any = slate.addNode({ id: "A", x: 100, y: 100, width: 160, height: 80, text: "A" } as any);
+    const b: any = slate.addNode({ id: "B", x: 500, y: 100, width: 160, height: 80, text: "B" } as any);
+    await Promise.all([a.ready, b.ready]);
+    a.relationships.addAssociation(b, { id: "A->B" });
+    const connection: any = [...a.connector.connections.values()].find((c: any) => c.source === a);
+    expect(connection?.connectable?.hitArea).toBeTruthy();
+    const selected = vi.spyOn(slate as any, "setSelectedLine");
+    return { a, b, con: connection.connectable, selected };
+  }
+  const fire = (el: Element, type: string, init: any = {}) => {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 300, clientY: 140, ...init });
+    Object.defineProperty(event, "which", { value: (init.button ?? 0) + 1 });
+    el.dispatchEvent(event);
+    return event;
+  };
+
+  it("a Mac's Control-press-drag on the line neither moves nor selects it; its context menu then shows the cog", async () => {
+    setPlatform("MacIntel");
+    const { a, b, con, selected } = await linked();
+    const path = con.connector.node.getAttribute("d");
+    const el = con.hitArea.node;
+    fire(el, "mousedown", { ctrlKey: true, buttons: 1 });
+    window.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, ctrlKey: true, buttons: 1, clientX: 380, clientY: 220 }));
+    fire(el, "mouseup", { ctrlKey: true, buttons: 0, clientX: 380, clientY: 220 });
+    window.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, ctrlKey: true, buttons: 0, clientX: 380, clientY: 220 }));
+    expect(con.connector.node.getAttribute("d")).toBe(path);
+    expect([a.options.x, a.options.y, b.options.x, b.options.y]).toEqual([100, 100, 500, 100]);
+    expect(selected).not.toHaveBeenCalled();
+    expect((slate as any)._activeLineCog).toBeFalsy();
+    const menu = fire(el, "contextmenu", { ctrlKey: true });
+    expect(menu.defaultPrevented).toBe(true);
+    expect(selected).toHaveBeenCalledTimes(1);
+    expect(selected.mock.calls[0][0]).toBe(a);
+    expect(host().querySelector(".line-cog")).not.toBeNull();
+    // the note menu is the notes' own: none opens over a line
+    expect(document.querySelector(".sb-context-menu")).toBeNull();
+    expect(con.connector.node.getAttribute("d")).toBe(path);
+  });
+
+  it("a right-click on the line shows its cog with the host's settings button", async () => {
+    setPlatform("Win32");
+    const onLineMenuRequested = vi.fn();
+    const { con, selected } = await linked({ events: { onLineMenuRequested } });
+    const menu = fire(con.connector.node, "contextmenu", { button: 2 });
+    expect(menu.defaultPrevented).toBe(true);
+    expect(selected).toHaveBeenCalledTimes(1);
+    expect(host().querySelector(".line-cog .line-tool-cog")).not.toBeNull();
+  });
+
+  it("on a read-only slate the line keeps the browser's own menu and is not selected", async () => {
+    setPlatform("MacIntel");
+    const { con, selected } = await linked();
+    vi.spyOn(slate as any, "isReadOnly").mockReturnValue(true);
+    const menu = fire(con.hitArea.node, "contextmenu", { button: 2 });
+    expect(menu.defaultPrevented).toBe(false);
+    expect(selected).not.toHaveBeenCalled();
   });
 });
 

@@ -118,11 +118,21 @@ function setupClickHandlers(con, activeConnectorRef) {
     mouseDownPos = null;
   }
 
+  // The context menu on a line (a right-click, a Mac's Control-click, a long press on a touch screen) selects
+  // it and shows its cog, as a click does, instead of the browser's own menu: the press itself never drags or
+  // clicks (handleMouseDown). The host's onLineClick answers true when the line took it (a read-only slate does
+  // not, so the browser's menu stays there).
+  function handleContextMenu(event) {
+    if (con.onLineClick?.(event) === true) event.preventDefault();
+  }
+
   // Use mousedown/mouseup for click detection instead of .click()
   con.hitArea.on("mousedown", handleMouseDown);
   con.hitArea.on("mouseup", handleMouseUp);
+  con.hitArea.on("contextmenu", handleContextMenu);
   con.connector.on("mousedown", handleMouseDown);
   con.connector.on("mouseup", handleMouseUp);
+  con.connector.on("contextmenu", handleContextMenu);
 }
 
 /**

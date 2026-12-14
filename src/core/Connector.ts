@@ -377,9 +377,13 @@ export class Connector {
       // Clicking a connection line shows a cog affordance; clicking the cog
       // asks the HOST to open its line-properties pane (M1/M2). Wired via the
       // vendored onLineClick hook (fires on a clean click of the line/hit area).
+      // The context menu on the line (a right-click, a Mac's Control-click) comes here too: a deliberate press for
+      // the line's options, never a drag. It says whether the line took it (a read-only slate leaves the browser's
+      // own menu).
       connectableObj.onLineClick = () => {
-        if (this.node.slate?.isReadOnly?.()) return;
+        if (this.node.slate?.isReadOnly?.()) return false;
         this.showLineCog(connection, connectableObj, targetNode.id);
+        return true;
       };
 
       // Miro-style: endpoint handles are hidden (CSS) until the connection is
