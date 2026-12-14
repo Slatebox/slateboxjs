@@ -6,26 +6,21 @@
 import { ORTHO, defaultOrthogonal } from "./orthoElbows.js";
 import { loadHandles } from "./handlesLazy.js";
 import { schedulePrefetch } from "./linePartsPrefetch.js";
+import { redrawInTurns } from "./redrawInTurns.js";
 export { ORTHO, defaultOrthogonal };
 
 let routing = null;
 let loading = null;
 const waiting = new Set();
 
-/** Fetch the routing (once); resolves with the module. */
+/** Fetch the routing (once); resolves with the module once every line that waited has drawn again, a few per turn. */
 export function loadOrthoRoute() {
   if (!loading) {
-    loading = import("./orthoRoute.js").then((mod) => {
+    loading = import("./orthoRoute.js").then(async (mod) => {
       routing = mod;
       const ready = [...waiting];
       waiting.clear();
-      for (const fn of ready) {
-        try {
-          fn();
-        } catch (error) {
-          console.warn("[slatebox] a line could not draw again after the routing arrived", error);
-        }
-      }
+      await redrawInTurns(ready);
       return mod;
     });
   }
