@@ -1,6 +1,6 @@
-import { Z as O, am as _, an as I, a4 as N, ao as A, ap as p, aq as T, ar as u, as as m } from "./describe-CIrePt5w.mjs";
-import { r as F, at as G, A as w, t as $, au as x, av as U, aw as X, ax as V, ay as v, S as W, az as z, aA as B, x as H, E as j, U as J, J as Z, F as q, aB as Q, a6 as aa, a7 as sa, aa as ea, aC as ta, aD as na, ab as oa, M as ra, aE as ia, ac as da, k as Ea, ad as Sa, aF as la, a0 as Ta, aG as _a, aH as ca, aI as Oa, G as Ia, H as Na, aJ as Aa, aK as pa, aL as ua, ae as ma, aM as ha, aN as La, aO as ga, aP as Ra, aQ as fa, aR as ba, I as Ma, T as Pa, aS as Ca, X as Da, _ as ya, aT as ka, aU as Ya, aV as Ka, aW as Fa, aX as Ga, aY as wa, Y as $a, aZ as xa, a8 as Ua, a9 as Xa, af as Va, i as va, g as Wa, j as za, h as Ba, m as Ha, a_ as ja, a$ as Ja, b0 as Za, b1 as qa, b2 as Qa, l as as, p as ss, b3 as es, ag as ts, b4 as ns, b5 as os, u as rs, ah as is, ai as ds, b6 as Es, b7 as Ss, aj as ls, ak as Ts, b8 as _s, al as cs, b9 as Os, q as Is, ba as Ns, bb as As, bc as ps, a5 as us, V as ms, bd as hs, be as Ls, bf as gs } from "./describe-CIrePt5w.mjs";
-import "./ShapeRegistry-D2JKY-fe.mjs";
+import { Z as O, am as _, an as I, a4 as N, ao as A, ap as p, aq as T, ar as u, as as m } from "./describe-1lV3BPZQ.mjs";
+import { r as K, at as F, A as G, t as w, au as x, av as $, aw as U, ax as X, ay as V, S as v, az as W, aA as z, x as B, E as H, U as j, J, F as Z, aB as q, a6 as Q, a7 as aa, aa as sa, aC as ea, aD as ta, ab as na, M as oa, aE as ra, ac as ia, k as da, ad as Ea, aF as Sa, a0 as la, aG as Ta, aH as _a, aI as ca, G as Oa, H as Ia, aJ as Na, aK as Aa, aL as pa, ae as ua, aM as ma, aN as ha, aO as La, aP as ga, aQ as Ra, aR as fa, I as ba, T as Pa, aS as Ma, X as Ca, _ as Da, aT as ya, aU as ka, aV as Ya, aW as Ka, aX as Fa, aY as Ga, Y as wa, aZ as xa, a8 as $a, a9 as Ua, af as Xa, i as Va, g as va, j as Wa, h as za, m as Ba, a_ as Ha, a$ as ja, b0 as Ja, b1 as Za, b2 as qa, l as Qa, p as as, b3 as ss, ag as es, b4 as ts, b5 as ns, u as os, ah as rs, ai as is, b6 as ds, b7 as Es, aj as Ss, ak as ls, b8 as Ts, al as _s, b9 as cs, q as Os, ba as Is, bb as Ns, bc as As, a5 as ps, V as us, bd as ms, be as hs, bf as Ls } from "./describe-1lV3BPZQ.mjs";
+import { n as Rs } from "./ShapeRegistry-B_fxo3iZ.mjs";
 const h = ["text", "shape", "x", "y", "width", "height", "rotationAngle", "locked", "templateCategory", "hiddenControls"], L = [
   "lineColor",
   "lineWidth",
@@ -11,7 +11,7 @@ const h = ["text", "shape", "x", "y", "width", "height", "rotationAngle", "locke
   "showParentArrow",
   "showChildArrow"
 ];
-function y(r) {
+function D(r) {
   const e = O(r), i = e.nodes.filter((n) => !_(n)), t = new Set(e.nodes.filter(_).map((n) => n.options.id)), l = i.slice(0, 150).map((n) => {
     const a = I(n, h);
     return {
@@ -51,22 +51,22 @@ function y(r) {
 const g = /^\s*-?\d+(?:\.\d+)?\s*$/, R = /^\s*\d+\s*$/, f = {
   add_nodes: { count: "integer", x: "number", y: "number", width: "number", height: "number" },
   arrange_nodes: { gap: "number" }
-}, c = { textXAlign: m, textYAlign: u }, b = { center: "middle", centre: "middle" }, M = { add_nodes: "style", update_nodes: "changes" };
-function P(r, e) {
+}, c = { textXAlign: m, textYAlign: u }, b = { center: "middle", centre: "middle" }, P = { add_nodes: "style", update_nodes: "changes" };
+function M(r, e) {
   if (typeof e != "string") return;
   const i = e.trim().toLowerCase(), t = b[i] ?? i;
   return c[r].includes(t) && t !== e ? t : void 0;
 }
-function k(r) {
+function y(r) {
   if (!T(r) || !Array.isArray(r.operations)) return { plan: r, changes: [] };
   const e = [], i = r.operations.map((t, l) => {
     if (!T(t) || typeof t.kind != "string") return t;
-    const d = `Operation ${l + 1}`, n = f[t.kind], a = M[t.kind];
+    const d = `Operation ${l + 1}`, n = f[t.kind], a = P[t.kind];
     if (!n && !a) return t;
     const s = { ...t };
     if (a && T(s[a]))
       for (const o of Object.keys(c)) {
-        const E = P(o, s[a][o]);
+        const E = M(o, s[a][o]);
         E !== void 0 && (e.push(`${d} ${a}.${o} ${JSON.stringify(s[a][o])} read as "${E}".`), s[a] = { ...s[a], [o]: E });
       }
     for (const [o, E] of Object.entries(n ?? {})) {
@@ -78,108 +78,109 @@ function k(r) {
   return e.length ? { plan: { ...r, operations: i }, changes: e } : { plan: r, changes: e };
 }
 export {
-  F as ARTWORK_ALIGNS,
-  G as ARTWORK_ELEMENTS,
-  w as ARTWORK_FITS,
-  $ as ARTWORK_LIMITS,
+  K as ARTWORK_ALIGNS,
+  F as ARTWORK_ELEMENTS,
+  G as ARTWORK_FITS,
+  w as ARTWORK_LIMITS,
   x as BACKGROUND_GLOWS_MAX,
-  U as BORDER_STYLES,
-  X as CONNECTOR_KEYS,
-  V as CONNECTOR_STYLE_KEYS,
-  v as DEFAULT_FONTS,
-  W as DESIGN_TOOLS_MAX_BYTES,
-  z as DOCUMENT_OPTION_KEYS,
-  B as EFFECTS,
-  H as ELEVATIONS,
-  j as ELEVATION_LAYERS,
-  J as EXPORT_MODES,
-  Z as FONT_STYLES,
-  q as FONT_WEIGHTS,
-  Q as GRADIENT_LIMITS,
-  aa as INK_DEFAULTS,
-  sa as INK_LIMITS,
-  ea as INK_TOOLS,
-  ta as LAYOUTS,
-  na as LIMITS,
-  oa as MEDIA_FRAME_ORIGINS,
-  ra as MEDIA_HOST_NAMES,
-  ia as MEDIA_LIMITS,
-  da as MEDIA_NOTE_SIZE,
-  Ea as MEDIA_PRECONNECT,
-  Sa as MEDIA_PROVIDERS,
-  la as NODE_INTENT_KEYS,
-  Ta as NODE_KEYS,
-  _a as NODE_STYLE_KEYS,
-  ca as NOTE_GRADIENT_TYPES,
-  Oa as NOTE_READ_KEYS,
-  Ia as NOTE_ROLES,
-  Na as NUMERIC_STYLES,
-  Aa as OPERATION_FIELDS,
-  pa as OperationPlanError,
-  ua as PAGE_NOTE_SIZE,
-  ma as PHOTO_LIMITS,
-  ha as PHOTO_NOTE_LONG_SIDE,
-  La as PRESETS,
-  ga as READ_LIMITS,
-  Ra as SLATE_KEYS,
-  fa as SLATE_OPERATION_KINDS,
-  ba as SLATE_OPERATION_TOOL,
-  Ma as TEXT_TRANSFORMS,
+  $ as BORDER_STYLES,
+  U as CONNECTOR_KEYS,
+  X as CONNECTOR_STYLE_KEYS,
+  V as DEFAULT_FONTS,
+  v as DESIGN_TOOLS_MAX_BYTES,
+  W as DOCUMENT_OPTION_KEYS,
+  z as EFFECTS,
+  B as ELEVATIONS,
+  H as ELEVATION_LAYERS,
+  j as EXPORT_MODES,
+  J as FONT_STYLES,
+  Z as FONT_WEIGHTS,
+  q as GRADIENT_LIMITS,
+  Q as INK_DEFAULTS,
+  aa as INK_LIMITS,
+  sa as INK_TOOLS,
+  ea as LAYOUTS,
+  ta as LIMITS,
+  na as MEDIA_FRAME_ORIGINS,
+  oa as MEDIA_HOST_NAMES,
+  ra as MEDIA_LIMITS,
+  ia as MEDIA_NOTE_SIZE,
+  da as MEDIA_PRECONNECT,
+  Ea as MEDIA_PROVIDERS,
+  Sa as NODE_INTENT_KEYS,
+  la as NODE_KEYS,
+  Ta as NODE_STYLE_KEYS,
+  _a as NOTE_GRADIENT_TYPES,
+  ca as NOTE_READ_KEYS,
+  Oa as NOTE_ROLES,
+  Ia as NUMERIC_STYLES,
+  Na as OPERATION_FIELDS,
+  Aa as OperationPlanError,
+  pa as PAGE_NOTE_SIZE,
+  ua as PHOTO_LIMITS,
+  ma as PHOTO_NOTE_LONG_SIDE,
+  ha as PRESETS,
+  La as READ_LIMITS,
+  ga as SLATE_KEYS,
+  Ra as SLATE_OPERATION_KINDS,
+  fa as SLATE_OPERATION_TOOL,
+  ba as TEXT_TRANSFORMS,
   Pa as TYPE_LIMITS,
-  Ca as VIDEO_PROVIDERS,
-  Da as alignPositions,
-  ya as applyPlanToJSON,
-  ka as backgroundOf,
-  Ya as checkArtwork,
-  Ka as checkPart,
-  Fa as contractLimits,
-  Ga as contractLists,
-  wa as describeOperations,
-  $a as distributePositions,
+  Ma as VIDEO_PROVIDERS,
+  Ca as alignPositions,
+  Da as applyPlanToJSON,
+  ya as backgroundOf,
+  ka as checkArtwork,
+  Ya as checkPart,
+  Ka as contractLimits,
+  Fa as contractLists,
+  Ga as describeOperations,
+  wa as distributePositions,
   xa as groupPlanErrors,
-  Ua as inkNote,
-  Xa as inkOutline,
+  $a as inkNote,
+  Ua as inkOutline,
   N as isInkNote,
-  Va as isMediaUrl,
-  va as isVideoProvider,
-  Wa as mediaClip,
-  za as mediaEmbedUrl,
-  Ba as mediaLabel,
-  Ha as mediaNoteSize,
-  ja as naturalOperationFallback,
-  k as normalizePlan,
-  Ja as operationFieldsByKind,
-  Za as operationPlanRetryPrompt,
-  qa as operationRanges,
-  Qa as operationsDescription,
-  as as parseArtwork,
-  ss as parseMediaUrl,
-  es as parseStart,
-  ts as photoNoteSize,
-  ns as planErrorHints,
-  os as planErrorsOf,
+  Xa as isMediaUrl,
+  Va as isVideoProvider,
+  va as mediaClip,
+  Wa as mediaEmbedUrl,
+  za as mediaLabel,
+  Ba as mediaNoteSize,
+  Ha as naturalOperationFallback,
+  y as normalizePlan,
+  Rs as notePos,
+  ja as operationFieldsByKind,
+  Ja as operationPlanRetryPrompt,
+  Za as operationRanges,
+  qa as operationsDescription,
+  Qa as parseArtwork,
+  as as parseMediaUrl,
+  ss as parseStart,
+  es as photoNoteSize,
+  ts as planErrorHints,
+  ns as planErrorsOf,
   p as readConnector,
-  rs as readFontWeight,
-  is as readInk,
-  ds as readInkValue,
-  Es as readMedia,
-  Ss as readMediaValue,
+  os as readFontWeight,
+  rs as readInk,
+  is as readInkValue,
+  ds as readMedia,
+  Es as readMediaValue,
   I as readNote,
-  ls as readPhoto,
-  Ts as readPhotoValue,
-  _s as readSlate,
-  cs as recognizeInk,
-  Os as rotatedBounds,
-  Is as sanitizeArtwork,
-  Ns as slateOperationPlanSchema,
-  As as storeInk,
-  ps as storePhoto,
-  y as summarizeSlate,
-  us as tidyInkOptions,
-  ms as tidyPositions,
-  hs as toSlateDocument,
+  Ss as readPhoto,
+  ls as readPhotoValue,
+  Ts as readSlate,
+  _s as recognizeInk,
+  cs as rotatedBounds,
+  Os as sanitizeArtwork,
+  Is as slateOperationPlanSchema,
+  Ns as storeInk,
+  As as storePhoto,
+  D as summarizeSlate,
+  ps as tidyInkOptions,
+  us as tidyPositions,
+  ms as toSlateDocument,
   O as toStoredSlate,
-  Ls as treePositions,
-  gs as validatePlan
+  hs as treePositions,
+  Ls as validatePlan
 };
 //# sourceMappingURL=operations.mjs.map

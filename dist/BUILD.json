@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "2ca06a7ae5919f8719441dffc0b26a4a03ffcce5",
-  "branch": "fix/engine-ctrl-drag-1213",
+  "commit": "25372e212233537a81509a283427017a19eb7b54",
+  "branch": "fix/course-and-engine-leftovers-1214",
   "dirty": false,
-  "builtAt": "2026-12-13T20:58:14.862Z"
+  "builtAt": "2026-12-14T11:28:26.905Z"
 }

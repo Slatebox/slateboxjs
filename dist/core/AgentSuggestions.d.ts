@@ -1,3 +1,5 @@
+/** A stored (v1) note's options as the engine's, for a ghost: position, size and words, the rest as stored. */
+export declare function storedNote(v1: Record<string, any>): Record<string, any>;
 export declare const GHOST_PREFIX = "ghost-";
 export declare const ghostIdOf: (nodeId: string) => string;
 export type SuggestionKind = 'add' | 'update' | 'remove' | 'link' | 'unlink';

@@ -6,6 +6,7 @@
  */
 import type { NodeOptions } from "./Node";
 import type { SlateOptions } from "./Slate";
+export { notePos } from "./notePos";
 /** Convert v1 node JSON properties to v2 NodeOptions */
 export declare function v1NodeToV2(v1: Record<string, any>): Partial<NodeOptions>;
 /**

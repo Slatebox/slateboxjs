@@ -30,6 +30,7 @@ export type { PhotoValue } from "./photo";
 export { INK_TOOLS, INK_LIMITS, INK_DEFAULTS, readInkValue, inkOutline, inkNote, storeInk, isInkNote, readInk, recognizeInk, tidyInkOptions } from "./ink";
 export type { InkTool, InkPoint, InkValue, StoredInk, InkShape } from "./ink";
 export { normalizePlan } from "./normalize";
+export { notePos } from "../core/notePos";
 export type { NormalizedPlan } from "./normalize";
 export { groupPlanErrors, planErrorHints, planErrorsOf, operationRanges } from "./errors";
 export type { PlanErrorGroup } from "./errors";
