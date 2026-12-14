@@ -20,11 +20,11 @@ flowchart LR
     ga_hc7xh7jxp5eq["Type package"]
     ga_i4o2wh5lqyyr["Agent"]
     ga_ksmeeikok6vl["Defs scope"]
-    ga_mdcf2kvxetbd["Camera"]
     ga_nmgd7slg4blb["Main parts"]
     ga_oadlk34dwjfh["Container background"]
     ga_p2brgrfhmwom["Node"]
     ga_pkbbqx75sx3a["Slate<br>3 modules"]
+    ga_tll62y22cvu6["Resize rotate"]
   end
   ga_bhvgocob3vqf[/"Keys and shapes<br>5 components"/]
   ga_tknkfh2dvxdi["Public interface"]
@@ -33,43 +33,43 @@ flowchart LR
   ga_hc7xh7jxp5eq -->|"uses"| ga_bhvgocob3vqf
   ga_hc7xh7jxp5eq -->|"uses"| ga_wacdoyqydfut
   ga_ksmeeikok6vl <-->|"uses"| ga_nmgd7slg4blb
-  ga_ksmeeikok6vl <-->|"uses"| ga_pkbbqx75sx3a
   ga_nmgd7slg4blb <-->|"uses"| ga_pkbbqx75sx3a
-  ga_p2brgrfhmwom -->|"uses"| ga_7o53zgzpnzzs
+  ga_p2brgrfhmwom -->|"uses"| ga_i4o2wh5lqyyr
   ga_p2brgrfhmwom <-->|"uses"| ga_pkbbqx75sx3a
   ga_pkbbqx75sx3a -->|"uses"| ga_hc7xh7jxp5eq
+  ga_pkbbqx75sx3a -->|"uses"| ga_i4o2wh5lqyyr
   ga_pkbbqx75sx3a -->|"uses"| ga_wacdoyqydfut
   ga_tknkfh2dvxdi -->|"uses"| ga_p2brgrfhmwom
   ga_tknkfh2dvxdi -->|"uses"| ga_pkbbqx75sx3a
   ga_yzfai3hcxpxl -->|"uses"| ga_pkbbqx75sx3a
 
-  ga_25qnahacpewl ~~~ ga_2misvfyrsjpi ~~~ ga_3ghdxb47jfpv ~~~ ga_i4o2wh5lqyyr
-  ga_mdcf2kvxetbd ~~~ ga_oadlk34dwjfh
+  ga_25qnahacpewl ~~~ ga_2misvfyrsjpi ~~~ ga_3ghdxb47jfpv ~~~ ga_7o53zgzpnzzs
+  ga_oadlk34dwjfh ~~~ ga_tll62y22cvu6
 ```
 
-As of Slatebox/slateboxjs @ 96d9589.
+As of Slatebox/slateboxjs @ 06a14dc.
 
 Main engine: The main code that powers the engine. A part with modules opens them; the others link to their folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 
-Icons from Noun Project (public domain): Lightning Bolt by Robin Locksley, Package by zahrotul fuadah, Paint Brush by Kurt Rasos, Puzzle by CRUIZY GRAPHIC, code by BlockSurvey, hierarchy by Stephen Copinger, website by Selot Lo.
+Icons from Noun Project (public domain): Lightning Bolt by Robin Locksley, Package by zahrotul fuadah, Puzzle by CRUIZY GRAPHIC, code by BlockSurvey, hierarchy by Stephen Copinger, website by Selot Lo.
 
 ## Parts
 
-- **Slate**: Code in src/core: Artwork.ts, BirdsEye.ts and Collab.ts and 17 more.
-- **Node**: Code in src/core: Animations.ts, CardLook.ts and DragPolicy.ts and 14 more.
+- **Slate**: Code in src/core: Artwork.ts, BirdsEye.ts and Collab.ts and 15 more.
+- **Node**: Code in src/core: Animations.ts, Camera.ts and CardLook.ts and 14 more.
 - **Shape registry**: Code in src/core: PathGeometry.ts, ShapeRegistry.ts and lineLayer.ts and 3 more.
 - **Type package**: Code in src/core: InkTool.ts, Invoker.ts and SlateOperations.ts and 3 more.
+- **Agent**: Code in src/core: AgentPresence.ts, AgentSuggestions.ts and FontLoader.ts and 3 more.
 - **Defs scope**: Code in src/core: ArtworkDraw.ts, MediaInput.ts and defsScope.ts and 3 more.
 - **View cull handle**: Code in src/core: Export.ts, exportFonts.ts and exportModes.ts and 2 more.
 - **Main parts**: Code in src/core: ContextMenu.ts, MediaNote.ts and Presentation.ts and 2 more.
 - **Line**: Code in src/core: Comments.ts, Connector.ts and LineEnds.ts and 1 more.
 - **Container background**: Code in src/core: Paint.ts, backgroundGrain.ts and containerBackground.ts and 1 more.
 - **Note**: Code in src/core: legacySvg.ts, noteExtras.ts and noteExtrasLazy.ts and 1 more.
-- **Agent**: Code in src/core: AgentPresence.ts, AgentSuggestions.ts and agentPresenceText.ts.
-- **Camera**: Code in src/core: Camera.ts, drillNav.ts and gpuCamera.ts.
+- **Resize rotate**: Code in src/core: MultiSelection.ts, ResizeRotate.ts and RotateKnob.ts and 1 more.
 
 ## Drill into
 
-- [Slate modules](../modules/slate.md): Code in src/core: Artwork.ts, BirdsEye.ts and Collab.ts and 17 more.
+- [Slate modules](../modules/slate.md): Code in src/core: Artwork.ts, BirdsEye.ts and Collab.ts and 15 more.

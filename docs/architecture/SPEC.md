@@ -2,7 +2,7 @@
 
 The MIT-licensed SVG canvas engine behind Slatebox, the open-source whiteboard for teams and agents.
 
-This file is kept by the Living architecture recipe from Slatebox/slateboxjs as of 96d9589. Edits people make on the architecture slates are kept on the next update.
+This file is kept by the Living architecture recipe from Slatebox/slateboxjs as of 06a14dc. Edits people make on the architecture slates are kept on the next update.
 
 ## System context
 
@@ -37,18 +37,18 @@ The code that handles boards. 5 components.
 
 The main code that powers the engine. 12 components.
 
-- **Slate**: Code in src/core: Artwork.ts, BirdsEye.ts and Collab.ts and 17 more.
-- **Node**: Code in src/core: Animations.ts, CardLook.ts and DragPolicy.ts and 14 more.
+- **Slate**: Code in src/core: Artwork.ts, BirdsEye.ts and Collab.ts and 15 more.
+- **Node**: Code in src/core: Animations.ts, Camera.ts and CardLook.ts and 14 more.
 - **Shape registry**: Code in src/core: PathGeometry.ts, ShapeRegistry.ts and lineLayer.ts and 3 more.
 - **Type package**: Code in src/core: InkTool.ts, Invoker.ts and SlateOperations.ts and 3 more.
+- **Agent**: Code in src/core: AgentPresence.ts, AgentSuggestions.ts and FontLoader.ts and 3 more.
 - **Defs scope**: Code in src/core: ArtworkDraw.ts, MediaInput.ts and defsScope.ts and 3 more.
 - **View cull handle**: Code in src/core: Export.ts, exportFonts.ts and exportModes.ts and 2 more.
 - **Main parts**: Code in src/core: ContextMenu.ts, MediaNote.ts and Presentation.ts and 2 more.
 - **Line**: Code in src/core: Comments.ts, Connector.ts and LineEnds.ts and 1 more.
 - **Container background**: Code in src/core: Paint.ts, backgroundGrain.ts and containerBackground.ts and 1 more.
 - **Note**: Code in src/core: legacySvg.ts, noteExtras.ts and noteExtrasLazy.ts and 1 more.
-- **Agent**: Code in src/core: AgentPresence.ts, AgentSuggestions.ts and agentPresenceText.ts.
-- **Camera**: Code in src/core: Camera.ts, drillNav.ts and gpuCamera.ts.
+- **Resize rotate**: Code in src/core: MultiSelection.ts, ResizeRotate.ts and RotateKnob.ts and 1 more.
 
 ### Keys and shapes
 
