@@ -50,27 +50,6 @@ function deselectConnector(con) {
 }
 
 /**
- * toggleSelection
- * Toggles the selection state of this connector
- *
- * @name toggleSelection
- * @function
- * @param {Connectable} con The connectable instance
- * @param {Object} activeConnectorRef Current active connector reference (passed by reference)
- * @return {undefined}
- */
-function toggleSelection(con, activeConnectorRef) {
-  if (con.isSelected) {
-    deselectConnector(con);
-    if (activeConnectorRef.current === con) {
-      activeConnectorRef.current = null;
-    }
-  } else {
-    selectConnector(con, activeConnectorRef);
-  }
-}
-
-/**
  * setupClickHandlers
  * Sets up click handlers for connector selection with click vs drag detection
  *
@@ -136,22 +115,6 @@ function setupClickHandlers(con, activeConnectorRef) {
 }
 
 /**
- * setConnectorAttachment
- * Sets the connector's attachment type.
- *
- * @name setConnectorAttachment
- * @function
- * @param {Connectable} con The connectable instance
- * @param {String} element Can be either 'source' or 'target'
- * @param {String} type Can be either 'center' or 'perifery'
- * @return {undefined}
- */
-function setConnectorAttachment(con, element, type) {
-  con[element + "Attach"] = type;
-  con.update();
-}
-
-/**
  * setHandleVisibility
  * Shows or hides the connector handles.
  *
@@ -165,65 +128,6 @@ function setHandleVisibility(con, visible) {
   con.showHandles = visible;
   con.update(); // This will create or remove handles based on showHandles
   return con;
-}
-
-/**
- * getHandles
- * Returns the current handle elements.
- *
- * @name getHandles
- * @function
- * @param {Connectable} con The connectable instance
- * @return {Object} Object with sourceHandle and targetHandle properties
- */
-function getHandles(con) {
-  return {
-    sourceHandle: con.sourceHandle,
-    targetHandle: con.targetHandle,
-  };
-}
-
-/**
- * setClickAreaWidth
- * Sets the width of the invisible click area.
- *
- * @name setClickAreaWidth
- * @function
- * @param {Connectable} con The connectable instance
- * @param {Number} width The click area width in pixels
- * @return {Connectable} The connectable instance.
- */
-function setClickAreaWidth(con, width) {
-  con.clickAreaWidth = Math.max(6, width || 12); // Minimum 6px
-  con.hitArea.attr("stroke-width", con.clickAreaWidth);
-  return con;
-}
-
-/**
- * setConnector
- * Sets the connector
- *
- * @name setConnector
- * @function
- * @param {Connectable} con The connectable instance
- * @param {SVGElement} connector Can be either an SVGElement or 'default'
- * @return {undefined}
- */
-function setConnector(con, connector) {
-  if (connector) {
-    con.connector.remove();
-    if (connector == "default") {
-      con.connector = con.container
-        .path()
-        .attr("connectortype", "default")
-        .fill("none")
-        .stroke("#000000")
-        .attr("stroke-width", 2);
-      // Set connector color using the color utility
-      con.connector.stroke(con.color).attr("stroke-width", con.strokeWidth);
-    } else con.connector = connector;
-    con.update();
-  }
 }
 
 /**
@@ -243,41 +147,6 @@ function setType(con, type) {
       con.update();
     }
   }
-}
-
-/**
- * setDebugMode
- * Sets the debug mode for visualizing hit areas.
- *
- * @name setDebugMode
- * @function
- * @param {Connectable} con The connectable instance
- * @param {Boolean} enabled Whether debug mode should be enabled
- * @return {Connectable} The connectable instance.
- */
-function setDebugMode(con, enabled) {
-  con.debugMode = enabled;
-
-  // Update hit area visualization
-  con.hitArea.attr({
-    stroke: con.debugMode ? "#ff0000" : "#000000",
-    "stroke-opacity": con.debugMode ? 0.5 : 0.01,
-  });
-
-  return con;
-}
-
-/**
- * toggleDebugMode
- * Toggles the debug mode for visualizing hit areas.
- *
- * @name toggleDebugMode
- * @function
- * @param {Connectable} con The connectable instance
- * @return {Connectable} The connectable instance.
- */
-function toggleDebugMode(con) {
-  return setDebugMode(con, !con.debugMode);
 }
 
 /**
@@ -432,16 +301,9 @@ function makeInteractive(
 export {
   selectConnector,
   deselectConnector,
-  toggleSelection,
   setupClickHandlers,
-  setConnectorAttachment,
   setHandleVisibility,
-  getHandles,
-  setClickAreaWidth,
-  setConnector,
   setType,
-  setDebugMode,
-  toggleDebugMode,
   makeSelectable,
   makeDraggable,
   makeResizable,

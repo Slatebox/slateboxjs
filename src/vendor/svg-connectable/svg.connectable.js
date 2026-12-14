@@ -34,19 +34,9 @@ import { onOrthoRouteReady } from "./utils/connectorPath.js";
 import {
   selectConnector,
   deselectConnector,
-  toggleSelection,
   setupClickHandlers,
-  setConnectorAttachment,
   setHandleVisibility,
-  getHandles,
-  setClickAreaWidth,
-  setConnector,
   setType,
-  setDebugMode,
-  toggleDebugMode,
-  makeSelectable,
-  makeDraggable,
-  makeResizable,
   makeInteractive,
 } from "./utils/interactions.js";
 
@@ -107,19 +97,10 @@ function hasMethod(element, methodName) {
  *  - [`updateHandles` (Function)](#updatehandles)
  *  - [`setConnectorColor` (Function)](#setconnectorcolorcolor-c)
  *  - [`setMarker` (Function)](#setmarker)
- *  - [`setConnectorAttachment` (Function)](#setconnectorattachment)
  *  - [`setHandleVisibility` (Function)](#sethandlevisibility)
- *  - [`getHandles` (Function)](#gethandles)
- *  - [`setClickAreaWidth` (Function)](#setclickareawidth)
  *  - [`selectConnector` (Function)](#selectconnector)
  *  - [`deselectConnector` (Function)](#deselectconnector)
- *  - [`toggleSelection` (Function)](#toggleselection)
- *  - [`setConnector` (Function)](#setconnector)
  *  - [`setType` (Function)](#settype)
- *  - [`setDebugMode` (Function)](#setdebugmode)
- *  - [`toggleDebugMode` (Function)](#toggledebugmode)
- *  - [`makeSelectable` (Function)](#makeselectableoptions) - *Optional: requires @svgdotjs/svg.select.js*
- *  - [`makeDraggable` (Function)](#makedraggableoptions) - *Optional: requires @svgdotjs/svg.draggable.js*
  *  - [`makeInteractive` (Function)](#makeinteractiveselectoptions-dragoptions) - *Optional: requires interactive plugins*
  */
 
@@ -465,52 +446,12 @@ function connectable(options, elmTarget) {
     }
   };
 
-  con.toggleSelection = function () {
-    toggleSelection(con, globalActiveConnectorRef);
-  };
-
-  con.setConnectorAttachment = function (element, type) {
-    setConnectorAttachment(con, element, type);
-  };
-
   con.setHandleVisibility = function (visible) {
     return setHandleVisibility(con, visible);
   };
 
-  con.getHandles = function () {
-    return getHandles(con);
-  };
-
-  con.setClickAreaWidth = function (width) {
-    return setClickAreaWidth(con, width);
-  };
-
-  con.setConnector = function (connector) {
-    setConnector(con, connector);
-  };
-
   con.setType = function (type) {
     setType(con, type);
-  };
-
-  con.setDebugMode = function (enabled) {
-    return setDebugMode(con, enabled);
-  };
-
-  con.toggleDebugMode = function () {
-    return toggleDebugMode(con);
-  };
-
-  con.makeSelectable = function (options) {
-    return makeSelectable(con, options);
-  };
-
-  con.makeDraggable = function (options) {
-    return makeDraggable(con, options);
-  };
-
-  con.makeResizable = function (options) {
-    return makeResizable(con, options);
   };
 
   con.makeInteractive = function (selectOptions, dragOptions, resizeOptions) {
