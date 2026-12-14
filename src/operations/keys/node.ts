@@ -8,6 +8,7 @@ import { prepareShape, storeCustomShape } from "../../shapes";
 import { PAINT_KEYS } from "./paint";
 import { TYPE_KEYS } from "./type";
 import { ARTWORK_KEYS } from "./artwork";
+import { notePos } from "../../core/notePos";
 
 export interface NodeKey {
   spec: (lists: Lists) => ValueSpec;
@@ -81,7 +82,7 @@ export const NODE_KEYS: Record<string, NodeKey> = {
       options.xPos = value;
       delete options.x;
     },
-    read: (options) => Number(options.xPos ?? options.x ?? 0),
+    read: (options) => notePos(options, 0).x,
   },
   y: {
     spec: () => ({ type: "number", min: -1000000, max: 1000000 }),
@@ -90,7 +91,7 @@ export const NODE_KEYS: Record<string, NodeKey> = {
       options.yPos = value;
       delete options.y;
     },
-    read: (options) => Number(options.yPos ?? options.y ?? 0),
+    read: (options) => notePos(options, 0).y,
   },
   width: { spec: () => ({ type: "number", min: 20, max: 5000 }), description: "Width in canvas units.", ...plain("width") },
   height: { spec: () => ({ type: "number", min: 20, max: 5000 }), description: "Height in canvas units.", ...plain("height") },

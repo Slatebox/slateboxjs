@@ -8,6 +8,9 @@
 import type { NodeOptions } from "./Node";
 import type { SlateOptions } from "./Slate";
 
+// Where a note sits (x/y before xPos/yPos), for every reader that is not the canvas.
+export { notePos } from "./notePos";
+
 // ─── Node property mappings ──────────────────────────────────────────
 
 /** Convert v1 node JSON properties to v2 NodeOptions */

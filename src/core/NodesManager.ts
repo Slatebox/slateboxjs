@@ -1,5 +1,6 @@
 import { Node, NodeOptions } from './Node'
 import type { Slate } from './Slate'
+import { notePos } from './notePos'
 
 /** Whether a line is drawn between the same ends (notes or free point) as a package says. */
 function sameEnds(here: any, data: any): boolean {
@@ -233,11 +234,11 @@ export class NodesManager {
       );
     }
     if (Array.isArray(data.nodeOptions)) {
+      // x/y first, as the canvas draws a note (notePos): a package holding both has a stale v1 copy in xPos
       data.nodeOptions.forEach((n: any) =>
         moves.push({
           id: n.id,
-          x: n.xPos ?? n.x,
-          y: n.yPos ?? n.y,
+          ...notePos(n),
           groupId: n.groupId,
           hasGroupId: Object.prototype.hasOwnProperty.call(n, 'groupId'),
           isLocked: n.isLocked,
@@ -248,7 +249,8 @@ export class NodesManager {
     moves.forEach((m) => {
       const node = this.one(m.id);
       if (!node) return;
-      if (typeof m.x === "number" && typeof m.y === "number") {
+      // (a package with no place for a note reads as NaN there: the note stays where it is)
+      if (Number.isFinite(m.x) && Number.isFinite(m.y)) {
         node.position(m.x, m.y, undefined, undefined, duration);
       }
       // onNodesMove is also the established persistence/collaboration package

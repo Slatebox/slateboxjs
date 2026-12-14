@@ -14,6 +14,7 @@
 
 import { pathBBox } from "../core/PathGeometry";
 import { INK_TOOLS, isInkNote, type InkTool } from "./ink-note";
+import { notePos } from "../core/notePos";
 
 export { INK_TOOLS, isInkNote, type InkTool };
 
@@ -225,9 +226,9 @@ export function readInk(options: Record<string, any>): { tool: InkTool; color: s
   const ink = options.ink as StoredInk;
   const sx = finite(ink.w) && ink.w > 0 && finite(options.width) ? options.width / ink.w : 1;
   const sy = finite(ink.h) && ink.h > 0 && finite(options.height) ? options.height / ink.h : 1;
-  // Stored notes keep xPos and yPos (operations/keys/node.ts); a live note's options keep x and y.
-  const ox = Number(options.xPos ?? options.x ?? 0) || 0;
-  const oy = Number(options.yPos ?? options.y ?? 0) || 0;
+  // Stored notes keep xPos and yPos (operations/keys/node.ts); a live note's options keep x and y, which the
+  // canvas draws first when a note holds both (notePos).
+  const { x: ox, y: oy } = notePos(options, 0);
   const points: InkPoint[] = [];
   for (let i = 0; i + 2 < ink.points.length; i += 3) {
     const pressure = finite(ink.points[i + 2]) ? ink.points[i + 2] : 0.5;

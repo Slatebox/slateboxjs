@@ -19,6 +19,7 @@
  * paints them (the slate's list order).
  */
 import { firstNoteOverLines } from "./lineLayer";
+import { notePos } from "./notePos";
 import { resolveShapePath, shapePathAt } from "./ShapeRegistry";
 import { parseShapePath, flattenShape } from "../shapes";
 // @ts-ignore: plain JS vendor module
@@ -119,11 +120,9 @@ export function lineNotesOf(slate: any): LineNote[] {
     const rotate = num(typeof o.rotate === "object" && o.rotate ? o.rotate.rotationAngle : o.rotate, 0);
     out.push({
       id: String(o.id),
-      // x/y before the v1 xPos/yPos, as the engine reads them (compat.ts v1NodeToV2), the app's canvas
-      // shell (canvas-shell-board.mjs) and its agents' slate view (slate-view.mjs) do: a note that holds
-      // both (a live canvas's options after a move) has its fresh place in x/y and a stale v1 copy in xPos.
-      x: num(o.x ?? o.xPos),
-      y: num(o.y ?? o.yPos),
+      // x/y before the v1 xPos/yPos (notePos), as the engine reads them (compat.ts v1NodeToV2): a note that
+      // holds both (a live canvas's options after a move) has its fresh place in x/y and a stale v1 copy in xPos.
+      ...notePos(o, 0),
       width: num(o.width),
       height: num(o.height),
       ...(o.groupId ? { groupId: String(o.groupId) } : {}),

@@ -31,11 +31,12 @@
 // agents' pointers (names, colours, the hexagon, boxes, the canvas's scale) it takes from the presence entry
 // (slateboxjs/presence), which a page with suggestions has loaded already.
 import { agentColor, agentName, boxOf, canvasZoom, clip, hexPoints, overlap, plainLine, type Box } from './AgentPresence'
+import { notePos } from './notePos'
 
 /** A stored (v1) note's options as the engine's, for a ghost: position, size and words, the rest as stored. */
-function storedNote(v1: Record<string, any>): Record<string, any> {
-  const { xPos, yPos, ...rest } = v1
-  return { ...rest, x: Number(xPos ?? v1.x) || 0, y: Number(yPos ?? v1.y) || 0 }
+export function storedNote(v1: Record<string, any>): Record<string, any> {
+  const { xPos: _x, yPos: _y, ...rest } = v1
+  return { ...rest, ...notePos(v1, 0) }
 }
 
 export const GHOST_PREFIX = 'ghost-'

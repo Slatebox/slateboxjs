@@ -77,6 +77,8 @@ export type { PhotoValue } from "./photo";
 export { INK_TOOLS, INK_LIMITS, INK_DEFAULTS, readInkValue, inkOutline, inkNote, storeInk, isInkNote, readInk, recognizeInk, tidyInkOptions } from "./ink";
 export type { InkTool, InkPoint, InkValue, StoredInk, InkShape } from "./ink";
 export { normalizePlan } from "./normalize";
+// Where a note sits, x/y before the v1 xPos/yPos, as the canvas draws it (the app's readers use it too).
+export { notePos } from "../core/notePos";
 export type { NormalizedPlan } from "./normalize";
 export { groupPlanErrors, planErrorHints, planErrorsOf, operationRanges } from "./errors";
 export type { PlanErrorGroup } from "./errors";
