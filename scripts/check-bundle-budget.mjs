@@ -16,7 +16,9 @@ const ceilings = {
   // Lowered 2026-12-13 (fix/engine-ctrl-drag-1213): unused private methods gone (Slate's old group resize/rotate
   // handlers, Node.getNodeEdgePoint), net of the secondary-press guards on every press-drag entry point and the trace
   // lines moving behind globalThis.SLATEBOX_DEBUG (debugLog); was 557,225 / 146,765, the measured size.
-  'slateboxjs.mjs': { raw: 555770, gzip: 146528 },
+  // Lowered 2026-12-14 (fix/course-and-engine-leftovers-1214): the vendored connector's unused methods gone, net of
+  // notePos (one reader of a note's place) and the line's context menu; was 555,770 / 146,528, the measured size.
+  'slateboxjs.mjs': { raw: 554428, gzip: 146273 },
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 140,000 / 39,000, measured 299,818 / 86,496; only the kind over its ceiling moved, to the measured size.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 299,818 / 86,496, the measured size.
   'workshop-model.mjs': { raw: 298867, gzip: 86033 },
@@ -35,7 +37,9 @@ const ceilings = {
   // slate and its operations gets one copy of each module. Measured at that build (6,993 / 3,004 and 9,904 / 3,798),
   // plus a little; their old ceilings (82,276 / 23,791 and 26,000 / 9,000) held the whole contract and line code.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 7,500 / 3,300, the measured size.
-  'operations.mjs': { raw: 6807, gzip: 2915 },
+  // Raised 2026-12-14 (fix/course-and-engine-leftovers-1214): the entry exports notePos, the one reader of a note's
+  // place the app's readers share (x/y before xPos/yPos); was 6,807 / 2,915, the measured size.
+  'operations.mjs': { raw: 6834, gzip: 2924 },
   // The shapes entry (shapes as data) is itself the module the main entry and lines.mjs import. Measured 15,665 / 5,402.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 16,000 / 5,600, the measured size.
   'shapes.mjs': { raw: 15018, gzip: 5080 },
@@ -51,7 +55,9 @@ const ceilings = {
   // What agents suggest, live (ghost notes, one frame, tag and Keep all / Discard all per answer, a ghost's own Keep and
   // Discard): its own entry, loaded when the first suggestion arrives, importing ./presence.mjs for what the two share.
   // Measured at its first build (16,872 / 5,984), plus a little.
-  'suggestions.mjs': { raw: 17500, gzip: 6300 },
+  // Raised 2026-12-14 (fix/course-and-engine-leftovers-1214): a ghost note reads its place through notePos (x/y first);
+  // was 17,500 raw, the measured size (gzip unchanged).
+  'suggestions.mjs': { raw: 17513, gzip: 6300 },
   // A board's rulebook (behaviour.ts): loaded only for a board that has rules, and by a server.
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 20,000 / 6,000, measured 22,810 / 7,314; only the kind over its ceiling moved, to the measured size.
   'workshop-behaviour.mjs': { raw: 22810, gzip: 7314 },
@@ -138,7 +144,9 @@ const ceilings = {
   // Lowered 2026-12-13 (fix/engine-leftovers-1213): the selection code's debug-log leftovers are gone, net of the secondary-press guard; was 559,441 / 147,348, the measured size.
   // Lowered 2026-12-13 (fix/engine-ctrl-drag-1213): the same dead methods gone, net of the secondary-press guards; the
   // debugLog trace lines stay out of this entry (vite.canvas.config.ts dropTraceLines); was 559,191 / 147,294, the measured size.
-  'canvas-canvas-*.mjs': { raw: 558319, gzip: 147061 },
+  // Lowered 2026-12-14 (fix/course-and-engine-leftovers-1214): the vendored connector's unused methods gone, net of
+  // notePos and the line's context menu; was 558,319 / 147,061, the measured size.
+  'canvas-canvas-*.mjs': { raw: 557141, gzip: 146849 },
   // Its parts that wait for a person or a request: the line tool, and the bird's-eye view.
   'canvas-LineTool-*.mjs': { raw: 7000, gzip: 2600 },
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 19,000 / 5,200, the measured size.
@@ -196,7 +204,9 @@ const ceilings = {
   // +1 gzip 2026-12-12 (fix/engine-ids-2-1212): the code is unchanged; only the hash of the canvas chunk it imports
   // from changed (canvas-canvas-<hash>.mjs), and the new name compresses one byte worse. Measured 12,932 / 4,785.
   // Raised 2026-12-12 (perf/engine-still-1212): a note's defs are found by the page's id index and the canvas's <defs> is kept once found; was 12,932 / 4,785, the measured size.
-  'canvas-Paint-*.mjs': { raw: 13141, gzip: 4929 },
+  // +1 gzip 2026-12-14 (fix/course-and-engine-leftovers-1214): the code is unchanged; only the hash of the canvas chunk
+  // it imports from changed, and the new name compresses one byte worse. Measured 13,141 / 4,930.
+  'canvas-Paint-*.mjs': { raw: 13141, gzip: 4930 },
   // The pile a drill-in note is drawn as and the drill zoom between a note and its slate (core/drillNav.ts): fetched the first
   // time a host asks for a pile or a drill. 2,675 / 1,200 (canvas) and 2,718 / 1,230 (main) at their first build, plus a little.
   'canvas-drillNav-*.mjs': { raw: 3000, gzip: 1400 },
@@ -401,7 +411,8 @@ if (read('slateboxjs.mjs').toString('utf8').includes('data-agent-suggestions')) 
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out, 385,531 -> 338,780 (-46,751).
   // Lowered 2026-12-13 (fix/engine-leftovers-1213): the selection debug logs left slateboxjs.mjs, 338,780 -> 338,106 (-674).
   // Lowered 2026-12-13 (fix/engine-ctrl-drag-1213): dead group handlers and getNodeEdgePoint gone, net of the secondary-press guards, 338,106 -> 337,869 (-237).
-  const appCeiling = 337869
+  // Lowered 2026-12-14 (fix/course-and-engine-leftovers-1214): the connector's unused methods gone, net of notePos, 337,869 -> 337,691.
+  const appCeiling = 337691
   rows.push({ entry: 'an app\'s first load (' + appFiles.length + ' files: slate, model, operations, shapes, lines)', raw: '', 'raw ceiling': '', gzip: app, 'gzip ceiling': appCeiling })
   if (app > appCeiling) problems.push(`An app's first load (${appFiles.join(', ')}) is ${app} bytes gzip, over ${appCeiling.toLocaleString('en-US')}.`)
 }
@@ -445,7 +456,8 @@ const plainBefore = 182795 + 32956
 // legal notices, pure annotations and import() hints stay): 378,695 -> 332,051 (-46,644). Still +62,023 over the goal.
 // Lowered 2026-12-13 (fix/engine-leftovers-1213): the selection debug logs left slateboxjs.mjs, 332,051 -> 331,377 (-674).
 // Lowered 2026-12-13 (fix/engine-ctrl-drag-1213): dead group handlers and getNodeEdgePoint gone, net of the secondary-press guards, 331,377 -> 331,140 (-237).
-const plainCeiling = 331140
+// Lowered 2026-12-14 (fix/course-and-engine-leftovers-1214): the vendored connector's unused methods gone, net of notePos and the line's context menu, 331,140 -> 330,962 (-178).
+const plainCeiling = 330962
 if (plain > plainCeiling) problems.push(`A plain slate (${plainFiles.join(', ')}) loads ${plain} bytes gzip, ${plain - plainCeiling} over its ceiling of ${plainCeiling} (2026-12-12, built without comments).`)
 // A selected line's end handles are fetched on their own (handles-*.mjs), never with a plain slate's first load.
 for (const name of plainFiles) if (/^handles-/.test(name)) problems.push(`A plain slate loads ${name}: a line's end handles are fetched once the page is idle (utils/handlesPrefetched.js).`)
