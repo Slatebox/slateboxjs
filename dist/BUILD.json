@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "25372e212233537a81509a283427017a19eb7b54",
-  "branch": "fix/course-and-engine-leftovers-1214",
+  "commit": "f7c20c58fe35238e8b0978318c3529a2fc090e98",
+  "branch": "perf/boot-tbt-budget-1214",
   "dirty": false,
-  "builtAt": "2026-12-14T11:28:26.905Z"
+  "builtAt": "2026-12-14T23:54:14.980Z"
 }
