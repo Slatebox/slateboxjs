@@ -13,15 +13,18 @@ let routing = null;
 let loading = null;
 const waiting = new Set();
 
-/** Fetch the routing (once); resolves with the module once every line that waited has drawn again, a few per turn. */
+/**
+ * Fetch the routing (once); resolves with it ({ orthogonalPoints }) once every line that waited has drawn again, a few
+ * per turn. The chunk is orthoRoutePoints.js, which exports orthogonalPoints alone.
+ */
 export function loadOrthoRoute() {
   if (!loading) {
-    loading = import("./orthoRoute.js").then(async (mod) => {
-      routing = mod;
+    loading = import("./orthoRoutePoints.js").then(async ({ orthogonalPoints }) => {
+      routing = { orthogonalPoints };
       const ready = [...waiting];
       waiting.clear();
       await redrawInTurns(ready);
-      return mod;
+      return routing;
     });
   }
   return loading;
