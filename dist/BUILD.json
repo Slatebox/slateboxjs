@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "91a9a947d65ed923ae56aa96e1b4465337b704cf",
-  "branch": "perf/app-drawn-lcp-1214",
+  "commit": "ff8a279c4164808eceda70408d71f0307c9deb17",
+  "branch": "perf/boot-tbt-headroom-1214",
   "dirty": false,
-  "builtAt": "2026-12-15T02:19:41.911Z"
+  "builtAt": "2026-12-15T08:22:55.994Z"
 }
