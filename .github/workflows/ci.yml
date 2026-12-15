@@ -53,11 +53,10 @@ jobs:
       - name: Verify packed consumer install and types
         run: npm run verify:package
 
-      # Bundle ceilings (scripts/check-bundle-budget.mjs). Reported on every run; it becomes a
-      # blocking step once the ceilings are re-baselined or the bundles trimmed back under them.
-      - name: Bundle budget (informational)
+      # Bundle ceilings (scripts/check-bundle-budget.mjs), on the build above: a file past its
+      # ceiling fails the run (tests/node/budget-gate.test.mjs). Shed bytes; never raise a ceiling.
+      - name: Bundle budget
         run: npm run check:budget
-        continue-on-error: true
 
       - name: Install Playwright browsers
         run: npx playwright install chromium --with-deps

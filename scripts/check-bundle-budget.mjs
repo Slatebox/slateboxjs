@@ -3,6 +3,7 @@
 // the eager entries must not import the boards entry or Dragology, and the boards entry must share
 // Dragology's chunk instead of carrying its own copy; the agents' drawing stays out of the canvas entry. Run after every dist rebuild: npm run check:budget
 import { readFileSync, readdirSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
 const ceilings = {
@@ -18,20 +19,26 @@ const ceilings = {
   // lines moving behind globalThis.SLATEBOX_DEBUG (debugLog); was 557,225 / 146,765, the measured size.
   // Lowered 2026-12-14 (fix/course-and-engine-leftovers-1214): the vendored connector's unused methods gone, net of
   // notePos (one reader of a note's place) and the line's context menu; was 555,770 / 146,528, the measured size.
-  'slateboxjs.mjs': { raw: 554428, gzip: 146273 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 554,428 / 146,273, the measured size.
+  'slateboxjs.mjs': { raw: 497924, gzip: 140509 },
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 140,000 / 39,000, measured 299,818 / 86,496; only the kind over its ceiling moved, to the measured size.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 299,818 / 86,496, the measured size.
-  'workshop-model.mjs': { raw: 298867, gzip: 86033 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 298,867 / 86,033, the measured size.
+  'workshop-model.mjs': { raw: 275541, gzip: 83563 },
   // The launch plan's, pipeline's and budget's rules: loaded with the kits, or by a server.
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 30,000 / 9,000, measured 44,746 / 13,961; only the kind over its ceiling moved, to the measured size.
-  'workshop-rules.mjs': { raw: 44746, gzip: 13961 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 44,746 / 13,961, the measured size.
+  'workshop-rules.mjs': { raw: 42426, gzip: 13782 },
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 70,000 / 20,000, measured 64,034 / 20,049; only the kind over its ceiling moved, to the measured size.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 70,000 / 20,049, the measured size.
-  'boards.mjs': { raw: 63424, gzip: 19724 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 63,424 / 19,724, the measured size.
+  'boards.mjs': { raw: 59860, gzip: 19363 },
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 206,000 / 61,000, the measured size.
-  'dragology.mjs': { raw: 202257, gzip: 59254 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 202,257 / 59,254, the measured size.
+  'dragology.mjs': { raw: 185659, gzip: 57441 },
   // Measured at release/combined 5d21cac, plus what they may grow.
-  'workshops.mjs': { raw: 84089 + 2000, gzip: 24120 + 1000 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 86,089 / 25,120, the measured size.
+  'workshops.mjs': { raw: 76984, gzip: 22564 },
   // slateboxjs/operations, /shapes and /lines are built with the main entry (vite.config.ts, fix/engine-one-instance):
   // each holds only its own code and imports the rest from the chunks the main entry loads, so a page that loads the
   // slate and its operations gets one copy of each module. Measured at that build (6,993 / 3,004 and 9,904 / 3,798),
@@ -39,39 +46,49 @@ const ceilings = {
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 7,500 / 3,300, the measured size.
   // Raised 2026-12-14 (fix/course-and-engine-leftovers-1214): the entry exports notePos, the one reader of a note's
   // place the app's readers share (x/y before xPos/yPos); was 6,807 / 2,915, the measured size.
-  'operations.mjs': { raw: 6834, gzip: 2924 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 6,834 / 2,924, the measured size.
+  'operations.mjs': { raw: 6352, gzip: 2870 },
   // The shapes entry (shapes as data) is itself the module the main entry and lines.mjs import. Measured 15,665 / 5,402.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 16,000 / 5,600, the measured size.
-  'shapes.mjs': { raw: 15018, gzip: 5080 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 15,018 / 5,080, the measured size.
+  'shapes.mjs': { raw: 13318, gzip: 4931 },
   // The code the main entry shares with operations.mjs (the operation contract, its keys and readers) and with
   // lines.mjs (the line paths): shared chunks of the main build, counted with the main entry in a plain slate.
   // Measured at their first build (175,802 / 50,728 and 18,873 / 6,320), plus a little.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 176,500 / 51,000, the measured size.
-  'describe-*.mjs': { raw: 173871, gzip: 50034 },
-  'connectorPath-*.mjs': { raw: 19300, gzip: 6500 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 173,871 / 50,034, the measured size.
+  'describe-*.mjs': { raw: 158327, gzip: 48585 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 19,300 / 6,500, the measured size.
+  'connectorPath-*.mjs': { raw: 17858, gzip: 6438 },
   // The agents' pointers and tags: their own entry, loaded when the first agent arrives. Its ceiling was set when it
   // also drew the live suggestions (32254 / 11004 then); those are their own entry now (suggestions.mjs, below).
-  'presence.mjs': { raw: 34000, gzip: 11500 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 34,000 / 11,500, the measured size.
+  'presence.mjs': { raw: 24680, gzip: 9235 },
   // What agents suggest, live (ghost notes, one frame, tag and Keep all / Discard all per answer, a ghost's own Keep and
   // Discard): its own entry, loaded when the first suggestion arrives, importing ./presence.mjs for what the two share.
   // Measured at its first build (16,872 / 5,984), plus a little.
   // Raised 2026-12-14 (fix/course-and-engine-leftovers-1214): a ghost note reads its place through notePos (x/y first);
   // was 17,500 raw, the measured size (gzip unchanged).
-  'suggestions.mjs': { raw: 17513, gzip: 6300 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 17,513 / 6,300, the measured size.
+  'suggestions.mjs': { raw: 15581, gzip: 5985 },
   // A board's rulebook (behaviour.ts): loaded only for a board that has rules, and by a server.
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 20,000 / 6,000, measured 22,810 / 7,314; only the kind over its ceiling moved, to the measured size.
-  'workshop-behaviour.mjs': { raw: 22810, gzip: 7314 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 22,810 / 7,314, the measured size.
+  'workshop-behaviour.mjs': { raw: 21182, gzip: 7151 },
   // The plans (launch and hiring) and their time rules: loaded with the rules, or with a plan's kit. The code
   // lives in the entry itself, which the rules and the boards import (vite.workshops.config.ts keeps shared code in
   // its entry); it was a chunk of its own (plans-<hash>.mjs) with these ceilings, which carry over unchanged.
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 44,000 / 13,000, measured 56,684 / 16,717; only the kind over its ceiling moved, to the measured size.
-  'workshop-plans.mjs': { raw: 56684, gzip: 16717 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 56,684 / 16,717, the measured size.
+  'workshop-plans.mjs': { raw: 52794, gzip: 16257 },
   // The nested boards (piles, trees) and their rules: loaded with the rules, or with the boards. Measured at its first
   // build (37535 / 11322), plus a little.
-  'workshop-nest.mjs': { raw: 38000, gzip: 11500 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 38,000 / 11,500, the measured size.
+  'workshop-nest.mjs': { raw: 33181, gzip: 10603 },
   // Impact × effort, the reorg sandbox and goals & owners, plugged into the nested boards (loaded with them). Measured at its
   // first build (23184 / 7422), plus a little.
-  'workshop-nest-plus.mjs': { raw: 24000, gzip: 7700 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 24,000 / 7,700, the measured size.
+  'workshop-nest-plus.mjs': { raw: 17656, gzip: 6055 },
   // The nested boards' kit: its own chunk, loaded with the boards only for a slate that holds a nested board. Measured at
   // its first build (20645 / 6661), plus a little.
   // Raised by the measured delta of fix/nest-empty-lane (1ccb743c, 2026-12-04: an emptied board takes cards back from the
@@ -89,13 +106,16 @@ const ceilings = {
   // ONE measured ceiling for both (course train c11, 2026-12-05: drop cues + phone-layout built together on launch/drag):
   // 25775 / 8167, measured.
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 25,775 / 8,167, measured 25,774 / 8,193; only the kind over its ceiling moved, to the measured size.
-  'boards-nest.mjs': { raw: 25775, gzip: 8193 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 25,775 / 8,193, the measured size.
+  'boards-nest.mjs': { raw: 23992, gzip: 7935 },
   // The grid sheet (a page composer) and its rules: loaded with the rules. Measured at its first build (45554 / 14200),
   // 7490/2740 and 7525/2767 once it followed notes that move or are drawn again (moved()), plus a little.
-  'workshop-grid.mjs': { raw: 47000, gzip: 14800 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 47,000 / 14,800, the measured size.
+  'workshop-grid.mjs': { raw: 42755, gzip: 14007 },
   // The axis boards (timeline, estimate, spectrum) and their rules: loaded with the rules, or the axis kit. Measured at
   // its first build (31,590 / 9,758), plus a little.
-  'workshop-axis.mjs': { raw: 33000, gzip: 10300 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 33,000 / 10,300, the measured size.
+  'workshop-axis.mjs': { raw: 30441, gzip: 9744 },
   // The axis boards' kit: its own chunk, loaded with the boards only for a slate that holds an axis board. Measured at
   // its first build (16,222 / 5,666); the review (2026-12-04) added the palette-drawn layer for dark course eras, chip
   // names for screen readers and the coarse log step (18,453 / 6,434, no shared code copied in), plus a little.
@@ -111,33 +131,40 @@ const ceilings = {
   // foot, and the spread's labels pack in one row clear of the tick words, with a leader when pushed off their mark):
   // 23219 / 8018 measured (+922 raw, +312 gzip). Still a lazy chunk (axis boards only), never on the homepage.
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 23,219 / 8,024, measured 23,219 / 8,056; only the kind over its ceiling moved, to the measured size.
-  'boards-axis.mjs': { raw: 23219, gzip: 8056 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 23,219 / 8,056, the measured size.
+  'boards-axis.mjs': { raw: 21969, gzip: 7886 },
   // The drop cues (engine/markers-drop-cues-lazy, 2026-12-05): where a card in hand may go (the kit's places, else its
   // lanes'), the one under the pointer, and their drawing (workshops/dropCues.ts behind dropCuesLazy.ts). A chunk of its
   // own, fetched when a pointer comes over a board's card, presses one or the keyboard focuses one, so a plain slate
   // never loads it; it takes what it shares from ./workshop-model.mjs. Set to its measured size at its first build.
   // (course train c11: 3616 gzip measured with phone-layout's lesson code beside it, one byte over its first measure)
-  'dropCues-*.mjs': { raw: 9590, gzip: 3616 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 9,590 / 3,616, the measured size.
+  'dropCues-*.mjs': { raw: 8394, gzip: 3459 },
   // The grid sheet's kit, with its QR encoder (uqr, vendored): its own chunk, loaded with the boards only for a slate that
   // holds a grid sheet. Measured at its first build (36939 / 12020), plus a little.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 38,500 / 12,600, the measured size.
-  'boards-grid.mjs': { raw: 33303, gzip: 10525 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 33,303 / 10,525, the measured size.
+  'boards-grid.mjs': { raw: 30277, gzip: 10186 },
   // The round 2 boards' model code (the answer contract and the classic grading, rankings and flows, an axis's scale and
   // spread, the learning rules' readers and lines: workshops/learnModel.ts), loaded with the rulebook, the rules and the
   // axis boards, never with the model a plain slate loads. Measured at its first build (44,317 / 13,135), plus a little.
-  'workshop-learn.mjs': { raw: 46000, gzip: 13800 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 46,000 / 13,800, the measured size.
+  'workshop-learn.mjs': { raw: 42983, gzip: 13113 },
   // The boards the library adds (catalogSamples): loaded only where a board is added. Measured at its first build
   // (9163 / 2802), plus a little.
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 9,500 / 3,000, measured 9,888 / 2,995; only the kind over its ceiling moved, to the measured size.
-  'workshop-samples.mjs': { raw: 9888, gzip: 3000 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 9,888 / 3,000, the measured size.
+  'workshop-samples.mjs': { raw: 9060, gzip: 2954 },
   // The library of what can be added (pure data): loaded when the library opens.
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 16,000 / 5,000, measured 43,496 / 13,460; only the kind over its ceiling moved, to the measured size.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 43,496 / 13,460, the measured size.
-  'catalog.mjs': { raw: 42520, gzip: 13058 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 42,520 / 13,058, the measured size.
+  'catalog.mjs': { raw: 39836, gzip: 12806 },
   // slateboxjs/canvas: the canvas alone, what a page that only draws slates loads first (its own build,
   // vite.canvas.config.ts): a small entry and the chunk it shares with its parts. Measured at its first build that
   // draws lines (627,893 / 170,861 for the chunk, with the SVG plugins registered), plus a little.
-  'canvas.mjs': { raw: 1000, gzip: 500 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 1,000 / 500, the measured size.
+  'canvas.mjs': { raw: 196, gzip: 160 },
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 640,000 / 174,000, measured 654,988 / 184,461; only the kind over its ceiling moved, to the measured size.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 654,988 / 184,461, the measured size.
   // Raised 2026-12-12 (perf/engine-still-1212): a load settles once, not once a note or a line (Slate.settleLoad, loadJSON's partial pieces), less the per-note debug logs; was 559,019 / 147,132, the measured size.
@@ -149,63 +176,82 @@ const ceilings = {
   // Lowered 2026-12-15 (perf/canvas-bytes-and-tbt-1215): a selected note's handles (ResizeRotate, with the select and
   // resize plugins) and the room's half of Collab (collabRoom.ts) are chunks of their own (below); was 557,990 / 147,186,
   // the measured size.
-  'canvas-canvas-*.mjs': { raw: 514407, gzip: 137134 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 514,407 / 137,134, the measured size.
+  'canvas-canvas-*.mjs': { raw: 460885, gzip: 131391 },
   // A selected note's resize and rotate handles, with the select and resize plugins they draw with: fetched once the
   // page is idle, or by the first note selected sooner (core/resizeRotateLazy.ts). Measured at their first build.
-  'canvas-ResizeRotate-*.mjs': { raw: 26680, gzip: 7154 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 26,680 / 7,154, the measured size.
+  'canvas-ResizeRotate-*.mjs': { raw: 24024, gzip: 6907 },
   // The room's half of Collab (joining a room, writing to it, what others write, the relay's token): fetched by the
   // first collab.init() (core/collabRoomLinkLazy.ts). Measured at its first build.
-  'canvas-collabRoom-*.mjs': { raw: 19945, gzip: 5798 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 19,945 / 5,798, the measured size.
+  'canvas-collabRoom-*.mjs': { raw: 17317, gzip: 5519 },
   // Its parts that wait for a person or a request: the line tool, and the bird's-eye view.
-  'canvas-LineTool-*.mjs': { raw: 7000, gzip: 2600 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 7,000 / 2,600, the measured size.
+  'canvas-LineTool-*.mjs': { raw: 5608, gzip: 2152 },
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 19,000 / 5,200, the measured size.
   // +1 gzip 2026-12-13 (fix/engine-leftovers-1213): the code is unchanged; only the hash of the canvas chunk it imports from changed (canvas-canvas-<hash>.mjs), and the new name compresses one byte worse. Measured 16,851 / 4,324.
-  'canvas-BirdsEye-*.mjs': { raw: 16851, gzip: 4324 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 16,851 / 4,324, the measured size.
+  'canvas-BirdsEye-*.mjs': { raw: 15413, gzip: 4198 },
   // Its parts a slate fetches as it starts (the undo history with its slate diff, the keyboard) and those it fetches only
   // when it can be edited (the right-click menu, the video-address paste): a read-only page's first paint waits on none.
   // Moved out of the canvas chunk with first-class undo; measured at their first build (19,695 / 5,731; 15,222 / 4,794;
   // 7,262 / 2,349; 4,846 / 1,847), plus a little.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 20,500 / 6,000, the measured size.
   // +1 gzip 2026-12-13 (fix/engine-leftovers-1213): the code is unchanged; only the hash of the canvas chunk it imports from changed (canvas-canvas-<hash>.mjs), and the new name compresses one byte worse. Measured 15,626 / 4,070.
-  'canvas-UndoRedo-*.mjs': { raw: 15626, gzip: 4070 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 15,626 / 4,070, the measured size.
+  'canvas-UndoRedo-*.mjs': { raw: 13866, gzip: 3870 },
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 16,000 / 5,000, the measured size.
-  'canvas-Keyboard-*.mjs': { raw: 12918, gzip: 3725 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 12,918 / 3,725, the measured size.
+  'canvas-Keyboard-*.mjs': { raw: 10986, gzip: 3555 },
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 7,600 / 2,500, the measured size.
   // +2 gzip 2026-12-13 (fix/engine-leftovers-1213): the code is unchanged; only the hash of the canvas chunk it imports from changed (canvas-canvas-<hash>.mjs), and the new name compresses two bytes worse. Measured 6,770 / 2,152.
-  'canvas-ContextMenu-*.mjs': { raw: 6770, gzip: 2152 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 6,770 / 2,152, the measured size.
+  'canvas-ContextMenu-*.mjs': { raw: 5880, gzip: 2051 },
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 5,200 / 2,000, the measured size.
-  'canvas-MediaInput-*.mjs': { raw: 4330, gzip: 1596 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 4,330 / 1,596, the measured size.
+  'canvas-MediaInput-*.mjs': { raw: 3976, gzip: 1539 },
   // The presentation mode (fetched as a slate starts) and a video note's poster, play button and player (fetched the
   // first time a note with a video is drawn): moved out of the canvas chunk with the rotate knob and the zoomed-shape
   // fixes; measured at their first build (7,537 / 2,750; 10,111 / 3,216), plus a little.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 8,000 / 3,000, the measured size.
-  'canvas-Presentation-*.mjs': { raw: 5855, gzip: 1975 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 5,855 / 1,975, the measured size.
+  'canvas-Presentation-*.mjs': { raw: 5081, gzip: 1909 },
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 10,600 / 3,500, measured 15,809 / 5,241; only the kind over its ceiling moved, to the measured size.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 15,809 / 5,241, the measured size.
-  'canvas-MediaNote-*.mjs': { raw: 13112, gzip: 4334 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 13,112 / 4,334, the measured size.
+  'canvas-MediaNote-*.mjs': { raw: 12294, gzip: 4245 },
   // The ghost a hovered plug dot shows (core/plugPreview.ts, group-editing 2026-12-07): fetched when a note first draws
   // its dots, so the canvas first load paid for screen-sized dots and the way into groups with it. Measured at its first
   // build (4988 / 1956 here, 5117 / 2010 as the main entry's chunk), plus a little.
-  'canvas-plugPreview-*.mjs': { raw: 5200, gzip: 2050 },
-  'plugPreview-*.mjs': { raw: 5300, gzip: 2100 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 5,200 / 2,050, the measured size.
+  'canvas-plugPreview-*.mjs': { raw: 4400, gzip: 1840 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 5,300 / 2,100, the measured size.
+  'plugPreview-*.mjs': { raw: 4558, gzip: 1912 },
   // The video addresses and their checks (operations/media.ts), shared by the video note and the video-address paste
   // and so a chunk of their own, fetched with whichever comes first (4,653 / 1,763 at its first build, plus a little).
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 5,000 / 2,000, measured 6,403 / 2,263; only the kind over its ceiling moved, to the measured size.
-  'canvas-media-*.mjs': { raw: 6403, gzip: 2263 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 6,403 / 2,263, the measured size.
+  'canvas-media-*.mjs': { raw: 6089, gzip: 2227 },
   // The routing of an orthogonal line around the notes in its way, and a selected line's end handles: out of the canvas
   // chunk so a page that only draws slates keeps within the homepage budget (132,000 gzip, tests/unit/canvas-first-load
   // .test.ts); fetched the first time a line routes or shows its handles. Measured at their first build, plus a little.
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 12,000 / 4,500, measured 14,273 / 4,968; only the kind over its ceiling moved, to the measured size.
-  'canvas-orthoRoute-*.mjs': { raw: 14273, gzip: 4968 },
-  'canvas-handles-*.mjs': { raw: 19000, gzip: 6000 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 14,273 / 4,968, the measured size.
+  'canvas-orthoRoute-*.mjs': { raw: 13043, gzip: 4851 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 19,000 / 6,000, the measured size.
+  'canvas-handles-*.mjs': { raw: 15581, gzip: 5042 },
   // The main entry's copy of the same handles (utils/handlesPrefetched.js, vite.config.ts): fetched once the page has
   // painted and gone idle, before anyone selects a line. Measured at its first build (19,113 / 5,783).
-  'handles-*.mjs': { raw: 19113, gzip: 5783 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 19,113 / 5,783, the measured size.
+  'handles-*.mjs': { raw: 16545, gzip: 5431 },
   // An artwork note's drawing (the markup parser and sanitizer, fetched the first time an artwork note is drawn) and the
   // portable and designTools export modes (fetched for the first export in a mode): 13,438 / 5,122 and 17,100 / 5,880 at
   // their first build, plus a little.
-  'canvas-ArtworkDraw-*.mjs': { raw: 14200, gzip: 5500 },
-  'canvas-exportModes-*.mjs': { raw: 18000, gzip: 6300 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 14,200 / 5,500, the measured size.
+  'canvas-ArtworkDraw-*.mjs': { raw: 13059, gzip: 5159 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 18,000 / 6,300, the measured size.
+  'canvas-exportModes-*.mjs': { raw: 15942, gzip: 5711 },
   // A note's paint (core/Paint.ts behind core/paintLazy.ts): fetched the first time a note or the slate asks for paint
   // (8,467 / 3,148 at its first build, plus a little).
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 9,000 / 3,500, measured 11,422 / 4,286; only the kind over its ceiling moved, to the measured size.
@@ -215,11 +261,14 @@ const ceilings = {
   // Raised 2026-12-12 (perf/engine-still-1212): a note's defs are found by the page's id index and the canvas's <defs> is kept once found; was 12,932 / 4,785, the measured size.
   // +1 gzip 2026-12-14 (fix/course-and-engine-leftovers-1214): the code is unchanged; only the hash of the canvas chunk
   // it imports from changed, and the new name compresses one byte worse. Measured 13,141 / 4,930.
-  'canvas-Paint-*.mjs': { raw: 13141, gzip: 4930 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 13,141 / 4,930, the measured size.
+  'canvas-Paint-*.mjs': { raw: 12513, gzip: 4821 },
   // The pile a drill-in note is drawn as and the drill zoom between a note and its slate (core/drillNav.ts): fetched the first
   // time a host asks for a pile or a drill. 2,675 / 1,200 (canvas) and 2,718 / 1,230 (main) at their first build, plus a little.
-  'canvas-drillNav-*.mjs': { raw: 3000, gzip: 1400 },
-  'drillNav-*.mjs': { raw: 3000, gzip: 1400 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 3,000 / 1,400, the measured size.
+  'canvas-drillNav-*.mjs': { raw: 2575, gzip: 1170 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 3,000 / 1,400, the measured size.
+  'drillNav-*.mjs': { raw: 2618, gzip: 1204 },
   // The view cull (core/viewCull.ts): fetched the first time a host enables slate.viewCull (core/viewCullHandle.ts), so a
   // slate that never culls loads none of it. Measured 5215/1951 (canvas) and 5250/1972 (main) bytes at e95a5df3.
   // Measured 7025/2581 and 7060/2609 once it took pin(), measure(), the Tab switch, a refresh() that keeps what is set
@@ -231,54 +280,71 @@ const ceilings = {
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 12,800 / 4,300, the measured size.
   // Raised 2026-12-12 (perf/engine-still-1212): the names of the chunks it imports; was gzip 3,493, the measured size.
   // +1 gzip 2026-12-13 (fix/engine-leftovers-1213): the code is unchanged; only the hash of the canvas chunk it imports from changed (canvas-canvas-<hash>.mjs), and the new name compresses one byte worse. Measured 11,235 / 3,495.
-  'canvas-viewCull-*.mjs': { raw: 11235, gzip: 3495 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 11,235 / 3,495, the measured size.
+  'canvas-viewCull-*.mjs': { raw: 10147, gzip: 3364 },
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 12,800 / 4,300, the measured size.
-  'viewCull-*.mjs': { raw: 11270, gzip: 3522 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 11,270 / 3,522, the measured size.
+  'viewCull-*.mjs': { raw: 10182, gzip: 3392 },
   // The composited camera (core/gpuCamera.ts): fetched the first time a host asks (gpuCamera(slate) from the main entry:
   // the presenter, a course, the library's live slate, a view-only canvas), so a slate that never asks loads none of it.
   // Measured 8664/3378 at its first build, plus a little. Not in the canvas entry: no first-load bytes.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 9,200 / 3,600, the measured size.
-  'gpuCamera-*.mjs': { raw: 8700, gzip: 3313 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 8,700 / 3,313, the measured size.
+  'gpuCamera-*.mjs': { raw: 8026, gzip: 3217 },
   // The alignment guides (core/alignGuides.ts: dashed guides and snap while notes are dragged): fetched on a note's first
   // drag, in both the canvas and the main entry. Moving the old snap-to-neighbors code here took 229 bytes off the canvas
   // first load. Measured 5113/2271 (canvas) and 5151/2295 (main) at their first build, plus a little.
-  'canvas-alignGuides-*.mjs': { raw: 5500, gzip: 2450 },
-  'alignGuides-*.mjs': { raw: 5500, gzip: 2450 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 5,500 / 2,450, the measured size.
+  'canvas-alignGuides-*.mjs': { raw: 4937, gzip: 2236 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 5,500 / 2,450, the measured size.
+  'alignGuides-*.mjs': { raw: 4975, gzip: 2266 },
   // Transient note effects (core/effects.ts: ripple, pulse, glow, shake): fetched the first time a note asks for one
   // (Slate.effect / preloadEffects). Set from its first build, plus a little.
-  'canvas-effects-*.mjs': { raw: 5000, gzip: 2000 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 5,000 / 2,000, the measured size.
+  'canvas-effects-*.mjs': { raw: 2655, gzip: 1153 },
   // The effects across several notes (core/pathEffects.ts: flow along a connector, travel along notes, sweep root to
   // tip, round 2): a chunk of their own in both the canvas and the main entry, fetched the first time one plays, so
   // neither a plain slate nor the first one-note effect carries them. 4,222 / 1,684 (canvas) and 4,196 / 1,687 (main)
   // at their first build, plus a little.
-  'canvas-pathEffects-*.mjs': { raw: 4600, gzip: 1850 },
-  'pathEffects-*.mjs': { raw: 4600, gzip: 1850 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 4,600 / 1,850, the measured size.
+  'canvas-pathEffects-*.mjs': { raw: 4040, gzip: 1625 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 4,600 / 1,850, the measured size.
+  'pathEffects-*.mjs': { raw: 4014, gzip: 1638 },
   // The zoom control (core/ZoomSlider.ts behind core/zoomSliderLazy.ts): fetched as a slate starts, so a page's first
   // load never waits on it (5,743 / 1,955 at its first build, plus a little).
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 6,200 / 2,150, the measured size.
-  'canvas-ZoomSlider-*.mjs': { raw: 5295, gzip: 1808 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 5,295 / 1,808, the measured size.
+  'canvas-ZoomSlider-*.mjs': { raw: 5093, gzip: 1797 },
   // A note's extras (infographic note code, type packages, paper grain), fetched on first use (9002f3cf, 49132566). It had
   // no line here; set 2026-12-11 at engine 592aefc7 to its measured size (6,059 / 2,160).
-  'canvas-noteExtras-*.mjs': { raw: 6059, gzip: 2160 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 6,059 / 2,160, the measured size.
+  'canvas-noteExtras-*.mjs': { raw: 5749, gzip: 2053 },
   // The rule controls a board draws for its editors (library spec §4.3): loaded only when a board shows them.
   // First build 30927 / 9276, plus a little.
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 33,000 / 10,000, measured 42,201 / 12,625; only the kind over its ceiling moved, to the measured size.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 42,201 / 12,625, the measured size.
-  'workshop-controls.mjs': { raw: 41950, gzip: 12497 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 41,950 / 12,497, the measured size.
+  'workshop-controls.mjs': { raw: 37856, gzip: 12134 },
   // The one still renderer for every read-only surface (library spec §7.2). First build 8501 / 3421, plus a little.
   // Raised 2026-12-12 (perf/engine-lean-1212): renderStill draws a large slate in slices that give the page back
   // (StillOptions.slice, stillSlices, yieldToPage), net of the comments the build now leaves out; was 9,500 / 4,000, the measured size.
   // Raised 2026-12-12 (perf/engine-still-1212): a sliced still loads its slices as pieces of one load and settles once; was 10,162 / 4,035, the measured size.
-  'boards-still.mjs': { raw: 10391, gzip: 4118 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 10,391 / 4,118, the measured size.
+  'boards-still.mjs': { raw: 9603, gzip: 4003 },
   // A stored slate's lines as the canvas draws them, for every picture drawn without a canvas (slateboxjs/lines: the
   // server's export, the agents' view). First build 24,105 / 8,194, plus a little.
-  'lines.mjs': { raw: 10500, gzip: 4100 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 10,500 / 4,100, the measured size.
+  'lines.mjs': { raw: 8991, gzip: 3640 },
   // The shape registry and its path geometry, shared by the whole-slate operations and slateboxjs/lines (it was inside
   // operations.mjs until lines took it too). First build 134,610 / 36,155, plus a little.
-  'ShapeRegistry-*.mjs': { raw: 140000, gzip: 38000 },
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 140,000 / 38,000, the measured size.
+  'ShapeRegistry-*.mjs': { raw: 123858, gzip: 36040 },
 }
 
-const dist = readdirSync(new URL('../dist/', import.meta.url))
+// The built files: dist/, or the folder SLATEBOX_BUDGET_DIST names (tests/node/budget-gate.test.mjs checks an
+// oversized copy that way).
+const distDir = process.env.SLATEBOX_BUDGET_DIST ? pathToFileURL(process.env.SLATEBOX_BUDGET_DIST.replace(/\/?$/, '/')) : new URL('../dist/', import.meta.url)
+const dist = readdirSync(distDir)
 /** A dist file by name, or by a pattern with one * for a shared chunk's hash. */
 const resolveName = name => {
   if (!name.includes('*')) return name
@@ -287,13 +353,17 @@ const resolveName = name => {
   if (found.length !== 1) throw new Error(name + ' matches ' + found.length + ' files')
   return found[0]
 }
-const read = name => readFileSync(new URL('../dist/' + resolveName(name), import.meta.url))
+const read = name => readFileSync(new URL(resolveName(name), distDir))
+// A file's gzip -9 size, its chunks' hashes (the 8 letters in a name such as ./canvas-canvas-<hash>.mjs) read as one
+// fixed word: a chunk whose code did not change keeps its size when a chunk it imports gets a new hash, so a ceiling at
+// the measured size is never broken by a rename alone. The raw size is the file's own (a hash is always 8 letters).
+const gzipSize = file => gzipSync(Buffer.from(file.toString('latin1').replace(/-[\w-]{8}\.(m?js|cjs)\b/g, '-________.$1'), 'latin1'), { level: 9 }).length
 const problems = []
 const rows = []
 for (const [name, limit] of Object.entries(ceilings)) {
   let file
   try { file = read(name) } catch { problems.push(`${name} is missing: run npm run build first.`); continue }
-  const size = { raw: file.length, gzip: gzipSync(file, { level: 9 }).length }
+  const size = { raw: file.length, gzip: gzipSize(file) }
   rows.push({ entry: name, raw: size.raw, 'raw ceiling': limit.raw, gzip: size.gzip, 'gzip ceiling': limit.gzip })
   for (const kind of ['raw', 'gzip']) {
     if (size[kind] > limit[kind]) problems.push(`${name} is ${size[kind]} bytes ${kind}, over its ceiling of ${limit[kind]} by ${size[kind] - limit[kind]}.`)
@@ -303,7 +373,7 @@ for (const [name, limit] of Object.entries(ceilings)) {
 // Every built module of any size has a ceiling: a shared chunk can't carry code past the budget unseen.
 const covered = new Set(Object.keys(ceilings).map(name => { try { return resolveName(name) } catch { return name } }))
 for (const file of dist.filter(file => file.endsWith('.mjs') && !covered.has(file))) {
-  const size = readFileSync(new URL('../dist/' + file, import.meta.url)).length
+  const size = readFileSync(new URL(file, distDir)).length
   if (size > 2000) problems.push(`${file} (${size} bytes) has no ceiling: give it a line here.`)
 }
 
@@ -417,14 +487,16 @@ if (read('slateboxjs.mjs').toString('utf8').includes('data-agent-suggestions')) 
   // fix/engine-one-instance those entries carried their own copies of the main entry's code: 477,393 bytes gzip
   // (engine main fd7b65a4, ES files); 389,538 after. Never more than that.
   const appFiles = [...reach('slateboxjs.mjs', 'workshop-model.mjs', 'operations.mjs', 'shapes.mjs', 'lines.mjs')]
-  const app = appFiles.reduce((sum, name) => sum + gzipSync(read(name), { level: 9 }).length, 0)
+  const app = appFiles.reduce((sum, name) => sum + gzipSize(read(name)), 0)
   // Lowered 2026-12-12 (fix/engine-ids-2-1212, review): the line end handles left slateboxjs.mjs, 389,771 -> 385,531;
   // the ceiling is that measured size, so the saving cannot quietly drift back.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out, 385,531 -> 338,780 (-46,751).
   // Lowered 2026-12-13 (fix/engine-leftovers-1213): the selection debug logs left slateboxjs.mjs, 338,780 -> 338,106 (-674).
   // Lowered 2026-12-13 (fix/engine-ctrl-drag-1213): dead group handlers and getNodeEdgePoint gone, net of the secondary-press guards, 338,106 -> 337,869 (-237).
   // Lowered 2026-12-14 (fix/course-and-engine-leftovers-1214): the connector's unused methods gone, net of notePos, 337,869 -> 337,691.
-  const appCeiling = 337691
+  // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), and the
+  // router's chunk and code are leaner; gzip read with hashes as one word: 337,691 -> 326,576 (-11,115).
+  const appCeiling = 326576
   rows.push({ entry: 'an app\'s first load (' + appFiles.length + ' files: slate, model, operations, shapes, lines)', raw: '', 'raw ceiling': '', gzip: app, 'gzip ceiling': appCeiling })
   if (app > appCeiling) problems.push(`An app's first load (${appFiles.join(', ')}) is ${app} bytes gzip, over ${appCeiling.toLocaleString('en-US')}.`)
 }
@@ -439,7 +511,7 @@ const closureOf = (...entries) => {
   return [...seen]
 }
 const plainFiles = closureOf('slateboxjs.mjs', 'workshop-model.mjs')
-const plain = plainFiles.reduce((sum, name) => sum + gzipSync(read(name), { level: 9 }).length, 0)
+const plain = plainFiles.reduce((sum, name) => sum + gzipSize(read(name)), 0)
 // The plans (launch and hiring, their time rules), the business rules and the nested boards load on their own: a
 // plain slate fetches none of them, and the model carries none of their code.
 for (const name of plainFiles) if (/^(workshop-plans|plans-|workshop-rules|workshop-nest|workshop-learn|workshop-axis|pathEffects|boards|dragology)/.test(name)) problems.push(`A plain slate loads ${name}: the plans, the rules and the boards load only for a slate that holds a board.`)
@@ -469,8 +541,10 @@ const plainBefore = 182795 + 32956
 // Lowered 2026-12-13 (fix/engine-leftovers-1213): the selection debug logs left slateboxjs.mjs, 332,051 -> 331,377 (-674).
 // Lowered 2026-12-13 (fix/engine-ctrl-drag-1213): dead group handlers and getNodeEdgePoint gone, net of the secondary-press guards, 331,377 -> 331,140 (-237).
 // Lowered 2026-12-14 (fix/course-and-engine-leftovers-1214): the vendored connector's unused methods gone, net of notePos and the line's context menu, 331,140 -> 330,962 (-178).
-const plainCeiling = 330962
-if (plain > plainCeiling) problems.push(`A plain slate (${plainFiles.join(', ')}) loads ${plain} bytes gzip, ${plain - plainCeiling} over its ceiling of ${plainCeiling} (2026-12-12, built without comments).`)
+// Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), and the
+// router's code is leaner; gzip read with hashes as one word: 330,962 -> 320,066 (-10,896).
+const plainCeiling = 320066
+if (plain > plainCeiling) problems.push(`A plain slate (${plainFiles.join(', ')}) loads ${plain} bytes gzip, ${plain - plainCeiling} over its ceiling of ${plainCeiling}.`)
 // A selected line's end handles are fetched on their own (handles-*.mjs), never with a plain slate's first load.
 for (const name of plainFiles) if (/^handles-/.test(name)) problems.push(`A plain slate loads ${name}: a line's end handles are fetched once the page is idle (utils/handlesPrefetched.js).`)
 
