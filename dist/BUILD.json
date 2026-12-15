@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "f927f541d8a7fc12ccb86bcf7d000b942ff84732",
-  "branch": "train/r23-1215-engine",
+  "commit": "3fb3d79605cb7e6aa0d95fbd6eb711bf9a32e773",
+  "branch": "fix/engine-budget-green-1215",
   "dirty": false,
-  "builtAt": "2026-12-15T18:39:43.251Z"
+  "builtAt": "2026-12-15T20:47:23.333Z"
 }
