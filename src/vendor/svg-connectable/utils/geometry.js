@@ -4,6 +4,7 @@
  */
 
 import { connectorPath } from "./connectorPath.js";
+import { outlineSamples } from "../../../core/PathGeometry";
 
 /**
  * Helper function to calculate angle between two points
@@ -217,8 +218,6 @@ function closestPointOnPathOutline(shape, targetPoint) {
         });
     }
     if (!pathEl || typeof pathEl.getTotalLength !== "function") return null;
-    const total = pathEl.getTotalLength();
-    if (!total || !isFinite(total)) return null;
 
     // The path lives in a nested <svg> with its own viewBox. Convert its local
     // points to the connector's coordinate space via screen CTMs: path-local →
@@ -240,14 +239,8 @@ function closestPointOnPathOutline(shape, targetPoint) {
     const pathCTM = restingPathCTM(pathEl);
     const rootScreenCTM = rootSvg && rootSvg.getScreenCTM && rootSvg.getScreenCTM();
     if (!rootSvg || !pathCTM || !rootScreenCTM) return null;
-    const rootInv = rootScreenCTM.inverse();
-    const sp = rootSvg.createSVGPoint();
-    const toUser = (lx, ly) => {
-      sp.x = lx;
-      sp.y = ly;
-      const u = sp.matrixTransform(pathCTM).matrixTransform(rootInv);
-      return [u.x, u.y];
-    };
+    // path-local -> root user space in one matrix, applied by hand (no DOM point per sample)
+    const m = rootScreenCTM.inverse().multiply(pathCTM);
 
     const [cx, cy] = getElementCenter(shape);
     const dirX = targetPoint[0] - cx;
@@ -263,19 +256,21 @@ function closestPointOnPathOutline(shape, targetPoint) {
     // only its transform changes — so sample the local points ONCE and cache them
     // on the element, then just matrix-transform the cached points per frame. This
     // is what made dragging nodes with complex custom-shape connectors slow.
-    const N = 96;
+    //
+    // The samples are the path's own data flattened in script (PathGeometry outlineSamples, 48 points a segment),
+    // keyed by that data. They were 96 getPointAtLength calls: Chrome walks a path of arcs again for each, 9-73 ms for
+    // the 96 on a laptop and 4x that on a phone, one long task per shaped note while a slate loads (boot TBT headroom,
+    // 2026-12-15). A path with no points gives none here, so the note's box is used, as for a shape with no path.
+    const data = pathEl.getAttribute("d");
     let samples = pathEl.__outlineSamples;
-    if (!samples || pathEl.__outlineLen !== total) {
-      samples = new Array(N);
-      for (let i = 0; i < N; i++) {
-        const lp = pathEl.getPointAtLength((i / N) * total);
-        samples[i] = [lp.x, lp.y];
-      }
+    if (!samples || pathEl.__outlineLen !== data) {
+      samples = data ? outlineSamples(data, 48).points : [];
       pathEl.__outlineSamples = samples;
-      pathEl.__outlineLen = total;
+      pathEl.__outlineLen = data;
     }
-    for (let i = 0; i < samples.length; i++) {
-      const [wx, wy] = toUser(samples[i][0], samples[i][1]);
+    for (const { x, y } of samples) {
+      const wx = m.a * x + m.c * y + m.e;
+      const wy = m.b * x + m.d * y + m.f;
       if (!isFinite(wx) || !isFinite(wy)) continue;
       const px = wx - cx;
       const py = wy - cy;
