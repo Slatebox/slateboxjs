@@ -146,11 +146,24 @@ function svgCoordsToLocal(element, svgX, svgY) {
 }
 
 /**
+ * The box a line meets, in the element's local coords, with the parts of SVG.js's bbox() read here ({ x, y, width, height, cx, cy }).
+ * A note's group names its own box (core/Node.ts noteBox: its shape at its size), so a line's ends, its center and the
+ * box its route leaves are the note's, as every picture without a canvas draws them from the stored size
+ * (core/slateLines.ts). The group's drawn box also holds whatever is drawn past the note: words a little taller than a
+ * custom shape (PROD 2026-12-15: 0.3 units under a folded note, and one line went into its top instead of its left
+ * side), a badge, a mark. Any other element keeps its drawn box.
+ */
+function boxOf(element) {
+  const b = element.noteBox?.();
+  return b ? { ...b, cx: b.x + b.width / 2, cy: b.y + b.height / 2 } : element.bbox();
+}
+
+/**
  * getElementCenter
  * Gets the center point of an SVG element in SVG user coordinates
  */
 function getElementCenter(element) {
-  const bbox = element.bbox();
+  const bbox = boxOf(element);
   return localToSvgCoords(element, bbox.cx, bbox.cy);
 }
 
@@ -298,7 +311,7 @@ function getClosestPointOnEdge(shape, targetPoint) {
   if (outline && isFinite(outline[0]) && isFinite(outline[1])) {
     // Sanity: the outline point must be within a reasonable distance of the
     // shape's bbox (guards against a bad coordinate transform sending it away).
-    const bb = shape.bbox();
+    const bb = boxOf(shape);
     const [ccx, ccy] = localToSvgCoords(shape, bb.cx, bb.cy);
     const span = Math.max(bb.width, bb.height, 1) * 3;
     if (Math.hypot(outline[0] - ccx, outline[1] - ccy) <= span) {
@@ -306,7 +319,7 @@ function getClosestPointOnEdge(shape, targetPoint) {
     }
   }
 
-  const bbox = shape.bbox();
+  const bbox = boxOf(shape);
 
   // Convert target point from SVG coords to shape's local coords
   const [localTargetX, localTargetY] = svgCoordsToLocal(shape, targetPoint[0], targetPoint[1]);
@@ -415,7 +428,7 @@ function getClosestPointOnEdge(shape, targetPoint) {
  * rotates WITH the node (edge-pin mode).
  */
 function anchorPointOnShape(shape, anchor) {
-  const bbox = shape.bbox();
+  const bbox = boxOf(shape);
   const lx = bbox.x + (anchor.x != null ? anchor.x : 0.5) * bbox.width;
   const ly = bbox.y + (anchor.y != null ? anchor.y : 0.5) * bbox.height;
   const [wx, wy] = localToSvgCoords(shape, lx, ly);
@@ -436,7 +449,7 @@ function anchorPointOnShape(shape, anchor) {
  */
 function edgeNormalAt(shape, portSvg) {
   try {
-    const bb = shape.bbox();
+    const bb = boxOf(shape);
     if (!bb || !bb.width || !bb.height) return null;
     const [lx, ly] = svgCoordsToLocal(shape, portSvg[0], portSvg[1]);
     const nx = (lx - bb.x) / bb.width;
@@ -468,7 +481,7 @@ function edgeNormalAt(shape, portSvg) {
 /** A shape's box in SVG user coords (its corners through its transform; axis-aligned). */
 function svgBoxOf(shape) {
   try {
-    const bb = shape.bbox();
+    const bb = boxOf(shape);
     if (!bb || !(bb.width > 0) || !(bb.height > 0)) return null;
     const corners = [
       localToSvgCoords(shape, bb.x, bb.y),
@@ -567,6 +580,7 @@ function computeConnectorCoordinates(con) {
 }
 
 export {
+  boxOf,
   calculateAngle,
   getTangentAngle,
   getElementCenter,
