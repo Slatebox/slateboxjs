@@ -541,6 +541,16 @@ export class Node {
       }
 
       this.svgGroup = viewport.group();
+      // The box a line meets (vendor utils/geometry.js boxOf): the note's shape where it is drawn in the group, at the
+      // note's size, never the group's drawn box, which also holds words or a badge drawn past the shape. Every picture
+      // without a canvas draws a line to the note's own box (core/slateLines.ts), so the canvas does too.
+      (this.svgGroup as any).noteBox = () => {
+        const { width, height } = this.options;
+        const shape: any = this.resizeTarget ?? this.backgroundRect;
+        // where its shape is drawn: the custom-shape resize proxy or the background (at the origin, or where a resize
+        // gesture has moved it); none before the note has a size, so a line keeps the drawn box
+        return width! > 0 && height! > 0 ? { x: shape?.x() || 0, y: shape?.y() || 0, width, height } : null;
+      };
       // Add data-node-id attribute for test selectors
       this.svgGroup.attr('data-node-id', this.id);
       // Accessibility: make nodes focusable and readable by screen readers

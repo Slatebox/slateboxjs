@@ -17,6 +17,7 @@ import { Element, SVG, extend } from "@svgdotjs/svg.js";
 
 // Import utility modules
 import {
+  boxOf,
   computeConnectorCoordinates,
   getElementCenter,
   getClosestPointOnEdge,
@@ -411,7 +412,8 @@ function connectable(options, elmTarget) {
       const otherCenter = getElementCenter(other);
       const edge = getClosestPointOnEdge(shape, otherCenter); // world coords
       const local = svgCoordsToLocal(shape, edge[0], edge[1]);
-      const bb = shape.bbox();
+      // 0..1 of the note's own box, as anchorPointOnShape reads a pinned spot back (utils/geometry.js boxOf)
+      const bb = boxOf(shape);
       if (!bb.width || !bb.height) return { x: 0.5, y: 0.5 };
       return {
         x: (local[0] - bb.x) / bb.width,
