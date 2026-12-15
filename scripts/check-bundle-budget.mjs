@@ -48,9 +48,7 @@ const ceilings = {
   // Measured at their first build (175,802 / 50,728 and 18,873 / 6,320), plus a little.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 176,500 / 51,000, the measured size.
   'describe-*.mjs': { raw: 173871, gzip: 50034 },
-  // Raised 2026-12-15 (perf/canvas-bytes-and-tbt-1215): the router's bounded search (orthoRoute.js lives in this chunk
-  // in the main build); was 19,300 / 6,500, the measured size.
-  'connectorPath-*.mjs': { raw: 20161, gzip: 6815 },
+  'connectorPath-*.mjs': { raw: 19300, gzip: 6500 },
   // The agents' pointers and tags: their own entry, loaded when the first agent arrives. Its ceiling was set when it
   // also drew the live suggestions (32254 / 11004 then); those are their own entry now (suggestions.mjs, below).
   'presence.mjs': { raw: 34000, gzip: 11500 },
@@ -198,10 +196,7 @@ const ceilings = {
   // chunk so a page that only draws slates keeps within the homepage budget (132,000 gzip, tests/unit/canvas-first-load
   // .test.ts); fetched the first time a line routes or shows its handles. Measured at their first build, plus a little.
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 12,000 / 4,500, measured 14,273 / 4,968; only the kind over its ceiling moved, to the measured size.
-  // Raised 2026-12-15 (perf/canvas-bytes-and-tbt-1215): the router's search looks only where the shortest route can run
-  // (a bound search first, typed-array heap): a line around many notes is a few ms, not a 63-78 ms task on a phone; was
-  // 14,273 / 4,968, the measured size.
-  'canvas-orthoRoute-*.mjs': { raw: 15563, gzip: 5446 },
+  'canvas-orthoRoute-*.mjs': { raw: 14273, gzip: 4968 },
   'canvas-handles-*.mjs': { raw: 19000, gzip: 6000 },
   // The main entry's copy of the same handles (utils/handlesPrefetched.js, vite.config.ts): fetched once the page has
   // painted and gone idle, before anyone selects a line. Measured at its first build (19,113 / 5,783).
