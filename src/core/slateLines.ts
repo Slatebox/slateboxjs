@@ -21,8 +21,7 @@
 import { firstNoteOverLines } from "./lineLayer";
 import { notePos } from "./notePos";
 import { resolveShapePath, shapePathAt } from "./ShapeRegistry";
-import { edgeSamples } from "./PathGeometry";
-import { parseShapePath, flattenShape } from "../shapes";
+import { edgeSamples, pathBBox } from "./PathGeometry";
 // @ts-ignore: plain JS vendor module
 import { connectorPath, markerSize } from "../vendor/svg-connectable/utils/connectorPath.js";
 
@@ -37,7 +36,7 @@ export interface LineNote extends LineBox {
   rotate: number;
   /** Left out of the obstacles (a comment, a hidden note). */
   ignored: boolean;
-  /** The outline the canvas draws it with (path data in its own space), or null for a plain box. */
+  /** The outline the canvas draws it with (its path's edge points, in the path's own space), or null for a plain box. */
   outline: Pt[][] | null;
   /** The outline's own box (what the canvas's nested <svg> maps onto the note's box). */
   outlineBox: LineBox | null;
@@ -92,23 +91,25 @@ function outlineOf(o: any): { outline: Pt[][] | null; outlineBox: LineBox | null
   if (!def) return none;
   const width = num(o.width), height = num(o.height);
   const sized = shapePathAt(def, width, height);
-  let polys: Pt[][];
+  const path = sized ? sized.path : def.path;
+  // The canvas's rule (core/Node.ts, utils/geometry.js): the drawn path's own bounds are its box (the nested <svg>'s
+  // viewBox, wherever the path sits) and its edge points are the outline; a path with no points is a plain box. A path
+  // an older writer stored in canvas coordinates (around 10000, the v1 quick-add sticky notes) was read here with the
+  // shape checker's parser, which takes no number past 10000, so such a note was a box and its lines ended on the box
+  // (TEST /canvas/55d34d54ef 2026-12-15: 16 of 20 lines, up to 21.9 px from the canvas, the exports and Present).
+  let samples: Pt[];
+  let box: LineBox = { x: 0, y: 0, width, height };
   try {
-    const parts = parseShapePath(sized ? sized.path : def.path);
-    polys = flattenShape(parts).map((poly, i) => (parts[i]?.[parts[i].length - 1]?.c === "Z" && poly.length > 1 ? [...poly, poly[0]] : poly));
+    samples = edgeSamplesOf(path).map((p) => [p.x, p.y] as Pt);
+    if (!sized) {
+      const bb = pathBBox(path);
+      box = { x: bb.x, y: bb.y, width: bb.width, height: bb.height };
+    }
   } catch {
     return none;
   }
-  if (!polys.length) return none;
-  let box: LineBox;
-  if (sized) box = { x: 0, y: 0, width, height };
-  else {
-    const xs = polys.flat().map((p) => p[0]), ys = polys.flat().map((p) => p[1]);
-    const x = Math.min(...xs), y = Math.min(...ys);
-    box = { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
-    if (!(box.width > 0) || !(box.height > 0)) return none;
-  }
-  return { outline: polys, outlineBox: box, outlinePath: sized ? sized.path : def.path, keepAspect: String(o.vectorPath || o.shape || "").toLowerCase() === "circle" };
+  if (!samples.length || !(box.width > 0) || !(box.height > 0) || !finite(box.x) || !finite(box.y)) return none;
+  return { outline: [samples], outlineBox: box, outlinePath: path, keepAspect: String(o.vectorPath || o.shape || "").toLowerCase() === "circle" };
 }
 
 /** The notes of a stored slate (or of a canvas's options), in the order the canvas paints them. */
