@@ -1,7 +1,7 @@
-import { e as bt, E as me, o as K, B as Tt, G as hn, a as F, M as oe, S as Is, P as Ds, b as Ls, L as zs, g as Xo, c as Gs, d as Bs, f as ge, r as We, s as Ye, p as ye, t as dn, n as Vo, R as Fs, C as Hs, h as $s, D as Dn, i as Ln, j as Us } from "./ShapeRegistry-BDbuUm4A.mjs";
+import { a as bt, E as me, o as K, B as Tt, G as hn, b as F, M as oe, S as Is, P as Ds, c as Ls, L as zs, g as Xo, d as Gs, e as Bs, f as ge, r as We, s as Ye, p as ye, t as dn, n as Vo, R as Fs, C as Hs, h as $s, D as Dn, i as Ln, j as Us } from "./ShapeRegistry-a23FQktT.mjs";
 import { c as Ws, s as Ys } from "./connectorPath-Bx1yE8EO.mjs";
-import { n as ie, s as zn, f as Zs, a as js, N as Gn, b as un, c as Xs, d as Vs, p as Ko, m as Ks, e as qs, M as jt, i as Rt, g as Bn, h as Nt, j as Js, k as Qs, l as tr, o as er, q as nr, A as or, r as ir, t as Fn, u as sr, E as Gt, v as qo, w as rr, x as Jo, y as ar, D as Hn, z as lr, B as cr, C as hr, T as st, F as Qo, G as ti, H as dr, I as ur, J as fr, K as pr, L as mr, O as wt, P as gr, Q as yr, R as ei, S as $n, U as br, V as vr, W as ni, X as wr, Y as xr, Z as Sr, _ as Un, $ as Ar, a0 as Ze, a1 as Cr, a2 as Er, a3 as _r, a4 as oi, a5 as kr, a6 as ct, a7 as Tr, a8 as Mr, a9 as Rr } from "./describe-Dey_Xl2-.mjs";
-import { aa as kd, ab as Td, ac as Md, ad as Rd, ae as Nd, af as Od, ag as Pd, ah as Id, ai as Dd, aj as Ld, ak as zd, al as Gd } from "./describe-Dey_Xl2-.mjs";
+import { n as ie, s as zn, f as Zs, a as js, N as Gn, b as un, c as Xs, d as Vs, p as Ko, m as Ks, e as qs, M as jt, i as Rt, g as Bn, h as Nt, j as Js, k as Qs, l as tr, o as er, q as nr, A as or, r as ir, t as Fn, u as sr, E as Gt, v as qo, w as rr, x as Jo, y as ar, D as Hn, z as lr, B as cr, C as hr, T as st, F as Qo, G as ti, H as dr, I as ur, J as fr, K as pr, L as mr, O as wt, P as gr, Q as yr, R as ei, S as $n, U as br, V as vr, W as ni, X as wr, Y as xr, Z as Sr, _ as Un, $ as Ar, a0 as Ze, a1 as Cr, a2 as Er, a3 as _r, a4 as oi, a5 as kr, a6 as ct, a7 as Tr, a8 as Mr, a9 as Rr } from "./describe-CkMdNHCS.mjs";
+import { aa as kd, ab as Td, ac as Md, ad as Rd, ae as Nd, af as Od, ag as Pd, ah as Id, ai as Dd, aj as Ld, ak as zd, al as Gd } from "./describe-CkMdNHCS.mjs";
 import { shapeTextBox as Nr } from "./shapes.mjs";
 var Wn = (i) => (i.changedTouches && (i = i.changedTouches[0]), {
   x: i.clientX,
@@ -533,11 +533,7 @@ function Lr(i, t) {
     let m = null, y = -1 / 0;
     const g = n.getAttribute("d");
     let b = n.__outlineSamples;
-    if (!b || n.__outlineLen !== g) {
-      b = g ? Bs(g, 48).points : [];
-      const w = Math.ceil(b.length / 2048);
-      w > 1 && (b = b.filter((x, v) => v % w === 0)), n.__outlineSamples = b, n.__outlineLen = g;
-    }
+    (!b || n.__outlineLen !== g) && (b = Bs(g), n.__outlineSamples = b, n.__outlineLen = g);
     for (const { x: w, y: x } of b) {
       const v = a.a * w + a.c * x + a.e, E = a.b * w + a.d * x + a.f;
       if (!isFinite(v) || !isFinite(E)) continue;
@@ -754,7 +750,7 @@ async function Yr(i, { pause: t = Ur, now: e = Wr, budget: n = $r } = {}) {
 let Ve = null, _e = null;
 const Ke = /* @__PURE__ */ new Set();
 function ai() {
-  return _e || (_e = import("./handles-uEIkRbTn.mjs").then((i) => Ve = i)), _e;
+  return _e || (_e = import("./handles-CbDjVOoX.mjs").then((i) => Ve = i)), _e;
 }
 function Zr() {
   const i = [...Ke];
@@ -5974,7 +5970,7 @@ function Lc(i, t) {
 }
 const Be = /* @__PURE__ */ new Map(), zc = 4, Gc = 56, Bc = 900;
 let sn = null, Fc = null;
-const Co = () => Fc ?? (Fc = import("./plugPreview-CEk0yrPK.mjs").then((i) => sn = i)), Dt = ["top", "right", "bottom", "left"], Hc = {
+const Co = () => Fc ?? (Fc = import("./plugPreview-CDu413TV.mjs").then((i) => sn = i)), Dt = ["top", "right", "bottom", "left"], Hc = {
   top: "Add connected note above",
   right: "Add connected note to the right",
   bottom: "Add connected note below",

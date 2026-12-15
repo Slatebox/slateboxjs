@@ -17,6 +17,8 @@ export interface LineNote extends LineBox {
     outline: Pt[][] | null;
     /** The outline's own box (what the canvas's nested <svg> maps onto the note's box). */
     outlineBox: LineBox | null;
+    /** The path data the canvas draws the outline with, which its lines' edge points come from. */
+    outlinePath?: string | null;
     /** A circle keeps its aspect (the canvas's preserveAspectRatio meet). */
     keepAspect: boolean;
     /** Its words when they sit at its top (a frame's title), which the router measures and lines go around. */
