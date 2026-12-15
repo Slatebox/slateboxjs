@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "ff8a279c4164808eceda70408d71f0307c9deb17",
+  "commit": "e9e78b2298c2fba24e3567db4af2742809017ab1",
   "branch": "perf/boot-tbt-headroom-1214",
   "dirty": false,
-  "builtAt": "2026-12-15T08:22:55.994Z"
+  "builtAt": "2026-12-15T09:02:25.022Z"
 }

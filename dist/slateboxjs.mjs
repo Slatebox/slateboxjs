@@ -533,7 +533,11 @@ function Lr(i, t) {
     let m = null, y = -1 / 0;
     const g = n.getAttribute("d");
     let b = n.__outlineSamples;
-    (!b || n.__outlineLen !== g) && (b = g ? Bs(g, 48).points : [], n.__outlineSamples = b, n.__outlineLen = g);
+    if (!b || n.__outlineLen !== g) {
+      b = g ? Bs(g, 48).points : [];
+      const w = Math.ceil(b.length / 2048);
+      w > 1 && (b = b.filter((x, v) => v % w === 0)), n.__outlineSamples = b, n.__outlineLen = g;
+    }
     for (const { x: w, y: x } of b) {
       const v = a.a * w + a.c * x + a.e, E = a.b * w + a.d * x + a.f;
       if (!isFinite(v) || !isFinite(E)) continue;
