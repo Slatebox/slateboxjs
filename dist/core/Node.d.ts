@@ -291,6 +291,11 @@ export declare class Node {
     setShape(shape: string, vectorPath?: string): void;
     private createText;
     /**
+     * Wrap and fit the words again, as drawn (Slate.refitWhenFontLoads, once the note's font has loaded):
+     * words wrapped and measured in a fallback face can need more room in their own.
+     */
+    refitText(): void;
+    /**
      * Apply the node's fill opacity (options.opacity) to the shape element. Mirrors
      * what createBackground does on load, for the edit path (color pane opacity
      * slider), which otherwise only updated options.
@@ -401,6 +406,12 @@ export declare class Node {
      * jumpiness when text is removed. Derived from the text, so it's re-applied on
      * load without needing to be persisted separately. No-op in headless tests
      * where getBBox is unavailable.
+     *
+     * `drawn`: the note is being drawn (load, a note added here or by the room, an agent's
+     * run), not having its words changed. A note grown as it is drawn is told to the host
+     * (Slate.noteSettled → events.onNotesSettled), which may store the settled size so the
+     * slate's other pictures (the server's first view, exports, Present) draw it the same.
+     * A change of words is saved by its own edit, so it is not told.
      */
     private fitHeightToText;
     /** Position the text element within the background shape based on alignment settings. */

@@ -80,6 +80,14 @@ export interface SlateEvents {
      * groupId, or left (Escape, a click outside it), with null. Local to this viewer: never sent to the room.
      */
     onGroupEntered?: (groupId: string | null) => void;
+    /**
+     * Notes the canvas grew to fit their words as it drew them (on load, or a note drawn later:
+     * added here, by the room or by an agent's run), batched: each with its size now and the size
+     * it was drawn from. Nothing is sent to the room, saved or recorded for undo: a host that may
+     * edit the slate stores the settled sizes itself, so every other picture of the slate (a
+     * server's first view, an export, Present) draws the note as the canvas does.
+     */
+    onNotesSettled?: (notes: SettledNote[]) => void;
     isReadOnly?: () => boolean;
     isCommentOnly?: () => boolean;
     canRemoveComments?: () => boolean;
@@ -122,6 +130,17 @@ export interface SlateEvents {
      * nothing else.
      */
     nodeCapabilities?: (node: Node) => Partial<NodeCapabilities> | null | undefined;
+}
+/** See `SlateEvents.onNotesSettled`: a note grown to fit its words as it was drawn. */
+export interface SettledNote {
+    id: string;
+    width: number;
+    height: number;
+    /** The size the note was drawn from (as stored, or as its package carried it). */
+    before: {
+        width: number;
+        height: number;
+    };
 }
 /** A box on screen, in client (viewport) pixels. */
 export interface ScreenRect {
@@ -380,6 +399,14 @@ export declare class Slate {
     private _frameViewTimer;
     private _frameSettleTimer;
     private _frameRecheck;
+    /** Notes grown to fit their words as they were drawn, not yet told (noteSettled): id → the size drawn from. */
+    private _settled;
+    private _settledTimer;
+    /** Notes drawn while their font was still loading, by face: wrapped and fitted again once it has loaded. */
+    private _fontWaits;
+    /** Notes grown as they were drawn, fitted once more when the page's fonts are ready (see noteSettled). */
+    private _recheck;
+    private _recheckQueued;
     /** >0 while a host is changing its own governed notes (see withPolicyAuthority). */
     private _policyAuthority;
     /** The governed note being dragged right now, if any. */
@@ -897,6 +924,30 @@ export declare class Slate {
      */
     frameViewChanged(): void;
     /** A note's place or size changed outside a gesture: the frame may have moved. */
+    /**
+     * A note grew to fit its words as it was drawn (Node.fitHeightToText). Told to the host once
+     * the current batch of drawing is done (events.onNotesSettled), each note once per batch with
+     * the size it was first drawn from. Only a host that listens is told; nothing is broadcast.
+     */
+    noteSettled(node: Node, before: {
+        width: number;
+        height: number;
+    }): void;
+    /**
+     * A note was drawn: when its face is a web font not loaded yet, its words were wrapped and measured in
+     * a fallback face, so they are wrapped and fitted again once the face has loaded (which grows the note
+     * when its own face needs more room, and tells the host, see noteSettled). Only notes drawn before
+     * their face loaded wait; a face already loaded costs one check.
+     */
+    refitWhenFontLoads(node: Node): void;
+    /**
+     * A note grown as it was drawn is fitted once more when the page's fonts are ready and laid out (the
+     * words a page draws while it is still opening can measure shorter than they are drawn once it has
+     * settled: on a local app a note grown to 97 measured 99 on its next load). Only grown notes; a note
+     * fitted again that grows is told again (noteSettled), and one that fits stays as it is.
+     */
+    private recheckWhenFontsReady;
+    private flushSettled;
     nodeGeometryChanged(node: Node): void;
     private sendMovingFrame;
     private settleFrameSoon;

@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "f927f541d8a7fc12ccb86bcf7d000b942ff84732",
-  "branch": "train/r23-1215-engine",
+  "commit": "a896ba540197c02ad3f463c01951851678fe5dd8",
+  "branch": "fix/settled-note-sizes-1215",
   "dirty": false,
-  "builtAt": "2026-12-15T18:39:43.251Z"
+  "builtAt": "2026-12-15T22:02:57.505Z"
 }
