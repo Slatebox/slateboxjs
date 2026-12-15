@@ -319,6 +319,12 @@ const ceilings = {
   // no line here; set 2026-12-11 at engine 592aefc7 to its measured size (6,059 / 2,160).
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 6,059 / 2,160, the measured size.
   'canvas-noteExtras-*.mjs': { raw: 5749, gzip: 2053 },
+  // What happens after a note is drawn (core/noteSettle.ts, from Node.draw): a note grown to fit its words as it was
+  // drawn is told to the host (events.onNotesSettled), words drawn before their web font loaded are fitted again. Its
+  // own chunk in the canvas and the main entry, fetched when a note is first drawn, so no first load carries it
+  // (fix/settled-note-sizes-1215, 2026-12-15). Set at its first build to the measured size.
+  'canvas-noteSettle-*.mjs': { raw: 2811, gzip: 1170 },
+  'noteSettle-*.mjs': { raw: 2860, gzip: 1202 },
   // The rule controls a board draws for its editors (library spec §4.3): loaded only when a board shows them.
   // First build 30927 / 9276, plus a little.
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 33,000 / 10,000, measured 42,201 / 12,625; only the kind over its ceiling moved, to the measured size.

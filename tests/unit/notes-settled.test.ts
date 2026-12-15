@@ -5,7 +5,7 @@
 // batch, each with the size it was drawn from. Not told: a change of words (saved by its own edit),
 // a note that already fits, a host that does not listen. Nothing about it is broadcast, sent to the
 // room or recorded for undo.
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import "../../src/vendor/svg-connectable/svg.connectable.js";
 import "../../src/core/mainParts";
 import { Slate } from "../../src/core/Slate";
@@ -20,6 +20,8 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   proto.getBBox = () => ({ x: 0, y: 0, width: 80, height: 60 });
 });
+// The settling code (core/noteSettle.ts) is its own chunk, fetched when a note is first drawn: here, once up front.
+beforeAll(() => import("../../src/core/noteSettle"));
 afterAll(() => {
   if (hadBBox) proto.getBBox = realBBox;
   else delete proto.getBBox;
@@ -60,6 +62,8 @@ describe("notes grown to fit their words as they are drawn are told to the host"
   it("on load: the grown notes once, in one batch, with the size each was drawn from; nothing broadcast or undoable", async () => {
     const { slate, onNotesSettled, onSlateChanged } = make("load");
     await slate.loadJSON(slateJSON(note("short", 30), note("tall", 200, 300), note("shorter", 40, 600)) as any);
+    // The rest of the settling (core/noteSettle.ts) is fetched the first time a note is drawn.
+    await vi.waitFor(() => expect(onNotesSettled).toHaveBeenCalled());
     await tick();
     expect(onNotesSettled).toHaveBeenCalledTimes(1);
     const told = onNotesSettled.mock.calls[0][0];
@@ -123,7 +127,7 @@ describe("notes grown to fit their words as they are drawn are told to the host"
     await slate.loadJSON(slateJSON(note("short", 30)) as any);
     await tick();
     expect((slate.nodes.one("short") as any).options.height).toBe(74);
-    expect((slate as any)._settled.size).toBe(0);
+    expect((slate as any)._settled?.size ?? 0).toBe(0);
   });
 
   it("words drawn before their web font loaded are wrapped and fitted again once it has, and told; a face that never loads changes nothing", async () => {
