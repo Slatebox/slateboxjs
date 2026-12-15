@@ -7,6 +7,10 @@
  * - Manages image fills via SVG patterns
  */
 import type { Node } from "./Node";
+/**
+ * A picture's w x h in the units its pattern draws it in: the same proportions, the longer side 1. → [width, height]
+ */
+export declare function patternUnits(w: number, h: number): [number, number];
 export declare class Images {
     private node;
     private patternElement;
