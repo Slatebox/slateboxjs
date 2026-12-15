@@ -96,9 +96,12 @@ test.describe('a page that supplies no host callbacks', () => {
     expect(await tools(page, 'node')).toEqual(['delete', 'plug'])
     await expect(page.locator('#board .node-tool-cog')).toHaveCount(0)
     // The pill is drawn for the buttons it holds: no empty slot where the gear was.
-    const pill = (await page.locator('#board .node-toolbar > rect').boundingBox())!
-    const last = (await page.locator('#board .node-tool-plug').boundingBox())!
-    expect(pill.x + pill.width - (last.x + last.width)).toBeLessThan(12)
+    // Polled: the toolbar is still being drawn right after the click (a box read then can be null on a slow runner).
+    await expect.poll(async () => {
+      const pill = await page.locator('#board .node-toolbar > rect').boundingBox()
+      const last = await page.locator('#board .node-tool-plug').boundingBox()
+      return pill && last ? pill.x + pill.width - (last.x + last.width) : Infinity
+    }).toBeLessThan(12)
 
     // Plug: press it and drag onto another note to connect the two.
     await page.locator('#board .node-tool-plug').hover()

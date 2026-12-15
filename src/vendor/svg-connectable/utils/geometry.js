@@ -4,7 +4,7 @@
  */
 
 import { connectorPath } from "./connectorPath.js";
-import { outlineSamples } from "../../../core/PathGeometry";
+import { edgeSamples } from "../../../core/PathGeometry";
 
 /**
  * Helper function to calculate angle between two points
@@ -257,18 +257,16 @@ function closestPointOnPathOutline(shape, targetPoint) {
     // on the element, then just matrix-transform the cached points per frame. This
     // is what made dragging nodes with complex custom-shape connectors slow.
     //
-    // The samples are the path's own data flattened in script (PathGeometry outlineSamples, 48 points a segment),
+    // The samples are the path's own data flattened in script (PathGeometry edgeSamples, 48 points a segment),
     // keyed by that data. They were 96 getPointAtLength calls: Chrome walks a path of arcs again for each, 9-73 ms for
     // the 96 on a laptop and 4x that on a phone, one long task per shaped note while a slate loads (boot TBT headroom,
     // 2026-12-15). A path with no points gives none here, so the note's box is used, as for a shape with no path.
     const data = pathEl.getAttribute("d");
     let samples = pathEl.__outlineSamples;
     if (!samples || pathEl.__outlineLen !== data) {
-      samples = data ? outlineSamples(data, 48).points : [];
       // Detailed artwork (an icon's path of thousands of segments) keeps at most 2048 points, evenly spread, so the
-      // loop below stays cheap on every frame of a drag.
-      const step = Math.ceil(samples.length / 2048);
-      if (step > 1) samples = samples.filter((_, i) => i % step === 0);
+      // loop below stays cheap on every frame of a drag. slateboxjs/lines takes the same points (edgeSamples).
+      samples = edgeSamples(data);
       pathEl.__outlineSamples = samples;
       pathEl.__outlineLen = data;
     }

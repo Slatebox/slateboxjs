@@ -62,6 +62,7 @@ npm run test:node        # node --test suites in tests/node
 npm run build            # vite builds + declaration emit, must be clean
 npm run verify:package   # packs the build and installs it into a fresh TypeScript consumer
 npm run test:e2e         # Playwright, Chromium: required for runtime or visual changes
+npm run test:e2e:lines   # lines, geometry, export, presenter (incl. slate-lines-parity): required for line changes
 ```
 
 Run a single file with:

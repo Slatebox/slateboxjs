@@ -21,6 +21,7 @@
 import { firstNoteOverLines } from "./lineLayer";
 import { notePos } from "./notePos";
 import { resolveShapePath, shapePathAt } from "./ShapeRegistry";
+import { edgeSamples } from "./PathGeometry";
 import { parseShapePath, flattenShape } from "../shapes";
 // @ts-ignore: plain JS vendor module
 import { connectorPath, markerSize } from "../vendor/svg-connectable/utils/connectorPath.js";
@@ -40,6 +41,8 @@ export interface LineNote extends LineBox {
   outline: Pt[][] | null;
   /** The outline's own box (what the canvas's nested <svg> maps onto the note's box). */
   outlineBox: LineBox | null;
+  /** The path data the canvas draws the outline with, which its lines' edge points come from. */
+  outlinePath?: string | null;
   /** A circle keeps its aspect (the canvas's preserveAspectRatio meet). */
   keepAspect: boolean;
   /** Its words when they sit at its top (a frame's title), which the router measures and lines go around. */
@@ -81,11 +84,8 @@ export const lineTypeOf = (association: any): SlateLine["type"] =>
 
 /** The canvas's least elbow for an orthogonal line (core/Connector.ts default curveRadius). */
 const CURVE_RADIUS = 30;
-/** The outline points the canvas samples to find where a line meets a shape (utils/geometry.js). */
-const OUTLINE_SAMPLES = 96;
-
-function outlineOf(o: any): { outline: Pt[][] | null; outlineBox: LineBox | null; keepAspect: boolean } {
-  const none = { outline: null, outlineBox: null, keepAspect: false };
+function outlineOf(o: any): { outline: Pt[][] | null; outlineBox: LineBox | null; outlinePath: string | null; keepAspect: boolean } {
+  const none = { outline: null, outlineBox: null, outlinePath: null, keepAspect: false };
   // A note drawn from its own artwork (svgContent) or a picture: its box.
   if (o.svgContent || o.image) return none;
   const def = resolveShapePath(o.shape, o.vectorPath);
@@ -108,7 +108,7 @@ function outlineOf(o: any): { outline: Pt[][] | null; outlineBox: LineBox | null
     box = { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
     if (!(box.width > 0) || !(box.height > 0)) return none;
   }
-  return { outline: polys, outlineBox: box, keepAspect: String(o.vectorPath || o.shape || "").toLowerCase() === "circle" };
+  return { outline: polys, outlineBox: box, outlinePath: sized ? sized.path : def.path, keepAspect: String(o.vectorPath || o.shape || "").toLowerCase() === "circle" };
 }
 
 /** The notes of a stored slate (or of a canvas's options), in the order the canvas paints them. */
@@ -179,24 +179,8 @@ function placeOutline(n: LineNote): Pt[] {
     oy += (n.height - ob.height * s) / 2;
     sx = sy = s;
   }
-  // Samples evenly spaced along the outline's length, as the canvas takes them (getPointAtLength).
-  const local: Pt[] = [];
-  const segs: Array<[Pt, Pt, number]> = [];
-  let total = 0;
-  for (const poly of n.outline!) for (let i = 1; i < poly.length; i++) {
-    const l = Math.hypot(poly[i][0] - poly[i - 1][0], poly[i][1] - poly[i - 1][1]);
-    segs.push([poly[i - 1], poly[i], l]);
-    total += l;
-  }
-  if (!(total > 0)) return [];
-  let k = 0, walked = 0;
-  for (let i = 0; i < OUTLINE_SAMPLES; i++) {
-    const at = (i / OUTLINE_SAMPLES) * total;
-    while (k < segs.length - 1 && walked + segs[k][2] < at) walked += segs[k++][2];
-    const [a, b, l] = segs[k];
-    const t = l ? Math.min(1, Math.max(0, (at - walked) / l)) : 0;
-    local.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
-  }
+  // The points the canvas takes (utils/geometry.js): the drawn path's data flattened, at most 2048 (edgeSamples).
+  const local: Pt[] = edgeSamples(n.outlinePath).map((p) => [p.x, p.y] as Pt);
   const c = middle(n);
   return local.map(([lx, ly]) => turn([ox + (lx - ob.x) * sx, oy + (ly - ob.y) * sy], c, n.rotate));
 }

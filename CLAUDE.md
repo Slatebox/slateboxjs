@@ -22,6 +22,7 @@ npm run serve              # alias for vite preview
 npm test                   # vitest run (unit tests, jsdom)
 npm run test:watch         # vitest (watch mode)
 npm run test:e2e           # npx playwright test --project=chromium
+npm run test:e2e:lines     # every lines/geometry/export/presenter spec, incl. slate-lines-parity (see below)
 npm run test:e2e:ui        # npx playwright test --ui
 npm run test:e2e:all       # npx playwright test (all browsers)
 npm run test:all           # vitest run + npx playwright test --project=chromium
@@ -32,6 +33,12 @@ npm run test:all           # vitest run + npx playwright test --project=chromium
 npx vitest run tests/unit/Node.test.ts
 npx playwright test tests/e2e/connectors.spec.ts --project=chromium
 ```
+
+A change to how lines are drawn or where they end (src/vendor/svg-connectable, core/Connector.ts, core/slateLines.ts,
+core/lineLayer.ts, core/PathGeometry.ts, shapes) runs `npm run test:e2e:lines`, never only a `connector` filter:
+slate-lines-parity.spec.ts checks that the canvas, its export and slateboxjs/lines (presenter, published
+presentations, server exports) end every line at the same points. Both sides take a shape's outline points from
+PathGeometry `edgeSamples`; never sample an outline any other way in either (engine 3def0a01 did, 2026-12-15).
 
 ## Architecture
 

@@ -154,6 +154,7 @@
     "test:node": "node --test tests/node/*.test.mjs",
     "test:e2e": "npx playwright test --project=chromium",
     "test:app": "npx playwright test --config playwright.app.config.ts",
+    "test:e2e:lines": "node scripts/e2e-lines.mjs",
     "test:e2e:ui": "npx playwright test --ui",
     "test:e2e:all": "npx playwright test",
     "test:all": "vitest run && npx playwright test --project=chromium",

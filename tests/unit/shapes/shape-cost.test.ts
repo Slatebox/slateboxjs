@@ -26,10 +26,18 @@ function arcRing(): string {
   return d + "Z";
 }
 
+/**
+ * The best of three runs: the budget is the work's cost, not a slow shared runner's pause or the first run's JIT
+ * (one Node 22 CI run read 112 ms for a path that takes 29-37 ms locally). A real slowdown slows all three.
+ */
 const time = (fn: () => void) => {
-  const start = performance.now();
-  fn();
-  return performance.now() - start;
+  let best = Infinity;
+  for (let i = 0; i < 3; i++) {
+    const start = performance.now();
+    fn();
+    best = Math.min(best, performance.now() - start);
+  }
+  return best;
 };
 
 describe("shape checks have a work budget", () => {

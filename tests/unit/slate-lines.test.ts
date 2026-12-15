@@ -55,8 +55,17 @@ describe("slateLineLayout: the canvas's paths", () => {
   it("draws the router's elbows from where each end leaves its note", () => {
     const slate = { nodes: [note("a", 0, 0, 100, 60, { vectorPath: "rectangle" }, [line("a", "b", { showChildArrow: false })]), note("b", 300, 100, 100, 60, { vectorPath: "rectangle" })] };
     const [l] = slateLineLayout(slate).lines;
-    // the ray from a's middle (50, 30) to b's (350, 130) leaves a at x 100 and reaches b at x 300
-    const start: [number, number] = [100, 30 + 50 / 3], end: [number, number] = [300, 130 - 50 / 3];
+    // The ray from a's middle (50, 30) to b's (350, 130) leaves a at (100, 46.67) and reaches b at (300, 113.33).
+    // Each end is the outline point the shared sampler (PathGeometry edgeSamples, what the canvas takes too) gives
+    // nearest that ray: on the right side, within one sample's spacing (60 / 48 = 1.25) of the exact exit. This test
+    // used to pin the exact exit that 96 points by length happened to hit; the invariant is the outline + parity
+    // with the canvas (lines-shared-sampler.test.ts, e2e slate-lines-parity), not one sampling's spacing.
+    const [na, nb] = lineNotesOf(slate);
+    const start = edgeToward(na, [350, 130]), end = edgeToward(nb, [50, 30]);
+    expect(start[0]).toBeCloseTo(100, 5);
+    expect(Math.abs(start[1] - (30 + 50 / 3))).toBeLessThanOrEqual(1.25);
+    expect(end[0]).toBeCloseTo(300, 5);
+    expect(Math.abs(end[1] - (130 - 50 / 3))).toBeLessThanOrEqual(1.25);
     const route = orthogonalPoints({ source: { x: 0, y: 0, width: 100, height: 60 }, target: { x: 300, y: 100, width: 100, height: 60 }, start, end, c1: [50, 30], c2: [350, 130], curveRadius: 30, boxes: [] });
     const got = pointsOf(l.commands);
     expect(got.length).toBe(route.points.length);
