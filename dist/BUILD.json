@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "635ce073bf06d4da019a01dd49ee5d39a33d4c1d",
-  "branch": "train/r24-1215-engine",
-  "dirty": false,
-  "builtAt": "2026-12-15T22:30:40.441Z"
+  "commit": "74575c356c5164c0aa78a1bde11479418c21755d",
+  "branch": "fix/overlap-line-ends-1216",
+  "dirty": true,
+  "builtAt": "2026-12-15T23:28:02.892Z"
 }
