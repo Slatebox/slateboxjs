@@ -265,6 +265,10 @@ function closestPointOnPathOutline(shape, targetPoint) {
     let samples = pathEl.__outlineSamples;
     if (!samples || pathEl.__outlineLen !== data) {
       samples = data ? outlineSamples(data, 48).points : [];
+      // Detailed artwork (an icon's path of thousands of segments) keeps at most 2048 points, evenly spread, so the
+      // loop below stays cheap on every frame of a drag.
+      const step = Math.ceil(samples.length / 2048);
+      if (step > 1) samples = samples.filter((_, i) => i % step === 0);
       pathEl.__outlineSamples = samples;
       pathEl.__outlineLen = data;
     }

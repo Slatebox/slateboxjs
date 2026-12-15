@@ -87,4 +87,19 @@ describe("a connector into a shaped note", () => {
       expect(pathEl.getTotalLength).not.toHaveBeenCalled();
     }
   });
+
+  it("keeps at most 2048 points for detailed artwork, still on its outline", () => {
+    // an outline of 1000 short segments (an icon's path) would flatten to 49,000 points, walked on every drag frame
+    let d = "M0 0";
+    for (let i = 1; i <= 250; i++) d += ` L${i * 0.4} 0`;
+    for (let i = 1; i <= 250; i++) d += ` L100 ${i * 0.4}`;
+    for (let i = 1; i <= 250; i++) d += ` L${100 - i * 0.4} 100`;
+    for (let i = 1; i <= 250; i++) d += ` L0 ${100 - i * 0.4}`;
+    const { shape, pathEl } = shapedNote(d);
+    const point = getClosestPointOnEdge(shape, [400, 50]);
+    expect(pathEl.__outlineSamples.length).toBeLessThanOrEqual(2048);
+    expect(pathEl.__outlineSamples.length).toBeGreaterThan(1000);
+    expect(point[0]).toBeCloseTo(100, 5);
+    expect(point[1]).toBeCloseTo(50, 0);
+  });
 });
