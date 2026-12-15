@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "7d66f94b5fbb64a37c145d9d87d86202f7450397",
-  "branch": "fix/lines-parity-shared-sampler-1214",
+  "commit": "f927f541d8a7fc12ccb86bcf7d000b942ff84732",
+  "branch": "train/r23-1215-engine",
   "dirty": false,
-  "builtAt": "2026-12-15T10:25:57.585Z"
+  "builtAt": "2026-12-15T18:39:43.251Z"
 }
