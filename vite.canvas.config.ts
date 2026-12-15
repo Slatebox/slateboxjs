@@ -3,7 +3,7 @@
 // needs them (the line tool). yjs and y-websocket stay the host's optional peers, as in the main entry.
 import { defineConfig } from 'vite'
 import { resolve } from 'path'
-import { stripComments, dependencyNotices } from './scripts/vite-lean-build.mjs'
+import { stripComments, stripIndent, dependencyNotices } from './scripts/vite-lean-build.mjs'
 
 // The trace lines go through debugLog (core/debugLog.ts). Here each call becomes console.log, so the esbuild pure rule
 // below drops it with its arguments, as it did before the lines moved behind the flag. A bundler's pure list cannot
@@ -48,8 +48,12 @@ const lazyOrthoRoute = {
   },
 }
 
+// The routing around notes keeps its chunk's name (canvas-orthoRoute-<hash>): orthoRouteLazy.js fetches it through
+// utils/orthoRoutePoints.js, which exports orthogonalPoints alone, so the chunk exports nothing else.
+const chunkName = (ext: string) => (chunk: { name: string }) => 'canvas-' + (chunk.name === 'orthoRoutePoints' ? 'orthoRoute' : '[name]') + '-[hash].' + ext
+
 export default defineConfig({
-  plugins: [dropTraceLines, lazyOrthoRoute, stripComments(), dependencyNotices('canvas-LICENSE.txt')],
+  plugins: [dropTraceLines, lazyOrthoRoute, stripComments(), stripIndent(), dependencyNotices('canvas-LICENSE.txt')],
   resolve: {
     dedupe: ['@svgdotjs/svg.js'],
     preserveSymlinks: false,
@@ -69,8 +73,8 @@ export default defineConfig({
       // One output per module system, so each names its chunks with its own extension. The canvas's chunks are
       // prefixed with its name, so they never collide with the other builds' chunks in dist/.
       output: [
-        { format: 'es', entryFileNames: '[name].mjs', chunkFileNames: 'canvas-[name]-[hash].mjs', assetFileNames: 'canvas-[name][extname]' },
-        { format: 'cjs', entryFileNames: '[name].cjs', chunkFileNames: 'canvas-[name]-[hash].cjs', assetFileNames: 'canvas-[name][extname]', exports: 'named' },
+        { format: 'es', entryFileNames: '[name].mjs', chunkFileNames: chunkName('mjs'), assetFileNames: 'canvas-[name][extname]' },
+        { format: 'cjs', entryFileNames: '[name].cjs', chunkFileNames: chunkName('cjs'), assetFileNames: 'canvas-[name][extname]', exports: 'named' },
       ],
     },
     target: 'es2020',

@@ -4,7 +4,7 @@ import { defineConfig } from 'vite'
 import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { createRequire } from 'node:module'
-import { stripComments, vendoredNotices } from './scripts/vite-lean-build.mjs'
+import { stripComments, stripIndent, vendoredNotices } from './scripts/vite-lean-build.mjs'
 
 const resolve = createRequire(import.meta.url).resolve
 const dragologyEntry = resolve('dragology')
@@ -58,7 +58,7 @@ export default defineConfig({
       }).concat(vendoredNotices(bundle))
       this.emitFile({ type: 'asset', fileName: 'workshops-LICENSE.txt', source: notices.join('\n') })
     },
-  }, stripComments()],
+  }, stripComments(), stripIndent()],
   build: {
     emptyOutDir: false,
     lib: {

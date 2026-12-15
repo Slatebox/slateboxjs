@@ -4,10 +4,10 @@
 import { defineConfig } from 'vite'
 import { resolve } from 'path'
 import base from './vite.config'
-import { stripComments } from './scripts/vite-lean-build.mjs'
+import { stripComments, stripIndent } from './scripts/vite-lean-build.mjs'
 
 export default defineConfig({
-  plugins: [stripComments()],
+  plugins: [stripComments(), stripIndent()],
   resolve: base.resolve,
   define: base.define,
   build: {
