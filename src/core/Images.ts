@@ -10,6 +10,16 @@
 import { debugLog } from "./debugLog";
 import type { Node } from "./Node";
 
+/**
+ * A picture's w x h in the units its pattern draws it in: the same proportions, the longer side 1. → [width, height]
+ */
+export function patternUnits(w: number, h: number): [number, number] {
+  const width = Number.isFinite(w) && w > 0 ? w : 1;
+  const height = Number.isFinite(h) && h > 0 ? h : 1;
+  const longer = Math.max(width, height);
+  return [width / longer, height / longer];
+}
+
 export class Images {
   private node: Node;
   private patternElement: any = null;
@@ -100,6 +110,12 @@ export class Images {
 
       const w = this.origWidth || this.node.options.width || 100;
       const h = this.origHeight || this.node.options.height || 60;
+      // The picture's box inside the pattern, in units where its longer side is 1 (patternUnits). The pattern's viewBox
+      // scales it to the note, so it draws exactly as at w x h. Chrome sizes a picture in a pattern by that box,
+      // before the note's or the camera's scale: at w x h a phone counted a deck's 570 x 570 picture, framed to a
+      // thumbnail, as a 324,900 px² paint, larger than the page's words, and took it as the page's LCP
+      // (/library/roadmap-bets, 2026-12-14). At most 1 x 1, a picture is never the largest paint.
+      const [pw, ph] = patternUnits(w, h);
 
       // Create SVG pattern with image
       const root = this.node.svgGroup.root();
@@ -110,14 +126,14 @@ export class Images {
 
       // Create pattern
       this.patternElement = defs
-        .pattern(w, h, (add: any) => {
+        .pattern(pw, ph, (add: any) => {
           add
             .image(this.imageUrl)
-            .size(w, h)
+            .size(pw, ph)
             .attr("preserveAspectRatio", this.preserveAspectRatio ? "xMidYMid meet" : "xMidYMid slice");
         })
         .attr("patternUnits", "objectBoundingBox")
-        .attr("viewBox", `0 0 ${w} ${h}`)
+        .attr("viewBox", `0 0 ${pw} ${ph}`)
         .attr("preserveAspectRatio", this.preserveAspectRatio ? "xMidYMid meet" : "xMidYMid slice")
         .attr("width", "100%")
         .attr("height", "100%");
