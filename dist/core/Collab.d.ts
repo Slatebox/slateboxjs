@@ -99,14 +99,7 @@ export interface NoteTrades {
 import type { Slate } from "./Slate";
 import type { SlatePackage } from "./SlatePackage";
 import { type RelayRole } from "./RoomToken";
-/**
- * A WebSocket class for y-websocket that hands Yjs only binary frames. The relay
- * sends one text frame ("Unauthenticated") when it refuses a connection; y-websocket
- * reads every frame as a Yjs message, so a text frame throws "Unexpected end of
- * array" inside its message handler. Text goes to `onText` instead. Null where the
- * environment has no WebSocket (the provider's default is then used, as before).
- */
-export declare function relayTextGuard(onText: (text: string) => void): any;
+export { relayTextGuard } from "./collabShared";
 export declare class Collab {
     private slate;
     private options;
@@ -189,17 +182,10 @@ export declare class Collab {
     private renewedInPlace;
     /** Packages made while the role was read, with the room key each will carry (see send and settleHeld). */
     private heldForRoom;
+    private joinRoom;
+    private writeToRoom;
+    private renewInPlace;
     constructor(slate: Slate, options?: CollabOptions);
-    /**
-     * The relay answered with words instead of a Yjs message. It does so only when it
-     * refuses the connection ("Unauthenticated": the room's sign-in was missing, wrong
-     * or too old), and it then never syncs this socket. Say so once, stop this provider
-     * from waiting on (or reconnecting to) a socket that will never sync, and report
-     * the status, instead of the collaboration library throwing "Unexpected end of
-     * array" for every such frame.
-     */
-    private relayRefused;
-    private giveUpOnRelay;
     private _relayRefusedSaid;
     /**
      * Initialize collaboration.
@@ -219,43 +205,6 @@ export declare class Collab {
      * depends on it even when no collab server is connected.
      */
     send(packages: SlatePackage | SlatePackage[]): void;
-    /** Write one package to the room under this key (send(), or held packages once the role turns write). */
-    private writeToRoom;
-    /**
-     * The role in hand has settled after a renewal. Turned write: the packages held while it was read go to the
-     * room in the order they were made, each under the key it was given when held, and a key the room already
-     * has is not written again (a second settle, or a flush racing a reconnect, writes nothing twice). The
-     * host's save already has them, and a note the room adds that a screen already has is not drawn twice.
-     * `dropIfRead`: the answer to a join (accessChanged) came back without write, so what was held is let go.
-     */
-    private settleHeld;
-    /**
-     * Packages arrived from the room: one edit from a person on the slate, or the
-     * whole room when this client joins.
-     *
-     * They are applied in the order they were written, one after the other, each
-     * waiting until the notes before it are drawn. Yjs hands them over grouped by
-     * the client that wrote them, not by time, and a note is built a moment after
-     * it is added: applied as they came, in one go, a rename reached a note that
-     * was not drawn yet and was lost, and a replacement written by one client
-     * could land on top of later work by another.
-     */
-    private applyRemoteChanges;
-    private latestLabels;
-    /**
-     * Apply packages in the given order. Returns nothing when all of them could be
-     * applied at once, or a promise when one had to wait for notes to be drawn or
-     * for a document load to finish.
-     */
-    private applyInOrder;
-    /**
-     * Rebuild the slate from a whole-slate replacement in the room, then apply
-     * everything else the room holds, in the order it was written. Those packages
-     * were written by people who had not seen the replacement yet, or after it, so
-     * they belong on top of it: this client may have applied some of them before,
-     * and the replacement has just removed what they did.
-     */
-    private rebuildFrom;
     /** Run a batch now if nothing from the room is still being applied, else after it. */
     private run;
     /** Resolves when every package received from the room so far has been applied. */
@@ -300,8 +249,6 @@ export declare class Collab {
      * the host is then handed the slate again, as rebuilt (see rebuildFrom).
      */
     noteHostChange(type: string): void;
-    /** The room has been synced with (or lost). */
-    private roomSynced;
     /**
      * The trades the loaded document records (options.collabTrades), once it is drawn: what that
      * document holds of each traded note is what the note is until the room is told.
@@ -344,12 +291,6 @@ export declare class Collab {
      * room has been told. A client that joins after replays the note from there on.
      */
     private writeTrades;
-    /**
-     * An add or remove of a line from the room that is older than the latest one this
-     * screen has made or applied for that line: someone else's move of the line's end
-     * that lost to a later one. True means skip it; otherwise it becomes the latest.
-     */
-    private staleLineChange;
     /** Stamp for a package this client is about to write: later than all it has seen. */
     private tick;
     private sawTime;
@@ -370,30 +311,6 @@ export declare class Collab {
      */
     documentLoaded(): void;
     private adoptBaseline;
-    /** The latest whole-slate replacement the room holds. */
-    private newestReplacement;
-    /** Take replacements that lost to a later one out of the room. */
-    private dropOlderReplacements;
-    private storeNodeOrder;
-    private storeNodeText;
-    /**
-     * Remove a node's accumulated packages (onNodeAdded + onNodeXXXChanged) from
-     * the shared collab doc so a reload/sync replay can't recreate a deleted node.
-     * Keeps onNodeDeleted tombstones (harmless no-ops on replay). Node packages
-     * carry data.id; move/batch packages use array data and are left alone.
-     */
-    private pruneNodePackages;
-    /** Remove the mutation replay log before installing a full-state baseline. */
-    private pruneBeforeSlateReplacement;
-    /**
-     * Remove earlier onLinePropertiesChanged packages that target the SAME
-     * property on the SAME association, so a reload/sync replay applies only the
-     * latest value. Matches on (node id, associationId, prop). Guards the "the
-     * Absolute/Relative (and Bezier/Orthogonal) toggle reverts after reload" bug:
-     * the doc kept both the old and new value and replay order — not recency —
-     * decided the winner.
-     */
-    private pruneSupersededLineProperty;
     /**
      * Execute a single collab package using the Invoker.
      */
@@ -408,19 +325,6 @@ export declare class Collab {
      */
     updateUserData(data: Record<string, any>): void;
     updateCursor(x: number, y: number): void;
-    /**
-     * Track this client's pointer over the canvas and broadcast its WORLD
-     * position (via the SVG CTM, so it's pan/zoom-independent) to peers. Remote
-     * clients render it through renderCursor(). Throttled to ~25fps.
-     */
-    private setupCursorTracking;
-    /** Remove every rendered remote cursor (drops/reconnects, disconnect). */
-    private clearRemoteCursors;
-    /**
-     * Render (or update) remote collaborators' cursors and remove cursors for
-     * clients that have left. Called on every awareness change.
-     */
-    private renderRemoteCursors;
     /**
      * Render a remote cursor on the canvas, reusing its group across updates so
      * frequent cursor moves don't thrash the DOM.
@@ -445,20 +349,7 @@ export declare class Collab {
     /** True when the relay lets this screen only watch: no local edit is made or sent. */
     isReadOnlyRole(): boolean;
     private canWriteRoom;
-    private refreshFn;
-    /** Take these credentials as the ones in hand. True when the role changed. */
-    private useCredentials;
-    /** Milliseconds until the token in hand runs out (Infinity when it does not). */
-    private msLeft;
     private clearRenewTimer;
-    /**
-     * Ask for a new token a little before this one runs out, so any reconnect has a good one.
-     * The relay closes a socket (4401) when the token it opened with runs out; the reconnect
-     * then carries the token renewed here.
-     */
-    private scheduleRenewal;
-    /** Ask the host for new credentials. Null when it gave none (no access); throws on failure. */
-    private askHost;
     /**
      * This person's access to the slate changed while it is open (a visitor joined a board on its edit link,
      * the owner made their link an edit link): ask the host for a token now rather than when this one runs
@@ -466,16 +357,5 @@ export declare class Collab {
      * may no longer write stops); no answer means no access, and the screen leaves the room.
      */
     accessChanged(): Promise<void>;
-    /** The timer's renewal (or accessChanged): new params for the next reconnect, the socket left as it is unless the role changed. */
-    private renewInPlace;
-    /** The socket closed: renew first when the relay refused it or the token is about to run out. */
-    private connectionClosed;
-    /** Close and open the provider's socket again with the params in hand. */
-    private reconnect;
-    /**
-     * Stop the provider's own retry (it would send the same refused token), ask the host for
-     * a new token, and connect with it.
-     */
-    private renewAndReconnect;
     private handleRemotePackage;
 }
