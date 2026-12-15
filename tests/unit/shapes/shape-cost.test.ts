@@ -29,12 +29,14 @@ function arcRing(): string {
 /**
  * The best of three runs: the budget is the work's cost, not a slow shared runner's pause or the first run's JIT
  * (one Node 22 CI run read 112 ms for a path that takes 29-37 ms locally). A real slowdown slows all three.
+ * Each run gets its own index, and the tests below name the shape with it: prepareShape keeps recent results by
+ * input, so a repeated input would time a cache hit, not the work.
  */
-const time = (fn: () => void) => {
+const time = (fn: (run: number) => void) => {
   let best = Infinity;
-  for (let i = 0; i < 3; i++) {
+  for (let run = 0; run < 3; run++) {
     const start = performance.now();
-    fn();
+    fn(run);
     best = Math.min(best, performance.now() - start);
   }
   return best;
@@ -44,8 +46,8 @@ describe("shape checks have a work budget", () => {
   it("a worst-case valid path prepares in well under 100 ms", () => {
     const d = arcRing();
     expect(d.length).toBeLessThanOrEqual(SHAPE_LIMITS.maxInput);
-    const ms = time(() => {
-      const prepared = prepareShape({ name: "ring", d });
+    const ms = time((run) => {
+      const prepared = prepareShape({ name: `ring ${run}`, d });
       expect(prepared.ok).toBe(true);
     });
     expect(ms).toBeLessThan(100);
@@ -64,11 +66,12 @@ describe("shape checks have a work budget", () => {
       options: { id: `n${i}`, text: "", shape: "rectangle", vectorPath: "rectangle", xPos: i * 10, yPos: 0, width: 200, height: 100 },
       relationships: { associations: [] },
     }));
-    const plan = {
+    const planFor = (run: number) => ({
       message: "Done.",
-      operations: [{ kind: "update_nodes", target: { ids: nodes.map((n) => n.options.id) }, changes: { shape: { name: "ring", d: arcRing() } } }],
-    };
-    const ms = time(() => {
+      operations: [{ kind: "update_nodes", target: { ids: nodes.map((n) => n.options.id) }, changes: { shape: { name: `ring op ${run}`, d: arcRing() } } }],
+    });
+    const ms = time((run) => {
+      const plan = planFor(run);
       expect(validatePlan(plan as any).valid).toBe(true);
       const { slate } = applyPlanToJSON({ options: { id: "s" }, nodes } as any, plan as any);
       expect(slate.nodes.every((n: any) => n.options.shape === "custom")).toBe(true);

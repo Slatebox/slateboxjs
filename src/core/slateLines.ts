@@ -169,6 +169,24 @@ export function turnedBox(n: LineNote): LineBox {
   return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
 }
 
+/**
+ * edgeSamples by path data, kept for the notes and line ends of a layout: every end of every line on a note reads its
+ * outline points, and a custom shape's path takes about a millisecond to sample (the canvas keeps them on its path
+ * element the same way). The points are read, never changed.
+ */
+const recentEdgeSamples = new Map<string, ReturnType<typeof edgeSamples>>();
+const RECENT_EDGE_SAMPLES = 64;
+function edgeSamplesOf(path: string | null | undefined): ReturnType<typeof edgeSamples> {
+  if (!path) return [];
+  let points = recentEdgeSamples.get(path);
+  if (!points) {
+    points = edgeSamples(path);
+    if (recentEdgeSamples.size >= RECENT_EDGE_SAMPLES) recentEdgeSamples.delete(recentEdgeSamples.keys().next().value as string);
+    recentEdgeSamples.set(path, points);
+  }
+  return points;
+}
+
 /** A local outline point on the canvas: the outline's box mapped onto the note's box, then turned. */
 function placeOutline(n: LineNote): Pt[] {
   const ob = n.outlineBox!;
@@ -180,7 +198,7 @@ function placeOutline(n: LineNote): Pt[] {
     sx = sy = s;
   }
   // The points the canvas takes (utils/geometry.js): the drawn path's data flattened, at most 2048 (edgeSamples).
-  const local: Pt[] = edgeSamples(n.outlinePath).map((p) => [p.x, p.y] as Pt);
+  const local: Pt[] = edgeSamplesOf(n.outlinePath).map((p) => [p.x, p.y] as Pt);
   const c = middle(n);
   return local.map(([lx, ly]) => turn([ox + (lx - ob.x) * sx, oy + (ly - ob.y) * sy], c, n.rotate));
 }
