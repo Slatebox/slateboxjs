@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "635ce073bf06d4da019a01dd49ee5d39a33d4c1d",
-  "branch": "train/r24-1215-engine",
+  "commit": "d6dbda5e7384792ddeaa67f7ced073e185a65a3e",
+  "branch": "fix/resize-drag-reliable-1216",
   "dirty": false,
-  "builtAt": "2026-12-15T22:30:40.441Z"
+  "builtAt": "2026-12-15T23:55:03.796Z"
 }
