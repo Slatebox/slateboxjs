@@ -1186,23 +1186,7 @@ export class Node {
     this.applyLineStyles();
 
     this.centerText();
-    this.fitHeightToText(true);
-    // Words measured before their face arrived (a web font still loading) wrap and fit again once it has.
-    (this.slate as any)?.refitWhenFontLoads?.(this);
-  }
-
-  /**
-   * Wrap and fit the words again, as drawn (Slate.refitWhenFontLoads, once the note's font has loaded):
-   * words wrapped and measured in a fallback face can need more room in their own.
-   */
-  public refitText(): void {
-    if (this._removed || !this.textElement || this.nestedSvg) return;
-    this.renderWrappedText(this.options.text || "");
-    this.centerText();
-    const height = this.options.height;
-    this.fitHeightToText(true);
-    // Drawn a while ago, its lines are already drawn: they follow the note's new size, as on a resize.
-    if (this.options.height !== height) this.svgGroup?.fire?.("transform");
+    this.fitHeightToText();
   }
 
   /**
@@ -1535,19 +1519,13 @@ export class Node {
    * jumpiness when text is removed. Derived from the text, so it's re-applied on
    * load without needing to be persisted separately. No-op in headless tests
    * where getBBox is unavailable.
-   *
-   * `drawn`: the note is being drawn (load, a note added here or by the room, an agent's
-   * run), not having its words changed. A note grown as it is drawn is told to the host
-   * (Slate.noteSettled → events.onNotesSettled), which may store the settled size so the
-   * slate's other pictures (the server's first view, exports, Present) draw it the same.
-   * A change of words is saved by its own edit, so it is not told.
    */
-  private fitHeightToText(drawn = false): void {
+  private fitHeightToText(): void {
     if (!this.textElement || this.nestedSvg) return;
     // Growing a custom outline would distort it: its text shrinks to fit instead.
     if (this.isCustomShape()) return;
     const g = this.svgGroup?.node;
-    if (g?.hasAttribute?.(CULLED)) return unculled(g, () => this.fitHeightToText(drawn));
+    if (g?.hasAttribute?.(CULLED)) return unculled(g, () => this.fitHeightToText());
     let textHeight = 0;
     try {
       textHeight = (this.textElement.node as any).getBBox?.()?.height || 0;
@@ -1559,9 +1537,7 @@ export class Node {
     const fitScale = Math.min(1, Math.max(0.3, Number((this as any)._textFitScale) || 1));
     const needed = Math.ceil(textHeight * fitScale) + 14; // vertical padding
     if (needed > (this.options.height || 0) + 1) {
-      const before = { width: this.options.width || 100, height: this.options.height || 0 };
       this.setSize(this.options.width || 100, needed);
-      if (drawn) (this.slate as any)?.noteSettled?.(this, before);
     }
   }
 

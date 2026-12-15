@@ -83,21 +83,8 @@ export class PanZoom {
       // svg.panzoom.js handles drag-to-pan (background) and pinch-zoom.
       // We handle the WHEEL ourselves (below) for Miro-style behavior, so
       // the plugin's wheelZoom stays off.
-      this.canvas.panZoom({
-        panning: this.options.panning,
-        pinchZoom: this.options.pinchZoom,
-        wheelZoom: false,
-        panButton: this.options.panButton,
-        oneFingerPan: this.options.oneFingerPan,
-        margins: this.options.margins,
-        zoomFactor: this.options.zoomFactor,
-        zoomMin: this.options.zoomMin,
-        zoomMax: this.options.zoomMax,
-        wheelZoomDeltaModeLinePixels: this.options.wheelZoomDeltaModeLinePixels,
-        wheelZoomDeltaModeScreenPixels: this.options.wheelZoomDeltaModeScreenPixels,
-        momentum: this.options.momentum,
-        momentumSlowdown: this.options.momentumSlowdown
-      })
+      // The same options getAllOptions gives, with the plugin's wheel zoom off.
+      this.canvas.panZoom({ ...this.getAllOptions(), wheelZoom: false })
 
       this.attachWheelHandler()
       this.attachTouchPan()
@@ -233,15 +220,9 @@ export class PanZoom {
         panning = true
         this.canvas.dispatch("panStart", { event: e })
       }
-      const vb = this.canvas.viewbox()
-      const rect = node.getBoundingClientRect()
-      const unitsPerPx = vb.width / (rect.width || vb.width)
-      const box = { x: vb.x - dx * unitsPerPx, y: vb.y - dy * unitsPerPx, width: vb.width, height: vb.height }
       finger.x = touch.clientX
       finger.y = touch.clientY
-      if (!this.canvas.dispatch("panning", { box, event: e }).defaultPrevented) {
-        this.canvas.viewbox(box.x, box.y, box.width, box.height)
-      }
+      this.panByScreen(node, dx, dy, e)
     }
     const onMove = (e: TouchEvent) => {
       if (e === last) return
@@ -281,14 +262,8 @@ export class PanZoom {
           panning = true
           this.canvas.dispatch("panStart", { event: e })
         }
-        const vb = this.canvas.viewbox()
-        const rect = node.getBoundingClientRect()
-        const unitsPerPx = vb.width / (rect.width || vb.width)
-        const box = { x: vb.x - dx * unitsPerPx, y: vb.y - dy * unitsPerPx, width: vb.width, height: vb.height }
         last = { x: e.clientX, y: e.clientY }
-        if (!this.canvas.dispatch("panning", { box, event: e }).defaultPrevented) {
-          this.canvas.viewbox(box.x, box.y, box.width, box.height)
-        }
+        this.panByScreen(node, dx, dy, e)
       }
       const up = (e: MouseEvent) => {
         document.removeEventListener("mousemove", move)
@@ -299,6 +274,17 @@ export class PanZoom {
       document.addEventListener("mouseup", up)
     }
     node.addEventListener("mousedown", this._viewOnlyMouse)
+  }
+
+  /** Move the view by a pointer's move of dx, dy screen px, told as 'panning' first (a handler may stop it). */
+  private panByScreen(node: SVGSVGElement, dx: number, dy: number, event: Event): void {
+    const vb = this.canvas.viewbox()
+    const rect = node.getBoundingClientRect()
+    const unitsPerPx = vb.width / (rect.width || vb.width)
+    const box = { x: vb.x - dx * unitsPerPx, y: vb.y - dy * unitsPerPx, width: vb.width, height: vb.height }
+    if (!this.canvas.dispatch("panning", { box, event }).defaultPrevented) {
+      this.canvas.viewbox(box.x, box.y, box.width, box.height)
+    }
   }
 
   private detachTouchPan(): void {
