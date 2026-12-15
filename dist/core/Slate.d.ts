@@ -80,6 +80,14 @@ export interface SlateEvents {
      * groupId, or left (Escape, a click outside it), with null. Local to this viewer: never sent to the room.
      */
     onGroupEntered?: (groupId: string | null) => void;
+    /**
+     * Notes the canvas grew to fit their words as it drew them (on load, or a note drawn later:
+     * added here, by the room or by an agent's run), batched: each with its size now and the size
+     * it was drawn from. Nothing is sent to the room, saved or recorded for undo: a host that may
+     * edit the slate stores the settled sizes itself, so every other picture of the slate (a
+     * server's first view, an export, Present) draws the note as the canvas does.
+     */
+    onNotesSettled?: (notes: SettledNote[]) => void;
     isReadOnly?: () => boolean;
     isCommentOnly?: () => boolean;
     canRemoveComments?: () => boolean;
@@ -122,6 +130,17 @@ export interface SlateEvents {
      * nothing else.
      */
     nodeCapabilities?: (node: Node) => Partial<NodeCapabilities> | null | undefined;
+}
+/** See `SlateEvents.onNotesSettled`: a note grown to fit its words as it was drawn. */
+export interface SettledNote {
+    id: string;
+    width: number;
+    height: number;
+    /** The size the note was drawn from (as stored, or as its package carried it). */
+    before: {
+        width: number;
+        height: number;
+    };
 }
 /** A box on screen, in client (viewport) pixels. */
 export interface ScreenRect {

@@ -75,6 +75,8 @@ export declare class PanZoom {
      * moves stays a click (a note's link, its selection).
      */
     private attachViewOnlyMousePan;
+    /** Move the view by a pointer's move of dx, dy screen px, told as 'panning' first (a handler may stop it). */
+    private panByScreen;
     private detachTouchPan;
     /**
      * Miro-style wheel behavior on the canvas:
