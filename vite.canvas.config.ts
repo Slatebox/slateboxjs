@@ -35,6 +35,13 @@ const lazyOrthoRoute = {
     if (source === './noteExtras' && /\/src\/core\/(Node|Invoker|plugPreview)\.ts$/.test(importer ?? '')) return resolve(__dirname, 'src/core/noteExtrasLazy.ts')
     // The canvas is a page's only engine: its shapes stay its own (core/sharedRegistriesLocal.ts), not on globalThis.
     if (source === './sharedRegistries' && importer?.endsWith('/src/core/ShapeRegistry.ts')) return resolve(__dirname, 'src/core/sharedRegistriesLocal.ts')
+    // A selected note's resize and rotate handles (and the select and resize plugins they draw with) wait for the page
+    // to go idle, or for the first note selected sooner: the note's ./ResizeRotate import takes core/resizeRotateLazy.ts.
+    if (source === './ResizeRotate' && importer?.endsWith('/src/core/Node.ts')) return resolve(__dirname, 'src/core/resizeRotateLazy.ts')
+    // The room (joining one, writing to it, what others write, the relay's token: core/collabRoom.ts) waits for the first
+    // collab.init(): Collab's ./collabRoomLink import takes core/collabRoomLinkLazy.ts. A page that only draws slates
+    // never joins a room.
+    if (source === './collabRoomLink' && importer?.endsWith('/src/core/Collab.ts')) return resolve(__dirname, 'src/core/collabRoomLinkLazy.ts')
     // The zoom control waits too: it is fetched as the slate starts (core/zoomSliderLazy.ts stands in until it lands).
     if (source === './ZoomSlider' && importer?.endsWith('/src/core/Slate.ts')) return resolve(__dirname, 'src/core/zoomSliderLazy.ts')
     return null

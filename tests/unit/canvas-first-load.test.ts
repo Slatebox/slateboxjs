@@ -1,13 +1,15 @@
 // What a page that only draws slates fetches first from slateboxjs/canvas (dist/canvas.mjs and the chunk it shares
 // with its parts), measured as slatebox.com measures it (the site's scripts/build-engine.sh takes the whitespace
 // out with esbuild, tests/smoke.sh gzips each file at level 9): the homepage's first seconds may cost at most
-// 132,000 bytes of engine JavaScript (assets/engine/MANIFEST.json firstSeconds). Run against the committed dist.
+// 132,000 bytes of engine JavaScript (assets/engine/MANIFEST.json firstSeconds). The engine holds itself tighter: lowered
+// 2026-12-15 to the measured 122,841 plus 2,000 (perf/canvas-bytes-and-tbt-1215: a selected note's handles and the room's
+// half of Collab left the first load). Run against the committed dist.
 import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const HOMEPAGE_FIRST_SECONDS = 132_000
+const HOMEPAGE_FIRST_SECONDS = 124_841
 // vitest runs from the package root (vitest.config.ts), where dist/ is.
 const root = process.cwd()
 const dist = join(root, 'dist')
@@ -58,5 +60,17 @@ describe('slateboxjs/canvas first load', () => {
     // The paper grain's CSS tile (backgroundGrain.ts) and the role attributes (Artwork.ts) arrive with those chunks.
     expect(shared).not.toContain('stitchTiles="stitch"')
     expect(shared).not.toContain('data-sb-role')
+  })
+  it("fetches a selected note's handles and the room's half of Collab on first use, not first", () => {
+    const shared = files().map(name => readFileSync(join(dist, name), 'utf8')).join('\n')
+    for (const part of ['ResizeRotate', 'collabRoom']) {
+      expect(readdirSync(dist).some(name => new RegExp(`^canvas-${part}-.*\\.mjs$`).test(name))).toBe(true)
+      expect(shared).toMatch(new RegExp(`import\\(["']\\./canvas-${part}-[^"']+\\.mjs["']\\)`))
+    }
+    // The select and resize plugins' handles, and the room's provider and map, arrive with those chunks.
+    expect(shared).not.toContain('_selectHandler')
+    expect(shared).not.toContain('_resizeHandler')
+    expect(shared).not.toContain('collabPackages')
+    expect(shared).not.toContain('connection-close')
   })
 })

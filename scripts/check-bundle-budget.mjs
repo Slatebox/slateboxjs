@@ -48,7 +48,9 @@ const ceilings = {
   // Measured at their first build (175,802 / 50,728 and 18,873 / 6,320), plus a little.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 176,500 / 51,000, the measured size.
   'describe-*.mjs': { raw: 173871, gzip: 50034 },
-  'connectorPath-*.mjs': { raw: 19300, gzip: 6500 },
+  // Raised 2026-12-15 (perf/canvas-bytes-and-tbt-1215): the router's bounded search (orthoRoute.js lives in this chunk
+  // in the main build); was 19,300 / 6,500, the measured size.
+  'connectorPath-*.mjs': { raw: 20161, gzip: 6815 },
   // The agents' pointers and tags: their own entry, loaded when the first agent arrives. Its ceiling was set when it
   // also drew the live suggestions (32254 / 11004 then); those are their own entry now (suggestions.mjs, below).
   'presence.mjs': { raw: 34000, gzip: 11500 },
@@ -146,7 +148,16 @@ const ceilings = {
   // debugLog trace lines stay out of this entry (vite.canvas.config.ts dropTraceLines); was 559,191 / 147,294, the measured size.
   // Lowered 2026-12-14 (fix/course-and-engine-leftovers-1214): the vendored connector's unused methods gone, net of
   // notePos and the line's context menu; was 558,319 / 147,061, the measured size.
-  'canvas-canvas-*.mjs': { raw: 557141, gzip: 146849 },
+  // Lowered 2026-12-15 (perf/canvas-bytes-and-tbt-1215): a selected note's handles (ResizeRotate, with the select and
+  // resize plugins) and the room's half of Collab (collabRoom.ts) are chunks of their own (below); was 557,990 / 147,186,
+  // the measured size.
+  'canvas-canvas-*.mjs': { raw: 514407, gzip: 137134 },
+  // A selected note's resize and rotate handles, with the select and resize plugins they draw with: fetched once the
+  // page is idle, or by the first note selected sooner (core/resizeRotateLazy.ts). Measured at their first build.
+  'canvas-ResizeRotate-*.mjs': { raw: 26680, gzip: 7154 },
+  // The room's half of Collab (joining a room, writing to it, what others write, the relay's token): fetched by the
+  // first collab.init() (core/collabRoomLinkLazy.ts). Measured at its first build.
+  'canvas-collabRoom-*.mjs': { raw: 19945, gzip: 5798 },
   // Its parts that wait for a person or a request: the line tool, and the bird's-eye view.
   'canvas-LineTool-*.mjs': { raw: 7000, gzip: 2600 },
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 19,000 / 5,200, the measured size.
@@ -187,7 +198,10 @@ const ceilings = {
   // chunk so a page that only draws slates keeps within the homepage budget (132,000 gzip, tests/unit/canvas-first-load
   // .test.ts); fetched the first time a line routes or shows its handles. Measured at their first build, plus a little.
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 12,000 / 4,500, measured 14,273 / 4,968; only the kind over its ceiling moved, to the measured size.
-  'canvas-orthoRoute-*.mjs': { raw: 14273, gzip: 4968 },
+  // Raised 2026-12-15 (perf/canvas-bytes-and-tbt-1215): the router's search looks only where the shortest route can run
+  // (a bound search first, typed-array heap): a line around many notes is a few ms, not a 63-78 ms task on a phone; was
+  // 14,273 / 4,968, the measured size.
+  'canvas-orthoRoute-*.mjs': { raw: 15563, gzip: 5446 },
   'canvas-handles-*.mjs': { raw: 19000, gzip: 6000 },
   // The main entry's copy of the same handles (utils/handlesPrefetched.js, vite.config.ts): fetched once the page has
   // painted and gone idle, before anyone selects a line. Measured at its first build (19,113 / 5,783).
@@ -376,11 +390,14 @@ if (read('slateboxjs.mjs').toString('utf8').includes('data-agent-suggestions')) 
   }
   const texts = first.map(name => read(name).toString('utf8'))
   const firstLoad = texts.reduce((sum, text) => sum + gzipSync(esbuild.transformSync(text, { minifyWhitespace: true, format: 'esm', target: 'es2020', legalComments: 'none' }).code, { level: 9 }).length, 0)
-  rows.push({ entry: 'slateboxjs/canvas first load (' + first.length + ' files, as a page serves them)', raw: '', 'raw ceiling': '', gzip: firstLoad, 'gzip ceiling': 138000 })
-  if (firstLoad > 138000) problems.push(`slateboxjs/canvas's first load (${first.join(', ')}), served without whitespace, is ${firstLoad} bytes gzip, over the 138,000 a page's first load allows.`)
+  // The engine's own ceiling for it (tests/unit/canvas-first-load.test.ts HOMEPAGE_FIRST_SECONDS): lowered 2026-12-15
+  // from 138,000 to the measured 122,841 plus 2,000 (perf/canvas-bytes-and-tbt-1215).
+  const FIRST_LOAD = 124841
+  rows.push({ entry: 'slateboxjs/canvas first load (' + first.length + ' files, as a page serves them)', raw: '', 'raw ceiling': '', gzip: firstLoad, 'gzip ceiling': FIRST_LOAD })
+  if (firstLoad > FIRST_LOAD) problems.push(`slateboxjs/canvas's first load (${first.join(', ')}), served without whitespace, is ${firstLoad} bytes gzip, over the ${FIRST_LOAD} a page's first load allows.`)
   const all = texts.join('\n')
   const later = [...all.matchAll(/import\(\s*["']([^"']+)["']\s*\)/g)].map(match => match[1])
-  for (const part of ['LineTool', 'BirdsEye', 'UndoRedo', 'Keyboard', 'ContextMenu', 'MediaInput', 'Presentation', 'MediaNote', 'ZoomSlider', 'pathEffects']) if (!later.some(target => target.includes('canvas-' + part + '-'))) problems.push(`slateboxjs/canvas does not load its ${part} chunk on first use.`)
+  for (const part of ['LineTool', 'BirdsEye', 'UndoRedo', 'Keyboard', 'ContextMenu', 'MediaInput', 'Presentation', 'MediaNote', 'ZoomSlider', 'pathEffects', 'ResizeRotate', 'collabRoom']) if (!later.some(target => target.includes('canvas-' + part + '-'))) problems.push(`slateboxjs/canvas does not load its ${part} chunk on first use.`)
   if (/LINE_TOOL: press failed|BIRDSEYE_DEBUG/.test(all)) problems.push('slateboxjs/canvas carries the line tool or the bird\'s-eye view in its first load: they load on first use.')
   if (!/connectable\s*\(/.test(all)) problems.push('slateboxjs/canvas does not register the SVG plugins a slate draws with (no connectable plugin): its lines would not draw.')
   if (/SLATEBOX_COMPAT|invalid_operation_plan/.test(all)) problems.push('slateboxjs/canvas carries the v1 facade or the whole-slate operations: they belong to the main entry.')
