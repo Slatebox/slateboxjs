@@ -923,7 +923,6 @@ export declare class Slate {
      * restarts a short wait; the frame is still again once the steps stop.
      */
     frameViewChanged(): void;
-    /** A note's place or size changed outside a gesture: the frame may have moved. */
     /**
      * A note grew to fit its words as it was drawn (Node.fitHeightToText). Told to the host once
      * the current batch of drawing is done (events.onNotesSettled), each note once per batch with
@@ -947,7 +946,10 @@ export declare class Slate {
      * fitted again that grows is told again (noteSettled), and one that fits stays as it is.
      */
     private recheckWhenFontsReady;
+    /** Fit one note's words again (refitWhenFontLoads, recheckWhenFontsReady): a note that fails leaves the rest to fit. */
+    private refitQuietly;
     private flushSettled;
+    /** A note's place or size changed outside a gesture: the frame may have moved. */
     nodeGeometryChanged(node: Node): void;
     private sendMovingFrame;
     private settleFrameSoon;

@@ -2869,7 +2869,6 @@ export class Slate {
     this.sendMovingFrame();
   }
 
-  /** A note's place or size changed outside a gesture: the frame may have moved. */
   /**
    * A note grew to fit its words as it was drawn (Node.fitHeightToText). Told to the host once
    * the current batch of drawing is done (events.onNotesSettled), each note once per batch with
@@ -2917,7 +2916,7 @@ export class Slate {
         this._fontWaits.delete(face);
         // A face that never loads (offline, unknown family) leaves the notes as they were drawn.
         if (this._destroyed || !nodes || !Array.isArray(faces) || !faces.length) return;
-        for (const waiting of nodes) waiting.refitText();
+        for (const waiting of nodes) this.refitQuietly(waiting);
       });
   }
 
@@ -2948,8 +2947,17 @@ export class Slate {
         const nodes = [...this._recheck];
         this._recheck.clear();
         if (this._destroyed) return;
-        for (const waiting of nodes) waiting.refitText();
+        for (const waiting of nodes) this.refitQuietly(waiting);
       });
+  }
+
+  /** Fit one note's words again (refitWhenFontLoads, recheckWhenFontsReady): a note that fails leaves the rest to fit. */
+  private refitQuietly(node: Node): void {
+    try {
+      node.refitText();
+    } catch (error) {
+      console.warn("SLATE_EVENTS_DEBUG: a note's words could not be fitted again", error);
+    }
   }
 
   private flushSettled(): void {
@@ -2972,6 +2980,7 @@ export class Slate {
     }
   }
 
+  /** A note's place or size changed outside a gesture: the frame may have moved. */
   public nodeGeometryChanged(node: Node): void {
     if (this._frameGestures.size || this._frameViewTimer) return;
     // Moved or resized from elsewhere (the room, an agent, a glide): it may now frame notes, or no longer. A note

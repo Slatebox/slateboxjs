@@ -11527,7 +11527,7 @@ const ge = class ge {
     this._fontWaits.set(i, /* @__PURE__ */ new Set([t])), Promise.resolve().then(() => e.load(i)).catch(() => []).then((a) => {
       const l = this._fontWaits.get(i);
       if (this._fontWaits.delete(i), !(this._destroyed || !l || !Array.isArray(a) || !a.length))
-        for (const c of l) c.refitText();
+        for (const c of l) this.refitQuietly(c);
     });
   }
   recheckWhenFontsReady(t) {
@@ -11545,8 +11545,15 @@ const ge = class ge {
       this._recheckQueued = !1;
       const s = [...this._recheck];
       if (this._recheck.clear(), !this._destroyed)
-        for (const r of s) r.refitText();
+        for (const r of s) this.refitQuietly(r);
     });
+  }
+  refitQuietly(t) {
+    try {
+      t.refitText();
+    } catch (e) {
+      console.warn("SLATE_EVENTS_DEBUG: a note's words could not be fitted again", e);
+    }
   }
   flushSettled() {
     if (this._settledTimer = null, this._destroyed) return;
