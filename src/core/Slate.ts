@@ -134,6 +134,14 @@ export interface SlateEvents {
    * groupId, or left (Escape, a click outside it), with null. Local to this viewer: never sent to the room.
    */
   onGroupEntered?: (groupId: string | null) => void;
+  /**
+   * Notes the canvas grew to fit their words as it drew them (on load, or a note drawn later:
+   * added here, by the room or by an agent's run), batched: each with its size now and the size
+   * it was drawn from. Nothing is sent to the room, saved or recorded for undo: a host that may
+   * edit the slate stores the settled sizes itself, so every other picture of the slate (a
+   * server's first view, an export, Present) draws the note as the canvas does.
+   */
+  onNotesSettled?: (notes: SettledNote[]) => void;
   isReadOnly?: () => boolean;
   isCommentOnly?: () => boolean;
   canRemoveComments?: () => boolean;
@@ -174,6 +182,15 @@ export interface SlateEvents {
    * nothing else.
    */
   nodeCapabilities?: (node: Node) => Partial<NodeCapabilities> | null | undefined;
+}
+
+/** See `SlateEvents.onNotesSettled`: a note grown to fit its words as it was drawn. */
+export interface SettledNote {
+  id: string;
+  width: number;
+  height: number;
+  /** The size the note was drawn from (as stored, or as its package carried it). */
+  before: { width: number; height: number };
 }
 
 /** A box on screen, in client (viewport) pixels. */
@@ -467,6 +484,14 @@ export class Slate {
   private _frameViewTimer: ReturnType<typeof setTimeout> | null = null;
   private _frameSettleTimer: ReturnType<typeof setTimeout> | null = null;
   private _frameRecheck: number | null = null;
+  /** Notes grown to fit their words as they were drawn, not yet told (noteSettled): id → the size drawn from. */
+  private _settled = new Map<string, { width: number; height: number }>();
+  private _settledTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Notes drawn while their font was still loading, by face: wrapped and fitted again once it has loaded. */
+  private _fontWaits = new Map<string, Set<Node>>();
+  /** Notes grown as they were drawn, fitted once more when the page's fonts are ready (see noteSettled). */
+  private _recheck = new Set<Node>();
+  private _recheckQueued = false;
   /** >0 while a host is changing its own governed notes (see withPolicyAuthority). */
   private _policyAuthority = 0;
   /** The governed note being dragged right now, if any. */
@@ -802,6 +827,11 @@ export class Slate {
     this._governedDragNode = null;
     if (this._frameViewTimer) clearTimeout(this._frameViewTimer);
     if (this._frameSettleTimer) clearTimeout(this._frameSettleTimer);
+    if (this._settledTimer) clearTimeout(this._settledTimer);
+    this._settledTimer = null;
+    this._settled.clear();
+    this._fontWaits.clear();
+    this._recheck.clear();
     if (this._frameRecheck !== null && typeof cancelAnimationFrame !== "undefined") cancelAnimationFrame(this._frameRecheck);
     this._selectedLine = null;
 
@@ -2840,6 +2870,108 @@ export class Slate {
   }
 
   /** A note's place or size changed outside a gesture: the frame may have moved. */
+  /**
+   * A note grew to fit its words as it was drawn (Node.fitHeightToText). Told to the host once
+   * the current batch of drawing is done (events.onNotesSettled), each note once per batch with
+   * the size it was first drawn from. Only a host that listens is told; nothing is broadcast.
+   */
+  public noteSettled(node: Node, before: { width: number; height: number }): void {
+    if (this._destroyed || typeof this.options.events?.onNotesSettled !== "function") return;
+    if (!this._settled.has(node.id)) this._settled.set(node.id, { width: before.width, height: before.height });
+    this.recheckWhenFontsReady(node);
+    if (this._settledTimer) return;
+    this._settledTimer = setTimeout(() => this.flushSettled(), 0);
+  }
+
+  /**
+   * A note was drawn: when its face is a web font not loaded yet, its words were wrapped and measured in
+   * a fallback face, so they are wrapped and fitted again once the face has loaded (which grows the note
+   * when its own face needs more room, and tells the host, see noteSettled). Only notes drawn before
+   * their face loaded wait; a face already loaded costs one check.
+   */
+  public refitWhenFontLoads(node: Node): void {
+    if (this._destroyed || typeof document === "undefined") return;
+    const fonts: any = (document as any).fonts;
+    if (!fonts?.check || !fonts?.load) return;
+    const family = String(node.options.fontFamily || "").split(",")[0].trim().replace(/['"]/g, "");
+    if (!family) return;
+    const face = `${Number(node.options.fontSize) || 16}px "${family}"`;
+    let loaded = true;
+    try {
+      loaded = fonts.check(face);
+    } catch {
+      return;
+    }
+    if (loaded) return;
+    const waiting = this._fontWaits.get(face);
+    if (waiting) {
+      waiting.add(node);
+      return;
+    }
+    this._fontWaits.set(face, new Set([node]));
+    Promise.resolve()
+      .then(() => fonts.load(face))
+      .catch(() => [])
+      .then((faces: any) => {
+        const nodes = this._fontWaits.get(face);
+        this._fontWaits.delete(face);
+        // A face that never loads (offline, unknown family) leaves the notes as they were drawn.
+        if (this._destroyed || !nodes || !Array.isArray(faces) || !faces.length) return;
+        for (const waiting of nodes) waiting.refitText();
+      });
+  }
+
+  /**
+   * A note grown as it was drawn is fitted once more when the page's fonts are ready and laid out (the
+   * words a page draws while it is still opening can measure shorter than they are drawn once it has
+   * settled: on a local app a note grown to 97 measured 99 on its next load). Only grown notes; a note
+   * fitted again that grows is told again (noteSettled), and one that fits stays as it is.
+   */
+  private recheckWhenFontsReady(node: Node): void {
+    if (typeof document === "undefined" || typeof requestAnimationFrame === "undefined") return;
+    const fonts: any = (document as any).fonts;
+    if (!fonts?.ready?.then) return;
+    this._recheck.add(node);
+    if (this._recheckQueued) return;
+    this._recheckQueued = true;
+    const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+    // A face the drawn words asked for starts loading only once they are laid out: wait a frame, then for
+    // every face still loading (fonts.ready is a new promise each time loading starts), then a frame.
+    const settled = async () => {
+      await frame();
+      for (let i = 0; i < 5 && fonts.status === "loading"; i++) await Promise.resolve(fonts.ready).catch(() => undefined);
+      await frame();
+    };
+    settled()
+      .then(() => {
+        this._recheckQueued = false;
+        const nodes = [...this._recheck];
+        this._recheck.clear();
+        if (this._destroyed) return;
+        for (const waiting of nodes) waiting.refitText();
+      });
+  }
+
+  private flushSettled(): void {
+    this._settledTimer = null;
+    if (this._destroyed) return;
+    const notes: SettledNote[] = [];
+    for (const [id, before] of this._settled) {
+      const node: any = this.nodes.one(id);
+      if (!node || node._removed) continue;
+      const { width, height } = node.options;
+      if (width === before.width && height === before.height) continue;
+      notes.push({ id, width, height, before });
+    }
+    this._settled.clear();
+    if (!notes.length) return;
+    try {
+      this.options.events?.onNotesSettled?.(notes);
+    } catch (error) {
+      console.warn("SLATE_EVENTS_DEBUG: onNotesSettled handler threw", error);
+    }
+  }
+
   public nodeGeometryChanged(node: Node): void {
     if (this._frameGestures.size || this._frameViewTimer) return;
     // Moved or resized from elsewhere (the room, an agent, a glide): it may now frame notes, or no longer. A note
