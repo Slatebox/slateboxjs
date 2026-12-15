@@ -234,41 +234,66 @@ function simplify(points) {
   return out;
 }
 
-/** A small binary heap of [cost, state]. */
+/**
+ * A binary heap of (cost, state), the cheaper first and, at equal cost, the lower state. The pairs live in two
+ * typed arrays (no array per entry, nothing to collect), so a long route's search stays one short task.
+ */
 function heap() {
-  const a = [];
+  let costs = new Float64Array(256);
+  let states = new Int32Array(256);
+  let n = 0;
+  // whether entry x comes before entry y
+  const before = (x, y) => costs[x] < costs[y] || (costs[x] === costs[y] && states[x] < states[y]);
   return {
-    get size() { return a.length; },
+    get size() { return n; },
     push(cost, state) {
-      a.push([cost, state]);
-      let i = a.length - 1;
+      if (n === costs.length) {
+        const c = new Float64Array(n * 2);
+        c.set(costs);
+        costs = c;
+        const st = new Int32Array(n * 2);
+        st.set(states);
+        states = st;
+      }
+      let i = n++;
       while (i > 0) {
         const p = (i - 1) >> 1;
-        if (a[p][0] < a[i][0] || (a[p][0] === a[i][0] && a[p][1] <= a[i][1])) break;
-        [a[p], a[i]] = [a[i], a[p]];
+        if (costs[p] < cost || (costs[p] === cost && states[p] <= state)) break;
+        costs[i] = costs[p];
+        states[i] = states[p];
         i = p;
       }
+      costs[i] = cost;
+      states[i] = state;
     },
+    /** Takes the first entry off: its cost is lastCost, and its state is returned. */
     pop() {
-      const top = a[0];
-      const last = a.pop();
-      if (a.length) {
-        a[0] = last;
+      const top = states[0];
+      this.lastCost = costs[0];
+      n--;
+      if (n > 0) {
+        costs[0] = costs[n];
+        states[0] = states[n];
         let i = 0;
         for (;;) {
           const l = 2 * i + 1;
           const r = l + 1;
           let m = i;
-          const less = (x, y) => a[x][0] < a[y][0] || (a[x][0] === a[y][0] && a[x][1] < a[y][1]);
-          if (l < a.length && less(l, m)) m = l;
-          if (r < a.length && less(r, m)) m = r;
+          if (l < n && before(l, m)) m = l;
+          if (r < n && before(r, m)) m = r;
           if (m === i) break;
-          [a[m], a[i]] = [a[i], a[m]];
+          const c = costs[m];
+          const st = states[m];
+          costs[m] = costs[i];
+          states[m] = states[i];
+          costs[i] = c;
+          states[i] = st;
           i = m;
         }
       }
       return top;
     },
+    lastCost: 0,
   };
 }
 
@@ -296,9 +321,11 @@ const lowerIndex = (list, v) => {
  * A line from source to target around the obstacles (boxes from blockingBoxes), or null when there is
  * no way around. start/end: the ends the usual route uses (on each box's edge); a pinned end keeps its
  * place, a free one may leave from the middle of another side.
+ * exhaustive: search the whole grid in one pass (the same route, slower: for tests). stats: an object told how many
+ * grid states the searches took up (visited).
  * → { points: [[x, y], ...] from the source's edge to the target's, startSide, endSide, startMoved, endMoved } | null
  */
-export function routeAround({ source, target, start, end, obstacles, frames = [], startPinned = false, endPinned = false, margin = ORTHO.margin, bend = ORTHO.bend }) {
+export function routeAround({ source, target, start, end, obstacles, frames = [], startPinned = false, endPinned = false, margin = ORTHO.margin, bend = ORTHO.bend, exhaustive = false, stats = null }) {
   let obs = obstacles || [];
   if (obs.length > ORTHO.maxObstacles) {
     const mx = (start[0] + end[0]) / 2;
@@ -378,67 +405,113 @@ export function routeAround({ source, target, start, end, obstacles, frames = []
   };
 
   // Shortest path (length, plus an elbow's cost per turn) from any start stub to any end stub.
-  const N = W * H * 4;
-  const cost = new Float64Array(N).fill(Infinity);
-  const prev = new Int32Array(N).fill(-1);
-  const startOf = new Int32Array(N).fill(-1);
-  const q = heap();
-  starts.forEach((port, k) => {
-    const n = indexOf(port.stub);
-    if (n < 0) return;
-    const s = n * 4 + dirOf(SIDES[port.side]);
-    const c = Math.hypot(port.stub[0] - port.point[0], port.stub[1] - port.point[1]) + (port.moved ? 1 : 0);
-    if (c < cost[s]) {
-      cost[s] = c;
-      startOf[s] = k;
-      q.push(c, s);
-    }
-  });
   const goals = new Map();
   ends.forEach((port, k) => {
     const n = indexOf(port.stub);
     if (n >= 0 && !goals.has(n)) goals.set(n, []);
     if (n >= 0) goals.get(n).push(k);
   });
-  let best = null;
-  while (q.size) {
-    const [c, s] = q.pop();
-    if (c > cost[s]) continue;
-    if (best && c >= best.cost) break;
-    const n = s >> 2;
-    const d = s & 3;
-    if (goals.has(n)) {
-      for (const k of goals.get(n)) {
-        const port = ends[k];
-        const inward = opposite(dirOf(SIDES[port.side]));
-        if (d === opposite(inward)) continue; // would run back over itself
-        const total = c + (d === inward ? 0 : bend) + Math.hypot(port.stub[0] - port.point[0], port.stub[1] - port.point[1]) + (port.moved ? 1 : 0);
-        if (!best || total < best.cost) best = { cost: total, state: s, end: k };
+  if (!goals.size) {
+    if (stats) stats.visited = 0;
+    return null;
+  }
+  const N = W * H * 4;
+  // What each end's last step costs at least (its stub to its point, and a moved end's 1), and the least any grid point
+  // still costs to an end: the run to that end's stub as the crow flies along x and y, plus that last step. It never
+  // says more than the cheapest way left (every step costs at least its length), so it only ever leaves out points
+  // no shortest route passes.
+  const tail = ends.map((port) => Math.hypot(port.stub[0] - port.point[0], port.stub[1] - port.point[1]) + (port.moved ? 1 : 0));
+  const goalPorts = [...goals.values()].flat();
+  const least = new Float64Array(W * H);
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      let h = Infinity;
+      for (const k of goalPorts) {
+        const v = Math.abs(xs[i] - ends[k].stub[0]) + Math.abs(ys[j] - ends[k].stub[1]) + tail[k];
+        if (v < h) h = v;
       }
-    }
-    const i = n % W;
-    const j = (n - i) / W;
-    for (let nd = 0; nd < 4; nd++) {
-      if (nd === opposite(d)) continue;
-      let ni = i;
-      let nj = j;
-      if (nd === 0) { if (i + 1 >= W || stepXBlocked[at(i, j)]) continue; ni = i + 1; }
-      else if (nd === 1) { if (i === 0 || stepXBlocked[at(i - 1, j)]) continue; ni = i - 1; }
-      else if (nd === 2) { if (j + 1 >= H || stepYBlocked[at(i, j)]) continue; nj = j + 1; }
-      else { if (j === 0 || stepYBlocked[at(i, j - 1)]) continue; nj = j - 1; }
-      const m = at(ni, nj);
-      if (nodeBlocked[m]) continue;
-      const next = m * 4 + nd;
-      const along = !stepXCost ? 0 : nd === 0 ? stepXCost[at(i, j)] : nd === 1 ? stepXCost[at(ni, j)] : nd === 2 ? stepYCost[at(i, j)] : stepYCost[at(i, nj)];
-      const nc = c + Math.abs(xs[ni] - xs[i]) + Math.abs(ys[nj] - ys[j]) + (nd === d ? 0 : bend) + along;
-      if (nc < cost[next]) {
-        cost[next] = nc;
-        prev[next] = s;
-        startOf[next] = startOf[s];
-        q.push(nc, next);
-      }
+      least[at(i, j)] = h;
     }
   }
+  let visited = 0;
+  const cost = new Float64Array(N);
+  const prev = new Int32Array(N);
+  const startOf = new Int32Array(N);
+  // One search over the grid. ahead: the quick one, led by what each point still costs at least (it finds what the
+  // shortest route costs and nothing else). Otherwise the search that picks the route, cheapest first, with ties
+  // going as they always have; it skips every point that cannot be on a route costing within `limit`.
+  const search = (ahead, limit) => {
+    cost.fill(Infinity);
+    prev.fill(-1);
+    startOf.fill(-1);
+    const done = ahead ? new Uint8Array(N) : null;
+    const q = heap();
+    starts.forEach((port, k) => {
+      const n = indexOf(port.stub);
+      if (n < 0) return;
+      const s = n * 4 + dirOf(SIDES[port.side]);
+      const c = Math.hypot(port.stub[0] - port.point[0], port.stub[1] - port.point[1]) + (port.moved ? 1 : 0);
+      if (c + least[n] > limit) return;
+      if (c < cost[s]) {
+        cost[s] = c;
+        startOf[s] = k;
+        q.push(ahead ? c + least[n] : c, s);
+      }
+    });
+    let best = null;
+    while (q.size) {
+      const s = q.pop();
+      const first = q.lastCost;
+      if (ahead) {
+        if (done[s]) continue;
+        done[s] = 1;
+      } else if (first > cost[s]) continue;
+      if (best && first >= best.cost) break;
+      visited++;
+      const c = cost[s];
+      const n = s >> 2;
+      const d = s & 3;
+      if (goals.has(n)) {
+        for (const k of goals.get(n)) {
+          const port = ends[k];
+          const inward = opposite(dirOf(SIDES[port.side]));
+          if (d === opposite(inward)) continue; // would run back over itself
+          const total = c + (d === inward ? 0 : bend) + Math.hypot(port.stub[0] - port.point[0], port.stub[1] - port.point[1]) + (port.moved ? 1 : 0);
+          if (!best || total < best.cost) best = { cost: total, state: s, end: k };
+        }
+      }
+      const i = n % W;
+      const j = (n - i) / W;
+      for (let nd = 0; nd < 4; nd++) {
+        if (nd === opposite(d)) continue;
+        let ni = i;
+        let nj = j;
+        if (nd === 0) { if (i + 1 >= W || stepXBlocked[at(i, j)]) continue; ni = i + 1; }
+        else if (nd === 1) { if (i === 0 || stepXBlocked[at(i - 1, j)]) continue; ni = i - 1; }
+        else if (nd === 2) { if (j + 1 >= H || stepYBlocked[at(i, j)]) continue; nj = j + 1; }
+        else { if (j === 0 || stepYBlocked[at(i, j - 1)]) continue; nj = j - 1; }
+        const m = at(ni, nj);
+        if (nodeBlocked[m]) continue;
+        const next = m * 4 + nd;
+        const along = !stepXCost ? 0 : nd === 0 ? stepXCost[at(i, j)] : nd === 1 ? stepXCost[at(ni, j)] : nd === 2 ? stepYCost[at(i, j)] : stepYCost[at(i, nj)];
+        const nc = c + Math.abs(xs[ni] - xs[i]) + Math.abs(ys[nj] - ys[j]) + (nd === d ? 0 : bend) + along;
+        if (nc + least[m] > limit) continue;
+        if (nc < cost[next]) {
+          cost[next] = nc;
+          prev[next] = s;
+          startOf[next] = startOf[s];
+          q.push(ahead ? nc + least[m] : nc, next);
+        }
+      }
+    }
+    return best;
+  };
+  // The quick search says what the shortest route costs; the second finds the very route a search of the whole grid
+  // finds (the same order, the same ties), looking only where a route that cheap can run (a long line across a slate
+  // of many notes once searched nearly every point of the grid, in one long task).
+  const bound = exhaustive ? null : search(true, Infinity);
+  const best = exhaustive || bound ? search(false, exhaustive ? Infinity : bound.cost + 1e-6 * (1 + Math.abs(bound.cost))) : null;
+  if (stats) stats.visited = visited;
   if (!best) return null;
   const path = [];
   for (let s = best.state; s >= 0; s = prev[s]) path.push([xs[(s >> 2) % W], ys[Math.floor((s >> 2) / W)]]);
