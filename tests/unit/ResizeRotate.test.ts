@@ -270,7 +270,7 @@ describe("ResizeRotate", () => {
       rr.enable();
 
       expect(warnSpy).toHaveBeenCalledWith(
-        "RESIZE_ROTATE_DEBUG: Cannot enable — target (backgroundRect) not available on",
+        "[slatebox] no shape to resize on note",
         "orphan",
       );
       expect(rr.isEnabled()).toBe(false);
@@ -482,6 +482,34 @@ describe("ResizeRotate", () => {
         );
       },
     );
+    it("a resize outlives its handles being drawn again mid-press; a disable that stays ends it", async () => {
+      const rr = new ResizeRotate(node);
+      rr.enable();
+      begin();
+      // The selection draws the handles again (a click's late settle timer) while the press is still down.
+      rr.disable();
+      rr.enable();
+      await Promise.resolve();
+      const event = frame("rb");
+      expect(event.preventDefault).toHaveBeenCalledOnce();
+      expect(node.setSize).toHaveBeenCalledWith(218, 130);
+      expect(node.finalizeInteraction).not.toHaveBeenCalled();
+      // The note is put away for good (deselected) before the release: the resize ends and is saved.
+      rr.disable();
+      expect(node.slate.broadcast).not.toHaveBeenCalled();
+      await Promise.resolve();
+      expect(node.finalizeInteraction).toHaveBeenCalledOnce();
+      expect(node.slate.broadcast).toHaveBeenCalledWith("onNodeResized", expect.objectContaining({ width: node.options.width }));
+    });
+    it("destroy() ends a live resize at once, while the note is still there to save it", () => {
+      const rr = new ResizeRotate(node);
+      rr.enable();
+      begin();
+      frame("rb");
+      rr.destroy();
+      expect(node.finalizeInteraction).toHaveBeenCalledOnce();
+      expect(node.slate.broadcast).toHaveBeenCalledOnce();
+    });
     it("uses one parent rotation for all content and preserves text fit during the gesture", () => {
       const onRotate = vi.fn();
       const rr = new ResizeRotate(node, { onRotate });

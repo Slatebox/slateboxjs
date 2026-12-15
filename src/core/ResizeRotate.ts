@@ -116,10 +116,7 @@ export class ResizeRotate {
     this.target = (this.node as any).resizeTarget ?? this.node.backgroundRect;
     // Guard: backgroundRect may not be initialized if node creation failed
     if (!this.target) {
-      console.warn(
-        "RESIZE_ROTATE_DEBUG: Cannot enable — target (backgroundRect) not available on",
-        this.node?.id,
-      );
+      console.warn("[slatebox] no shape to resize on note", this.node?.id);
       return;
     }
 
@@ -235,10 +232,7 @@ export class ResizeRotate {
         h.style.pointerEvents = "all";
       });
     } catch (e) {
-      console.warn(
-        "RESIZE_ROTATE_DEBUG: Failed to widen handle hit areas:",
-        e,
-      );
+      console.warn("Failed to widen handle hit areas:", e);
     }
   }
 
@@ -638,7 +632,10 @@ export class ResizeRotate {
     window.removeEventListener("mouseup", this.scheduleFinish);
     window.removeEventListener("touchend", this.scheduleFinish);
     window.removeEventListener("touchcancel", this.scheduleFinish);
-    this.finish();
+    // A press on a handle outlives its handles being drawn again (the selection redraws them: disable, then enable
+    // at once, as a click's settle timer does when it runs late). Only a disable that stays ends it, after this task
+    // (finish() does nothing when no press is live).
+    queueMicrotask(() => this.isActive || this.finish());
   }
 
   public syncOverlay() {
@@ -652,6 +649,7 @@ export class ResizeRotate {
 
   /** Destroy the resize/rotate instance, disabling all plugins and clearing references */
   public destroy(): void {
+    this.finish();
     this.disable();
     (this as any).node = null;
     this.target = null;
