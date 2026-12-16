@@ -34,6 +34,12 @@
 
 ### Changed
 
+- Smaller first loads, nothing a slate does changes. slateboxjs/canvas fetches a group selection's rotate knob on the
+  first group selection, and the knob's drawing with a selected note's handles. Both entries fetch the coordinate
+  readout (the top-level `showCoordinates` option) only for a slate that turns it on. The main entry fetches the
+  room's half of collaboration once the page is idle, or at `collab.init()` if that comes first, as slateboxjs/canvas
+  already did. Gzip of the files a page loads first, whitespace taken out: slateboxjs/canvas 3,477 bytes smaller,
+  slateboxjs 4,584 bytes smaller.
 - A large slate loads in time that grows with its size, not its square. A sliced still (`renderStill` with `slice`)
   loads its slices as pieces of one load (`loadJSON`'s new `partial` option, then `Slate.settleLoad` once), keeps no
   undo history (a still is read-only: no snapshot, no baseline), and places each note once (the slices after the
