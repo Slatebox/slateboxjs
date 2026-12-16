@@ -14,24 +14,14 @@
 
 type Pt = [number, number];
 
-/** Visible knob diameter, in screen px. */
-export const KNOB_SIZE = 28;
-/** Hit target, in screen px (WCAG 2.5.5 / Apple HIG touch size). */
-export const KNOB_HIT = 44;
-/** Knob centre offset from the corner, along each of the note's local axes, in screen px. */
-export const KNOB_OFFSET = 20;
+// The knob's size table and the zoom relayout live in knobBasics.ts: the slate reads them from the start, while this
+// module waits with a selected note's handles (core/resizeRotateLazy.ts in slateboxjs/canvas).
+import { KNOB_HIDE_BELOW, KNOB_HIT, KNOB_HIT_SMALL, KNOB_OFFSET, KNOB_OFFSET_SMALL, KNOB_SIZE, KNOB_SIZE_SMALL, KNOB_SMALL_BELOW } from "./knobBasics";
+export { KNOB_HIDE_BELOW, KNOB_HIT, KNOB_HIT_SMALL, KNOB_OFFSET, KNOB_OFFSET_SMALL, KNOB_SIZE, KNOB_SIZE_SMALL, KNOB_SMALL_BELOW, relayoutRotateKnobs } from "./knobBasics";
 /** Shift snaps to this step (tldraw, Excalidraw and FigJam all use 15°). */
 export const SHIFT_STEP = 15;
 /** On touch the angle sticks to a right angle when this close to it. */
 export const TOUCH_STICK = 4;
-/** A note whose shorter side is under this many screen px gets no knob (it would dwarf it). */
-export const KNOB_HIDE_BELOW = 24;
-/** A note whose shorter side is under this many screen px gets the small knob. */
-export const KNOB_SMALL_BELOW = 48;
-/** The small knob, its hit target and offset, in screen px. */
-export const KNOB_SIZE_SMALL = 20;
-export const KNOB_HIT_SMALL = 32;
-export const KNOB_OFFSET_SMALL = 15;
 
 const ICON_D = "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5";
 const BLUE = "#2d6cdf";
@@ -270,17 +260,6 @@ export function updateRotateKnob(this: any, group: any, _rotPoint: Pt, points: P
   const relayout = () => updateRotateKnob.call(this, group, _rotPoint, points);
   (group as any).__relayout = relayout;
   (group.node as any).__relayout = relayout; // for Slate's relayoutRotateKnobs on zoom
-}
-
-/** Re-size every rotate knob under `root` for the current zoom (they are sized in screen px). */
-export function relayoutRotateKnobs(root: ParentNode | null | undefined) {
-  root?.querySelectorAll?.("[data-rotate-knob]").forEach((el) => {
-    try {
-      (el as any).__relayout?.();
-    } catch {
-      /* a knob being torn down */
-    }
-  });
 }
 
 /**

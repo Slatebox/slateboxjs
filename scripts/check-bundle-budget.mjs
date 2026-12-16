@@ -20,7 +20,11 @@ const ceilings = {
   // Lowered 2026-12-14 (fix/course-and-engine-leftovers-1214): the vendored connector's unused methods gone, net of
   // notePos (one reader of a note's place) and the line's context menu; was 555,770 / 146,528, the measured size.
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 554,428 / 146,273, the measured size.
-  'slateboxjs.mjs': { raw: 497924, gzip: 140509 },
+  // Lowered 2026-12-16 (perf/engine-canvas-headroom-1216): the room's half of Collab (collabRoom.ts) is a chunk of its
+  // own, fetched once the page is idle (collabRoomLinkPrefetched.ts), and the dev-only coordinate readout is fetched
+  // only when a host opts in (coordinateReadoutLazy.ts). Measured 478,759 / 135,530 (was 497,319 / 140,468); the
+  // ceiling is that plus 1 KB gzip (raw: plus 3,584, 1 KB gzip at this file's ratio), room for the next fixes.
+  'slateboxjs.mjs': { raw: 482343, gzip: 136554 },
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 140,000 / 39,000, measured 299,818 / 86,496; only the kind over its ceiling moved, to the measured size.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 299,818 / 86,496, the measured size.
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 298,867 / 86,033, the measured size.
@@ -177,11 +181,23 @@ const ceilings = {
   // resize plugins) and the room's half of Collab (collabRoom.ts) are chunks of their own (below); was 557,990 / 147,186,
   // the measured size.
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 514,407 / 137,134, the measured size.
-  'canvas-canvas-*.mjs': { raw: 460885, gzip: 131391 },
+  // Lowered 2026-12-16 (perf/engine-canvas-headroom-1216): a group selection's rotate knob (groupRotate.ts) is a chunk
+  // of its own, fetched by the first group selection, and the knob's drawing and angle maths (RotateKnob.ts) are the
+  // chunk it shares with a selected note's handles; the dev-only coordinate readout is fetched only when a host opts
+  // in. Measured 449,844 / 127,889 (was 460,300 / 131,380); the ceiling is that plus 1 KB gzip (raw: plus 3,584).
+  'canvas-canvas-*.mjs': { raw: 453428, gzip: 128913 },
   // A selected note's resize and rotate handles, with the select and resize plugins they draw with: fetched once the
   // page is idle, or by the first note selected sooner (core/resizeRotateLazy.ts). Measured at their first build.
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 26,680 / 7,154, the measured size.
-  'canvas-ResizeRotate-*.mjs': { raw: 24024, gzip: 6907 },
+  // Lowered 2026-12-16 (perf/engine-canvas-headroom-1216): the knob's code is its own chunk (canvas-RotateKnob, below),
+  // which this one imports, and updateOptions reuses refresh(); was 24,024 / 6,907, the measured size.
+  'canvas-ResizeRotate-*.mjs': { raw: 24015, gzip: 6872 },
+  // The rotate knob's drawing and angle maths (RotateKnob.ts): shared by a selected note's handles and a group
+  // selection's knob, so its own chunk (perf/engine-canvas-headroom-1216). Set to its measured size at its first build.
+  'canvas-RotateKnob-*.mjs': { raw: 6937, gzip: 2906 },
+  // A group selection's rotate knob (groupRotate.ts): fetched by the first group selection (groupRotateLazy.ts), never
+  // by a page that only shows slates (perf/engine-canvas-headroom-1216). Set to its measured size at its first build.
+  'canvas-groupRotate-*.mjs': { raw: 3093, gzip: 1339 },
   // The room's half of Collab (joining a room, writing to it, what others write, the relay's token): fetched by the
   // first collab.init() (core/collabRoomLinkLazy.ts). Measured at its first build.
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 19,945 / 5,798, the measured size.
@@ -245,6 +261,9 @@ const ceilings = {
   // painted and gone idle, before anyone selects a line. Measured at its first build (19,113 / 5,783).
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 19,113 / 5,783, the measured size.
   'handles-*.mjs': { raw: 16545, gzip: 5431 },
+  // The main entry's room half of Collab (collabRoom.ts): fetched once the page is idle, or by an earlier collab.init()
+  // (collabRoomLinkPrefetched.ts; perf/engine-canvas-headroom-1216). Set to its measured size at its first build.
+  'collabRoom-*.mjs': { raw: 17485, gzip: 5590 },
   // An artwork note's drawing (the markup parser and sanitizer, fetched the first time an artwork note is drawn) and the
   // portable and designTools export modes (fetched for the first export in a mode): 13,438 / 5,122 and 17,100 / 5,880 at
   // their first build, plus a little.
@@ -468,7 +487,7 @@ if (read('slateboxjs.mjs').toString('utf8').includes('data-agent-suggestions')) 
   if (firstLoad > FIRST_LOAD) problems.push(`slateboxjs/canvas's first load (${first.join(', ')}), served without whitespace, is ${firstLoad} bytes gzip, over the ${FIRST_LOAD} a page's first load allows.`)
   const all = texts.join('\n')
   const later = [...all.matchAll(/import\(\s*["']([^"']+)["']\s*\)/g)].map(match => match[1])
-  for (const part of ['LineTool', 'BirdsEye', 'UndoRedo', 'Keyboard', 'ContextMenu', 'MediaInput', 'Presentation', 'MediaNote', 'ZoomSlider', 'pathEffects', 'ResizeRotate', 'collabRoom']) if (!later.some(target => target.includes('canvas-' + part + '-'))) problems.push(`slateboxjs/canvas does not load its ${part} chunk on first use.`)
+  for (const part of ['LineTool', 'BirdsEye', 'UndoRedo', 'Keyboard', 'ContextMenu', 'MediaInput', 'Presentation', 'MediaNote', 'ZoomSlider', 'pathEffects', 'ResizeRotate', 'collabRoom', 'groupRotate', 'coordinateReadout']) if (!later.some(target => target.includes('canvas-' + part + '-'))) problems.push(`slateboxjs/canvas does not load its ${part} chunk on first use.`)
   if (/LINE_TOOL: press failed|BIRDSEYE_DEBUG/.test(all)) problems.push('slateboxjs/canvas carries the line tool or the bird\'s-eye view in its first load: they load on first use.')
   if (!/connectable\s*\(/.test(all)) problems.push('slateboxjs/canvas does not register the SVG plugins a slate draws with (no connectable plugin): its lines would not draw.')
   if (/SLATEBOX_COMPAT|invalid_operation_plan/.test(all)) problems.push('slateboxjs/canvas carries the v1 facade or the whole-slate operations: they belong to the main entry.')
@@ -493,6 +512,10 @@ if (read('slateboxjs.mjs').toString('utf8').includes('data-agent-suggestions')) 
   // fix/engine-one-instance those entries carried their own copies of the main entry's code: 477,393 bytes gzip
   // (engine main fd7b65a4, ES files); 389,538 after. Never more than that.
   const appFiles = [...reach('slateboxjs.mjs', 'workshop-model.mjs', 'operations.mjs', 'shapes.mjs', 'lines.mjs')]
+  // The room's half of Collab and the dev-only coordinate readout are the main entry's chunks of their own, fetched after
+  // its first load (collabRoomLinkPrefetched.ts, coordinateReadoutLazy.ts): never in what an app loads up front.
+  for (const name of appFiles) if (/^(collabRoom|coordinateReadout)-/.test(name)) problems.push(`An app's first load loads ${name}: it is fetched on its own, after the first load.`)
+  if (appFiles.some(name => read(name).toString('utf8').includes('collabPackages'))) problems.push("An app's first load carries the room's half of Collab (collabPackages): it belongs to collabRoom-*.mjs.")
   const app = appFiles.reduce((sum, name) => sum + gzipSize(read(name)), 0)
   // Lowered 2026-12-12 (fix/engine-ids-2-1212, review): the line end handles left slateboxjs.mjs, 389,771 -> 385,531;
   // the ceiling is that measured size, so the saving cannot quietly drift back.
@@ -502,7 +525,9 @@ if (read('slateboxjs.mjs').toString('utf8').includes('data-agent-suggestions')) 
   // Lowered 2026-12-14 (fix/course-and-engine-leftovers-1214): the connector's unused methods gone, net of notePos, 337,869 -> 337,691.
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), and the
   // router's chunk and code are leaner; gzip read with hashes as one word: 337,691 -> 326,576 (-11,115).
-  const appCeiling = 326576
+  // Lowered 2026-12-16 (perf/engine-canvas-headroom-1216): the room's half of Collab and the coordinate readout left
+  // slateboxjs.mjs, 326,442 -> 321,504 (-4,938); the ceiling is that plus 1 KB.
+  const appCeiling = 322528
   rows.push({ entry: 'an app\'s first load (' + appFiles.length + ' files: slate, model, operations, shapes, lines)', raw: '', 'raw ceiling': '', gzip: app, 'gzip ceiling': appCeiling })
   if (app > appCeiling) problems.push(`An app's first load (${appFiles.join(', ')}) is ${app} bytes gzip, over ${appCeiling.toLocaleString('en-US')}.`)
 }
@@ -549,7 +574,9 @@ const plainBefore = 182795 + 32956
 // Lowered 2026-12-14 (fix/course-and-engine-leftovers-1214): the vendored connector's unused methods gone, net of notePos and the line's context menu, 331,140 -> 330,962 (-178).
 // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), and the
 // router's code is leaner; gzip read with hashes as one word: 330,962 -> 320,066 (-10,896).
-const plainCeiling = 320066
+// Lowered 2026-12-16 (perf/engine-canvas-headroom-1216): the room's half of Collab and the coordinate readout left
+// slateboxjs.mjs, 320,025 -> 315,087 (-4,938); the ceiling is that plus 1 KB.
+const plainCeiling = 316111
 if (plain > plainCeiling) problems.push(`A plain slate (${plainFiles.join(', ')}) loads ${plain} bytes gzip, ${plain - plainCeiling} over its ceiling of ${plainCeiling}.`)
 // A selected line's end handles are fetched on their own (handles-*.mjs), never with a plain slate's first load.
 for (const name of plainFiles) if (/^handles-/.test(name)) problems.push(`A plain slate loads ${name}: a line's end handles are fetched once the page is idle (utils/handlesPrefetched.js).`)

@@ -32,7 +32,10 @@ import { exportSVG, exportPNG, type ExportOptions } from "./Export";
 import { Collab, CollabUser, type NoteTrade, type NoteTrades } from "./Collab";
 import type { SlatePackage } from "./SlatePackage";
 import { v2NodeToV1 } from "./compat";
-import { AngleReadout, KNOB_HIT, KNOB_OFFSET, KNOB_SIZE, ROTATE_CURSOR, clientPoint, createRotateKnob, layoutRotateKnob, normalizeAngle, relayoutRotateKnobs, snapAngle } from "./RotateKnob";
+import { KNOB_HIT, KNOB_OFFSET, KNOB_SIZE, relayoutRotateKnobs } from "./knobBasics";
+// A group selection's rotate knob (groupRotate.ts): from the start here; slateboxjs/canvas fetches it on the first
+// group selection (groupRotateLazy.ts).
+import { groupRotate } from "./groupRotateLink";
 /** How far right of a frame the rotate knob can reach, in screen px. */
 const KNOB_REACH = KNOB_OFFSET + KNOB_HIT / 2 + 4;
 import { guid } from "../utils";
@@ -62,6 +65,8 @@ import { getAvailableAnimations, type AnimationDef } from "./Animations";
 import { loadAllFonts as loadAllFontsForSlate } from "./FontLoader";
 import { isSecondaryPress } from "./secondaryPress";
 import { debugLog } from "./debugLog";
+// The dev-only pan and zoom readout (opt-in showCoordinates): a chunk of its own in the built entries.
+import { showCoordinates } from "./coordinateReadout";
 import {
   FREE_NODE,
   hitTestNodeBoxes,
@@ -1495,109 +1500,16 @@ export class Slate {
 
   private addCoordinateDisplay() {
     // Dev-only debug readout — hidden unless explicitly opted in. It must never
-    // show in production (or in the presentation view).
+    // show in production (or in the presentation view). Drawn by coordinateReadout.ts.
     if (!(this.options as any).showCoordinates) return;
-    debugLog("COORD_DEBUG: Starting coordinate display creation");
-
-    // Create coordinate display in upper left
-    const coordDisplay = document.createElement("div");
-    coordDisplay.id = "slate-coordinates";
-    coordDisplay.style.cssText = `
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      background: rgba(0, 0, 0, 0.7);
-      color: white;
-      padding: 8px 12px;
-      border-radius: 4px;
-      font-family: monospace;
-      font-size: 12px;
-      pointer-events: none;
-      z-index: 1000;
-      min-width: 150px;
-    `;
-
-    // Ensure parent element has relative positioning
-    this.element.style.position = this.element.style.position || "relative";
-    this.element.appendChild(coordDisplay);
-
-    debugLog(
-      "COORD_DEBUG: Coordinate display element created and added to DOM"
-    );
-    debugLog("COORD_DEBUG: Element style:", coordDisplay.style.cssText);
-    debugLog("COORD_DEBUG: Parent element:", this.element);
-
-    // Set initial text immediately
-    coordDisplay.textContent = "x: 0, y: 0, zoom: 1.00";
-
-    // Start immediate coordinate tracking
-    this.updateCoordinateDisplay();
-
-    // Start polling for coordinate updates as fallback
-    this.startCoordinatePolling();
+    showCoordinates(this);
   }
 
-  private startCoordinatePolling() {
-    if (this._destroyed) return;
-    debugLog("COORD_DEBUG: Starting coordinate polling");
-
-    // Poll every 200ms to update coordinates (reduced frequency)
-    this._coordinateIntervalId = setInterval(() => {
-      if (!this._destroyed) this.updateCoordinateDisplay();
-    }, 200);
-  }
+  /** The readout's own update (coordinateReadout.ts sets it once the readout is drawn); nothing before. */
+  private _coordReadout: (() => void) | null = null;
 
   private updateCoordinateDisplay() {
-    const coordDisplay = this.element.querySelector(
-      "#slate-coordinates"
-    ) as HTMLElement;
-    if (!coordDisplay) {
-      debugLog("COORD_DEBUG: No coordinate display element found in DOM");
-      return;
-    }
-
-    try {
-      // Get current pan and zoom values
-      let pan = { x: 0, y: 0 };
-      let zoom = 1;
-
-      if (this.panZoom && this.panZoom.isInitialized()) {
-        pan = this.getPan();
-        zoom = this.getZoom();
-        debugLog(
-          "COORD_DEBUG: Got values from panZoom - pan:",
-          pan,
-          "zoom:",
-          zoom
-        );
-      } else {
-        // Fallback: get directly from viewBox
-        const viewBox = this.canvas.viewbox();
-        pan = { x: viewBox.x, y: viewBox.y };
-        const px = this.element.getBoundingClientRect().width || viewBox.width;
-        zoom = px / viewBox.width || 1;
-        debugLog(
-          "COORD_DEBUG: Got fallback values from viewBox - pan:",
-          pan,
-          "zoom:",
-          zoom
-        );
-      }
-
-      const newText = `x: ${Math.round(pan.x)}, y: ${Math.round(
-        pan.y
-      )}, zoom: ${zoom.toFixed(2)}`;
-      coordDisplay.textContent = newText;
-
-      // Log occasionally to verify it's working
-      if (Math.random() < 0.1) {
-        // 10% chance to log
-        debugLog("COORD_DEBUG: Updated coordinates to:", newText);
-      }
-    } catch (error) {
-      console.error("COORD_DEBUG: Error updating coordinates:", error);
-      coordDisplay.textContent = "x: ?, y: ?, zoom: ?";
-    }
+    this._coordReadout?.();
   }
 
   private makeResponsive() {
@@ -2420,164 +2332,7 @@ export class Slate {
     // Skipped when any member is locked, or held still or unturnable by its host (Slate.mayMove).
     // (Group RESIZE remains out of scope.)
     const anyLocked = this.selectedNodes.some((n) => !this.mayMove(n) || this.capabilitiesOf(n).canRotate === false);
-    if (!anyLocked) this.addGroupRotateHandle(groupBBox);
-  }
-
-  /**
-   * Attach an interactive rotate knob to the group-selection outline. Dragging it
-   * rotates every selected node about the group centre: each member's centre is
-   * revolved around the group centre and the same delta is added to the member's
-   * own rotationAngle, so the whole selection turns rigidly (Miro group rotate).
-   *
-   * Angle math is done in SCREEN space (invariant to the uniform viewBox zoom/pan),
-   * then the delta is applied in world space to positions + per-node angles.
-   */
-  private addGroupRotateHandle(groupBBox: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  }): void {
-    const g = this.groupResizeRotate;
-    if (!g) return;
-    // A rendering affordance must never break selection — any SVG hiccup here is
-    // swallowed so the outline still shows and the selection stays usable.
-    try {
-    const cx = groupBBox.x + groupBBox.width / 2;
-    const cy = groupBBox.y + groupBBox.height / 2;
-
-    // The same knob as one note's (RotateKnob.ts): a screen-sized white circle with a
-    // rotate arrow outside the selection's top-right corner, hidden or shrunk for a
-    // selection that is tiny on screen.
-    const kg = g.group().addClass("slatebox-group-rotate");
-    createRotateKnob(kg);
-    const el = kg.node as unknown as SVGGElement;
-    el.setAttribute("aria-label", "Rotate selection");
-    el.style.touchAction = "none";
-    const { x, y, width: w, height: h } = groupBBox;
-    const points: [number, number][] = [
-      [x, y], [cx, y], [x + w, y], [x + w, cy],
-      [x + w, y + h], [cx, y + h], [x, y + h], [x, cy],
-    ];
-    const scale = () => {
-      const m = (g.node as any as SVGGraphicsElement).getScreenCTM?.();
-      const sc = m ? Math.hypot(m.a, m.b) : 1;
-      return sc > 0 && Number.isFinite(sc) ? sc : 1;
-    };
-    const layout = () => layoutRotateKnob(kg, points, scale());
-    (kg as any).__relayout = layout;
-    (el as any).__relayout = layout;
-    layout();
-
-    const readout = new AngleReadout();
-    let dragging = false;
-    let startAngle = 0;
-    let pivot = { x: 0, y: 0 };
-    let snapshot: { node: Node; cx: number; cy: number; angle: number }[] = [];
-
-    const pivotScreen = () => {
-      const m = (g.node as any as SVGGraphicsElement).getScreenCTM();
-      if (!m) return { x: 0, y: 0 };
-      return { x: m.a * cx + m.c * cy + m.e, y: m.b * cx + m.d * cy + m.f };
-    };
-
-    // Turn every member by `deltaDeg` about the group centre, from the snapshot.
-    const turn = (deltaDeg: number) => {
-      const rad = (deltaDeg * Math.PI) / 180;
-      const cos = Math.cos(rad);
-      const sin = Math.sin(rad);
-      snapshot.forEach((s) => {
-        const dx = s.cx - cx;
-        const dy = s.cy - cy;
-        const ncx = cx + dx * cos - dy * sin;
-        const ncy = cy + dx * sin + dy * cos;
-        const w = s.node.options.width || 0;
-        const h = s.node.options.height || 0;
-        const rot = (s.node.options.rotate =
-          s.node.options.rotate || ({} as any));
-        rot.rotationAngle = deltaDeg ? normalizeAngle(s.angle + deltaDeg) : s.angle;
-        s.node.position(ncx - w / 2, ncy - h / 2);
-      });
-    };
-
-    let delta = 0;
-    const onMove = (e: PointerEvent) => {
-      if (!dragging) return;
-      this.frameGestureStart("group-rotate");
-      const cur = Math.atan2(e.clientY - pivot.y, e.clientX - pivot.x);
-      const coarse = e.pointerType === "touch";
-      // Shift: 15° steps; a finger sticks to right angles; otherwise whole degrees.
-      delta = snapAngle(((cur - startAngle) * 180) / Math.PI, { shift: e.shiftKey, coarse });
-      turn(delta);
-      const p = clientPoint(e);
-      if (p) readout.show(delta, p.x, p.y, coarse);
-    };
-
-    const stop = () => {
-      dragging = false;
-      readout.hide();
-      document.documentElement.style.cursor = "";
-      el.removeAttribute("data-state");
-      (el as any).__paintKnob?.();
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
-      window.removeEventListener("keydown", onKey, true);
-    };
-
-    const onUp = () => {
-      if (!dragging) return;
-      stop();
-      this.broadcast("onNodesMove", {
-        nodeOptions: this.selectedNodes.map((n) => v2NodeToV1(n.options)),
-      });
-      this.announce(`Rotated the selection by ${Math.round(delta)} degrees`);
-      // Redraw the outline to wrap the freshly-rotated group.
-      this.updateSelectionResizeRotate();
-      this.frameGestureEnd("group-rotate");
-    };
-
-    // Escape while turning: every member goes back where it was, nothing is saved,
-    // and the selection stays.
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || !dragging) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      stop();
-      turn(0);
-      this.announce("Rotate cancelled");
-      this.updateSelectionResizeRotate();
-      this.frameGestureEnd("group-rotate");
-    };
-
-    kg.on("pointerdown", (e: any) => {
-      // A secondary press on the knob (right button, a Mac's Control-press) does not rotate the group.
-      if (isSecondaryPress(e)) return;
-      e.preventDefault?.();
-      e.stopPropagation?.();
-      dragging = true;
-      delta = 0;
-      pivot = pivotScreen();
-      startAngle = Math.atan2(e.clientY - pivot.y, e.clientX - pivot.x);
-      snapshot = this.selectedNodes.map((n) => ({
-        node: n,
-        cx: (n.options.x || 0) + (n.options.width || 0) / 2,
-        cy: (n.options.y || 0) + (n.options.height || 0) / 2,
-        angle: n.options.rotate?.rotationAngle || 0,
-      }));
-      el.setAttribute("data-state", "active");
-      (el as any).__paintKnob?.();
-      layout();
-      // Hold the rotate cursor on the whole page until release.
-      document.documentElement.style.cursor = ROTATE_CURSOR;
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", onUp);
-      window.addEventListener("pointercancel", onUp);
-      window.addEventListener("keydown", onKey, true);
-    });
-    } catch (e) {
-      /* rotate knob is best-effort; selection remains usable without it */
-    }
+    if (!anyLocked) groupRotate(this, this.groupResizeRotate, groupBBox);
   }
 
   private calculateGroupBoundingBox() {

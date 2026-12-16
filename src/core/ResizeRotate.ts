@@ -355,17 +355,24 @@ export class ResizeRotate {
     const a = normalizeAngle(angle);
     node.applyInteractionRotation(a);
     node.finalizeInteraction();
-    const { id, options, slate } = node;
-    slate?.broadcast?.("onNodeRotated", {
+    const { slate } = node;
+    this.broadcastBox("onNodeRotated");
+    slate?.notifyNodeChanged(node);
+    (slate as any)?.announce?.(`Rotated to ${Math.round(a)} degrees`);
+  }
+
+  /** Tell the host the note's finished turn or size (a resize also carries its vector path). */
+  private broadcastBox(type: "onNodeRotated" | "onNodeResized") {
+    const { id, options, slate } = this.node;
+    slate?.broadcast?.(type, {
       id,
       rotate: options.rotate,
       width: options.width,
       height: options.height,
       x: options.x,
       y: options.y,
+      ...(type === "onNodeResized" && { vectorPath: options.vectorPath }),
     });
-    slate?.notifyNodeChanged(node);
-    (slate as any)?.announce?.(`Rotated to ${Math.round(a)} degrees`);
   }
 
   private overlayScale(): number {
@@ -604,20 +611,12 @@ export class ResizeRotate {
       knob.removeAttribute("data-state");
       (knob as any).__paintKnob?.();
     }
-    const { id, options, slate } = this.node;
+    const { options, slate } = this.node;
     if (this._didRotate || this._didResize) {
       this.node.finalizeInteraction();
       if (this._didRotate)
         (slate as any)?.announce?.(`Rotated to ${Math.round(normalizeAngle(options.rotate?.rotationAngle ?? 0))} degrees`);
-      slate?.broadcast?.(this._didRotate ? "onNodeRotated" : "onNodeResized", {
-        id,
-        rotate: options.rotate,
-        width: options.width,
-        height: options.height,
-        x: options.x,
-        y: options.y,
-        ...(!this._didRotate && { vectorPath: options.vectorPath }),
-      });
+      this.broadcastBox(this._didRotate ? "onNodeRotated" : "onNodeResized");
       // A frame grown round notes goes behind them (core/frameLayer.ts).
       (slate as any)?.keepFramesBehind?.({ persist: true });
     }
@@ -657,12 +656,8 @@ export class ResizeRotate {
 
   public updateOptions(options: Partial<ResizeRotateOptions>) {
     this.options = { ...this.options, ...options };
-
-    if (this.isActive) {
-      // Reapply with new options
-      this.disable();
-      this.enable();
-    }
+    // Reapply with new options
+    this.refresh();
   }
 
   public refresh() {

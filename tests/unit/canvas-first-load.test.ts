@@ -73,4 +73,18 @@ describe('slateboxjs/canvas first load', () => {
     expect(shared).not.toContain('collabPackages')
     expect(shared).not.toContain('connection-close')
   })
+  it("fetches a group selection's rotate knob, the knob's drawing and the coordinate readout on first use, not first", () => {
+    const shared = files().map(name => readFileSync(join(dist, name), 'utf8')).join('\n')
+    for (const part of ['groupRotate', 'coordinateReadout']) {
+      expect(readdirSync(dist).some(name => new RegExp(`^canvas-${part}-.*\\.mjs$`).test(name))).toBe(true)
+      expect(shared).toMatch(new RegExp(`import\\(["']\\./canvas-${part}-[^"']+\\.mjs["']\\)`))
+    }
+    // The knob's drawing and angle readout (RotateKnob.ts) are the chunk the knob shares with a note's handles.
+    expect(readdirSync(dist).some(name => /^canvas-RotateKnob-.*\.mjs$/.test(name))).toBe(true)
+    expect(shared).not.toContain('svg_select_handle_rot_knob')
+    expect(shared).not.toContain('slatebox-rotate-readout')
+    expect(shared).not.toContain('Rotate selection')
+    // The dev-only readout's box and first words (opt-in showCoordinates) arrive with its chunk.
+    expect(shared).not.toContain('zoom: 1.00')
+  })
 })

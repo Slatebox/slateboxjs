@@ -38,10 +38,15 @@ const lazyOrthoRoute = {
     // A selected note's resize and rotate handles (and the select and resize plugins they draw with) wait for the page
     // to go idle, or for the first note selected sooner: the note's ./ResizeRotate import takes core/resizeRotateLazy.ts.
     if (source === './ResizeRotate' && importer?.endsWith('/src/core/Node.ts')) return resolve(__dirname, 'src/core/resizeRotateLazy.ts')
+    // A group selection's rotate knob (and the knob's drawing and angle maths) rides in that chunk too: the slate's
+    // ./groupRotateLink import takes core/groupRotateLazy.ts, which draws the knob once the handles are here.
+    if (source === './groupRotateLink' && importer?.endsWith('/src/core/Slate.ts')) return resolve(__dirname, 'src/core/groupRotateLazy.ts')
     // The room (joining one, writing to it, what others write, the relay's token: core/collabRoom.ts) waits for the first
     // collab.init(): Collab's ./collabRoomLink import takes core/collabRoomLinkLazy.ts. A page that only draws slates
     // never joins a room.
     if (source === './collabRoomLink' && importer?.endsWith('/src/core/Collab.ts')) return resolve(__dirname, 'src/core/collabRoomLinkLazy.ts')
+    // The dev-only coordinate readout (a host's opt-in showCoordinates) is fetched only by a slate that asks for it.
+    if (source === './coordinateReadout' && importer?.endsWith('/src/core/Slate.ts')) return resolve(__dirname, 'src/core/coordinateReadoutLazy.ts')
     // The zoom control waits too: it is fetched as the slate starts (core/zoomSliderLazy.ts stands in until it lands).
     if (source === './ZoomSlider' && importer?.endsWith('/src/core/Slate.ts')) return resolve(__dirname, 'src/core/zoomSliderLazy.ts')
     return null
