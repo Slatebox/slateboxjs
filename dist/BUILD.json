@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "1d9aa61699dac5e0c5ec5aea18c0b62175de898e",
-  "branch": "train/r27-1216-engine",
+  "commit": "1a0335f9e4ba870db9a55fe49dbfb64e17c9b93e",
+  "branch": "fix/marker-caret-shape-1216",
   "dirty": false,
-  "builtAt": "2026-12-16T09:02:18.103Z"
+  "builtAt": "2026-12-16T17:47:04.832Z"
 }

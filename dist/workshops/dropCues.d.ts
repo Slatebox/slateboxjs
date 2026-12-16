@@ -37,7 +37,7 @@ export interface DropCueState {
         x: number;
         y: number;
     } | null;
-    /** Where the card would land: its box in board coordinates, and its outline (a marker's triangle) when it is not a box. */
+    /** Where the card would land: its box in board coordinates, and its outline (a marker's card and caret) when it is not a box. */
     ghost?: {
         x: number;
         y: number;
