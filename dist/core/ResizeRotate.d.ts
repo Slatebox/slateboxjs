@@ -64,6 +64,8 @@ export declare class ResizeRotate {
     private commitKeyRotation;
     /** Turn the note to an absolute angle as one finished step (keyboard). */
     rotateTo(angle: number): void;
+    /** Tell the host the note's finished turn or size (a resize also carries its vector path). */
+    private broadcastBox;
     private overlayScale;
     /** A client point in the canvas's world coordinates (the note's options space). */
     private toWorld;

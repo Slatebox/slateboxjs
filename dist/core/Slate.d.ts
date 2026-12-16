@@ -615,7 +615,8 @@ export declare class Slate {
     private setupFrameCallbacks;
     private setupCoordinateCallbacks;
     private addCoordinateDisplay;
-    private startCoordinatePolling;
+    /** The readout's own update (coordinateReadout.ts sets it once the readout is drawn); nothing before. */
+    private _coordReadout;
     private updateCoordinateDisplay;
     private makeResponsive;
     /**
@@ -828,16 +829,6 @@ export declare class Slate {
     disableNodeResizeRotate(node: Node): void;
     private disableGroupResizeRotate;
     private createGroupResizeRotate;
-    /**
-     * Attach an interactive rotate knob to the group-selection outline. Dragging it
-     * rotates every selected node about the group centre: each member's centre is
-     * revolved around the group centre and the same delta is added to the member's
-     * own rotationAngle, so the whole selection turns rigidly (Miro group rotate).
-     *
-     * Angle math is done in SCREEN space (invariant to the uniform viewBox zoom/pan),
-     * then the delta is applied in world space to positions + per-node angles.
-     */
-    private addGroupRotateHandle;
     private calculateGroupBoundingBox;
     /** Select a single node (convenience wrapper for selectNodes). */
     selectNode(node: Node): void;
