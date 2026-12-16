@@ -25,7 +25,7 @@ describe('a lesson marker fits the chip band', () => {
       expect(part.y).toBeGreaterThanOrEqual(band.top)
       expect(part.y + part.height).toBeLessThanOrEqual(g.lineY)
       expect(part.fontSize).toBeGreaterThanOrEqual(19)
-      // a finger's hit box, whatever the triangle's size
+      // a finger's hit box, whatever the marker's size
       expect(Math.min(part.width, part.height)).toBeGreaterThanOrEqual(MARKER_HIT)
       // the note's outline is the card and caret over the whole box (owner, 2026-12-16), its point at the box's foot, its
       // middle; the words centred in the card

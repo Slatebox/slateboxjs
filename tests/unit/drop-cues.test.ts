@@ -1,4 +1,4 @@
-// Placed markers on an axis are triangles (owner, 2026-12-05) and every smart board says where a card in hand may go
+// Placed markers on an axis are rounded cards with a small caret (owner, 2026-12-16; triangles before) and every smart board says where a card in hand may go
 // (dropCues.ts): the marker's geometry and its finger-sized hit area, the kits' drop targets from the same rules a drop
 // and an agent's edit meet, and the cue drawing's own helpers.
 import { describe, expect, it } from 'vitest'
@@ -65,11 +65,11 @@ describe('a placed value is a marker: a rounded card with a small caret', () => 
       expect(note.vectorPath).toBe(markerPath(note.width as number, note.height as number))
     }
     // waiting in its tray it is already that marker (owner, 2026-12-05: "it should be one right away"): the same
-    // triangle in the same finger-sized box (axis-tray-marker.test.ts)
+    // card and caret in the same finger-sized box (axis-tray-marker.test.ts)
     const tray = partNotes(axisLayout(spectrum()).parts, spectrum(), { x: 0, y: 0 }, {}).find(item => item.options.id === 'card-me')!.options
     expect(tray.hitBox).toBe(true)
     expect(tray.vectorPath).toBe(markerPath(tray.width as number, tray.height as number))
-    // an ordinary card (a timeline's moment, too long a name for a triangle) is no marker: its outline is its box
+    // an ordinary card (a timeline's moment, too long a name for a marker) is no marker: its outline is its box
     const moments = validateWorkshop(timelineSample())
     const moment = partNotes(axisLayout(moments).parts, moments, { x: 0, y: 0 }, {}).find(item => item.options.id === 'card-' + moments.cards[0].id)!.options
     expect(moment.hitBox).toBeUndefined()

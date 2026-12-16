@@ -92,7 +92,7 @@ export const MARKER_HIT = 44
  * still worked out as the triangle's was, so its box, its hit area and its point are where they were. Every single-value chip of a board is drawn the same
  * size, from its longest name and the longest value the line can show, so a marker never changes shape while it is
  * dragged. Null when a name would not fit one (a timeline's moments): those chips stay cards on stems. Its note's box
- * is the hit area (at least MARKER_HIT each way), see-through outside the triangle (partNotes, hitBox).
+ * is the hit area (at least MARKER_HIT each way), see-through outside the card and caret (partNotes, hitBox).
  */
 export function axisMarker(board: Workshop, layout: WorkshopBoardLayout = {}): { width: number; height: number; font: number; tri?: { x: number; y: number; width: number; height: number } } | null {
   const narrow = Boolean(layout.narrow)
@@ -393,7 +393,7 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
         const grip = g.parts.find(item => item.name === 'handle-' + end + '-' + card.id)
         if (!grip) continue
         out.push({ t: 'rect', x: grip.x + grip.width / 2 - 5, y: part.y + 8, w: 10, h: part.height - 16, rx: 5, color: ink.bar, role: 'grip-' + end })
-        // On the line each end is a small triangle pointing down onto its value, as a placed marker is.
+        // On the line each end is a small triangle pointing down onto its value, as a placed marker's caret does.
         const ex = x(card.range[end === 'lo' ? 0 : 1])
         out.push({ t: 'path', d: `M ${ex - 9} ${lineY - 16} H ${ex + 9} L ${ex} ${lineY - 1} Z`, color: ink.bar, fill: ink.bar, width: 1.5, role: 'grip-' + end + '-line' })
       }

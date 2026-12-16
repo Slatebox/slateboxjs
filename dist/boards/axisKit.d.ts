@@ -47,7 +47,7 @@ export declare const MARKER_HIT = 44;
  * still worked out as the triangle's was, so its box, its hit area and its point are where they were. Every single-value chip of a board is drawn the same
  * size, from its longest name and the longest value the line can show, so a marker never changes shape while it is
  * dragged. Null when a name would not fit one (a timeline's moments): those chips stay cards on stems. Its note's box
- * is the hit area (at least MARKER_HIT each way), see-through outside the triangle (partNotes, hitBox).
+ * is the hit area (at least MARKER_HIT each way), see-through outside the card and caret (partNotes, hitBox).
  */
 export declare function axisMarker(board: Workshop, layout?: WorkshopBoardLayout): {
     width: number;
