@@ -6,23 +6,23 @@ Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › [Main en
 
 # Slate: modules
 
-Code in src/core: Artwork.ts, BirdsEye.ts and Collab.ts and 18 more.
+Code in src/core: Artwork.ts, BirdsEye.ts and Grid.ts and 15 more.
 
 [Open the live slate](https://app.slatebox.com/canvas/5954cc4854): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
   subgraph ga_rbyethbpzqv3["Slate"]
-    ga_223ojmubawu4("Slate editor<br>Editor instance and delta changes")
-    ga_arjjeycv353s("Zoom<br>Zoom slider control UI")
-    ga_kbrdqrhsealf["Core engine utilities<br>Artwork, layout, collaboration, fonts and…"]
+    ga_223ojmubawu4["Slate editor model<br>Main editor and delta model"]
+    ga_arjjeycv353s("Zoom<br>Zoom slider control")
+    ga_kbrdqrhsealf("Core engine<br>Main engine shared components")
   end
   ga_223ojmubawu4 -->|"uses"| ga_arjjeycv353s
   ga_223ojmubawu4 <-->|"uses"| ga_kbrdqrhsealf
 ```
 
-As of Slatebox/slateboxjs @ 4942782.
+As of Slatebox/slateboxjs @ 082b684.
 
-Slate: Code in src/core: Artwork.ts, BirdsEye.ts and Collab.ts and 18 more. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
+Slate: Code in src/core: Artwork.ts, BirdsEye.ts and Grid.ts and 15 more. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
 
-Icons from Noun Project (public domain): Cloud by Khulqi Rosyid, Server by YOSHA.
+Icons from Noun Project (public domain): Lightning Bolt by Robin Locksley, Server by YOSHA.
