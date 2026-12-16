@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest'
 import "../../src/workshops/behaviour"
 import { validateWorkshop } from "../../src/workshops/model"
 import { estimateSample, spectrumSample } from '../../src/workshops/rules'
-import { axisLayout, axisMarker, MARKER_HIT } from '../../src/boards/axis'
+import { axisLayout, axisMarker, markerPath, MARKER_HIT } from '../../src/boards/axis'
 import { partNotes } from '../../src/boards/readouts'
 
-// Course train c11 (coordinator's design call, 2026-12-05): drop cues' triangle markers kept, phone-layout's lesson band
-// kept. A lesson board at desktop size keeps a chip's band (a chip and its stem: 81 + 44 = 125 at the lesson's 1.35); a
-// marker taller than that fits it, its name and value just above a smaller triangle in the same note, the words at the
-// lesson's size (19: about 12.6px where a course frames an estimate at 1440, the 12.5px floor).
+// Course train c11 (coordinator's design call, 2026-12-05): phone-layout's lesson band kept (the markers, triangles
+// then, are rounded cards with a small caret since 2026-12-16). A lesson board at desktop size keeps a chip's band (a
+// chip and its stem: 81 + 44 = 125 at the lesson's 1.35); a marker taller than that fits it, the words at the lesson's
+// size (19: about 12.6px where a course frames an estimate at 1440, the 12.5px floor).
 const CHIP_BAND = Math.round(60 * 1.35) + 44
 const placed = (board: ReturnType<typeof validateWorkshop>, at: number) => validateWorkshop({ ...board, cards: board.cards.map(c => ({ ...c, laneId: 'line', at })) })
 
@@ -27,17 +27,12 @@ describe('a lesson marker fits the chip band', () => {
       expect(part.fontSize).toBeGreaterThanOrEqual(19)
       // a finger's hit box, whatever the triangle's size
       expect(Math.min(part.width, part.height)).toBeGreaterThanOrEqual(MARKER_HIT)
-      if (part.markerTri) {
-        const t = part.markerTri
-        expect(t.height).toBeLessThanOrEqual(Math.round(0.8 * CHIP_BAND))
-        expect(t.x).toBeGreaterThanOrEqual(0); expect(t.x + t.width).toBeLessThanOrEqual(part.width)
-        expect(t.y + t.height).toBe(part.height)
-        // the words sit above the triangle: two lines at the font's size fit there
-        expect(t.y).toBeGreaterThanOrEqual(Math.floor(2 * 1.3 * part.fontSize!))
-        // the note's outline is the triangle where it stands (its tip at the box's foot, its middle)
-        const note = partNotes([part], answered, { x: 0, y: 0 }, {})[0].options as { vectorPath: string }
-        expect(note.vectorPath).toContain(`L ${t.x + t.width / 2} ${part.height}`)
-      }
+      // the note's outline is the card and caret over the whole box (owner, 2026-12-16), its point at the box's foot, its
+      // middle; the words centred in the card
+      const note = partNotes([part], answered, { x: 0, y: 0 }, {})[0].options as { vectorPath: string; textYAlign: string }
+      expect(note.vectorPath).toBe(markerPath(part.width, part.height))
+      expect(note.vectorPath).toContain(`L ${part.width / 2} ${part.height} `)
+      expect(note.textYAlign).toBe('middle')
     })
   }
   it('the estimate sample is capped (its values are too long for a triangle the band holds); a phone and the editor are not', () => {

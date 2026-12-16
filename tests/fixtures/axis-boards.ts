@@ -1,6 +1,6 @@
 // Round 2 axis boards on a live slate (tests/fixtures/axis-boards.html): a timeline, a log estimate, a range estimate
 // and a spectrum, each drawn by its kit (slateboxjs/boards/axis) and answered as a learner answers on a course slate.
-//   ?board=timeline | estimate | range | spectrum | ai-course | effects
+//   ?board=timeline | estimate | range | spectrum | confidence | ai-course | effects
 //   ?theme=dark (a course era's navy) | opening (the AI course's warm black) | light (a team slate's paper)
 //   ?lesson (drawn as a course draws it: learn mode's chips, bands and words a size up)
 //   ?narrow (a phone's layout, to the screen's width: smaller markers, a stepper per chip)
@@ -63,6 +63,15 @@ const boards: Record<string, () => { board: Workshop; key?: QuizKey; earlier?: R
       tally: { as: 'distribution', bins: [0, 0, 0, 0, 0, 0, 1, 0, 0, 0], n: 1, median: 60 },
     } as Workshop, null, [rule('snap', { kind: 'axisSnap', step: 5 }, 'refuse'), rule('tally', { kind: 'tally', show: 'after-answer', as: 'distribution' })]),
   }),
+  // A course's "how sure are you?" stop read to the unit (no snap): ?board=confidence&lesson. Its marker is a rounded card
+  // with a small caret (owner, 2026-12-16), the caret's point on the value (tests/e2e/axis-marker-outline.spec.ts).
+  confidence: () => ({
+    board: learn({
+      version: 1, kind: 'axis', title: 'How sure are you?', callout: { kicker: 'How sure are you?', text: 'Drag your marker to where you stand.' },
+      axis: { scale: 'linear', min: 0, max: 100, unit: 'number', tick: 10, mode: 'spectrum', labels: ['Not sure', 'Certain'] },
+      lanes: [{ id: 'line', label: 'Where you stand' }, { id: 'tray', label: 'Your marker' }], cards: [{ id: 'me', label: 'My answer', laneId: 'tray' }],
+    } as Workshop, null),
+  }),
   spectrum: () => ({
     board: learn({ ...spectrumSample(), title: 'How well do you know the story of modern AI?', callout: { kicker: 'Where do you stand?', text: 'Now, at the end: how well do you know the story of modern AI?' },
       axis: { ...spectrumSample().axis!, labels: ['Barely', 'Very well'] }, tally: { as: 'distribution', bins: [0, 1, 1, 2, 3, 5, 8, 7, 4, 2], n: 33, median: 64 } } as Workshop, null,
@@ -83,6 +92,8 @@ const style = { fontFamily: "'IBM Plex Sans', system-ui, sans-serif", fontSize: 
 
 const api: any = {
   slate, log, ready: false, board: null as AttachedWorkshop | null,
+  /** What the board is drawn with (the kit, its layout and note style), for a picture of it drawn without the canvas. */
+  kit: kitFor('axis'), style, layout: { ...boardLayout, ...(params.has('lesson') && { lesson: true }) },
   box(id: string) {
     const element = document.querySelector(`[data-node-id="${CSS.escape(id)}"]`) as SVGGraphicsElement | null
     const r = element?.getBoundingClientRect()

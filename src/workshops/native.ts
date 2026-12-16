@@ -114,13 +114,8 @@ export interface PartPlace {
   borderStyle?: 'solid' | 'dashed' | 'dotted'
   textXAlign?: 'left' | 'center' | 'right'
   textYAlign?: 'top' | 'middle' | 'bottom'
-  /** A placed value's marker on an axis (axisMarker): a triangle pointing down, drawn in a box the whole of which takes the pointer. */
+  /** A placed value's marker on an axis (axisMarker): a card with a small caret pointing down, in a box the whole of which takes the pointer. */
   marker?: boolean
-  /**
-   * A capped marker's triangle inside its box (a lesson board at desktop size: axisMarker): its name and value set just
-   * above the triangle, in the same note, so the band stays a chip's. Absent, the triangle fills the box.
-   */
-  markerTri?: { x: number; y: number; width: number; height: number }
 }
 
 export type { DropTarget } from './dropCues'
@@ -2821,8 +2816,8 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
   }
 
   /**
-   * A note whose outline is not its box (an axis marker's triangle) takes the pointer over the whole box (hitBox): a
-   * see-through rectangle behind its outline, so a finger near the triangle's edge still holds it (44px each way).
+   * A note whose outline is not its box (an axis marker's card and caret) takes the pointer over the whole box (hitBox): a
+   * see-through rectangle behind its outline, so a finger beside its caret still holds it (44px each way).
    */
   function hitBox(node: any, v1: Record<string, any>) {
     const group: Element | undefined = node?.svgGroup?.node
