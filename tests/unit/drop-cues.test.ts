@@ -33,25 +33,25 @@ function corners(d: string) {
   return out
 }
 
-describe('a placed value is a triangle marker', () => {
-  it('points down, its tip on the value where the line is; its words inside its wide top', () => {
+describe('a placed value is a marker: a rounded card with a small caret', () => {
+  it('points down, its caret\'s point on the value where the line is; its words inside the card', () => {
     const board = placed()
     const g = axisLayout(board)
     const part = g.parts.find(item => item.name === 'card-me')!
     expect(part.marker).toBe(true)
-    expect(part.textYAlign).toBe('top')
+    expect(part.textYAlign).toBe('middle')
     expect(part.text).toBe('Me\n60')
-    // the tip: the middle of its foot, on the value's x, touching the line (its 4px stroke)
+    // the point: the middle of its foot, on the value's x, touching the line (its 4px stroke)
     expect(part.x + part.width / 2).toBeCloseTo(axisX(board, 60, g.width, g.pad), 5)
     expect(part.y + part.height).toBe(g.lineY - 2)
     const path = markerPath(part.width, part.height)
     const points = corners(path)
     expect(points.some(point => point.x === part.width / 2 && point.y === part.height)).toBe(true)
-    // nothing below the tip or outside the box; the top edge runs nearly the full width
+    // nothing below the point or outside the box; the top edge runs the full width but its two rounded corners
     expect(Math.max(...points.map(point => point.y))).toBe(part.height)
     expect(points.every(point => point.x >= 0 && point.x <= part.width && point.y >= 0)).toBe(true)
     const top = points.filter(point => point.y === 0)
-    expect(Math.max(...top.map(point => point.x)) - Math.min(...top.map(point => point.x))).toBeGreaterThan(part.width * 0.8)
+    expect(Math.max(...top.map(point => point.x)) - Math.min(...top.map(point => point.x))).toBe(part.width - 2 * points[0].x)
   })
 
   it('has a finger-sized hit area: its whole box takes the pointer, at least 44 each way, on a team slate, a course and a phone', () => {

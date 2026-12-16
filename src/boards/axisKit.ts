@@ -87,8 +87,9 @@ const showsSpread = (board: Workshop) => tallyRule(board)?.as === 'distribution'
 /** The least a marker is across and tall on screen at a zoom of one: a finger's (44px). */
 export const MARKER_HIT = 44
 /**
- * A placed value's marker (owner, 2026-12-05: "markers would look better here as triangles"): a triangle pointing down,
- * its tip on the value, its name and value set inside its wide top. Every single-value chip of a board is drawn the same
+ * A placed value's marker: a rounded card with a small caret on its foot pointing down (owner, 2026-12-16, after the
+ * 2026-12-05 triangles), the caret's point on the value, its name and value inside the card (markerPath). Its size is
+ * still worked out as the triangle's was, so its box, its hit area and its point are where they were. Every single-value chip of a board is drawn the same
  * size, from its longest name and the longest value the line can show, so a marker never changes shape while it is
  * dragged. Null when a name would not fit one (a timeline's moments): those chips stay cards on stems. Its note's box
  * is the hit area (at least MARKER_HIT each way), see-through outside the triangle (partNotes, hitBox).
@@ -108,8 +109,8 @@ export function axisMarker(board: Workshop, layout: WorkshopBoardLayout = {}): {
   if (need > most) return null
   const width = Math.round(Math.max(least, need))
   // A lesson board at desktop size keeps phone-layout's chip band (a chip and its stem: lessonBand): a marker taller than
-  // the band fits it, its name and value set just above a smaller triangle in the same note (the whole box still takes
-  // the pointer), the words at the lesson's size.
+  // the band fits it, in a box as tall as its two lines of words and the triangle it was drawn as (tri: kept so the box,
+  // its hit area and its point stay where they were), the words at the lesson's size.
   if (layout.lesson && !narrow) {
     const band = lessonBand(r), rows = board.axis!.rows?.length ?? 1
     const room = rows > 1 ? band - 10 : band + 10
@@ -211,7 +212,7 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
       const last = band === bands[bands.length - 1]
       const tip = (last ? lineY - 2 : band.top + band.height - 10) - level * (marker.height + 6)
       parts.push({ name: 'card-' + card.id, x: x - marker.width / 2, y: tip - marker.height, width: marker.width, height: marker.height, text: card.label + '\n' + axisText(board, card.at!),
-        fontSize: marker.font, marker: true, textYAlign: 'top', ...(marker.tri && { markerTri: marker.tri }),
+        fontSize: marker.font, marker: true, textYAlign: 'middle',
         ...(axisLocked(board).has(card.id) && { fill: '#ece7da', ink: '#1d2b2a', borderStyle: 'dashed' as const }) })
       continue
     }
@@ -229,14 +230,14 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
   parts.push({ name: 'column-' + tray, x: 0, y: trayTop, width, height: TRAY_H, fill: 'transparent', line: '#c9c2b2', lineWidth: 1, borderStyle: 'dashed' })
   parts.push({ name: 'lane-' + tray, x: 12, y: trayTop + 6, width: 200, height: trayHead - 10, text: board.lanes[1].label, fill: 'transparent', lineWidth: 0, fontSize: r(14) })
   parts.push({ name: 'caption-' + tray, x: 216, y: trayTop + 6, width: 200, height: trayHead - 10, text: axisRules.caption(board, tray), fill: 'transparent', lineWidth: 0, fontSize: r(lesson ? 14 : 13) })
-  // A chip that becomes a marker on the line waits as that marker (owner, 2026-12-05: "shouldn't this be a triangle?",
-  // "it should be one right away"): the same triangle, its name in it, in the same box a finger holds (MARKER_HIT), so
+  // A chip that becomes a marker on the line waits as that marker (owner, 2026-12-05: "it should be one right away"):
+  // the same card and caret, its name in it, in the same box a finger holds (MARKER_HIT), so
   // it never changes shape when it is picked up, and the place it is held by stays over its tip on the way to the line.
   const waitW = marker?.width ?? chipW, waitH = marker?.height ?? chipH
   const perRow = Math.max(1, Math.floor((width - 24) / (waitW + 12)))
   waiting.forEach((card, i) => {
     parts.push({ name: 'card-' + card.id, x: 12 + (i % perRow) * (waitW + 12), y: trayTop + trayHead + Math.floor(i / perRow) * (waitH + 8), width: waitW, height: waitH, text: card.label,
-      fontSize: marker?.font ?? chipFont, ...(marker && { marker: true, textYAlign: 'top' as const, markerTri: marker.tri }) })
+      fontSize: marker?.font ?? chipFont, ...(marker && { marker: true, textYAlign: 'middle' as const }) })
   })
   const trayRows = Math.max(1, Math.ceil(waiting.length / perRow))
   const height = trayTop + (layout.lesson && !waiting.length ? trayHead + 14 : Math.max(r(TRAY_H), trayHead + trayRows * (waitH + 8)))

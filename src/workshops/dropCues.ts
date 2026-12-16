@@ -38,7 +38,7 @@ export interface DropCueState {
   over?: string | null
   /** A refusal under the pointer that is not one of the targets (a kit's own sentence). */
   refusal?: { text: string; x: number; y: number } | null
-  /** Where the card would land: its box in board coordinates, and its outline (a marker's triangle) when it is not a box. */
+  /** Where the card would land: its box in board coordinates, and its outline (a marker's card and caret) when it is not a box. */
   ghost?: { x: number; y: number; width: number; height: number; path?: string; text?: string } | null
   /** The board's palette (a course era's), for colors that read on its columns. */
   palette?: WorkshopPalette
@@ -141,7 +141,7 @@ export function createDropCues(slate: any) {
       }
       if (state.picked) {
         // The card waiting to go: a ring just outside it (under it, so its words stay clear).
-        // A marker's triangle: its own outline, stroked wide under it, so the ring follows the triangle and not its box.
+        // A marker's card and caret: its own outline, stroked wide under it, so the ring follows the caret too.
         const p = state.picked, gap = 5 * k
         under.appendChild(make('path', p.path
           ? { d: shiftPath(p.path, p.x, p.y), fill: 'none', stroke: ink.open, 'stroke-width': gap * 2 + 3 * k, 'stroke-linejoin': 'round', 'stroke-opacity': 0.95, 'data-cue-picked': '' }
