@@ -42,8 +42,9 @@ export interface AxisGeometry {
 /** The least a marker is across and tall on screen at a zoom of one: a finger's (44px). */
 export declare const MARKER_HIT = 44;
 /**
- * A placed value's marker (owner, 2026-12-05: "markers would look better here as triangles"): a triangle pointing down,
- * its tip on the value, its name and value set inside its wide top. Every single-value chip of a board is drawn the same
+ * A placed value's marker: a rounded card with a small caret on its foot pointing down (owner, 2026-12-16, after the
+ * 2026-12-05 triangles), the caret's point on the value, its name and value inside the card (markerPath). Its size is
+ * still worked out as the triangle's was, so its box, its hit area and its point are where they were. Every single-value chip of a board is drawn the same
  * size, from its longest name and the longest value the line can show, so a marker never changes shape while it is
  * dragged. Null when a name would not fit one (a timeline's moments): those chips stay cards on stems. Its note's box
  * is the hit area (at least MARKER_HIT each way), see-through outside the triangle (partNotes, hitBox).
