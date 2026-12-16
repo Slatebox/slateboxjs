@@ -1,18 +1,53 @@
 # SlateboxJS
 
+**Give your agent a canvas people can edit.** SlateboxJS is the MIT-licensed SVG canvas engine behind [Slatebox](https://github.com/Slatebox/slatebox), the open-source team canvas where people and agents edit the same slate, live.
+
+[![GitHub stars](https://img.shields.io/github/stars/Slatebox/slateboxjs?label=stars&logo=github&color=2f5d50)](https://github.com/Slatebox/slateboxjs)
 [![npm](https://img.shields.io/npm/v/slateboxjs)](https://www.npmjs.com/package/slateboxjs)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/Slatebox/slateboxjs/actions/workflows/ci.yml/badge.svg)](https://github.com/Slatebox/slateboxjs/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Slatebox/slateboxjs/badge)](https://scorecard.dev/viewer/?uri=github.com/Slatebox/slateboxjs)
 
-SlateboxJS is the modern, MIT-licensed Slatebox diagramming engine (version 4; see [CHANGELOG.md](CHANGELOG.md)). It is a ground-up TypeScript and SVG.js rewrite with draggable nodes, an infinite pan/zoom canvas, connectors, groups, collaboration, presentation, serialization, export, and a compatibility facade for applications built against SlateboxJS 2.x.
+<p align="center">
+  <a href="https://app.slatebox.com/new?ref=github-engine"><img src="https://raw.githubusercontent.com/Slatebox/slatebox/main/.github/assets/readme/hero.gif" width="800" alt="Claude Code, connected over MCP, draws a checkout architecture on a team slate drawn by SlateboxJS, and a teammate keeps it. Then a board's rule refuses a move with its reason, for the agent and people alike."></a>
+  <br><sub>Claude Code draws on a Slatebox slate over MCP, and a teammate keeps it. Every note, line and board here is drawn by SlateboxJS. A real run on app.slatebox.com, sped up.</sub>
+</p>
+
+**If SlateboxJS is useful to you or your agent, please [star this repo](https://github.com/Slatebox/slateboxjs).** A star helps other people, and the agents they ask, find it.
+
+## Install
+
+| What | How |
+| --- | --- |
+| **The engine, in your app** | `npm install slateboxjs` ([Quick Start](#quick-start)) |
+| **A canvas your agent can use now** | Add `https://app.slatebox.com/mcp` as a remote MCP server in Claude, Claude Code, Cursor, Codex, ChatGPT or VS Code ([one line per client](https://github.com/Slatebox/slatebox#connect-your-agent)) |
+| **The whole app on your own server** | `npx slatebox install` ([self-host](https://github.com/Slatebox/slatebox#self-host-in-one-command)) |
+
+## For agents: slate operations
+
+`slateboxjs/operations` is the plan format agents use to edit a slate. It has no DOM, so the same plan means the same thing on a server, in the browser and in the Slatebox MCP server.
+
+| Export | What it does |
+| --- | --- |
+| `validatePlan` | Checks a plan of operations against the contract and the limits, with a reason for each refusal |
+| `normalizePlan` | Repairs the few slips in a model's plan whose meaning is not in doubt, and lists them |
+| `applyPlanToJSON` | Applies a plan to a stored slate with no browser, and reports what each operation changed |
+| `readSlate` | Reads a slate's notes and lines with every key a plan can set, selected by ids, area, group or text, and paged |
+| `summarizeSlate` | Gives the compact read a model works from: ids and geometry for every note and line |
+| `SLATE_OPERATION_KINDS` | Lists every operation a plan may use |
+
+```js
+import { validatePlan, applyPlanToJSON } from 'slateboxjs/operations'
+```
+
+## What it is
+
+SlateboxJS is the modern Slatebox diagramming engine (version 4; see [CHANGELOG.md](CHANGELOG.md)). It is a ground-up TypeScript and SVG.js rewrite with draggable nodes, an infinite pan/zoom canvas, connectors, groups, collaboration, presentation, serialization, export, and a compatibility facade for applications built against SlateboxJS 2.x. It is also an open-source alternative to whiteboard tools such as Miro ([compare](https://slatebox.com/compare/open-source-miro-alternative/)).
 
 <p align="center">
   <img src=".github/assets/readme/mind-map.png" width="860" alt="A mind map drawn by SlateboxJS: 'Launch day: version 2 goes live' with branches for the countdown, the signals, who owns what and what could break, each leading to connected notes.">
   <br><sub>A slate drawn by SlateboxJS. See it live, with a team and agents, at <a href="https://app.slatebox.com/new?ref=github-engine">app.slatebox.com/new</a> (no account needed).</sub>
 </p>
-
-SlateboxJS is the canvas engine behind [Slatebox](https://slatebox.com), the free, open-source team canvas for people and agents, and an open-source alternative to whiteboard tools such as Miro ([compare](https://slatebox.com/compare/open-source-miro-alternative/)). If Slatebox is useful to you, star the app repo: https://github.com/Slatebox/slatebox
 
 Architecture: a living map of this engine and the Slatebox app, kept up to date from the code by Slatebox itself: https://app.slatebox.com/p/XNtJmu7gb4SDvKv9hpsSyHnh
 
