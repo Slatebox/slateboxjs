@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "d9475c271456ac10829a8a88698b01e593f09a14",
-  "branch": "perf/engine-canvas-headroom-1216",
+  "commit": "1d9aa61699dac5e0c5ec5aea18c0b62175de898e",
+  "branch": "train/r27-1216-engine",
   "dirty": false,
-  "builtAt": "2026-12-16T05:06:51.838Z"
+  "builtAt": "2026-12-16T09:02:18.103Z"
 }
