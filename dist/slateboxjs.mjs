@@ -1240,10 +1240,7 @@ degree: 0,
 enable() {
 if (this.isActive) return;
 if (this.target = this.node.resizeTarget ?? this.node.backgroundRect, !this.target) {
-console.warn(
-"RESIZE_ROTATE_DEBUG: Cannot enable — target (backgroundRect) not available on",
-this.node?.id
-);
+console.warn("[slatebox] no shape to resize on note", this.node?.id);
 return;
 }
 const t = this.node.slate, e = t?.governanceOf?.(this.node) || t?.isHostNarrowed?.(this.node) ? t.capabilitiesOf(this.node) : null, n = !!this.options.resizeEnabled && e?.canResize !== !1, o = !!this.options.rotateEnabled && e?.canRotate !== !1;
@@ -1282,10 +1279,7 @@ s.classList.contains("svg_select_shape") && (s.setAttribute("stroke", "#4A90E2")
 s.setAttribute("stroke-width", "6"), s.setAttribute("stroke", "#4A90E2"), s.style.pointerEvents = "all";
 });
 } catch (t) {
-console.warn(
-"RESIZE_ROTATE_DEBUG: Failed to widen handle hit areas:",
-t
-);
+console.warn("Failed to widen handle hit areas:", t);
 }
 }
 knobElement() {
@@ -1476,7 +1470,7 @@ y: n.y,
 }), o?.keepFramesBehind?.({ persist: !0 })), o?.getSelectedNodes().includes(this.node) && this.node.enableConnectionHandles(), this._didRotate = this._didResize = !1, o?.frameGestureEnd?.("resize");
 }
 removeEventListeners() {
-this.target.off(".resizerotate"), window.removeEventListener("mouseup", this.scheduleFinish), window.removeEventListener("touchend", this.scheduleFinish), window.removeEventListener("touchcancel", this.scheduleFinish), this.finish();
+this.target.off(".resizerotate"), window.removeEventListener("mouseup", this.scheduleFinish), window.removeEventListener("touchend", this.scheduleFinish), window.removeEventListener("touchcancel", this.scheduleFinish), queueMicrotask(() => this.isActive || this.finish());
 }
 syncOverlay() {
 this.isActive && this.target.remember("_selectHandler")?.mutationHandler();
@@ -1485,7 +1479,7 @@ isEnabled() {
 return this.isActive;
 }
 destroy() {
-this.disable(), this.node = null, this.target = null;
+this.finish(), this.disable(), this.node = null, this.target = null;
 }
 updateOptions(t) {
 this.options = { ...this.options, ...t }, this.isActive && (this.disable(), this.enable());

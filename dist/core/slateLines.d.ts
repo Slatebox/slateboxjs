@@ -13,7 +13,7 @@ export interface LineNote extends LineBox {
     rotate: number;
     /** Left out of the obstacles (a comment, a hidden note). */
     ignored: boolean;
-    /** The outline the canvas draws it with (path data in its own space), or null for a plain box. */
+    /** The outline the canvas draws it with (its path's edge points, in the path's own space), or null for a plain box. */
     outline: Pt[][] | null;
     /** The outline's own box (what the canvas's nested <svg> maps onto the note's box). */
     outlineBox: LineBox | null;
