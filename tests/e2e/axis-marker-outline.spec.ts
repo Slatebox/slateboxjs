@@ -4,8 +4,9 @@ import { expect, test, type Page } from '@playwright/test'
  * An axis marker is a rounded card with a small caret on its foot (owner, 2026-12-16: "a rounded rect with a small caret
  * at the bottom instead of a triangle ... a universal change"), on a course's "how sure are you?" stop read to the unit
  * (tests/fixtures/axis-boards.html?board=confidence): dragged and let go over 37 it reads 37 and its caret's point is
- * drawn on 37; its whole box takes the pointer; the canvas draws the outline the server's picture is drawn from
- * (workshopToSlate, as the app's first paint and preview take it) and its SVG export keeps it. On a course at desktop
+ * drawn on 37; its whole box takes the pointer; the canvas draws the outline the kit's own notes give (what a still,
+ * the app's board room and a course's phone view draw from; the kitless first paint, workshopToSlate, draws no axis
+ * markers) and its SVG export keeps it. On a course at desktop
  * size, on a phone's layout and on a team slate.
  */
 async function open(page: Page, query: string) {
