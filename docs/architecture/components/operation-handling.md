@@ -34,7 +34,7 @@ flowchart LR
   ga_l6v5oezumvxv -->|"uses"| ga_pglefwoluucw
 ```
 
-As of Slatebox/slateboxjs @ 082b684.
+As of Slatebox/slateboxjs @ eda0a9e.
 
 Operation handling: The main code that handles operations. Each part links to its folder on GitHub.
 

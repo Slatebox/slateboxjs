@@ -6,7 +6,7 @@ Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › [Main en
 
 # Node: modules
 
-Code in src/core: Animations.ts, Camera.ts and CardLook.ts and 18 more.
+Code in src/core: Animations.ts, Camera.ts and CardLook.ts and 17 more.
 
 [Open the live slate](https://app.slatebox.com/canvas/7776bf0c47): click through, drill in and change it on the canvas.
 
@@ -21,8 +21,8 @@ flowchart LR
   ga_xhlnwseloziv <-->|"uses"| ga_kc2m3bmk2qtm
 ```
 
-As of Slatebox/slateboxjs @ 082b684.
+As of Slatebox/slateboxjs @ eda0a9e.
 
-Node: Code in src/core: Animations.ts, Camera.ts and CardLook.ts and 18 more. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
+Node: Code in src/core: Animations.ts, Camera.ts and CardLook.ts and 17 more. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
 
 Icons from Noun Project (public domain): Server by YOSHA.

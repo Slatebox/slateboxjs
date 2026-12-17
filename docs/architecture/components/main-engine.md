@@ -14,7 +14,6 @@ The main code that powers the engine.
 flowchart LR
   subgraph ga_5y6whsryqhr5["Main engine"]
     ga_25qnahacpewl["View cull handle"]
-    ga_2misvfyrsjpi["Line"]
     ga_ct577xfdzkqz["Debug log"]
     ga_i4o2wh5lqyyr["Agent"]
     ga_ksmeeikok6vl["Defs scope"]
@@ -23,6 +22,7 @@ flowchart LR
     ga_p2brgrfhmwom["Node<br>3 modules"]
     ga_pkbbqx75sx3a["Slate<br>3 modules"]
     ga_qljy6rj4hc6w["Paint"]
+    ga_uorpgvbcm27o["Group"]
     ga_vakvlf26xr7k["Collab"]
     ga_vvfvb7y3i54h["Note extras"]
   end
@@ -31,6 +31,7 @@ flowchart LR
   ga_wacdoyqydfut[/"Operation handling<br>5 components"/]
   ga_yzfai3hcxpxl["Workshops and darkroom<br>12 components"]
   ga_25qnahacpewl -->|"uses"| ga_wacdoyqydfut
+  ga_ksmeeikok6vl <-->|"uses"| ga_nmgd7slg4blb
   ga_nmgd7slg4blb <-->|"uses"| ga_pkbbqx75sx3a
   ga_p2brgrfhmwom -->|"uses"| ga_ct577xfdzkqz
   ga_p2brgrfhmwom <-->|"uses"| ga_pkbbqx75sx3a
@@ -41,11 +42,10 @@ flowchart LR
   ga_qljy6rj4hc6w -->|"uses"| ga_bhvgocob3vqf
   ga_tknkfh2dvxdi -->|"uses"| ga_p2brgrfhmwom
   ga_tknkfh2dvxdi -->|"uses"| ga_pkbbqx75sx3a
-  ga_vakvlf26xr7k -->|"uses"| ga_qljy6rj4hc6w
   ga_yzfai3hcxpxl -->|"uses"| ga_pkbbqx75sx3a
 ```
 
-As of Slatebox/slateboxjs @ 082b684.
+As of Slatebox/slateboxjs @ eda0a9e.
 
 Main engine: The main code that powers the engine. A part with modules opens them; the others link to their folder on GitHub.
 
@@ -55,20 +55,20 @@ Icons from Noun Project (public domain): Lightning Bolt by Robin Locksley, Packa
 
 ## Parts
 
-- **Node**: Code in src/core: Animations.ts, Camera.ts and CardLook.ts and 18 more.
-- **Slate**: Code in src/core: Artwork.ts, BirdsEye.ts and Grid.ts and 15 more.
+- **Node**: Code in src/core: Animations.ts, Camera.ts and CardLook.ts and 17 more.
+- **Slate**: Code in src/core: Artwork.ts, BirdsEye.ts and Grid.ts and 17 more.
+- **Main parts**: Code in src/core: Comments.ts, Connector.ts and ContextMenu.ts and 6 more.
+- **Collab**: Code in src/core: Collab.ts, RoomToken.ts and collabRoom.ts and 4 more.
 - **Slate lines**: Code in src/core: PathGeometry.ts, ShapeRegistry.ts and lineLayer.ts and 3 more.
-- **Collab**: Code in src/core: Collab.ts, RoomToken.ts and collabRoom.ts and 3 more.
 - **Paint**: Code in src/core: Paint.ts, SlateOperations.ts and SlatePackage.ts and 3 more.
 - **Note extras**: Code in src/core: Typography.ts, legacySvg.ts and noteExtras.ts and 3 more.
 - **Defs scope**: Code in src/core: ArtworkDraw.ts, MediaInput.ts and defsScope.ts and 3 more.
-- **Debug log**: Code in src/core: FontLoader.ts, MultiSelection.ts and PanZoom.ts and 2 more.
+- **Debug log**: Code in src/core: FontLoader.ts, PanZoom.ts and coordinateReadout.ts and 2 more.
 - **View cull handle**: Code in src/core: Export.ts, exportFonts.ts and exportModes.ts and 2 more.
-- **Main parts**: Code in src/core: ContextMenu.ts, MediaNote.ts and Presentation.ts and 2 more.
-- **Line**: Code in src/core: Comments.ts, Connector.ts and LineEnds.ts and 1 more.
+- **Group**: Code in src/core: RotateKnob.ts, groupRotate.ts and groupRotateLazy.ts and 2 more.
 - **Agent**: Code in src/core: AgentPresence.ts, AgentSuggestions.ts and agentPresenceText.ts and 1 more.
 
 ## Drill into
 
-- [Node modules](../modules/node.md): Code in src/core: Animations.ts, Camera.ts and CardLook.ts and 18 more.
-- [Slate modules](../modules/slate.md): Code in src/core: Artwork.ts, BirdsEye.ts and Grid.ts and 15 more.
+- [Node modules](../modules/node.md): Code in src/core: Animations.ts, Camera.ts and CardLook.ts and 17 more.
+- [Slate modules](../modules/slate.md): Code in src/core: Artwork.ts, BirdsEye.ts and Grid.ts and 17 more.
