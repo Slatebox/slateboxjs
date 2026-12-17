@@ -57,6 +57,8 @@ export interface Connection {
   label?: string; // Optional text label on the edge (Miro-style), centred unless labelPosition says otherwise.
   /** Where the label sits along the line, 0.05 (its start) to 0.95 (its end); the middle when unset. */
   labelPosition?: number;
+  /** The label's size in px, 8 to 72; 13 when unset. */
+  labelFontSize?: number;
   // Edge-pin mode: normalized local anchor {x,y} in 0..1 on source/target.
   // Omitted/undefined = auto-flow (endpoint re-solves to the nearest edge).
   sourceAnchor?: { x: number; y: number } | null;
@@ -333,6 +335,7 @@ export class Connector {
       this.applyLineAppearance(connectableObj, connection);
       // Render the edge label (if this connection carries one), where along the line it says.
       connectableObj.labelAt = connection.labelPosition;
+      connectableObj.labelFontSize = connection.labelFontSize;
       if (connection.label && connectableObj.setLabel) {
         connectableObj.setLabel(connection.label);
       }
@@ -551,6 +554,7 @@ export class Connector {
           c.labelAt = (updates as any).labelPosition;
           if (c.positionLabel) c.positionLabel();
         }
+        if ("labelFontSize" in (updates as any)) c.setLabelFontSize?.((updates as any).labelFontSize);
         // Line type: pane uses bezier/orthogonal; connectable uses
         // straight/curved/orthogonal.
         if ((updates as any).lineType != null && c.setType) {

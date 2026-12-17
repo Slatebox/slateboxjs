@@ -122,6 +122,7 @@ describe("open-slate: every key a write accepts reads back equal", () => {
       lineCurviness: 0.4,
       lineDash: "dotted",
       labelPosition: 0.3,
+      labelFontSize: 16,
       showParentArrow: true,
       showChildArrow: false,
     };

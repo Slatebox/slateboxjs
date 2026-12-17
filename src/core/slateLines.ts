@@ -61,10 +61,12 @@ export interface SlateLine {
   /** Each arrowhead: its tip (on the note's edge), its length and the direction it points (radians). */
   arrowStart: { tip: Pt; size: number; angle: number } | null;
   arrowEnd: { tip: Pt; size: number; angle: number } | null;
-  /** The line's width, and its label with the point it is centred on (the canvas's 13px Arial chip). */
+  /** The line's width, and its label with the point it is centred on (the canvas's Arial chip). */
   width: number;
   label: string | null;
   labelAt: Pt | null;
+  /** The label's size in px, as the canvas draws it: the line's labelFontSize (8 to 72) or 13. */
+  labelSize: number;
 }
 
 export interface SlateLineLayout {
@@ -74,6 +76,8 @@ export interface SlateLineLayout {
 }
 
 const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
+/** A line's label size in px: the canvas's rule (vendor svg.connectable labelFontSizeOf), its labelFontSize (8 to 72) or 13. */
+export const labelFontSizeOf = (size: unknown): number => (finite(size) ? Math.min(72, Math.max(8, size)) : 13);
 const num = (v: unknown, fallback = 0) => (finite(Number(v)) && v !== null && v !== "" ? Number(v) : fallback);
 
 /** The canvas's line types (core/Connector.ts typeMap); a line that names none is curved. */
@@ -352,7 +356,7 @@ export function slateLineLayout(slate: any, { only }: { only?: Iterable<string> 
       id, from: source.id, to: target.id, type, d: pathData(commands), commands, width,
       arrowStart: showStart ? { tip: startTip, size, angle: angleOf(afterStart, startTip) } : null,
       arrowEnd: showEnd ? { tip: endTip, size, angle: angleOf(Math.hypot(endTip[0] - endAt[0], endTip[1] - endAt[1]) > 0.01 ? endAt : beforeEnd, endTip) } : null,
-      label, labelAt: label ? pointAlong(commands, share) : null,
+      label, labelAt: label ? pointAlong(commands, share) : null, labelSize: labelFontSizeOf(a.labelFontSize),
     });
   }
   return { under: notesUnderLines(notes, linked), lines };

@@ -345,6 +345,7 @@ export class Relationships {
       targetAnchor: (assoc as any).targetAnchor,
       label: (assoc as any).label,
       labelPosition: (assoc as any).labelPosition,
+      labelFontSize: (assoc as any).labelFontSize,
     };
 
     // Free-floating target endpoint (L1b): connect to a bare point, not a node.

@@ -20,6 +20,10 @@ export const END_MODES = ["follow", "pinned"] as const;
 /** One end: follow, pinned where it is, or pinned to the middle of a side. */
 export const END_CHOICES = ["follow", "pinned", "top", "right", "bottom", "left"] as const;
 
+/** What one end may be (fromEnd, toEnd): written once. */
+const END_HOW =
+  "follow, pinned (at the spot on the note's edge facing the line's other end), or pinned to the middle of the note's top, right, bottom or left side";
+
 export const CONNECTOR_KEYS: Record<string, ConnectorKey> = {
   label: { spec: { type: "string", maxLength: 500 }, description: "Text shown on the connector." },
   lineColor: { spec: { type: "color" }, description: "Line color." },
@@ -31,24 +35,23 @@ export const CONNECTOR_KEYS: Record<string, ConnectorKey> = {
   lineDash: { spec: { type: "enum", values: LINE_DASHES }, description: "Solid, dashed or dotted line." },
   labelPosition: {
     spec: { type: "number", min: 0.05, max: 0.95 },
-    description: "Where the label sits along the line, from near its start (0.05) to near its end (0.95); the middle (0.5) when unset.",
+    description: "Where the label sits along the line, 0.05 (its start) to 0.95 (its end); 0.5 when unset.",
   },
+  labelFontSize: { spec: { type: "number", min: 8, max: 72 }, description: "Label size in px; 13 when unset." },
   showParentArrow: { spec: { type: "boolean" }, description: "Arrowhead at the starting note." },
   showChildArrow: { spec: { type: "boolean" }, description: "Arrowhead at the far end." },
   ends: {
     spec: { type: "enum", values: END_MODES },
     description:
-      "Both ends that are on notes: follow (each end takes the shortest way round its note as things move) or pinned (each end stays at the spot on its note's edge that faces the line's other end, where a following end sits).",
+      "Both ends that are on notes: follow (each end takes the shortest way round its note as things move) or pinned (each end stays at the spot on its note's edge that faces the line's other end).",
   },
   fromEnd: {
     spec: { type: "enum", values: END_CHOICES },
-    description:
-      "The starting end: follow, pinned (at the spot on the note's edge facing the line's other end), or pinned to the middle of the note's top, right, bottom or left side.",
+    description: `The starting end: ${END_HOW}.`,
   },
   toEnd: {
     spec: { type: "enum", values: END_CHOICES },
-    description:
-      "The far end: follow, pinned (at the spot on the note's edge facing the line's other end), or pinned to the middle of the note's top, right, bottom or left side. Not for a free end.",
+    description: `The far end: ${END_HOW}. Not for a free end.`,
   },
   toNote: {
     spec: { type: "string", minLength: 1, maxLength: 200 },
@@ -61,7 +64,7 @@ export const CONNECTOR_KEYS: Record<string, ConnectorKey> = {
   toPoint: {
     spec: { type: "point" },
     description:
-      "Leave the far end free at this point on the canvas (a saved point that stays put). Detaches it from its note if it is on one; moves it if it is already free.",
+      "Leave the far end free at this point on the canvas (a saved point that stays put), off its note or moved if already free.",
     field: "targetPoint",
   },
   fromPoint: {

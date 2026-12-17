@@ -405,3 +405,12 @@ describe("compat - v1/v2 property mapping", () => {
     });
   });
 });
+
+describe("v1NodeToV2 aliases: a v2 name already set wins", () => {
+  it("moves each v1 name to its v2 name only when the v2 name is unset", () => {
+    const moved = v1NodeToV2({ xPos: 1, yPos: 2, foregroundColor: "#111", shapeHint: "rect", svgString: "<svg/>" }) as any;
+    expect(moved).toEqual({ x: 1, y: 2, fontColor: "#111", shape: "rectangle", svgContent: "<svg/>" });
+    const kept = v1NodeToV2({ xPos: 1, x: 9, yPos: 2, y: 8, foregroundColor: "#111", fontColor: "#222", shapeHint: "rect", shape: "star", svgString: "a", svgContent: "b" }) as any;
+    expect(kept).toEqual({ xPos: 1, x: 9, yPos: 2, y: 8, foregroundColor: "#111", fontColor: "#222", shapeHint: "rect", shape: "star", svgString: "a", svgContent: "b" });
+  });
+});

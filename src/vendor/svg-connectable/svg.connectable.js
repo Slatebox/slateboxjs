@@ -46,6 +46,9 @@ let markers = null;
 // Create a single shared reference object for all connectors
 const globalActiveConnectorRef = { current: null };
 
+/** A line's label size in px: its own labelFontSize (8 to 72) or 13. core/slateLines.ts labelFontSizeOf is the same rule (tests/unit/label-font-size.test.ts holds them together). */
+export const labelFontSizeOf = (size) => (typeof size === "number" && isFinite(size) ? Math.min(72, Math.max(8, size)) : 13);
+
 /**
  * Helper function to check if a plugin method is available
  */
@@ -349,7 +352,7 @@ function connectable(options, elmTarget) {
       con.label = container
         .text(con.labelText)
         .attr({
-          "font-size": 13,
+          "font-size": labelFontSizeOf(con.labelFontSize),
           "font-family": "Arial, sans-serif",
           fill: "#333333",
           "text-anchor": "middle",
@@ -359,6 +362,15 @@ function connectable(options, elmTarget) {
       con.label.text(con.labelText);
     }
     con.positionLabel();
+  };
+
+  // A line names its label's size (labelFontSize, 8-72 px); 13 px when unset (core/slateLines.ts reads the same rule).
+  con.setLabelFontSize = function (size) {
+    con.labelFontSize = size;
+    if (con.label) {
+      con.label.attr("font-size", labelFontSizeOf(size));
+      con.positionLabel();
+    }
   };
 
   con.setStrokeWidth = function (width) {

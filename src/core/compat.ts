@@ -17,32 +17,13 @@ export { notePos } from "./notePos";
 export function v1NodeToV2(v1: Record<string, any>): Partial<NodeOptions> {
   const v2: Record<string, any> = { ...v1 };
 
-  // Position aliases
-  if (v1.xPos !== undefined && v2.x === undefined) {
-    v2.x = v1.xPos;
-    delete v2.xPos;
-  }
-  if (v1.yPos !== undefined && v2.y === undefined) {
-    v2.y = v1.yPos;
-    delete v2.yPos;
-  }
-
-  // Color aliases
-  if (v1.foregroundColor !== undefined && v2.fontColor === undefined) {
-    v2.fontColor = v1.foregroundColor;
-    delete v2.foregroundColor;
-  }
-
-  // Shape mapping: v1 shapeHint → v2 shape (if shape isn't already set)
-  if (v1.shapeHint !== undefined && v2.shape === undefined) {
-    v2.shape = mapShapeHintToShape(v1.shapeHint);
-    delete v2.shapeHint;
-  }
-
-  // SVG string alias
-  if (v1.svgString !== undefined && v2.svgContent === undefined) {
-    v2.svgContent = v1.svgString;
-    delete v2.svgString;
+  // Aliases (position, color, shape, SVG string): each v1 name moves to its v2 name unless that is already set;
+  // a v1 shapeHint is mapped to the v2 shape it names.
+  for (const [old, now] of Object.entries({ xPos: "x", yPos: "y", foregroundColor: "fontColor", shapeHint: "shape", svgString: "svgContent" })) {
+    if (v1[old] !== undefined && v2[now] === undefined) {
+      v2[now] = now === "shape" ? mapShapeHintToShape(v1[old]) : v1[old];
+      delete v2[old];
+    }
   }
 
   // Boolean flag: v1 uses blnStraight in associations
@@ -152,6 +133,7 @@ export interface V1Association {
   lineEffect?: string;
   lineDash?: "solid" | "dashed" | "dotted";
   labelPosition?: number;
+  labelFontSize?: number;
   lineOpacity?: number;
   lineType?: string;
   lineCurviness?: number;
@@ -184,6 +166,8 @@ export interface V2Association {
   label?: string;
   /** Where the label sits along the line (0.05-0.95); the middle when unset. */
   labelPosition?: number;
+  /** The label's size in px (8-72); 13 when unset. */
+  labelFontSize?: number;
 }
 
 /** Convert v1 association to v2 format */
@@ -209,6 +193,7 @@ export function v1AssociationToV2(v1: Record<string, any>): V2Association {
     targetAnchor: v1.targetAnchor ?? null,
     label: v1.label ?? "",
     ...(typeof v1.labelPosition === "number" && { labelPosition: v1.labelPosition }),
+    ...(typeof v1.labelFontSize === "number" && { labelFontSize: v1.labelFontSize }),
   };
 }
 
@@ -237,6 +222,7 @@ export function v2AssociationToV1(v2: V2Association): Record<string, any> {
     targetAnchor: v2.targetAnchor ?? null,
     label: v2.label ?? "",
     ...(typeof v2.labelPosition === "number" && { labelPosition: v2.labelPosition }),
+    ...(typeof v2.labelFontSize === "number" && { labelFontSize: v2.labelFontSize }),
   };
 }
 
