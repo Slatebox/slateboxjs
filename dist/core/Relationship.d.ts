@@ -15,6 +15,8 @@ export interface Association {
     lineDash?: "solid" | "dashed" | "dotted";
     /** Where the label sits along the line, from its start (0.05) to its end (0.95); the middle when unset. */
     labelPosition?: number;
+    /** The label's size in px, 8 to 72; 13 when unset. */
+    labelFontSize?: number;
     lineType: string;
     lineCurveType: "cubic" | "quadratic";
     lineCurviness: number;

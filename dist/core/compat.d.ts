@@ -43,6 +43,7 @@ export interface V1Association {
     lineEffect?: string;
     lineDash?: "solid" | "dashed" | "dotted";
     labelPosition?: number;
+    labelFontSize?: number;
     lineOpacity?: number;
     lineType?: string;
     lineCurviness?: number;
@@ -85,6 +86,8 @@ export interface V2Association {
     label?: string;
     /** Where the label sits along the line (0.05-0.95); the middle when unset. */
     labelPosition?: number;
+    /** The label's size in px (8-72); 13 when unset. */
+    labelFontSize?: number;
 }
 /** Convert v1 association to v2 format */
 export declare function v1AssociationToV2(v1: Record<string, any>): V2Association;

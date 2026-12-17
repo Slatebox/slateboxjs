@@ -33,6 +33,8 @@ export interface Connection {
     label?: string;
     /** Where the label sits along the line, 0.05 (its start) to 0.95 (its end); the middle when unset. */
     labelPosition?: number;
+    /** The label's size in px, 8 to 72; 13 when unset. */
+    labelFontSize?: number;
     sourceAnchor?: {
         x: number;
         y: number;

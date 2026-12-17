@@ -51,16 +51,20 @@ export interface SlateLine {
         size: number;
         angle: number;
     } | null;
-    /** The line's width, and its label with the point it is centred on (the canvas's 13px Arial chip). */
+    /** The line's width, and its label with the point it is centred on (the canvas's Arial chip). */
     width: number;
     label: string | null;
     labelAt: Pt | null;
+    /** The label's size in px, as the canvas draws it: the line's labelFontSize (8 to 72) or 13. */
+    labelSize: number;
 }
 export interface SlateLineLayout {
     /** The notes painted under the lines (the frames at the back), in paint order. Every other note paints over them. */
     under: string[];
     lines: SlateLine[];
 }
+/** A line's label size in px: the canvas's rule (vendor svg.connectable labelFontSizeOf), its labelFontSize (8 to 72) or 13. */
+export declare const labelFontSizeOf: (size: unknown) => number;
 export declare const lineTypeOf: (association: any) => SlateLine["type"];
 /** The notes of a stored slate (or of a canvas's options), in the order the canvas paints them. */
 export declare function lineNotesOf(slate: any): LineNote[];
