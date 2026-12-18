@@ -8,6 +8,7 @@
 import { isCommentMarker, readConnector, readNote } from "./read";
 import { allConnectors, toStoredSlate } from "./stored";
 import { isInkNote } from "./ink";
+import { CONNECTOR_STYLE_KEYS } from "./keys/connector";
 
 export interface SlateSummary {
   name: string;
@@ -34,9 +35,9 @@ export interface SlateSummary {
 }
 
 const SUMMARY_KEYS = ["text", "shape", "x", "y", "width", "height", "rotationAngle", "locked", "templateCategory", "hiddenControls"];
-const CONNECTOR_SUMMARY_KEYS = [
-  "lineColor", "lineWidth", "lineOpacity", "lineType", "lineCurveType", "lineCurviness", "showParentArrow", "showChildArrow",
-];
+// A line's style keys but its label, dash and label place and size: lineColor to lineCurviness, showParentArrow, showChildArrow.
+// Pure, so this module stays out of the chunks it does not belong in.
+const CONNECTOR_SUMMARY_KEYS = /* @__PURE__ */ CONNECTOR_STYLE_KEYS.filter((key) => !/^label|Dash/.test(key));
 
 export function summarizeSlate(input: any): SlateSummary {
   const slate = toStoredSlate(input);

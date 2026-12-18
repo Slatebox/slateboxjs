@@ -21,7 +21,7 @@ import { NODE_CHANGE_KEYS, NODE_INTENT_KEYS, NODE_KEYS, NODE_STYLE_KEYS } from "
 import { CONNECTOR_KEYS, CONNECTOR_STYLE_KEYS, CONNECTOR_UNSET_KEYS } from "./keys/connector";
 import { checkBackground, checkStyle, SLATE_KEYS } from "./keys/slate";
 import { checkSelector } from "./keys/selector";
-import { checkValue, isObject, type Lists } from "./keys/values";
+import { checkValue, isObject, type Lists, type ValueSpec } from "./keys/values";
 import { readMediaValue } from "./media";
 import { readPhotoValue } from "./photo";
 import { readInkValue } from "./ink";
@@ -122,6 +122,17 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
     const fields = OPERATION_FIELDS[operation.kind as keyof typeof OPERATION_FIELDS];
     const unknown = Object.keys(operation).filter((key) => !fields.includes(key));
     for (const key of unknown) errors.push(`${prefix} has an unknown field: ${key}.`);
+    // One value against its spec, named "<prefix> <label>" in the error.
+    const check = (spec: ValueSpec, value: unknown, label: string) => {
+      const problem = checkValue(spec, value, `${prefix} ${label}`);
+      if (problem) errors.push(problem);
+    };
+    // A note selector (target, from or to): its problems, or a check that the notes it names are on the slate.
+    const select = (key: string) => {
+      const problems = checkSelector(operation[key], `${prefix} ${key}`);
+      errors.push(...problems);
+      if (!problems.length) referencesKnown(operation[key], prefix);
+    };
 
     switch (operation.kind) {
       case "add_nodes": {
@@ -129,8 +140,7 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
           errors.push(`${prefix} count must be an integer from 1 to ${limits.notesPerAdd}.`);
         }
         if (operation.preset !== undefined) {
-          const preset = checkValue({ type: "enum", values: PRESETS }, operation.preset, `${prefix} preset`);
-          if (preset) errors.push(preset);
+          check({ type: "enum", values: PRESETS }, operation.preset, "preset");
         }
         // A preset or a connected note's source gives the shape when the operation does not.
         const connects = isObject(operation.placement) && operation.placement.connect === true;
@@ -167,21 +177,16 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
           }
         }
         if (!media && !photo && !ink && (operation.shape !== undefined || (operation.preset === undefined && !connects))) {
-          const shape = checkValue(NODE_KEYS.shape.spec(lists), operation.shape, `${prefix} shape`);
-          if (shape) errors.push(shape);
+          check(NODE_KEYS.shape.spec(lists), operation.shape, "shape");
         }
         for (const key of ["text", "width", "height"]) {
-          if (operation[key] === undefined) continue;
-          const problem = checkValue(NODE_KEYS[key].spec(lists), operation[key], `${prefix} ${key}`);
-          if (problem) errors.push(problem);
+          if (operation[key] !== undefined) check(NODE_KEYS[key].spec(lists), operation[key], key);
         }
         if ((operation.x === undefined) !== (operation.y === undefined)) {
           errors.push(`${prefix} needs both x and y, or neither.`);
         }
         for (const key of ["x", "y"]) {
-          if (operation[key] === undefined) continue;
-          const problem = checkValue(NODE_KEYS[key].spec(lists), operation[key], `${prefix} ${key}`);
-          if (problem) errors.push(problem);
+          if (operation[key] !== undefined) check(NODE_KEYS[key].spec(lists), operation[key], key);
         }
         if (operation.ids !== undefined) {
           if (!stringList(operation.ids) || new Set(operation.ids).size !== operation.ids.length) {
@@ -225,14 +230,9 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
               errors.push(`${prefix} references a note that is not in the slate.`);
             }
             for (const [key, values] of [["direction", PLACEMENT_DIRECTIONS], ["arrangement", ARRANGEMENTS]] as const) {
-              if (placement[key] === undefined) continue;
-              const problem = checkValue({ type: "enum", values }, placement[key], `${prefix} placement.${key}`);
-              if (problem) errors.push(problem);
+              if (placement[key] !== undefined) check({ type: "enum", values }, placement[key], `placement.${key}`);
             }
-            if (placement.gap !== undefined) {
-              const problem = checkValue({ type: "number", min: 0, max: 2000 }, placement.gap, `${prefix} placement.gap`);
-              if (problem) errors.push(problem);
-            }
+            if (placement.gap !== undefined) check({ type: "number", min: 0, max: 2000 }, placement.gap, "placement.gap");
           }
         }
         errors.push(...checkKeys(operation.style, NODE_STYLE_KEYS, prefix, "node style", nodeValueCheck(lists, prefix), { required: false }));
@@ -242,9 +242,7 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
       case "update_nodes":
       case "delete_nodes":
       case "arrange_nodes": {
-        const selector = checkSelector(operation.target, `${prefix} target`);
-        errors.push(...selector);
-        if (!selector.length) referencesKnown(operation.target, prefix);
+        select("target");
         if (operation.kind === "update_nodes") {
           errors.push(...checkKeys(operation.changes, NODE_CHANGE_KEYS, prefix, "node change", nodeValueCheck(lists, prefix), { plural: "changes" }));
         }
@@ -255,19 +253,13 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
           }
         }
         if (operation.kind === "arrange_nodes") {
-          const layout = checkValue({ type: "enum", values: LAYOUTS }, operation.layout, `${prefix} layout`);
-          if (layout) errors.push(layout);
-          if (operation.gap !== undefined) {
-            const gap = checkValue({ type: "number", min: 0, max: 2000 }, operation.gap, `${prefix} gap`);
-            if (gap) errors.push(gap);
-          }
+          check({ type: "enum", values: LAYOUTS }, operation.layout, "layout");
+          if (operation.gap !== undefined) check({ type: "number", min: 0, max: 2000 }, operation.gap, "gap");
         }
         return;
       }
       case "tidy_ink": {
-        const selector = checkSelector(operation.target, `${prefix} target`);
-        errors.push(...selector);
-        if (!selector.length) referencesKnown(operation.target, prefix);
+        select("target");
         if (operation.ids !== undefined) {
           if (!stringList(operation.ids) || new Set(operation.ids).size !== operation.ids.length) {
             errors.push(`${prefix} ids must be a list of different note ids.`);
@@ -280,13 +272,8 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
         return;
       }
       case "duplicate_nodes": {
-        const selector = checkSelector(operation.target, `${prefix} target`);
-        errors.push(...selector);
-        if (!selector.length) referencesKnown(operation.target, prefix);
-        if (operation.offset !== undefined) {
-          const offset = checkValue({ type: "point" }, operation.offset, `${prefix} offset`);
-          if (offset) errors.push(offset);
-        }
+        select("target");
+        if (operation.offset !== undefined) check({ type: "point" }, operation.offset, "offset");
         if (operation.ids !== undefined) {
           if (!stringList(operation.ids) || new Set(operation.ids).size !== operation.ids.length) {
             errors.push(`${prefix} ids must be a list of different note ids.`);
@@ -300,18 +287,11 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
         return;
       }
       case "connect_nodes": {
-        const from = checkSelector(operation.from, `${prefix} from`);
-        errors.push(...from);
-        if (!from.length) referencesKnown(operation.from, prefix);
+        select("from");
         if (isObject(operation.to) && operation.to.point !== undefined) {
           if (Object.keys(operation.to).length !== 1) errors.push(`${prefix} to must be a note selector or {point}, not both.`);
-          const point = checkValue({ type: "point" }, operation.to.point, `${prefix} to.point`);
-          if (point) errors.push(point);
-        } else {
-          const to = checkSelector(operation.to, `${prefix} to`);
-          errors.push(...to);
-          if (!to.length) referencesKnown(operation.to, prefix);
-        }
+          check({ type: "point" }, operation.to.point, "to.point");
+        } else select("to");
         if (operation.ids !== undefined) {
           if (!stringList(operation.ids) || new Set(operation.ids).size !== operation.ids.length) {
             errors.push(`${prefix} ids must be a list of different connector ids.`);
@@ -342,11 +322,7 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
           }
         }
         if (byEnds) {
-          for (const end of ["from", "to"]) {
-            const problems = checkSelector(operation[end], `${prefix} ${end}`);
-            errors.push(...problems);
-            if (!problems.length) referencesKnown(operation[end], prefix);
-          }
+          for (const end of ["from", "to"]) select(end);
         }
         if (operation.kind === "update_connections") {
           errors.push(...checkKeys(operation.changes, Object.keys(CONNECTOR_KEYS), prefix, "connection change", connectorValueCheck(prefix, Boolean(options.unset || options.replay))));
