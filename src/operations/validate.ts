@@ -18,7 +18,7 @@ import {
   type SlateOperationValidation,
 } from "./contract";
 import { NODE_CHANGE_KEYS, NODE_INTENT_KEYS, NODE_KEYS, NODE_STYLE_KEYS } from "./keys/node";
-import { CONNECTOR_KEYS, CONNECTOR_STYLE_KEYS } from "./keys/connector";
+import { CONNECTOR_KEYS, CONNECTOR_STYLE_KEYS, CONNECTOR_UNSET_KEYS } from "./keys/connector";
 import { checkBackground, checkStyle, SLATE_KEYS } from "./keys/slate";
 import { checkSelector } from "./keys/selector";
 import { checkValue, isObject, type Lists } from "./keys/values";
@@ -35,6 +35,13 @@ export interface ValidateOptions extends ContractOptions {
   userMessage?: string;
   existingNodeIds?: string[];
   existingConnectionIds?: string[];
+  /**
+   * An undo (the app's slates.undo): update_connections may take a line's label position or size off again
+   * (null for a CONNECTOR_UNSET_KEYS key), as the line was before the edit it takes back set one.
+   */
+  unset?: boolean;
+  /** A plan the server already carried out, applied again (ApplyOptions.replay): what it took off stays off. */
+  replay?: boolean;
 }
 
 function checkKeys(
@@ -66,8 +73,9 @@ function nodeValueCheck(lists: Lists, label: string) {
   };
 }
 
-function connectorValueCheck(label: string) {
+function connectorValueCheck(label: string, unset = false) {
   return (key: string, value: unknown, errors: string[]) => {
+    if (value === null && unset && (CONNECTOR_UNSET_KEYS as readonly string[]).includes(key)) return;
     const problem = checkValue(CONNECTOR_KEYS[key].spec, value, `${label} ${key}`);
     if (problem) errors.push(problem);
   };
@@ -341,7 +349,7 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
           }
         }
         if (operation.kind === "update_connections") {
-          errors.push(...checkKeys(operation.changes, Object.keys(CONNECTOR_KEYS), prefix, "connection change", connectorValueCheck(prefix)));
+          errors.push(...checkKeys(operation.changes, Object.keys(CONNECTOR_KEYS), prefix, "connection change", connectorValueCheck(prefix, Boolean(options.unset || options.replay))));
           const changes = isObject(operation.changes) ? operation.changes : {};
           // Each end goes one place, and is pinned or followed once.
           if (changes.toNote !== undefined && changes.toPoint !== undefined) errors.push(`${prefix} moves the far end with toNote or toPoint, not both.`);

@@ -47,7 +47,7 @@ export {
 export { NODE_KEYS, NODE_INTENT_KEYS, NODE_STYLE_KEYS, BORDER_STYLES, EFFECTS } from "./keys/node";
 export { alignPositions, distributePositions, rotatedBounds, tidyPositions, treePositions } from "./layout";
 export type { AlignMode, DistributeAxis, LayoutBox, Position } from "./layout";
-export { CONNECTOR_KEYS, CONNECTOR_STYLE_KEYS } from "./keys/connector";
+export { CONNECTOR_KEYS, CONNECTOR_STYLE_KEYS, CONNECTOR_UNSET_KEYS } from "./keys/connector";
 export { SLATE_KEYS, backgroundOf } from "./keys/slate";
 export type { Background } from "./keys/slate";
 export type { NodeSelector } from "./keys/selector";

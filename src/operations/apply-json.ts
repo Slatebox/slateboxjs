@@ -675,7 +675,11 @@ export function applyPlanToJSON(input: any, plan: SlateOperationPlan, options: A
         for (const { node, association } of found) {
           const was = JSON.stringify([noteId(node), association]);
           const style = Object.entries(operation.changes!).filter(([key]) => !(CONNECTOR_END_KEYS as readonly string[]).includes(key));
-          for (const [key, value] of style) association[CONNECTOR_KEYS[key].field || key] = value;
+          for (const [key, value] of style) {
+            // null (an undo's, CONNECTOR_UNSET_KEYS): the line goes back to having none of its own
+            if (value === null) delete association[CONNECTOR_KEYS[key].field || key];
+            else association[CONNECTOR_KEYS[key].field || key] = value;
+          }
           const owner = moveLineEnds(slate, node, association, operation.changes!, prefix, idFactory);
           if (JSON.stringify([noteId(owner), association]) !== was) entry.changed.push(association.id);
         }
