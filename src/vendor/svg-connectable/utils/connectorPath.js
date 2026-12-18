@@ -24,6 +24,21 @@
 import { defaultOrthogonal, orthogonalPoints } from "./orthoRoute.js";
 export { onOrthoRouteReady } from "./orthoRoute.js";
 
+/**
+ * An orthogonal line's numbers on one grid, 1/65536 of a canvas unit (a power of two: the router's sums of lengths and
+ * middles stay exact, so routes of equal cost cost exactly the same), before the route is chosen.
+ *
+ * PROD /canvas/4a3f28d306 2026-12-18 (tests/fixtures/real-slates/prod-zoom-noise-lines.json): the canvas reads a line's
+ * ends, its notes' middles and their boxes through the page's transforms (geometry.js localToSvgCoords), a few 1e-13
+ * off at most zooms (395.99999999999994 for 396), while core/slateLines.ts (the server's first paint, Present, the
+ * exports) reads them exact from the stored notes. The router breaks a tie between routes of the same cost by where
+ * they sit on its grid, which is made of these very numbers (a stub 6e-14 short of a note's margin was a grid line of
+ * its own), so "publishes" into the npm registry ran 68.5 px higher on the canvas than in Present and on the server,
+ * and moved with the zoom. On this grid both read 396 and draw one route.
+ */
+const onGrid = (v) =>
+  typeof v === "number" ? Math.round(v * 65536) / 65536 : v && (v.map ? v.map(onGrid) : { x: onGrid(v.x), y: onGrid(v.y), width: onGrid(v.width), height: onGrid(v.height) });
+
 export function connectorPath(end) {
   const pp1 = end.p1;
   const pp2 = end.p2;
@@ -31,32 +46,24 @@ export function connectorPath(end) {
   const targetCenter = end.c2;
   let points;
 
-  if (end.type === "curved") {
-    const dx = pp2[0] - pp1[0];
-    const dy = pp2[1] - pp1[1];
-    const distance = Math.sqrt(dx * dx + dy * dy);
+  const dx = pp2[0] - pp1[0];
+  const dy = pp2[1] - pp1[1];
+  const distance = Math.sqrt(dx * dx + dy * dy);
 
-    if (distance < 1) {
-      return [["M", pp1[0], pp1[1]], ["L", pp2[0], pp2[1]]];
-    }
-
+  // (a curve under 1 unit long is drawn straight, below; too short for an arrowhead's trim, at least 12 * 1.5)
+  if (end.type === "curved" && distance >= 1) {
     // Perpendicular-port curve: leave the source and ENTER the target along the
     // line through each node's CENTER, so each endpoint meets the edge at ~90°
     // and the arrowhead points at the node's center.
+    // (an end on its note's middle aims along the line itself: fx, fy, at least 1 long here)
     const norm = (vx, vy, fx, fy) => {
       const m = Math.sqrt(vx * vx + vy * vy);
-      if (m > 0.0001) return [vx / m, vy / m];
-      const fm = Math.sqrt(fx * fx + fy * fy) || 1;
-      return [fx / fm, fy / fm];
+      return m > 0.0001 ? [vx / m, vy / m] : norm(fx, fy);
     };
     // A RELATIVE end aims along the line through its note's center; a PINNED end meets its edge at
     // 90° (the edge's normal), so a pinned arrow stays perpendicular to the edge where it was dropped.
-    const sDir = end.sourceAnchored
-      ? (end.sourceNormal && end.sourceNormal()) || norm(pp1[0] - sourceCenter[0], pp1[1] - sourceCenter[1], dx, dy)
-      : norm(pp1[0] - sourceCenter[0], pp1[1] - sourceCenter[1], dx, dy);
-    const tDir = end.targetAnchored
-      ? (end.targetNormal && end.targetNormal()) || norm(pp2[0] - targetCenter[0], pp2[1] - targetCenter[1], -dx, -dy)
-      : norm(pp2[0] - targetCenter[0], pp2[1] - targetCenter[1], -dx, -dy);
+    const sDir = (end.sourceAnchored && end.sourceNormal && end.sourceNormal()) || norm(pp1[0] - sourceCenter[0], pp1[1] - sourceCenter[1], dx, dy);
+    const tDir = (end.targetAnchored && end.targetNormal && end.targetNormal()) || norm(pp2[0] - targetCenter[0], pp2[1] - targetCenter[1], -dx, -dy);
     // The "Line Curve" slider (lineCurviness, 0..1) scales how far the control points bow out, as a
     // fraction of the span; a small floor keeps the perpendicular approach visible.
     const curviness = typeof end.lineCurviness === "number" ? end.lineCurviness : 0.3;
@@ -65,50 +72,35 @@ export function connectorPath(end) {
     const cp1 = [pp1[0] + sDir[0] * handle, pp1[1] + sDir[1] * handle];
     const cp2 = [pp2[0] + tDir[0] * handle, pp2[1] + tDir[1] * handle];
 
-    if (end.lineCurveType === "quadratic") {
-      // One control point (the average of the two cubic ones) gives a similar bow with one handle.
-      const qcp = [(cp1[0] + cp2[0]) / 2, (cp1[1] + cp2[1]) / 2];
-      points = [
-        ["M", pp1[0], pp1[1]],
-        ["Q", qcp[0], qcp[1], pp2[0], pp2[1]],
-      ];
-    } else {
-      points = [
-        ["M", pp1[0], pp1[1]],
-        ["C", cp1[0], cp1[1], cp2[0], cp2[1], pp2[0], pp2[1]],
-      ];
-    }
+    points = [
+      ["M", pp1[0], pp1[1]],
+      end.lineCurveType === "quadratic"
+        ? // One control point (the average of the two cubic ones) gives a similar bow with one handle.
+          ["Q", (cp1[0] + cp2[0]) / 2, (cp1[1] + cp2[1]) / 2, pp2[0], pp2[1]]
+        : ["C", cp1[0], cp1[1], cp2[0], cp2[1], pp2[0], pp2[1]],
+    ];
   } else if (end.type === "orthogonal") {
-    // The usual elbows, or a route around the notes they would run through (utils/orthoRoute.js).
-    // A caller that names no obstacles (the bare plugin) keeps the usual elbows.
+    // The usual elbows, or a route around the notes they would run through (utils/orthoRoute.js), from the ends,
+    // middles and boxes on one grid (onGrid). A caller that names no obstacles (the bare plugin) keeps the usual elbows.
     const boxes = end.obstacles;
-    let route = { points: defaultOrthogonal(pp1, pp2, sourceCenter, targetCenter, end.curveRadius), routed: null };
-    if (boxes && end.sourceBox && end.targetBox) {
-      route = orthogonalPoints({
-        source: end.sourceBox,
-        target: end.targetBox,
-        start: pp1,
-        end: pp2,
-        c1: sourceCenter,
-        c2: targetCenter,
-        curveRadius: end.curveRadius,
-        boxes,
-        startPinned: !!end.startPinned,
-        endPinned: !!end.endPinned,
-      });
-    }
-    const pts = route.points.map((p) => [p[0], p[1]]);
+    const [p1, p2, c1, c2, source, target] = [pp1, pp2, sourceCenter, targetCenter, end.sourceBox, end.targetBox].map(onGrid);
+    const route =
+      boxes && source && target
+        ? orthogonalPoints({ source, target, start: p1, end: p2, c1, c2, curveRadius: end.curveRadius, boxes, startPinned: end.startPinned, endPinned: end.endPinned })
+        : { points: defaultOrthogonal(p1, p2, c1, c2, end.curveRadius) };
+    const pts = route.points.slice();
     // An end that moved to another side touches the shape's real outline there (an octagon, a cylinder),
     // straight out of that side's middle, so the first and last runs stay square.
-    if (route.routed && end.settle) {
+    const moved = route.routed;
+    if (moved && end.settle && pts.length > 1) {
       const settle = (index, nextIndex, which, side) => {
         const edge = end.settle(which, side);
-        if (!edge || !isFinite(edge[0]) || !isFinite(edge[1])) return;
-        const horizontal = side === "left" || side === "right";
-        pts[index] = horizontal ? [edge[0], pts[nextIndex][1]] : [pts[nextIndex][0], edge[1]];
+        if (edge && isFinite(edge[0]) && isFinite(edge[1])) {
+          pts[index] = side === "left" || side === "right" ? [edge[0], pts[nextIndex][1]] : [pts[nextIndex][0], edge[1]];
+        }
       };
-      if (route.routed.startMoved && pts.length > 1) settle(0, 1, "source", route.routed.startSide);
-      if (route.routed.endMoved && pts.length > 1) settle(pts.length - 1, pts.length - 2, "target", route.routed.endSide);
+      if (moved.startMoved) settle(0, 1, "source", moved.startSide);
+      if (moved.endMoved) settle(pts.length - 1, pts.length - 2, "target", moved.endSide);
     }
     points = pts.map((p, i) => [i === 0 ? "M" : "L", p[0], p[1]]);
   } else {
@@ -119,70 +111,45 @@ export function connectorPath(end) {
     ];
   }
 
-  // Push the line forward to the source arrowhead's BASE. Its marker uses
-  // refX=arrowWidth, so the left-facing tip remains on the original node edge.
-  const sourceArrowWidth = end.markerSourceSize;
-  if (sourceArrowWidth && points && points.length >= 2) {
-    const span = Math.hypot(pp2[0] - pp1[0], pp2[1] - pp1[1]);
-    if (span > sourceArrowWidth * 1.5) {
-      const first = points[0];
-      const next = points[1];
-      const sx = first[first.length - 2];
-      const sy = first[first.length - 1];
-      let tx = next[1] - sx;
-      let ty = next[2] - sy;
-      const m = Math.hypot(tx, ty);
-      if (m > 0.001) {
-        tx /= m;
-        ty /= m;
-        first[first.length - 2] = sx + tx * sourceArrowWidth;
-        first[first.length - 1] = sy + ty * sourceArrowWidth;
-        if (next[0] === "C" || next[0] === "Q") {
-          next[1] += tx * sourceArrowWidth;
-          next[2] += ty * sourceArrowWidth;
-        }
-      }
-    }
+  // Each arrowed end stops at its arrowhead's BASE, guarded to lines long enough that the trim cannot invert. At the
+  // source the line is pushed forward (its marker uses refX=arrowWidth, so the tip stays on the note's edge); at the
+  // target it is pulled back, so the stroke never pokes out of the arrowhead's sides near its point, while the
+  // base-anchored marker (refX=0) still reaches forward to put its TIP on the note's edge (pp2). A curve's control
+  // point next to that end moves with it, so the approach tangent (and the arrow's aim) is unchanged.
+  const span = Math.hypot(pp2[0] - pp1[0], pp2[1] - pp1[1]);
+  const sw = end.markerSourceSize;
+  const tw = end.markerTargetSize;
+  if (sw && points.length > 1 && span > sw * 1.5) {
+    const next = points[1];
+    toBase(points[0], [next[1], next[2]], sw, (next[0] === "C" || next[0] === "Q") && next, 1);
   }
-
-  // Pull the drawn line back to the arrowhead's BASE at the arrowed (target) end, so the stroke never
-  // pokes out of the arrowhead's sides near its point. The base-anchored target marker (refX=0) still
-  // reaches forward so its TIP lands on the node's edge (pp2). Guarded to lines long enough that the
-  // trim cannot invert.
-  const aw = end.markerTargetSize;
-  if (aw && points && points.length >= 2) {
-    const span = Math.hypot(pp2[0] - pp1[0], pp2[1] - pp1[1]);
-    if (span > aw * 1.5) {
-      const last = points[points.length - 1];
-      const ex = last[last.length - 2];
-      const ey = last[last.length - 1];
-      let rx, ry;
-      if (last[0] === "C") {
-        rx = last[3]; // cp2
-        ry = last[4];
-      } else {
-        const prev = points[points.length - 2];
-        rx = prev[prev.length - 2];
-        ry = prev[prev.length - 1];
-      }
-      let tx = ex - rx;
-      let ty = ey - ry;
-      const m = Math.hypot(tx, ty);
-      if (m > 0.001) {
-        tx /= m;
-        ty /= m;
-        last[last.length - 2] = ex - tx * aw;
-        last[last.length - 1] = ey - ty * aw;
-        // Shift the trailing control point too so the approach tangent (and thus the arrow's aim) is unchanged.
-        if (last[0] === "C") {
-          last[3] -= tx * aw;
-          last[4] -= ty * aw;
-        }
-      }
-    }
+  if (tw && points.length > 1 && span > tw * 1.5) {
+    const last = points[points.length - 1];
+    const curve = last[0] === "C";
+    toBase(last, curve ? [last[3], last[4]] : points[points.length - 2].slice(-2), tw, curve && last, 3);
   }
 
   return points;
+}
+
+/** Moves a command's end point `size` toward `toward` (a point), and the control point at `at` of `control` with it. */
+function toBase(command, toward, size, control, at) {
+  const n = command.length;
+  const x = command[n - 2];
+  const y = command[n - 1];
+  let tx = toward[0] - x;
+  let ty = toward[1] - y;
+  const m = Math.hypot(tx, ty);
+  if (m > 0.001) {
+    tx /= m;
+    ty /= m;
+    command[n - 2] = x + tx * size;
+    command[n - 1] = y + ty * size;
+    if (control) {
+      control[at] += tx * size;
+      control[at + 1] += ty * size;
+    }
+  }
 }
 
 /** The arrowhead's length for a line this wide (utils/markers.js createMarker). */
