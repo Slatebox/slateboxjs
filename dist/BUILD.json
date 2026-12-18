@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "0f384ecf2981b7ba3b1ab5acbfc6d907dfa07a07",
-  "branch": "fix/engine-budget-1218",
+  "commit": "2417cd8d51182cc78895a90eece11d39df3d5d33",
+  "branch": "fix/line-curve-present-1218",
   "dirty": false,
-  "builtAt": "2026-12-18T08:36:07.008Z"
+  "builtAt": "2026-12-18T14:41:56.131Z"
 }
