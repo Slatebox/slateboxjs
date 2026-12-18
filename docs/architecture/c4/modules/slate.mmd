@@ -1,0 +1,16 @@
+%% slatebox:5954cc4854 rev:28 hash:7990f27c96e264d0
+%% Modules: Slate
+%% As of Slatebox/slateboxjs @ eda0a9e
+%% Slate: Code in src/core: Artwork.ts, BirdsEye.ts and Grid.ts and 17 more. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
+%% Icons from Noun Project (public domain): Lightning Bolt by Robin Locksley, Server by YOSHA.
+flowchart LR
+  subgraph ga_rbyethbpzqv3["Slate"]
+    ga_223ojmubawu4["Slate editor model<br>Main editor and delta model"]
+    ga_arjjeycv353s("Zoom<br>Zoom slider control")
+    ga_kbrdqrhsealf("Core engine<br>Main engine shared components")
+  end
+  ga_223ojmubawu4 -->|"uses"| ga_arjjeycv353s
+  ga_223ojmubawu4 <-->|"uses"| ga_kbrdqrhsealf
+  click ga_223ojmubawu4 "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
+  click ga_arjjeycv353s "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
+  click ga_kbrdqrhsealf "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
