@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "ad6d8cefccdbc05356cc9de1cddcd626d9d5f030",
-  "branch": "fix/bar-768-and-label-undo-1218",
+  "commit": "0f384ecf2981b7ba3b1ab5acbfc6d907dfa07a07",
+  "branch": "fix/engine-budget-1218",
   "dirty": false,
-  "builtAt": "2026-12-18T07:09:26.153Z"
+  "builtAt": "2026-12-18T08:36:07.008Z"
 }

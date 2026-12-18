@@ -1,5 +1,5 @@
 import { b as E, i as L, s as X } from "./slateboxjs.mjs";
-import { b as Y } from "./describe-CtyjpOZt.mjs";
+import { b as Y } from "./describe-BzLeQ78Y.mjs";
 function F(t, e) {
 try {
 const [r, n] = X(t, e[0], e[1]), o = t.bbox();
@@ -550,4 +550,4 @@ B as updateConnectorForDrag,
 J as updateHandles,
 q as visualizeHitZone
 };
-//# sourceMappingURL=handles-CF_Ix-dd.mjs.map
+//# sourceMappingURL=handles-BK8vLANp.mjs.map
