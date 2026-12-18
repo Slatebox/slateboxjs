@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "1d8b7e36bbb1991a2ac00b34c23da0e08321bcd6",
-  "branch": "feat/edge-label-size-1217",
+  "commit": "52fe9f24ab53f381c9962707e6eb9cace02e545a",
+  "branch": "review/edge-label-size-1217",
   "dirty": false,
-  "builtAt": "2026-12-17T20:54:06.296Z"
+  "builtAt": "2026-12-18T00:39:26.516Z"
 }
