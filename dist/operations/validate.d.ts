@@ -9,5 +9,12 @@ export interface ValidateOptions extends ContractOptions {
     userMessage?: string;
     existingNodeIds?: string[];
     existingConnectionIds?: string[];
+    /**
+     * An undo (the app's slates.undo): update_connections may take a line's label position or size off again
+     * (null for a CONNECTOR_UNSET_KEYS key), as the line was before the edit it takes back set one.
+     */
+    unset?: boolean;
+    /** A plan the server already carried out, applied again (ApplyOptions.replay): what it took off stays off. */
+    replay?: boolean;
 }
 export declare function validatePlan(plan: any, options?: ValidateOptions): SlateOperationValidation;

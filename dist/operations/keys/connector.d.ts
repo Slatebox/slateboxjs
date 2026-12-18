@@ -20,6 +20,13 @@ export declare const END_CHOICES: readonly ["follow", "pinned", "top", "right", 
 export declare const CONNECTOR_KEYS: Record<string, ConnectorKey>;
 /** Keys that move or pin a connector's ends rather than restyle it (update_connections only). */
 export declare const CONNECTOR_END_KEYS: readonly ["ends", "fromEnd", "toEnd", "toNote", "fromNote", "toPoint", "fromPoint"];
+/**
+ * Keys a line may be without: the canvas then draws its default (the label at the middle, 13 px). An undo of the edit
+ * that first set one puts the line back without it: update_connections takes null for these keys from an undo
+ * (ValidateOptions.unset) and from a replay of a plan the server carried out, never from a plan an agent sends (the
+ * published contract keeps them numbers).
+ */
+export declare const CONNECTOR_UNSET_KEYS: readonly ["labelPosition", "labelFontSize"];
 /** Keys connect_nodes accepts in style (a new connector's ends are set by `from` and `to`). */
 export declare const CONNECTOR_STYLE_KEYS: string[];
 /** Defaults written on a new connector, matching what the app has always stored. */
