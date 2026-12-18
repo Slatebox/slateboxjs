@@ -25,7 +25,7 @@ import { defaultOrthogonal, orthogonalPoints } from "./orthoRoute.js";
 export { onOrthoRouteReady } from "./orthoRoute.js";
 
 /**
- * An orthogonal line's numbers on one grid, 1/65536 of a canvas unit (a power of two: the router's sums of lengths and
+ * An orthogonal line's numbers on one grid, 2^-22 of a canvas unit (a power of two: the router's sums of lengths and
  * middles stay exact, so routes of equal cost cost exactly the same), before the route is chosen.
  *
  * PROD /canvas/4a3f28d306 2026-12-18 (tests/fixtures/real-slates/prod-zoom-noise-lines.json): the canvas reads a line's
@@ -35,9 +35,18 @@ export { onOrthoRouteReady } from "./orthoRoute.js";
  * they sit on its grid, which is made of these very numbers (a stub 6e-14 short of a note's margin was a grid line of
  * its own), so "publishes" into the npm registry ran 68.5 px higher on the canvas than in Present and on the server,
  * and moved with the zoom. On this grid both read 396 and draw one route.
+ *
+ * The notes in the way go on it too, and the step stays under the router's own 1e-6 of slack: an end moved alone, or
+ * further, no longer lines up with a note it shares a fraction with (33.333 beside 33.333), and the line took a longer
+ * way round. A box goes by its edges, so boxes that touch still touch.
  */
-const onGrid = (v) =>
-  typeof v === "number" ? Math.round(v * 65536) / 65536 : v && (v.map ? v.map(onGrid) : { x: onGrid(v.x), y: onGrid(v.y), width: onGrid(v.width), height: onGrid(v.height) });
+const onGrid = (v) => {
+  if (typeof v === "number") return Math.round(v * 4194304) / 4194304;
+  if (!v || v.map) return v && v.map(onGrid);
+  const x = onGrid(v.x);
+  const y = onGrid(v.y);
+  return { ...v, x, y, width: onGrid(v.x + v.width) - x, height: onGrid(v.y + v.height) - y };
+};
 
 export function connectorPath(end) {
   const pp1 = end.p1;
@@ -81,9 +90,8 @@ export function connectorPath(end) {
     ];
   } else if (end.type === "orthogonal") {
     // The usual elbows, or a route around the notes they would run through (utils/orthoRoute.js), from the ends,
-    // middles and boxes on one grid (onGrid). A caller that names no obstacles (the bare plugin) keeps the usual elbows.
-    const boxes = end.obstacles;
-    const [p1, p2, c1, c2, source, target] = [pp1, pp2, sourceCenter, targetCenter, end.sourceBox, end.targetBox].map(onGrid);
+    // middles and every box on one grid (onGrid). A caller that names no obstacles (the bare plugin) keeps the usual elbows.
+    const [p1, p2, c1, c2, source, target, boxes] = onGrid([pp1, pp2, sourceCenter, targetCenter, end.sourceBox, end.targetBox, end.obstacles]);
     const route =
       boxes && source && target
         ? orthogonalPoints({ source, target, start: p1, end: p2, c1, c2, curveRadius: end.curveRadius, boxes, startPinned: end.startPinned, endPinned: end.endPinned })

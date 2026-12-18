@@ -81,4 +81,17 @@ describe("orthogonal routing: the same route from numbers a few 1e-13 apart (PRO
     }
     expect(off).toEqual([]);
   });
+
+  it("notes that share a fraction (a group dragged to x .3) still line up: the line takes the way round it took before", () => {
+    // Only the line's own notes on the grid, the note between them not: the gap beside it read a hair too narrow, and
+    // the line left the source's bottom instead of its right side, here, in Present and on the server.
+    const node = (id: string, x: number, y: number, width: number, height: number, associations: any[] = []) => ({ options: { id, x, y, width, height }, relationships: { associations } });
+    const drawn = (f: number) => slateLineLayout({ nodes: [
+      node("source", 220 + f, f, 180, 120, [{ id: "line", parentId: "source", childId: "target", lineType: "orthogonal", showChildArrow: false }]),
+      node("target", 880 + f, 280 + f, 180, 60),
+      node("between", 440 + f, f, 120, 80),
+    ] }).lines[0].d;
+    expect(drawn(0.3)).toBe("M400.3 94.39 L420.3 94.39 L420.3 310.3 L880.3 310.3");
+    expect(drawn(0)).toBe("M400 94.09 L420 94.09 L420 310 L880 310");
+  });
 });
