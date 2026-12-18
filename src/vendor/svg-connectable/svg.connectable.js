@@ -46,7 +46,7 @@ let markers = null;
 // Create a single shared reference object for all connectors
 const globalActiveConnectorRef = { current: null };
 
-/** A line's label size in px: its own labelFontSize (8 to 72) or 13. core/slateLines.ts labelFontSizeOf is the same rule (tests/unit/label-font-size.test.ts holds them together). */
+/** A line's label size in px: its own labelFontSize (8 to 72) or 13. core/slateLines.ts labelFontSizeOf is the same rule (tests/unit/operations/label-font-size.test.ts holds them together). */
 export const labelFontSizeOf = (size) => (typeof size === "number" && isFinite(size) ? Math.min(72, Math.max(8, size)) : 13);
 
 /**
