@@ -323,3 +323,20 @@ describe("comment-badges and include=full: comment markers and visibility do not
     expect(document.nodes).toHaveLength(3);
   });
 });
+
+// The summary takes its line-style keys from CONNECTOR_STYLE_KEYS, so a new style key would join what agents read
+// on its own. This list is written out on purpose: a failure here means the summary changed, so decide whether it
+// should (then edit the list) or leave the key out in summarize.ts.
+describe("summarizeSlate: a connection's keys are a fixed list", () => {
+  it("gives these keys in this order, and no others", () => {
+    const s = slate();
+    const styled = { lineColor: "#123456", lineWidth: 2, lineOpacity: 0.5, lineType: "straight", lineCurveType: "cubic", lineCurviness: 0.3, showParentArrow: true, showChildArrow: false };
+    Object.assign(s.nodes[0].relationships.associations[0], styled, { label: "yes", lineDash: "dashed", labelPosition: 0.3, labelFontSize: 20 });
+    const [connection] = summarizeSlate(s).connections;
+    expect(Object.keys(connection)).toEqual([
+      "id", "from", "to", "label",
+      "lineColor", "lineWidth", "lineOpacity", "lineType", "lineCurveType", "lineCurviness", "showParentArrow", "showChildArrow",
+    ]);
+    expect(connection).toMatchObject({ ...styled, label: "yes" });
+  });
+});
