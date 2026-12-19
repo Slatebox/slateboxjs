@@ -37,19 +37,19 @@ test.describe("node effects render + apply (§U6)", () => {
         animations.fadeSlideUp?.display === "Fade up" &&
         animations.fadeSlideUp.types.includes("text");
 
-      const el = () => n.v2.backgroundRect.node as SVGElement;
-      const filterBefore = el().getAttribute("filter");
+      const filterOf = () => (n.v2.backgroundRect as any).attr("filter") ?? null;
+      const filterBefore = filterOf();
 
       // (b) apply via the Invoker path the app uses.
       s.v2.invoker.onNodeEffectChanged({ data: { id: "N", filter: { apply: "vect", id: "dropShadow" } } });
       await new Promise((r) => setTimeout(r, 100));
-      const filterAfter = el().getAttribute("filter");
+      const filterAfter = filterOf();
       const optAfter = n.v2.options.filters?.vect;
 
       // remove (exclusive toggle deselect → null id).
       s.v2.invoker.onNodeEffectChanged({ data: { id: "N", filter: { apply: "vect", id: null } } });
       await new Promise((r) => setTimeout(r, 100));
-      const filterRemoved = el().getAttribute("filter");
+      const filterRemoved = filterOf();
 
       const textEl = n.v2.textElement.node as SVGElement;
       s.v2.invoker.onNodeEffectChanged({ data: { id: "N", filter: { apply: "text", isAnimation: true, id: "fadeSlideUp" } } });

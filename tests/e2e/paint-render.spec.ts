@@ -69,7 +69,7 @@ test("gradients, elevation, glow and the grained background draw live, after a r
       const shapeOf = (id: string) => {
         const node = slate.v2.nodes.one(id);
         const fillEl = (node.contentPath ?? node.backgroundRect).node as Element;
-        return { fill: fillEl.getAttribute("fill"), filter: (node.backgroundRect.node as Element).getAttribute("filter"), font: node.options.fontColor };
+        return { fill: fillEl.getAttribute("fill"), filter: node.backgroundRect.attr("filter") ?? null, font: node.options.fontColor };
       };
       return {
         scope,
@@ -97,7 +97,7 @@ test("gradients, elevation, glow and the grained background draw live, after a r
     card.setSize(300, 170);
     card.setShape("roundedrectangle");
     await wait(200);
-    const afterShape = { fill: (card.contentPath ?? card.backgroundRect).node.getAttribute("fill"), filter: card.backgroundRect.node.getAttribute("filter") };
+    const afterShape = { fill: (card.contentPath ?? card.backgroundRect).node.getAttribute("fill"), filter: card.backgroundRect.attr("filter") ?? null };
 
     const exported = exportSVG(reloaded.v2);
     const ids = Array.from(document.querySelectorAll("[id]")).map((el) => el.id);
@@ -166,7 +166,7 @@ test("the elevation ladder: e0 is flat, e1 to e4 rise, each note wears its own f
     applySlateOperations(slate, applied.materializedPlan, { userMessage: "lift the cards", replay: true });
     await wait(400);
     const scope = slate.v2.canvas.node.getAttribute("data-sb-ids");
-    return levels.map((level) => slate.v2.nodes.one(level).backgroundRect.node.getAttribute("filter")?.replace(`-${scope}-`, "-") ?? null);
+    return levels.map((level) => slate.v2.nodes.one(level).backgroundRect.attr("filter")?.replace(`-${scope}-`, "-") ?? null);
   });
   // The filter ids are in the slate's scope (sb-elev-<scope>-e1); read here without it.
   expect(worn).toEqual([null, "url(#sb-elev-e1)", "url(#sb-elev-e2)", "url(#sb-elev-e3)", "url(#sb-elev-e4)"]);

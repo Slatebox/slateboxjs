@@ -7,6 +7,7 @@ import { CULLED } from "./viewCullHandle";
 import type { EmbeddedFont, ExportA11y, ExportMode, ExportReport, UsedFont } from "../operations/infographic";
 import { DESIGN_TOOLS_MAX_BYTES, EXPORT_MODES } from "../operations/infographicBasics";
 import { facesIn } from "./exportFonts";
+import { unwrapFiltered } from "./shapeFilter";
 import { exportModesNow, loadExportModes } from "./slateParts";
 
 /**
@@ -463,6 +464,7 @@ function drawExport(
 
     // The infographic modes (portable, designTools) and the a11y title and description.
     const mode = modeOf(opts);
+    if (mode === "designTools") unwrapFiltered(svgNode);
     if (mode !== "canvas" || opts.a11y) {
       const modes = exportModesNow();
       if (modes) modes.finishForMode(slate, svgNode, { mode, embedFonts: opts.embedFonts, a11y: opts.a11y, keepRoles: opts.keepRoles }, warnings);

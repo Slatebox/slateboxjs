@@ -33,7 +33,7 @@ test.describe("node effects application (§effects)", () => {
         ? a.textElement.node.getAttribute("filter")
         : null;
       const bgFilterBefore = a.backgroundRect
-        ? a.backgroundRect.node.getAttribute("filter")
+        ? a.backgroundRect.attr("filter") ?? null
         : null;
 
       // Text-targeted drop shadow (what the DROPSHADOW toggle sets: filters.text).
@@ -46,7 +46,7 @@ test.describe("node effects application (§effects)", () => {
         ? a.textElement.node.getAttribute("filter")
         : null;
       const bgFilterAfter = a.backgroundRect
-        ? a.backgroundRect.node.getAttribute("filter")
+        ? a.backgroundRect.attr("filter") ?? null
         : null;
 
       // Effects persist by re-applying options.filters at creation; make sure the

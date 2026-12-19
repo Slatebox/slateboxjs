@@ -1,3 +1,4 @@
+import { wearFilterInside } from "./shapeFilter";
 import {
   G,
   Rect,
@@ -1003,6 +1004,7 @@ export class Node {
       // Store the nested SVG as backgroundRect for compatibility
       // The nested element is used for bbox calculations and selection handles
       this.backgroundRect = nested as any;
+      wearFilterInside(nested, pathEl);
       // The inner path carries fill/stroke — style it (not the nested wrapper).
       this.contentPath = pathEl;
       // Tag it so the connector geometry can attach to the ACTUAL outline (not
@@ -1204,6 +1206,9 @@ export class Node {
     // Taken away (undefined), the fill is drawn solid again: the old value is never left on the shape.
     if (this.options.opacity !== undefined) el.opacity(this.options.opacity);
     else el.node?.removeAttribute?.("opacity");
+    // (a filter cuts a see-through shape's border, shapeFilter.ts)
+    const rect: any = this.backgroundRect;
+    rect?.attr?.("filter", rect.attr("filter"));
   }
 
   /** What setNoteOpacity has drawn the whole note at (1 when it has never been called). */

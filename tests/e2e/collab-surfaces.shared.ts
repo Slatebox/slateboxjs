@@ -395,7 +395,7 @@ export async function runCollabSurfaceMatrix(
     }, seedId);
     const okEffect = await waitForState(
       b,
-      `(document.querySelector('[data-node-id="${seedId}"] svg')?.getAttribute('filter')||'').includes('drop-shadow')`
+      `(document.querySelector('[data-node-id="${seedId}"] svg > [filter]')?.getAttribute('filter')||'').includes('drop-shadow')`
     );
     push("onNodeEffectChanged: effect syncs to B", okEffect);
   }

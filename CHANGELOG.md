@@ -65,6 +65,14 @@
 - TypeScript: `ValueSpec` (operations keys) gains a `custom` member. A consumer that switches over `ValueSpec.type`
   exhaustively needs a `custom` case; this is why the next release is a major.
 
+### Fixed
+
+- A shape with a shadow, a glow or any effect is drawn whole in Firefox, and its shadow whole in Safari. The filter sat on
+  the shape's nested `<svg>`, whose filter region Firefox measures in viewBox units and draws in canvas units: a shape
+  larger than its viewBox (a 290 px ellipse, a sticky note) was cut off, on the canvas and in exported SVG and PNG files,
+  and an SVG file drawn by librsvg was cut the same way. It now sits on a group inside (`core/shapeFilter.ts`);
+  `note.backgroundRect.attr("filter")` reads and writes it as before. The canvas in Chromium is unchanged.
+
 ## [4.1.0] — 2026-12-03
 
 A minor release: freehand ink, the board card look, connecting lines under the notes, and a phone touch-pan fix.

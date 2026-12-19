@@ -286,10 +286,10 @@ test.describe('cards look like cards', () => {
     await open(page, '?defaultnote')
     const filters = await page.evaluate(() => {
       const node = (window as any).native.slate.nodes.one('card-alpha')
-      const before = node.backgroundRect.node.getAttribute('filter')
+      const before = node.backgroundRect.attr('filter')
       node.options.width += 40
       node.setShape(node.options.shape, 'roundedrectangle')
-      return { before, after: node.backgroundRect.node.getAttribute('filter') }
+      return { before, after: node.backgroundRect.attr('filter') }
     })
     expect(filters.before).toMatch(/drop-shadow/)
     expect(filters.after).toBe(filters.before)
