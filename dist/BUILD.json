@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.1.0",
-  "commit": "c527f8432657005a141edf0ccfe3db362406ab2b",
-  "branch": "HEAD",
+  "commit": "89723c8c4f9167fc9ee9e22b2014fc6d754854b8",
+  "branch": "fix/firefox-clipping-1218",
   "dirty": false,
-  "builtAt": "2026-12-18T15:03:18.424Z"
+  "builtAt": "2026-12-19T05:59:28.227Z"
 }
