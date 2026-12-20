@@ -2,8 +2,12 @@
 
 ## [Unreleased]
 
+## [4.2.0] — 2026-12-20
+
 ### Security
 
+- **Security fixes: update as soon as you can.** They cover a note's older drawings (`svgContent`), its links and its stored
+  values. One visible change: a CSS `@keyframes` animation inside an older drawing stands still.
 - Artwork filters are held to values a browser draws quickly: `stdDeviation` 0 to 50, `numOctaves` 0 to 4,
   `baseFrequency` 0 to 1, and at most `ARTWORK_LIMITS.maxFilterElements` (32) filter elements per artwork. Larger
   values are refused with a message, as every other artwork refusal is.
