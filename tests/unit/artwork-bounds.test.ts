@@ -46,4 +46,13 @@ describe("a note's ghost (drag or resize preview)", () => {
       expect(legacySvgDrawable(bad)).toBe(false);
     expect(previewMarkup({ id: "n2", options: { svgContent: "<svg><script>x()</script></svg>" } })).toBeNull();
   });
+  it("reads a legacy shape as the page does", () => {
+    for (const bad of ['<svg><image/href="x"/onerror="x()"/></svg>', '<svg><image href="x"onerror="x()"/></svg>', "<svg><image href='x'onerror='x()'/></svg>", '<svg><image href="x"\nONERROR="x()"/></svg>',
+      '<svg><a href="javascript&colon;x()"/></svg>', '<svg><a href="java&Tab;script:x()"/></svg>', '<svg><desc><base href="https://example.com/"/></desc></svg>', '<svg><desc><link rel="stylesheet" href="x"/></desc></svg>',
+      '<svg><title><img src="x"/></title></svg>', '<svg><desc><meta http-equiv="refresh" content="0"/></desc></svg>', '<svg><p>x</p></svg>', '<svg><style><img src="x"/></style></svg>'])
+      expect(legacySvgDrawable(bad), bad).toBe(false);
+    for (const good of ['<?xml version="1.0"?><!-- an icon --><svg xmlns="http://www.w3.org/2000/svg" version="1.1"><title>Salt &amp; pepper</title><g fill="none"><path d="M0 0"/><image href="data:image/png;base64,AA"/></g></svg>',
+      '<svg><metadata><rdf:RDF><dc:title>x</dc:title></rdf:RDF></metadata><sodipodi:namedview id="base"/><linearGradient id="a"><stop offset="0"/></linearGradient><use xlink:href="#a"/></svg>', '<path d="M0 0L1 1"/>'])
+      expect(legacySvgDrawable(good), good).toBe(true);
+  });
 });

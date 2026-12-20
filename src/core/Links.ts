@@ -8,6 +8,18 @@ import { debugLog } from "./debugLog";
 import type { NodeLinkOptions } from "./Node";
 import type { Node } from "./Node";
 
+const OPENS = new Set(["http:", "https:", "mailto:", "tel:"]);
+
+/** The address a link opens (one without a scheme is read from this page's, as window.open reads it), or null. */
+function webAddress(data: string): string | null {
+  try {
+    const url = new URL(data.trim(), window.location?.href || undefined);
+    return OPENS.has(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export class Links {
   private node: Node;
   private linkData: NodeLinkOptions | null = null;
@@ -112,7 +124,10 @@ export class Links {
     switch (this.linkData.type) {
       case "url":
         if (this.linkData.data && typeof window !== "undefined") {
-          window.open(this.linkData.data, "_blank");
+          // Only an address that opens a page, a mail or a call (never javascript: or data:), and that page gets no
+          // hold on this one.
+          const address = webAddress(this.linkData.data);
+          if (address) window.open(address, "_blank", "noopener");
         }
         break;
       case "currentSlate":

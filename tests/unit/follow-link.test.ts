@@ -36,7 +36,15 @@ describe("Links.navigate: the host goes first", () => {
     const node: any = { id: "n1", options: { link: { show: true, type: "url", data: "https://example.com" } }, slate: slateWith({ onFollowLink }) };
     new Links(node).navigate();
     expect(onFollowLink).toHaveBeenCalledTimes(1);
-    expect(open).toHaveBeenCalledWith("https://example.com", "_blank");
+    expect(open).toHaveBeenCalledWith("https://example.com/", "_blank", "noopener");
+  });
+
+  it("opens no address that is not a page, a mail or a call", () => {
+    for (const data of ["javascript:x()", " JavaScript:x()", "java\nscript:x()", "data:text/html,x", "blob:https://example.com/1", "file:///x"]) {
+      const node: any = { id: "n1", options: { link: { show: true, type: "url", data } }, slate: slateWith({}) };
+      new Links(node).navigate();
+    }
+    expect(open).not.toHaveBeenCalled();
   });
 
   it("no host hook, or a hook that throws: the old behavior", () => {
