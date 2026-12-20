@@ -14,8 +14,8 @@ export declare function drawArtwork(node: any): void;
 /**
  * The markup a drag or resize ghost of a note with svgContent may draw: an artwork note's markup rebuilt from its
  * sanitized tree (null until the drawing part is here, or when the stored markup is not acceptable artwork), and a
- * legacy shape's markup only when nothing in it could run (a script, an event attribute, foreignObject, animation,
- * an entity or a javascript: address). null draws the ghost's outline alone.
+ * legacy shape's written again from what a shape is drawn with (legacySvg.ts; null when it holds anything else). null
+ * draws the ghost's outline alone.
  */
 export declare function previewMarkup(node: any): string | null;
 export { legacySvgDrawable };
