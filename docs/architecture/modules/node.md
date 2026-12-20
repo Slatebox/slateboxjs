@@ -21,7 +21,7 @@ flowchart LR
   ga_xhlnwseloziv <-->|"uses"| ga_kc2m3bmk2qtm
 ```
 
-As of Slatebox/slateboxjs @ eda0a9e.
+As of Slatebox/slateboxjs @ 81910c9.
 
 Node: Code in src/core: Animations.ts, Camera.ts and CardLook.ts and 17 more. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
 

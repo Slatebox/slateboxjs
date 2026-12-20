@@ -21,7 +21,7 @@ flowchart LR
   ga_223ojmubawu4 <-->|"uses"| ga_kbrdqrhsealf
 ```
 
-As of Slatebox/slateboxjs @ eda0a9e.
+As of Slatebox/slateboxjs @ 81910c9.
 
 Slate: Code in src/core: Artwork.ts, BirdsEye.ts and Grid.ts and 17 more. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
 

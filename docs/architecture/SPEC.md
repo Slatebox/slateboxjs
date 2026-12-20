@@ -2,7 +2,7 @@
 
 The MIT-licensed SVG canvas engine behind Slatebox, the open-source whiteboard for teams and agents.
 
-This file is kept by the Living architecture recipe from Slatebox/slateboxjs as of eda0a9e. Edits people make on the architecture slates are kept on the next update.
+This file is kept by the Living architecture recipe from Slatebox/slateboxjs as of 81910c9. Edits people make on the architecture slates are kept on the next update.
 
 ## System context
 
@@ -39,14 +39,14 @@ The main code that powers the engine. 12 components.
 
 - **Node**: Code in src/core: Animations.ts, Camera.ts and CardLook.ts and 17 more.
 - **Slate**: Code in src/core: Artwork.ts, BirdsEye.ts and Grid.ts and 17 more.
-- **Main parts**: Code in src/core: Comments.ts, Connector.ts and ContextMenu.ts and 6 more.
+- **Main parts**: Code in src/core: ContextMenu.ts, Export.ts and MediaNote.ts and 6 more.
 - **Collab**: Code in src/core: Collab.ts, RoomToken.ts and collabRoom.ts and 4 more.
+- **View cull handle**: Code in src/core: Comments.ts, Connector.ts and LineEnds.ts and 3 more.
 - **Slate lines**: Code in src/core: PathGeometry.ts, ShapeRegistry.ts and lineLayer.ts and 3 more.
 - **Paint**: Code in src/core: Paint.ts, SlateOperations.ts and SlatePackage.ts and 3 more.
 - **Note extras**: Code in src/core: Typography.ts, legacySvg.ts and noteExtras.ts and 3 more.
 - **Defs scope**: Code in src/core: ArtworkDraw.ts, MediaInput.ts and defsScope.ts and 3 more.
 - **Debug log**: Code in src/core: FontLoader.ts, PanZoom.ts and coordinateReadout.ts and 2 more.
-- **View cull handle**: Code in src/core: Export.ts, exportFonts.ts and exportModes.ts and 2 more.
 - **Group**: Code in src/core: RotateKnob.ts, groupRotate.ts and groupRotateLazy.ts and 2 more.
 - **Agent**: Code in src/core: AgentPresence.ts, AgentSuggestions.ts and agentPresenceText.ts and 1 more.
 
