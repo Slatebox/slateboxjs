@@ -1,24 +1,86 @@
 /**
- * legacySvg.ts: whether a legacy shape's svgContent (icons and shapes from before artwork notes) may be drawn as it
- * is. Every note with svgContent asks, so this stays in the canvas's first load; the artwork code (Artwork.ts) does not.
+ * legacySvg.ts: draws a legacy shape's svgContent (icons and shapes from before artwork notes). Every note with
+ * svgContent asks, so this stays in the canvas's first load; the artwork code (Artwork.ts) does not.
+ *
+ * The markup is never put into the page. The browser reads it in a document of its own, where nothing runs or loads, and
+ * the shape is built again from what it read: only the elements and attributes named here, made one by one. Nothing is
+ * written out as markup and read a second time, so no two readers can take it differently.
+ *
+ * A shape with any other element of the page's, an event attribute or an address that is not a page's is not drawn at
+ * all. An attribute that is not named here is left out, and so is an editor's own element (sodipodi:namedview, rdf:RDF).
+ * A <style>'s rules are written onto the elements they match, so a shape's style never reaches the page or another shape.
  */
 
-// Markup that could run (a script, an event attribute, foreignObject, animation, an entity or a javascript: address) is not drawn.
-// An attribute's name may follow a slash or the last value's quote as well as white space, and an entity may be named
-// (&colon;): the canvas reads this markup with the HTML reader, which takes them all.
-const LEGACY_UNSAFE = /<\s*(?:[\w-]+:)?(?:script|foreignObject|iframe|object|embed|handler|set|animate\w*|feImage)\b|[\s/"'\0]on[a-z]+\s*=|javascript\s*:|&(?!(?:amp|lt|gt|quot|apos|nbsp);)|<!ENTITY|<!DOCTYPE/i;
-// Every tag is one a shape is drawn with: <title> and <desc> may hold HTML, so a <base> or <link> in one would act on the page.
-// A name with a prefix (an editor's own notes: sodipodi:namedview, rdf:RDF) is no element of the page's.
-const LEGACY_TAGS = new Set(
-  ("svg g defs title desc metadata symbol use switch a style path rect circle ellipse line polyline polygon text tspan textpath image "
-    + "lineargradient radialgradient stop pattern clippath mask marker filter feblend fecolormatrix fecomponenttransfer fecomposite "
-    + "feconvolvematrix fediffuselighting fedisplacementmap fedistantlight fedropshadow feflood fefunca fefuncb fefuncg fefuncr "
-    + "fegaussianblur femerge femergenode femorphology feoffset fepointlight fespecularlighting fespotlight fetile feturbulence").split(" "));
-const TAG = /<\/?([a-z][^\s/>]*)/gi;
+const NS = "http://www.w3.org/2000/svg";
+// (feImage loads a picture by address; every other fe* element only computes)
+const TAGS = /^(?:svg|g|defs|title|desc|metadata|symbol|use|switch|a|style|path|rect|circle|ellipse|line|polyline|polygon|text|tspan|textPath|image|linearGradient|radialGradient|stop|pattern|clipPath|mask|marker|filter|fe(?!Image)[A-Z][A-Za-z]+)$/;
+// An attribute is kept when it is one this kind of element has (its own SVG interface names it: viewBox, gradientUnits,
+// cx), a CSS property (fill, stroke-width), or one of these, which the interfaces name otherwise (in1, stdDeviationX).
+const NAMES = /^(?:d|in|orient|order|radius|stdDeviation|baseFrequency|xml:space)$/;
+// A value that loads something by address (only url(#id), a part of the shape, is kept), or spells it with an escape.
+const LOADS = /\\|(?:url|src|image(?:-set)?|cross-fade)\((?!["'\s]*#)/i;
 
-/** Whether a legacy shape's markup holds nothing that could run (it is drawn as it is; an unsafe one is not drawn). */
-export function legacySvgDrawable(svg: string): boolean {
-  if (typeof svg !== "string" || LEGACY_UNSAFE.test(svg)) return false;
-  for (const [, name] of svg.matchAll(TAG)) if (!name.includes(":") && !LEGACY_TAGS.has(name.toLowerCase())) return false;
-  return true;
+type Styled = Element & ElementCSSInlineStyle;
+
+/**
+ * Each <style> rule's declarations, onto the elements it matches: a stronger selector's or a later rule's after the
+ * others', an element's own style last of all.
+ */
+function inlineStyles(doc: Document, well: Element): void {
+  const rules: [number, string, string][] = [];
+  for (const sheet of well.querySelectorAll<SVGStyleElement>("style")) {
+    doc.head.append(sheet);
+    for (const { selectorText, style } of (sheet.sheet?.cssRules ?? []) as Iterable<CSSStyleRule>) {
+      for (const selector of selectorText?.split(",") ?? []) {
+        // ids, then classes, attributes and states, then names (close enough for a drawing's own sheet)
+        const count = (part: string | RegExp) => selector.split(part).length;
+        rules.unshift([count("#") * 999 + count(/[.[:]/) * 99 + count(/\b[ >+~]/), selector, style.cssText]);
+      }
+    }
+  }
+  for (const [, selector, css] of rules.sort((a, b) => b[0] - a[0])) {
+    for (const { style } of well.querySelectorAll<Styled>(selector)) style.cssText = css + style.cssText;
+  }
 }
+
+/** A node made again from the names above; "" for one that is left out. Throws for one no shape is drawn with. */
+function made(from: Node): Node | string {
+  if (from.nodeType === 3) return from.nodeValue!;
+  if (from.nodeType !== 1) return "";
+  const { localName: tag, attributes, style } = from as Styled;
+  // (an editor's own element, sodipodi:namedview)
+  if (/^(?!svg:)\w+:/.test(tag)) return "";
+  if ((from as Element).namespaceURI !== NS || !TAGS.test(tag)) throw tag;
+  const el = document.createElementNS(NS, tag) as Styled;
+  for (const { name, value, namespaceURI } of attributes) {
+    const link = /^(?:xlink:)?href$/.test(name);
+    // A picture by its address, or a part of the shape by its id. A link is drawn without its address.
+    if (/^on/.test(name) || (link && !/^\s*(?:(?:https?|mailto):|data:image\/|[^:]*$)/i.test(value))) throw name;
+    if (link ? tag === "image" || (tag !== "a" && /^\s*#/.test(value)) : name !== "style" && (NAMES.test(name) || name in from || name in style) && !LOADS.test(value)) el.setAttributeNS(namespaceURI, name, value);
+  }
+  for (const name of Array.from(style)) {
+    const value = style.getPropertyValue(name);
+    if (!LOADS.test(value)) el.style.setProperty(name, value);
+  }
+  el.append(...Array.from(from.childNodes, made));
+  return /^(?:metadata|style)$/.test(tag) ? "" : el;
+}
+
+/** A legacy shape made again to be drawn; null when its markup holds anything a shape is not drawn with. */
+export function legacySvg(svg: unknown): SVGGElement | null {
+  try {
+    const doc = document.implementation.createHTMLDocument("");
+    const well = doc.createElementNS(NS, "g");
+    well.innerHTML = svg as string;
+    inlineStyles(doc, well);
+    return made(well) as SVGGElement;
+  } catch {
+    return null;
+  }
+}
+
+/** A legacy shape's markup written from what legacySvg made, for the ghost; null as legacySvg. */
+export const legacySvgMarkup = (svg: unknown): string | null => legacySvg(svg)?.innerHTML ?? null;
+
+/** Whether a legacy shape's markup holds nothing but a shape. */
+export const legacySvgDrawable = (svg: unknown): boolean => Boolean(legacySvg(svg));

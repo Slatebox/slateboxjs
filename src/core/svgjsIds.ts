@@ -8,6 +8,8 @@
  *
  * In a slate's canvas the made-up id becomes Svgjs<Type>-<scope>-<n>: it keeps the Svgjs prefix, and an element
  * outside any slate (or not yet in the page) keeps the plain svg.js name. An id set on purpose is never touched.
+ *
+ * The same place keeps svg.js from writing event attributes (attr, below): the engine listens with .on().
  */
 import { Dom, eid, extend } from "@svgdotjs/svg.js";
 import { defsScopeOf } from "./defsScope";
@@ -27,8 +29,13 @@ export function scopeSvgjsIds(): void {
   if (typeof proto?.id !== "function" || typeof eid !== "function") return;
   installed = true;
   if (proto.__sbScopedIds) return;
-  const plainId = proto.id;
+  const { id: plainId, attr: plainAttr } = proto;
   extend(Dom as any, {
+    // svg.js writes an object in a shape's last place (a picture's address, a height) as that shape's attributes, and a
+    // stored note can hold an object where a word or a number belongs: an event attribute is never written that way.
+    attr(this: any, name?: any, ...value: any[]) {
+      return /^on/i.test(name) ? this : plainAttr.call(this, name, ...value);
+    },
     id(this: any, id?: any) {
       if (id === undefined && this.node && !this.node.id) {
         const scope = defsScopeOf(this.node);

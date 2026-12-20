@@ -43,6 +43,7 @@ export class Images {
     height?: number,
     preserveAspectRatio: boolean = true
   ): void {
+    if (typeof url !== "string") return;
     this.imageUrl = url;
     this.origWidth = width || this.node.options.width || 100;
     this.origHeight = height || this.node.options.height || 60;

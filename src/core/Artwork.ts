@@ -10,7 +10,7 @@ import type { Slate } from "./Slate";
 import type { SlatePackage } from "./SlatePackage";
 import { NOTE_ROLES } from "../operations/infographic";
 import { artworkDrawNow, loadArtworkDraw } from "./slateParts";
-import { legacySvgDrawable } from "./legacySvg";
+import { legacySvgDrawable, legacySvgMarkup } from "./legacySvg";
 
 const ACCENT = /^[a-z][a-z0-9-]{0,23}$/;
 const SECTION = /^[A-Za-z0-9_-]{1,64}$/;
@@ -36,8 +36,8 @@ export function drawArtwork(node: any): void {
 /**
  * The markup a drag or resize ghost of a note with svgContent may draw: an artwork note's markup rebuilt from its
  * sanitized tree (null until the drawing part is here, or when the stored markup is not acceptable artwork), and a
- * legacy shape's markup only when nothing in it could run (a script, an event attribute, foreignObject, animation,
- * an entity or a javascript: address). null draws the ghost's outline alone.
+ * legacy shape's written again from what a shape is drawn with (legacySvg.ts; null when it holds anything else). null
+ * draws the ghost's outline alone.
  */
 export function previewMarkup(node: any): string | null {
   const options = node?.options || {};
@@ -47,10 +47,10 @@ export function previewMarkup(node: any): string | null {
     const part = artworkDrawNow();
     return part ? part.artworkMarkup(svg, String(node.id ?? options.id ?? "note"), options.artwork) : null;
   }
-  return legacySvgDrawable(svg) ? svg : null;
+  return legacySvgMarkup(svg);
 }
 
-// Legacy svgContent (icons and shapes from before artwork notes) is drawn as markup: one that could run is not drawn.
+// Legacy svgContent (icons and shapes from before artwork notes): one that holds anything but a shape is not drawn.
 export { legacySvgDrawable };
 
 /** Write a note's role, part and accent as attributes on its group (data-sb-role, -section, -slot, -accent). */

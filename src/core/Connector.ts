@@ -123,16 +123,7 @@ export class Connector {
     if (this.isActive) return;
 
     try {
-      // Check if svg.connectable.js is compatible
-      if (!(this.node.svgGroup as any).connectable) {
-        console.warn(
-          "CONNECTOR_DEBUG: svg.connectable.js not available - may need SVG.js 3+ compatibility update"
-        );
-        console.warn(
-          "CONNECTOR_DEBUG: Connector functionality will be limited until svg.connectable.js is updated"
-        );
-        // Don't return here - allow the connector to be "enabled" but with limited functionality
-      }
+      if (!(this.node.svgGroup as any).connectable) console.warn("CONNECTOR_DEBUG: svg.connectable.js not available");
 
       // Ensure we have containers for lines and markers
       this.ensureContainers();
@@ -228,7 +219,7 @@ export class Connector {
       // Compatibility check for svg.connectable.js
       if (!(this.node.svgGroup as any).connectable) {
         console.error(
-          "CONNECTOR_DEBUG: svg.connectable.js not properly loaded or incompatible with SVG.js 3+"
+          "CONNECTOR_DEBUG: svg.connectable.js not properly loaded"
         );
         return null;
       }
@@ -400,9 +391,6 @@ export class Connector {
       return connection;
     } catch (error) {
       console.error("CONNECTOR_DEBUG: Failed to create connection:", error);
-      console.error(
-        "CONNECTOR_DEBUG: This might be due to SVG.js 3+ compatibility issues with svg.connectable.js"
-      );
       return null;
     }
   }

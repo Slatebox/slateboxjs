@@ -45,7 +45,7 @@ import { DEFAULT_NOTE_STYLE } from "./NoteDefaults";
 import { wrapWords } from "./wrapText";
 import { applyTypeAttributes, canvasFont, displayText, letterSpacingOf, lineHeightOf, svgFontWeight } from "./Typography";
 import { drawArtwork, applyRoleAttributes } from "./noteExtras";
-import { legacySvgDrawable } from "./legacySvg";
+import { legacySvg } from "./legacySvg";
 import { anchorForDrop, normalizedOn } from "./LineEnds";
 import type {
   DragCancelReason,
@@ -609,8 +609,9 @@ export class Node {
 
       // Store reference to nested SVG for later resizing
       this.nestedSvg = this.svgGroup.nested().size(w, h).move(bgX, bgY);
-      // markup that could run (a script, an event attribute, foreignObject ...) is not drawn at all
-      if (legacySvgDrawable(this.options.svgContent)) this.nestedSvg.svg(this.options.svgContent);
+      // made again from what a shape is drawn with, never put in as markup (one that holds anything else is not drawn)
+      const shape = legacySvg(this.options.svgContent);
+      if (shape) this.nestedSvg.node.append(...shape.childNodes);
 
       // Use SVG.js native viewbox method for proper scaling
       this._svgViewboxTimeoutId = setTimeout(() => {
@@ -2781,7 +2782,7 @@ export class Node {
       try {
         (this.backgroundRect as any).size?.(width, height);
       } catch (_) {
-        console.warn("NODE_DEBUG: Failed to resize custom shape backgroundRect:", _);
+        console.warn("NODE_DEBUG: Shape not resized:", _);
       }
       this.redrawSizedOutline(width, height);
     }
@@ -3155,7 +3156,7 @@ export class Node {
           });
         }
       } catch (e) {
-        console.warn("NODE_DEBUG: child normalization failed:", e);
+        console.warn("NODE_DEBUG: children not placed:", e);
       }
     }
 
@@ -3259,7 +3260,7 @@ export class Node {
           return groupTransform.rotate;
         }
       } catch (e) {
-        console.warn("NODE_DEBUG: Failed to read svgGroup transform for rotation:", e);
+        console.warn("NODE_DEBUG: No transform:", e);
       }
     }
 
@@ -3274,7 +3275,7 @@ export class Node {
           return transform.rotate;
         }
       } catch (e) {
-        console.warn("NODE_DEBUG: Failed to read backgroundRect transform for rotation:", e);
+        console.warn("NODE_DEBUG: No transform:", e);
       }
     }
 
@@ -3342,7 +3343,7 @@ export class Node {
           }
         } catch (error) {
           console.warn(
-            "NODE_DEBUG: Error testing svg.connectable.js makeInteractive:",
+            "NODE_DEBUG: makeInteractive:",
             error
           );
         }
@@ -4782,7 +4783,7 @@ export class Node {
       const newNode = this.slate.addNode(newNodeOptions);
 
       if (!newNode) {
-        console.error("CONNECTION_HANDLES_DEBUG: Failed to create new node");
+        console.error("Could not connect the new note");
         return;
       }
 
@@ -4811,7 +4812,7 @@ export class Node {
       }).catch(error => console.error("Could not connect the new note", error));
     } catch (error) {
       console.error(
-        "CONNECTION_HANDLES_DEBUG: Error creating connected node:",
+        "Could not connect the new note",
         error
       );
     }
@@ -4864,7 +4865,7 @@ export class Node {
     // Fallback (relationships unavailable): visual-only connector
     if (!this.connector) {
       console.warn(
-        "CONNECTION_HANDLES_DEBUG: Connector not initialized for",
+        "CONNECTION_HANDLES_DEBUG: No connector for",
         this.id
       );
       return;

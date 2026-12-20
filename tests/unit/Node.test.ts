@@ -72,7 +72,7 @@ function createMockSvgGroup() {
       viewbox: vi.fn().mockReturnThis(),
       path: vi.fn().mockImplementation(() => createMockSvgElement()),
       children: vi.fn().mockReturnValue([createMockSvgElement()]),
-      node: { setAttribute: vi.fn(), getAttribute: vi.fn() },
+      node: { setAttribute: vi.fn(), getAttribute: vi.fn(), append: vi.fn() },
     })),
     image: vi.fn().mockImplementation(() => createMockSvgElement({
       size: vi.fn().mockReturnThis(),

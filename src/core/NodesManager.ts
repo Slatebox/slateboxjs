@@ -284,7 +284,7 @@ export class NodesManager {
     if (pending.length && !waited) {
       Promise.all(pending.map((node: any) => node.ready))
         .then(() => this.addRelationship(relationshipData, true))
-        .catch((error) => console.warn("NODESMANAGER_DEBUG: addRelationship after ready failed", error));
+        .catch((error) => console.warn("NODESMANAGER_DEBUG: addRelationship failed", error));
       return;
     }
     // Idempotent by the EXACT association id (parallel edges have distinct ids

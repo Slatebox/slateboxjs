@@ -8,7 +8,7 @@
  */
 import type { Slate } from "./Slate";
 import type { SlatePackage } from "./SlatePackage";
-import { legacySvgDrawable } from "./legacySvg";
+import { legacySvgMarkup } from "./legacySvg";
 
 type ExtrasModule = typeof import("./noteExtras");
 let extras: ExtrasModule | null = null;
@@ -53,7 +53,7 @@ export function previewMarkup(node: any): string | null {
     void load().catch(() => {});
     return null;
   }
-  return legacySvgDrawable(svg) ? svg : null;
+  return legacySvgMarkup(svg);
 }
 export function applyTypePackage(slate: Slate, pkg: SlatePackage): void {
   if (extras) return extras.applyTypePackage(slate, pkg);

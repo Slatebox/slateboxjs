@@ -330,13 +330,13 @@ export class Collab {
       try {
         return task();
       } catch (error) {
-        console.warn("COLLAB_DEBUG: Applying packages from the room failed:", error);
+        console.warn("COLLAB_DEBUG: Room packages not applied:", error);
       }
     };
     const work = this.applying ? this.applying.then(start) : start();
     if (!work) return;
     const guarded: Promise<void> = work
-      .catch((error: unknown) => console.warn("COLLAB_DEBUG: Applying packages from the room failed:", error))
+      .catch((error: unknown) => console.warn("COLLAB_DEBUG: Room packages not applied:", error))
       .then(() => {
         if (this.applying === guarded) this.applying = null;
       });
@@ -366,7 +366,7 @@ export class Collab {
     try {
       (this.slate as any)?.undoRedo?.absorbRemote?.(before);
     } catch (error) {
-      console.warn("COLLAB_DEBUG: Undo history could not take in the room's changes:", error);
+      console.warn("COLLAB_DEBUG: Undo history not updated:", error);
     }
   }
 
@@ -560,7 +560,7 @@ export class Collab {
       try {
         await this.handleRemotePackage({ type: "onNodeDeleted", data: { id, isComment: false } } as SlatePackage);
       } catch (error) {
-        console.warn("COLLAB_DEBUG: A note the room's trade record says is a card could not be taken off:", error);
+        console.warn("COLLAB_DEBUG: A traded note was not taken off:", error);
       }
     }
   }
@@ -581,7 +581,7 @@ export class Collab {
         return join();
       }
     } catch (error) {
-      console.warn("COLLAB_DEBUG: A traded note could not be drawn as the server has it:", error);
+      console.warn("COLLAB_DEBUG: A traded note was not drawn:", error);
     }
   }
 
@@ -593,7 +593,7 @@ export class Collab {
         const done = this.handleRemotePackage({ type: "addRelationship", data: { ...line } } as SlatePackage);
         if (done && typeof (done as Promise<unknown>).then === "function") waits.push(done as Promise<unknown>);
       } catch (error) {
-        console.warn("COLLAB_DEBUG: A traded note's line could not be drawn:", error);
+        console.warn("COLLAB_DEBUG: A traded line was not drawn:", error);
       }
     }
     if (waits.length) return Promise.all(waits);
@@ -674,7 +674,7 @@ export class Collab {
       if (this.doc) this.doc.transact(write);
       else write();
     } catch (error) {
-      console.warn("COLLAB_DEBUG: The room could not be told of a trade:", error);
+      console.warn("COLLAB_DEBUG: Trade not sent:", error);
     }
   }
 
