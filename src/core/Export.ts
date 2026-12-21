@@ -9,7 +9,7 @@ import { DESIGN_TOOLS_MAX_BYTES, EXPORT_MODES } from "../operations/infographicB
 import { facesIn } from "./exportFonts";
 import { unwrapFiltered } from "./shapeFilter";
 import { exportModesNow, loadExportModes } from "./slateParts";
-import { lineWords, withWords } from "./wordsExtent";
+import { extent, lineWords, type Box as Extent } from "./wordsExtent";
 
 /**
  * The portable and designTools modes (and a11y) live in exportModes.ts. The main entry has them
@@ -388,15 +388,14 @@ function drawExport(
       const groups = svgNode.querySelectorAll("[data-node-id]");
       if (groups.length > 0) {
         const pad = 40;
-        let minX = Infinity;
-        let minY = Infinity;
-        let maxX = -Infinity;
-        let maxY = -Infinity;
+        const boxes: Extent[] = [...chromeBoxes];
+        const drawn: any[] = [];
         for (const g of Array.from(groups)) {
           const id = g.getAttribute("data-node-id");
           const node = slate.nodes?.one?.(id);
           const o = node?.options;
           if (!o) continue;
+          drawn.push(node);
           const x = o.x || 0;
           const y = o.y || 0;
           const w = o.width || 0;
@@ -424,36 +423,19 @@ function drawExport(
               const dy = py - cy;
               const rx = cx + dx * cos - dy * sin;
               const ry = cy + dx * sin + dy * cos;
-              minX = Math.min(minX, rx);
-              minY = Math.min(minY, ry);
-              maxX = Math.max(maxX, rx);
-              maxY = Math.max(maxY, ry);
+              boxes.push({ x: rx, y: ry });
             }
           } else {
-            minX = Math.min(minX, x);
-            minY = Math.min(minY, y);
-            maxX = Math.max(maxX, x + w);
-            maxY = Math.max(maxY, y + h);
+            boxes.push({ x, y, width: w, height: h });
           }
         }
-        for (const box of chromeBoxes) {
-          minX = Math.min(minX, box.x);
-          minY = Math.min(minY, box.y);
-          maxX = Math.max(maxX, box.x + box.width);
-          maxY = Math.max(maxY, box.y + box.height);
-        }
-        if (isFinite(minX) && maxX > minX) {
-          const drawn = Array.from(groups).map((g) => slate.nodes?.one?.(g.getAttribute("data-node-id"))).filter(Boolean);
-          const whole = withWords({ x: minX, y: minY, width: maxX - minX, height: maxY - minY }, lineWords(drawn), pad - 10);
-          minX = whole.x;
-          minY = whole.y;
-          maxX = whole.x + whole.width;
-          maxY = whole.y + whole.height;
-          const vbW = maxX - minX + pad * 2;
-          const vbH = maxY - minY + pad * 2;
+        const all = extent(boxes, lineWords(drawn), pad - 10);
+        if (all.width > 0) {
+          const vbW = all.width + pad * 2;
+          const vbH = all.height + pad * 2;
           svgNode.setAttribute(
             "viewBox",
-            `${minX - pad} ${minY - pad} ${vbW} ${vbH}`
+            `${all.x - pad} ${all.y - pad} ${vbW} ${vbH}`
           );
           svgNode.setAttribute("width", String(Math.round(vbW)));
           svgNode.setAttribute("height", String(Math.round(vbH)));

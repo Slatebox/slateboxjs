@@ -1,37 +1,32 @@
-/**
- * The words on a line can stand outside the box its notes make (a line that curves round beside them), where a fit or an
- * export framed on the notes cut them off. A frame grows for words only when they would pass the room it leaves round
- * the notes, so every other slate is framed as it always was.
- */
-export type Box = { x: number; y: number; width: number; height: number };
+export type Box = { x: number; y: number; width?: number; height?: number };
 
-/** The boxes of the words on the lines between these notes, as last drawn. Read from what is drawn; nothing is measured. */
-export function lineWords(nodes: any[]): Box[] {
-  const ids = new Set(nodes.map((node) => node.id));
-  const boxes: Box[] = [];
-  const seen = new Set<unknown>();
-  for (const node of nodes) {
-    for (const connection of node.connector?.getConnections?.() ?? []) {
-      const chip = connection?.connectable?.labelBg?.node;
-      if (!chip || seen.has(chip)) continue;
-      seen.add(chip);
-      const ends = [connection.source?.id, connection.target?.id];
-      if (ends.some((id) => id !== undefined && !ids.has(id) && !`${id}`.startsWith("__free_"))) continue;
-      const [x, y, width, height] = ["x", "y", "width", "height"].map((key) => Number(chip.getAttribute(key)));
-      if ([x, y, width, height].every(Number.isFinite) && width > 0 && height > 0) boxes.push({ x, y, width, height });
+/**
+ * The box round some boxes or points (of none: x is Infinity), grown so that `words` (lineWords) reach no further than
+ * `room` past it: the room a frame leaves round the notes.
+ */
+export function extent(boxes: Box[], words: Box[] = [], room = 40): Required<Box> {
+  let x = Infinity, y = Infinity, x2 = -Infinity, y2 = -Infinity;
+  const take = (list: Box[], by: number) => {
+    for (const b of list) {
+      x = Math.min(x, b.x + by); x2 = Math.max(x2, b.x + (b.width || 0) - by);
+      y = Math.min(y, b.y + by); y2 = Math.max(y2, b.y + (b.height || 0) - by);
     }
-  }
-  return boxes;
+  };
+  take(boxes, 0);
+  take(words, room);
+  return { x, y, width: x2 - x, height: y2 - y };
 }
 
-/** `box`, grown so that words reach no further than `room` past it. */
-export function withWords(box: Box, words: Box[], room: number): Box {
-  let [left, top, right, bottom] = [box.x, box.y, box.x + box.width, box.y + box.height];
-  for (const w of words) {
-    left = Math.min(left, w.x + room);
-    top = Math.min(top, w.y + room);
-    right = Math.max(right, w.x + w.width - room);
-    bottom = Math.max(bottom, w.y + w.height - room);
-  }
-  return { x: left, y: top, width: right - left, height: bottom - top };
+/**
+ * The boxes of the words on the lines between these notes, as last drawn (nothing is measured). A line that curves round
+ * beside its notes carries its words outside their box, where a fit or an export cut them off.
+ */
+export function lineWords(nodes: any[]): Required<Box>[] {
+  return nodes.flatMap((node) => (node.connector?.getConnections?.() ?? []).flatMap((c: any) => {
+    const chip = c.connectable?.labelBg;
+    // (a line to a note that is not in the frame does not count; one with a loose end does)
+    if (!chip || ![c.source, c.target].every((end) => !end?.connector || nodes.includes(end))) return [];
+    const [x, y, width, height] = ["x", "y", "width", "height"].map((key) => +chip.attr(key));
+    return width > 0 ? [{ x, y, width, height }] : [];
+  }));
 }

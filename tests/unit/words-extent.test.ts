@@ -1,19 +1,34 @@
 import { describe, expect, it } from 'vitest'
-import { lineWords, withWords } from '../../src/core/wordsExtent'
+import { extent, lineWords } from '../../src/core/wordsExtent'
 
-const box = { x: 0, y: 0, width: 200, height: 300 }
-const chip = (x: number, y: number, width: number, height: number) => ({ getAttribute: (key: string) => ({ x, y, width, height } as Record<string, number>)[key]?.toString() ?? null })
+const chip = (x: number, y: number, width: number, height: number) => ({ attr: (key: string) => ({ x, y, width, height } as Record<string, number>)[key] })
+const node = (id: string) => ({ id, connector: { getConnections: () => [] as any[] } })
+const frameOf = (notes: any[], label: any) => {
+  const [a, b] = notes
+  const line = { source: a, target: b, connectable: { labelBg: label } }
+  a.connector.getConnections = () => [line]
+  b.connector.getConnections = () => [line]
+  return extent([{ x: 0, y: 0, width: 200, height: 300 }], lineWords(notes))
+}
 
 describe('a frame takes in the words on lines', () => {
   it('grows only for words past the room it leaves round the notes', () => {
-    expect(withWords(box, [{ x: 150, y: 100, width: 85, height: 18 }], 40)).toEqual(box)
-    expect(withWords(box, [{ x: 200, y: 100, width: 85, height: 18 }, { x: -70, y: 20, width: 30, height: 18 }], 40)).toEqual({ x: -30, y: 0, width: 275, height: 300 })
-    expect(withWords(box, [], 40)).toEqual(box)
+    const same = { x: 0, y: 0, width: 200, height: 300 }
+    expect(frameOf([node('a'), node('b')], chip(150, 100, 85, 18))).toEqual(same)
+    expect(frameOf([node('a'), node('b')], null)).toEqual(same)
+    expect(frameOf([node('a'), node('b')], chip(200, 100, 85, 18))).toEqual({ x: 0, y: 0, width: 245, height: 300 })
+    // words narrower than the room, on either side
+    expect(frameOf([node('a'), node('b')], chip(-90, 20, 30, 18))).toEqual({ x: -50, y: 0, width: 250, height: 300 })
+    expect(frameOf([node('a'), node('b')], chip(230, 20, 30, 18))).toEqual({ x: 0, y: 0, width: 220, height: 300 })
   })
-  it('reads each line once, and leaves out a line to a note that is not in the frame', () => {
-    const line = (to: string, node: unknown) => ({ source: { id: 'a' }, target: { id: to }, connectable: { labelBg: node && { node } } })
-    const [one, two] = [line('b', chip(10, 20, 30, 18)), line('gone', chip(900, 20, 30, 18))]
-    const nodes = [{ id: 'a', connector: { getConnections: () => [one, two, line('b', null)] } }, { id: 'b', connector: { getConnections: () => [one] } }, { id: 'c' }]
-    expect(lineWords(nodes)).toEqual([{ x: 10, y: 20, width: 30, height: 18 }])
+  it('leaves out a line to a note that is not in the frame, and takes one with a loose end', () => {
+    const [a, gone] = [node('a'), node('gone')]
+    a.connector.getConnections = () => [{ source: a, target: gone, connectable: { labelBg: chip(900, 0, 100, 18) } }]
+    expect(lineWords([a])).toEqual([])
+    a.connector.getConnections = () => [{ source: a, target: { id: '__free_1' }, connectable: { labelBg: chip(900, 0, 100, 18) } }]
+    expect(lineWords([a])).toEqual([{ x: 900, y: 0, width: 100, height: 18 }])
+  })
+  it('is of boxes and points alike', () => {
+    expect(extent([{ x: 5, y: 9 }, { x: -1, y: 2, width: 3, height: 1 }])).toEqual({ x: -1, y: 2, width: 6, height: 7 })
   })
 })

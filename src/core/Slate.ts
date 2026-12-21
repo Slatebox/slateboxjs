@@ -1,5 +1,5 @@
 import { Defs, SVG, Svg } from "@svgdotjs/svg.js";
-import { lineWords, withWords } from "./wordsExtent";
+import { extent, lineWords, type Box } from "./wordsExtent";
 import { Node, NodeOptions } from "./Node";
 import type { NodeLinkOptions } from "./Node";
 import { NodesManager } from "./NodesManager";
@@ -1812,9 +1812,9 @@ export class Slate {
     this.panZoom.resetPan();
   }
 
-  /** `box` (the slate's notes), grown so the words on its lines reach no further than `room` past it: what a fit frames. */
-  public boxWithWords(box: { x: number; y: number; width: number; height: number }, room = 40) {
-    return withWords(box, lineWords(this.nodes?.allNodes ?? []), room);
+  /** The boxes of the words on the slate's lines, for a host that frames the slate itself: a fit holds them as well as the notes. */
+  public lineWords() {
+    return lineWords(this.nodes?.allNodes ?? []);
   }
 
   /** Zoom/pan to fit all nodes in the viewport. */
@@ -1930,20 +1930,7 @@ export class Slate {
 
     if (all.length > 0) {
       const pad = 10;
-      let minX = Infinity;
-      let minY = Infinity;
-      let maxX = -Infinity;
-      let maxY = -Infinity;
-      all.forEach((n: any) => {
-        const x = n.options.x ?? 0;
-        const y = n.options.y ?? 0;
-        const w = n.options.width ?? 0;
-        const h = n.options.height ?? 0;
-        minX = Math.min(minX, x - pad);
-        minY = Math.min(minY, y - pad);
-        maxX = Math.max(maxX, x + w + pad);
-        maxY = Math.max(maxY, y + h + pad);
-      });
+      const boxes: Box[] = all.map(({ options: o }: any) => ({ x: o.x ?? 0, y: o.y ?? 0, width: o.width ?? 0, height: o.height ?? 0 }));
       // A board's name and legend above it (its chrome, drawn plain in an export: workshops/boardChrome.ts) are part
       // of the picture, so a presentation of the slate does not cut them off.
       const chromes: any[] = (this as any).boardChromes instanceof Set ? Array.from((this as any).boardChromes) : [];
@@ -1951,16 +1938,13 @@ export class Slate {
         if (chrome.draft) continue;
         let box: { x: number; y: number; width: number; height: number } | null = null;
         try { box = chrome.plainBox(); } catch { box = null; }
-        if (!box || ![box.x, box.y, box.width, box.height].every(Number.isFinite)) continue;
-        minX = Math.min(minX, box.x - pad);
-        minY = Math.min(minY, box.y - pad);
-        maxX = Math.max(maxX, box.x + box.width + pad);
-        maxY = Math.max(maxY, box.y + box.height + pad);
+        if (box && [box.x, box.y, box.width, box.height].every(Number.isFinite)) boxes.push(box);
       }
-      left = Math.abs(minX);
-      top = Math.abs(minY);
-      width = maxX - minX;
-      height = maxY - minY;
+      const content = extent(boxes);
+      left = Math.abs(content.x - pad);
+      top = Math.abs(content.y - pad);
+      width = content.width + pad * 2;
+      height = content.height + pad * 2;
       if (height > width) orientation = "portrait";
     }
 
@@ -2330,11 +2314,6 @@ export class Slate {
       return { x: 0, y: 0, width: 100, height: 100 };
     }
 
-    let minX = Infinity,
-      minY = Infinity,
-      maxX = -Infinity,
-      maxY = -Infinity;
-
     // Use each node's LOGICAL position/size (options), not svgGroup.bbox() —
     // bbox() returns the group's *local* box (origin 0,0, ignoring the node's
     // translate), so the group box collapsed to the canvas origin. Off-screen
@@ -2342,20 +2321,15 @@ export class Slate {
     // of "NaN" polyline-handle errors on every multi-select.
     // Use each node's ROTATION-AWARE world box so the dashed outline tightly encloses
     // rotated nodes (a rotated node's option box is smaller than its visual extent).
-    this.selectedNodes.forEach((node) => {
-      const rb = this.rotatedBounds(node);
-      minX = Math.min(minX, rb.minX);
-      minY = Math.min(minY, rb.minY);
-      maxX = Math.max(maxX, rb.maxX);
-      maxY = Math.max(maxY, rb.maxY);
-    });
+    return this.extentOf(this.selectedNodes);
+  }
 
-    return {
-      x: minX,
-      y: minY,
-      width: maxX - minX,
-      height: maxY - minY,
-    };
+  /** The notes' rotation-aware box, together. */
+  private extentOf(nodes: Node[]) {
+    return extent(nodes.flatMap((node) => {
+      const b = this.rotatedBounds(node);
+      return [{ x: b.minX, y: b.minY }, { x: b.maxX, y: b.maxY }];
+    }));
   }
 
   /** Select a single node (convenience wrapper for selectNodes). */
@@ -2671,14 +2645,10 @@ export class Slate {
     this._groupOutline = undefined;
     const members = hide ? [] : this.getGroupMembers(this._entered);
     if (!members.length) return;
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const node of members) {
-      const b = this.rotatedBounds(node);
-      x0 = Math.min(x0, b.minX), y0 = Math.min(y0, b.minY), x1 = Math.max(x1, b.maxX), y1 = Math.max(y1, b.maxY);
-    }
+    const b = this.extentOf(members);
     this._groupOutline = (this.markersContainer || this.canvas)
-      .rect(x1 - x0 + 12, y1 - y0 + 12)
-      .move(x0 - 6, y0 - 6)
+      .rect(b.width + 12, b.height + 12)
+      .move(b.x - 6, b.y - 6)
       .fill("none")
       .stroke({ color: "#2d6cdf", width: 1.5, dasharray: "6 4" })
       .attr({ "vector-effect": "non-scaling-stroke", "pointer-events": "none", class: "sb-entered-group" });
@@ -2704,27 +2674,12 @@ export class Slate {
 
   /** The notes' (rotated) boxes, together, on screen. */
   private screenRectOfNodes(nodes: Node[]): ScreenRect | null {
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-    for (const node of nodes) {
-      const rb = this.rotatedBounds(node);
-      for (const [x, y] of [
-        [rb.minX, rb.minY],
-        [rb.maxX, rb.minY],
-        [rb.maxX, rb.maxY],
-        [rb.minX, rb.maxY],
-      ]) {
-        const p = this.worldToClient({ x, y });
-        minX = Math.min(minX, p.x);
-        minY = Math.min(minY, p.y);
-        maxX = Math.max(maxX, p.x);
-        maxY = Math.max(maxY, p.y);
-      }
-    }
-    if (![minX, minY, maxX, maxY].every(Number.isFinite)) return null;
-    return { left: minX, top: minY, right: maxX, bottom: maxY, width: maxX - minX, height: maxY - minY };
+    const { x, y, width, height } = extent(nodes.flatMap((node) => {
+      const b = this.rotatedBounds(node);
+      return [[b.minX, b.minY], [b.maxX, b.minY], [b.maxX, b.maxY], [b.minX, b.maxY]].map(([px, py]) => this.worldToClient({ x: px, y: py }));
+    }));
+    if (![x, y, width, height].every(Number.isFinite)) return null;
+    return { left: x, top: y, right: x + width, bottom: y + height, width, height };
   }
 
   /**
@@ -2889,27 +2844,12 @@ export class Slate {
     const rad = (angle * Math.PI) / 180;
     const cos = Math.cos(rad);
     const sin = Math.sin(rad);
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-    const corners: number[][] = [
-      [x, y],
-      [x + w, y],
-      [x + w, y + h],
-      [x, y + h],
-    ];
-    for (const [px, py] of corners) {
+    const all = extent([[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([px, py]) => {
       const dx = px - cxp;
       const dy = py - cyp;
-      const rx = cxp + dx * cos - dy * sin;
-      const ry = cyp + dx * sin + dy * cos;
-      minX = Math.min(minX, rx);
-      minY = Math.min(minY, ry);
-      maxX = Math.max(maxX, rx);
-      maxY = Math.max(maxY, ry);
-    }
-    return { minX, minY, maxX, maxY };
+      return { x: cxp + dx * cos - dy * sin, y: cyp + dx * sin + dy * cos };
+    }));
+    return { minX: all.x, minY: all.y, maxX: all.x + all.width, maxY: all.y + all.height };
   }
 
   public alignNodes(mode: string, nodes?: Node[]): void {

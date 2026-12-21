@@ -1,6 +1,6 @@
 import { debugLog } from "./debugLog";
 import '@svgdotjs/svg.panzoom.js'
-import { lineWords, withWords } from './wordsExtent'
+import { extent, lineWords } from './wordsExtent'
 
 export interface PanZoomOptions {
   enabled?: boolean
@@ -564,52 +564,31 @@ export class PanZoom {
     const nodes = this.slate?.nodes?.allNodes
     if (!nodes || nodes.length === 0) return
 
-    let nodeMinX = Infinity, nodeMinY = Infinity, nodeMaxX = -Infinity, nodeMaxY = -Infinity
-    for (const node of nodes) {
-      const x = node.options.x ?? 0
-      const y = node.options.y ?? 0
-      const w = node.options.width ?? 100
-      const h = node.options.height ?? 60
-      nodeMinX = Math.min(nodeMinX, x)
-      nodeMinY = Math.min(nodeMinY, y)
-      nodeMaxX = Math.max(nodeMaxX, x + w)
-      nodeMaxY = Math.max(nodeMaxY, y + h)
-    }
-
-    if (!isFinite(nodeMinX)) return
+    const content = this.noteBoxes(nodes)
+    const words = lineWords(nodes)
 
     const padding = 50
-    const whole = withWords({ x: nodeMinX, y: nodeMinY, width: nodeMaxX - nodeMinX, height: nodeMaxY - nodeMinY }, lineWords(nodes), padding - 10)
-    nodeMinX = whole.x
-    nodeMinY = whole.y
-    nodeMaxX = whole.x + whole.width
-    nodeMaxY = whole.y + whole.height
     const px = this.getViewportSize()
     const containerAspect = px.w / px.h
     // A board's chrome (its name and legend above it, workshops/boardChrome.ts) is part of the content. Its type grows as
     // the view zooms out, so the box is taken at the zoom the fit comes to: worked out again a few times until it settles.
     const chromes: { box(zoom: number): { x: number; y: number; width: number; height: number } | null }[] =
       this.slate?.boardChromes instanceof Set ? [...this.slate.boardChromes] : []
-    let minX = nodeMinX, minY = nodeMinY, maxX = nodeMaxX, maxY = nodeMaxY
-    let finalW = 0, finalH = 0, contentWidth = 0, contentHeight = 0
+    let finalW = 0, finalH = 0
+    let all = extent([])
     let zoom = 1
     for (let pass = 0; pass < (chromes.length ? 4 : 1); pass++) {
-      minX = nodeMinX; minY = nodeMinY; maxX = nodeMaxX; maxY = nodeMaxY
+      const boxes = [...content]
       for (const chrome of chromes) {
         let box: { x: number; y: number; width: number; height: number } | null = null
         try { box = chrome.box(zoom) } catch { box = null }
-        if (!box || ![box.x, box.y, box.width, box.height].every(Number.isFinite)) continue
-        minX = Math.min(minX, box.x)
-        minY = Math.min(minY, box.y)
-        maxX = Math.max(maxX, box.x + box.width)
-        maxY = Math.max(maxY, box.y + box.height)
+        if (box && [box.x, box.y, box.width, box.height].every(Number.isFinite)) boxes.push(box)
       }
-      contentWidth = maxX - minX
-      contentHeight = maxY - minY
+      all = extent(boxes, words)
 
       // Compute viewbox that centers content with padding
-      const vbWidth = contentWidth + padding * 2
-      const vbHeight = contentHeight + padding * 2
+      const vbWidth = all.width + padding * 2
+      const vbHeight = all.height + padding * 2
       const contentAspect = vbWidth / vbHeight
 
       finalW = vbWidth
@@ -632,14 +611,7 @@ export class PanZoom {
       zoom = next
     }
 
-    const cx = minX + contentWidth / 2
-    const cy = minY + contentHeight / 2
-    this.canvas.viewbox(
-      cx - finalW / 2,
-      cy - finalH / 2,
-      finalW,
-      finalH
-    )
+    this.centerOn(all, finalW, finalH)
   }
 
   /**
@@ -668,19 +640,16 @@ export class PanZoom {
     const nodes = this.slate?.nodes?.allNodes
     const vb = this.canvas.viewbox()
     if (!nodes || nodes.length === 0) return
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
-    for (const node of nodes) {
-      const x = node.options.x ?? 0
-      const y = node.options.y ?? 0
-      const w = node.options.width ?? 100
-      const h = node.options.height ?? 60
-      minX = Math.min(minX, x); minY = Math.min(minY, y)
-      maxX = Math.max(maxX, x + w); maxY = Math.max(maxY, y + h)
-    }
-    if (!isFinite(minX)) return
-    const cx = (minX + maxX) / 2
-    const cy = (minY + maxY) / 2
-    this.canvas.viewbox(cx - vb.width / 2, cy - vb.height / 2, vb.width, vb.height)
+    this.centerOn(extent(this.noteBoxes(nodes)), vb.width, vb.height)
+  }
+
+  private noteBoxes(nodes: any[]) {
+    return nodes.map(({ options: o }) => ({ x: o.x ?? 0, y: o.y ?? 0, width: o.width ?? 100, height: o.height ?? 60 }))
+  }
+
+  private centerOn(box: { x: number; y: number; width: number; height: number }, width: number, height: number) {
+    if (!isFinite(box.x)) return
+    this.canvas.viewbox(box.x + box.width / 2 - width / 2, box.y + box.height / 2 - height / 2, width, height)
   }
 
   /** @returns Current zoom level (1 = 100%). */
