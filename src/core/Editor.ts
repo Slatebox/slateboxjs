@@ -237,7 +237,7 @@ export class Editor {
     group.appendChild(fo);
     this._inlineFO = fo;
     this._inlineDiv = div;
-    const since: InlineStart = options.since ?? { text: words.replace(/\n+$/, ""), fresh: options.fresh ? Date.now() : 0 };
+    const since: InlineStart = options.since ?? { text: (options.text ?? words).replace(/\n+$/, ""), fresh: options.fresh ? Date.now() : 0 };
     this._kept = { returnFocus, since };
     if (since.fresh) {
       if (freshNote) freshNote.openedFresh(node, since);

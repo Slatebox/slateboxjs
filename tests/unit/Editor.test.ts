@@ -281,6 +281,17 @@ describe("Editor", () => {
       expect(removed).toEqual(["node1"]);
     });
 
+    it("opened with other words than the note shows and left as it opened, it saves nothing", () => {
+      const leave: Array<() => void> = [() => key(box()!, "Escape"), () => key(box()!, "Enter"), () => box()!.dispatchEvent(new FocusEvent("blur"))];
+      for (const go of leave) {
+        mockNode.options.text = "New task\n2 days";
+        new Editor(mockNode).startInline({ text: "New task", caret: "all" });
+        go();
+        expect(mockNode.options.text).toBe("New task\n2 days");
+      }
+      expect(broadcasts).toEqual([]);
+    });
+
     it("left as it opened, it never puts the old words back over someone else's", () => {
       const leave: Array<() => void> = [() => key(box()!, "Escape"), () => key(box()!, "Enter"), () => box()!.dispatchEvent(new FocusEvent("blur"))];
       for (const go of leave) {

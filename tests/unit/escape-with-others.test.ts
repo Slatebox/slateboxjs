@@ -73,6 +73,22 @@ describe("Escape with someone else on the note", () => {
     expect(await leave("unused", () => {})).toBe(false);
   });
 
+  it("the note it was made from is selected again; one made on its own leaves nothing selected", async () => {
+    const { openedFresh, leftFresh } = await import("../../src/core/freshNote");
+    await make({ id: "A", text: "First" }, { id: "from-A", text: "" }, { id: "to-A", text: "" }, { id: "alone", text: "" });
+    slate.nodes.one("A").relationships.addAssociation(slate.nodes.one("from-A"));
+    slate.nodes.one("to-A").relationships.addAssociation(slate.nodes.one("A"));
+    for (const [id, selected] of [["from-A", ["A"]], ["to-A", ["A"]], ["alone", []]] as Array<[string, string[]]>) {
+      const node = slate.nodes.one(id);
+      slate.selectNodes([node]);
+      const since = { text: "", fresh: Date.now() };
+      openedFresh(node, since);
+      leftFresh(node, since, true);
+      expect(slate.nodes.one(id)).toBeFalsy();
+      expect(slate.getSelectedNodes().map((n: any) => n.id)).toEqual(selected);
+    }
+  });
+
   it("when the code that takes it away came late, a note with a line stays and one without goes", async () => {
     const { openedFresh, leftFresh } = await import("../../src/core/freshNote");
     await make({ id: "A", text: "First" }, { id: "lined", text: "" }, { id: "alone", text: "" });

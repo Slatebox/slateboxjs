@@ -14,7 +14,8 @@
 
 - Escape in a note's text keeps what was typed, as Enter does; undo brings the old words back, and an emptied box leaves them as they were. A note made for the edit
   (`startInline({ fresh: true })`, and the notes the connect dots make) goes away when it is left empty with Escape,
-  unless someone else has written in it or drawn a line to it.
+  unless someone else has written in it or drawn a line to it. The note it was made from is selected again, with the keyboard focus for
+  a keyboard user.
 - An edit left as it opened (Enter, Escape or a press elsewhere) saves nothing, so it never puts old words back over someone else's newer ones. Enter and Escape that belong to an
   input method (Japanese, Chinese, Korean) no longer close the editor.
 

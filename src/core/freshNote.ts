@@ -5,15 +5,16 @@
 import type { InlineStart } from "./Editor";
 import type { Node } from "./Node";
 
-/** The ids of the lines on a note, from it or to it (a line is kept only by the note it starts from). */
-const linesOf = (node: Node): string[] => {
-  const ids: string[] = [];
+/** The lines on a note, from it or to it (a line is kept only by the note it starts from): each one's id and other note. */
+const linesOf = (node: Node): Array<{ id: string; to: string }> => {
+  const lines: Array<{ id: string; to: string }> = [];
   for (const other of ((node.slate as any)?.nodes?.allNodes ?? []) as any[]) {
     for (const line of other?.relationships?.getAssociations?.() ?? []) {
-      if (line.parentId === node.id || line.childId === node.id) ids.push(String(line.id));
+      if (line.parentId === node.id) lines.push({ id: String(line.id), to: line.childId });
+      else if (line.childId === node.id) lines.push({ id: String(line.id), to: line.parentId });
     }
   }
-  return ids;
+  return lines;
 };
 
 /**
@@ -21,18 +22,24 @@ const linesOf = (node: Node): string[] => {
  * already: none is taken for its own then, and a note with a line stays.
  */
 export function openedFresh(node: Node, since: InlineStart): void {
-  since.lines ??= Date.now() - since.fresh! < 1000 ? linesOf(node) : [];
+  since.lines ??= Date.now() - since.fresh! < 1000 ? linesOf(node).map((line) => line.id) : [];
 }
 
-/** Escape on the empty note, just now: it goes, unless someone else has written in it or drawn a line to it meanwhile. */
+/**
+ * Escape on the empty note, just now: it goes, unless someone else has written in it or drawn a line to it meanwhile.
+ * The note it was made from is selected again, and a keyboard user is back on it (on the canvas, when there was none).
+ */
 export function leftFresh(node: Node, since: InlineStart, returnFocus: boolean): void {
   const slate = node.slate as any;
   if (!slate || (node.options.text || "").trim() || slate.governanceOf?.(node)) return;
-  if (linesOf(node).some((id) => !since.lines?.includes(id))) return;
+  const lines = linesOf(node);
+  if (lines.some((line) => !since.lines?.includes(line.id))) return;
   if (!slate.removeNode?.(node.id)) return;
   if (slate.undoRedo) forgetUnused(slate.undoRedo, node.id);
+  const from = lines.length ? slate.nodes?.one?.(lines[0].to) : null;
+  if (from) slate.selectNodes?.([from]);
   try {
-    if (returnFocus) slate.canvas?.node?.focus?.({ preventScroll: true });
+    if (returnFocus) (from?.svgGroup ?? slate.canvas)?.node?.focus?.({ preventScroll: true });
   } catch {
     /* headless */
   }

@@ -1,10 +1,10 @@
 import { test, expect } from "@playwright/test";
 
 // Inline (on-canvas) text editing — Miro-style. Editor.startInline() overlays a
-// contenteditable box on the node; Enter commits, Escape cancels. Triggered in
+// contenteditable box on the node; Enter and Escape both keep what was typed. Triggered in
 // the app by F2 / Enter on a single selected node.
 test.describe("inline text edit (§editor)", () => {
-  test("startInline overlays an editor; Enter commits, Escape cancels", async ({
+  test("startInline overlays an editor; Enter and Escape both keep what was typed", async ({
     page,
   }) => {
     await page.goto("/test.html");
@@ -42,15 +42,15 @@ test.describe("inline text edit (§editor)", () => {
     const committed = await page.evaluate(() => (window as any).__A.options.text);
     expect(committed).toBe("NewLabel");
 
-    // Escape cancels — text stays "NewLabel".
+    // Escape keeps what was typed too.
     await page.evaluate(() => (window as any).__A.editor.startInline());
     await expect(page.locator(".sb-inline-editor")).toBeVisible();
     await page.waitForTimeout(120);
-    await page.keyboard.type("DISCARD");
+    await page.keyboard.type("Kept");
     await page.keyboard.press("Escape");
     await expect(page.locator(".sb-inline-editor")).toHaveCount(0);
     const afterEscape = await page.evaluate(() => (window as any).__A.options.text);
-    expect(afterEscape).toBe("NewLabel");
+    expect(afterEscape).toBe("Kept");
   });
 
   // The real human triggers: double-click to start, click-away (blur) to commit,

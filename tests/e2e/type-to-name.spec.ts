@@ -76,6 +76,9 @@ async function selectByPointer(page: Page, id: string, touch: boolean) {
   await expect.poll(() => selectedIds(page)).toEqual([id])
 }
 
+/** The code that takes an unused new note away is here (it is fetched as the first such note opens). */
+const ready = (page: Page, id: string) => expect.poll(() => page.evaluate(id => Array.isArray((window as any).board.getNode(id).editor.draft()?.since.lines), id)).toBe(true)
+
 /** Centre of one of the selected note's round connectors, once it is really on screen. */
 async function plug(page: Page, side: 'top' | 'right' | 'bottom' | 'left') {
   const handle = await page.waitForFunction(side => {
@@ -199,27 +202,29 @@ for (const device of viewports) {
         expect(await page.evaluate(() => (window as any).editorsOpened)).toBe(1)
       })
 
-      test(`${gesture}: Escape straight after creating leaves a blank, connected note`, async ({ page, browserName }) => {
+      test(`${gesture}: Escape straight after creating takes the unused note and its line away`, async ({ page, browserName }) => {
         test.skip(touchDrag && browserName !== 'chromium', 'A native touch drag is driven through Chromium input.')
         await openBoard(page, device.board)
         await createConnectedNote(page, gesture, device.touch)
         await expect(editor(page)).toBeFocused()
         const child = await newChild(page)
 
+        await ready(page, child)
         await page.keyboard.press('Escape')
 
         await expect(editor(page)).toHaveCount(0)
-        await expect(note(page, child)).toHaveAttribute('aria-label', 'Unnamed node')
-        await expect(note(page, child).locator('text').first()).toHaveText('')
+        await expect(note(page, child)).toHaveCount(0)
         expect(await saved(page)).toEqual([
-          { id: 'root', text: 'Field recording', children: [child] },
+          { id: 'root', text: 'Field recording', children: [] },
           { id: 'other', text: 'Rain on copper', children: [] },
-          { id: child, text: '', children: [] },
         ])
-        await expect(page.locator('#board path[connectortype="default"]')).toHaveCount(1)
-        // Escape only closed the editor: the note stays selected, and no text change went out.
-        expect(await selectedIds(page)).toEqual([child])
-        expect(await sentTypes(page)).toEqual(['onNodeAdded', 'addRelationship'])
+        await expect(page.locator('#board path[connectortype="default"]')).toHaveCount(0)
+        // The note it was made from is selected again (and focused, for the keyboard); others hear only that the
+        // new one and its line went.
+        expect(await selectedIds(page)).toEqual(['root'])
+        if (gesture === 'keyboard') await expect(note(page, 'root')).toBeFocused()
+        expect(await sentTypes(page)).toEqual(['onNodeAdded', 'addRelationship', 'removeRelationship', 'onNodeDeleted'])
+        expect(await page.evaluate(() => (window as any).sent[3].data.id)).toBe(child)
       })
     }
 
@@ -322,17 +327,72 @@ test.describe('typing on a selected note', () => {
     await expect(note(page, child)).toHaveAttribute('aria-label', 'Transcript')
   })
 
+  for (const gesture of ['click', 'drag', 'keyboard'] as const) {
+    test(`undo after an unused connected note (${gesture}) goes to the step before it, and the empty note never comes back`, async ({ page }) => {
+      await openBoard(page)
+      const step = () => page.evaluate(() => (window as any).board.undoRedo.forceSnapshot())
+      const now = async () => (await saved(page)).map(n => [n.text, n.children.length])
+      await step()
+      await selectByPointer(page, 'other', false)
+      await page.keyboard.type('x')
+      await page.keyboard.press('Escape')
+      await step()
+      await createConnectedNote(page, gesture, false)
+      await expect(editor(page)).toBeFocused()
+      const child = await newChild(page)
+      await ready(page, child)
+      // Its making is a step of its own: after the usual pause for the click, at once for the others.
+      if (gesture === 'click') await page.waitForTimeout(900)
+      else await step()
+      await page.keyboard.press('Escape')
+      await expect(note(page, child)).toHaveCount(0)
+      await page.evaluate(() => (window as any).board.undoRedo.undo())
+      await expect.poll(now).toEqual([['Field recording', 0], ['Rain on copper', 0]])
+      await expect(page.locator('#board path[connectortype="default"]')).toHaveCount(0)
+      await page.evaluate(() => (window as any).board.undoRedo.redo())
+      await expect.poll(now).toEqual([['Field recording', 0], ['Rain on copperx', 0]])
+      expect(await page.evaluate(() => (window as any).board.undoRedo.canRedo())).toBe(false)
+      await expect(note(page, child)).toHaveCount(0)
+    })
+  }
+
+  test('Escape on an existing note someone emptied keeps the note, its words and its line', async ({ page }) => {
+    await openBoard(page)
+    await page.evaluate(() => {
+      const board = (window as any).board
+      board.getNode('root').relationships.addAssociation(board.getNode('other'))
+      ;(window as any).sent.length = 0
+    })
+    const before = await saved(page)
+    expect(before.find(n => n.id === 'root')!.children).toEqual(['other'])
+    for (const id of ['other', 'root']) {
+      await selectByPointer(page, id, false)
+      await page.keyboard.press('F2')
+      await expect(editor(page)).toBeFocused()
+      await page.keyboard.press('ControlOrMeta+a')
+      await page.keyboard.press('Backspace')
+      await expect(editor(page)).toHaveText('')
+      await page.keyboard.press('Escape')
+      await expect(editor(page)).toHaveCount(0)
+      await expect(note(page, id)).toHaveCount(1)
+      expect(await saved(page)).toEqual(before)
+    }
+    expect(await sentTypes(page)).toEqual([])
+  })
+
   test('a capital letter, a digit and a space each start an edit from the page', async ({ page }) => {
     await openBoard(page)
     await selectByPointer(page, 'other', false)
+    let text = 'Rain on copper'
     for (const [key, typed] of [['Shift+T', 'T'], ['7', '7'], ['Space', ' ']] as const) {
       await page.keyboard.press(key)
       await expect(editor(page)).toBeFocused()
-      expect(await editor(page).evaluate(element => element.textContent)).toBe('Rain on copper' + typed)
+      expect(await editor(page).evaluate(element => element.textContent)).toBe(text += typed)
+      // Escape keeps what was typed.
       await page.keyboard.press('Escape')
       await expect(editor(page)).toHaveCount(0)
     }
-    expect((await saved(page)).find(n => n.id === 'other')!.text).toBe('Rain on copper')
+    expect((await saved(page)).find(n => n.id === 'other')!.text).toBe('Rain on copperT7 ')
   })
 
   test('Space on a focused note still selects it, and Enter still opens its editor with the text selected', async ({ page }) => {
@@ -364,8 +424,12 @@ test.describe('typing on a selected note', () => {
       await page.evaluate(() => (window as any).board.selectNodes([(window as any).board.getNode('other')]))
       await page.keyboard.press('x')
       await expect(editor(page)).toHaveText('Rain on copperx')
+      // Escape keeps the words, as one change.
       await page.keyboard.press('Escape')
       await expect(editor(page)).toHaveCount(0)
+      expect((await saved(page)).find(n => n.id === 'other')!.text).toBe('Rain on copperx')
+      const kept = await sentTypes(page)
+      expect(kept).toEqual(['onNodeTextChanged'])
 
       if (mode !== 'locked') await page.evaluate(mode => { (window as any).permission = mode }, mode)
       await page.evaluate(() => { (window as any).editorsOpened = 0; (window as any).board.selectNodes([(window as any).board.getNode('root')]) })
@@ -374,7 +438,7 @@ test.describe('typing on a selected note', () => {
       await expect(editor(page)).toHaveCount(0)
       expect(await page.evaluate(() => (window as any).editorsOpened)).toBe(0)
       expect((await saved(page)).find(n => n.id === 'root')!.text).toBe('Field recording')
-      expect(await sentTypes(page)).toEqual([])
+      expect(await sentTypes(page)).toEqual(kept)
       // Enter and F2 follow the same permission as typing and double-click.
       for (const key of ['Enter', 'F2']) {
         await page.keyboard.press(key)
@@ -383,7 +447,7 @@ test.describe('typing on a selected note', () => {
       }
       expect(await page.evaluate(() => (window as any).editorsOpened)).toBe(0)
       expect((await saved(page)).find(n => n.id === 'root')!.text).toBe('Field recording')
-      expect(await sentTypes(page)).toEqual([])
+      expect(await sentTypes(page)).toEqual(kept)
     })
   }
 
@@ -543,7 +607,7 @@ test.describe('accessibility of naming a new note', () => {
     })
   }
 
-  test('keyboard: focus is in the editor, then back on the note after Enter and after Escape', async ({ page }) => {
+  test('keyboard: focus is in the editor, then on the note after Enter, and on the note it came from after Escape on an unused one', async ({ page }) => {
     await openBoard(page)
     await createConnectedNote(page, 'keyboard', false)
     await expect(editor(page)).toBeFocused()
@@ -557,9 +621,13 @@ test.describe('accessibility of naming a new note', () => {
     await expect(page.getByRole('button', { name: 'Add connected note above', exact: true })).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(editor(page)).toBeFocused()
+    await expect.poll(() => page.evaluate(() => Array.isArray((window as any).board.nodes.allNodes.map((n: any) => n.editor.draft()).find(Boolean)?.since.lines))).toBe(true)
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('button', { name: 'Unnamed node', exact: true })).toBeFocused()
-    expect((await saved(page)).map(n => n.text)).toEqual(['Field recording', 'Rain on copper', 'Transcript', ''])
+    // The unused note went, and the keyboard is back on the note it was made from: Tab carries on from there.
+    await expect(named).toBeFocused()
+    expect((await saved(page)).map(n => n.text)).toEqual(['Field recording', 'Rain on copper', 'Transcript'])
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('button', { name: 'Add connected note above', exact: true })).toBeFocused()
   })
 
   test('a key held down to create the note neither commits nor types into its editor', async ({ page }) => {
