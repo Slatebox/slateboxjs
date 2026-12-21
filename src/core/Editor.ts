@@ -364,6 +364,14 @@ export class Editor {
         }
       }
     });
+    // A phone's keyboard composes nearly every word, so its Enter can look like an input method's own key above. The
+    // new paragraph it then asks for is that Enter: it saves. (An input method taking its words asks for none, and
+    // Shift+Enter asks for a line break.)
+    div.addEventListener("beforeinput", (ev) => {
+      if ((ev as InputEvent).inputType !== "insertParagraph") return;
+      ev.preventDefault();
+      finish(true, true);
+    });
     div.addEventListener("keyup", (ev) => pressedHere.delete(ev.key));
     div.addEventListener("blur", () => finish(true));
     // A press inside the editor places the caret or selects text. It must not reach

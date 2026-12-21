@@ -352,6 +352,28 @@ describe("Editor", () => {
       expect(broadcasts.map((b: any) => b.data.text)).toEqual(["にほ"]);
     });
 
+    it("a phone keyboard's Enter saves, though it looks like an input method's key", () => {
+      for (const how of [{ isComposing: true }, { keyCode: 229 }] as KeyboardEventInit[]) {
+        broadcasts.length = 0;
+        mockNode.options.text = "Initial";
+        const editor = new Editor(mockNode);
+        editor.startInline({ caret: "end", insert: "x" });
+        key(box()!, "Enter", how);
+        expect(editor.isInlineEditing()).toBe(true);
+        const ask = (inputType: string) => {
+          const event = new InputEvent("beforeinput", { inputType, bubbles: true, cancelable: true });
+          box()!.dispatchEvent(event);
+          return event.defaultPrevented;
+        };
+        expect(ask("insertCompositionText")).toBe(false);
+        expect(ask("insertLineBreak")).toBe(false);
+        expect(editor.isInlineEditing()).toBe(true);
+        expect(ask("insertParagraph")).toBe(true);
+        expect(editor.isInlineEditing()).toBe(false);
+        expect(broadcasts.map((b: any) => b.data.text)).toEqual(["Initialx"]);
+      }
+    });
+
     it("ignores the auto-repeat of a key that was already held when it opened", () => {
       const editor = new Editor(mockNode);
       mockNode.options.text = "";
