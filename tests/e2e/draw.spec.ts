@@ -21,7 +21,8 @@ test("a described drawing lands on the slate as a note", async ({ page }) => {
     document.body.appendChild(div);
     const slate = await new sb.slate({ container: "drawCanvas", allowCollaboration: false }, {}).init();
     const live = slate.v2 ?? slate;
-    const wait = () => new Promise((r) => setTimeout(r, 400));
+    // Longer than the pause that groups edits into one undo step (UndoRedo debounceMs, 500).
+    const wait = () => new Promise((r) => setTimeout(r, 700));
     const hostile = fox.replace("<path", `<image href="https://example.test/a.png" onerror="window.__ran=1"/><path`);
     const prompts: string[] = [];
     const answers = [hostile, "Here you go:\n```svg\n" + fox + "\n```"];
@@ -48,7 +49,7 @@ test("a described drawing lands on the slate as a note", async ({ page }) => {
     return { box0, undone, redone, ok: drawing.ok, attempts: drawing.attempts, why: prompts[1]?.includes("may not contain <image>") || /could not be used/.test(prompts[1] ?? ""),
       width: box?.width, height: box?.height, shapes, title, recolored, saved: saved.includes("sleeping") || saved.includes("Sleeping fox"), ran: (window as any).__ran };
   }, FOX);
-  expect(result).toMatchObject({ ok: true, attempts: 2, why: true, title: "Sleeping fox", recolored: true, undone: true, redone: true, box0: ["transparent", 0], saved: true });
+  expect(result).toMatchObject({ ok: true, attempts: 2, why: true, title: "Sleeping fox", recolored: true, undone: true, redone: true, box0: ["none", 0], saved: true });
   expect(result.ran).toBeUndefined();
   expect(result.shapes).toBeGreaterThan(12);
   expect(Math.abs((result.width as number) - (result.height as number))).toBeLessThan(2);
