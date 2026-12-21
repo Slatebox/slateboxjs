@@ -40,6 +40,7 @@ test("a described drawing lands on the slate as a note", async ({ page }) => {
     const recolored = art()?.outerHTML.includes("#123456");
     const options = () => live.nodes.allNodes.find((n: any) => n.id === "fox")?.options;
     const box0 = [options().backgroundColor, options().borderWidth];
+    const stored = [options().width, options().height];
     live.undoRedo.undo();
     await wait();
     const undone = !art()?.outerHTML.includes("#123456") && !!art();
@@ -47,11 +48,12 @@ test("a described drawing lands on the slate as a note", async ({ page }) => {
     await wait();
     const redone = art()?.outerHTML.includes("#123456");
     const saved = JSON.stringify(live.exportJSON ? live.exportJSON() : slate.exportJSON());
-    return { box0, undone, redone, ok: drawing.ok, attempts: drawing.attempts, why: prompts[1]?.includes("may not contain <image>") || /could not be used/.test(prompts[1] ?? ""),
+    return { box0, stored, undone, redone, ok: drawing.ok, attempts: drawing.attempts, why: prompts[1]?.includes("may not contain <image>") || /could not be used/.test(prompts[1] ?? ""),
       width: box?.width, height: box?.height, shapes, title, recolored, saved: saved.includes("sleeping") || saved.includes("Sleeping fox"), ran: (window as any).__ran };
   }, FOX);
   expect(result).toMatchObject({ ok: true, attempts: 2, why: true, title: "Sleeping fox", recolored: true, undone: true, redone: true, box0: ["none", 0], saved: true });
   expect(result.ran).toBeUndefined();
+  expect(result.stored).toEqual([360, 360]);
   expect(result.shapes).toBeGreaterThan(12);
   expect(Math.abs((result.width as number) - (result.height as number))).toBeLessThan(2);
   expect(outside).toEqual([]);
