@@ -52,3 +52,77 @@ test.describe("node image fill applies + clears (§U7)", () => {
     expect(res.optCleared).toBeFalsy();
   });
 });
+
+// A round dot in a picture is round on every note. A rectangle's outline is 100 x 60 units stretched to the note, and the
+// picture was fitted to the outline: a square icon on a square note lost its top and bottom and was drawn 5:3 too tall,
+// and so was every photo that was not 5:3 (AWS icons on TEST, 2026-12-21).
+test.describe("a picture keeps its proportions", () => {
+  const picture = (w: number, h: number) =>
+    "data:image/svg+xml;base64," + Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#0000ff"/><circle cx="${w / 2}" cy="${h / 2}" r="${Math.min(w, h) / 5}" fill="#ff0000"/><rect width="${w}" height="${h / 20}" fill="#00ff00"/></svg>`,
+    ).toString("base64");
+
+  for (const [name, shape, fit, pic, size, resized] of [
+    ["a square icon", "rectangle", "cover", [48, 48], [160, 160], [260, 130]],
+    ["a portrait photo", "rectangle", "cover", [900, 1200], [180, 240], [240, 180]],
+    ["a wide photo on a rounded note", "roundedrectangle", "cover", [1200, 500], [240, 100], [120, 200]],
+    ["a fitted picture", "rectangle", undefined, [100, 100], [220, 140], [120, 220]],
+    ["a tall photo cropped from the start", "rectangle", "cover", [600, 1200], [240, 120], [160, 160]],
+    ["a picture in an ellipse", "ellipse", "cover", [300, 300], [160, 160], [240, 120]],
+  ] as const) {
+    test(name, async ({ page }) => {
+      await page.goto("/test.html");
+      await page.waitForFunction(() => (window as any).Slatebox);
+      await page.evaluate(async (note) => {
+        const sb = (window as any).Slatebox;
+        const div = document.createElement("div");
+        div.id = "slateCanvas";
+        div.style.cssText = "width:900px;height:600px;position:fixed;top:0;left:0;z-index:1000;background:#fff";
+        document.body.appendChild(div);
+        const s = await new sb.slate({ container: "slateCanvas", allowCollaboration: false }, {}).init();
+        s.nodes.add(new sb.node({ id: "N", xPos: 300, yPos: 200, text: "", backgroundColor: "#ffffff", borderWidth: 0, ...note }));
+        (window as any).__s = s;
+      }, { width: size[0], height: size[1], shape, vectorPath: shape, image: picture(pic[0], pic[1]), imageOrigWidth: pic[0], imageOrigHeight: pic[1], imageFit: fit });
+
+      const seen = async () => {
+        await page.waitForTimeout(250);
+        const box = await page.evaluate(() => {
+          const r = document.querySelector('#slateCanvas [data-node-id="N"] path[data-node-background-path]')!.getBoundingClientRect();
+          return { width: r.width, height: r.height };
+        });
+        const shot = (await page.screenshot({ clip: { x: 0, y: 0, width: 900, height: 600 } })).toString("base64");
+        return { box, ...(await page.evaluate(async (png) => {
+          const img = new Image();
+          img.src = `data:image/png;base64,${png}`;
+          await img.decode();
+          const c = document.createElement("canvas");
+          c.width = img.width; c.height = img.height;
+          const g = c.getContext("2d")!;
+          g.drawImage(img, 0, 0);
+          const d = g.getImageData(0, 0, c.width, c.height).data;
+          const of = (is: (r: number, gr: number, b: number) => boolean) => {
+            let [l, t, r, b] = [Infinity, Infinity, -1, -1];
+            for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+              const i = (y * c.width + x) * 4;
+              if (is(d[i], d[i + 1], d[i + 2])) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+            }
+            return { width: (r - l + 1) / devicePixelRatio, height: (b - t + 1) / devicePixelRatio };
+          };
+          return { dot: of((r, gr, b) => r > 200 && gr < 80 && b < 80), top: of((r, gr, b) => gr > 200 && r < 80 && b < 80) };
+        }, shot)) };
+      };
+      const scaleOf = (w: number, h: number) => (fit === "cover" ? Math.max : Math.min)(w / pic[0], h / pic[1]);
+      const check = ({ box, dot }: any, when: string) => {
+        const across = (Math.min(pic[0], pic[1]) / 5) * 2 * scaleOf(box.width, box.height);
+        expect(Math.abs(dot.width - dot.height), `${when}: the dot is round (${dot.width} x ${dot.height})`).toBeLessThanOrEqual(2);
+        expect(Math.abs(dot.width - across), `${when}: at the picture's own scale (${dot.width}, not ${across})`).toBeLessThanOrEqual(2.5);
+      };
+      const first = await seen();
+      check(first, "drawn");
+      if (Math.abs(pic[0] / pic[1] - size[0] / size[1]) < 0.01 && shape !== "ellipse") expect(first.top.height, "nothing is cut off its top").toBeGreaterThan(1);
+
+      await page.evaluate(([w, h]) => { (window as any).__s.v2.nodes.one("N").setSize(w, h); }, resized as any);
+      check(await seen(), "resized");
+    });
+  }
+});

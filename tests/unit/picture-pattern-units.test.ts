@@ -2,13 +2,14 @@
 // pattern fill by the picture's own box inside the pattern, before the note's or the camera's scale. The pattern drew
 // it at its natural w x h, so a deck's 570 x 570 picture, framed to a thumbnail on a phone, counted as a 324,900 px²
 // paint and became the library page's LCP (PROD /library/roadmap-bets, 2.2 s after the page's words). The picture's box
-// is now at most 1 x 1 (the longer side 1, the same proportions) and the pattern's viewBox scales it to the note:
-// drawn the same (a Chrome screenshot of both was byte-identical), never a large paint.
+// was made at most 1 x 1 and the pattern's viewBox scales it to the note. Since 2026-12-21 it is 64 at its longer side:
+// Chrome rounds an SVG picture's size there to whole units, and a wide one (1 x 0.4) was not drawn at all. Still never a
+// large paint (4,096 px² at most). How it looks is checked in pixels: tests/e2e/node-image.spec.ts.
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "../../src/vendor/svg-connectable/svg.connectable.js";
 import "../../src/core/mainParts";
 import { Slate } from "../../src/core/Slate";
-import { patternUnits } from "../../src/core/Images";
+import { PICTURE_UNITS as U, patternUnits } from "../../src/core/Images";
 
 const proto = (window as any).Element.prototype;
 const hadBBox = Object.prototype.hasOwnProperty.call(proto, "getBBox");
@@ -27,18 +28,18 @@ afterAll(() => {
 const ART = "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%2F%3E";
 
 describe("patternUnits", () => {
-  it("keeps the picture's proportions with its longer side 1", () => {
-    expect(patternUnits(570, 570)).toEqual([1, 1]);
-    expect(patternUnits(1200, 800)).toEqual([1, 800 / 1200]);
-    expect(patternUnits(300, 900)).toEqual([300 / 900, 1]);
+  it("keeps the picture's proportions with its longer side 64", () => {
+    expect(patternUnits(570, 570)).toEqual([U, U]);
+    expect(patternUnits(1200, 800)).toEqual([U, (800 / 1200) * U]);
+    expect(patternUnits(300, 900)).toEqual([(300 / 900) * U, U]);
   });
   it("never divides by nothing", () => {
-    expect(patternUnits(0, 0)).toEqual([1, 1]);
-    expect(patternUnits(Number.NaN, 50)).toEqual([1 / 50, 1]);
+    expect(patternUnits(0, 0)).toEqual([U, U]);
+    expect(patternUnits(Number.NaN, 50)).toEqual([(1 / 50) * U, U]);
   });
 });
 
-describe("a note's picture is drawn in a pattern at most 1 x 1, scaled to the note by the pattern", () => {
+describe("a note's picture is drawn in a pattern at most 64 x 64, scaled to the note by the pattern", () => {
   let made: Slate[] = [];
   afterEach(() => {
     for (const slate of made) {
@@ -62,7 +63,7 @@ describe("a note's picture is drawn in a pattern at most 1 x 1, scaled to the no
       _id: "t", shareId: "t", options: { name: "Pictures" },
       nodes: [note("square", { imageFit: "cover" }), note("wide", { xPos: 700, width: 600, height: 400, imageOrigWidth: 1200, imageOrigHeight: 800 })],
     }) as any);
-    for (const [id, [w, h], aspect] of [["square", [1, 1], "xMidYMid slice"], ["wide", [1, 800 / 1200], "xMidYMid meet"]] as const) {
+    for (const [id, [w, h], aspect] of [["square", [U, U], "xMidYMid slice"], ["wide", [U, (800 / 1200) * U], "xMidYMid meet"]] as const) {
       const node: any = slate.nodes.one(id);
       const shape: SVGElement = (node.contentPath ?? node.backgroundRect).node;
       const ref = shape.getAttribute("fill")?.match(/^url\(#([^)]+)\)$/)?.[1];
@@ -72,7 +73,7 @@ describe("a note's picture is drawn in a pattern at most 1 x 1, scaled to the no
       expect(image.getAttribute("href") ?? image.getAttribute("xlink:href")).toBe(ART);
       expect(Number(image.getAttribute("width")), `${id} width`).toBeCloseTo(w, 6);
       expect(Number(image.getAttribute("height")), `${id} height`).toBeCloseTo(h, 6);
-      expect(Math.max(Number(image.getAttribute("width")), Number(image.getAttribute("height")))).toBeLessThanOrEqual(1);
+      expect(Math.max(Number(image.getAttribute("width")), Number(image.getAttribute("height")))).toBeLessThanOrEqual(U);
       // the pattern's own box is the same, and it fills the note
       const [vx, vy, vw, vh] = (pattern!.getAttribute("viewBox") || "").split(/\s+/).map(Number);
       expect([vx, vy]).toEqual([0, 0]);
@@ -82,7 +83,8 @@ describe("a note's picture is drawn in a pattern at most 1 x 1, scaled to the no
       expect(pattern!.getAttribute("width")).toBe("100%");
       expect(pattern!.getAttribute("height")).toBe("100%");
       expect(image.getAttribute("preserveAspectRatio")).toBe(aspect);
-      expect(pattern!.getAttribute("preserveAspectRatio")).toBe(aspect);
+      // the picture alone covers or fits: the pattern's box has the note's proportions and is stretched onto the outline
+      expect(pattern!.getAttribute("preserveAspectRatio")).toBe("none");
     }
   });
 });

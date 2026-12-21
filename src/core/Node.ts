@@ -2798,6 +2798,8 @@ export class Node {
 
     // A glow's filter region follows the note's size.
     resizeNotePaint(this);
+    // Its picture is covered or fitted to the new proportions, never stretched by them.
+    this.images?.fit();
 
     // Keep the custom-shape resize proxy in lockstep with the shape so the
     // select/resize handles stay on the shape's bounding box after a resize.
