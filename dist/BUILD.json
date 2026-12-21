@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.2.0",
-  "commit": "eec56956bf5032fc9a260da93c4a79f760c7273e",
-  "branch": "release/4.2.0",
+  "commit": "bcdbed0f24abeb25325e0fee163e915996b122b6",
+  "branch": "fix/picture-shape-1221",
   "dirty": false,
-  "builtAt": "2026-12-20T18:00:11.226Z"
+  "builtAt": "2026-12-21T19:53:41.869Z"
 }
