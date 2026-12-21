@@ -19,7 +19,7 @@ function load(): Promise<ExtrasModule> {
     (m) => (extras = m),
     (error) => {
       loading = null;
-      console.warn("[slatebox] could not load the infographic note code", error);
+      console.warn("SLATE: the note extras could not load", error);
       throw error;
     },
   );

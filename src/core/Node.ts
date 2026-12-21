@@ -982,19 +982,14 @@ export class Node {
       }
 
       // Compute viewBox from the actual path bounds (handles absolute-coordinate paths from v1)
-      if (sized) {
-        nested.viewbox(sized.viewBox);
-      } else {
+      nested.viewbox((sized || shapeDef).viewBox);
+      if (!sized) {
         try {
           // A note the view cull set aside measures as nothing: laid out for the measure.
           const bb = unculled(this.svgGroup?.node, () => pathEl.bbox());
-          if (bb.width > 0 && bb.height > 0) {
-            nested.viewbox(bb.x, bb.y, bb.width, bb.height);
-          } else {
-            nested.viewbox(shapeDef.viewBox);
-          }
+          if (bb.width > 0 && bb.height > 0) nested.viewbox(bb.x, bb.y, bb.width, bb.height);
         } catch {
-          nested.viewbox(shapeDef.viewBox);
+          /* the shape's own viewBox stays */
         }
       }
 
@@ -2772,11 +2767,9 @@ export class Node {
       this.backgroundRect.size(width, height);
     } else if (this.backgroundRect instanceof Circle) {
       // For circles, use the smaller dimension to keep it circular
-      const diameter = Math.min(width, height);
-      this.backgroundRect.size(diameter, diameter);
       // Also update stored dimensions to match the circle
-      this.options.width = diameter;
-      this.options.height = diameter;
+      const diameter = (this.options.width = this.options.height = Math.min(width, height));
+      this.backgroundRect.size(diameter, diameter);
     } else if (this.backgroundRect instanceof Ellipse) {
       this.backgroundRect.size(width, height);
     } else {
@@ -3167,19 +3160,12 @@ export class Node {
     // Normalize residual transforms from imported or legacy baked artwork.
     try {
       const stripBakedRotation = (el: any): boolean => {
-        if (!el?.node?.removeAttribute) return false;
-        const tr = typeof el.transform === "function" ? el.transform() : null;
-        if (tr && Math.abs(tr.rotate || 0) > 0.01) {
-          el.node.removeAttribute("transform");
-          return true;
-        }
-        return false;
+        const baked = Math.abs(el?.transform?.()?.rotate) > 0.01;
+        if (baked) el.node.removeAttribute("transform");
+        return baked;
       };
-      const strippedText = stripBakedRotation(this.textElement);
       stripBakedRotation(this.nestedSvg);
-      if (strippedText && typeof this.centerText === "function") {
-        this.centerText();
-      }
+      if (stripBakedRotation(this.textElement)) this.centerText();
     } catch (e) {
       /* noop */
     }
@@ -3253,31 +3239,14 @@ export class Node {
       return this.options.rotate.rotationAngle;
     }
 
-    // Fallback: Check svgGroup transform (set by setRotation or initial options).
-    // Guard existence first — this runs during a save that can serialize a node
-    // still mid-async-creation (svgGroup/backgroundRect undefined); that's the
-    // expected "not ready, rotation is 0" case, not an error to warn about.
-    if (this.svgGroup) {
+    // Fallback: the group's transform (set by setRotation or initial options), then the background's (svg.select.js turns
+    // it during a manual rotate). Either may not exist yet: a save can serialize a node still mid-async-creation, and
+    // "not ready" is a rotation of 0, not an error to warn about.
+    for (const el of [this.svgGroup, this.backgroundRect] as any[]) {
       try {
-        const groupTransform = (this.svgGroup as any).transform();
-        if (groupTransform && typeof groupTransform.rotate !== 'undefined' && groupTransform.rotate !== 0) {
-          return groupTransform.rotate;
-        }
-      } catch (e) {
-        console.warn("NODE_DEBUG: No transform:", e);
-      }
-    }
-
-    // Fallback: Check backgroundRect (svg.select.js applies rotation here during manual rotate)
-    if (this.backgroundRect) {
-      try {
-        const transform = (this.backgroundRect as any).transform();
-        if (transform && typeof transform.rotation !== 'undefined') {
-          return transform.rotation;
-        }
-        if (transform && typeof transform.rotate !== 'undefined') {
-          return transform.rotate;
-        }
+        const turned = el?.transform();
+        const angle = turned?.rotation || turned?.rotate;
+        if (angle) return angle;
       } catch (e) {
         console.warn("NODE_DEBUG: No transform:", e);
       }
@@ -3298,62 +3267,18 @@ export class Node {
    * @param makeInteractiveCallback - Optional callback after interactive features are set up
    */
   public enableConnectorWithInteractive(makeInteractiveCallback?: boolean) {
-    debugLog(
-      "NODE_DEBUG: enableConnectorWithInteractive called for",
-      this.id
-    );
-
-    // Enable basic connector functionality
     this.connector.enable();
-
-    // Check if svg.connectable.js is available and has makeInteractive
+    if (!makeInteractiveCallback) return;
     const svgGroup = this.svgGroup as any;
-    if (svgGroup && typeof svgGroup.connectable === "function") {
-      debugLog(
-        "NODE_DEBUG: svg.connectable.js detected, setting up interactive features for",
-        this.id
-      );
-
-      // Hook into makeInteractive if available
-      if (makeInteractiveCallback) {
-        // Check if connectable plugin has makeInteractive method
-        try {
-          // Create a test connection to see if makeInteractive is available
-          const testConnection = svgGroup.connectable({}, svgGroup);
-          if (
-            testConnection &&
-            typeof testConnection.makeInteractive === "function"
-          ) {
-            debugLog(
-              "NODE_DEBUG: makeInteractive method available, enabling connection handles for",
-              this.id
-            );
-
-            // Enable connection handles when makeInteractive is called
-            this.enableConnectionHandles();
-
-            // Hook into the makeInteractive method with callback
-            testConnection.makeInteractive();
-
-            // Clean up test connection
-            if (testConnection.connector && testConnection.connector.remove) {
-              testConnection.connector.remove();
-            }
-          } else {
-            debugLog(
-              "NODE_DEBUG: makeInteractive method not available for",
-              this.id
-            );
-          }
-        } catch (error) {
-          console.warn(
-            "NODE_DEBUG: makeInteractive:",
-            error
-          );
-        }
-      }
-    } else {
-      debugLog("NODE_DEBUG: svg.connectable.js not available for", this.id);
+    try {
+      // A test connection shows whether svg.connectable.js can make lines interactive.
+      const test = svgGroup?.connectable?.({}, svgGroup);
+      if (!test?.makeInteractive) return;
+      this.enableConnectionHandles();
+      test.makeInteractive();
+      test.connector?.remove?.();
+    } catch (error) {
+      console.warn("NODE_DEBUG: makeInteractive:", error);
     }
   }
 

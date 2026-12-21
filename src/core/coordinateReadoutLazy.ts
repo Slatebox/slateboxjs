@@ -9,6 +9,6 @@ export function showCoordinates(slate: any): void {
     (m) => {
       if (!slate._destroyed) m.showCoordinates(slate);
     },
-    (error) => console.warn("[slatebox] the coordinate readout could not load", error),
+    (error) => console.warn("SLATE: the coordinate readout could not load", error),
   );
 }

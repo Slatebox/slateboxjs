@@ -20,7 +20,7 @@ function load(): Promise<PaintModule> {
     (m) => (paint = m),
     (error) => {
       loading = null;
-      console.warn("[slatebox] could not load note paint", error);
+      console.warn("SLATE: the note paint could not load", error);
       throw error;
     },
   );
