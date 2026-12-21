@@ -1134,6 +1134,8 @@ export class Node {
     }
 
     this.createBackground();
+    // The picture was on the shape just removed: drawn again on the new one, in its proportions.
+    this.images?.update();
     // The new shape keeps the note's shape effect (a card's drop shadow, a sticky's post-it shadow): it was on the
     // element just removed.
     try {

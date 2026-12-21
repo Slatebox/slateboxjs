@@ -116,7 +116,10 @@ export class Images {
    * preserveAspectRatio: Chrome fits an SVG picture inside so small a box and does not crop it.
    */
   private place(): { box: [number, number]; x: number; y: number; width: number; height: number } {
-    const box = patternUnits(this.node.options.width || 100, this.node.options.height || 60);
+    const { shape, vectorPath, width: across = 100, height: down = 60 } = this.node.options;
+    // A circle is drawn round inside its note (Node.createBackground), so its picture's box is square.
+    const round = String(vectorPath || shape).toLowerCase() === "circle";
+    const box = round ? patternUnits(1, 1) : patternUnits(across, down);
     const [w, h] = patternUnits(this.origWidth, this.origHeight);
     const scale = (this.preserveAspectRatio ? Math.min : Math.max)(box[0] / w, box[1] / h);
     const width = w * scale;

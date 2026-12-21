@@ -62,13 +62,17 @@ test.describe("a picture keeps its proportions", () => {
       `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#0000ff"/><circle cx="${w / 2}" cy="${h / 2}" r="${Math.min(w, h) / 5}" fill="#ff0000"/><rect width="${w}" height="${h / 20}" fill="#00ff00"/></svg>`,
     ).toString("base64");
 
-  for (const [name, shape, fit, pic, size, resized] of [
-    ["a square icon", "rectangle", "cover", [48, 48], [160, 160], [260, 130]],
-    ["a portrait photo", "rectangle", "cover", [900, 1200], [180, 240], [240, 180]],
-    ["a wide photo on a rounded note", "roundedrectangle", "cover", [1200, 500], [240, 100], [120, 200]],
-    ["a fitted picture", "rectangle", undefined, [100, 100], [220, 140], [120, 220]],
-    ["a tall photo cropped from the start", "rectangle", "cover", [600, 1200], [240, 120], [160, 160]],
-    ["a picture in an ellipse", "ellipse", "cover", [300, 300], [160, 160], [240, 120]],
+  for (const [name, shape, fit, pic, size, resized, turned] of [
+    ["a square icon", "rectangle", "cover", [48, 48], [160, 160], [260, 130], "circle"],
+    ["a portrait photo", "rectangle", "cover", [900, 1200], [180, 240], [240, 180], "ellipse"],
+    ["a wide photo on a rounded note", "roundedrectangle", "cover", [1200, 500], [240, 100], [120, 200], "circle"],
+    ["a fitted picture", "rectangle", undefined, [100, 100], [220, 140], [120, 220], "circle"],
+    ["a tall photo cropped from the start", "rectangle", "cover", [600, 1200], [240, 120], [160, 160], "roundedrectangle"],
+    ["a picture in an ellipse", "ellipse", "cover", [300, 300], [160, 160], [240, 120], "rectangle"],
+    // drawn round inside a note that is not square, as a note whose shape was changed to a circle is
+    ["a picture in a circle on a wide note", "circle", "cover", [48, 48], [240, 120], [180, 180], "rectangle"],
+    ["a tall photo in a circle on a wide note", "circle", "cover", [600, 1200], [240, 120], [180, 180], "ellipse"],
+    ["a fitted picture in a circle on a tall note", "circle", undefined, [100, 100], [140, 220], [180, 180], "rectangle"],
   ] as const) {
     test(name, async ({ page }) => {
       await page.goto("/test.html");
@@ -119,10 +123,14 @@ test.describe("a picture keeps its proportions", () => {
       };
       const first = await seen();
       check(first, "drawn");
-      if (Math.abs(pic[0] / pic[1] - size[0] / size[1]) < 0.01 && shape !== "ellipse") expect(first.top.height, "nothing is cut off its top").toBeGreaterThan(1);
+      if (Math.abs(pic[0] / pic[1] - size[0] / size[1]) < 0.01 && shape !== "ellipse" && shape !== "circle") expect(first.top.height, "nothing is cut off its top").toBeGreaterThan(1);
 
       await page.evaluate(([w, h]) => { (window as any).__s.v2.nodes.one("N").setSize(w, h); }, resized as any);
       check(await seen(), "resized");
+
+      // Another shape: the picture is on it at once, not only once the slate is opened again.
+      await page.evaluate((to) => { (window as any).__s.v2.nodes.one("N").setShape(to); }, turned);
+      check(await seen(), `turned into a ${turned}`);
     });
   }
 });
