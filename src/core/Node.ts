@@ -31,7 +31,7 @@ import { refreshNotePaint, removeNotePaint, resizeNotePaint, paintGradientFill, 
 import { Menu } from "./Menu";
 import { resolveShapePath, shapePathAt } from "./ShapeRegistry";
 import { normalizeShapeOptions } from "./vectorPath";
-import { removeWithAnimationHost, restingScreenCTM } from "./Animations";
+import { getAvailableAnimations, removeWithAnimationHost, restingScreenCTM } from "./Animations";
 import { shapeTextBox, type ShapeTextBox } from "../shapes";
 
 /** Text boxes measured for raw-path notes that carry none, per path string (memory only). */
@@ -1145,6 +1145,9 @@ export class Node {
     } catch (e) {
       /* noop */
     }
+    // A note that keeps moving (pulse, breathe, rotate) moves in its new shape; an entrance is not played again.
+    const moves = this.options.animations?.vect;
+    if (moves && getAvailableAnimations()[moves]?.isInfinite) this.filters?.applyAnimation(moves, "vect");
     try {
       this.centerText();
     } catch (e) {

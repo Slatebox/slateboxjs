@@ -148,7 +148,8 @@ const fillTarget = (node: any) => node?.contentPath ?? node?.backgroundRect;
  */
 export function paintGradientFill(node: any, el: any = fillTarget(node)): boolean {
   const gradient = node?.options?.fillGradient as NoteGradient | null | undefined;
-  if (!gradient || !el) return false;
+  // A note that holds a picture shows the picture; its gradient shows once the picture is taken away (Images.clear).
+  if (!gradient || !el || node.images?.hasImage()) return false;
   const defs = defsOf(canvasOfNode(node));
   if (!defs) return false;
   const id = gradientIdOf(node.id, scopeOfNode(node));

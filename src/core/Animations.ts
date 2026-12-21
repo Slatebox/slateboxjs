@@ -186,12 +186,12 @@ function releaseHost(dom: Element): void {
 
 /**
  * Remove a shape element from the canvas together with its animation host (a
- * reshape replaces the element; an empty host must not stay behind).
+ * reshape replaces the element). The host takes the shape with it: SVG.js's own
+ * remove() did not get the shape out of a <g> it had not made, and the old
+ * outline stayed on the note, still moving.
  */
 export function removeWithAnimationHost(element: any): void {
-  const host = animationHostOf(element);
-  element?.remove?.();
-  host?.remove();
+  (animationHostOf(element) ?? element)?.remove?.();
 }
 
 /**
