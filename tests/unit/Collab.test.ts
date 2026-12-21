@@ -98,7 +98,21 @@ describe("Collab", () => {
       const given = ["#2d6cdf", "teal", "red;background-image:url(//elsewhere.example/x)", "red}html{background-image:url(//elsewhere.example/x)}x{color:red", "url(//elsewhere.example/x)", "\\75rl(x)", "red\n", "", null, 7, { a: 1 }, undefined];
       (collab as any).clientID = -1;
       (collab as any).awareness = { getStates: () => new Map<number, any>([...given.map((color, i) => [i, { user: { name: "Ada", color } }] as [number, any]), [99, {}]]) };
-      expect(collab.getCollabUsers().map((user) => user.color)).toEqual(["#2d6cdf", "teal", ...Array(7).fill("#999"), "7", "#999", "#999", "#999"]);
+      expect(collab.getCollabUsers().map((user) => user.color)).toEqual(["#2d6cdf", "teal", ...Array(7).fill("#999"), "#999", "#999", "#999", "#999"]);
+    });
+
+    it("reads each field as its own kind, whatever a peer sent", () => {
+      const collab = new Collab(mockSlate);
+      const odd = JSON.parse('{"toString":null,"valueOf":null}');
+      (collab as any).clientID = -1;
+      (collab as any).awareness = { getStates: () => new Map<number, any>([
+        [1, { user: { name: odd, color: odd, key: odd }, cursor: { x: odd, y: 1 } }],
+        [2, { user: "x", cursor: "y" }],
+        [3, { user: { name: ["a"], color: ["red"], key: 5 }, cursor: { x: "1", y: 2 } }],
+        [4, { user: { name: "Ada", color: "red", key: "ada" }, cursor: { x: 1, y: 2 } }],
+      ]) };
+      const nobody = { userName: "", color: "#999", key: undefined, cursor: undefined };
+      expect(collab.getCollabUsers()).toEqual([{ clientID: 1, ...nobody }, { clientID: 2, ...nobody }, { clientID: 3, ...nobody }, { clientID: 4, userName: "Ada", color: "red", key: "ada", cursor: { x: 1, y: 2 } }]);
     });
 
     it("puts the person key the host gives into this client's presence", async () => {

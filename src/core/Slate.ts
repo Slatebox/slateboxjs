@@ -702,7 +702,7 @@ export class Slate {
         if (this._destroyed) return;
         this.birdsEye = new module.BirdsEye(this, this.options.birdsEye);
         enable();
-      }).catch(error => console.warn("SLATE: the bird's-eye view could not load", error));
+      }).catch(error => console.warn("SLATE: the bird's-eye could not load", error));
     }
 
     // Initialize undo/redo + take an empty baseline so the very first edit on a
@@ -3396,7 +3396,7 @@ export class Slate {
       try {
         verdict = policy.onFreeDrop?.(node, point, from);
       } catch (error) {
-        console.warn("DRAG_POLICY: onFreeDrop threw; the drop stays an ordinary move", error);
+        console.warn("DRAG_POLICY: onFreeDrop threw; an ordinary move", error);
       }
       if (verdict === "taken" || verdict === "refused") return verdict;
     }
@@ -3415,7 +3415,7 @@ export class Slate {
       try {
         verdict = policy.onFreeGroupDrop?.(nodes, point, from);
       } catch (error) {
-        console.warn("DRAG_POLICY: onFreeGroupDrop threw; the drop stays an ordinary move", error);
+        console.warn("DRAG_POLICY: onFreeGroupDrop threw; an ordinary move", error);
       }
       if (verdict === "taken" || verdict === "refused") return verdict;
     }

@@ -23,7 +23,7 @@ function withDraw(run: (part: NonNullable<ReturnType<typeof artworkDrawNow>>) =>
     run(part);
     return;
   }
-  loadArtworkDraw().then(run, (error) => console.warn("[slatebox] could not load the artwork drawing", error));
+  loadArtworkDraw().then(run, (error) => console.warn("SLATE: the artwork could not load", error));
 }
 
 /** Draw (or redraw) a note's artwork into its nested <svg>. A removed note is left alone. */

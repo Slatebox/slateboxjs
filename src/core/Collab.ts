@@ -366,7 +366,7 @@ export class Collab {
     try {
       (this.slate as any)?.undoRedo?.absorbRemote?.(before);
     } catch (error) {
-      console.warn("COLLAB_DEBUG: Undo history not updated:", error);
+      console.warn("COLLAB_DEBUG: Undo not updated:", error);
     }
   }
 
@@ -757,14 +757,14 @@ export class Collab {
           // A package that takes time (a whole-slate replacement): the caller
           // waits for it before applying the next one.
           pending = (result as Promise<unknown>).catch((error: unknown) =>
-            console.warn("COLLAB_DEBUG: Async invoker failed:", methodName, error)
+            console.warn("COLLAB_DEBUG: Invoker failed:", methodName, error)
           );
         }
       } finally {
         this.slate.endRemoteApply?.();
       }
     } else {
-      console.warn("COLLAB_DEBUG: Unknown collab type:", methodName);
+      console.warn("COLLAB_DEBUG: Unknown type:", methodName);
     }
 
     // Trigger collab event
@@ -804,7 +804,7 @@ export class Collab {
     if (!user.cursor || !this.slate.canvas) return;
 
     let g = this.cursorElements.get(user.clientID);
-    if (!g || !g.node || !g.node.parentNode) {
+    if (!g?.node?.parentNode) {
       g = this.slate.canvas.group();
 
       // Arrow pointer in the collaborator's color with a white outline.
@@ -817,23 +817,18 @@ export class Collab {
       // color on top (matches the pre-regression presence style). Peers
       // WITHOUT a real name render the arrow only — a nameless "Anonymous"
       // tag read as a stuck ghost user (F1, Nov 16).
-      const name =
-        user.userName && user.userName !== "Anonymous" ? user.userName : "";
+      const name = user.userName === "Anonymous" ? "" : user.userName;
       if (name) {
       const label = g.group();
       const txt = label
         .text(name)
         .font({ size: 12, family: "Roboto, Helvetica, Arial, sans-serif" })
         .fill(user.color);
-      let tw = 60;
-      let th = 16;
+      let [tw, th] = [60, 16];
       try {
         const bb = txt.bbox();
-        if (bb && bb.width) {
-          tw = bb.width;
-          th = bb.height;
-        }
-      } catch (_) {
+        if (bb?.width) [tw, th] = [bb.width, bb.height];
+      } catch {
         /* bbox unavailable — use fallback size */
       }
       const padX = 8;
@@ -864,18 +859,19 @@ export class Collab {
     if (!this.awareness) return [];
 
     const users: CollabUser[] = [];
-    const states = this.awareness.getStates();
+    // A peer's state is whatever its page sent: each field counts only as its own kind.
+    const text = (value: unknown) => (typeof value === "string" ? value : "");
 
-    states.forEach((state: any, clientID: number) => {
+    this.awareness.getStates().forEach(({ user, cursor }: any, clientID: number) => {
       if (clientID === this.clientID) return; // Skip self
 
       users.push({
         clientID,
-        userName: `${state.user?.name || ""}`,
+        userName: text(user?.name),
         // (the page writes it into its own styles: one plain color, or gray)
-        color: /^#?\w+$/.exec(state.user?.color || "")?.[0] ?? "#999",
-        key: typeof state.user?.key === "string" ? state.user.key : undefined,
-        cursor: state.cursor,
+        color: /^#?\w+$/.exec(text(user?.color))?.[0] ?? "#999",
+        key: text(user?.key) || undefined,
+        cursor: Number.isFinite(cursor?.x) && Number.isFinite(cursor?.y) ? cursor : undefined,
       });
     });
 
