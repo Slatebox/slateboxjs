@@ -267,6 +267,46 @@ describe("UndoRedo", () => {
   });
 
   // Deleting is one deliberate act; a burst of other edits is one step.
+  describe("forgetUnused", () => {
+    const held = (id: string) => ({ options: { id, text: id }, relationships: { associations: [] }, id });
+    const start = () => {
+      const ur = new UndoRedo(mockSlate);
+      ur.snap(true);
+      mockSlate.nodes.allNodes = [held("mine")];
+      ur.forceSnapshot();
+      return ur;
+    };
+
+    it("a note made and taken away unused leaves no step, recorded or still waiting", () => {
+      for (const recorded of [true, false]) {
+        mockSlate.nodes.allNodes = [];
+        const ur = start();
+        const before = (ur as any).undoStack.length;
+        mockSlate.nodes.allNodes = [held("mine"), held("new")];
+        if (recorded) ur.forceSnapshot();
+        else ur.snap();
+        mockSlate.nodes.allNodes = [held("mine")];
+        ur.snap();
+        ur.forgetUnused("new");
+        expect((ur as any).undoStack.length).toBe(before);
+        expect((ur as any).undoHost.length).toBe(before);
+        expect(ur.canUndo()).toBe(true); // the step before it
+      }
+    });
+
+    it("anything else done meanwhile stays a step", () => {
+      const ur = start();
+      const before = (ur as any).undoStack.length;
+      mockSlate.nodes.allNodes = [held("mine"), held("new")];
+      ur.forceSnapshot();
+      mockSlate.nodes.allNodes = [held("mine"), held("other")];
+      ur.forgetUnused("new");
+      ur.forceSnapshot();
+      ur.forgetUnused("new");
+      expect((ur as any).undoStack.length).toBeGreaterThan(before);
+    });
+  });
+
   describe("snapAfterGesture", () => {
     /** The handler of one key press or click has finished. */
     const gestureEnds = () => Promise.resolve();

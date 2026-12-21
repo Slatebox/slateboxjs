@@ -634,6 +634,21 @@ export class UndoRedo {
     return new Set((json?.nodes ?? []).map((node: any) => node?.options?.id).filter((id: unknown) => typeof id === "string"));
   }
 
+  /**
+   * A note was made and taken away again unused: neither is a step, so undo goes to what
+   * this person did before. Steps are only forgotten when nothing else changed meanwhile.
+   */
+  public forgetUnused(id: string): void {
+    if (!this.options.enabled || !this.slate) return;
+    this.flushPending();
+    const top = this.undoStack.length - 1;
+    let at = top - 1;
+    while (at >= 0 && UndoRedo.noteIds(this.undoStack[at]).has(id)) at -= 1;
+    if (at < 0 || this.undoSteps.slice(at + 1).some(Boolean) || diffSlates(this.undoStack[at], this.undoStack[top]) !== null) return;
+    for (const list of [this.undoStack, this.undoHost, this.undoSteps, this.undoTouched]) list.length = at + 1;
+    this.notify();
+  }
+
   /** A host step that did nothing is not offered the other way round. */
   private dropStep(step: HostStep, action: "undo" | "redo"): void {
     const stack = action === "undo" ? this.redoSteps : this.undoSteps;

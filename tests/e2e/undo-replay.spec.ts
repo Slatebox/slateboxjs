@@ -612,6 +612,48 @@ test('after a connector is dragged from one note onto another, typing goes to th
   }
 })
 
+test('Escape keeps the words typed into a note, undo brings the old ones back, and a new note left empty goes away', async ({ browser }) => {
+  test.setTimeout(120_000)
+  const store: Store = { json: null, saves: 0 }
+  const author = await open(browser, 'undo-replay-escape-' + Math.random().toString(36).slice(2), 'Author', store)
+  const page = author.page
+  try {
+    await addNote(page, 'Alpha', 150, 150)
+    await page.waitForTimeout(900)
+    await select(page, 'Alpha')
+    await page.keyboard.type('bet')
+    await page.locator('.sb-inline-editor').waitFor({ timeout: 10_000 })
+    await page.keyboard.press('Escape')
+    await expect.poll(async () => names(await held(page))).toEqual(['Alphabet', 'Welcome!'])
+    await page.waitForTimeout(900)
+    await page.evaluate(() => (window as any).slate.undoRedo.undo())
+    await expect.poll(async () => names(await held(page))).toEqual(['Alpha', 'Welcome!'])
+
+    await page.evaluate(async () => {
+      const slate = (window as any).slate
+      const node = slate.addNode({ x: 420, y: 520, width: 160, height: 68, text: '' })
+      await node.ready
+      slate.selectNodes([node])
+      node.editor.startInline({ fresh: true })
+    })
+    await page.locator('.sb-inline-editor').waitFor({ timeout: 10_000 })
+    // its making is recorded as a step of its own first
+    await page.waitForTimeout(900)
+    await page.keyboard.press('Escape')
+    await expect.poll(async () => names(await held(page))).toEqual(['Alpha', 'Welcome!'])
+    await page.waitForTimeout(900)
+    // undo never brings the empty note back: it goes to the step before it
+    await page.evaluate(() => (window as any).slate.undoRedo.undo())
+    await page.waitForTimeout(600)
+    expect(names(await held(page))).toEqual(['Welcome!'])
+    await page.evaluate(() => (window as any).slate.undoRedo.redo())
+    await expect.poll(async () => names(await held(page))).toEqual(['Alpha', 'Welcome!'])
+    expect(author.errors).toEqual([])
+  } finally {
+    await author.context.close()
+  }
+})
+
 // ─── Undo with other people on the slate: one's own steps only, and nobody's work is lost ─────────
 
 test('undo takes back only one\'s own step: a note someone else added after it stays, for everyone', async ({ browser }) => {

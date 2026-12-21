@@ -3676,6 +3676,7 @@ export class Node {
       caret: "end",
       preventScroll: true,
       returnFocus: gesture === "keyboard",
+      fresh: true,
     })) {
       slate.announce?.("Connected note added. Type its name, then press Enter.");
       return;

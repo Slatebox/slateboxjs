@@ -37,6 +37,8 @@ export interface InlineEditOptions {
    * where it was.
    */
   returnFocus?: boolean;
+  /** The note was just made for this edit: left with Escape and nothing in it, it goes away. */
+  fresh?: boolean;
 }
 
 /** An inline edit in progress: what has been typed so far and where the caret is. */
@@ -44,6 +46,7 @@ export interface InlineDraft {
   text: string;
   selection: { start: number; end: number } | null;
   returnFocus: boolean;
+  fresh?: boolean;
 }
 
 /**
@@ -82,6 +85,7 @@ export class Editor {
   private _inlineFO: SVGForeignObjectElement | null = null;
   private _inlineDiv: HTMLDivElement | null = null;
   private _returnFocus = false;
+  private _fresh = false;
 
   constructor(node: Node) {
     this.node = node;
@@ -121,14 +125,16 @@ export class Editor {
     } catch {
       /* no selection to keep */
     }
-    return { text: (div.innerText || div.textContent || "").replace(/\n+$/, ""), selection, returnFocus: this._returnFocus };
+    return { text: (div.innerText || div.textContent || "").replace(/\n+$/, ""), selection, returnFocus: this._returnFocus, ...(this._fresh && { fresh: true }) };
   }
 
   /**
    * Start inline (on-canvas) text editing — Miro-style. Overlays a
    * contenteditable box exactly on the node (inside its group so it tracks
    * pan/zoom/position), pre-filled + all-selected. Enter commits, Shift+Enter
-   * inserts a newline, Escape cancels, blur commits.
+   * inserts a newline, Escape and blur commit too: what was typed is never lost
+   * (undo brings the old words back). Escape on an emptied box keeps the old words, and a
+   * `fresh` note left empty with Escape goes away.
    *
    * Commit routes through collab.invoke + collab.send (the same persist/sync path
    * the drawer uses via onNodeTextChanged), so the edit survives reload and syncs
@@ -216,6 +222,7 @@ export class Editor {
     this._inlineFO = fo;
     this._inlineDiv = div;
     this._returnFocus = returnFocus;
+    this._fresh = options.fresh === true;
     this._inlineEditing = true;
     // Hide the rendered SVG text while the editor box is showing.
     (node.textElement as any)?.hide?.();
@@ -306,7 +313,19 @@ export class Editor {
         finish(true, true);
       } else if (ev.key === "Escape") {
         ev.preventDefault();
-        finish(false, true);
+        const slate = node.slate as any;
+        // Nothing typed: there is nothing to keep, so the note stays as it was, or goes when it was only just made.
+        const empty = !(div.innerText || div.textContent || "").trim();
+        const unused = empty && options.fresh === true && !slate?.governanceOf?.(node);
+        finish(!empty, true);
+        if (unused && slate?.removeNode?.(node.id)) {
+          slate.undoRedo?.forgetUnused?.(node.id);
+          try {
+            if (returnFocus) slate.canvas?.node?.focus?.({ preventScroll: true });
+          } catch {
+            /* headless */
+          }
+        }
       }
     });
     div.addEventListener("keyup", (ev) => pressedHere.delete(ev.key));

@@ -10,6 +10,11 @@
   deleted before the page was drawn (offline). A note whose page closed too early is kept, a deleted one is not. The app
   release that ships with this version answers all three; without the answers, such a note goes as before.
 
+### Changed
+
+- Escape in a note's text keeps what was typed, as Enter does; undo brings the old words back, and an emptied box leaves them as they were. A note made for the edit
+  (`startInline({ fresh: true })`, and the notes the connect dots make) goes away when it is left empty with Escape.
+
 ### Fixed
 
 - What you change right after a slate is drawn, before its live connection is there, now stays on the slate and reaches

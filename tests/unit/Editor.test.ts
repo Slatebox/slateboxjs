@@ -239,13 +239,45 @@ describe("Editor", () => {
       expect(broadcasts).toEqual([{ type: "onNodeTextChanged", data: { id: "node1", text: "Initialx" } }]);
     });
 
-    it("Escape discards what was typed", () => {
+    it("Escape keeps what was typed, as one change undo can take back", () => {
       const editor = new Editor(mockNode);
       editor.startInline({ caret: "end", insert: "x" });
       key(box()!, "Escape");
       expect(editor.isInlineEditing()).toBe(false);
-      expect(broadcasts).toEqual([]);
+      expect(broadcasts).toEqual([{ type: "onNodeTextChanged", data: { id: "node1", text: "Initialx" } }]);
       expect(mockNode.textElement.show).toHaveBeenCalled();
+    });
+
+    it("Escape with nothing changed saves nothing", () => {
+      new Editor(mockNode).startInline({ caret: "end" });
+      key(box()!, "Escape");
+      expect(broadcasts).toEqual([]);
+    });
+
+    it("Escape on an emptied box keeps the old words", () => {
+      new Editor(mockNode).startInline();
+      box()!.textContent = "";
+      key(box()!, "Escape");
+      expect(broadcasts).toEqual([]);
+    });
+
+    it("a new note left empty with Escape goes away; one with words, an older empty one or Enter stays", () => {
+      const removed: string[] = [];
+      mockNode.slate.removeNode = (id: string) => { removed.push(id); return true; };
+      const leave = (text: string, name: string, fresh: boolean) => {
+        mockNode.options.text = "";
+        const editor = new Editor(mockNode);
+        editor.startInline({ fresh, text });
+        expect(Boolean(editor.draft()?.fresh)).toBe(fresh);
+        key(box()!, name);
+        expect(editor.isInlineEditing()).toBe(false);
+      };
+      leave("Kept", "Escape", true);
+      leave("", "Escape", false);
+      leave("", "Enter", true);
+      expect(removed).toEqual([]);
+      leave("  ", "Escape", true);
+      expect(removed).toEqual(["node1"]);
     });
 
     it("ignores the auto-repeat of a key that was already held when it opened", () => {
@@ -365,8 +397,7 @@ describe("Editor", () => {
         expect(hint()!.style.display).toBe("");
         typeInto("答え", "insertCompositionText");
         expect(hint()!.style.display).toBe("none");
-        key(box()!, "Escape");
-        new Editor(mockNode).startInline();
+        (box()! as HTMLElement).textContent = "";
         typeInto("Pasted words.", "insertFromPaste");
         key(box()!, "Enter");
         expect(commits).toEqual([{ text: "Pasted words.", previous: PROMPT }]);
