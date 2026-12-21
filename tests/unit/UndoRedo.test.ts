@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { forgetUnused } from "../../src/core/freshNote";
 import { UndoRedo, OVERWRITTEN_SENTENCE } from "../../src/core/UndoRedo";
 
 describe("UndoRedo", () => {
@@ -287,7 +288,7 @@ describe("UndoRedo", () => {
         else ur.snap();
         mockSlate.nodes.allNodes = [held("mine")];
         ur.snap();
-        ur.forgetUnused("new");
+        forgetUnused(ur, "new");
         expect((ur as any).undoStack.length).toBe(before);
         expect((ur as any).undoHost.length).toBe(before);
         expect(ur.canUndo()).toBe(true); // the step before it
@@ -300,9 +301,9 @@ describe("UndoRedo", () => {
       mockSlate.nodes.allNodes = [held("mine"), held("new")];
       ur.forceSnapshot();
       mockSlate.nodes.allNodes = [held("mine"), held("other")];
-      ur.forgetUnused("new");
+      forgetUnused(ur, "new");
       ur.forceSnapshot();
-      ur.forgetUnused("new");
+      forgetUnused(ur, "new");
       expect((ur as any).undoStack.length).toBeGreaterThan(before);
     });
   });

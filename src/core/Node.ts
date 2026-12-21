@@ -25,6 +25,7 @@ import { Images } from "./Images";
 import type { MediaNote } from "./MediaNote";
 import { loadMediaNote, mediaNoteNow, partsBuiltIn } from "./slateParts";
 import { Editor } from "./Editor";
+import { drawToolPill, PILL_NEUTRAL, PILL_RADIUS, type PillTool } from "./toolPill";
 import { Links } from "./Links";
 import { Filters } from "./Filters";
 import { refreshNotePaint, removeNotePaint, resizeNotePaint, paintGradientFill, contrastColorOf } from "./Paint";
@@ -3761,9 +3762,6 @@ export class Node {
       topY = this.options.y || 0;
     }
 
-    const R = 15; // button hit radius
-    const GAP = 6; // gap between buttons
-    const NEUTRAL = "#5b6472";
     // A governed note offers only what its host allows; with nothing to offer
     // there is no toolbar. Its settings belong to the host, so it has no gear.
     const caps = slate.capabilitiesOf?.(this);
@@ -3771,66 +3769,24 @@ export class Node {
     // A governed note that may be connected (a workshop card) is joined with its plugs round
     // its edges, as any note can be; a pill above it would cover what its host draws there.
     if (governed && caps?.canDelete === false) return;
-    const tools: Array<{
-      key: string;
-      color: string;
-      onClick?: () => void;
-      onPress?: (e: any) => void;
-    }> = [];
+    const tools: PillTool[] = [];
     // Not a locked note, nor one its host keeps from people (Slate.mayDelete).
     if (caps?.canDelete !== false && slate.mayDelete?.(this) !== false) {
       tools.push({ key: "delete", color: "#e5484d", onClick: () => this.slate.removeNode(this.id) });
     }
     if (caps?.canConnect !== false) {
       // plug: press-drag-to-connect (G3) — starts on pointerdown, not click.
-      tools.push({ key: "plug", color: NEUTRAL, onPress: (e: any) => this.startConnectDrag(e) });
+      tools.push({ key: "plug", color: PILL_NEUTRAL, onPress: (e: any) => this.startConnectDrag(e) });
     }
     if (!governed && typeof slate.options?.events?.onMenuRequested === "function") {
-      tools.push({ key: "cog", color: NEUTRAL, onClick: () => this.menu?.open?.() });
+      tools.push({ key: "cog", color: PILL_NEUTRAL, onClick: () => this.menu?.open?.() });
     }
     if (!tools.length) return;
-    const n = tools.length;
-    const stepX = R * 2 + GAP;
-    const totalW = n * (R * 2) + (n - 1) * GAP;
-    const startX = cx - totalW / 2 + R;
     // Sit clearly above the node, the rotate handle, AND the top connection plug
     // (which sits ~topOffset(35)+radius(8) ≈ 43px above the node top). Without the
     // extra clearance the pill overlaps and covers that top "create relationship"
     // dot on hover.
-    const barY = topY - (R + 28 + 36);
-
-    const bar = container.group().addClass("node-cog").addClass("node-toolbar");
-    // Modern (Miro-style) flat white pill.
-    bar
-      .rect(totalW + 14, R * 2 + 10)
-      .radius((R * 2 + 10) / 2)
-      .center(cx, barY)
-      .fill("#ffffff")
-      .stroke({ color: "#e3e5ea", width: 1 });
-
-    tools.forEach((t, i) => {
-      const bx = startX + i * stepX;
-      const btn = bar.group().addClass(`node-tool-${t.key}`);
-      // transparent hit circle
-      btn.circle(R * 2).center(bx, barY).fill("#ffffff").attr("fill-opacity", 0.001);
-      Node.drawToolIcon(btn, t.key, bx, barY, t.color);
-      btn.attr("pointer-events", "all");
-      try {
-        btn.node.style.cursor = "pointer";
-      } catch (e) {
-        /* noop */
-      }
-      btn.on("mousedown", (e: any) => {
-        e.stopPropagation?.();
-        if (t.onPress) t.onPress(e);
-      });
-      btn.on("click", (e: any) => {
-        e.stopPropagation?.();
-        t.onClick?.();
-      });
-    });
-
-    bar.attr("pointer-events", "all");
+    const bar = drawToolPill(container, "node", cx, topY - (PILL_RADIUS + 28 + 36), tools, Node.drawToolIcon);
     this._nodeCog = bar;
     try {
       slate.markersContainer?.front?.();

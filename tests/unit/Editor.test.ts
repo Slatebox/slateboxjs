@@ -261,14 +261,14 @@ describe("Editor", () => {
       expect(broadcasts).toEqual([]);
     });
 
-    it("a new note left empty with Escape goes away; one with words, an older empty one or Enter stays", () => {
+    it("a new note left empty with Escape goes away; one with words, an older empty one or Enter stays", async () => {
       const removed: string[] = [];
       mockNode.slate.removeNode = (id: string) => { removed.push(id); return true; };
       const leave = (text: string, name: string, fresh: boolean) => {
         mockNode.options.text = "";
         const editor = new Editor(mockNode);
         editor.startInline({ fresh, text });
-        expect(Boolean(editor.draft()?.fresh)).toBe(fresh);
+        expect(Boolean(editor.draft()?.since.fresh)).toBe(fresh);
         key(box()!, name);
         expect(editor.isInlineEditing()).toBe(false);
       };
@@ -277,7 +277,7 @@ describe("Editor", () => {
       leave("", "Enter", true);
       expect(removed).toEqual([]);
       leave("  ", "Escape", true);
-      expect(removed).toEqual(["node1"]);
+      await vi.waitFor(() => expect(removed).toEqual(["node1"]));
     });
 
     it("left as it opened, it never puts the old words back over someone else's", () => {
@@ -317,25 +317,26 @@ describe("Editor", () => {
       expect(broadcasts).toEqual([]);
     });
 
-    it("a new empty note someone else wrote in or drew a line to stays", () => {
+    it("a new empty note someone else wrote in or drew a line to stays", async () => {
       const removed: string[] = [];
       mockNode.slate.removeNode = (id: string) => { removed.push(id); return true; };
       let other: any;
-      const leave = (meanwhile: () => void) => {
+      const leave = async (meanwhile: () => void) => {
         mockNode.options.text = "";
         const lines = [{ id: "from->node1", parentId: "from", childId: "node1" }];
         other = { id: "from", relationships: { getAssociations: () => lines } };
         mockNode.slate.nodes = { allNodes: [other, mockNode] };
         new Editor(mockNode).startInline({ fresh: true });
+        await import("../../src/core/freshNote").then(() => new Promise((done) => setTimeout(done)));
         meanwhile();
         key(box()!, "Escape");
       };
-      leave(() => { mockNode.options.text = "Bo's words"; });
+      await leave(() => { mockNode.options.text = "Bo's words"; });
       expect(mockNode.options.text).toBe("Bo's words");
-      leave(() => { other.relationships.getAssociations().push({ id: "bo->node1", parentId: "bo", childId: "node1" }); });
+      await leave(() => { other.relationships.getAssociations().push({ id: "bo->node1", parentId: "bo", childId: "node1" }); });
       expect(removed).toEqual([]);
       expect(broadcasts).toEqual([]);
-      leave(() => {});
+      await leave(() => {});
       expect(removed).toEqual(["node1"]);
     });
 

@@ -1,4 +1,5 @@
 import { debugLog } from "./debugLog";
+import { drawToolPill, PILL_NEUTRAL, type PillTool } from "./toolPill";
 import { unculled } from "./viewCullHandle";
 import { SVG } from "@svgdotjs/svg.js";
 import type { Node } from "./Node";
@@ -987,10 +988,7 @@ export class Connector {
     // Delete is the engine's own. The cog is the entry to the host's line settings
     // (events.onLineMenuRequested), so it is drawn only when the host supplied that
     // callback: a settings button with no settings to open is not shown.
-    const R = 15;
-    const GAP = 6;
-    const NEUTRAL = "#5b6472";
-    const tools: Array<{ key: string; color: string; onClick: () => void }> = [
+    const tools: PillTool[] = [
       {
         key: "delete",
         color: "#e5484d",
@@ -1003,41 +1001,11 @@ export class Connector {
     if (typeof slate.options?.events?.onLineMenuRequested === "function") {
       tools.push({
         key: "cog",
-        color: NEUTRAL,
+        color: PILL_NEUTRAL,
         onClick: () => this.openLinePane(connection, con, targetId),
       });
     }
-    const n = tools.length;
-    const stepX = R * 2 + GAP;
-    const totalW = n * (R * 2) + (n - 1) * GAP;
-    const startX = cx - totalW / 2 + R;
-
-    const bar = container.group().addClass("line-cog").addClass("line-toolbar");
-    bar
-      .rect(totalW + 14, R * 2 + 10)
-      .radius((R * 2 + 10) / 2)
-      .center(cx, cy)
-      .fill("#ffffff")
-      .stroke({ color: "#e3e5ea", width: 1 });
-    const NodeCls: any = (this.node as any).constructor;
-    tools.forEach((t, i) => {
-      const bx = startX + i * stepX;
-      const btn = bar.group().addClass(`line-tool-${t.key}`);
-      btn.circle(R * 2).center(bx, cy).fill("#ffffff").attr("fill-opacity", 0.001);
-      NodeCls.drawToolIcon?.(btn, t.key, bx, cy, t.color);
-      btn.attr("pointer-events", "all");
-      try {
-        btn.node.style.cursor = "pointer";
-      } catch (e) {
-        /* noop */
-      }
-      btn.on("mousedown", (e: any) => e.stopPropagation?.());
-      btn.on("click", (e: any) => {
-        e.stopPropagation?.();
-        t.onClick();
-      });
-    });
-    bar.attr("pointer-events", "all");
+    const bar = drawToolPill(container, "line", cx, cy, tools, (this.node as any).constructor.drawToolIcon);
     slate._activeLineCog = bar;
     this.selectLineConnectable(con);
     slate.setSelectedLine?.(this.node, connection.id, targetId, con);

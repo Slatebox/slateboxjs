@@ -59,16 +59,30 @@ describe("Escape with someone else on the note", () => {
   it("a new empty note stays once they wrote in it or drew a line to it, and goes when nobody used it", async () => {
     await make({ id: "A", text: "First" }, { id: "words", text: "" }, { id: "line", text: "" }, { id: "unused", text: "" });
     slate.nodes.one("A").relationships.addAssociation(slate.nodes.one("unused"));
-    const leave = (id: string, meanwhile: () => void) => {
+    const leave = async (id: string, meanwhile: () => void) => {
       slate.nodes.one(id).editor.startInline({ fresh: true });
+      await import("../../src/core/freshNote").then(() => new Promise((done) => setTimeout(done)));
       meanwhile();
       escape();
       return Boolean(slate.nodes.one(id));
     };
-    expect(leave("words", () => fromBo("words", "Bo's words"))).toBe(true);
+    expect(await leave("words", () => fromBo("words", "Bo's words"))).toBe(true);
     expect(slate.nodes.one("words").options.text).toBe("Bo's words");
-    expect(leave("line", () => slate.nodes.one("A").relationships.addAssociation(slate.nodes.one("line")))).toBe(true);
+    expect(await leave("line", () => slate.nodes.one("A").relationships.addAssociation(slate.nodes.one("line")))).toBe(true);
     // the line it was made with is no use by someone else
-    expect(leave("unused", () => {})).toBe(false);
+    expect(await leave("unused", () => {})).toBe(false);
+  });
+
+  it("when the code that takes it away came late, a note with a line stays and one without goes", async () => {
+    const { openedFresh, leftFresh } = await import("../../src/core/freshNote");
+    await make({ id: "A", text: "First" }, { id: "lined", text: "" }, { id: "alone", text: "" });
+    slate.nodes.one("A").relationships.addAssociation(slate.nodes.one("lined"));
+    for (const [id, stays] of [["lined", true], ["alone", false]] as Array<[string, boolean]>) {
+      const node = slate.nodes.one(id);
+      const since = { text: "", fresh: Date.now() - 5000 };
+      openedFresh(node, since);
+      leftFresh(node, since, false);
+      expect(Boolean(slate.nodes.one(id))).toBe(stays);
+    }
   });
 });

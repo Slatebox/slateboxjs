@@ -49,7 +49,10 @@ export interface InlineEditOptions {
  */
 export interface InlineStart {
   text: string;
-  lines: string[];
+  /** When a note made for this edit was opened (InlineEditOptions.fresh). */
+  fresh?: number;
+  /** The lines such a note was made with (freshNote.ts). */
+  lines?: string[];
 }
 
 /** An inline edit in progress: what has been typed so far and where the caret is. */
@@ -57,23 +60,17 @@ export interface InlineDraft {
   text: string;
   selection: { start: number; end: number } | null;
   returnFocus: boolean;
-  fresh?: boolean;
-  since?: InlineStart;
+  since: InlineStart;
 }
 
 /** The words in the editing box; the last line's own break is no word. */
 const wordsIn = (div: HTMLElement): string => (div.innerText || div.textContent || "").replace(/\n+$/, "");
 
-/** The ids of the lines on a note, from it or to it (a line is kept only by the note it starts from). */
-const linesOf = (node: Node): string[] => {
-  const ids: string[] = [];
-  for (const other of ((node.slate as any)?.nodes?.allNodes ?? []) as any[]) {
-    for (const line of other?.relationships?.getAssociations?.() ?? []) {
-      if (line.parentId === node.id || line.childId === node.id) ids.push(String(line.id));
-    }
-  }
-  return ids;
-};
+// The code that takes an unused new note away (freshNote.ts), fetched the first time one opens; without it the note stays.
+type FreshNote = typeof import("./freshNote");
+let freshNote: FreshNote | undefined;
+const withFreshNote = (use: (m: FreshNote) => void): unknown =>
+  freshNote ? use(freshNote) : import("./freshNote").then((m) => use((freshNote = m))).catch(() => {});
 
 /**
  * Where the inline editor's text sits in the note: the note's own alignment (Left, Centre, Right;
@@ -81,11 +78,11 @@ const linesOf = (node: Node): string[] => {
  */
 export function inlineEditorAlignment(options: { textXAlign?: string; textYAlign?: string }): string[] {
   const x = options.textXAlign === "left" ? "left" : options.textXAlign === "right" ? "right" : "center";
-  const y = options.textYAlign === "top" ? "flex-start" : options.textYAlign === "bottom" ? "flex-end" : "center";
+  const flex = (side?: string) => (side === "left" || side === "top" ? "flex-start" : side === "right" || side === "bottom" ? "flex-end" : "center");
   return [
     "display:flex",
-    `justify-content:${x === "left" ? "flex-start" : x === "right" ? "flex-end" : "center"}`,
-    `align-items:${y}`,
+    `justify-content:${flex(x)}`,
+    `align-items:${flex(options.textYAlign)}`,
     `text-align:${x}`,
   ];
 }
@@ -98,8 +95,7 @@ function inlinePlaceholderOf(node: Node): string | null {
   try {
     const governance = (node.slate as any)?.governanceOf?.(node);
     const words = governance?.policy?.placeholderOf?.(node);
-    if (typeof words !== "string" || !words) return null;
-    return (node.options.text || "") === words ? words : null;
+    return words && words === node.options.text ? words : null;
   } catch {
     return null;
   }
@@ -107,12 +103,10 @@ function inlinePlaceholderOf(node: Node): string | null {
 
 export class Editor {
   private node: Node;
-  private _inlineEditing = false;
   private _inlineFO: SVGForeignObjectElement | null = null;
   private _inlineDiv: HTMLDivElement | null = null;
-  private _returnFocus = false;
-  private _fresh = false;
-  private _since: InlineStart = { text: "", lines: [] };
+  /** What a draft carries besides its words (see {@link draft}). */
+  private _kept!: Pick<InlineDraft, "returnFocus" | "since">;
 
   constructor(node: Node) {
     this.node = node;
@@ -120,13 +114,13 @@ export class Editor {
 
   /** Destroy the editor, clearing all references */
   public destroy(): void {
-    if (this._inlineEditing) this.cancelInline();
+    this.cancelInline();
     (this as any).node = null;
   }
 
   /** Whether an inline (on-canvas) edit is currently active. */
   public isInlineEditing(): boolean {
-    return this._inlineEditing;
+    return !!this._inlineDiv;
   }
 
   /**
@@ -137,11 +131,11 @@ export class Editor {
    */
   public draft(): InlineDraft | null {
     const div = this._inlineDiv;
-    if (!this._inlineEditing || !div) return null;
+    if (!div) return null;
     let selection: InlineDraft["selection"] = null;
     try {
       const sel = window.getSelection();
-      if (sel && sel.rangeCount && div.contains(sel.anchorNode)) {
+      if (sel?.rangeCount && div.contains(sel.anchorNode)) {
         const range = sel.getRangeAt(0);
         const before = range.cloneRange();
         before.selectNodeContents(div);
@@ -152,7 +146,7 @@ export class Editor {
     } catch {
       /* no selection to keep */
     }
-    return { text: wordsIn(div), selection, returnFocus: this._returnFocus, since: this._since, ...(this._fresh && { fresh: true }) };
+    return { text: wordsIn(div), selection, ...this._kept };
   }
 
   /**
@@ -173,7 +167,7 @@ export class Editor {
    */
   public startInline(options: InlineEditOptions = {}): boolean {
     const node = this.node;
-    if (this._inlineEditing || !node || node.nestedSvg) return false;
+    if (this._inlineDiv || !node || node.nestedSvg) return false;
     // A freehand stroke is drawing, not a note to type in.
     if ((node.options as any).ink) return false;
     // A governed note is edited only when its host's policy allows it.
@@ -189,11 +183,7 @@ export class Editor {
       SVGNS,
       "foreignObject"
     ) as SVGForeignObjectElement;
-    fo.setAttribute("x", "0");
-    fo.setAttribute("y", "0");
-    fo.setAttribute("width", String(w));
-    fo.setAttribute("height", String(h));
-    fo.style.overflow = "visible";
+    for (const [name, value] of Object.entries({ width: w, height: h, style: "overflow:visible" })) fo.setAttribute(name, String(value));
 
     // A governed note may show words that only invite writing (a learner's unwritten reflection card): the
     // editor opens empty with those words shown faintly behind it, and the first input of any kind (a key,
@@ -202,7 +192,9 @@ export class Editor {
     const div = document.createElement("div");
     div.setAttribute("contenteditable", "true");
     div.className = "sb-inline-editor";
-    div.textContent = options.text ?? (placeholder ? "" : node.options.text || "") + (options.insert ?? "");
+    const { fontFamily, fontSize, fontColor } = this.get();
+    const words = placeholder ? "" : node.options.text || "";
+    div.textContent = options.text ?? words + (options.insert ?? "");
     if (placeholder) div.setAttribute("aria-placeholder", placeholder);
     div.style.cssText = [
       `width:${w}px`,
@@ -216,12 +208,13 @@ export class Editor {
       "word-break:break-word",
       "overflow:hidden",
       "white-space:pre-wrap",
-      `font-family:${node.options.fontFamily || "Arial, sans-serif"}`,
-      `font-size:${node.options.fontSize || 14}px`,
+      `font-family:${fontFamily}`,
+      `font-size:${fontSize}px`,
       `font-weight:${node.options.fontWeight === "bold" ? "bold" : "normal"}`,
-      `color:${node.options.fontColor || "#000000"}`,
+      `color:${fontColor}`,
       // One declaration each, whatever a stored value holds.
     ].map((rule) => rule.split(";")[0]).join(";");
+    let box = div;
     if (placeholder) {
       // The invitation sits under the editable box, the same size, type and alignment, and goes the moment
       // the box holds anything (input fires for typing, composition and paste alike).
@@ -233,61 +226,42 @@ export class Editor {
       hint.textContent = placeholder;
       hint.style.cssText = div.style.cssText + ";position:absolute;left:0;top:0;pointer-events:none;opacity:0.62";
       div.style.position = "relative";
-      const sync = () => {
-        hint.style.display = (div.textContent || "") === "" ? "" : "none";
+      const sync = (ev?: Event) => {
+        hint.style.display = div.textContent || ev?.type === "compositionstart" ? "none" : "";
       };
-      div.addEventListener("input", sync);
-      div.addEventListener("compositionstart", () => { hint.style.display = "none"; });
-      div.addEventListener("compositionend", sync);
+      for (const type of ["input", "compositionstart", "compositionend"]) div.addEventListener(type, sync);
       sync();
-      wrap.appendChild(hint);
-      wrap.appendChild(div);
-      fo.appendChild(wrap);
-    } else {
-      fo.appendChild(div);
+      wrap.append(hint, div);
+      box = wrap;
     }
+    fo.appendChild(box);
     group.appendChild(fo);
     this._inlineFO = fo;
     this._inlineDiv = div;
-    this._returnFocus = returnFocus;
-    this._fresh = options.fresh === true;
-    const since = options.since ?? { text: (placeholder ? "" : node.options.text || "").replace(/\n+$/, ""), lines: linesOf(node) };
-    this._since = since;
-    this._inlineEditing = true;
+    const since: InlineStart = options.since ?? { text: words.replace(/\n+$/, ""), fresh: options.fresh ? Date.now() : 0 };
+    this._kept = { returnFocus, since };
+    if (since.fresh) withFreshNote((m) => m.openedFresh(node, since));
     // Hide the rendered SVG text while the editor box is showing.
     (node.textElement as any)?.hide?.();
 
     const finish = (save: boolean, fromKeyboard = false) => {
-      if (!this._inlineEditing) return;
-      this._inlineEditing = false;
+      if (this._inlineDiv !== div) return;
       const newText = wordsIn(div);
+      const previous = node.options.text || "";
       // Nothing typed: the note keeps what it holds now, someone else's newer words included.
-      if (newText === since.text) save = false;
+      if (newText === since.text || newText === previous) save = false;
       // Removing the focused editor drops focus to the page. After Enter/Escape a
       // keyboard user gets the note back instead of losing their place.
       const refocusNote = fromKeyboard && returnFocus && document.activeElement === div;
-      try {
-        fo.remove();
-      } catch {
-        /* already gone */
-      }
-      this._inlineFO = null;
-      this._inlineDiv = null;
-      (node.textElement as any)?.show?.();
-      if (refocusNote) {
-        try {
-          group.focus({ preventScroll: true });
-        } catch {
-          /* headless */
-        }
-      }
+      this.cancelInline();
+      // (some headless pages have no focus on an SVG group)
+      if (refocusNote) group.focus?.({ preventScroll: true });
+      if (!save) return;
       const governance = (node.slate as any)?.governanceOf?.(node);
       if (governance) {
         // The host owns this note's text: its policy accepts, corrects or refuses
         // the edit, and nothing is broadcast or recorded for undo.
-        const previous = node.options.text || "";
-        if (!save || newText === previous) return;
-        let ruling: boolean | string | void = undefined;
+        let ruling: boolean | string | void;
         try {
           ruling = governance.policy.onTextCommit?.(node, newText, previous);
         } catch (error) {
@@ -300,32 +274,30 @@ export class Editor {
         if ((node.options.text || "") !== accepted) (node as any).setText?.(accepted);
         return;
       }
-      if (save && newText !== (node.options.text || "")) {
-        const pkg = {
-          type: "onNodeTextChanged",
-          data: { id: node.id, text: newText },
-        };
-        const slate = node.slate as any;
-        const collab = slate?.collab;
-        if (collab?.invoke) {
-          // Apply locally, then broadcast + record ONE undo checkpoint.
-          // broadcast() does collab.send AND undoRedo.snap(), so the edit syncs to
-          // collaborators and becomes its own undo step. (A plain click no longer
-          // snaps — see toFront(false) — so this yields clean stepwise undo.)
-          collab.invoke(pkg);
-          if (typeof slate.broadcast === "function") {
-            slate.broadcast("onNodeTextChanged", pkg.data);
-          } else {
-            collab.send?.(pkg);
-          }
+      const pkg = {
+        type: "onNodeTextChanged",
+        data: { id: node.id, text: newText },
+      };
+      const slate = node.slate as any;
+      const collab = slate?.collab;
+      if (collab?.invoke) {
+        // Apply locally, then broadcast + record ONE undo checkpoint.
+        // broadcast() does collab.send AND undoRedo.snap(), so the edit syncs to
+        // collaborators and becomes its own undo step. (A plain click no longer
+        // snaps — see toFront(false) — so this yields clean stepwise undo.)
+        collab.invoke(pkg);
+        if (typeof slate.broadcast === "function") {
+          slate.broadcast("onNodeTextChanged", pkg.data);
         } else {
-          // No collab layer (e.g. standalone) — apply directly.
-          (node as any).setText?.(newText);
+          collab.send?.(pkg);
         }
-        // A host may act on where a note with new words is (a note typed on a workshop's
-        // lane becomes a card there).
-        slate?.offerFreeTextCommit?.(node);
+      } else {
+        // No collab layer (e.g. standalone) — apply directly.
+        (node as any).setText?.(newText);
       }
+      // A host may act on where a note with new words is (a note typed on a workshop's
+      // lane becomes a card there).
+      slate?.offerFreeTextCommit?.(node);
     };
 
     // A key that was already down when the editor opened (the Enter or Space that
@@ -337,31 +309,15 @@ export class Editor {
       ev.stopPropagation();
       // Keys that belong to an input method (Japanese, Chinese, Korean…): Enter and Escape there choose or drop its words.
       if (ev.isComposing || ev.keyCode === 229) return;
-      if (ev.repeat && !pressedHere.has(ev.key)) {
-        ev.preventDefault();
-        return;
-      }
+      if (ev.repeat && !pressedHere.has(ev.key)) return ev.preventDefault();
       pressedHere.add(ev.key);
-      if (ev.key === "Enter" && !ev.shiftKey) {
+      const escape = ev.key === "Escape";
+      if (escape || (ev.key === "Enter" && !ev.shiftKey)) {
         ev.preventDefault();
-        finish(true, true);
-      } else if (ev.key === "Escape") {
-        ev.preventDefault();
-        const slate = node.slate as any;
-        // Nothing typed: there is nothing to keep, so the note stays as it was, or goes when it was only just made.
-        const empty = !wordsIn(div).trim();
-        // Someone else may have written in the new note, or drawn a line to it: then it is in use and stays.
-        const used = (node.options.text || "").trim() !== "" || linesOf(node).some((id) => !since.lines.includes(id));
-        const unused = empty && !used && options.fresh === true && !slate?.governanceOf?.(node);
+        // Escape on an empty box: there is nothing to keep, so the note stays as it was, or goes when it was only just made.
+        const empty = escape && !wordsIn(div).trim();
         finish(!empty, true);
-        if (unused && slate?.removeNode?.(node.id)) {
-          slate.undoRedo?.forgetUnused?.(node.id);
-          try {
-            if (returnFocus) slate.canvas?.node?.focus?.({ preventScroll: true });
-          } catch {
-            /* headless */
-          }
-        }
+        if (empty && since.fresh) withFreshNote((m) => m.leftFresh(node, since, returnFocus));
       }
     });
     // A phone's keyboard composes nearly every word, so its Enter can look like an input method's own key above. The
@@ -390,13 +346,12 @@ export class Editor {
         const range = document.createRange();
         range.selectNodeContents(div);
         const text = div.firstChild;
-        if (options.selection && text && text.nodeType === 3) {
+        const at = options.selection;
+        if (at && text?.nodeType === 3) {
           const length = (text.textContent || "").length;
-          range.setStart(text, Math.min(options.selection.start, length));
-          range.setEnd(text, Math.min(Math.max(options.selection.end, options.selection.start), length));
-        } else if (options.selection) {
-          range.collapse(false);
-        } else if (options.caret === "end") range.collapse(false);
+          range.setStart(text, Math.min(at.start, length));
+          range.setEnd(text, Math.min(Math.max(at.end, at.start), length));
+        } else if (at || options.caret === "end") range.collapse(false);
         const sel = window.getSelection();
         sel?.removeAllRanges();
         sel?.addRange(range);
@@ -407,22 +362,17 @@ export class Editor {
     focusEditor();
     // Safety net: something in the opening gesture may have moved focus straight after.
     setTimeout(() => {
-      if (this._inlineEditing && this._inlineFO === fo && document.activeElement !== div) focusEditor();
+      if (this._inlineDiv === div && document.activeElement !== div) focusEditor();
     }, 0);
     return true;
   }
 
   /** Cancel an in-progress inline edit without saving. */
   public cancelInline(): void {
-    if (!this._inlineEditing) return;
-    this._inlineEditing = false;
-    try {
-      this._inlineFO?.remove();
-    } catch {
-      /* noop */
-    }
-    this._inlineFO = null;
-    this._inlineDiv = null;
+    const fo = this._inlineFO;
+    if (!fo) return;
+    this._inlineFO = this._inlineDiv = null;
+    fo.remove();
     (this.node?.textElement as any)?.show?.();
   }
 
@@ -441,12 +391,9 @@ export class Editor {
     textYAlign?: "top" | "middle" | "bottom"
   ): Promise<void> {
     // Update options
-    if (text !== undefined) this.node.options.text = text;
-    if (fontSize !== undefined) this.node.options.fontSize = fontSize;
-    if (fontColor !== undefined) this.node.options.fontColor = fontColor;
-    if (opacity !== undefined) this.node.options.textOpacity = opacity;
-    if (textXAlign !== undefined) this.node.options.textXAlign = textXAlign;
-    if (textYAlign !== undefined) this.node.options.textYAlign = textYAlign;
+    for (const [name, value] of Object.entries({ text, fontSize, fontColor, textOpacity: opacity, textXAlign, textYAlign })) {
+      if (value !== undefined) (this.node.options as any)[name] = value;
+    }
 
     // Load font if changed
     if (fontFamily !== undefined && fontFamily !== this.node.options.fontFamily) {
@@ -485,10 +432,6 @@ export class Editor {
    * Calculate auto text offset based on node shape and text size.
    */
   public calculateAutoOffset(): { x: number; y: number } {
-    if (!this.node.textElement) {
-      return { x: 0, y: 0 };
-    }
-
     try {
       const textBBox = this.node.textElement.bbox();
       const nodeWidth = this.node.options.width || 100;
@@ -509,18 +452,17 @@ export class Editor {
     // Skip for SVG content nodes
     if (!this.node.textElement) return;
 
-    const { text, fontSize, fontFamily, fontColor, textOpacity } =
-      this.node.options;
+    const { text, fontSize, fontFamily, fontColor, textOpacity } = this.get();
 
     // Update text content
-    this.node.textElement.text(text || "");
+    this.node.textElement.text(text);
 
     // Update font properties
     this.node.textElement.font({
-      family: fontFamily || "Arial, sans-serif",
-      size: fontSize || 14,
-      fill: fontColor || "#000000",
-      opacity: textOpacity ?? 1,
+      family: fontFamily,
+      size: fontSize,
+      fill: fontColor,
+      opacity: textOpacity,
     });
     (this.node.textElement as any).attr?.("font-weight", this.node.options.fontWeight === "bold" ? "bold" : null);
 
@@ -530,30 +472,18 @@ export class Editor {
     }
 
     // Auto-resize if enabled
-    if (this.node.slate?.options?.autoResizeNodesBasedOnText) {
-      this.autoResize();
-    }
-  }
-
-  private autoResize(): void {
-    if (!this.node.textElement) return;
-
+    if (!this.node.slate?.options?.autoResizeNodesBasedOnText) return;
     try {
       const textBBox = this.node.textElement.bbox();
       const padding = 20; // Minimum padding around text
 
-      const minWidth = textBBox.width + padding * 2;
-      const minHeight = textBBox.height + padding * 2;
-
       const currentWidth = this.node.options.width || 100;
       const currentHeight = this.node.options.height || 60;
+      const newWidth = Math.max(currentWidth, textBBox.width + padding * 2);
+      const newHeight = Math.max(currentHeight, textBBox.height + padding * 2);
 
       // Only resize if text is larger than current node
-      if (minWidth > currentWidth || minHeight > currentHeight) {
-        const newWidth = Math.max(currentWidth, minWidth);
-        const newHeight = Math.max(currentHeight, minHeight);
-        this.node.setSize(newWidth, newHeight);
-      }
+      if (newWidth > currentWidth || newHeight > currentHeight) this.node.setSize(newWidth, newHeight);
     } catch {
       // bbox may not be available in all states
     }
