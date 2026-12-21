@@ -60,7 +60,7 @@ const ceilings = {
   'shapes.mjs': { raw: 13318, gzip: 4931 },
   // slateboxjs/draw (a drawing from a description): its own build (vite.draw.config.ts), loaded only by a host that asks
   // for it, taking the sanitizer from ./operations.mjs. Measured at its first build (18,214 / 7,621), plus a little.
-  'draw.mjs': { raw: 18600, gzip: 7800 },
+  'draw.mjs': { raw: 19400, gzip: 8050 },
   // The code the main entry shares with operations.mjs (the operation contract, its keys and readers) and with
   // lines.mjs (the line paths): shared chunks of the main build, counted with the main entry in a plain slate.
   // Measured at their first build (175,802 / 50,728 and 18,873 / 6,320), plus a little.

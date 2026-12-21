@@ -149,7 +149,12 @@ describe("drawSvg", () => {
     expect(generate.mock.calls[1][0]).toMatch(/could not be used\. Artwork may not carry event attributes/);
 
     const never = vi.fn(async () => "Sorry.");
-    expect(await drawSvg({ describe: "a window", generate: never })).toMatchObject({ ok: false, attempts: 2, problems: [{ code: "no_svg" }] });
+    expect(await drawSvg({ describe: "a window", generate: never })).toMatchObject({ ok: false, attempts: 2, problems: [{ code: "no_svg", message: "The answer was not a drawing." }] });
+    for (const bad of ["", null, 7, {}, "<svg", "<svg><svg>", "\u0000", "<svg viewBox='0 0 1 1'><text>hi</text></svg>"]) {
+      const drawn = await drawSvg({ describe: "a window", generate: () => bad as string });
+      expect(drawn).toMatchObject({ ok: false, attempts: 2 });
+      if (!drawn.ok) for (const p of drawn.problems) expect(p.message).not.toMatch(/svg|viewBox|<|element|path/i);
+    }
     expect(never).toHaveBeenCalledTimes(2);
   });
   it("keeps the person's words as quoted data on one line", () => {

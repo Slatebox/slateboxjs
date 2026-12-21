@@ -40,8 +40,10 @@ export type DrawingProblemCode =
 
 export interface DrawingProblem {
   code: DrawingProblemCode;
-  /** One sentence, fit for the model to act on and for a person to read. */
+  /** One plain sentence a UI can show. */
   message: string;
+  /** What the model is told to put right. */
+  fix: string;
 }
 
 export interface Drawing {
@@ -57,7 +59,24 @@ export interface Drawing {
 
 export type ReadResult = { ok: true; drawing: Drawing } | { ok: false; problems: DrawingProblem[] };
 
-const problem = (code: DrawingProblemCode, message: string): ReadResult => ({ ok: false, problems: [{ code, message }] });
+const PLAIN: Record<DrawingProblemCode, string> = {
+  no_answer: "No drawing came back.",
+  no_svg: "The answer was not a drawing.",
+  cut_short: "The drawing was cut off before it was finished.",
+  not_allowed: "The drawing held something that is not safe to show.",
+  bad_frame: "The drawing had an unusable size.",
+  nested_frame: "The drawing was put together wrongly.",
+  too_long: "The drawing was too detailed.",
+  too_many_parts: "The drawing had too many parts.",
+  paint_bomb: "The drawing was too heavy to show.",
+  bad_reference: "Part of the drawing was missing.",
+  unreadable_path: "Part of the drawing could not be read.",
+  blank: "The drawing came out empty.",
+  too_plain: "The drawing was only a shape or two.",
+  too_small: "The drawing was too small in its frame.",
+};
+const flaw = (code: DrawingProblemCode, fix: string): DrawingProblem => ({ code, message: PLAIN[code], fix });
+const problem = (code: DrawingProblemCode, fix: string): ReadResult => ({ ok: false, problems: [flaw(code, fix)] });
 
 // ---------- the prompt ----------
 
@@ -68,13 +87,13 @@ export const DRAW_GUIDE = [
   "Plan it before you write it: what the subject is at a glance, the one point of view that shows it best, where the light comes from, and which five to eight colors it needs. Do not write the plan down.",
   "",
   "Make it beautiful:",
-  "- One clear subject with a strong silhouette that still reads at 64 pixels. It fills the frame, with a margin of about 6 percent, and sits in the optical center.",
+  "- One clear subject with a clean silhouette that still reads at 120 pixels. It fills the frame, with a margin of about 6 percent, and sits in the optical center.",
   "- True proportions. Parts join where they should, overlap in the right order, and line up. Work out the main coordinates from a few shared axes so that symmetrical things are exactly symmetrical.",
   "- Depth from layers: a base color for each form, one shadow shape and one highlight shape that follow the form, all lit from the upper left. Use a few soft gradients on large forms. Give an object that stands on something a soft contact shadow.",
-  "- A small, deliberate palette with one accent. Prefer rich mid tones to pure black, pure white or raw primaries. Neighboring forms differ clearly in lightness.",
+  "- A soft, limited palette with one accent, at home beside the notes on a team's canvas. Prefer gentle mid tones to pure black, pure white or raw primaries. Neighboring forms differ clearly in lightness.",
   "- Smooth curves with few points. Rounded corners and line ends of one consistent radius. If you use outlines, use one weight throughout.",
   "- Two or three telling details, placed where the eye lands, instead of many small ones. A scene has a foreground, a middle and a background, and the background is quieter.",
-  "- An object, character, badge or icon has a transparent background. Only a scene is painted to the edges, inside a rounded frame made with a clipPath.",
+  "- The background is transparent unless the words ask for a place, a sky or a background. Only then is it painted to the edges, inside a rounded frame made with a clipPath.",
   "",
   "Rules the file must follow, or it is refused:",
   "- The root has xmlns and a viewBox. Use 0 0 400 400, or 0 0 480 360 for a wide scene, unless the subject is long or tall.",
@@ -143,7 +162,7 @@ export function drawRequestText(request: DrawRequest): string {
 
 /** What a second try is told: why the first could not be used. */
 export function drawRetryText(problems: DrawingProblem[]): string {
-  return `Your last answer could not be used. ${problems.map((p) => p.message).join(" ")} Send the whole drawing again with that put right, as one <svg> element and nothing else.`;
+  return `Your last answer could not be used. ${problems.map((p) => p.fix).join(" ")} Send the whole drawing again with that put right, as one <svg> element and nothing else.`;
 }
 
 export interface DrawPrompt {
@@ -294,7 +313,7 @@ export function readDrawing(answer: unknown, fallbackTitle = "Drawing"): ReadRes
     return problem("bad_frame", `The viewBox ${safe.viewBox.join(" ")} is not a usable frame; use 0 0 400 400.`);
 
   const problems: DrawingProblem[] = [];
-  const add = (code: DrawingProblemCode, message: string) => problems.push({ code, message });
+  const add = (code: DrawingProblemCode, fix: string) => problems.push(flaw(code, fix));
   let elements = 0;
   let nested = false;
   each(root, (element) => {
