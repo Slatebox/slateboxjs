@@ -26,6 +26,8 @@
 - A note added on a page that closed before its live connection was there stays for whoever opens the slate next.
 - A plan drawn with `applySlateOperations` is one undo step, also when it takes notes away and makes them again. One Undo
   used to stop in the middle of such a plan, with only some of the notes there.
+- Fitting a slate to the view, and every exported picture, take in the words on lines: words on a line that curved round
+  beside the notes were cut off at the edge. `slate.boxWithWords(box, room)` gives a host the same box.
 
 ## [4.3.0] — 2026-12-22
 

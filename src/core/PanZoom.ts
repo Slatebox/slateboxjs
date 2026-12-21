@@ -1,5 +1,6 @@
 import { debugLog } from "./debugLog";
 import '@svgdotjs/svg.panzoom.js'
+import { lineWords, withWords } from './wordsExtent'
 
 export interface PanZoomOptions {
   enabled?: boolean
@@ -578,6 +579,11 @@ export class PanZoom {
     if (!isFinite(nodeMinX)) return
 
     const padding = 50
+    const whole = withWords({ x: nodeMinX, y: nodeMinY, width: nodeMaxX - nodeMinX, height: nodeMaxY - nodeMinY }, lineWords(nodes), padding - 10)
+    nodeMinX = whole.x
+    nodeMinY = whole.y
+    nodeMaxX = whole.x + whole.width
+    nodeMaxY = whole.y + whole.height
     const px = this.getViewportSize()
     const containerAspect = px.w / px.h
     // A board's chrome (its name and legend above it, workshops/boardChrome.ts) is part of the content. Its type grows as

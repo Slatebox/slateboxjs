@@ -9,6 +9,7 @@ import { DESIGN_TOOLS_MAX_BYTES, EXPORT_MODES } from "../operations/infographicB
 import { facesIn } from "./exportFonts";
 import { unwrapFiltered } from "./shapeFilter";
 import { exportModesNow, loadExportModes } from "./slateParts";
+import { lineWords, withWords } from "./wordsExtent";
 
 /**
  * The portable and designTools modes (and a11y) live in exportModes.ts. The main entry has them
@@ -442,6 +443,12 @@ function drawExport(
           maxY = Math.max(maxY, box.y + box.height);
         }
         if (isFinite(minX) && maxX > minX) {
+          const drawn = Array.from(groups).map((g) => slate.nodes?.one?.(g.getAttribute("data-node-id"))).filter(Boolean);
+          const whole = withWords({ x: minX, y: minY, width: maxX - minX, height: maxY - minY }, lineWords(drawn), pad - 10);
+          minX = whole.x;
+          minY = whole.y;
+          maxX = whole.x + whole.width;
+          maxY = whole.y + whole.height;
           const vbW = maxX - minX + pad * 2;
           const vbH = maxY - minY + pad * 2;
           svgNode.setAttribute(

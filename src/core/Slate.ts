@@ -1,4 +1,5 @@
 import { Defs, SVG, Svg } from "@svgdotjs/svg.js";
+import { lineWords, withWords } from "./wordsExtent";
 import { Node, NodeOptions } from "./Node";
 import type { NodeLinkOptions } from "./Node";
 import { NodesManager } from "./NodesManager";
@@ -1809,6 +1810,11 @@ export class Slate {
   /** Reset pan position to origin. */
   public resetPan() {
     this.panZoom.resetPan();
+  }
+
+  /** `box` (the slate's notes), grown so the words on its lines reach no further than `room` past it: what a fit frames. */
+  public boxWithWords(box: { x: number; y: number; width: number; height: number }, room = 40) {
+    return withWords(box, lineWords(this.nodes?.allNodes ?? []), room);
   }
 
   /** Zoom/pan to fit all nodes in the viewport. */
