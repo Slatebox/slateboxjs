@@ -596,7 +596,7 @@ export const roomMethods = {
         if (was && !here) await this.handleRemotePackage({ type: "onNodeAdded", data: { id, nodeOptions: [{ ...was, id }] } } as SlatePackage);
         else if (!was && here) await this.handleRemotePackage({ type: "onNodeDeleted", data: { id, isComment: false } } as SlatePackage);
       } catch (error) {
-        console.warn("COLLAB_DEBUG: A note whose trade is on its way could not be kept:", error);
+        console.warn("COLLAB_DEBUG: Traded note not kept:", error);
       }
     }
     // The replacement was drawn from a history that may predate a trade the room has been told of.

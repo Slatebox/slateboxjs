@@ -560,7 +560,7 @@ export class Collab {
       try {
         await this.handleRemotePackage({ type: "onNodeDeleted", data: { id, isComment: false } } as SlatePackage);
       } catch (error) {
-        console.warn("COLLAB_DEBUG: A traded note was not taken off:", error);
+        console.warn("COLLAB_DEBUG: Traded note not removed:", error);
       }
     }
   }
@@ -581,7 +581,7 @@ export class Collab {
         return join();
       }
     } catch (error) {
-      console.warn("COLLAB_DEBUG: A traded note was not drawn:", error);
+      console.warn("COLLAB_DEBUG: Traded note not drawn:", error);
     }
   }
 
@@ -593,7 +593,7 @@ export class Collab {
         const done = this.handleRemotePackage({ type: "addRelationship", data: { ...line } } as SlatePackage);
         if (done && typeof (done as Promise<unknown>).then === "function") waits.push(done as Promise<unknown>);
       } catch (error) {
-        console.warn("COLLAB_DEBUG: A traded line was not drawn:", error);
+        console.warn("COLLAB_DEBUG: Traded line not drawn:", error);
       }
     }
     if (waits.length) return Promise.all(waits);
@@ -871,8 +871,9 @@ export class Collab {
 
       users.push({
         clientID,
-        userName: state.user?.name || "",
-        color: state.user?.color || "#999",
+        userName: `${state.user?.name || ""}`,
+        // (the page writes it into its own styles: one plain color, or gray)
+        color: /^#?\w+$/.exec(state.user?.color || "")?.[0] ?? "#999",
         key: typeof state.user?.key === "string" ? state.user.key : undefined,
         cursor: state.cursor,
       });

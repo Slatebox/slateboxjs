@@ -202,10 +202,7 @@ export class ViewCull {
   private tabTo(step: 1 | -1): void {
     const svg: Element | undefined = this.slate?.canvas?.node
     if (!svg) return
-    const all = Array.from(svg.querySelectorAll('[tabindex]')).filter((el) => {
-      const t = Number(el.getAttribute('tabindex'))
-      return Number.isFinite(t) && t >= 0
-    })
+    const all = Array.from(svg.querySelectorAll('[tabindex]')).filter((el) => Number(el.getAttribute('tabindex')) >= 0)
     if (!all.length) return
     const active = svg.ownerDocument?.activeElement ?? null
     let at = active ? all.indexOf(active) : -1

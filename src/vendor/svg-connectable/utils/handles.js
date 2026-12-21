@@ -482,7 +482,7 @@ function isPointInElement(element, point, debugMode = false, slop = 0) {
     if (Math.abs(det) < 1e-10) {
       // Singular matrix, fallback to simple bbox test
       if (debugMode) {
-        console.log("Using fallback bbox test due to singular matrix");
+        console.log("Singular matrix, using fallback");
       }
       return (
         point[0] >= bbox.x &&
@@ -566,7 +566,7 @@ function isPointInElement(element, point, debugMode = false, slop = 0) {
   } catch (e) {
     // Fallback to simple bbox test if anything fails
     if (debugMode) {
-      console.log("Exception in hit test, using fallback:", e);
+      console.log("Hit test failed, using fallback:", e);
     }
     const bbox = element.bbox();
     return (
@@ -655,7 +655,7 @@ function visualizeHitZone(element, container) {
 
     return debugGroup;
   } catch (e) {
-    console.warn("Error creating hit zone visualization:", e);
+    console.warn("Hit zone not drawn:", e);
     return null;
   }
 }
@@ -673,7 +673,7 @@ function clearHitZoneVisualizations(container) {
     const debugElements = container.find(".debug-hit-zone");
     debugElements.forEach((el) => el.remove());
   } catch (e) {
-    console.warn("Error clearing hit zone visualizations:", e);
+    console.warn("Hit zones not cleared:", e);
   }
 }
 
@@ -959,7 +959,7 @@ function findDropTarget(con, e, handleObj) {
         }
       } catch (ex) {
         // Skip elements that cause errors
-        console.warn("Error checking element for drop target:", ex);
+        console.warn("Drop target not checked:", ex);
       }
     }
   });

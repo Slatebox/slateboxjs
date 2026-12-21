@@ -55,6 +55,24 @@ test("a value of another kind where a word or a number belongs writes no event a
   expect(await draw(page, [{ height: value }]).then((r: any) => [r.ran, r.events])).toEqual([0, []]);
 });
 
+test("a sheet with far more to match than any drawing's is not drawn, and the rest of the slate is", async ({ page }) => {
+  const took = await page.evaluate(() => performance.now());
+  await draw(page, [
+    { svgContent: `<svg><style>${"*{fill:red;stroke:blue;opacity:1}".repeat(3000)}</style>${"<g/>".repeat(25000)}<path d="M0 0h7v7z"/></svg>` },
+    { svgContent: `<svg><style>${"a,".repeat(50000)}g{fill:red}</style>${"<g/>".repeat(25000)}<path d="M0 0h7v7z"/></svg>` },
+    { svgContent: '<svg viewBox="0 0 10 10"><path d="M0 0h8v8z"/></svg>' },
+  ]);
+  expect((await page.evaluate(() => performance.now())) - took).toBeLessThan(8000);
+  expect(await page.locator('#slateCanvas path[d="M0 0h7v7z"]').count()).toBe(0);
+  expect(await page.locator('#slateCanvas path[d="M0 0h8v8z"]').count()).toBeGreaterThan(0);
+  // a large drawing with its own classes, as a design tool writes them, is drawn whole
+  const classes = Array.from({ length: 400 }, (_, i) => `.c${i}{fill:rgb(${i % 255}, 9, 9);stroke:none}`).join("");
+  await page.goto("/test.html");
+  await page.waitForFunction(() => (window as any).Slatebox);
+  await draw(page, [{ svgContent: `<svg viewBox="0 0 10 10"><style>${classes}</style>${Array.from({ length: 4000 }, (_, i) => `<path class="c${i % 400}" d="M0 0h1v1z"/>`).join("")}</svg>` }]);
+  expect(await page.evaluate(() => [document.querySelectorAll('#slateCanvas path[d="M0 0h1v1z"]').length, getComputedStyle(document.querySelectorAll('#slateCanvas path[d="M0 0h1v1z"]')[123]).fill])).toEqual([8000, "rgb(123, 9, 9)"]);
+});
+
 test("a drawing's own sheet colors its own shapes", async ({ page }) => {
   await draw(page, [
     { svgContent: '<svg viewBox="0 0 10 10"><style>.t{fill:rgb(255, 0, 0);opacity:.5} path{fill:rgb(0, 0, 255);stroke:rgb(0, 0, 255)} .t{opacity:.7}</style><path class="t" d="M0 0h9v9z"/><path d="M1 1h3v3z" style="stroke:rgb(0, 255, 0)"/></svg>' },

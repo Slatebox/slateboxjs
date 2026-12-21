@@ -6,7 +6,7 @@
 // (core/effects.ts): a slate fetches it the first time a path effect plays (Slate.effect), so neither a plain slate nor
 // the first one-note effect carries it.
 import { prefersReducedMotion } from "./DragPolicy";
-import { EFFECT_ATTR, PATH_EFFECTS, SVG_NS, playNodeEffect, type NodeEffectKind, type NodeEffectOptions } from "./effects";
+import { EFFECT_ATTR, PATH_EFFECTS, SVG_NS, colorOf, playNodeEffect, type NodeEffectKind, type NodeEffectOptions } from "./effects";
 
 const DEFAULT_MS: Record<string, number> = { flow: 1400, travel: 1800, sweep: 1600 };
 /** Each path effect's color when none is given. */
@@ -48,17 +48,16 @@ export function playPathEffect(slate: PathEffectSlate | null | undefined, id: st
   if (!slate || !PATH_EFFECTS.includes(kind) || typeof id !== "string") return false;
   const one = (key: string) => slate.nodes?.one?.(key) ?? null;
   const still = prefersReducedMotion();
-  const color = opts.color ?? PATH_EFFECT_COLORS[kind];
+  const color = colorOf(opts.color, PATH_EFFECT_COLORS[kind]);
 
   if (kind === "flow") {
     const lineId = opts.to ? `${id}->${opts.to}` : id;
     const line = connectorPath(slate, lineId);
     const endId = opts.to ?? line?.closest?.("[data-target-node-id]")?.getAttribute("data-target-node-id") ?? line?.getAttribute?.("data-target-node-id") ?? null;
     const end = endId ? one(endId) : null;
-    if (still || !line || typeof (line as any).getAttribute !== "function") return end ? playNodeEffect(end, "glow", { color }) : false;
-    const d = line.getAttribute("d");
-    const parent = line.parentNode as Element | null;
-    if (!d || !parent?.appendChild) return end ? playNodeEffect(end, "glow", { color }) : false;
+    const d = line?.getAttribute("d");
+    const parent = line?.parentNode as Element | null | undefined;
+    if (still || !line || !d || !parent) return playNodeEffect(end, "glow", { color });
     const ms = Math.min(2400, Math.max(120, opts.duration ?? DEFAULT_MS.flow));
     const dash = line.ownerDocument!.createElementNS(SVG_NS, "path") as SVGPathElement;
     dash.setAttribute(EFFECT_ATTR, "flow");
@@ -74,7 +73,7 @@ export function playPathEffect(slate: PathEffectSlate | null | undefined, id: st
     const done = () => dash.remove();
     try {
       const run = (dash as any).animate?.([{ strokeDashoffset: 96, opacity: 0.2 }, { strokeDashoffset: 48, opacity: 1, offset: 0.4 }, { strokeDashoffset: 0, opacity: 0 }], { duration: ms, easing: "linear" });
-      if (run && "onfinish" in run) run.onfinish = done;
+      if (run) run.onfinish = done;
     } catch { /* the dashes stay still for their time */ }
     setTimeout(done, ms + 80);
     if (end) setTimeout(() => playNodeEffect(end, "pulse", { color }), Math.round(ms * 0.6));

@@ -721,7 +721,7 @@ export class Slate {
     if (partsBuiltIn || undoPart) startUndo(undoPart!);
     else loadUndoRedo().then(module => {
       if (!this._destroyed) startUndo(module);
-    }).catch(error => console.warn("SLATE: the undo history could not load", error));
+    }).catch(error => console.warn("SLATE: the undo could not load", error));
     this.setupUndoGestures();
 
     // Initialize multi-selection
@@ -762,7 +762,7 @@ export class Slate {
     if (partsBuiltIn || mediaPart) startMediaInput(mediaPart!);
     else if (this.options.enabled !== false) loadMediaInput().then(module => {
       if (!this._destroyed && !this.mediaInput) startMediaInput(module);
-    }).catch(error => console.warn("SLATE: the video-address paste could not load", error));
+    }).catch(error => console.warn("SLATE: the address paste could not load", error));
 
     // Right-click context menu (bring-to-front / back / duplicate / delete)
     // (the canvas entry fetches it only for a slate that can be edited: src/core/slateParts.ts)
@@ -774,7 +774,7 @@ export class Slate {
     if (partsBuiltIn || menuPart) startContextMenu(menuPart!);
     else if (this.options.enabled !== false) loadContextMenu().then(module => {
       if (!this._destroyed && !this.contextMenu) startContextMenu(module);
-    }).catch(error => console.warn("SLATE: the right-click menu could not load", error));
+    }).catch(error => console.warn("SLATE: the menu could not load", error));
 
     // Initialize collaboration (lazy — call collab.init() to connect)
     this.collab = new Collab(this);
@@ -793,7 +793,7 @@ export class Slate {
     if (partsBuiltIn || presentationPart) startPresentation(presentationPart!);
     else loadPresentation().then(module => {
       if (!this._destroyed && !this.presentation) startPresentation(module);
-    }).catch(error => console.warn("SLATE: the presentation mode could not load", error));
+    }).catch(error => console.warn("SLATE: the presentation could not load", error));
     this.camera = new Camera(this);
     this.viewCull = viewCullHandle(this);
 
@@ -1025,10 +1025,10 @@ export class Slate {
       // Host handlers are often async — surface rejections as warnings
       // instead of unhandled promise rejections
       result?.catch?.((error: unknown) =>
-        console.warn("SLATE_EVENTS_DEBUG: onSlateChanged handler rejected", error)
+        console.warn("SLATE_EVENTS_DEBUG: onSlateChanged rejected", error)
       );
     } catch (error) {
-      console.warn("SLATE_EVENTS_DEBUG: onSlateChanged handler threw", error);
+      console.warn("SLATE_EVENTS_DEBUG: onSlateChanged threw", error);
     }
   }
 
@@ -3161,7 +3161,7 @@ export class Slate {
    * flow, travel and sweep play across notes (core/pathEffects): a connector's id (or a note's with options.to), a path.
    */
   public effect(nodeId: string, kind: NodeEffectKind, options: NodeEffectOptions = {}): boolean {
-    if (kind === "flow" || kind === "travel" || kind === "sweep") {
+    if (/^(flow|travel|sweep)$/.test(kind)) {
       if (typeof nodeId !== "string") return false;
       if (pathEffects) return pathEffects.playPathEffect(this as any, nodeId, kind, options);
       // The first plays once its chunk arrives (never dropped): a flow, or a path with a drawn note.
@@ -3169,14 +3169,12 @@ export class Slate {
       loadPathEffects().then((m) => m.playPathEffect(this as any, nodeId, kind, options)).catch(() => {});
       return true;
     }
-    const node = typeof nodeId === "string" ? this.nodes?.one?.(nodeId) : null;
-    if (effectsModule) return effectsModule.playNodeEffect(node as any, kind, options);
+    const node: any = typeof nodeId === "string" ? this.nodes?.one?.(nodeId) : null;
+    if (effectsModule) return effectsModule.playNodeEffect(node, kind, options);
     // First effect on this page: the module is fetched, and this effect plays once it has arrived (never dropped).
     // Answers whether the note can show one: drawn, with a size, and a known kind.
-    const w = Number((node as any)?.options?.width), h = Number((node as any)?.options?.height);
-    const drawable = Boolean((node as any)?.svgGroup?.node) && w > 0 && h > 0 && ["ripple", "pulse", "glow", "shake"].includes(kind);
-    if (!drawable) return false;
-    loadEffects().then((m) => m.playNodeEffect(node as any, kind, options)).catch(() => {});
+    if (!node?.svgGroup?.node || !(node.options?.width > 0 && node.options.height > 0) || !/^(ripple|pulse|glow|shake)$/.test(kind)) return false;
+    loadEffects().then((m) => m.playNodeEffect(node, kind, options)).catch(() => {});
     return true;
   }
 

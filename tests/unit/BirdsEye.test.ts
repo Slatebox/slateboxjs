@@ -314,6 +314,19 @@ describe("BirdsEye", () => {
       expect(zoomControls).not.toBeNull();
     });
 
+    it("the zoom controls keep their own style whatever the options hold", () => {
+      const styleOf = (borderRadius: any) => {
+        const be = new BirdsEye(mockSlate, { borderRadius });
+        be.enable();
+        const bar = mockSlate.element.querySelector(".slateboxjs-birdseye-zoom-controls") as HTMLElement;
+        const style = bar.style.background;
+        be.disable();
+        return style;
+      };
+      expect(styleOf(6)).toBe("rgba(255, 255, 255, 0.95)");
+      expect(styleOf("0;background:url(//elsewhere.example/x);x:")).toBe("rgba(255, 255, 255, 0.95)");
+    });
+
     it("enable() does NOT create zoom controls when showZoomControls is false", () => {
       const be = new BirdsEye(mockSlate, { showZoomControls: false });
       be.enable();

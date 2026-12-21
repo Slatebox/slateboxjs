@@ -34,10 +34,12 @@ const DEFAULT_MS: Partial<Record<NodeEffectKind, number>> = { ripple: 520, pulse
 /** The marker every effect element carries, so exports and readers of the canvas can leave them out. */
 export const EFFECT_ATTR = "data-sb-effect";
 
-function overlay(group: Element, w: number, h: number, radius: number, color: string, kind: NodeEffectKind): SVGRectElement | null {
-  const doc = group.ownerDocument;
-  if (!doc?.createElementNS) return null;
-  const rect = doc.createElementNS(SVG_NS, "rect") as SVGRectElement;
+/** The color an effect was asked for when it is one plain color, else its own. */
+export const colorOf = (asked: unknown, own: string): string =>
+  /^(#?\w+|(rgb|hsl)a?\([^(\\]+)$/.exec(`${asked || own}`)?.[0] ?? own;
+
+function overlay(group: Element, w: number, h: number, radius: number, color: string, kind: NodeEffectKind): SVGRectElement {
+  const rect = group.ownerDocument.createElementNS(SVG_NS, "rect") as SVGRectElement;
   rect.setAttribute(EFFECT_ATTR, kind);
   rect.setAttribute("x", "0");
   rect.setAttribute("y", "0");
@@ -50,7 +52,7 @@ function overlay(group: Element, w: number, h: number, radius: number, color: st
   rect.setAttribute("stroke-width", kind === "glow" ? "4" : "3");
   rect.setAttribute("pointer-events", "none");
   rect.setAttribute("aria-hidden", "true");
-  (rect as any).style && Object.assign((rect as any).style, { transformBox: "fill-box", transformOrigin: "center" });
+  rect.setAttribute("style", "transform-box:fill-box;transform-origin:center");
   group.appendChild(rect);
   return rect;
 }
@@ -61,20 +63,19 @@ function overlay(group: Element, w: number, h: number, radius: number, color: st
  */
 export function playNodeEffect(node: EffectTarget | null | undefined, kind: NodeEffectKind, opts: NodeEffectOptions = {}): boolean {
   const group = node?.svgGroup?.node;
-  if (!group || typeof (group as any).appendChild !== "function") return false;
-  if (!(kind in DEFAULT_MS) || PATH_EFFECTS.includes(kind)) return false;
+  if (!group?.appendChild) return false;
+  if (!(kind in DEFAULT_MS)) return false; // (nor one of PATH_EFFECTS)
   const still = prefersReducedMotion();
   const w = Number(node?.options?.width) || 0;
   const h = Number(node?.options?.height) || 0;
   if (w <= 0 || h <= 0) return false;
   const radius = Math.min(Number(node?.options?.borderRadius) || 6, Math.min(w, h) / 2);
   const ms = Math.min(2400, Math.max(120, opts.duration ?? DEFAULT_MS[kind]!));
-  const color = opts.color ?? EFFECT_COLORS[kind as keyof typeof EFFECT_COLORS];
+  const color = colorOf(opts.color, EFFECT_COLORS[kind as keyof typeof EFFECT_COLORS]);
 
   if (kind === "shake") {
     if (still) return false;
     const el = group as any;
-    if (typeof el.animate !== "function") return false;
     // The individual `translate` property composes with the group's own transform (its place on the canvas).
     try {
       el.animate(
@@ -88,10 +89,9 @@ export function playNodeEffect(node: EffectTarget | null | undefined, kind: Node
   }
 
   const rect = overlay(group, w, h, radius, color, kind);
-  if (!rect) return false;
   const done = () => rect.remove();
   const animate = (rect as any).animate;
-  if (still || typeof animate !== "function") {
+  if (still || !animate) {
     // A calm, still state: the outline shows for a moment and goes.
     rect.setAttribute("fill-opacity", "0");
     setTimeout(done, Math.min(ms, 900));
@@ -105,7 +105,7 @@ export function playNodeEffect(node: EffectTarget | null | undefined, kind: Node
         : [{ opacity: 0.95, transform: "scale(1)" }, { opacity: 0, transform: "scale(1.18)" }];
   try {
     const run = animate.call(rect, frames, { duration: ms, easing: "cubic-bezier(.2,.7,.3,1)" });
-    if (run && "onfinish" in run) run.onfinish = done;
+    if (run) run.onfinish = done;
   } catch {
     /* An engine that can't animate this: the outline goes after its time. */
   }

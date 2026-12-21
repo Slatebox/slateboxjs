@@ -24,7 +24,7 @@ export function loadResizeRotate(): Promise<HandlesModule> {
     (m) => (handles = m),
     (error) => {
       loading = null;
-      console.warn("[slatebox] a note's resize and rotate handles could not load", error);
+      console.warn("SLATE: the note handles could not load", error);
       throw error;
     },
   );

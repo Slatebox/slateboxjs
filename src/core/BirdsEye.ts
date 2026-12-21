@@ -723,7 +723,7 @@ export class BirdsEye {
   private createZoomControls(): void {
     if (!this.container) return;
 
-    // Create zoom controls bar below the minimap (Miro style)
+    // Create zoom controls bar below the minimap (Miro style); the container rounds and clips it
     this.zoomControlsContainer = document.createElement("div");
     this.zoomControlsContainer.className = "slateboxjs-birdseye-zoom-controls";
     this.zoomControlsContainer.style.cssText = `
@@ -734,7 +734,6 @@ export class BirdsEye {
       padding: 6px 8px;
       background: rgba(255, 255, 255, 0.95);
       border-top: 1px solid #e0e0e0;
-      border-radius: 0 0 ${this.options.borderRadius}px ${this.options.borderRadius}px;
     `;
 
     // Zoom out button

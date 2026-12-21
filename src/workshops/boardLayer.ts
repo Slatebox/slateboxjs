@@ -62,13 +62,16 @@ const layerFont = 'var(--slatebox-board-font, system-ui, sans-serif)'
 const svgNS = 'http://www.w3.org/2000/svg'
 
 /** The fallback hex inside a var(--name, #hex) colour, for attributes that cannot read custom properties. */
-const fallback = (color: string) => /var\([^,]+,\s*([^)]+)\)/.exec(color)?.[1].trim() ?? color
+const fallback = (color: string) => /, *([^)]+)/.exec(color)?.[1] ?? color
 
 function element(name: string, attributes: Record<string, string | number>, paint?: { fill?: string; stroke?: string }) {
   const node = document.createElementNS(svgNS, name)
   for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value))
-  if (paint?.fill) { node.setAttribute('fill', fallback(paint.fill)); node.style.setProperty('fill', paint.fill) }
-  if (paint?.stroke) { node.setAttribute('stroke', fallback(paint.stroke)); node.style.setProperty('stroke', paint.stroke) }
+  // (a plain color, or a custom property and its plain color: anything else is never set)
+  for (const key in paint) {
+    const color = paint[key as 'fill'] ?? '('
+    if (/^(var\()?[^(\\]+$/.test(color)) { node.setAttribute(key, fallback(color)); node.style.setProperty(key, color) }
+  }
   return node
 }
 

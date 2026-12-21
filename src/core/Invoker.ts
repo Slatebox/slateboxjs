@@ -139,7 +139,7 @@ export class Invoker {
     for (const key of ["shape", "vectorPath"]) {
       const value = data[key]
       if (value !== undefined && value !== null && !isSafeShapeValue(value)) {
-        console.warn("[slatebox] ignored a shape change with an unreadable path")
+        console.warn("SLATE: the path could not be read")
         return
       }
     }

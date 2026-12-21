@@ -18,7 +18,7 @@ export const chromeInk = {
   chipInk: 'var(--slatebox-board-chip-ink, #3d4b46)',
   focus: 'var(--slatebox-board-focus, #1f4a3a)',
   focusInk: 'var(--slatebox-board-focus-ink, #ffffff)',
-  focusTint: 'var(--slatebox-board-focus-tint, rgba(31, 74, 58, 0.045))',
+  focusTint: 'var(--slatebox-board-focus-tint, #1f4a3a0b)',
   preview: 'var(--slatebox-board-preview, #8a6a1f)',
   previewFill: 'var(--slatebox-board-preview-fill, #f6cf86)',
   previewInk: 'var(--slatebox-board-preview-ink, #1f3d33)',

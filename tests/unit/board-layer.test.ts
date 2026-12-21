@@ -15,6 +15,14 @@ const state = (extra: Partial<BoardLayerState> = {}): BoardLayerState => ({ orig
 const texts = (svg: Element) => [...svg.querySelectorAll('text')].map(text => text.textContent)
 
 describe('the board layer', () => {
+  it('draws a plain color, or a custom property and its plain color, and leaves any other out', () => {
+    const group = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+    const rect = (color: string) => ({ t: 'rect', x: 0, y: 0, w: 1, h: 1, color }) as any
+    renderLayerShapes(group, ['#abc', 'var(--slatebox-board-ink, #34433f)', 'url(//elsewhere.example/x#a)', 'var(--x, url(//elsewhere.example/x))', '\\75rl(x)'].map(rect))
+    expect([...group.children].map(node => node.getAttribute('fill'))).toEqual(['#abc', '#34433f', null, null, null])
+    expect([...group.children].slice(2).map(node => node.getAttribute('style'))).toEqual([null, null, null])
+  })
+
   it('sits above the lane columns and under every other note, in world coordinates, and leaves with destroy', () => {
     const { slate, svg, column, card } = canvas()
     const layer = launchPlanKit.layer(slate)

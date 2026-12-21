@@ -45,13 +45,16 @@ export const controlInk = {
   chip: 'var(--slatebox-board-chip, #f2efe4)',
 }
 const font = 'var(--slatebox-board-font, system-ui, sans-serif)'
-const fallback = (color: string) => /var\([^,]+,\s*([^)]+)\)/.exec(color)?.[1].trim() ?? color
+const fallback = (color: string) => /, *([^)]+)/.exec(color)?.[1] ?? color
 
 function el(name: string, attributes: Record<string, string | number>, paint?: { fill?: string; stroke?: string }) {
   const node = document.createElementNS(svgNS, name) as SVGElement
   for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value))
-  if (paint?.fill) { node.setAttribute('fill', fallback(paint.fill)); node.style.setProperty('fill', paint.fill) }
-  if (paint?.stroke) { node.setAttribute('stroke', fallback(paint.stroke)); node.style.setProperty('stroke', paint.stroke) }
+  // (a plain color, or a custom property and its plain color: anything else is never set)
+  for (const key in paint) {
+    const color = paint[key as 'fill'] ?? '('
+    if (/^(var\()?[^(\\]+$/.test(color)) { node.setAttribute(key, fallback(color)); node.style.setProperty(key, color) }
+  }
   return node
 }
 

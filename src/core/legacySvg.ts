@@ -23,8 +23,10 @@ type Styled = Element & ElementCSSInlineStyle;
 
 /**
  * Each <style> rule's declarations, onto the elements it matches: a stronger selector's or a later rule's after the
- * others', an element's own style last of all.
+ * others', an element's own style last of all. The rules are matched and written up to MAX_WORK, far past any drawing's
+ * sheet (1,000 class rules over 5,000 shapes); past it the shape is not drawn.
  */
+const MAX_WORK = 4e7;
 function inlineStyles(doc: Document, well: Element): void {
   const rules: [number, string, string][] = [];
   for (const sheet of well.querySelectorAll<SVGStyleElement>("style")) {
@@ -37,9 +39,17 @@ function inlineStyles(doc: Document, well: Element): void {
       }
     }
   }
+  const all = well.querySelectorAll<Styled & { css?: string }>("*");
+  let left = MAX_WORK;
   for (const [, selector, css] of rules.sort((a, b) => b[0] - a[0])) {
-    for (const { style } of well.querySelectorAll<Styled>(selector)) style.cssText = css + style.cssText;
+    left -= selector.length * all.length;
+    for (const el of well.querySelectorAll<Styled & { css?: string }>(selector)) {
+      left -= css.length * 9;
+      el.css = css + (el.css ?? el.style.cssText);
+    }
+    if (left < 0) throw left;
   }
+  for (const el of all) if (el.css) el.style.cssText = el.css;
 }
 
 /** A node made again from the names above; "" for one that is left out. Throws for one no shape is drawn with. */
@@ -54,7 +64,7 @@ function made(from: Node): Node | string {
   for (const { name, value, namespaceURI } of attributes) {
     const link = /^(?:xlink:)?href$/.test(name);
     // A picture by its address, or a part of the shape by its id. A link is drawn without its address.
-    if (/^on/.test(name) || (link && !/^\s*(?:(?:https?|mailto):|data:image\/|[^:]*$)/i.test(value))) throw name;
+    if (/^on/.test(name) || (link && !/^(?:\s*(?:(?:https?|mailto):|data:image\/)|[^:]*$)/i.test(value))) throw name;
     if (link ? tag === "image" || (tag !== "a" && /^\s*#/.test(value)) : name !== "style" && (NAMES.test(name) || name in from || name in style) && loadsNothing(value)) el.setAttributeNS(namespaceURI, name, value);
   }
   for (const name of Array.from(style)) {

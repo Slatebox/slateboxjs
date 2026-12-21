@@ -39,6 +39,18 @@ describe("playNodeEffect", () => {
     expect((effects(n)[0] as Element).getAttribute("stroke")).toBe("#00ff00");
   });
 
+  it("draws in its own color when the one given is not one plain color", () => {
+    const own = note(), plain = note();
+    playNodeEffect(own, "glow");
+    playNodeEffect(plain, "glow", { color: "rgb(1, 2, 3)" });
+    expect((effects(plain)[0] as Element).getAttribute("stroke")).toBe("rgb(1, 2, 3)");
+    for (const color of ["url(//elsewhere.example/x#a)", "\\75rl(x)", "image-set(\"x\")", { a: 1 } as any, 'rgb(url(x))']) {
+      const n = note();
+      playNodeEffect(n, "glow", { color });
+      expect((effects(n)[0] as Element).getAttribute("stroke"), String(color)).toBe((effects(own)[0] as Element).getAttribute("stroke"));
+    }
+  });
+
   it("with less motion asked for: a still outline for a moment, and no shake", () => {
     reduced = true;
     const n = note();
