@@ -185,7 +185,8 @@ export class Editor {
       `font-size:${node.options.fontSize || 14}px`,
       `font-weight:${node.options.fontWeight === "bold" ? "bold" : "normal"}`,
       `color:${node.options.fontColor || "#000000"}`,
-    ].join(";");
+      // One declaration each, whatever a stored value holds.
+    ].map((rule) => rule.split(";")[0]).join(";");
     if (placeholder) {
       // The invitation sits under the editable box, the same size, type and alignment, and goes the moment
       // the box holds anything (input fires for typing, composition and paste alike).

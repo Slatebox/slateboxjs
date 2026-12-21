@@ -11,15 +11,14 @@
  * A <style>'s rules are written onto the elements they match, so a shape's style never reaches the page or another shape.
  */
 
+import { loadsNothing } from "../operations/svg-value";
+
 const NS = "http://www.w3.org/2000/svg";
 // (feImage loads a picture by address; every other fe* element only computes)
 const TAGS = /^(?:svg|g|defs|title|desc|metadata|symbol|use|switch|a|style|path|rect|circle|ellipse|line|polyline|polygon|text|tspan|textPath|image|linearGradient|radialGradient|stop|pattern|clipPath|mask|marker|filter|fe(?!Image)[A-Z][A-Za-z]+)$/;
 // An attribute is kept when it is one this kind of element has (its own SVG interface names it: viewBox, gradientUnits,
 // cx), a CSS property (fill, stroke-width), or one of these, which the interfaces name otherwise (in1, stdDeviationX).
 const NAMES = /^(?:d|in|orient|order|radius|stdDeviation|baseFrequency|xml:space)$/;
-// A value that loads something by address (only url(#id), a part of the shape, is kept), or spells it with an escape.
-const LOADS = /\\|(?:url|src|image(?:-set)?|cross-fade)\((?!["'\s]*#)/i;
-
 type Styled = Element & ElementCSSInlineStyle;
 
 /**
@@ -56,11 +55,11 @@ function made(from: Node): Node | string {
     const link = /^(?:xlink:)?href$/.test(name);
     // A picture by its address, or a part of the shape by its id. A link is drawn without its address.
     if (/^on/.test(name) || (link && !/^\s*(?:(?:https?|mailto):|data:image\/|[^:]*$)/i.test(value))) throw name;
-    if (link ? tag === "image" || (tag !== "a" && /^\s*#/.test(value)) : name !== "style" && (NAMES.test(name) || name in from || name in style) && !LOADS.test(value)) el.setAttributeNS(namespaceURI, name, value);
+    if (link ? tag === "image" || (tag !== "a" && /^\s*#/.test(value)) : name !== "style" && (NAMES.test(name) || name in from || name in style) && loadsNothing(value)) el.setAttributeNS(namespaceURI, name, value);
   }
   for (const name of Array.from(style)) {
     const value = style.getPropertyValue(name);
-    if (!LOADS.test(value)) el.style.setProperty(name, value);
+    if (loadsNothing(value)) el.style.setProperty(name, value);
   }
   el.append(...Array.from(from.childNodes, made));
   return /^(?:metadata|style)$/.test(tag) ? "" : el;

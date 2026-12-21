@@ -46,6 +46,7 @@ import { wrapWords } from "./wrapText";
 import { applyTypeAttributes, canvasFont, displayText, letterSpacingOf, lineHeightOf, svgFontWeight } from "./Typography";
 import { drawArtwork, applyRoleAttributes } from "./noteExtras";
 import { legacySvg } from "./legacySvg";
+import { loadsNothing } from "../operations/svg-value";
 import { anchorForDrop, normalizedOn } from "./LineEnds";
 import type {
   DragCancelReason,
@@ -1454,7 +1455,7 @@ export class Node {
     spans.forEach((span, j) => {
       const style = styles[paras[j]];
       if (style?.fontSize) span.setAttribute("font-size", String(style.fontSize));
-      if (style?.color) span.setAttribute("fill", style.color);
+      if (style?.color && loadsNothing(style.color)) span.setAttribute("fill", style.color);
       if (style?.weight) span.setAttribute("font-weight", style.weight);
       if (j > 0) {
         const dy = step(sizes[j - 1], sizes[j]);

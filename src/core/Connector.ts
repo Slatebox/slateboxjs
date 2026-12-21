@@ -228,8 +228,7 @@ export class Connector {
       // type / curviness / arrows render correctly on create AND after reload.
       const co = connectionOptions as any;
       const typeMap: Record<string, string> = {
-        bezier: "curved",
-        curved: "curved",
+        // (a bezier line, and any other, is drawn curved)
         orthogonal: "orthogonal",
         straight: "straight",
         linear: "straight",

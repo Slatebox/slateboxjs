@@ -132,7 +132,7 @@ interface Cursor {
   at: number;
 }
 const encodeCursor = (cursor: Cursor) =>
-  btoa(encodeURIComponent(JSON.stringify(cursor))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  btoa(encodeURIComponent(JSON.stringify(cursor))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
 function decodeCursor(cursor: string): Cursor {
   try {
     const { after, at } = JSON.parse(decodeURIComponent(atob(cursor.replace(/-/g, "+").replace(/_/g, "/"))));

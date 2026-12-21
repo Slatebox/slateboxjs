@@ -1,3 +1,4 @@
+import { createServer } from "node:http";
 import { test, expect } from "@playwright/test";
 
 // A note's older drawing (svgContent) comes out of stored slates, from anyone. It is drawn from the elements and
@@ -13,7 +14,7 @@ const draw = (page: any, notes: any[]) =>
     div.style.cssText = "width:900px;height:640px;position:fixed;top:0;left:0;z-index:1000;background:#fff";
     document.body.appendChild(div);
     const s = await new sb.slate({ container: "slateCanvas", allowCollaboration: false }, {}).init();
-    const slate = s.v2;
+    const slate = ((window as any).__drawn = s.v2);
     // both ways in: from storage, and from another person in the room
     const json = JSON.parse(await slate.exportJSON());
     json.nodes = notes.map((options, i) => ({ options: { id: `stored${i}`, xPos: 40, yPos: 40, width: 120, height: 120, text: "", ...options }, relationships: { associations: [] } }));
@@ -62,4 +63,79 @@ test("a drawing's own sheet colors its own shapes", async ({ page }) => {
   const read = (id: string) => page.evaluate((id: string) => [...document.querySelectorAll(`#slateCanvas [data-node-id="${id}"] path[d^="M"]:is([d="M0 0h9v9z"],[d="M1 1h3v3z"])`)].map((el) => { const c = getComputedStyle(el); return [c.fill, c.stroke, c.opacity]; }), id);
   expect(await read("stored0")).toEqual([["rgb(255, 0, 0)", "rgb(0, 0, 255)", "0.7"], ["rgb(0, 0, 255)", "rgb(0, 255, 0)", "1"]]);
   expect((await read("stored1"))[0][0]).toBe("rgb(1, 2, 3)");
+});
+
+test("no value of a stored note, a line or artwork makes the page ask for anything", async ({ page }) => {
+  const heard: string[] = [];
+  const listener = createServer((request, response) => { heard.push(request.url || ""); response.writeHead(404, { "access-control-allow-origin": "*" }); response.end(); });
+  await new Promise<void>((ready) => listener.listen(0, "127.0.0.1", ready));
+  try {
+    const at = `http://127.0.0.1:${(listener.address() as any).port}`;
+    // Proof that the listener hears what a browser loads for such a value, written straight onto an element.
+    await page.evaluate((at: string) => {
+      document.body.insertAdjacentHTML("beforeend", `<svg width="9" height="9"><rect width="9" height="9" mask="\\75rl(${at}/control-escape#f)"/><rect width="9" height="9" mask="image-set('${at}/control-set' 1x)"/></svg>`);
+    }, at);
+    await expect.poll(() => heard.filter((url) => url.startsWith("/control")).sort()).toEqual(["/control-escape", "/control-set"]);
+    heard.length = 0;
+
+    const values = (n: string) => [`url(${at}/${n}a#f)`, `\\75rl(${at}/${n}b#f)`, `u\\72 l(${at}/${n}c)`, `image-set('${at}/${n}d' 1x)`, `image-set('#a' 9x, '${at}/${n}e' 1x)`, `-webkit-image-set(url(${at}/${n}f) 1x)`,
+      `-webkit-cross-fade(url(${at}/${n}g), url(#a), 50%)`, `src('${at}/${n}h')`, `URL( "${at}/${n}i" )`, `${at}/${n}j.png`, `${at}/${n}k.svg?x`];
+    const q = (value: string) => value.replace(/"/g, "&quot;");
+    const attrs = ["fill", "stroke", "mask", "clip-path", "filter", "marker-start", "marker-end", "cursor", "color"];
+    const drawing = (n: string) => values(n).flatMap((value) => attrs.map((attr) => `<path d="M0 0h9v9z" ${attr}="${q(value)}"/><path d="M0 0h9v9z" style="${attr}:${q(value)}"/>`)).join("");
+    const sheet = values("sheet").map((value, i) => `.c${i}{mask:${value};fill:${value};cursor:${value}}`).join("");
+    const notes: any[] = [{ svgContent: `<svg viewBox="0 0 9 9">${drawing("legacy")}</svg>` }, { svgContent: `<svg viewBox="0 0 9 9"><style>${sheet}</style>${values("").map((_, i) => `<path class="c${i}" d="M0 0h9v9z"/>`).join("")}</svg>` }];
+    for (const value of values("art")) for (const attr of attrs) notes.push({ svgContent: `<svg viewBox="0 0 9 9"><path d="M0 0h9v9z" ${attr}="${q(value)}"/></svg>`, artwork: { v: 1, fit: "meet", align: "xMidYMid", viewBox: [0, 0, 9, 9], tokens: {} } });
+    for (const value of values("note")) {
+      for (const key of ["backgroundColor", "borderColor", "fontColor", "fontFamily", "lineColor", "foregroundColor", "borderStyle", "fontWeight", "textAlign"]) notes.push({ text: "words", [key]: value });
+      notes.push(
+        { text: "one\ntwo", lineStyles: [{ color: value, weight: value, fontSize: value }, { color: value }] },
+        { text: "words", filters: { box: value, line: value, text: value } },
+        { text: "words", effects: { shadow: { color: value, blur: 2 }, glow: { color: value } }, shadow: { color: value }, textEffect: value, textOutline: { color: value, width: 1 } },
+        { text: "words", backgroundColor: { type: "gradient", colors: [value, value], stops: [{ color: value, offset: 0 }] }, gradient: { stops: [{ color: value, offset: 0 }] } },
+        { text: "words", backgroundColor: [value], lineColor: [value] },
+      );
+    }
+    // (a hundred at a time: each lot is drawn on a slate of its own)
+    for (let i = 0; i < notes.length; i += 100) {
+      await page.evaluate(() => document.getElementById("slateCanvas")?.remove());
+      const seen = await draw(page, notes.slice(i, i + 100));
+      expect(seen.stored).toBe(Math.min(100, notes.length - i));
+    }
+    // The same values on lines, in the room's packages and in the box a note's words are typed in.
+    const lines = await page.evaluate(async (given: string[]) => {
+      const slate = (window as any).__drawn;
+      const [a, b] = slate.nodes.allNodes.filter((n: any) => n.options.text === "words");
+      const box = document.getElementById("slateCanvas")!;
+      const before = box.querySelectorAll('[connectortype="default"]').length;
+      let typed = 0;
+      for (const value of given) {
+        const line = { lineColor: value, lineWidth: 3, lineEffect: value, label: "to", labelColor: value };
+        const association = a.relationships.addAssociation(b, line);
+        a.relationships.addFloatingAssociation({ x: 300, y: 300 }, line);
+        const send = (type: string, data: any) => { try { slate.invoker[type]({ type, data }); } catch { /* not drawn */ } };
+        for (const prop of ["lineColor", "lineEffect", "labelColor"]) send("onLinePropertiesChanged", { id: a.id, associationId: association.id, prop, val: value });
+        send("onLineColorChanged", { color: value });
+        send("onNodeColorChanged", { id: b.id, color: value, borderColor: value });
+        send("onNodeTextChanged", { id: b.id, text: "words", fontColor: value, fontFamily: value });
+        for (const prop of ["borderColor", "borderStyle", "borderWidth"]) send("onNodeBorderPropertiesChanged", { id: b.id, prop, val: value });
+        send("onNodeEffectChanged", { id: b.id, filter: { apply: "vect", id: value } });
+        send("onNodePaintChanged", { id: b.id, fillGradient: { type: "linear", stops: [{ color: value, offset: 0 }, { color: value, offset: 1 }] }, elevation: 3, shadowColor: value, glow: { color: value } });
+        send("onNodeArtworkChanged", { id: b.id, svgContent: `<svg viewBox="0 0 9 9"><path d="M0 0h9v9z" mask="${value.replace(/"/g, "&quot;")}"/></svg>`, artwork: {} });
+        send("onNodeOptionsChanged", { id: b.id, options: { fontColor: value, lineStyles: [{ color: value }] }, lineStyles: [{ color: value }] });
+        for (const key of ["fontFamily", "fontColor"]) {
+          b.options[key] = `red;background:${value}`;
+          if (b.editor.startInline()) typed++;
+          b.editor.cancelInline();
+        }
+      }
+      return { drawn: box.querySelectorAll('[connectortype="default"]').length - before, typed };
+    }, values("line"));
+    expect(lines.drawn).toBeGreaterThanOrEqual(11);
+    expect(lines.typed).toBe(22);
+    await page.waitForTimeout(1000);
+    expect(heard).toEqual([]);
+  } finally {
+    await new Promise((closed) => listener.close(closed));
+  }
 });

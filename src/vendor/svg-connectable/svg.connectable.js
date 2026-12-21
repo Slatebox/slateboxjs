@@ -139,38 +139,12 @@ function connectable(options, elmTarget) {
   // Debug mode for visualizing hit areas
   con.debugMode = options.debugMode || false;
 
-  if (options.connector) {
-    const target = SVG.find(
-      "#" + options.connector.node.getAttribute("href").slice(1)
-    )[0];
-    if (target && target.type == "path") {
-      con.connector = options.connector;
-      const patharr = target.array();
-      if (
-        !(patharr[1] && patharr[1][0] == "M") ||
-        !(patharr[2] && patharr[2][0] == "M")
-      ) {
-        const box = target.bbox();
-        patharr.splice(
-          0,
-          0,
-          ["M", box.x + box.width / 2, box.y],
-          ["M", box.x + box.width / 2, box.y + box.height]
-        );
-        target.plot(patharr);
-      }
-      con.connector.target = target;
-    }
-  }
-
-  if (!con.connector) {
-    con.connector = container
-      .path()
-      .attr("connectortype", "default")
-      .fill("none")
-      .stroke(con.color)
-      .attr("stroke-width", con.strokeWidth);
-  }
+  con.connector = container
+    .path()
+    .attr("connectortype", "default")
+    .fill("none")
+    .stroke(con.color)
+    .attr("stroke-width", con.strokeWidth);
 
   // Create invisible hit area for easier clicking (now with correct width)
   con.hitArea = container.path().attr({
@@ -182,15 +156,8 @@ function connectable(options, elmTarget) {
     "pointer-events": "stroke",
   });
 
-  // Set cursor styles using setAttribute for broader compatibility
-  try {
-    con.connector.node.style.cursor = "pointer";
-    con.hitArea.node.style.cursor = "pointer";
-  } catch (e) {
-    // Fallback: use setAttribute
-    con.connector.node.setAttribute("style", "cursor: pointer");
-    con.hitArea.node.setAttribute("style", "cursor: pointer");
-  }
+  con.connector.node.style.cursor = "pointer";
+  con.hitArea.node.style.cursor = "pointer";
 
   // Ensure hit area is behind the visible connector
   con.hitArea.back();
@@ -260,20 +227,7 @@ function connectable(options, elmTarget) {
       const pathData = con.computeConnectorCoordinates(con);
 
       // Validate path data before plotting
-      let isValid = true;
-      for (let i = 0; i < pathData.length; i++) {
-        for (let j = 1; j < pathData[i].length; j++) {
-          if (isNaN(pathData[i][j]) || !isFinite(pathData[i][j])) {
-            console.error(
-              "Invalid coordinate in path data:",
-              pathData[i][j],
-              "at",
-              [i, j]
-            );
-            isValid = false;
-          }
-        }
-      }
+      const isValid = pathData.every(([, ...numbers]) => numbers.every((n) => !isNaN(n) && isFinite(n)));
 
       if (isValid) {
         con.connector.plot(pathData);
@@ -282,7 +236,7 @@ function connectable(options, elmTarget) {
         // Keep the edge LABEL (if any) centered on the line as it reshapes.
         if (con.positionLabel) con.positionLabel();
       } else {
-        console.error("Skipping plot due to invalid path data");
+        console.error("Invalid coordinate in path data:", pathData);
       }
     }
   }
@@ -484,52 +438,18 @@ function connectable(options, elmTarget) {
     });
   }
 
-  // Generic update function for backward compatibility
-  function updateConnector(event) {
-    con.update();
-  }
-
-  // Create element-specific update functions to preserve context
-  function updateConnectorFromSource(event) {
-    // No need to track angles anymore - CTM handles all transformations
-    con.update();
-  }
-
-  function updateConnectorFromTarget(event) {
-    // No need to track angles anymore - CTM handles all transformations
-    con.update();
-  }
-
-  // Store update functions on the connector for proper removal during reattachment
-  con._sourceUpdateFunction = updateConnectorFromSource;
-  con._targetUpdateFunction = updateConnectorFromTarget;
-
-  // Bind to drag events
-  elmSource.on("dragmove", updateConnectorFromSource);
-  elmTarget.on("dragmove", updateConnectorFromTarget);
-
-  // If elements have the new draggable plugin, update on those events too
-  elmSource.on("beforedrag", updateConnectorFromSource);
-  elmSource.on("dragstart", updateConnectorFromSource);
-  elmSource.on("dragend", updateConnectorFromSource);
-  elmTarget.on("beforedrag", updateConnectorFromTarget);
-  elmTarget.on("dragstart", updateConnectorFromTarget);
-  elmTarget.on("dragend", updateConnectorFromTarget);
-
-  // Bind to resize events for both source and target elements (these can include rotation)
-  elmSource.on("resize", updateConnectorFromSource);
-  elmTarget.on("resize", updateConnectorFromTarget);
-
-  // Bind to rotation-specific events if available
-  elmSource.on("rotate", updateConnectorFromSource);
-  elmTarget.on("rotate", updateConnectorFromTarget);
-
-  // Bind to transform events to catch any transformation changes
-  elmSource.on("transform", updateConnectorFromSource);
-  elmTarget.on("transform", updateConnectorFromTarget);
+  // The line follows each of its ends: a drag, a resize (which can hold a rotation), a turn or any other transform. Each
+  // end has a function of its own, kept on the line so moving one end elsewhere takes off only that end's.
+  const follow = (element) => {
+    const again = () => con.update();
+    element.on("dragmove beforedrag dragstart dragend resize rotate transform", again);
+    return again;
+  };
+  con._sourceUpdateFunction = follow(elmSource);
+  con._targetUpdateFunction = follow(elmTarget);
 
   // Store update function for external access
-  con.updateConnector = updateConnector;
+  con.updateConnector = () => con.update();
 
   // Set initial connector color
   setConnectorColor(con, con.color);

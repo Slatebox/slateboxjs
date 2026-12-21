@@ -9,10 +9,16 @@
  * In a slate's canvas the made-up id becomes Svgjs<Type>-<scope>-<n>: it keeps the Svgjs prefix, and an element
  * outside any slate (or not yet in the page) keeps the plain svg.js name. An id set on purpose is never touched.
  *
- * The same place keeps svg.js from writing event attributes (attr, below): the engine listens with .on().
+ * The same place keeps svg.js from writing event attributes (attr, below): the engine listens with .on(). And it writes
+ * a paint, a filter or any other value a browser may load something for only when that value loads nothing, whatever a
+ * stored slate or a collaborator's package holds.
  */
 import { Dom, eid, extend } from "@svgdotjs/svg.js";
 import { defsScopeOf } from "./defsScope";
+import { loadsNothing } from "../operations/svg-value";
+
+/** The attributes a browser may load something for. */
+const LOADS_FOR = /^(fill|stroke|filter|mask|clip|marker|cursor|style)/i;
 
 let installed = false;
 
@@ -34,7 +40,8 @@ export function scopeSvgjsIds(): void {
     // svg.js writes an object in a shape's last place (a picture's address, a height) as that shape's attributes, and a
     // stored note can hold an object where a word or a number belongs: an event attribute is never written that way.
     attr(this: any, name?: any, ...value: any[]) {
-      return /^on/i.test(name) ? this : plainAttr.call(this, name, ...value);
+      // (svg.js draws a fill or a stroke that names a picture file as that picture.)
+      return /^on/i.test(name) || (LOADS_FOR.test(name) && (!loadsNothing(value[0]) || /\.(jpe?g|png|gif|svg)/i.test(value[0]))) ? this : plainAttr.call(this, name, ...value);
     },
     id(this: any, id?: any) {
       if (id === undefined && this.node && !this.node.id) {

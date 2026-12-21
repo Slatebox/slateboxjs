@@ -232,7 +232,7 @@ export class ResizeRotate {
         h.style.pointerEvents = "all";
       });
     } catch (e) {
-      console.warn("Failed to widen handle hit areas:", e);
+      console.warn("Failed to widen handle areas:", e);
     }
   }
 

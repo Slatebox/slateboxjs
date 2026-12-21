@@ -10,6 +10,7 @@
  * the first problem, so a caller sees why its artwork was not stored.
  */
 import { ARTWORK_ELEMENTS, ARTWORK_LIMITS } from "./infographic";
+import { withoutCalls } from "./svg-value";
 
 export type ArtworkViewBox = [number, number, number, number];
 
@@ -66,12 +67,12 @@ const TOKEN_ATTRIBUTES: Record<string, string | null> = {
   "data-sb-token-stop": "stop",
 };
 
-const LOCAL_REF = /^#[A-Za-z_][\w.-]{0,127}$/;
-const URL_CALL = /url\(\s*([^)]*?)\s*\)/gi;
-const LOCAL_URL_TARGET = /^#[A-Za-z_][\w.-]{0,127}$/;
 const ID_VALUE = /^[A-Za-z_][\w.-]{0,127}$/;
-const FORBIDDEN_VALUE = /(javascript|vbscript)\s*:|data\s*:|expression\s*\(|@import|<!|<\?/i;
-const NAME = /^[A-Za-z_][\w:.-]*$/;
+/**
+ * What a value is made of once its known calls are taken out (svg-value.ts): numbers with their units, words, hex colors
+ * and the marks between them. No bracket, quote, colon, backslash, comment, control character or letter from outside ASCII.
+ */
+const PLAIN_VALUE = /^[\w \t\r\n#%,.+)/-]*$/;
 /** One attribute and its quoted value, read in place (sticky) so a long document is never copied. */
 const ATTR = /([^\s=/>]+)\s*=\s*("([^"]*)"|'([^']*)')/y;
 /** Deeper nesting than this is refused: real artwork never comes near it. */
@@ -90,11 +91,8 @@ function decode(raw: string, where: string): string {
   return raw.replace(/&([^;\s&]{1,12});|&/g, (whole, name: string | undefined) => {
     if (!name) return refuse(`Artwork has a bare "&" in ${where}; write it as &amp;.`);
     if (ENTITIES[name] !== undefined) return ENTITIES[name];
-    const numeric = /^#(x[0-9a-f]{1,6}|[0-9]{1,7})$/i.exec(name);
-    if (numeric) {
-      const code = numeric[1][0].toLowerCase() === "x" ? parseInt(numeric[1].slice(1), 16) : parseInt(numeric[1], 10);
-      if (code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)) return String.fromCodePoint(code);
-    }
+    const code = /^#(x[0-9a-f]{1,6}|[0-9]{1,7})$/i.test(name) ? Number(name.slice(1).replace(/x/i, "0x")) : 0;
+    if (code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)) return String.fromCodePoint(code);
     return refuse(`Artwork uses the entity ${whole} in ${where}, which is not allowed.`);
   });
 }
@@ -142,7 +140,7 @@ function parse(input: string): ArtworkElement {
       continue;
     }
     if (input.startsWith("<!", lt) || input.startsWith("<?", lt)) {
-      const what = input.startsWith("<![CDATA[", lt) ? "a CDATA section" : input.startsWith("<!DOCTYPE", lt) || input.startsWith("<!doctype", lt) ? "a doctype" : "a processing instruction";
+      const what = input.startsWith("<![CDATA[", lt) ? "a CDATA section" : /^<!doctype/i.test(input.slice(lt, lt + 9)) ? "a doctype" : "a processing instruction";
       refuse(`Artwork may not contain ${what}.`);
     }
 
@@ -162,8 +160,7 @@ function parse(input: string): ArtworkElement {
     if (!nameMatch) refuse("Artwork has a tag without a name.");
     const name = nameMatch![0];
     p += name.length;
-    if (!NAME.test(name)) refuse(`Artwork has a tag with an unreadable name: <${name.slice(0, 40)}>.`);
-    if (!ELEMENTS.has(name)) refuse(`Artwork may not contain <${name}>. Allowed: ${ARTWORK_ELEMENTS.join(", ")}.`);
+    if (!ELEMENTS.has(name)) refuse(`Artwork may not contain <${name.slice(0, 40)}>. Allowed: ${ARTWORK_ELEMENTS.join(", ")}.`);
     if (stack.length === 0 && roots.length > 0) refuse("Artwork must be one <svg> element, with nothing before or after it.");
     if (stack.length === 0 && name !== "svg") refuse(`Artwork must start with <svg>, not <${name}>.`);
     if (stack.length >= MAX_DEPTH) refuse(`Artwork nests deeper than ${MAX_DEPTH} levels.`);
@@ -225,12 +222,9 @@ function checkAttribute(element: string, attr: string, value: string): string {
     return value;
   }
   if (!ATTRIBUTES.has(attr)) refuse(`Artwork may not use the attribute ${attr} (on <${element}>).`);
-  if (attr === "xmlns") {
-    if (value !== SVG_NS) refuse(`Artwork's xmlns must be ${SVG_NS}.`);
-    return value;
-  }
-  if (attr === "xmlns:xlink") {
-    if (value !== XLINK_NS) refuse(`Artwork's xmlns:xlink must be ${XLINK_NS}.`);
+  const ns = attr === "xmlns" ? SVG_NS : attr === "xmlns:xlink" && XLINK_NS;
+  if (ns) {
+    if (value !== ns) refuse(`Artwork's ${attr} must be ${ns}.`);
     return value;
   }
   if (attr === "id") {
@@ -238,27 +232,19 @@ function checkAttribute(element: string, attr: string, value: string): string {
     return value;
   }
   if (attr === "href" || attr === "xlink:href") {
-    if (!LOCAL_REF.test(value)) refuse(`Artwork may link only to its own parts (#id); ${attr} on <${element}> points elsewhere.`);
+    if (value[0] !== "#" || !ID_VALUE.test(value.slice(1))) refuse(`Artwork may link only to its own parts (#id); ${attr} on <${element}> points elsewhere.`);
     return value;
   }
   // Filter values that would freeze whoever opens the slate (a blur thousands wide, noise of a thousand octaves).
   const bound = FILTER_BOUNDS[attr];
   if (bound) {
     const numbers = value.trim().split(/[\s,]+/).filter(Boolean).map(Number);
-    if (!numbers.length || numbers.some((n) => !Number.isFinite(n) || n < bound[0] || n > bound[1]))
+    if (!numbers.length || !numbers.every((n) => n >= bound[0] && n <= bound[1]))
       refuse(`Artwork's ${attr} on <${element}> must be from ${bound[0]} to ${bound[1]}.`);
   }
-  if (FORBIDDEN_VALUE.test(value)) refuse(`Artwork's ${attr} on <${element}> holds a script, data or import address, which is not allowed.`);
-  if (/url\s*\(/i.test(value)) {
-    for (const match of value.matchAll(URL_CALL)) {
-      const target = match[1].replace(/^['"]|['"]$/g, "");
-      if (!LOCAL_URL_TARGET.test(target)) refuse(`Artwork may use url() only for its own parts, as url(#id); ${attr} on <${element}> points elsewhere.`);
-    }
-    // Every url( must have been a whole url(#id) call.
-    if ((value.match(/url\s*\(/gi) || []).length !== (value.match(URL_CALL) || []).length) {
-      refuse(`Artwork's ${attr} on <${element}> has an unfinished url().`);
-    }
-  }
+  // (Only a path or a list of points is ever long.)
+  if (!PLAIN_VALUE.test(withoutCalls(value)) || (value.length > 4000 && !/^(d|points)$/.test(attr)))
+    refuse(`Artwork's ${attr} on <${element}> must be plain values: url() only to its own parts, no script, data or import address.`);
   return value;
 }
 
@@ -283,7 +269,7 @@ function viewBoxOf(root: ArtworkElement): ArtworkViewBox {
   }
   const size = (name: string) => {
     const value = attrOf(root, name);
-    const match = value !== undefined ? /^\s*(\d+(?:\.\d+)?)\s*(px)?\s*$/.exec(value) : null;
+    const match = value !== undefined ? /^\s*(\d+(?:\.\d+)?)\s*(?:px\s*)?$/.exec(value) : null;
     return match ? Number(match[1]) : NaN;
   };
   const width = size("width");
