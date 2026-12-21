@@ -140,7 +140,7 @@ function createMockRelationships() {
 
 /** Create a minimal mock Images */
 function createMockImages() {
-  return { set: vi.fn(), clear: vi.fn(), hasImage: vi.fn().mockReturnValue(false), destroy: vi.fn() };
+  return { set: vi.fn(), clear: vi.fn(), update: vi.fn(), fit: vi.fn(), hasImage: vi.fn().mockReturnValue(false), destroy: vi.fn() };
 }
 
 /** Create a minimal mock Editor */
@@ -635,6 +635,12 @@ describe("setSize", () => {
     node.setSize(200, 120);
     expect(node.options.width).toBe(200);
     expect(node.options.height).toBe(120);
+  });
+
+  it("should fit the note's picture to the new size", async () => {
+    const node = await createNode({ width: 100, height: 60 });
+    node.setSize(200, 80);
+    expect((node as any).images.fit).toHaveBeenCalledTimes(1);
   });
 
   it("should call size() on backgroundRect", async () => {
