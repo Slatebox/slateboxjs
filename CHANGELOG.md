@@ -28,6 +28,8 @@
   used to stop in the middle of such a plan, with only some of the notes there.
 - Fitting a slate to the view, and every exported picture, take in the words on lines: words on a line that curved round
   beside the notes were cut off at the edge. `slate.lineWords()` gives a host those boxes.
+- `slateLineLayout` keeps an arrowhead on its line: when a right-angled line went round to another side of a note, a
+  picture drawn without a canvas showed the arrowhead loose at the note's corner. The canvas itself drew it right.
 
 ## [4.3.0] — 2026-12-22
 

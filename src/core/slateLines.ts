@@ -345,11 +345,18 @@ export function slateLineLayout(slate: any, { only }: { only?: Iterable<string> 
     const first = commands[0], second = commands[1], last = commands[commands.length - 1];
     const startAt: Pt = [first[1], first[2]];
     const endAt: Pt = [last[last.length - 2] as number, last[last.length - 1] as number];
-    const startTip: Pt = p1;
-    const endTip: Pt = showEnd ? p2 : endAt;
-    const angleOf = (from: Pt, to: Pt) => Math.atan2(to[1] - from[1], to[0] - from[0]);
     const beforeEnd: Pt = last[0] === "C" ? [last[3], last[4]] : last[0] === "Q" ? [last[1], last[2]] : (() => { const prev = commands[commands.length - 2]; return [prev[prev.length - 2], prev[prev.length - 1]] as Pt; })();
     const afterStart: Pt = second ? [second[1], second[2]] : endAt;
+    const angleOf = (from: Pt, to: Pt) => Math.atan2(to[1] - from[1], to[0] - from[0]);
+    // A right-angled line may reach another side of the note than p1 or p2 (its route): its arrowhead goes straight on
+    // from its last run, as the canvas's marker does (orient="auto"). A line too short to be stopped short ends at its tip.
+    const onFrom = (from: Pt, at: Pt, edge: Pt): Pt => {
+      if (type !== "orthogonal" || Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) <= size * 1.5) return edge;
+      const angle = angleOf(from, at);
+      return [at[0] + Math.cos(angle) * size, at[1] + Math.sin(angle) * size];
+    };
+    const startTip: Pt = onFrom(afterStart, startAt, p1);
+    const endTip: Pt = showEnd ? onFrom(beforeEnd, endAt, p2) : endAt;
     const label = a.label ? String(a.label) : null;
     const share = finite(a.labelPosition) ? Math.min(0.95, Math.max(0.05, a.labelPosition)) : 0.5;
     lines.push({

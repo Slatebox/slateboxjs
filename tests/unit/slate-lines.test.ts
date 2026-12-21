@@ -94,6 +94,30 @@ describe("slateLineLayout: the canvas's paths", () => {
     expect(l.arrowEnd?.angle).toBeCloseTo(0);
   });
 
+  it("keeps the arrowhead on the end of a line that is routed to another side of the note", () => {
+    // Stored notes the first guess would join corner to corner; the way round "b" enters "c" from another side.
+    const slate = {
+      nodes: [
+        note("a", 0, 0, 160, 60, {}, [line("a", "c", { showParentArrow: true })]),
+        note("b", 200, 60, 160, 160),
+        note("c", 400, 240, 160, 60),
+      ],
+    };
+    const [l] = slateLineLayout(slate).lines;
+    const onEdge = ([x, y]: any, n: any) => {
+      const { xPos, yPos, width, height } = n.options;
+      const inX = x >= xPos - 0.5 && x <= xPos + width + 0.5, inY = y >= yPos - 0.5 && y <= yPos + height + 0.5;
+      return inX && inY && (Math.min(Math.abs(x - xPos), Math.abs(x - xPos - width)) < 0.5 || Math.min(Math.abs(y - yPos), Math.abs(y - yPos - height)) < 0.5);
+    };
+    const pts = pointsOf(l.commands);
+    for (const [tip, end, noteAt] of [[l.arrowEnd!.tip, pts[pts.length - 1], slate.nodes[2]], [l.arrowStart!.tip, pts[0], slate.nodes[0]]] as any[]) {
+      expect(onEdge(tip, noteAt)).toBe(true);
+      // straight on from the line's last run, and as far as the arrowhead is long
+      expect(Math.min(Math.abs(tip[0] - end[0]), Math.abs(tip[1] - end[1]))).toBeLessThan(0.01);
+      expect(Math.hypot(tip[0] - end[0], tip[1] - end[1])).toBeCloseTo(12, 3);
+    }
+  });
+
   it("meets an ellipse on its outline, not its box's corner", () => {
     const [n] = lineNotesOf({ nodes: [note("e", 0, 0, 100, 100, { vectorPath: "ellipse" })] });
     const p = edgeToward(n, [1000, 1000]);
