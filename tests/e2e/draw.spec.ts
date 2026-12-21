@@ -30,7 +30,8 @@ test("a described drawing lands on the slate as a note", async ({ page }) => {
     applySlateOperations(live, draw.drawingPlan(drawing, { x: 120, y: 90, width: 360, id: "fox" }));
     await wait();
     const art = () => document.querySelector('#drawCanvas [data-node-id="fox"] [data-sb-artwork]') as SVGElement | null;
-    const box = art()?.getBoundingClientRect();
+    // The note's rendered box. (An inner <svg>'s own client rect is the extent of what is drawn in it, and a fox is not square.)
+    const box = document.querySelector('#drawCanvas [data-node-id="fox"]')?.getBoundingClientRect();
     const shapes = art()?.querySelectorAll("path, circle, ellipse").length ?? 0;
     const title = art()?.querySelector("title")?.textContent;
     const plain = draw.recolorDrawing(drawing.svg, { [draw.drawingColors(drawing.svg)[0]]: "#123456" });
