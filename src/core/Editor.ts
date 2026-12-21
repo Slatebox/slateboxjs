@@ -66,11 +66,10 @@ export interface InlineDraft {
 /** The words in the editing box; the last line's own break is no word. */
 const wordsIn = (div: HTMLElement): string => (div.innerText || div.textContent || "").replace(/\n+$/, "");
 
-// The code that takes an unused new note away (freshNote.ts), fetched the first time one opens; without it the note stays.
+// The code that takes an unused new note away (freshNote.ts), fetched the first time one opens. Escape never waits for
+// it: a note taken away later could hold someone's words by then, so without it the note stays.
 type FreshNote = typeof import("./freshNote");
 let freshNote: FreshNote | undefined;
-const withFreshNote = (use: (m: FreshNote) => void): unknown =>
-  freshNote ? use(freshNote) : import("./freshNote").then((m) => use((freshNote = m))).catch(() => {});
 
 /**
  * Where the inline editor's text sits in the note: the note's own alignment (Left, Centre, Right;
@@ -240,7 +239,10 @@ export class Editor {
     this._inlineDiv = div;
     const since: InlineStart = options.since ?? { text: words.replace(/\n+$/, ""), fresh: options.fresh ? Date.now() : 0 };
     this._kept = { returnFocus, since };
-    if (since.fresh) withFreshNote((m) => m.openedFresh(node, since));
+    if (since.fresh) {
+      if (freshNote) freshNote.openedFresh(node, since);
+      else import("./freshNote").then((m) => (freshNote = m).openedFresh(node, since)).catch(() => {});
+    }
     // Hide the rendered SVG text while the editor box is showing.
     (node.textElement as any)?.hide?.();
 
@@ -317,7 +319,7 @@ export class Editor {
         // Escape on an empty box: there is nothing to keep, so the note stays as it was, or goes when it was only just made.
         const empty = escape && !wordsIn(div).trim();
         finish(!empty, true);
-        if (empty && since.fresh) withFreshNote((m) => m.leftFresh(node, since, returnFocus));
+        if (empty && since.fresh) freshNote?.leftFresh(node, since, returnFocus);
       }
     });
     // A phone's keyboard composes nearly every word, so its Enter can look like an input method's own key above. The

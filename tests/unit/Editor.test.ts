@@ -264,20 +264,21 @@ describe("Editor", () => {
     it("a new note left empty with Escape goes away; one with words, an older empty one or Enter stays", async () => {
       const removed: string[] = [];
       mockNode.slate.removeNode = (id: string) => { removed.push(id); return true; };
-      const leave = (text: string, name: string, fresh: boolean) => {
+      const leave = async (text: string, name: string, fresh: boolean) => {
         mockNode.options.text = "";
         const editor = new Editor(mockNode);
         editor.startInline({ fresh, text });
+        if (fresh) await vi.waitFor(() => expect(editor.draft()!.since.lines).toBeDefined());
         expect(Boolean(editor.draft()?.since.fresh)).toBe(fresh);
         key(box()!, name);
         expect(editor.isInlineEditing()).toBe(false);
       };
-      leave("Kept", "Escape", true);
-      leave("", "Escape", false);
-      leave("", "Enter", true);
+      await leave("Kept", "Escape", true);
+      await leave("", "Escape", false);
+      await leave("", "Enter", true);
       expect(removed).toEqual([]);
-      leave("  ", "Escape", true);
-      await vi.waitFor(() => expect(removed).toEqual(["node1"]));
+      await leave("  ", "Escape", true);
+      expect(removed).toEqual(["node1"]);
     });
 
     it("left as it opened, it never puts the old words back over someone else's", () => {

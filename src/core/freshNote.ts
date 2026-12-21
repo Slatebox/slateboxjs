@@ -24,18 +24,15 @@ export function openedFresh(node: Node, since: InlineStart): void {
   since.lines ??= Date.now() - since.fresh! < 1000 ? linesOf(node) : [];
 }
 
-/** Escape on the empty note: it goes, unless someone else has written in it or drawn a line to it meanwhile. */
+/** Escape on the empty note, just now: it goes, unless someone else has written in it or drawn a line to it meanwhile. */
 export function leftFresh(node: Node, since: InlineStart, returnFocus: boolean): void {
   const slate = node.slate as any;
-  // This code may only just have come: the note may be gone, or open again.
-  if (!slate || node.editor?.isInlineEditing?.() || (node.options.text || "").trim() || slate.governanceOf?.(node)) return;
+  if (!slate || (node.options.text || "").trim() || slate.governanceOf?.(node)) return;
   if (linesOf(node).some((id) => !since.lines?.includes(id))) return;
-  const at = document.activeElement;
-  const focus = returnFocus && (!at || at === document.body || Boolean((node.svgGroup as any)?.node?.contains?.(at)));
   if (!slate.removeNode?.(node.id)) return;
   if (slate.undoRedo) forgetUnused(slate.undoRedo, node.id);
   try {
-    if (focus) slate.canvas?.node?.focus?.({ preventScroll: true });
+    if (returnFocus) slate.canvas?.node?.focus?.({ preventScroll: true });
   } catch {
     /* headless */
   }
