@@ -8,7 +8,6 @@
  */
 
 import type { Node } from "./Node";
-import { refreshNotePaint } from "./Paint";
 
 /** The longer side of a pattern's box. Not 1: Chrome rounds an SVG picture's size there to whole units, and 1 x 0.4 is nothing. */
 export const PICTURE_UNITS = 64;
@@ -66,12 +65,7 @@ export class Images {
     this.imageUrl = "";
     this.node.options.image = undefined;
 
-    // Restore the note's own fill (a gradient too) on the visible shape, not the nested SVG wrapper.
-    const shape = this.node.contentPath ?? this.node.backgroundRect;
-    if (!shape) return;
-    (this.node as any).applyShapeFill(shape, this.node.options.backgroundColor || "#f0f0f0");
-    // Words that stood on the picture stand on the gradient now, and stay readable there.
-    refreshNotePaint(this.node);
+    this.node.refillShape();
   }
 
   /** Destroy the images instance, clearing all image data */

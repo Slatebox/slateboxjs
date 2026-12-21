@@ -29,7 +29,7 @@ const lazyOrthoRoute = {
     if (source === './utils/handles.js' && importer?.endsWith('/svg-connectable/svg.connectable.js')) return resolve(__dirname, 'src/vendor/svg-connectable/utils/handlesLazy.js')
     // A note's paint (gradients, elevation and glow filters, background glows: Paint.ts) waits for the first note or slate
     // that asks for it: the core's ./Paint imports take core/paintLazy.ts (Paint.ts itself imports nothing of it).
-    if (source === './Paint' && /\/src\/core\/(Node|Filters|Images|Invoker|Slate)\.ts$/.test(importer ?? '')) return resolve(__dirname, 'src/core/paintLazy.ts')
+    if (source === './Paint' && /\/src\/core\/(Node|Filters|Invoker|Slate)\.ts$/.test(importer ?? '')) return resolve(__dirname, 'src/core/paintLazy.ts')
     // The infographic note code (role and part attributes, artwork, the type and artwork packages: noteExtras.ts) waits
     // for the first note or package that asks for it: the core's ./noteExtras imports take core/noteExtrasLazy.ts.
     if (source === './noteExtras' && /\/src\/core\/(Node|Invoker|plugPreview)\.ts$/.test(importer ?? '')) return resolve(__dirname, 'src/core/noteExtrasLazy.ts')

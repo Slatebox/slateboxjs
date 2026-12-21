@@ -2852,6 +2852,12 @@ export class Node {
    * @param backgroundColor - New fill color (or undefined to keep current)
    * @param borderColor     - New stroke color (or undefined to keep current)
    */
+  /** The note's own fill again (a gradient too), once its picture is taken away; its words stay readable on it. */
+  public refillShape(): void {
+    this.applyShapeFill(this.contentPath ?? this.backgroundRect, this.options.backgroundColor || "#f0f0f0");
+    refreshNotePaint(this);
+  }
+
   /**
    * Apply a fill to `el` that may be a solid hex OR a v1-style "colorA-colorB"
    * gradient (slatebox.com stores gradient fills dash-separated). Without this a

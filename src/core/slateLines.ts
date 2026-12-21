@@ -342,11 +342,13 @@ export function slateLineLayout(slate: any, { only }: { only?: Iterable<string> 
       markerSourceSize: showStart ? size : 0, markerTargetSize: showEnd ? size : 0,
     }) as Array<[string, ...number[]]>;
     // Each arrowhead fills the gap the line leaves before the note's edge: from the line's end to its tip.
-    const first = commands[0], second = commands[1], last = commands[commands.length - 1];
-    const startAt: Pt = [first[1], first[2]];
-    const endAt: Pt = [last[last.length - 2] as number, last[last.length - 1] as number];
-    const beforeEnd: Pt = last[0] === "C" ? [last[3], last[4]] : last[0] === "Q" ? [last[1], last[2]] : (() => { const prev = commands[commands.length - 2]; return [prev[prev.length - 2], prev[prev.length - 1]] as Pt; })();
-    const afterStart: Pt = second ? [second[1], second[2]] : endAt;
+    // Every command (M, L, C, Q) ends with its points, so the points in a row give the line's ends and what is next to them.
+    const all = commands.flatMap((c) => c.slice(1)) as number[];
+    const pointAt = (i: number): Pt => [all[i], all[i + 1]];
+    const startAt = pointAt(0);
+    const afterStart = pointAt(2);
+    const beforeEnd = pointAt(all.length - 4);
+    const endAt = pointAt(all.length - 2);
     const angleOf = (from: Pt, to: Pt) => Math.atan2(to[1] - from[1], to[0] - from[0]);
     // A right-angled line may reach another side of the note than p1 or p2 (its route): its arrowhead goes straight on
     // from its last run, as the canvas's marker does (orient="auto"). A line too short to be stopped short ends at its tip.

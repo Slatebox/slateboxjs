@@ -18,8 +18,10 @@ describe("Images", () => {
       backgroundRect: {
         fill: vi.fn(),
       },
-      // Node's own way to put a color on its shape.
-      applyShapeFill: (el: any, color: string) => el.fill(color),
+      // Node's own way to give its shape its color back.
+      refillShape() {
+        this.backgroundRect.fill(this.options.backgroundColor);
+      },
       svgGroup: {
         root: vi.fn().mockReturnValue({
           defs: vi.fn().mockReturnValue({

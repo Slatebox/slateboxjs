@@ -74,8 +74,7 @@ function defsOf(canvas: any, make = true): Element | null {
     return null;
   }
   try {
-    const defs = canvas?.defs?.();
-    return (defs?.node as Element) ?? null;
+    return (canvas?.defs?.()?.node as Element) ?? null;
   } catch {
     return null;
   }
@@ -100,9 +99,8 @@ const scopeOfNode = (node: any) => defsScopeOf(canvasOfNode(node));
 
 /** Make or replace the def with this id. */
 function replaceDef(defs: Element, id: string, tag: string): Element {
-  const doc = defs.ownerDocument!;
   const old = defById(defs, id);
-  const el = doc.createElementNS(SVG_NS, tag);
+  const el = defs.ownerDocument!.createElementNS(SVG_NS, tag);
   el.setAttribute("id", id);
   if (old) old.replaceWith(el);
   else defs.appendChild(el);
@@ -133,7 +131,7 @@ export function writeGradient(defs: Element, id: string, gradient: NoteGradient)
   }
   for (const stop of gradient.stops) {
     const attrs: Record<string, string | number> = { offset: num(stop.offset), "stop-color": stop.color };
-    if (stop.opacity !== undefined && stop.opacity !== 1) attrs["stop-opacity"] = num(stop.opacity);
+    if ((stop.opacity ?? 1) !== 1) attrs["stop-opacity"] = num(stop.opacity!);
     child(el, "stop", attrs);
   }
   return el;
@@ -375,14 +373,13 @@ export function refreshNotePaint(node: any): void {
     const id = gradientIdOf(node.id, scopeOfNode(node));
     const defs = defsOf(canvasOfNode(node), false);
     if (defs) defById(defs, id)?.remove();
-    const current = (() => {
-      try {
-        return el?.attr?.("fill");
-      } catch {
-        return undefined;
-      }
-    })();
-    if (String(current ?? "").startsWith(`url(#${id})`)) node.applyShapeFill?.(el, node.options.backgroundColor);
+    let current;
+    try {
+      current = el?.attr?.("fill");
+    } catch {
+      /* no fill to read */
+    }
+    if (String(current).startsWith(`url(#${id})`)) node.applyShapeFill?.(el, node.options.backgroundColor);
   }
   paintShapeFilter(node);
 }
