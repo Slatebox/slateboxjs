@@ -3348,8 +3348,8 @@ export class Slate {
     const node: any = this.nodes?.one?.(saved.id);
     if (!node?.editor || node.editor.isInlineEditing?.()) return false;
     if (this.nodes.allNodes.some((n: any) => n.editor?.isInlineEditing?.())) return false;
-    const { text, selection, returnFocus, fresh } = saved.draft;
-    return node.editor.startInline({ text, selection: selection ?? { start: text.length, end: text.length }, returnFocus, fresh, preventScroll: true }) === true;
+    const { text, selection, returnFocus, fresh, since } = saved.draft;
+    return node.editor.startInline({ text, selection: selection ?? { start: text.length, end: text.length }, returnFocus, fresh, since, preventScroll: true }) === true;
   }
 
   /**

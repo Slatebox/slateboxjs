@@ -39,6 +39,17 @@ export interface InlineEditOptions {
   returnFocus?: boolean;
   /** The note was just made for this edit: left with Escape and nothing in it, it goes away. */
   fresh?: boolean;
+  /** What the edit started from, when a draft is opened again (see {@link draft}). */
+  since?: InlineStart;
+}
+
+/**
+ * The note as an edit found it. Someone else may change the note while the box is open: the edit saves
+ * only what was typed since, and a new note is taken away only while nobody else has used it.
+ */
+export interface InlineStart {
+  text: string;
+  lines: string[];
 }
 
 /** An inline edit in progress: what has been typed so far and where the caret is. */
@@ -47,7 +58,22 @@ export interface InlineDraft {
   selection: { start: number; end: number } | null;
   returnFocus: boolean;
   fresh?: boolean;
+  since?: InlineStart;
 }
+
+/** The words in the editing box; the last line's own break is no word. */
+const wordsIn = (div: HTMLElement): string => (div.innerText || div.textContent || "").replace(/\n+$/, "");
+
+/** The ids of the lines on a note, from it or to it (a line is kept only by the note it starts from). */
+const linesOf = (node: Node): string[] => {
+  const ids: string[] = [];
+  for (const other of ((node.slate as any)?.nodes?.allNodes ?? []) as any[]) {
+    for (const line of other?.relationships?.getAssociations?.() ?? []) {
+      if (line.parentId === node.id || line.childId === node.id) ids.push(String(line.id));
+    }
+  }
+  return ids;
+};
 
 /**
  * Where the inline editor's text sits in the note: the note's own alignment (Left, Centre, Right;
@@ -86,6 +112,7 @@ export class Editor {
   private _inlineDiv: HTMLDivElement | null = null;
   private _returnFocus = false;
   private _fresh = false;
+  private _since: InlineStart = { text: "", lines: [] };
 
   constructor(node: Node) {
     this.node = node;
@@ -125,14 +152,15 @@ export class Editor {
     } catch {
       /* no selection to keep */
     }
-    return { text: (div.innerText || div.textContent || "").replace(/\n+$/, ""), selection, returnFocus: this._returnFocus, ...(this._fresh && { fresh: true }) };
+    return { text: wordsIn(div), selection, returnFocus: this._returnFocus, since: this._since, ...(this._fresh && { fresh: true }) };
   }
 
   /**
    * Start inline (on-canvas) text editing — Miro-style. Overlays a
    * contenteditable box exactly on the node (inside its group so it tracks
    * pan/zoom/position), pre-filled + all-selected. Enter commits, Shift+Enter
-   * inserts a newline, Escape and blur commit too: what was typed is never lost
+   * inserts a newline, Escape and blur commit too: what was typed is never lost, and
+   * a box left as it opened saves nothing, whatever others did to the note meanwhile
    * (undo brings the old words back). Escape on an emptied box keeps the old words, and a
    * `fresh` note left empty with Escape goes away.
    *
@@ -223,6 +251,8 @@ export class Editor {
     this._inlineDiv = div;
     this._returnFocus = returnFocus;
     this._fresh = options.fresh === true;
+    const since = options.since ?? { text: (placeholder ? "" : node.options.text || "").replace(/\n+$/, ""), lines: linesOf(node) };
+    this._since = since;
     this._inlineEditing = true;
     // Hide the rendered SVG text while the editor box is showing.
     (node.textElement as any)?.hide?.();
@@ -230,7 +260,9 @@ export class Editor {
     const finish = (save: boolean, fromKeyboard = false) => {
       if (!this._inlineEditing) return;
       this._inlineEditing = false;
-      const newText = (div.innerText || "").replace(/\n+$/, "");
+      const newText = wordsIn(div);
+      // Nothing typed: the note keeps what it holds now, someone else's newer words included.
+      if (newText === since.text) save = false;
       // Removing the focused editor drops focus to the page. After Enter/Escape a
       // keyboard user gets the note back instead of losing their place.
       const refocusNote = fromKeyboard && returnFocus && document.activeElement === div;
@@ -303,6 +335,8 @@ export class Editor {
     const pressedHere = new Set<string>(options.heldKey ? [options.heldKey] : []);
     div.addEventListener("keydown", (ev) => {
       ev.stopPropagation();
+      // Keys that belong to an input method (Japanese, Chinese, Korean…): Enter and Escape there choose or drop its words.
+      if (ev.isComposing || ev.keyCode === 229) return;
       if (ev.repeat && !pressedHere.has(ev.key)) {
         ev.preventDefault();
         return;
@@ -315,8 +349,10 @@ export class Editor {
         ev.preventDefault();
         const slate = node.slate as any;
         // Nothing typed: there is nothing to keep, so the note stays as it was, or goes when it was only just made.
-        const empty = !(div.innerText || div.textContent || "").trim();
-        const unused = empty && options.fresh === true && !slate?.governanceOf?.(node);
+        const empty = !wordsIn(div).trim();
+        // Someone else may have written in the new note, or drawn a line to it: then it is in use and stays.
+        const used = (node.options.text || "").trim() !== "" || linesOf(node).some((id) => !since.lines.includes(id));
+        const unused = empty && !used && options.fresh === true && !slate?.governanceOf?.(node);
         finish(!empty, true);
         if (unused && slate?.removeNode?.(node.id)) {
           slate.undoRedo?.forgetUnused?.(node.id);

@@ -280,6 +280,78 @@ describe("Editor", () => {
       expect(removed).toEqual(["node1"]);
     });
 
+    it("left as it opened, it never puts the old words back over someone else's", () => {
+      const leave: Array<() => void> = [() => key(box()!, "Escape"), () => key(box()!, "Enter"), () => box()!.dispatchEvent(new FocusEvent("blur"))];
+      for (const go of leave) {
+        mockNode.options.text = "Mine";
+        const editor = new Editor(mockNode);
+        editor.startInline();
+        mockNode.options.text = "Bo rewrote this";
+        go();
+        expect(editor.isInlineEditing()).toBe(false);
+        expect(mockNode.options.text).toBe("Bo rewrote this");
+      }
+      expect(broadcasts).toEqual([]);
+    });
+
+    it("typed words are saved when someone else changed the note too, also after a load opened the edit again", () => {
+      const editor = new Editor(mockNode);
+      editor.startInline({ caret: "end", insert: "x" });
+      mockNode.options.text = "Bo rewrote this";
+      const draft = editor.draft()!;
+      editor.cancelInline();
+      const again = new Editor(mockNode);
+      again.startInline(draft);
+      key(box()!, "Escape");
+      expect(broadcasts.map((b: any) => b.data.text)).toEqual(["Initialx"]);
+      // and a draft nothing was typed in saves nothing after the load either
+      broadcasts.length = 0;
+      mockNode.options.text = "Mine";
+      const third = new Editor(mockNode);
+      third.startInline();
+      const untouched = third.draft()!;
+      third.cancelInline();
+      mockNode.options.text = "Bo rewrote this";
+      new Editor(mockNode).startInline(untouched);
+      key(box()!, "Enter");
+      expect(broadcasts).toEqual([]);
+    });
+
+    it("a new empty note someone else wrote in or drew a line to stays", () => {
+      const removed: string[] = [];
+      mockNode.slate.removeNode = (id: string) => { removed.push(id); return true; };
+      let other: any;
+      const leave = (meanwhile: () => void) => {
+        mockNode.options.text = "";
+        const lines = [{ id: "from->node1", parentId: "from", childId: "node1" }];
+        other = { id: "from", relationships: { getAssociations: () => lines } };
+        mockNode.slate.nodes = { allNodes: [other, mockNode] };
+        new Editor(mockNode).startInline({ fresh: true });
+        meanwhile();
+        key(box()!, "Escape");
+      };
+      leave(() => { mockNode.options.text = "Bo's words"; });
+      expect(mockNode.options.text).toBe("Bo's words");
+      leave(() => { other.relationships.getAssociations().push({ id: "bo->node1", parentId: "bo", childId: "node1" }); });
+      expect(removed).toEqual([]);
+      expect(broadcasts).toEqual([]);
+      leave(() => {});
+      expect(removed).toEqual(["node1"]);
+    });
+
+    it("Enter and Escape of an input method leave the editor open and save nothing", () => {
+      const editor = new Editor(mockNode);
+      editor.startInline();
+      box()!.textContent = "にほ";
+      for (const [name, how] of [["Escape", { isComposing: true }], ["Enter", { isComposing: true }], ["Escape", { keyCode: 229 }], ["Enter", { keyCode: 229 }]] as Array<[string, KeyboardEventInit]>) {
+        expect(key(box()!, name, how).defaultPrevented).toBe(false);
+        expect(editor.isInlineEditing()).toBe(true);
+      }
+      expect(broadcasts).toEqual([]);
+      key(box()!, "Escape");
+      expect(broadcasts.map((b: any) => b.data.text)).toEqual(["にほ"]);
+    });
+
     it("ignores the auto-repeat of a key that was already held when it opened", () => {
       const editor = new Editor(mockNode);
       mockNode.options.text = "";
