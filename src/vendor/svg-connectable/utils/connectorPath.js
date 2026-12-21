@@ -119,43 +119,41 @@ export function connectorPath(end) {
     ];
   }
 
-  // Each arrowed end stops at its arrowhead's BASE, guarded to lines long enough that the trim cannot invert. At the
-  // source the line is pushed forward (its marker uses refX=arrowWidth, so the tip stays on the note's edge); at the
-  // target it is pulled back, so the stroke never pokes out of the arrowhead's sides near its point, while the
-  // base-anchored marker (refX=0) still reaches forward to put its TIP on the note's edge (pp2). A curve's control
-  // point next to that end moves with it, so the approach tangent (and the arrow's aim) is unchanged.
-  const span = Math.hypot(pp2[0] - pp1[0], pp2[1] - pp1[1]);
-  const sw = end.markerSourceSize;
-  const tw = end.markerTargetSize;
-  if (sw && points.length > 1 && span > sw * 1.5) {
-    const next = points[1];
-    toBase(points[0], [next[1], next[2]], sw, (next[0] === "C" || next[0] === "Q") && next, 1);
-  }
-  if (tw && points.length > 1 && span > tw * 1.5) {
-    const last = points[points.length - 1];
-    const curve = last[0] === "C";
-    toBase(last, curve ? [last[3], last[4]] : points[points.length - 2].slice(-2), tw, curve && last, 3);
+  // Each arrowed end stops at its arrowhead's BASE, a curve only where it is long enough that the trim cannot invert
+  // (toBase sees to that for the others). At the source the line is pushed forward (its marker uses refX=arrowWidth, so
+  // the tip stays on the note's edge); at the target it is pulled back, so the stroke never pokes out of the arrowhead's sides near its point, while the
+  // base-anchored marker (refX=0) still reaches forward to put its TIP on the note's edge (pp2). A cubic's control point
+  // next to that end moves with it, and a quadratic's end moves toward its one control point (left where it is, as the
+  // other end's tangent needs it), so the approach tangent (and the arrow's aim) is unchanged.
+  const next = points[1];
+  const last = points[points.length - 1];
+  const curved = next[0] !== "L";
+  const trims = (size) => size && (!curved || distance > size * 1.5);
+  if (trims(end.markerSourceSize)) toBase(points[0], [next[1], next[2]], end.markerSourceSize, next[0] === "C" && next, 1);
+  if (trims(end.markerTargetSize)) {
+    toBase(last, last[0] === "L" ? points[points.length - 2].slice(-2) : last.slice(-4, -2), end.markerTargetSize, last[0] === "C" && last, 3);
   }
 
   return points;
 }
 
-/** Moves a command's end point `size` toward `toward` (a point), and the control point at `at` of `control` with it. */
+/**
+ * Moves a command's end point `size` toward `toward` (a point), and the control point at `at` of `control` with it.
+ * Never past the corner `toward`: the arrowhead goes the way of the line's last run, so it would turn round there. On a
+ * run shorter than itself its tip goes on into the note instead.
+ */
 function toBase(command, toward, size, control, at) {
   const n = command.length;
-  const x = command[n - 2];
-  const y = command[n - 1];
-  let tx = toward[0] - x;
-  let ty = toward[1] - y;
-  const m = Math.hypot(tx, ty);
-  if (m > 0.001) {
-    tx /= m;
-    ty /= m;
-    command[n - 2] = x + tx * size;
-    command[n - 1] = y + ty * size;
+  const dx = toward[0] - command[n - 2];
+  const dy = toward[1] - command[n - 1];
+  const m = Math.hypot(dx, dy);
+  if (m > 0.5) {
+    const share = (control ? size : Math.min(size, m - 0.5)) / m;
+    command[n - 2] += dx * share;
+    command[n - 1] += dy * share;
     if (control) {
-      control[at] += tx * size;
-      control[at + 1] += ty * size;
+      control[at] += dx * share;
+      control[at + 1] += dy * share;
     }
   }
 }

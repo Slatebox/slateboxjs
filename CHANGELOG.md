@@ -30,6 +30,10 @@
   beside the notes were cut off at the edge. `slate.lineWords()` gives a host those boxes.
 - `slateLineLayout` keeps an arrowhead on its line: when a right-angled line went round to another side of a note, a
   picture drawn without a canvas showed the arrowhead loose at the note's corner. The canvas itself drew it right.
+- An arrowhead points at its note on short lines too. Where a line's last run was shorter than its arrowhead (a thick line,
+  or notes close together), the arrowhead could turn round and point away from the note, on the canvas and in pictures.
+  The arrowhead at the end of a quadratic curve aims along the curve again, so it reaches its note, and a picture drawn
+  without a canvas puts a short curve's arrowheads where the canvas does.
 
 ## [4.3.0] — 2026-12-22
 
