@@ -59,7 +59,7 @@ const ceilings = {
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 15,018 / 5,080, the measured size.
   'shapes.mjs': { raw: 13318, gzip: 4931 },
   // slateboxjs/draw (a drawing from a description): its own build (vite.draw.config.ts), loaded only by a host that asks
-  // for it, taking the sanitizer from ./operations.mjs. Measured at its first build (18,214 / 7,621), plus a little.
+  // for it, taking the sanitizer from ./operations.mjs. Measured before its first release (19,063 raw), plus a little.
   'draw.mjs': { raw: 19400, gzip: 8050 },
   // The code the main entry shares with operations.mjs (the operation contract, its keys and readers) and with
   // lines.mjs (the line paths): shared chunks of the main build, counted with the main entry in a plain slate.
