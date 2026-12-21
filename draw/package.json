@@ -1,0 +1,5 @@
+{
+  "main": "./index.js",
+  "module": "../dist/draw.mjs",
+  "types": "../dist/draw/index.d.ts"
+}

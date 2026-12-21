@@ -58,6 +58,9 @@ const ceilings = {
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 16,000 / 5,600, the measured size.
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 15,018 / 5,080, the measured size.
   'shapes.mjs': { raw: 13318, gzip: 4931 },
+  // slateboxjs/draw (a drawing from a description): its own build (vite.draw.config.ts), loaded only by a host that asks
+  // for it, taking the sanitizer from ./operations.mjs. Measured at its first build (18,214 / 7,621), plus a little.
+  'draw.mjs': { raw: 18600, gzip: 7800 },
   // The code the main entry shares with operations.mjs (the operation contract, its keys and readers) and with
   // lines.mjs (the line paths): shared chunks of the main build, counted with the main entry in a plain slate.
   // Measured at their first build (175,802 / 50,728 and 18,873 / 6,320), plus a little.
@@ -420,6 +423,11 @@ const covered = new Set(Object.keys(ceilings).map(name => { try { return resolve
 for (const file of dist.filter(file => file.endsWith('.mjs') && !covered.has(file))) {
   const size = readFileSync(new URL(file, distDir)).length
   if (size > 2000) problems.push(`${file} (${size} bytes) has no ceiling: give it a line here.`)
+}
+
+// The drawing prompt and its checks (slateboxjs/draw) are for a host that draws, never for a page that shows a slate.
+for (const file of dist.filter(file => file.endsWith('.mjs') && file !== 'draw.mjs')) {
+  if (/["']\.\/draw\.mjs["']/.test(readFileSync(new URL(file, distDir), 'utf8'))) problems.push(`${file} imports draw.mjs: it loads on its own (slateboxjs/draw).`)
 }
 
 const importsOf = name => [...read(name).toString('utf8').matchAll(/\bfrom\s*["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']\s*\)/g)].map(match => match[1] ?? match[2])

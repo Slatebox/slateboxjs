@@ -40,6 +40,35 @@
 import { validatePlan, applyPlanToJSON } from 'slateboxjs/operations'
 ```
 
+## Describe a drawing, get an SVG
+
+`slateboxjs/draw` turns plain words into a full-color SVG that has been checked and is safe to embed. It works with any model: you pass a function that asks yours, and the library writes the prompt, finds the drawing in the answer, checks it, and asks once more if it was not good enough. No icon service and no key of ours.
+
+```js
+import { drawSvg, drawingPlan } from 'slateboxjs/draw'
+import { SlateOperations } from 'slateboxjs'
+
+const drawing = await drawSvg({
+  describe: 'a rocket over a city at night',
+  palette: ['#1b1f4b', '#e4564f', '#ffd27a'],            // optional: your slate's colors
+  generate: (prompt) => askYourModel(prompt),            // any model: text in, text out
+})
+if (drawing.ok) SlateOperations.applySlateOperations(slate, drawingPlan(drawing, { x: 80, y: 80, width: 360 }))
+else console.warn(drawing.problems.map((problem) => problem.message))
+```
+
+The drawing lands as a real note: people move, resize, connect, copy, export and undo it like any other. `drawing.svg` is also a complete file you can put in a page or save.
+
+| Export | What it does |
+| --- | --- |
+| `drawSvg` | Asks your model for a drawing, checks it, and tries once more with the reasons if it fails. Pass `change: svg` to change a drawing in words |
+| `readDrawing` | The checks alone, for an answer you already have: safe markup, a usable frame that is filled, no missing parts, a title for screen readers |
+| `drawPrompt` | The prompt alone, as `{ system, user }`, when you call the model yourself |
+| `drawingPlan`, `redrawPlan` | The operation plan that puts a drawing on a slate, or replaces one that is there |
+| `drawingColors`, `recolorDrawing` | Reads a drawing's colors and swaps them, with no model |
+
+A model's answer is treated as hostile. Scripts, event attributes, styles, embedded pages, pictures, outside addresses, entities and patterns that multiply are refused, and the canvas checks the markup again when it draws it.
+
 ## What it is
 
 SlateboxJS is the modern Slatebox diagramming engine (version 4; see [CHANGELOG.md](CHANGELOG.md)). It is a ground-up TypeScript and SVG.js rewrite with draggable nodes, an infinite pan/zoom canvas, connectors, groups, collaboration, presentation, serialization, export, and a compatibility facade for applications built against SlateboxJS 2.x. It is also an open-source alternative to whiteboard tools such as Miro ([compare](https://slatebox.com/compare/open-source-miro-alternative/)).

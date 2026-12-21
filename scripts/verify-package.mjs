@@ -57,6 +57,11 @@ try {
     'dist/operations.cjs',
     'dist/operations/index.d.ts',
     'operations/index.js',
+    'dist/draw.mjs',
+    'dist/draw.cjs',
+    'dist/draw/index.d.ts',
+    'draw/index.js',
+    'draw/package.json',
     'dist/shapes.mjs',
     'dist/shapes.cjs',
     'dist/shapes/index.d.ts',
@@ -126,10 +131,13 @@ import { WorkshopBoard, type WorkshopBoardProps } from 'slateboxjs/workshops'
 import { validateWorkshop, encodeWorkshopFragment } from 'slateboxjs/workshops/model'
 import { mountWorkshop } from 'slateboxjs/workshops/mount'
 import { applyPlanToJSON, type SlateOperationPlan } from 'slateboxjs/operations'
+import { drawSvg, drawingPlan, type DrawResult } from 'slateboxjs/draw'
 import { DraggableRenderer, type Draggable, type DragSpecBuilder, produceAmb } from 'slateboxjs/dragology'
 import { Slate as CanvasSlate } from 'slateboxjs/canvas'
 const readOnly: InstanceType<typeof CanvasSlate> = new CanvasSlate(document.createElement('div'), { enabled: false })
 void readOnly.isDrawingLine()
+const drawn: Promise<DrawResult> = drawSvg({ describe: 'a kite', generate: async (prompt) => prompt })
+void drawn.then((d) => { if (d.ok) { const plan: SlateOperationPlan = drawingPlan(d, { x: 0, y: 0 }); void plan } })
 const fieldNotes = validateWorkshop({
   version: 1, title: 'Sound check', lanes: [{id:'notes', label:'Notes'}, {id:'check', label:'Rehearsal', capacity:2}],
   cards: [{id:'cue', label:'Try a headphone cue', laneId:'notes'}]
