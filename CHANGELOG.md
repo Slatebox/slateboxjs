@@ -12,6 +12,7 @@
 
 ### Changed
 
+- Escape keeps the words you typed. A note made from another note that you never used goes away.
 - Escape in a note's text keeps what was typed, as Enter does; undo brings the old words back, and an emptied box leaves them as they were. A note made for the edit
   (`startInline({ fresh: true })`, and the notes the connect dots make) goes away when it is left empty with Escape,
   unless someone else has written in it or drawn a line to it. The note it was made from is selected again, with the keyboard focus for
