@@ -19,6 +19,12 @@ export interface Stamp {
 }
 
 /**
+ * How the key (`k`) of the marker starts that a host stores with an earlier version it put back: `restored_<t>`. One that
+ * says no more than that names its restore by its time.
+ */
+export const RESTORED = "restored_";
+
+/**
  * An earlier version a host put back (options.collabBaseline of the document it stored then). What the room held before
  * it is not drawn over it, whatever people's clocks say (collabRoom.beforeRestore).
  */

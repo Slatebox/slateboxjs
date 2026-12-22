@@ -117,6 +117,7 @@ import { relayCredentials, type RelayCredentials, type RelayRole } from "./RoomT
 import {
   compareStamps,
   REPLACED,
+  RESTORED,
   TRADED,
   VIEW_ONLY,
   withoutNote,
@@ -689,7 +690,11 @@ export class Collab {
     return this.clock;
   }
 
-  private sawTime(timestamp: unknown): void {
+  /**
+   * What this page writes next is later than this. For a host too: a stored slate that says how far its room had gone
+   * (roomTime below) says it here once it is loaded, since the relay may have dropped the room meanwhile.
+   */
+  public sawTime(timestamp: unknown): void {
     if (typeof timestamp === "number" && timestamp > this.clock) this.clock = timestamp;
   }
 
@@ -730,8 +735,9 @@ export class Collab {
   }
 
   /** This slate is built on a version put back, by its document or by someone's replacement of a slate that was. */
-  private takeRestored(marker?: Partial<Restored> | null): void {
-    const { all, seen } = marker ?? {};
+  private takeRestored(marker?: Partial<Restored & Stamp> | null): void {
+    const { seen, k, t, all = k?.startsWith?.(RESTORED) ? t : 0 } = marker ?? {};
+    this.sawTime(seen);
     if (all! > (this.restored?.all ?? 0)) this.restored = { all: all!, ...(seen !== undefined && { seen }) };
   }
 

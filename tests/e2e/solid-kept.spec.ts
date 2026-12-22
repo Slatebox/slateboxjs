@@ -79,7 +79,7 @@ for (const clock of [-120_000, -4_000, 4_000, 120_000]) {
     const all = Date.now();
     const version = structuredClone(seed) as any;
     version.nodes.push({ ...structuredClone(seed.nodes[2]), options: { ...seed.nodes[2].options, id: "kept", xPos: 80, yPos: 400 } });
-    version.options.collabBaseline = { id: room, t: all, c: 0, k: "restored", all, seen };
+    version.options.collabBaseline = { id: room, t: all, c: 0, k: `restored_${all}`, all, seen };
     const here = await open(browser, room, { doc: version });
     await quiet(here);
     expect((await said(here)).words).toBe("words");
