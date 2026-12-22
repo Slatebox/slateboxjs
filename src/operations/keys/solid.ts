@@ -6,10 +6,16 @@
 import type { SolidFields } from "../../solid/types";
 import type { NodeKey } from "./node";
 import type { SlateKey } from "./slate";
-import { fits, mergeSpace3d, SOLID_OPTIONS, SPACE3D } from "./solidRules";
+import { fits, inOrder, mergeSpace3d, SOLID_OPTIONS, SPACE3D } from "./solidRules";
 import type { ValueSpec } from "./values";
 
 type Rules = typeof SPACE3D;
+/** A field of words from several lists: at most one of each. */
+const words = (lists: ReadonlyArray<readonly string[]>): ValueSpec => ({
+  type: "custom",
+  check: (value, label) => (value === null || inOrder(lists, value) ? null : `${label} must be at most one word of each: ${lists.map((list) => list.join(", ")).join("; ")}; or null.`),
+  schema: { type: ["string", "null"], description: `Shown when presenting only; at most one word of each: ${lists.map((list) => list.join(" ")).join("; ")}. As in "ball glass".` },
+});
 /** solidKind is `kind` in a plan. */
 const planKey = (option: string) => option.slice(5).toLowerCase();
 
@@ -19,7 +25,7 @@ const spec = (rules: Rules, name = (key: string) => key): ValueSpec => ({
   fields: Object.fromEntries(
     Object.entries(rules).map(([key, rule]) => [
       name(key) + "?",
-      typeof rule[0] === "string" ? { type: "enum", nullable: true, values: rule as string[] } : { type: "number", nullable: true, min: rule[0], max: rule[1] as number },
+      Array.isArray(rule[0]) ? words(rule as string[][]) : typeof rule[0] === "string" ? { type: "enum", nullable: true, values: rule as string[] } : { type: "number", nullable: true, min: rule[0] as number, max: rule[1] as number },
     ]),
   ),
 });
@@ -34,12 +40,12 @@ export const readSpace3d = (options: Record<string, any>) => readFields(SPACE3D,
 
 /** The options a `solid` change names, each with its new value: null takes it off. */
 const solidOptions = (value: SolidFields | null): Record<string, any> =>
-  Object.fromEntries(Object.keys(SOLID_OPTIONS).map((option) => [option, value && (value as any)[planKey(option)]]).filter(([, each]) => each !== undefined));
+  Object.fromEntries(Object.entries(SOLID_OPTIONS).map(([option, rule]) => { const each = value && (value as any)[planKey(option)]; return [option, each && Array.isArray(rule[0]) ? inOrder(rule, each) : each]; }).filter(([, each]) => each !== undefined));
 
 export const SOLID_KEY: NodeKey = {
   spec: () => spec(SOLID_OPTIONS, planKey),
   description:
-    "The note in 3D: {kind: add (solid), cut (a hole in the note under it) or flat, thickness, depth (a hole's; none goes through), base (height of its underside)}, lengths in canvas units. null is automatic.",
+    "The note in 3D: {kind: add (solid), cut (a hole in the note under it) or flat, thickness, depth (a hole's; none goes through), base (height of its underside), form (its body in a talk)}, lengths in canvas units. null is automatic.",
   store: (options, value) => {
     for (const [option, each] of Object.entries(solidOptions(value))) {
       if (each === null) delete options[option];

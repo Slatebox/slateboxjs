@@ -140,6 +140,8 @@ export interface SolidFields {
   thickness?: number | null;
   depth?: number | null;
   base?: number | null;
+  /** How it stands up while it is presented: at most one word of each (slab dome ball gem drum puff paper panel relief; matte glossy glass metal glow; stands lies). Nothing in a file or a measure. */
+  form?: string | null;
 }
 
 /** Why a note is drawn flat and is in no file. */

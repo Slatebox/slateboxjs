@@ -5,8 +5,8 @@
  * must not go for everyone else. There are three such things:
  *
  * - Fields. A page from before 3D does not take the packages that set it. Every replacement says which fields its page knows
- *   (data.solid, a number, collabRoom.writeToRoom: 3D is 1, a page from before it says nothing), and a clear someone means
- *   always comes from a page that knows the field. For the others this page's own values stand, for the slate, for every note
+ *   (data.solid, a number, collabRoom.writeToRoom: 3D is 1, the bodies of a presentation 2, a page from before 3D says
+ *   nothing), and a clear someone means always comes from a page that knows the field. For the others this page's own values stand, for the slate, for every note
  *   on both, and for a note that was here until it was deleted.
  * - Sizes. Such a page draws a note under 20 units at 20 (a saved run is stored for it that way).
  * - Notes. A run an agent saved is drawn by every page itself and is never in the room, so a page may lack notes of one: an
@@ -31,6 +31,8 @@ import { REPLACED, withoutNote, type RoomEntry, type Stamp } from "./collabShare
 export const KEPT_OPTIONS: ReadonlyArray<{ note: string[]; slate: string[] }> = [
   // Those of operations/keys/solidRules.ts SOLID_OPTIONS (a test holds the two equal).
   { note: ["solidKind", "solidThickness", "solidDepth", "solidBase"], slate: ["space3d"] },
+  // A page from before the bodies of a presentation knows the four above and not this one.
+  { note: ["solidForm"], slate: [] },
 ];
 
 /** The smallest note a page from before 3D takes; it draws a smaller one at this size. */
@@ -112,7 +114,7 @@ export function keepSolid(collab: any, entry: Entry, joining: boolean): boolean 
         lacked.add(options?.id);
         continue;
       }
-      const sides = smaller(from, options);
+      const sides = known ? [] : smaller(from, options);
       for (const side of sides) options[side] = from[side];
       if (keep(from, options, fieldsSince(known, "note")) || sides.length) changed = true;
     }
@@ -120,7 +122,7 @@ export function keepSolid(collab: any, entry: Entry, joining: boolean): boolean 
   // The notes a replacement would take away. Only an undo or a redo is drawn from a history that may lack a note.
   const has = new Set((snapshot.nodes ?? []).map(idOf));
   const going = (slate.nodes.allNodes ?? []).filter((note: any) => !has.has(note.options.id));
-  if (going.length && (joining || (older ? /^(un|re)do$/.test(sent.action) : sent.removed))) {
+  if (going.length && (joining || (known ? sent.removed : /^(un|re)do$/.test(sent.action)))) {
     const aside = new Set<unknown>([...(sent.removed ?? []), ...(sent.held ?? []), ...(collab.trades?.keys() ?? []), ...(collab.ownTrades?.keys() ?? [])]);
     const now = parsed(slate.exportJSON());
     for (const { options: { id } } of going) if (!aside.has(id) && !collabMap.has("trade:" + id) && !toldOf(collab, id)) stays.add(id);

@@ -5,8 +5,8 @@
  * A field that is absent is automatic. The note's fields are flat options, because undo and other people's changes merge
  * one option at a time. solidDepth is apart from solidThickness so that a solid turned into a hole starts as a through hole.
  */
-/** A number's least and most, or the words a field takes. */
-type Rule = readonly [least: number, most: number] | readonly string[];
+/** A number's least and most, the words a field takes, or lists of words of which it takes at most one each, in one string. */
+type Rule = readonly [least: number, most: number] | readonly string[] | ReadonlyArray<readonly string[]>;
 
 const LENGTH: Rule = [0.01, 5000];
 /** The note options. Plan key `solid` names them without their "solid": solidKind is kind. */
@@ -15,6 +15,9 @@ export const SOLID_OPTIONS: Record<string, Rule> = {
   solidThickness: LENGTH,
   solidDepth: LENGTH,
   solidBase: [-5000, 5000],
+  // How the note stands up while it is presented: its body, what it is made of, and whether it gets up. For showing only:
+  // no part file, no check and no measure reads it (SHAPES.md 6.4). One string, so that a choice arrives whole.
+  solidForm: [["slab", "dome", "ball", "gem", "drum", "puff", "paper", "panel", "relief"], ["matte", "glossy", "glass", "metal", "glow"], ["stands", "lies"]],
 };
 /** The fields of the slate option space3d (beside its v: 1), and of plan key `space3d`. */
 export const SPACE3D: Record<string, Rule> = {
@@ -23,9 +26,15 @@ export const SPACE3D: Record<string, Rule> = {
   thickness: LENGTH,
 };
 
+/** The words of `value` in the order of their lists; null when one is unknown, or two are from one list. */
+export const inOrder = (lists: readonly any[], value: any): string | null => {
+  const words = typeof value === "string" ? value.split(" ") : [];
+  const known = lists.map((list) => words.find((word) => list.includes(word))).filter(Boolean);
+  return known.length && known.length === words.length ? known.join(" ") : null;
+};
 /** Whether a field may hold this value. */
 export const fits = (rule: readonly any[], value: any): boolean =>
-  rule.includes(value) || (typeof value === "number" && value >= rule[0] && value <= rule[1]);
+  Array.isArray(rule[0]) ? inOrder(rule, value) !== null : rule.includes(value) || (typeof value === "number" && value >= rule[0] && value <= rule[1]);
 
 /**
  * `changes` to space3d written into the slate's options: null takes a field off, null in place of the changes takes them

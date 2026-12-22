@@ -1,4 +1,5 @@
 /** resolveSolids: every fixture (tests/fixtures/solid), the rules beside them one by one, and any order of the notes. */
+import { readdirSync, readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ArtworkPiece } from "../../src/solid/artwork";
 import { regionArea } from "../../src/solid/geom";
@@ -18,6 +19,15 @@ const slate = (notes: any[], space: any = SPACE): any => made(notes, space);
 const solids = (model: SolidModel) => Object.fromEntries(model.solids.map((s) => [s.id, s])) as Record<string, Solid>;
 const area = (regions: Region[]) => regions.reduce((sum, each) => sum + regionArea(each), 0);
 const reasons = (model: SolidModel) => Object.fromEntries(model.flats.map(({ noteId, reason }) => [noteId, reason]));
+
+it("never reads how a note stands up when it is presented: no part, no file and no check depends on it", () => {
+  const notes = (form?: string) => [note("a", 0, 0, 100, 80, form ? { solidForm: form } : {}), circle("b", 200, 40, 30, { solidKind: "cut", ...(form ? { solidForm: form } : {}) })];
+  for (const form of ["ball glass", "slab", "panel stands"]) expect(resolveSolids(slate(notes(form)))).toEqual(resolveSolids(slate(notes())));
+  // The view alone knows the word.
+  const files = readdirSync("src/solid", { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".ts") && !file.startsWith("view"));
+  expect(files.length).toBeGreaterThan(20);
+  expect(files.filter((file) => readFileSync(`src/solid/${file}`, "utf8").includes("solidForm"))).toEqual([]);
+});
 
 /** The same order every run. */
 const shuffled = <T>(items: T[], seed: number): T[] => {

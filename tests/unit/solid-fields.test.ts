@@ -8,7 +8,7 @@ import {
   applyPlanToJSON, describeOperations, DOCUMENT_OPTION_KEYS, NODE_KEYS, readSlate, SLATE_KEYS, slateOperationPlanSchema,
   solidDiff, summarizeSlate, toSlateDocument, validatePlan,
 } from "../../src/operations";
-import { mergeSpace3d, SOLID_OPTIONS } from "../../src/operations/keys/solidRules";
+import { fits, inOrder, mergeSpace3d, SOLID_OPTIONS } from "../../src/operations/keys/solidRules";
 import { v1NodeToV2, v2NodeToV1 } from "../../src/core/compat";
 import { Collab } from "../../src/core/Collab";
 import { KNOWN_FIELDS } from "../../src/core/collabRoom";
@@ -62,7 +62,7 @@ describe("plan key solid", () => {
       [{ base: Number.NaN }, /solid\.base must be a number from -5000 to 5000\./],
       [{ height: 4 }, /solid has an unknown field: height\./],
       [{ constructor: 4 }, /solid has an unknown field: constructor\./],
-      ["cut", /solid must be an object \{kind\?, thickness\?, depth\?, base\?\}, or null\./],
+      ["cut", /solid must be an object \{kind\?, thickness\?, depth\?, base\?, form\?\}, or null\./],
     ];
     for (const [solid, sentence] of cases) {
       const checked = validatePlan(set("a", { solid }), say);
@@ -98,6 +98,28 @@ describe("plan key solid", () => {
     const [a, b] = summarizeSlate(slate(note("a", HOLE), note("b"))).nodes;
     expect(a.solid).toEqual({ kind: "cut", depth: 6 });
     expect("solid" in b).toBe(false);
+  });
+});
+
+describe("form, how a note stands up when it is presented", () => {
+  const form = (value: any) => applyPlanToJSON(slate(note("a")), set("a", { solid: { form: value } }), say).slate.nodes[0].options.solidForm;
+  it("is stored in one order whatever order it is said in, beside the other fields, and null takes it off", () => {
+    expect([form("glass ball"), form("ball glass"), form("lies metal drum"), form("stands")]).toEqual(["ball glass", "ball glass", "drum metal lies", "stands"]);
+    const has = slate(note("a", { ...ALL, solidForm: "gem" }));
+    expect(readSlate(has).nodes[0].solid).toEqual({ kind: "add", thickness: 12, depth: 5, base: -4, form: "gem" });
+    expect(fieldsOf(applyPlanToJSON(has, set("a", { solid: { form: null } }), say).slate.nodes[0].options)).toEqual(ALL);
+  });
+  it("refuses a word it does not know, two of a kind, and what is no words at all", () => {
+    for (const value of ["melted", "ball gem", "ball ball", "ball  glass", "", " ball", "Ball", 7, ["ball"], {}, true]) {
+      expect(fits(SOLID_OPTIONS.solidForm, value), JSON.stringify(value)).toBe(false);
+      expect(validatePlan(set("a", { solid: { form: value } }), say).errors.join(" "), JSON.stringify(value)).toMatch(/solid\.form must be at most one word of each: slab, dome, .*; matte, .*; stands, lies; or null\./);
+    }
+    expect(inOrder(SOLID_OPTIONS.solidForm, "glow puff")).toBe("puff glow");
+  });
+  it("is told to models with its words", () => {
+    const { form: told } = (describeOperations() as any).noteKeys.solid.properties;
+    expect(told.type).toEqual(["string", "null"]);
+    for (const list of SOLID_OPTIONS.solidForm as string[][]) for (const word of list) expect(told.description).toContain(word);
   });
 });
 
@@ -180,7 +202,7 @@ describe("a note of 2 units", () => {
 
 describe("the lists agree", () => {
   it("solidKeep, which cannot import the rules without a chunk of its own, holds the same options", () => {
-    expect(KEPT_OPTIONS[0].note).toEqual(Object.keys(SOLID_OPTIONS));
+    expect(KEPT_OPTIONS.flatMap((each) => each.note)).toEqual(Object.keys(SOLID_OPTIONS));
     expect(SLATE_KEYS[KEPT_OPTIONS[0].slate[0]]).toBeDefined();
     expect(KNOWN_FIELDS).toBe(KEPT_OPTIONS.length);
   });
@@ -292,9 +314,24 @@ describe("on a canvas", () => {
     live.collab = collab;
     expect(sent).toEqual([
       { type: "onNodeOptionsChanged", data: { id: "a", options: { solidThickness: 20, solidDepth: null } } },
-      { type: "onNodeOptionsChanged", data: { id: "b", options: { solidKind: null, solidThickness: null, solidDepth: null, solidBase: null } } },
+      { type: "onNodeOptionsChanged", data: { id: "b", options: { solidKind: null, solidThickness: null, solidDepth: null, solidBase: null, solidForm: null } } },
       { type: "onSlateSpace3dChanged", data: { space3d: { unit: "cm" } } },
     ]);
+  });
+
+  it("a form from the room is taken as it is, one nobody knows changes nothing, and undo brings it back", async () => {
+    const live = await canvas(start()), send = (options: any) => new Invoker(live).onNodeOptionsChanged({ type: "onNodeOptionsChanged", data: { id: "c", options } } as any);
+    send({ solidForm: "ball glass" });
+    send({ solidForm: "melted" });
+    expect(savedNote(live, "c").solidForm).toBe("ball glass");
+    const history = live.undoRedo;
+    history.clear();
+    history.snap(true);
+    await applySlateOperations(live, plan({ kind: "update_nodes", target: { ids: ["c"] }, changes: { solid: { form: "gem" } } }), say).applied;
+    expect(savedNote(live, "c").solidForm).toBe("gem");
+    history.undo();
+    await built(live);
+    expect(savedNote(live, "c").solidForm).toBe("ball glass");
   });
 
   it("two people's changes to one note both stand, whichever comes first", async () => {
@@ -429,6 +466,17 @@ describe("in a room with a page from before 3D", () => {
     expect(here.host.nodes.one("a").options.xPos).toBe(77);
     // A note this page did not have comes as the older page has it.
     expect(here.solid("c")).toEqual(HOLE);
+  });
+
+  it("one from before the bodies of a presentation knows the other fields: its undo clears those it means to, and no choice of body", async () => {
+    const chosen = () => ({ options: {}, notes: { a: { ...ALL, solidForm: "ball glass" }, b: { solidForm: "gem" } } }), [here, old] = [page(room, 10, chosen()), page(room, 20)];
+    old.map.set("old-undo", { type: "onSlateReplaced", clientID: 20, timestamp: 5_000_000_000_000, data: { action: "undo", solid: 1, snapshot: JSON.stringify({ options: { id: "s1" }, nodes: [note("a", HOLE), note("b")] }) } });
+    await old.sync();
+    await here.sync();
+    expect(here.solid("a")).toEqual({ ...HOLE, solidForm: "ball glass" });
+    expect(here.solid("b")).toEqual({ solidForm: "gem" });
+    await here.sync();
+    expect(here.replacement().data.solid).toBe(KNOWN_FIELDS);
   });
 
   it("the page that kept them puts them in the room, once, so someone who joins later has them; its host saves again", async () => {

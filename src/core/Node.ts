@@ -296,6 +296,8 @@ export interface NodeOptions {
   solidDepth?: number;
   /** The height of its underside over the floor; absent, it rests on what holds it. */
   solidBase?: number;
+  /** How it stands up when presented: at most one word each of body, material and pose ("ball glass"). For showing only. */
+  solidForm?: string;
   /** Provenance of a note drawn by an outside model, written as data-sb-accent ("raster", "svg"). */
   sbAccent?: string | null;
 
