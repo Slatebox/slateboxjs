@@ -74,21 +74,25 @@ export function canonical(values: readonly string[], value: unknown): string | u
   return values.find((item) => item.toLowerCase() === wanted);
 }
 
+/** The keys of `value` that are not `known`; none when it is `saved` (a plan carried out by a newer version): they are taken out of it. */
+export const unknownKeys = (value: Record<string, any>, known: readonly string[], saved?: boolean): string[] =>
+  Object.keys(value).filter((key) => !known.includes(key) && !(saved && delete value[key]));
+
 /** Every problem of a value, a sentence each: those of an object's fields, or the one of a plain value. */
-export function valueErrors(spec: ValueSpec, value: unknown, label: string): string[] {
+export function valueErrors(spec: ValueSpec, value: unknown, label: string, saved?: boolean): string[] {
   if (spec.type !== "fields") return [(spec.type === "custom" ? spec.check(value, label) : checkValue(spec, value, label)) ?? []].flat();
   if (value === null && spec.nullable) return [];
   const names = Object.keys(spec.fields);
   if (!isObject(value)) return [`${label} must be ${spec.a ?? "an object"} {${names.join(", ")}}${spec.nullable ? ", or null" : ""}.`];
   const known = names.map((name) => name.replace("?", ""));
   return [
-    ...Object.keys(value).filter((key) => !known.includes(key)).map((key) => `${label} has an unknown field: ${key}.`),
-    ...known.flatMap((key, i) => (value[key] === undefined && key !== names[i] ? [] : valueErrors(spec.fields[names[i]], value[key], `${label}.${key}`))),
+    ...unknownKeys(value, known, saved).map((key) => `${label} has an unknown field: ${key}.`),
+    ...known.flatMap((key, i) => (value[key] === undefined && key !== names[i] ? [] : valueErrors(spec.fields[names[i]], value[key], `${label}.${key}`, saved))),
   ];
 }
 
 /** Returns the error sentence for a value, or null when it is acceptable. */
-export function checkValue(spec: ValueSpec, value: unknown, label: string): string | null {
+export function checkValue(spec: ValueSpec, value: unknown, label: string, saved?: boolean): string | null {
   if (value === null && (spec as { nullable?: boolean }).nullable) return null;
   switch (spec.type) {
     case "string":
@@ -146,7 +150,7 @@ export function checkValue(spec: ValueSpec, value: unknown, label: string): stri
         ? null
         : `${label} must be 1 to 64 letters, digits, _ or -${spec.nullable ? ", or null" : ""}.`;
     default:
-      return valueErrors(spec, value, label)[0] ?? null;
+      return valueErrors(spec, value, label, saved)[0] ?? null;
   }
 }
 

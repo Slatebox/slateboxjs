@@ -21,7 +21,7 @@ import { NODE_CHANGE_KEYS, NODE_INTENT_KEYS, NODE_KEYS, NODE_STYLE_KEYS } from "
 import { CONNECTOR_KEYS, CONNECTOR_STYLE_KEYS, CONNECTOR_UNSET_KEYS } from "./keys/connector";
 import { checkBackground, checkStyle, SLATE_KEYS } from "./keys/slate";
 import { checkSelector } from "./keys/selector";
-import { checkValue, isObject, type Lists, type ValueSpec } from "./keys/values";
+import { checkValue, isObject, unknownKeys, type Lists, type ValueSpec } from "./keys/values";
 import { readMediaValue } from "./media";
 import { readPhotoValue } from "./photo";
 import { readInkValue } from "./ink";
@@ -40,7 +40,11 @@ export interface ValidateOptions extends ContractOptions {
    * (null for a CONNECTOR_UNSET_KEYS key), as the line was before the edit it takes back set one.
    */
   unset?: boolean;
-  /** A plan the server already carried out, applied again (ApplyOptions.replay): what it took off stays off. */
+  /**
+   * A plan the server already carried out, applied again (ApplyOptions.replay): what it took off stays off. It can be
+   * from a newer version than this page's, so a kind, a field, a key or a field of a key's value that is not known here
+   * is no error: it is taken out of `plan`, which this changes, and the rest is applied.
+   */
   replay?: boolean;
 }
 
@@ -50,14 +54,14 @@ function checkKeys(
   prefix: string,
   noun: string,
   check: (key: string, value: unknown, errors: string[]) => void,
-  { required = true, plural = `${noun}s` }: { required?: boolean; plural?: string } = {},
+  { required = true, plural = `${noun}s`, saved }: { required?: boolean; plural?: string; saved?: boolean } = {},
 ): string[] {
   const errors: string[] = [];
   if (values === undefined && !required) return errors;
-  if (!isObject(values) || (required && !Object.keys(values).length)) {
+  if (!isObject(values) || (required && !saved && !Object.keys(values).length)) {
     return [required ? `${prefix} requires at least one ${noun}.` : `${prefix} ${plural} must be an object.`];
   }
-  const unknown = Object.keys(values).filter((key) => !allowed.includes(key));
+  const unknown = unknownKeys(values, allowed, saved);
   if (unknown.length) errors.push(`${prefix} contains unsupported ${plural}: ${unknown.join(", ")}.`);
   for (const [key, value] of Object.entries(values)) {
     if (allowed.includes(key)) check(key, value, errors);
@@ -65,10 +69,10 @@ function checkKeys(
   return errors;
 }
 
-function nodeValueCheck(lists: Lists, label: string) {
+function nodeValueCheck(lists: Lists, label: string, saved?: boolean) {
   return (key: string, value: unknown, errors: string[]) => {
     const spec = NODE_INTENT_KEYS[key]?.spec ?? NODE_KEYS[key].spec(lists);
-    const problem = checkValue(spec, value, `${label} ${key}`);
+    const problem = checkValue(spec, value, `${label} ${key}`, saved);
     if (problem) errors.push(problem);
   };
 }
@@ -89,10 +93,11 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
   const lists = contractLists(options);
   const limits = contractLimits(options);
   const userMessage = options.userMessage || "";
+  const saved = options.replay;
   if (!isObject(plan)) return { valid: false, errors: ["The operation plan must be an object."] };
   const errors: string[] = [];
   for (const key of Object.keys(plan)) {
-    if (key !== "message" && key !== "operations") errors.push(`The plan has an unknown field: ${key}.`);
+    if (key !== "message" && key !== "operations" && !saved) errors.push(`The plan has an unknown field: ${key}.`);
   }
   if (typeof plan.message !== "string" || !plan.message.trim()) {
     errors.push("A natural completion message is required.");
@@ -116,12 +121,12 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
   (Array.isArray(plan.operations) ? plan.operations : []).forEach((operation: any, index: number) => {
     const prefix = `Operation ${index + 1}`;
     if (!isObject(operation) || !SLATE_OPERATION_KINDS.includes(operation.kind)) {
+      if (saved && operation) return;
       errors.push(`${prefix} has an unsupported kind.`);
       return;
     }
     const fields = OPERATION_FIELDS[operation.kind as keyof typeof OPERATION_FIELDS];
-    const unknown = Object.keys(operation).filter((key) => !fields.includes(key));
-    for (const key of unknown) errors.push(`${prefix} has an unknown field: ${key}.`);
+    for (const key of unknownKeys(operation, fields, saved)) errors.push(`${prefix} has an unknown field: ${key}.`);
     // One value against its spec, named "<prefix> <label>" in the error.
     const check = (spec: ValueSpec, value: unknown, label: string) => {
       const problem = checkValue(spec, value, `${prefix} ${label}`);
@@ -208,7 +213,7 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
                 ? ["arrangement", "gap", ...(placement.connect === true ? ["relativeTo", "connect"] : [])]
                 : ["relativeTo", "direction", "arrangement", "gap", "connect"];
             for (const key of Object.keys(placement)) {
-              if (!allowed.includes(key)) {
+              if (!allowed.includes(key) && !(saved && delete placement[key])) {
                 errors.push(
                   operation.x !== undefined && ["relativeTo", "direction", "connect"].includes(key)
                     ? `${prefix} gives x and y, so placement cannot also give ${key}.`
@@ -235,7 +240,7 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
             if (placement.gap !== undefined) check({ type: "number", min: 0, max: 2000 }, placement.gap, "placement.gap");
           }
         }
-        errors.push(...checkKeys(operation.style, NODE_STYLE_KEYS, prefix, "node style", nodeValueCheck(lists, prefix), { required: false }));
+        errors.push(...checkKeys(operation.style, NODE_STYLE_KEYS, prefix, "node style", nodeValueCheck(lists, prefix, saved), { required: false, saved }));
         if (stringList(operation.ids)) operation.ids.forEach((id: string) => knownIds.add(id));
         return;
       }
@@ -244,7 +249,7 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
       case "arrange_nodes": {
         select("target");
         if (operation.kind === "update_nodes") {
-          errors.push(...checkKeys(operation.changes, NODE_CHANGE_KEYS, prefix, "node change", nodeValueCheck(lists, prefix), { plural: "changes" }));
+          errors.push(...checkKeys(operation.changes, NODE_CHANGE_KEYS, prefix, "node change", nodeValueCheck(lists, prefix, saved), { plural: "changes", saved }));
         }
         if (operation.kind === "delete_nodes") {
           const everything = isObject(operation.target) && operation.target.all === true && Object.keys(operation.target).length === 1;
@@ -299,7 +304,7 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
             errors.push(`${prefix} connector ids can be at most ${CONNECTOR_ID_MAX_LENGTH} characters.`);
           }
         }
-        errors.push(...checkKeys(operation.style, CONNECTOR_STYLE_KEYS, prefix, "connection style", connectorValueCheck(prefix), { required: false }));
+        errors.push(...checkKeys(operation.style, CONNECTOR_STYLE_KEYS, prefix, "connection style", connectorValueCheck(prefix), { required: false, saved }));
         if (stringList(operation.ids)) operation.ids.forEach((id: string) => knownConnections.add(id));
         const fromIds = operation.from?.ids;
         const toIds = operation.to?.ids;
@@ -325,7 +330,7 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
           for (const end of ["from", "to"]) select(end);
         }
         if (operation.kind === "update_connections") {
-          errors.push(...checkKeys(operation.changes, Object.keys(CONNECTOR_KEYS), prefix, "connection change", connectorValueCheck(prefix, Boolean(options.unset || options.replay))));
+          errors.push(...checkKeys(operation.changes, Object.keys(CONNECTOR_KEYS), prefix, "connection change", connectorValueCheck(prefix, Boolean(options.unset || saved)), { saved }));
           const changes = isObject(operation.changes) ? operation.changes : {};
           // Each end goes one place, and is pinned or followed once.
           if (changes.toNote !== undefined && changes.toPoint !== undefined) errors.push(`${prefix} moves the far end with toNote or toPoint, not both.`);
@@ -349,9 +354,9 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
               list.push(...checkStyle(value, `${prefix} style`, lists.fonts));
               return;
             }
-            const problem = checkValue(SLATE_KEYS[key].spec, value, `${prefix} ${key}`);
+            const problem = checkValue(SLATE_KEYS[key].spec, value, `${prefix} ${key}`, saved);
             if (problem) list.push(problem);
-          }),
+          }, { saved }),
         );
         if (isObject(operation.changes) && operation.changes.background !== undefined && !STYLE_INTENT.test(userMessage)) {
           errors.push(`${prefix} cannot change the canvas background unless the user explicitly asks for it.`);
