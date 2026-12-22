@@ -21,7 +21,7 @@ void main() {
   vec4 where = placeAt(item), color = inkAt(item), mark = itemAt(item, 2), size = itemAt(item, 4);
   float wears = floor(gMore.z * .1 + .01); bool whole = wears > .5; vMade = gMore.z - 10. * wears; vRise = clamp(where.w * 12., 0., 1.);
   // What a drawing leaves open shows the page behind it, and none of it is as see-through as its own first piece. Until a note gets up its picture alone is there.
-  vOpen = step(1.5, wears); vBent = gBody.w;
+  vOpen = step(1.5, wears); vBent = gBody.x > 0. ? 1. + step(.01, gBody.w) : 0.;
   if (whole && where.w < .01) { gl_Position = NOWHERE; return; }
   if (wears > 1.5) color = vec4(pow(uGround, vec3(2.2)), color.a / max(.004, itemAt(item, 1).a));
   // Glass lets the room through once it is up; until then it is as solid as the note.
@@ -63,7 +63,8 @@ void main() {
   vec3 color = base * mix(vec3(1.), lit * mix(vec3(.88, .96, 1.14), vec3(1.), min(1., lit)), on);
   // Round a drum the shade comes on slowly: its own shadow would end in a line down its front.
   float shaded = 1. - getShadowMask();
-  if (vBent > 0.) shaded = mix(.75, shaded, smoothstep(.1, .6, dot(now, key)));
+  // And the light only grazes the front of what stands, where every little step would lay a shadow over all that is under it.
+  if (vBent > .5) shaded = mix(vBent > 1.5 ? .75 : shaded * .25, shaded, smoothstep(.1, .6, dot(now, key)));
   float dim = shaded * uShadow * uLight * mix(.35, 1., smoothstep(.2, .9, n.z));
   color = mix(color, color * uShade, dim);
   float seen = vColor.a, shine = pow(max(0., dot(now, normalize(key + eye))), 60.) * bare * (1. - dim);
