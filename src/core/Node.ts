@@ -25,7 +25,7 @@ import { Images } from "./Images";
 import type { MediaNote } from "./MediaNote";
 import { loadMediaNote, mediaNoteNow, partsBuiltIn } from "./slateParts";
 import { Editor } from "./Editor";
-import { drawToolPill, PILL_NEUTRAL, PILL_RADIUS, type PillTool } from "./toolPill";
+import { PILL_NEUTRAL, PILL_RADIUS, toolPill, type PillTool } from "./toolPill";
 import { Links } from "./Links";
 import { Filters } from "./Filters";
 import { refreshNotePaint, removeNotePaint, resizeNotePaint, paintGradientFill, contrastColorOf } from "./Paint";
@@ -3833,41 +3833,12 @@ export class Node {
     // (which sits ~topOffset(35)+radius(8) ≈ 43px above the node top). Without the
     // extra clearance the pill overlaps and covers that top "create relationship"
     // dot on hover.
-    const bar = drawToolPill(container, "node", cx, topY - (PILL_RADIUS + 28 + 36), tools, Node.drawToolIcon);
+    const bar = toolPill(container, "node", cx, topY - (PILL_RADIUS + 28 + 36), tools);
     this._nodeCog = bar;
     try {
       slate.markersContainer?.front?.();
     } catch (e) {
       /* noop */
-    }
-  }
-
-  /** Draw a crisp monochrome line-icon (delete/plug/cog) centered at (cx,cy). */
-  public static drawToolIcon(g: any, kind: string, cx: number, cy: number, color: string): void {
-    const s = { color, width: 1.6, linecap: "round", linejoin: "round" };
-    if (kind === "delete") {
-      // trash can
-      g.line(cx - 6, cy - 5, cx + 6, cy - 5).stroke(s); // lid
-      g.line(cx - 2.5, cy - 5, cx - 2, cy - 7.5).stroke(s);
-      g.line(cx + 2.5, cy - 5, cx + 2, cy - 7.5).stroke(s);
-      g.line(cx - 2, cy - 7.5, cx + 2, cy - 7.5).stroke(s); // handle
-      g.path(`M ${cx - 4.5} ${cy - 4} L ${cx - 3.8} ${cy + 6.5} L ${cx + 3.8} ${cy + 6.5} L ${cx + 4.5} ${cy - 4}`)
-        .fill("none")
-        .stroke(s);
-      g.line(cx - 1.3, cy - 2, cx - 1.3, cy + 4).stroke({ color, width: 1.1, linecap: "round" });
-      g.line(cx + 1.3, cy - 2, cx + 1.3, cy + 4).stroke({ color, width: 1.1, linecap: "round" });
-    } else if (kind === "plug") {
-      // connection: two endpoints joined by a line ("draw a connector")
-      g.line(cx - 4, cy + 4, cx + 4, cy - 4).stroke(s);
-      g.circle(4.4).center(cx - 4.5, cy + 4.5).fill(color);
-      g.circle(4.4).center(cx + 4.5, cy - 4.5).fill("#ffffff").stroke(s);
-    } else {
-      // cog (settings) — glyph is crisp + monochrome
-      g.text("⚙")
-        .font({ size: 17, anchor: "middle", family: "sans-serif" })
-        .fill(color)
-        .center(cx, cy)
-        .attr("dy", "0.05em");
     }
   }
 

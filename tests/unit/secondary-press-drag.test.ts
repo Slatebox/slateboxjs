@@ -270,7 +270,8 @@ describe("a line on a slate, opened by its context menu", () => {
     const menu = fire(con.connector.node, "contextmenu", { button: 2 });
     expect(menu.defaultPrevented).toBe(true);
     expect(selected).toHaveBeenCalledTimes(1);
-    expect(host().querySelector(".line-cog .line-tool-cog")).not.toBeNull();
+    // (a pill's buttons are fetched with the first one: core/toolPill.ts)
+    await vi.waitFor(() => expect(host().querySelector(".line-cog .line-tool-cog")).not.toBeNull());
   });
 
   it("on a read-only slate the line keeps the browser's own menu and is not selected", async () => {

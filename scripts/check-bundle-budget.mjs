@@ -258,6 +258,10 @@ const ceilings = {
   'canvas-plugPreview-*.mjs': { raw: 4400, gzip: 1840 },
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 5,300 / 2,100, the measured size.
   'plugPreview-*.mjs': { raw: 4558, gzip: 1912 },
+  // The buttons of the pill over a selected note or line (core/toolPillButtons.ts), for a host that draws no toolbar of
+  // its own: moved out of the canvas and main chunks 2026-12-22, fetched with the first pill. The measured size.
+  'canvas-toolPillButtons-*.mjs': { raw: 1403, gzip: 686 },
+  'toolPillButtons-*.mjs': { raw: 1443, gzip: 716 },
   // The video addresses and their checks (operations/media.ts), shared by the video note and the video-address paste
   // and so a chunk of their own, fetched with whichever comes first (4,653 / 1,763 at its first build, plus a little).
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 5,000 / 2,000, measured 6,403 / 2,263; only the kind over its ceiling moved, to the measured size.

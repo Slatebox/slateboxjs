@@ -1,5 +1,5 @@
 import { debugLog } from "./debugLog";
-import { drawToolPill, PILL_NEUTRAL, type PillTool } from "./toolPill";
+import { PILL_NEUTRAL, toolPill, type PillTool } from "./toolPill";
 import { unculled } from "./viewCullHandle";
 import { SVG } from "@svgdotjs/svg.js";
 import type { Node } from "./Node";
@@ -1005,7 +1005,7 @@ export class Connector {
         onClick: () => this.openLinePane(connection, con, targetId),
       });
     }
-    const bar = drawToolPill(container, "line", cx, cy, tools, (this.node as any).constructor.drawToolIcon);
+    const bar = toolPill(container, "line", cx, cy, tools);
     slate._activeLineCog = bar;
     this.selectLineConnectable(con);
     slate.setSelectedLine?.(this.node, connection.id, targetId, con);
