@@ -49,6 +49,11 @@ describe('a turned note\'s box', () => {
     expect(turnedBox({ x: 0.1, y: 0.7, width: 0.3, height: 0.9 })).toEqual({ x: 0.1, y: 0.7, width: 0.3, height: 0.9 })
     expect(turnedBox({}, 30)).toEqual({ x: 0, y: 0, width: 0, height: 0 })
   })
+  it('counts what is no number as 0, so one such note never takes the frame of the others away', () => {
+    const odd = { x: null, y: NaN, width: undefined, height: NaN } as any
+    for (const angle of [0, 30, null as any]) expect(turnedBox(odd, angle), `at ${angle}`).toEqual({ x: 0, y: 0, width: 0, height: 0 })
+    expect(extent([{ x: 0, y: 0, width: 200, height: 300 }, turnedBox(odd, 30)])).toEqual({ x: 0, y: 0, width: 200, height: 300 })
+  })
 })
 
 describe('what boards draw round themselves', () => {

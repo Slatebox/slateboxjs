@@ -17,8 +17,9 @@ export function extent(boxes: Box[], words: Box[] = [], room = 40): Required<Box
   return { x, y, width: x2 - x, height: y2 - y };
 }
 
-/** A note's box as it is seen: turned by `angle` degrees about its middle. */
-export function turnedBox({ x = 0, y = 0, width = 0, height = 0 }: Partial<Box>, angle = 0): Required<Box> {
+/** A note's box as it is seen: turned by `angle` degrees about its middle. What is no number counts as 0. */
+export function turnedBox(note: Partial<Box>, angle = 0): Required<Box> {
+  const x = note.x || 0, y = note.y || 0, width = note.width || 0, height = note.height || 0;
   if (!angle) return { x, y, width, height };
   const turn = (angle * Math.PI) / 180, cos = Math.abs(Math.cos(turn)), sin = Math.abs(Math.sin(turn));
   const wide = width * cos + height * sin, high = width * sin + height * cos;
