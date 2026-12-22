@@ -74,3 +74,16 @@ it("an ordinary undo's marker skips nothing: an edit from just before it, by som
   const page = await open(slateOf({ a: "A", b: "B" }, { id: "s1", t: T, c: 7, k: "onSlateReplaced_x" }), room);
   expect(texts(page.s)).toEqual({ a: "crossed the undo", b: "B" });
 });
+
+it("an undo made at the very time of the restore (a clock that ran ahead) is drawn", async () => {
+  const undo = JSON.stringify(slateOf({ a: "undone", b: "undone" }));
+  const room = new Y.Doc(); wrote(room, "onSlateReplaced", { action: "undo", snapshot: undo }, T);
+  expect(texts((await open(slateOf({ a: "A then", b: "B then" }, restored), room)).s)).toEqual({ a: "undone", b: "undone" });
+});
+
+it("a copy of a restored slate, carrying the original's mark, passes over nothing of its own room", async () => {
+  const room = new Y.Doc();
+  wrote(room, "onNodeTextChanged", { id: "a", text: "typed in the copy" }, T - 5000);
+  const copy = { ...slateOf({ a: "A then", b: "B then" }, restored), options: { id: "s2", name: "Copy of Plan", collabBaseline: restored } };
+  expect(texts((await open(copy, room)).s)).toEqual({ a: "typed in the copy", b: "B then" });
+});
