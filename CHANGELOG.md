@@ -35,6 +35,9 @@
   or notes close together), the arrowhead could turn round and point away from the note, on the canvas and in pictures.
   The arrowhead at the end of a quadratic curve aims along the curve again, so it reaches its note, and a picture drawn
   without a canvas puts a short curve's arrowheads where the canvas does.
+- A note moved again while it glides goes where the newest move puts it: an arrow key or an instant move is no longer undone
+  by the glide, and a note caught by the hand on its way follows the hand. The callbacks of `node.position()` and
+  `slate.applyLayout()` run once the note is at rest, also when another move replaced the one they were given to.
 
 ## [4.3.0] — 2026-12-22
 

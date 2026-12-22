@@ -399,7 +399,7 @@ export class Node {
   public slate: Slate; // type-only import — accessed by sub-modules (Connector, Editor, etc.)
   private isDragging: boolean = false;
   private preDragTransform: { translateX: number; translateY: number } | null = null;
-  private preDragPosition: { x: number; y: number } | null = null;
+  private preDragPosition: { x: number; y: number; gliding?: boolean } | null = null;
   /** Pointer travel (world units, each axis) at or under which a press on a note is a click, not a drag. */
   private static readonly CLICK_SLOP = 0.5;
   // Pointer position (client coords) at drag start — drag is positioned from the
@@ -409,12 +409,12 @@ export class Node {
   private _handlesHiddenForDrag: boolean = false;
   // Other selected nodes to move together when this node is dragged as part of a
   // multi-selection (each with its own pre-drag position).
-  private _groupDragSiblings: Array<{ node: Node; x: number; y: number }> = [];
+  private _groupDragSiblings: Array<{ node: Node; x: number; y: number; gliding?: boolean }> = [];
   /** The governed drag in progress on this note (see DragPolicy.ts). */
   private _governed: GovernedDrag | null = null;
   private _governanceApplied = false;
-  /** The animated position() in flight, if any: where it ends, and a way to stop it. */
-  private _glide: { x: number; y: number } | null = null;
+  /** The animated position() in flight, if any: where it ends, and what to tell when it gets there. */
+  private _glide: { x: number; y: number; done?: () => void } | null = null;
 
   /** Resolves when the node is fully created (SVG elements, connector, relationships, etc.) */
   public ready: Promise<void>;
@@ -1780,7 +1780,8 @@ export class Node {
       // Don't use backgroundRect.bbox() which returns local coords (0,0) relative to group
       this.preDragPosition = {
         x: this.options.x ?? 0,
-        y: this.options.y ?? 0
+        y: this.options.y ?? 0,
+        gliding: !!this._glide
       };
       // Capture the pointer position so dragmove can position the node from the
       // pointer delta (world units) rather than svg.draggable's child-move,
@@ -1804,6 +1805,7 @@ export class Node {
               node: other,
               x: other.options.x ?? 0,
               y: other.options.y ?? 0,
+              gliding: !!other._glide,
             });
           }
         }
@@ -1969,6 +1971,10 @@ export class Node {
         const zoom = this.slate.getZoom?.() || 1;
         const dx = (ptr.x - this._dragStartPointer.x) / zoom;
         const dy = (ptr.y - this._dragStartPointer.y) / zoom;
+        if (Math.abs(dx) > Node.CLICK_SLOP || Math.abs(dy) > Node.CLICK_SLOP) {
+          this.catchGlide(this.preDragPosition);
+          for (const sib of this._groupDragSiblings) sib.node.catchGlide(sib);
+        }
         // Snap the primary node (grid, neighbors), then move group siblings by the
         // SNAPPED delta so a multi-selection keeps its relative layout instead of
         // each node snapping independently.
@@ -2412,6 +2418,21 @@ export class Node {
     return null;
   }
 
+  /**
+   * A hand drags the note while it glides: the glide ends here. One that was running at the press took the note away from
+   * where the press found it (`from`), so the drag starts from here; one that began later never gets the note.
+   */
+  private catchGlide(from: { x: number; y: number; gliding?: boolean }): void {
+    const glide = this._glide;
+    this._glide = null;
+    if (from.gliding) {
+      from.gliding = false;
+      from.x = this.options.x ?? 0;
+      from.y = this.options.y ?? 0;
+    }
+    glide?.done?.();
+  }
+
   public position(
     x: number,
     y: number,
@@ -2442,10 +2463,19 @@ export class Node {
       typeof performance !== "undefined" &&
       (startX !== x || startY !== y);
 
+    // A move ends the glide it finds, and whoever waited for that glide is told when the note arrives. (An instant
+    // move to where the note is already gliding, as when a board is drawn again, lets it glide on.)
+    const was = this._glide;
+    let done = callback;
+    if (was && (canAnimate || was.x !== x || was.y !== y)) {
+      this._glide = null;
+      if (was.done) done = () => { was.done!(); callback?.(); };
+    }
+
     if (canAnimate) {
-      // Where this glide is heading. Only the newest glide moves the note, and a governed
-      // drag that catches it on the way stops it.
-      const glide = { x, y };
+      // Where this glide is heading. Only the newest glide moves the note, and a drag that
+      // catches it on the way stops it.
+      const glide = { x, y, done };
       this._glide = glide;
       // Tween options.x/y and re-apply the group transform each frame. We do NOT
       // use svg.js animate().move(): that animates the shape's CHILDREN in the
@@ -2472,7 +2502,7 @@ export class Node {
           this.options.y = y;
           this.applyPositionAndRotation();
           this._glide = null;
-          if (callback) callback();
+          done?.();
           this.refreshSelectionDecorations();
         }
       };
@@ -2480,7 +2510,7 @@ export class Node {
     } else {
       // Move immediately (translate + rotate composed)
       this.applyPositionAndRotation();
-      if (callback) callback();
+      done?.();
       this.refreshSelectionDecorations();
     }
   }
