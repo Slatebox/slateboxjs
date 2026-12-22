@@ -302,19 +302,24 @@ test.describe('a governed card changes only when the workshop agrees', () => {
         const note = (window as any).native.slate.nodes.one('card-alpha')
         return { dots: ['top', 'right', 'bottom', 'left'].filter(side => note.connectionHandles?.[side]?.node.getBoundingClientRect().width).length, held: !!note._governed, dragging: note.isDragging as boolean }
       })
-      // That glide stops halfway, or that moment lasts, until the test goes on: caught then however fast the machine is.
+      // That glide stops halfway, and what would settle the card after a time waits, until the card is pressed: it is caught
+      // then however fast or slow the machine is.
       await page.evaluate(glides => {
-        const w = window as any, now = performance.now.bind(performance), later = window.setTimeout.bind(window)
+        const w = window as any, now = performance.now.bind(performance), later = window.setTimeout.bind(window), clear = window.clearTimeout.bind(window)
         const alpha = () => w.native.slate.nodes.one('card-alpha')
-        let from: number | null = null
+        const waiting = new Map<number, () => void>()
+        let from: number | null = null, pressed = false, last = 1e9
         if (glides) performance.now = () => from === null && !alpha()._glide ? now() : Math.min(now(), (from ??= now()) + 70)
-        else w.setTimeout = (fn: any, ms?: number, ...rest: any[]) => later(fn, ms === 10 ? 400 : ms, ...rest)
+        w.setTimeout = (fn: any, ms?: number, ...rest: any[]) => pressed || ms !== (glides ? 400 : 10) ? later(fn, ms, ...rest) : (waiting.set(++last, fn), last)
+        w.clearTimeout = (id: any) => { if (!waiting.delete(id)) clear(id) }
         w.caughtNow = () => glides ? from !== null && now() > from + 110 : alpha()._dragEndTimeoutId !== null
-        w.goOn = () => { performance.now = now; w.setTimeout = later }
+        w.nowPressed = () => { pressed = true; waiting.forEach(fn => later(fn, 200)) }
+        w.goOn = () => { performance.now = now; w.setTimeout = later; w.clearTimeout = clear }
       }, when.includes('glides'))
       await drag(page, 'card-alpha', await inLane(page, 'later'), 6)
       await page.waitForFunction(() => (window as any).caughtNow())
       await press(page, 'card-alpha')
+      await page.evaluate(() => (window as any).nowPressed())
       const b = await box(page, 'card-alpha'), x = b.x + b.width / 2, y = b.y + b.height / 2
       if (moves) await page.mouse.move(x + 60, y + 60, { steps: 3 })
       expect(await hand()).toEqual({ dots: 0, held: true, dragging: true })
