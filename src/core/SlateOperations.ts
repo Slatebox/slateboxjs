@@ -263,7 +263,7 @@ export function applySlateOperations(
   const step = (batch: (typeof batches)[number]): Promise<unknown> | null => {
     if (batch.packages.length) slate.collab.invoke(batch.packages);
     const waiting = drawing(batch.created);
-    return waiting.length ? Promise.all(waiting.map((node: any) => node.ready)) : null;
+    return waiting.length ? Promise.allSettled(waiting.map((node: any) => node.ready)) : null;
   };
   const draw = (): Promise<void> => {
     let chain: Promise<unknown> | null = null;

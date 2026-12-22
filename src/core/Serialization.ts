@@ -150,6 +150,12 @@ export interface DeserializeLoad {
   linesOnly?: boolean;
 }
 
+/**
+ * This engine reads a slate with the load guard below: a note or line it can't draw is never left out of what a page
+ * saves. The app sends it with each save; an engine without the guard has none. A later guard is 2.
+ */
+export const loadGuard = 1;
+
 /** Keeps a line as it was read on its note, once (a load in place reads it again). */
 const sameLine = (a: any, b: any) => a.id === b.id && a.parentId === b.parentId && a.childId === b.childId;
 function keepLine(node: any, line: any): void {
@@ -232,8 +238,12 @@ async function deserializeInner(
         }
       }
       } catch (e) {
-        console.warn("A note could not be read; it is kept as it was:", nodeJson?.options?.id, e);
-        slate.unreadNotes = [...unread(nodeJson?.options?.id), nodeJson];
+        // An entry without an id of its own isn't a note anyone can name: it is passed over (a save names notes by id,
+        // so the stored entry stays as it is). One with an id is kept as it was read, and saved after the notes drawn;
+        // a teammate's change to it isn't taken until a load makes it.
+        const id = nodeJson?.options?.id;
+        console.warn("A note could not be read:", id, e);
+        if (typeof id === "string" && id) slate.unreadNotes = [...unread(id), nodeJson];
         continue;
       }
       // made now: no longer kept as it was read
@@ -253,6 +263,7 @@ async function deserializeInner(
 
     // Second pass: create relationships (deferred binding — nodes are now fully initialized)
     for (const nodeJson of data.nodes) {
+      if (!nodeJson?.options || typeof nodeJson.options !== "object") continue;
       const nodeId = nodeJson.options.id || nodeJson.options.xPos !== undefined
         ? v1NodeToV2(nodeJson.options).id
         : nodeJson.options.id;

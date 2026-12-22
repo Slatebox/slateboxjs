@@ -123,6 +123,8 @@ export { playNodeEffect, EFFECT_COLORS, EFFECT_ATTR } from './core/effects'
 export type { NodeEffectKind, NodeEffectOptions } from './core/effects'
 // Infographic exports (docs/infographics-engine-contract.md section 5): the modes, the report and the fonts to subset.
 export { exportSVG, exportPNG, fontsUsed, exportSVGReport, exportSVGFile, loadExportModes } from './core/Export'
+// The load guard this engine has (core/Serialization): the app sends it with each save.
+export { loadGuard } from './core/Serialization'
 export { DEFAULT_NOTE_STYLE } from './core/NoteDefaults'
 // Media notes: which video addresses play, and the player address (no DOM, also in slateboxjs/operations).
 export { parseMediaUrl, isMediaUrl, mediaEmbedUrl, mediaLabel, MEDIA_PROVIDERS, MEDIA_FRAME_ORIGINS, MEDIA_NOTE_SIZE } from './operations/media'

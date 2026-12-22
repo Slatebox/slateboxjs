@@ -3,6 +3,8 @@ import "../../src/vendor/svg-connectable/svg.connectable.js";
 import "../../src/core/mainParts";
 import { Slate } from "../../src/core/Slate";
 import { Collab } from "../../src/core/Collab";
+import { applySlateOperations } from "../../src/core/SlateOperations";
+import { applyPlanToJSON } from "../../src/operations";
 
 // Every road a slate is read by, with a note or a line this canvas can't draw (load-guard.test.ts has why): each keeps
 // every note and line, and what its save would then send holds only what the person or the incoming slate changed. A
@@ -227,5 +229,124 @@ describe("a teammate rewords a note that couldn't be drawn and takes away its li
       expect(out(later).nodes.find((n: any) => n.options.id === "n1").options.text).toBe("TEAMMATE");
       expect(lineIds(out(later)).size).toBe(4);
     }, 10000);
+  }
+});
+
+/** This person's own step, then `then`, then their Undo: the slate the Undo sends the room (null: none sent). */
+async function ownStepThenUndo(s: any, then: () => Promise<void>) {
+  s.undoRedo.clear();
+  s.undoRedo.snap(true);
+  await settle(300);
+  await applySlateOperations(s, { message: "Renamed.", operations: [{ kind: "update_nodes", target: { ids: ["n3"] }, changes: { text: "mine" } }] }, { userMessage: "rename n3 to mine" }).applied;
+  await settle(700);
+  await then();
+  let snapshot: any = null;
+  const was = s.broadcast.bind(s);
+  s.broadcast = (t: string, d: any) => { if (t === "onSlateReplaced") snapshot = JSON.parse(d.snapshot); return was(t, d); };
+  s.undoRedo.undo();
+  await s.undoRedo.whenRestored();
+  await settle();
+  return snapshot;
+}
+/** A teammate's packages, taken into this page's history as theirs. */
+async function fromTeammate(s: any, packages: any[]) {
+  const theirs = s.undoRedo.beforeRemote();
+  for (const pkg of packages) {
+    try { await s.collab.exe(JSON.parse(JSON.stringify(pkg))); } catch { /* as the room's packages are */ }
+  }
+  s.undoRedo.absorbRemote(theirs);
+  await settle(100);
+}
+const texts = (doc: any) => Object.fromEntries(doc.nodes.map((n: any) => [n.options.id, n.options.text]));
+
+describe("an agent's change that holds a note this canvas can't draw", () => {
+  for (const color of ["#336699", "rgb(1 2 3)"]) {
+    it(`with ${color}: the page draws all of it as stored, and this person's next Undo sends the room what is stored`, async () => {
+      const s = await start(chain(5));
+      const plan: any = { message: "Made.", operations: [
+        { kind: "add_nodes", count: 1, ids: ["x1"], shape: "rectangle", text: "one", x: 1500, y: 10, style: { backgroundColor: color } },
+        { kind: "add_nodes", count: 1, ids: ["x2"], shape: "rectangle", text: "two", x: 1500, y: 300 },
+        { kind: "connect_nodes", from: { ids: ["x1"] }, to: { ids: ["x2"] } },
+        { kind: "update_nodes", target: { ids: ["n0"] }, changes: { text: "agent wrote this" } },
+      ] };
+      let stored: any;
+      const room = await ownStepThenUndo(s, async () => {
+        stored = applyPlanToJSON(out(s), plan, { userMessage: "make" }).slate;
+        await applySlateOperations(s, plan, { userMessage: "make", replay: true, send: false, as: "others" } as any).applied;
+        await settle(400);
+        expect(texts(out(s))).toEqual(texts(stored));
+        expect(lineIds(out(s))).toEqual(lineIds(stored));
+      });
+      expect(room).not.toBeNull();
+      expect({ ...texts(room), n3: "mine" }).toEqual(texts(stored));
+      expect(lineIds(room)).toEqual(lineIds(stored));
+    }, 20000);
+  }
+});
+
+describe("entries in a slate's list that aren't notes, or a note that can't be made", () => {
+  const ODD: unknown[] = [null, {}, { options: null }, { options: {} }, "x", { options: { id: null, text: "a" } }, { options: { id: "q" } },
+    { options: { id: "q" }, relationships: { associations: [null] } }, { options: { id: "q" }, relationships: { associations: "x" } }, { options: { id: "q" }, relationships: { associations: [{}] } }];
+  for (const odd of ODD) {
+    it(`${JSON.stringify(odd)} among the notes: the load ends, every note and line kept, and every saved note can be named by its id`, async () => {
+      const good = chain(5), doc: any = chain(5);
+      doc.nodes.splice(2, 0, odd);
+      const s = make();
+      await expect(s.loadJSON(JSON.stringify(doc), false, true)).resolves.toBeUndefined();
+      await settle(30);
+      expect(lost(good, s)).toEqual({ notes: [], lines: [] });
+      const saved = out(s);
+      expect(saved.nodes.every((n: any) => typeof n?.options?.id === "string" && n.options.id)).toBe(true);
+      expect(new Set(saved.nodes.map((n: any) => n.options.id)).size).toBe(saved.nodes.length);
+    });
+  }
+
+  const unmade = async () => {
+    const s = make();
+    const add = s.addNode.bind(s);
+    s.addNode = (o: any) => { if (o.id === "n1") throw new Error("can't make it"); return add(o); };
+    await s.loadJSON(JSON.stringify(chain(5)), false, true);
+    await settle(30);
+    return s;
+  };
+  it("a note that can't be made is kept, with its lines and the line to it; a teammate deletes it, and this person's Undo doesn't bring it back", async () => {
+    const s = await unmade();
+    expect(lost(chain(5), s)).toEqual({ notes: [], lines: [] });
+    const room = await ownStepThenUndo(s, () => fromTeammate(s, [{ type: "onNodeDeleted", data: { id: "n1" } }]));
+    expect(room.nodes.map((n: any) => n.options.id)).not.toContain("n1");
+    expect(out(s).nodes.map((n: any) => n.options.id)).not.toContain("n1");
+  });
+
+  it("a note that couldn't be drawn loses its line when a teammate deletes the note at its other end", async () => {
+    const s = await start(chain(5, { borderColor: "rgb(1 2 3)" }));
+    await fromTeammate(s, [{ type: "onNodeDeleted", data: { id: "n2" } }]);
+    expect(out(s).nodes.find((n: any) => n.options.id === "n1").relationships.associations).toEqual([]);
+  });
+});
+
+// A teammate's change with a colour this canvas can't read, then this person's own Undo and Redo: the page's lines stay.
+const BAD = "rgb(10 20 30)";
+const ODD_PACKAGES: Record<string, any[]> = {
+  onNodeAdded: [{ type: "onNodeAdded", data: { id: "z", nodeOptions: { id: "z", text: "z", xPos: 1500, yPos: 10, width: 160, height: 80, backgroundColor: BAD } } }],
+  onNodeResized: [{ type: "onNodeResized", data: { id: "n2", width: 220, height: 90, backgroundColor: BAD } }],
+  onNodeColorChanged: [{ type: "onNodeColorChanged", data: { id: "n2", color: BAD } }],
+  onNodeTextChanged: [{ type: "onNodeTextChanged", data: { id: "n2", text: "theirs", fontColor: BAD, foregroundColor: BAD } }],
+  onNodeBorderPropertiesChanged: [{ type: "onNodeBorderPropertiesChanged", data: { id: "n2", prop: "borderColor", val: BAD } }],
+  onLinePropertiesChanged: [{ type: "onLinePropertiesChanged", data: [{ id: "n2", associationId: "n2n3", prop: "lineColor", val: BAD }] }],
+};
+describe(`a teammate's change with ${BAD}, then this person's own Undo and Redo`, () => {
+  for (const [kind, packages] of Object.entries(ODD_PACKAGES)) {
+    it(`${kind}: every line stays through the Undo and the Redo`, async () => {
+      const s = await start(chain(5));
+      const all = lineIds(out(s));
+      const room = await ownStepThenUndo(s, () => fromTeammate(s, packages));
+      expect(lineIds(out(s))).toEqual(all);
+      if (room) expect(lineIds(room)).toEqual(all);
+      s.undoRedo.redo();
+      await s.undoRedo.whenRestored();
+      await settle();
+      expect(lineIds(out(s))).toEqual(all);
+      expect(out(s).nodes.find((n: any) => n.options.id === "n3").options.text).toBe("mine");
+    }, 20000);
   }
 });

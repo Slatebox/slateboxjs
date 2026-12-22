@@ -3,6 +3,7 @@ import "../../src/vendor/svg-connectable/svg.connectable.js";
 import "../../src/core/mainParts";
 import { Slate } from "../../src/core/Slate";
 import { Collab } from "../../src/core/Collab";
+import { loadGuard } from "../../src/index";
 import { applySlateOperations } from "../../src/core/SlateOperations";
 
 // One note the canvas can't draw stops nothing else and is never left out of what the page saves (2026-12-22): a
@@ -169,4 +170,8 @@ describe("a note this canvas can't draw stops nothing else and is kept in the sa
     await settle();
     expect(exported(s).nodes.map((n: any) => n.options.id)).toEqual(["a"]);
   });
+});
+
+it("the engine says it has the load guard: the app sends it with each save", () => {
+  expect(loadGuard).toBe(1);
 });

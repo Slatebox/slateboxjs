@@ -203,6 +203,9 @@ export class Invoker {
 
   onNodeDeleted(pkg: SlatePackage) {
     this.slate.nodes.remove(pkg.data.id)
+    // a note this page couldn't make (Serialization) goes too
+    const kept = (this.slate as any).unreadNotes
+    if (kept?.length) (this.slate as any).unreadNotes = kept.filter((n: any) => n?.options?.id !== pkg.data.id)
   }
 
   onNodeResized(pkg: SlatePackage) {
