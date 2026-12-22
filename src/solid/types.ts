@@ -294,17 +294,29 @@ export interface ResolveOptions {
 export interface CheckOptions {
   for: SolidPurpose;
   format?: SolidFormat;
+  /** The DXF meant, as in WriteOptions: a workshop's holds the pockets too. */
+  purpose?: WriteOptions["purpose"];
 }
 
 /** Lengths in the slate's unit and volume in its cube (mm and mm³ with none set). With no real size: slate units. */
 export interface CheckedPart {
   id: string;
   name: string;
+  /** Of what is left of it: a hole over its whole end or a pocket over its whole top makes it smaller than its outline. */
   size: { x: number; y: number; z: number };
   base: number;
   thickness: number;
   volume: number;
   auto: AutoFlags;
+}
+
+/** A format no file can be made in as the slate is, and the first reason why. */
+export interface FileStop {
+  format: SolidFormat;
+  code: StopCode;
+  noteIds: string[];
+  /** For people: which note and what to do. */
+  message: string;
 }
 
 export interface CheckResult {
@@ -315,6 +327,8 @@ export interface CheckResult {
   /** How many separate pieces the solids make once those that touch or overlap are taken together. */
   bodies: number;
   issues: Issue[];
+  /** Whatever the check was for: every format that would be refused, in the order formats are offered, so a page says so before the download. */
+  cannot: FileStop[];
 }
 
 export interface MeshOptions {

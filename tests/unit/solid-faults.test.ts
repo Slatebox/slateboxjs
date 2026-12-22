@@ -246,8 +246,3 @@ describe("the last check", () => {
     expect(issues).toMatchObject([{ code: "too_complex", level: "warn", noteIds: ["plate"], message: expect.stringMatching(/^“Part plate” /) }]);
   });
 });
-
-it("a note thickens the card under it from 4% of its area", () => {
-  const thick = (w: number) => resolveSolids(slate([note("card", 0, 0, 1000, 1000), note("held", 100, 100, w, 100)], { v: 1, mmPerUnit: 0.1, unit: "mm" }) as any).solids.find(({ id }) => id === "card")!.thickness;
-  expect([thick(390), thick(410)]).toEqual([40, 8]);
-});

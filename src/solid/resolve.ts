@@ -6,8 +6,9 @@
  * - Kind: hidden notes and those kept out of exports are always flat. With nothing set, so are comments, ink, pictures,
  *   notes that are not filled and boards; a drawing (SVG artwork) is one solid per filled path; the rest are solid.
  * - Holding: a note stands on the smallest larger solid whose outline goes all the way round its own. Paint order never
- *   matters. A group whose notes make one part holds as one outline. What it holds makes it a card, and thin, only when
- *   that is at least a twenty-fifth of its own area: an icon on a card changes nothing.
+ *   matters. A group whose notes make one part holds as one outline. A note is a card, and thin, when a note that says
+ *   something stands on it, at any level: a solid with words or a line, or words alone beside another solid (a page). A
+ *   bare shape (an icon, a dot, a bar) changes nothing, whatever its size, so notes that match come out alike.
  * - Thickness: the note's own, else the slate's, else 40 units: a fifth of it for what holds other solids, a tenth for a
  *   note without a line in its holder's group, and never more than the note's shorter side.
  * - Base: the note's own, else the top of what holds it, else the floor.
@@ -28,12 +29,11 @@ import { noteBox, noteOutline, ownPath, regionsArea } from "./profile";
 import type { Cut, Flat, FlatReason, Issue, Loop, P, Region, ResolveOptions, Rgba, Solid, SolidLine, SolidModel, Space3d, StoredSlate } from "./types";
 import { hasRealSize, isUnit, SOLID_LIMITS } from "./units";
 import { list, oneLine, partName, say, sentence, TOO_MANY, tooMuchIn } from "./words";
+import { extentOf } from "./volume";
 import { sharing, TOO_MUCH, within as limited } from "./work";
 
 /** The automatic thickness, in slate units, before the rules above take from it. */
 export const AUTO_THICKNESS = 40;
-/** The share of a solid that something on it must cover before it is thin for holding it. */
-const HOLDS = 0.04;
 const EVEN = 1e-6;
 const even = (a: number, b: number) => Math.abs(a - b) <= EVEN;
 
@@ -196,7 +196,7 @@ function readNotes(slate: StoredSlate, issues: Map<string, Issue[]>): Note[] {
 /** The smallest unit whose outline goes round `regions`. sorted: smallest first. */
 const holderOf = (regions: Region[], area: number, sorted: Unit[], self?: Unit) => sorted.find((unit) => unit !== self && unit.area > area && holds(unit.regions, regions));
 
-function stack(solids: Note[], slateThickness: number | null): Unit[] {
+function stack(solids: Note[], slateThickness: number | null, texts: Note[]): Unit[] {
   const alone = (notes: Note[]): Unit => {
     const regions = notes.length > 1 ? notes.flatMap((note) => note.regions) : notes[0].regions;
     return { id: notes[0].id, notes, regions, area: notes.length > 1 ? flatArea(regions, []) : notes[0].area, holding: false };
@@ -214,9 +214,17 @@ function stack(solids: Note[], slateThickness: number | null): Unit[] {
     units = [...units.filter((unit) => !taken.has(unit)), ...made.map((set) => alone(set.flatMap((unit) => unit.notes).sort(largestFirst)))];
     put(units);
   }
+  // The pieces of one drawing are all as thick as each other.
+  const holding = (on?: Unit) => { for (; on; on = on.holder) on.holding = !on.notes[0].pieces; };
   for (const unit of units) {
     for (const note of unit.notes) note.unit = unit;
-    if (unit.holder && unit.area >= HOLDS * unit.holder.area) unit.holder.holding = true;
+    if (unit.notes.some(({ words, linked }) => words || linked)) holding(unit.holder);
+  }
+  // Words of their own beside a shape: a page.
+  const carries = new Set(units.map(({ holder }) => holder)), sorted = smallest(units);
+  for (const note of texts) {
+    const on = holderOf(note.regions, note.area * (1 - 1e-9), sorted);
+    if (carries.has(on)) holding(on);
   }
   const thicknessOf = (unit: Unit) => {
     const [note] = unit.notes, { width, height } = noteBox(note.options);
@@ -247,6 +255,8 @@ interface Draft {
   holes: Array<{ id: string; regions: Region[]; area: number; depth: number }>;
   /** Its joins or its holes take more work than there is. */
   heavy?: boolean;
+  /** How far what its holes leave reaches. */
+  extent?: ReturnType<typeof extentOf>;
 }
 
 function draft(notes: Note[], more: Partial<Solid> = {}, regions?: Region[]): Draft {
@@ -356,10 +366,22 @@ function linesOf(slate: StoredSlate, meets: (id: string, at?: P) => number | und
 
 /** A stored slate as solids (the rules are above, what the answer promises is in types.ts). */
 export function resolveSolids(slate: StoredSlate, options: ResolveOptions = {}): SolidModel {
-  const model = limited(MOST_WORK, () => resolved(slate, options));
+  let model: SolidModel | null = null, deep: any[] = [];
+  const nodes = (slate.nodes ?? []).filter((node) => node?.options?.id);
+  try { model = limited(MOST_WORK, () => resolved(slate, options)); } catch (error: any) {
+    // Lists in lists, thousands deep, where a word or a number should be: reading it runs out of stack.
+    if (!/stack|recursion/i.test(error?.message)) throw error;
+    deep = nodes.filter(bottomless);
+  }
   if (model) return model;
-  const nodes = (slate.nodes ?? []).filter((node) => node?.options?.id), none = resolved({ ...slate, nodes: [], associations: [] } as StoredSlate, options);
-  return { ...none, issues: [{ code: "too_complex", level: "stop", noteIds: nodes.map(({ options: { id } }) => String(id)), message: TOO_MANY }] };
+  const none = resolved({ options: { space3d: slate.options?.space3d }, nodes: [] } as any, options), found = deep.length ? deep : nodes, ids = found.map(({ options: { id } }) => (typeof id === "object" ? "" : String(id)));
+  return { ...none, issues: [{ code: "too_complex", level: "stop", noteIds: ids.filter(Boolean), message: deep.length ? `${sentence(say("the note", ids[0], oneLine(deep[0].options.text)))} holds data nested thousands of levels deep, which 3D can't read. Delete it, or make it again.` : TOO_MANY }] };
+}
+/** Whether something holds more in more, level under level, than any note does. */
+function bottomless(value: unknown): boolean {
+  let level = [value], depth = 0;
+  while (level.length && depth++ < 500) level = [...new Set(level.flatMap((each) => (each && typeof each === "object" ? Object.values(each) : [])))];
+  return level.length > 0;
 }
 
 /** What a slate may take (work.ts), some seconds. */
@@ -368,7 +390,7 @@ const MOST_WORK = 1e8;
 function resolved(slate: StoredSlate, options: ResolveOptions): SolidModel {
   const space = spaceOf(slate, options.space), issues = new Map<string, Issue[]>(), wanted = options.ids && new Set(options.ids.map(String));
   const every = readNotes(slate, issues), order = new Map(every.map((note, i) => [note.id, i]));
-  const sorted = [...every].sort(byId), units = stack(sorted.filter(({ kind }) => kind === "add"), space.thickness).sort((a, b) => a.area - b.area || byId(a, b));
+  const sorted = [...every].sort(byId), units = stack(sorted.filter(({ kind }) => kind === "add"), space.thickness, sorted.filter(({ kind, words, reason }) => kind === "flat" && words && reason !== "hidden" && reason !== "not_exportable")).sort((a, b) => a.area - b.area || byId(a, b));
   const notes = wanted ? every.filter(({ id }) => wanted.has(id)) : every, chosen = new Set(notes);
   const solidNotes = sorted.filter((note) => note.kind === "add" && chosen.has(note));
 
@@ -444,10 +466,12 @@ function resolved(slate: StoredSlate, options: ResolveOptions): SolidModel {
       });
     }
   }
-  for (const each of drafts) if (each.heavy || !sharing(() => { carve(each); return true; })) { each.heavy = true; each.solid.regions = []; }
+  for (const each of drafts) if (each.heavy || !sharing(() => { carve(each); return true; })) each.heavy = true;
+  // An allowance of its own, so that measuring never leaves a part out.
+  limited(MOST_WORK / 2, () => { for (const each of drafts) each.extent = each.heavy ? null : extentOf(each.solid); });
 
   // A part that its holes took all of.
-  const gone = drafts.filter(({ solid }) => !solid.regions.length), solids = drafts.filter((each) => !gone.includes(each)).map(({ solid }) => solid), left = new Set(solids.map(({ id }) => id));
+  const gone = drafts.filter(({ extent }) => !extent), kept = drafts.filter(({ extent }) => extent), solids = kept.map(({ solid }) => solid), left = new Set(solids.map(({ id }) => id));
   const flats: Flat[] = [];
   for (const { notes: [note, ...others], solid, holes, heavy } of gone) {
     if (note.pieces && draftsOf.get(note.id)!.some((each) => !gone.includes(each))) continue;
@@ -491,11 +515,13 @@ function resolved(slate: StoredSlate, options: ResolveOptions): SolidModel {
     for (const flat of flats) flat.z -= lowest;
     for (const line of lines) { line.z -= lowest; if (line.zEnds) line.zEnds = [line.zEnds[0] - lowest, line.zEnds[1] - lowest]; }
   }
-  const flat = loopBounds(solids.flatMap(({ regions }) => regions.map(({ outer }) => outer)));
+  const most = (sign: 1 | -1, of: (each: Draft) => number) => sign * Math.max(...kept.map((each) => sign * of(each)));
   return {
     v: 1, space, solids, cuts: cuts.sort((a, b) => order.get(a.noteId)! - order.get(b.noteId)!), flats, lines, issues: notes.flatMap(({ id }) => issues.get(id) ?? []),
-    bounds: flat
-      ? { min: [...flat.min, Math.min(...solids.map(({ base }) => base))], max: [...flat.max, Math.max(...solids.map(({ base, thickness }) => base + thickness))] }
-      : { min: [0, 0, 0], max: [0, 0, 0] },
+    bounds: solids.length
+      ? {
+        min: [most(-1, ({ extent }) => extent!.min[0]), most(-1, ({ extent }) => extent!.min[1]), most(-1, ({ solid }) => solid.base)],
+        max: [most(1, ({ extent }) => extent!.max[0]), most(1, ({ extent }) => extent!.max[1]), most(1, ({ solid, extent }) => solid.base + extent!.high)],
+      } : { min: [0, 0, 0], max: [0, 0, 0] },
   };
 }

@@ -13,6 +13,10 @@ import type { Loop, P, Region, Seg } from "./types";
 import { spend, TOO_MUCH } from "./work";
 
 const FLAT = 0.005;
+/** What is left of an area and is no wider than this is none: two flattened curves are only this close to being one. */
+const SPECKS = 0.002;
+/** How far a tip is followed past where it is as thin as that. */
+const TIP = 5;
 export const TOUCH = 0.02;
 /** A shared border shorter than this is a point, and an overlap shorter is none. */
 const LONG = 0.05;
@@ -33,20 +37,32 @@ interface Sides {
   band: (y: number) => number;
 }
 
-function sidesOf(loops: Loop[], flat = FLAT): Sides {
+/**
+ * only: with x (0) or y (1) as the height, and without the sides that lie wholly under or over the first `first` loops;
+ * or, close: without those under or over these two heights, and with every curve there on sides a hundred times closer.
+ */
+function sidesOf(loops: Loop[], flat = FLAT, only?: { up: number; first: number; close?: number[] }): Sides {
   let total = 0;
   for (const loop of loops) for (const seg of loop) total += pieces(seg, flat);
   if (total > SIDES_MAX) flat *= (total / SIDES_MAX) ** 2;
-  const at: number[] = [], owner: number[] = [], starts = [0], box: Sides["box"] = [Infinity, Infinity, -Infinity, -Infinity];
+  const at: number[] = [], owner: number[] = [], starts = [0], box: Sides["box"] = [Infinity, only?.close?.[0] ?? Infinity, -Infinity, only?.close?.[1] ?? -Infinity];
   loops.forEach((loop, l) => {
     for (const seg of loop) {
       let a = seg.a;
       for (let i = 1, n = pieces(seg, flat); i <= n; i++) {
         const b = pointAt(seg, i / n);
-        at.push(a[0], a[1], b[0], b[1]);
-        owner.push(l);
-        box[0] = Math.min(box[0], b[0]); box[1] = Math.min(box[1], b[1]); box[2] = Math.max(box[2], b[0]); box[3] = Math.max(box[3], b[1]);
+        let [ax, ay, bx, by] = only?.up === 0 ? [a[1], a[0], b[1], b[0]] : [a[0], a[1], b[0], b[1]];
         a = b;
+        if (only && l >= only.first) { if (Math.max(ay, by) <= box[1] || Math.min(ay, by) >= box[3]) continue; }
+        else { box[0] = Math.min(box[0], bx); box[1] = Math.min(box[1], by); box[2] = Math.max(box[2], bx); box[3] = Math.max(box[3], by); }
+        for (let k = 9; k >= 0; k--) {
+          if (k && (!only?.close || seg.k === "L")) continue;
+          const c = k ? pointAt(seg, (i - k / 10) / n) : b;
+          [bx, by] = only?.up === 0 ? [c[1], c[0]] : c;
+          at.push(ax, ay, bx, by);
+          owner.push(l);
+          [ax, ay] = [bx, by];
+        }
       }
     }
     starts.push(owner.length);
@@ -54,7 +70,7 @@ function sidesOf(loops: Loop[], flat = FLAT): Sides {
   const count = owner.length, height = box[3] - box[1];
   // As many bands as keep the list of sides per band short, and all lists together under about five times the sides.
   let spans = 0;
-  for (let i = 0; i < count; i++) spans += Math.abs(at[4 * i + 3] - at[4 * i + 1]);
+  for (let i = 0; i < count; i++) spans += Math.min(height, Math.abs(at[4 * i + 3] - at[4 * i + 1]));
   const n = height > 0 ? Math.max(1, Math.min(count, Math.ceil((4 * count * height) / Math.max(spans, height)))) : 1;
   const band = (y: number) => Math.max(0, Math.min(n - 1, Math.floor(((y - box[1]) / (height || 1)) * n)));
   const bands: number[][] = Array.from({ length: n }, () => []);
@@ -269,41 +285,98 @@ export function joins(a: Region[], b: Region[]): boolean {
   return how.one;
 }
 
+/** Where a side is at a height. */
+const across = ({ at }: Sides, i: number, y: number) => at[4 * i] + ((at[4 * i + 2] - at[4 * i]) * (y - at[4 * i + 1])) / (at[4 * i + 3] - at[4 * i + 1]);
+/** The heights at which sides of a band end or cross. */
+function heightsIn({ at }: Sides, band: number[]): number[] {
+  const out: number[] = [];
+  spend(band.length ** 2 / 2);
+  for (let m = 0; m < band.length; m++) {
+    const i = 4 * band[m], dx = at[i + 2] - at[i], dy = at[i + 3] - at[i + 1];
+    out.push(at[i + 1], at[i + 3]);
+    for (let n = m + 1; n < band.length; n++) {
+      const j = 4 * band[n], ex = at[j + 2] - at[j], ey = at[j + 3] - at[j + 1];
+      const cross = dx * ey - dy * ex, qx = at[j] - at[i], qy = at[j + 1] - at[i + 1];
+      const t = (qx * ey - qy * ex) / cross, u = (qx * dy - qy * dx) / cross;
+      if (t > 0 && t < 1 && u > 0 && u < 1) out.push(at[i + 1] + t * dy);
+    }
+  }
+  return out;
+}
+/** The pairs of sides that what is left lies between at a height where none ends or crosses. set: of each loop; 0 gives, 1 takes, then pairs that take and give back. */
+function spansAt(all: Sides, set: number[], y: number): Array<[from: number, to: number]> {
+  const row: Array<[x: number, by: number, side: number]> = [], band = all.bands[all.band(y)], turns: number[] = Array(set[set.length - 1] + 2).fill(0);
+  spend(10 * band.length);
+  for (const i of band) {
+    const ay = all.at[4 * i + 1], by = all.at[4 * i + 3];
+    if (ay <= y !== by <= y) row.push([across(all, i, y), by > ay ? 1 : -1, i]);
+  }
+  row.sort((a, b) => a[0] - b[0]);
+  return row.flatMap(([, by, side], i): Array<[number, number]> => {
+    turns[set[all.loop[side]]] += by;
+    if (!turns[0] || turns[1] || i + 1 === row.length) return [];
+    for (let k = 2; k < turns.length; k += 2) if (turns[k] && !turns[k + 1]) return [];
+    return [[side, row[i + 1][2]]];
+  });
+}
+const setOf = (sets: Region[][]): [Loop[], number[]] => { const loops = sets.map(loopsOf); return [loops.flat(), loops.flatMap((some, i) => some.map(() => i))]; };
+const inOrder = (values: Iterable<number>) => [...new Set(values)].sort((a, b) => a - b);
+
 /**
  * The area `plus` covers and `minus` does not, each of them regions that may overlap: on flattened sides, so exact only
  * for straight ones. over: more that takes from it, each some regions and what is taken out of those.
  */
 export function flatArea(plus: Region[], minus: Region[], over: Array<[on: Region[], off: Region[]]> = []): number {
-  const sets = [plus, minus, ...over.flat()].map(loopsOf), all = sidesOf(sets.flat()), set = sets.flatMap((loops, i) => loops.map(() => i)), { at, bands } = all;
-  const heights = new Set<number>();
-  for (let i = 0; i < all.count; i++) heights.add(at[4 * i + 1]);
-  for (const band of bands) spend(band.length ** 2 / 2);
-  for (const band of bands) for (let m = 0; m < band.length; m++) for (let n = m + 1; n < band.length; n++) {
-    const i = 4 * band[m], j = 4 * band[n], dx = at[i + 2] - at[i], dy = at[i + 3] - at[i + 1], ex = at[j + 2] - at[j], ey = at[j + 3] - at[j + 1];
-    const cross = dx * ey - dy * ex, qx = at[j] - at[i], qy = at[j + 1] - at[i + 1];
-    const t = (qx * ey - qy * ex) / cross, u = (qx * dy - qy * dx) / cross;
-    if (t > 0 && t < 1 && u > 0 && u < 1) heights.add(at[i + 1] + t * dy);
-  }
-  const ys = [...heights].sort((a, b) => a - b);
-  let area = 0;
-  for (let k = 1; k < ys.length; k++) {
-    // No side ends or crosses another between these two heights, so the width half way up is the mean one.
-    const y = (ys[k] + ys[k - 1]) / 2, row: Array<[x: number, by: number, set: number]> = [], band = bands[all.band(y)];
-    spend(10 * band.length);
-    for (const i of band) {
-      const ay = at[4 * i + 1], by = at[4 * i + 3];
-      if (ay <= y !== by <= y) row.push([at[4 * i] + ((at[4 * i + 2] - at[4 * i]) * (y - ay)) / (by - ay), by > ay ? 1 : -1, set[all.loop[i]]]);
+  const [loops, set] = setOf([plus, minus, ...over.flat()]), all = sidesOf(loops), ys = inOrder(all.bands.flatMap((band) => heightsIn(all, band)));
+  // Between two of these heights no side ends or crosses another, so the width half way up is the mean one.
+  return ys.slice(1).reduce((area, high, k) => {
+    const y = (high + ys[k]) / 2;
+    return area + (high - ys[k]) * spansAt(all, set, y).reduce((sum, [from, to]) => sum + across(all, to, y) - across(all, from, y), 0);
+  }, 0);
+}
+
+/** From one end to the other (way: 1 up, -1 down), the heights between which no side ends or crosses, and whether more than a sliver no wider than `speck` lies there. */
+function* slices(all: Sides, set: number[], way: number, speck: number): Generator<[near: number, far: number, more: boolean]> {
+  const { at, bands, box: [, low, , high] } = all;
+  // How far a side stands up: across a sliver that lies down, a level look is long, and the sliver as thin as ever.
+  const steep = (i: number) => { const dy = Math.abs(at[4 * i + 3] - at[4 * i + 1]); return dy / Math.hypot(at[4 * i + 2] - at[4 * i], dy); };
+  for (let k = 0; k < bands.length; k++) {
+    const n = way > 0 ? k : bands.length - 1 - k, [from, to] = [n, n + 1].map((i) => low + ((high - low) * i) / bands.length);
+    const ys = inOrder([from, to, ...heightsIn(all, bands[n]).filter((y) => y > from && y < to)]);
+    if (way < 0) ys.reverse();
+    for (let i = 1; i < ys.length; i++) {
+      const near = ys[i - 1], far = ys[i];
+      yield [near, far, spansAt(all, set, (near + far) / 2).some(([a, b]) => [near, far].some((y) => (across(all, b, y) - across(all, a, y)) * Math.min(steep(a), steep(b)) > speck))];
     }
-    row.sort((a, b) => a[0] - b[0]);
-    const turns = sets.map(() => 0);
-    let width = 0;
-    row.forEach(([x, by, own], i) => {
-      turns[own] += by;
-      if (turns[0] && !turns[1] && i + 1 < row.length && !over.some((_, k) => turns[2 * k + 2] && !turns[2 * k + 3])) width += row[i + 1][0] - x;
-    });
-    area += width * (ys[k] - ys[k - 1]);
   }
-  return area;
+}
+
+/**
+ * How far what `plus` covers and `minus` does not reaches each way, or null where nothing is left. A sliver no wider than
+ * SPECKS counts as nothing, whichever way it lies. It looks from each end only until it finds something, and then once
+ * more, closely, how far the tip of that goes on.
+ */
+export function reachOf(plus: Region[], minus: Region[]): { min: P; max: P } | null {
+  const [loops, set] = setOf([plus, minus]);
+  const ends = [0, 1].map((up) => {
+    const all = sidesOf(loops, SPECKS / 2, { up, first: loopsOf(plus).length });
+    return [1, -1].map((way) => {
+      let run: number | undefined, found: number | undefined;
+      for (const [near, far, more] of slices(all, set, way, SPECKS)) {
+        if (!more) run = undefined;
+        else if (Math.abs(far - (run ??= near)) > SPECKS) { found = run; break; }
+      }
+      if (found === undefined) return found;
+      const close = way > 0 ? [Math.max(all.box[1], found - TIP), found] : [found, Math.min(all.box[3], found + TIP)];
+      if (close[1] - close[0] > SPECKS) for (const [, far, more] of slices(sidesOf(loops, SPECKS / 2, { up, first: 0, close }), set, -way, SPECKS / 100)) {
+        if (!more) break;
+        found = far;
+      }
+      return found;
+    });
+  });
+  const [[x, x2], [y, y2]] = ends;
+  return x === undefined || y === undefined ? null : { min: [x, y], max: [x2!, y2!] };
 }
 
 // ─── A path's own loops ──────────────────────────────────────────────

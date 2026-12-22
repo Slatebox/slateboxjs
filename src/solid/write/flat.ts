@@ -1,12 +1,13 @@
 /** What a cutter follows: each solid seen from above, for the DXF and the SVG writer. */
-import { loopBounds, pieces } from "../geom";
+import { CURVE_MM, noFlat } from "../check";
+import { loopArea, loopBounds, pieces } from "../geom";
+import { TOUCH } from "../loops";
 import { hasRealSize, numberText } from "../units";
 import { SolidRefusal } from "../refusal";
 import { isStraight, overlaps, regionsAt, straightened, straightSolid, terrace } from "../terrace";
 import type { Issue, Loop, P, Region, Solid, SolidModel, StopCode, WarnCode } from "../types";
+import { extentOf } from "../volume";
 
-/** How far a short line may be from the curve it stands for, in mm. */
-export const CURVE_MM = 0.01;
 /** Past this many points a file helps nobody. */
 const MOST_POINTS = 400_000;
 
@@ -21,6 +22,15 @@ export function named(solids: Solid[]): string {
   if (names.length > 3) return `${names.slice(0, 2).join(", ")} and ${names.length - 2} more`;
   return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
+
+/** An edge, a height or a hole too short to write. units: how long it is on the slate. Only one that shows there, or in the part's own size, is short for the real size's sake. */
+export const tooShort = (solids: Solid[], units: number): never => {
+  const name = named(solids.slice(0, 1)), size = Math.max(...solids.flatMap(({ regions }) => regions.map(({ outer }) => across(outer))));
+  return units >= Math.min(TOUCH, size / 1000) ? stop("scale_needed", solids, `${name} is too small to write at this real size. Check the real size.`)
+    : stop("edges_nearly_meet", solids, `${name} has two edges or two depths a hair apart, too close to write in this file. Move a hole or a note there a little, give the holes one depth, or make a 3MF file.`);
+};
+/** How far across a loop is on the slate. */
+export const across = (loop: Loop): number => { const { min, max } = loopBounds([loop])!; return Math.max(max[0] - min[0], max[1] - min[1]); };
 
 /** What every fabrication file needs before it is begun. → mm in a slate unit */
 export function readyToMake(model: SolidModel): number {
@@ -56,6 +66,17 @@ export interface FlatDrawing {
   warnings: Issue[];
 }
 
+/** The regions without slivers: what is left between two curves that touch, once each is short lines of its own, is no part of the note. */
+const whole = (regions: Region[], tolerance: number): Region[] => {
+  const wide = (loop: Loop) => Math.abs(loopArea(loop)) > tolerance * across(loop);
+  return regions.filter(({ outer }) => wide(outer)).map(({ outer, holes }) => ({ outer, holes: holes.filter(wide) }));
+};
+
+/** Whether a part is as long and as wide as the check says. */
+function reaches({ solid, outline }: FlatPart, room: number): boolean {
+  const is = extentOf(solid), has = loopBounds(outline.map(({ outer }) => outer));
+  return !is || !has || [0, 1].every((k) => Math.abs(is.min[k] - has.min[k]) <= room && Math.abs(is.max[k] - has.max[k]) <= room);
+}
 /** A part by the heights it has, or null when they cannot be worked out from `shape`, the solid as it is or in short lines. */
 function seenFromAbove(solid: Solid, shape: Solid, blind: boolean, scale: number): FlatPart | null {
   const walls = terrace(shape, blind), outline = walls && regionsAt(walls, 0, true);
@@ -95,11 +116,15 @@ export function flatDrawing(model: SolidModel, { pockets: wanted, straight }: { 
     if (shallow && !wanted) left.push(solid);
     const plain = solid.regions.length === 1 && (!shallow || !wanted) && !solid.crossCuts.some((c) => through(solid.base + solid.thickness - c.z0)) && !solid.pockets.some((p) => through(p.depth));
     let part = plain ? { solid, outline: solid.regions, pockets: [] } : seenFromAbove(solid, solid, wanted, scale);
-    if (!part) {
-      part = seenFromAbove(solid, straightSolid(solid, tolerance), wanted, scale);
-      rounded.push(solid);
+    // Where curves meet at a narrow angle, their short lines meet before them or past them: closer ones do it nearer, and tell
+    // a thin piece from a sliver between two of them.
+    if (!part) for (const close of [tolerance, tolerance / 16, tolerance / 256]) {
+      const next = seenFromAbove(solid, straightSolid(solid, close), wanted, scale);
+      if (next) part = { solid, outline: whole(next.outline, close), pockets: next.pockets.map(({ mm, regions }) => ({ mm, regions: whole(regions, close) })) };
+      if (close === tolerance) rounded.push(solid);
+      if (!part || reaches(part, 2 * tolerance)) break;
     }
-    if (!part) { stop("curve_cut_not_exact", [solid], `A hole or a join in ${solid.name} cannot be worked out here: edges lie too close to each other. Move the hole a little, or make a 3MF file.`); continue; }
+    if (!part) { stop("curve_cut_not_exact", [solid], noFlat(solid.name)); continue; }
     // Before any curve becomes lines: the size is the shape's own, not the polygon's.
     drawn.push(...part.outline.map((one) => one.outer));
     if (straight && ![part.outline, ...part.pockets.map((level) => level.regions)].flat().every(isStraight)) {

@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { checkSolids } from "../../src/solid/check";
 import { resolveSolids } from "../../src/solid/resolve";
+import { writeSolids } from "../../src/solid/write";
 import { rescaleOperations } from "../../src/solid/write/rescale";
 import type { CheckOptions, SolidFormat } from "../../src/solid/types";
 import { note, slate as made } from "../fixtures/solid/build.mjs";
@@ -31,6 +32,9 @@ describe("the fixtures", () => {
         const curved = form && format === "step" && model.solids.some((s) => s.crossCuts.length) ? ["curve_cut_not_exact"] : near;
         expect(stops, format).toEqual([...new Set([...(f.refuses[format] ?? []), ...curved])].sort());
         expect(ok).toBe(!stops.length);
+        // Whatever a check was for, it says which formats would be refused, with the first reason.
+        const cannot = any.cannot.find((each) => each.format === format), first = issues.find((i) => i.level === "stop");
+        expect(cannot && [cannot.code, cannot.message, cannot.noteIds], format).toEqual(first && [first.code, first.message, first.noteIds]);
       }
     });
   }
@@ -44,6 +48,113 @@ const CUT = { for: "cut", format: "dxf" } as const, CAD = { for: "cad", format: 
 const only = (notes: any[], options: CheckOptions, code: string, space?: any) => { const found = check(notes, options, space).issues.filter((i) => i.code === code); expect(found.map((i) => i.message), code).toHaveLength(1); return found[0]; };
 const codes = (notes: any[], options: CheckOptions, space?: any) => check(notes, options, space).issues.map((i) => i.code);
 const plate = (more = {}) => note("plate", 0, 0, 1000, 500, { text: "Base plate", solidThickness: 30, ...more });
+
+describe("which files can't be made", () => {
+  const names = (notes: any[], options: CheckOptions, space?: any) => check(notes, options, space).cannot.map(({ format, code }) => `${format} ${code}`);
+  const oval = note("oval", 900, 100, 200, 100, { shape: "ellipse", solidKind: "cut" }), hole = note("hole", 400, 100, 200, 100, { shape: "ellipse", solidKind: "cut" });
+  it("a STEP with an oval over an edge, and the check is still fine", () => {
+    for (const options of [{ for: "any" }, PRINT, CUT] as CheckOptions[]) {
+      const found = check([plate(), oval], options);
+      expect(found.ok).toBe(true);
+      expect(found.cannot).toEqual([{ format: "step", code: "curve_cut_not_exact", noteIds: ["plate", "oval"], message: "A hole in “Base plate” crosses an edge or another hole along an oval or a free curve, and STEP cannot hold that exactly yet. Move the hole clear, use a circle or straight sides, or make a DXF or a 3MF file." }]);
+    }
+    expect(check([plate(), oval], CAD).ok).toBe(false);
+    expect(names([plate(), hole], { for: "any" })).toEqual([]);
+  });
+  it("a STEP of a curved note with an oval pocket over all of it, which no resolved cut says", () => {
+    const leaf = note("leaf", 0, 0, 880, 740, { text: "Leaf", shape: "M0 0C100 0 100 100 0 100Z", solidThickness: 25 }), over = note("over", -220, -185, 1320, 1110, { shape: "ellipse", solidKind: "cut", solidDepth: 12.5 });
+    const model = resolveSolids(slate([leaf, over]));
+    expect([model.solids[0].crossCuts.length, model.solids[0].pockets.length]).toEqual([0, 1]);
+    expect(checkSolids(model, { for: "any" }).cannot).toMatchObject([{ format: "step", code: "curve_cut_not_exact", noteIds: ["leaf", "over"], message: expect.stringMatching(/^A hole in “Leaf” crosses an edge or another hole/) }]);
+    expect(checkSolids(model, CAD).ok).toBe(false);
+  });
+  it("a flat file where a hole's corner lies a hair from an edge", async () => {
+    const model = resolveSolids(slate([
+      note("plate", 1000, 800, 800, 500, { text: "Plate", shape: "M50 0L100 100L0 100Z", rotate: { rotationAngle: 233.146 }, solidThickness: 30 }),
+      note("over", 992, 795, 816, 510, { shape: "ellipse", rotate: { rotationAngle: 90 }, solidKind: "cut", solidDepth: 6 }),
+      note("hole", 1400, 700, 200, 200, { shape: "M0 0H100V100H0ZM20 30V80H70V30Z", solidKind: "cut", solidDepth: 30 }),
+    ]));
+    const { cannot } = checkSolids(model, { for: "any" });
+    expect(cannot.map(({ format }) => format)).toEqual(["step", "dxf", "svg"]);
+    expect(cannot[1]).toEqual({ format: "dxf", code: "curve_cut_not_exact", noteIds: ["plate"], message: "A hole or a join in “Plate” cannot be worked out here: edges lie too close to each other. Move the hole a little, or make a 3MF file." });
+    for (const format of ["dxf", "svg"] as const) await expect(writeSolids(model, { format, name: "x" })).rejects.toMatchObject({ issues: expect.arrayContaining([expect.objectContaining({ code: "curve_cut_not_exact" })]) });
+  });
+  it("a workshop's DXF, which holds the pockets too, where only those are a hair apart", async () => {
+    const model = resolveSolids(slate([
+      note("plate", 20, 320, 540, 440, { text: "Plate", solidThickness: 50 }),
+      note("oval", 215, 422, 1350, 510, { shape: "ellipse", rotate: { rotationAngle: 45 }, solidKind: "cut", solidDepth: 25 }),
+      note("tilted", 440, 680, 120, 160, { rotate: { rotationAngle: 359.977 }, solidKind: "cut", solidDepth: 30 }),
+      note("slot", 220, 580, 260, 20, { shape: "M0 0H100V40H30V100H0Z", rotate: { rotationAngle: 90 }, solidKind: "cut", solidDepth: 25 }),
+    ], { v: 1, unit: "mm", mmPerUnit: 0.25, thickness: 30 }));
+    const flat = (purpose?: "workshop") => checkSolids(model, { for: "cut", format: "dxf", purpose }).cannot.map(({ format }) => format).filter((format) => format !== "step");
+    expect(flat()).toEqual([]);
+    expect(flat("workshop")).toEqual(["dxf"]);
+    await expect(writeSolids(model, { format: "dxf", name: "x" })).resolves.toBeTruthy();
+    await expect(writeSolids(model, { format: "dxf", name: "x", purpose: "workshop" })).rejects.toMatchObject({ issues: expect.arrayContaining([expect.objectContaining({ code: "curve_cut_not_exact" })]) });
+  });
+  it("those that need a real size, those that hold no overlap, none at all, and all of them", () => {
+    expect(names([plate()], { for: "any" }, null)).toEqual(["step", "dxf", "svg", "3mf", "stl"].map((format) => `${format} scale_needed`));
+    expect(names([plate(), note("arm", 900, 100, 400, 200)], PRINT)).toEqual(["step", "dxf", "svg"].map((format) => `${format} solids_overlap`));
+    expect(names([plate(), note("boss", 100, 100, 100, 100)], PRINT)).toEqual(["dxf solids_overlap", "svg solids_overlap"]);
+    expect(check([plate(), note("boss", 100, 100, 100, 100)], PRINT).issues.map(({ code }) => code)).not.toContain("solids_overlap");
+    expect(names([], { for: "any" })).toEqual(FORMATS.map((format) => `${format} nothing_solid`));
+  });
+});
+
+describe("the stated size", () => {
+  const sizes = (notes: any[]) => { const { size, parts } = check(notes, { for: "any" }); return [size, ...parts.map((part) => part.size)].map((one) => [one!.x, one!.y, one!.z].map((v) => +v.toFixed(4))); };
+  it("is of what is left: an oval over an end, straight and turned, and a free curve", () => {
+    const bite = (more = {}) => note("bite", 700, -200, 600, 1000, { shape: "ellipse", solidKind: "cut", ...more });
+    // The review's plate: the oval leaves 76 mm at the corners.
+    expect(sizes([note("plate", 0, 0, 1000, 600, { solidThickness: 30 }), bite()])).toEqual([[76, 60, 3], [76, 60, 3]]);
+    // A quarter turn about its own middle is the same oval lying down: nothing is left of the plate's top corners.
+    expect(sizes([note("plate", 0, 0, 1000, 600, { solidThickness: 30 }), bite({ rotate: { rotationAngle: 180 } })])).toEqual([[76, 60, 3], [76, 60, 3]]);
+    const curve = note("bite", 600, -100, 800, 800, { shape: "M0 0C100 0 100 100 0 100Z", solidKind: "cut" });
+    expect(sizes([note("plate", 0, 0, 1000, 600, { solidThickness: 30 }), curve])).toEqual([[60, 60, 3], [60, 60, 3]]);
+  });
+  it("follows the thin tips where a curve leaves the plate's own corners, and the flat file holds the same", async () => {
+    // A leaf as large as the plate: the two corners left run out to nothing along its ends.
+    const notes = [note("plate", 0, 0, 475, 900, { solidThickness: 30 }), note("leaf", 0, 0, 475, 900, { shape: "M0 0C100 0 100 100 0 100Z", solidKind: "cut" })];
+    const [[x, y]] = sizes(notes);
+    expect(47.5 - x).toBeLessThan(0.02);
+    expect(y).toBe(90);
+    const { size, bytes } = await writeSolids(resolveSolids(slate(notes)), { format: "svg", name: "x" }), [, wide, high] = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(new TextDecoder().decode(bytes))!;
+    expect(Math.abs(+wide - size!.x)).toBeLessThan(0.021);
+    expect(Math.abs(+high - size!.y)).toBeLessThan(0.021);
+  });
+  it("a flat file holds a piece thinner than its short lines are close, where the size counts it", async () => {
+    const model = resolveSolids(slate([
+      note("plate", 431.63, 252.76, 462.42, 236.7, { shape: "M0 0H70V30H100V100H40V80H0Z", rotate: { rotationAngle: 218.292 }, solidThickness: 30 }),
+      note("oval", -169.516, 110.74, 1017.324, 520.74, { shape: "ellipse", solidKind: "cut" }),
+    ], { v: 1, unit: "mm", mmPerUnit: 0.05, thickness: 30 }));
+    const { size, bytes } = await writeSolids(model, { format: "svg", name: "x" }), [, wide, high] = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(new TextDecoder().decode(bytes))!;
+    expect(Math.abs(+wide - size!.x)).toBeLessThan(0.021);
+    expect(Math.abs(+high - size!.y)).toBeLessThan(0.021);
+  });
+  it("a pocket over the whole face makes the part thinner, and the deepest does not count", () => {
+    const over = (id: string, w: number, depth: number, more = {}) => note(id, -50, -50, w, 700, { solidKind: "cut", solidDepth: depth, ...more });
+    const base = note("plate", 0, 0, 1000, 600, { solidThickness: 30 });
+    expect(sizes([base, over("p", 1100, 12)])).toEqual([[100, 60, 1.8], [100, 60, 1.8]]);
+    expect(sizes([base, over("p", 1100, 12), note("q", 100, 100, 50, 50, { solidKind: "cut", solidDepth: 20 })])).toEqual([[100, 60, 1.8], [100, 60, 1.8]]);
+    // Two that only cover it together, one deeper than the other: the higher floor is the top.
+    expect(sizes([base, over("p", 550, 12), note("q", 500, -50, 600, 700, { solidKind: "cut", solidDepth: 20 })])).toEqual([[100, 60, 1.8], [100, 60, 1.8]]);
+    // Nearly all of it: the rim is still there.
+    expect(sizes([base, note("p", 1, 1, 998, 598, { solidKind: "cut", solidDepth: 12 })])).toEqual([[100, 60, 3], [100, 60, 3]]);
+    // An oval as large as the plate and more, not all the way through.
+    expect(sizes([base, note("p", -500, -500, 2000, 1600, { shape: "ellipse", solidKind: "cut", solidDepth: 12 })])).toEqual([[100, 60, 1.8], [100, 60, 1.8]]);
+  });
+  it("a pocket of the plate's own round outline leaves no rim, also where another pocket parts it", () => {
+    const round = (id: string, more: any) => note(id, 74.03, 27.88, 589.95, 467.34, { shape: "circle", rotate: { rotationAngle: 270 }, ...more });
+    const [all] = sizes([round("plate", { solidThickness: 60 }), round("p", { solidKind: "cut", solidDepth: 12 }), note("q", 286.28, 44.7, 232.54, 27.7, { rotate: { rotationAngle: 270 }, solidKind: "cut", solidDepth: 30 })]);
+    expect(all[2]).toBe(4.8);
+  });
+  it("nothing is left where an oval takes all of it, and the slate's size is without it", () => {
+    const model = resolveSolids(slate([note("plate", 0, 0, 100, 60), note("far", 5000, 0, 100, 60), note("all", -100, -100, 300, 260, { shape: "ellipse", solidKind: "cut" })]));
+    expect(model.solids.map(({ id }) => id)).toEqual(["far"]);
+    expect(model.issues.map(({ code }) => code)).toEqual(["nothing_solid"]);
+    expect(model.bounds.min[0]).toBe(5000);
+  });
+});
 
 describe("what stops a file", () => {
   it("nothing solid, and no real size", () => {

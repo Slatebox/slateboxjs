@@ -15,6 +15,8 @@ import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import { beforeAll, describe, expect, it } from "vitest";
 import { auditMesh } from "../../src/solid/audit";
+import { resolveSolids } from "../../src/solid/resolve";
+import { writeSolids } from "../../src/solid/write";
 import { countBodies } from "../../src/solid/write/bodies";
 import { loadKernel } from "../../src/solid/kernel";
 import { lineMesh } from "../../src/solid/lineMesh";
@@ -269,5 +271,25 @@ describe("every mesh file", () => {
       expect([bodies, warnings.map((w) => [w.code, w.level, w.noteIds, w.message])]).toEqual([1, [["solids_overlap", "warn", ["in"], '"Core" lies wholly inside another part, so it is not in this file.']]]);
     }
     for (const [format, writer] of writers) await expect(write(writer, fixture("empty").model, format)).rejects.toThrow(/nothing solid/);
+  });
+});
+
+describe("the stated size and the file", () => {
+  it("no splinter stands where a hole's curve only touches the note", async () => {
+    // The oval's left end is on the plate's left corner, 320 units from what it leaves of the rest.
+    const cut = (id: string, xPos: number, yPos: number, width: number, height: number, more: any) => ({ options: { id, xPos, yPos, width, height, backgroundColor: "#3366cc", groupId: "g", ...more } });
+    const model = resolveSolids({
+      options: { space3d: { v: 1, mmPerUnit: 0.1, unit: "mm", thickness: 25 } }, associations: [],
+      nodes: [
+        cut("a", 240, 240, 400, 800, { shape: "custom", vectorPath: "M50 0L100 100L0 100Z", solidKind: "add" }),
+        cut("b", 180, 240, 160, 700, { shape: "M25 0L75 0L100 50L75 100L25 100L0 50Z", rotate: { rotationAngle: 180 }, solidKind: "add" }),
+        cut("hole", 180, -180, 352, 1540, { shape: "ellipse", rotate: { rotationAngle: 180 }, solidKind: "cut" }),
+      ],
+    } as any);
+    const { bytes, size, bodies } = await writeSolids(model, { format: "stl", name: "Test slate", kernel }), box = new Box3().setFromObject(new Mesh(new STLLoader().parse(buffer(bytes))));
+    expect(bodies).toBe(1);
+    expect(size!.x).toBeCloseTo(14.118, 3);
+    expect(Math.abs(box.max.x - box.min.x - size!.x)).toBeLessThan(0.04);
+    expect(Math.abs(box.max.y - box.min.y - size!.y)).toBeLessThan(0.04);
   });
 });

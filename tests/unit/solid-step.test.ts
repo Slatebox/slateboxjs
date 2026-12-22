@@ -350,4 +350,13 @@ describe("STEP", () => {
     const issue = await refusal(model({ space: { mmPerUnit: 0.0001, unit: "mm", thickness: 0.1 }, solids: [solid("a", [region(poly([0, 0], [0.5, 0], [0.5, 0.5]))], { name: "Speck", thickness: 0.1 })] }));
     expect([issue?.code, issue?.noteIds]).toEqual(["scale_needed", ["a"]]);
   });
+  it("says so when two edges or two depths are a hair apart, and does not blame the real size", async () => {
+    const plate = box(0, 0, 1000, 500), step = poly([0, -500], [1000, -500], [1000, -200], [999.9995, -200], [999.9995, 0], [0, 0]);
+    const depths = [["p", 100, 10], ["q", 300, 10.0005]].map(([noteId, x, depth]) => ({ noteId, region: region(box(x as number, 100, 200, 200)), depth })) as any;
+    for (const part of [solid("a", [region(step)], { name: "Plate" }), solid("a", [region(plate)], { name: "Plate", pockets: depths })]) {
+      const issue = await refusal(model({ solids: [part] }));
+      expect(issue).toMatchObject({ code: "edges_nearly_meet", noteIds: ["a"] });
+      expect(issue!.message).toMatch(/^Plate has two edges or two depths a hair apart/);
+    }
+  });
 });

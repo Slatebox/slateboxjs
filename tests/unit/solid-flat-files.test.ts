@@ -10,10 +10,11 @@ import { describe, expect, it } from "vitest";
 import { plainName } from "../../src/solid/escape";
 import { flattenLoop, loopBounds, regionArea } from "../../src/solid/geom";
 import { isSolidRefusal } from "../../src/solid/refusal";
+import { resolveSolids } from "../../src/solid/resolve";
 import type { Loop, P, Region, Seg, Solid, SolidModel, WriteOptions } from "../../src/solid/types";
 import { writeDxf } from "../../src/solid/write/dxf";
 import { writeSvg } from "../../src/solid/write/svgmm";
-import { box, circle, model, oval, poly, region, solid } from "../fixtures/solid/build.mjs";
+import { box, circle, model, note, oval, poly, region, slate as made, solid } from "../fixtures/solid/build.mjs";
 import { compareRegions, fixture, solidFixtures, unresolvedModel } from "../fixtures/solid/index.mjs";
 
 type Options = Partial<WriteOptions>;
@@ -245,6 +246,30 @@ describe("DXF and SVG for cutters", () => {
   it("refuse what is too small to write, by name", async () => {
     const speck = model({ space: { mmPerUnit: 0.0001, unit: "mm", thickness: 1 }, solids: [solid("a", [region(poly([0, 0], [0.004, 0], [0.004, 0.004]))], { name: "Speck" })] });
     for (const write of [dxf, svg]) expect((await refusal(write(speck)))?.code).toBe("scale_needed");
+  });
+
+  it("tell what is only a hair wide on the slate from what the real size makes small", async () => {
+    // A hole a hundred-thousandth of a unit across in a plate of 100 mm: no other real size would help.
+    const hair = model({ solids: [solid("a", [region(box(0, 0, 1000, 500), box(500, 200, 0.000001, 0.000001))], { name: "Plate" })] });
+    for (const write of [dxf, svg]) {
+      const found = await refusal(write(hair));
+      expect(found).toMatchObject({ code: "edges_nearly_meet", noteIds: ["a"] });
+      expect(found!.message).toBe("Plate has two edges or two depths a hair apart, too close to write in this file. Move a hole or a note there a little, give the holes one depth, or make a 3MF file.");
+    }
+  });
+
+  it("hold no sliver where a hole's curve touches the note's own", async () => {
+    // A disc in the plate, and an oval hole that takes the disc whole: they touch at one place, 74 units past what is left.
+    const block = "M0 0H70V30H100V100H40V80H0Z", more = { groupId: "g", solidThickness: 60 }, cut = { groupId: "g", solidKind: "cut" };
+    const left = resolveSolids(made([
+      note("plate", 380, 380, 480, 560, { ...more, shape: block }), note("disc", 480, 460, 320, 880, { ...more, shape: "circle" }),
+      note("block", 500, 520, 720, 840, { ...cut, shape: block }), note("oval", 480, 460, 320, 880, { ...cut, shape: "ellipse" }),
+    ], { v: 1, mmPerUnit: 0.25, unit: "mm" }));
+    expect(left.bounds.min[1]).toBeCloseTo(-828, 3);
+    for (const drawn of [readDxf((await dxf(left)).text).drawn.map((one) => one.loop), readSvg((await svg(left)).text).parts.flatMap((one) => one.loops)]) {
+      const { min, max } = loopBounds(drawn)!;
+      expect(max[1] - min[1]).toBeCloseTo((left.bounds.max[1] - left.bounds.min[1]) * 0.25, 2);
+    }
   });
 
   it("keep hostile names as names, and are the same file twice", async () => {

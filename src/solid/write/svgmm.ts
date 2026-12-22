@@ -6,7 +6,7 @@ import { plainName, xmlText } from "../escape";
 import { arcAngles, pointAt } from "../geom";
 import type { Loop, P, Seg, SolidWriter } from "../types";
 import { numberText } from "../units";
-import { circleOf, flatDrawing, stop } from "./flat";
+import { across, circleOf, flatDrawing, tooShort } from "./flat";
 
 /** An arc of more than a third of a turn as shorter ones: SVG finds a circle from its two ends, badly for half of one. */
 function short(seg: Seg): Seg[] {
@@ -26,7 +26,7 @@ export const writeSvg: SolidWriter = async (model, options) => {
     const circle = circleOf(loop);
     if (circle) {
       const [cx, cy] = at(circle.c).split(" "), r = num(circle.r * scale);
-      return r === "0" ? tooSmall(name) : `<circle cx="${cx}" cy="${cy}" r="${r}"/>`;
+      return r === "0" ? tooSmall(name, loop) : `<circle cx="${cx}" cy="${cy}" r="${r}"/>`;
     }
     let from = at(loop[0].a);
     const start = from, steps: string[] = [];
@@ -40,12 +40,12 @@ export const writeSvg: SolidWriter = async (model, options) => {
       else steps.push(`A${num(seg.rx * scale)} ${num(seg.ry * scale)} ${num((-seg.phi * 180) / Math.PI)} 0 ${seg.t1 > seg.t0 ? 0 : 1} ${to}`);
       from = to;
     }
-    if (steps.length < 2 || (steps.length === 2 && steps.every((step) => step[0] === "L"))) tooSmall(name);
+    if (steps.length < 2 || (steps.length === 2 && steps.every((step) => step[0] === "L"))) tooSmall(name, loop);
     // The last line back is the Z.
     if (steps[steps.length - 1] === `L${start}`) steps.pop();
     return `<path d="M${start}${steps.join("")}Z"/>`;
   };
-  const tooSmall = (name: string) => stop("scale_needed", model.solids.filter((solid) => solid.name === name), `${name} is too small to write at this real size. Check the real size.`);
+  const tooSmall = (name: string, loop: Loop) => tooShort(model.solids.filter((solid) => solid.name === name), across(loop));
 
   const parts = drawing.parts.map(({ solid, outline }) =>
     `<g><title>${xmlText(solid.name)}</title>${outline.flatMap((region) => [region.outer, ...region.holes]).map((loop) => shape(loop, solid.name)).join("")}</g>`);

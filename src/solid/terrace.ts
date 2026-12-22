@@ -92,6 +92,12 @@ export const straightSolid = (solid: Solid, tolerance: number): Solid => ({
   crossCuts: solid.crossCuts.map((one) => ({ ...one, region: straightened(one.region, tolerance) })),
 });
 
+/** Whether a flat file can hold what goes through a solid (blind: and its pockets): as it is, or in short lines within `tolerance`. */
+export const cutsFlat = (solid: Solid, tolerance: number, blind = false): boolean => [() => solid, () => straightSolid(solid, tolerance)].some((shape) => {
+  const walls = terrace(shape(), blind);
+  return walls && regionsAt(walls, 0, true);
+});
+
 /** Pairs of solids looked at closely: a few seconds. */
 const MOST_LOOKS = 50_000;
 

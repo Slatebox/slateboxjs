@@ -1,7 +1,7 @@
-import { loopBounds } from "../geom";
 import { GROUND_LAYER, solidLayers } from "../layers";
 import type { SolidLayer, SolidModel } from "../types";
 import { formatSize, lengthNumber, numberText } from "../units";
+import { sizeOf } from "../volume";
 import { count, oneLine, sentence } from "../words";
 
 /**
@@ -29,9 +29,9 @@ export function outlineSolids(model: SolidModel): string {
     const own = layer.solidIds.map((id) => byId.get(id)!), where = layers.length < 2 ? "" : i === 0 ? ", the lowest" : i === layers.length - 1 ? ", the highest" : "";
     out.push("", `Layer ${i + 1}${where}: ${layer.id === GROUND_LAYER ? "the ground" : layer.name}`);
     for (const solid of own) {
-      const box = loopBounds(solid.regions.map(({ outer }) => outer))!, on = byId.get(solid.restsOn ?? "");
+      const on = byId.get(solid.restsOn ?? "");
       const holes = cuts.filter(({ solidIds }) => solidIds.includes(solid.id)), deep = holes.filter(({ depth }) => depth !== null);
-      out.push(`- ${solid.name}: ${size(box.max[0] - box.min[0], box.max[1] - box.min[1], solid.thickness)}${on ? `, on ${on.name}` : solid.base ? `, raised ${long(solid.base)}` : ""}` +
+      out.push(`- ${solid.name}: ${size(...sizeOf(solid))}${on ? `, on ${on.name}` : solid.base ? `, raised ${long(solid.base)}` : ""}` +
         (holes.length ? `, ${count(holes.length, "hole")}${deep.length ? ` (${deep.length} not all the way through)` : ""}` : "") + tell(solid.noteIds));
     }
     for (const { noteId, name, reason } of flats) if (name && layer.noteIds.includes(noteId) && reason !== "hidden" && reason !== "not_exportable") out.push(`- ${sentence(name)}: flat${tell([noteId])}`);

@@ -11,7 +11,7 @@ import { boxesMeet, boxOf, loopLength, relation, surrounds } from "./loops";
 import { areaOf, inside, noded, outlineOf, ringOf, ringsOf, snap, turned, type Ring } from "./rings";
 import { triangulate } from "./triangulate";
 import type { Kernel, KernelMesh, Loop, MeshOptions, P, Region, Solid, SolidMesh, SolidModel, StopCode } from "./types";
-import { volumeOf } from "./volume";
+import { extentOf, volumeOf } from "./volume";
 import { TOO_MANY, tooMuchIn } from "./words";
 import { spend, TOO_MUCH, within } from "./work";
 
@@ -211,7 +211,26 @@ function throughKernel(solid: Solid, tolerance: number, kernel: Kernel): Made | 
   // A curve that a pocket keeps only part of has its sides elsewhere than the whole one: each is off by what they cut away.
   const sides = sided(solid, tolerance), off = sides ? solid.pockets.reduce((sum, pit, i) => sum + 2 * pit.depth * [pit.region.outer, ...pit.region.holes].reduce((all, loop, n) =>
     all + Math.abs(loopArea(loop) - loopArea([sides.solid.pockets[i].region.outer, ...sides.solid.pockets[i].region.holes][n])), 0), 0) : 0;
-  return proved(finish(kernel.subtract(whole.length > 1 ? kernel.union(whole) : whole[0], out), snap(top)), sides, off);
+  const done = proved(finish(kernel.subtract(whole.length > 1 ? kernel.union(whole) : whole[0], out), snap(top)), sides, off);
+  return done && trimmed(done, solid, tolerance, kernel);
+}
+/** Whether a mesh is as long and as wide as the check says the solid is. */
+function reaches({ mesh: { positions } }: Made, solid: Solid, tolerance: number): boolean {
+  const extent = extentOf(solid), room = 2 * tolerance, has = (k: number, past: (v: number) => boolean) => positions.some((v, i) => i % 3 === k && past(v));
+  return !extent || [0, 1].every((k) => has(k, (v) => v <= extent.min[k] + room) && has(k, (v) => v >= extent.max[k] - room));
+}
+/** Where a hole's curve only touches the note's, their short sides can leave a splinter between them, far from the rest: what stands past the size the check gives is taken off. */
+function trimmed(done: Made, solid: Solid, tolerance: number, kernel: Kernel): Made {
+  const extent = extentOf(solid), { positions } = done.mesh;
+  if (!extent) return done;
+  const min = [...extent.min, solid.base], max = [...extent.max, solid.base + extent.high], room = 2 * tolerance;
+  if (positions.every((v, i) => v >= min[i % 3] - room && v <= max[i % 3] + room)) return done;
+  const box = (by: number, foot: number, top: number) => {
+    const [x, y, x2, y2] = [min[0] - by, min[1] - by, max[0] + by, max[1] + by], at: P[] = [[x, y], [x2, y], [x2, y2], [x, y2]];
+    return build([[ringOf(at.map((a, i) => ({ k: "L", a, b: at[(i + 1) % 4] })), tolerance)!]], [], foot, top - foot)!;
+  };
+  const far = 1e5, mesh = finish(kernel.subtract(done.mesh, [kernel.subtract(box(far, min[2] - 2, max[2] + far), [box(0, min[2] - 3, max[2])])]), snap(solid.base + solid.thickness)), { ok, volume } = auditMesh(mesh);
+  return ok && volume > 0 ? { ...done, mesh, volume, off: done.off + done.volume - volume } : done;
 }
 
 /** What the kernel gives, with its top faces first and its edges found by angle. */
@@ -261,20 +280,23 @@ function meeting(parts: Made[], tolerance: number, touching = false): Array<[a: 
 const named = (solid: Solid, mesh: Raw): SolidMesh => ({ id: solid.id, name: solid.name, color: solid.color, ...mesh });
 
 /** One solid as a mesh that holds what its outlines say. Throws SolidRefusal where none does. */
-function made(model: SolidModel, solid: Solid, { toleranceMm, kernel }: MeshOptions): Made {
+function made(model: SolidModel, solid: Solid, { toleranceMm, kernel }: MeshOptions, drawn = false): Made {
   const tolerance = meshTolerance(model.space, toleranceMm), plain = inTime([solid], () => direct(solid, tolerance));
   if (plain) return plain;
   if (!kernel) throw noKernel(solid.name);
   if (solid.crossCuts.length > MOST_CUTS) tooMany([solid]);
-  for (const finer of [1, 16]) {
+  let short: Made | undefined;
+  for (const finer of [1, 4, 16]) {
     // What the kernel says of a shape it cannot take is for us, not for people.
     const cut = inTime([solid], () => { try { return throughKernel(solid, tolerance / finer, kernel); } catch (error) { if (error === TOO_MUCH) throw error; return null; } });
-    if (cut) return cut;
+    // Where curves meet at a narrow angle their short sides meet before them: closer sides reach nearer the tip. On a screen nobody sees it.
+    if (cut && (drawn || finer > 1 || reaches(cut, solid, tolerance))) return cut;
+    short = cut ?? short;
   }
-  return tooClose(solid);
+  return short ?? tooClose(solid);
 }
 /** One solid of the model on its own, whatever else stands where it does: what the view draws. */
-export const meshSolid = (model: SolidModel, solid: Solid, options: MeshOptions = {}): SolidMesh => named(solid, made(model, solid, options).mesh);
+export const meshSolid = (model: SolidModel, solid: Solid, options: MeshOptions = {}): SolidMesh => named(solid, made(model, solid, options, true).mesh);
 
 /** Every solid, and for each the later ones that take some of its place, with what its volume then is. */
 export function laid(model: SolidModel, options: MeshOptions, touching = false) {

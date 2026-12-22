@@ -14,7 +14,7 @@ import { arcAngles, pointAt, reverseSeg } from "../geom";
 import { sidesAt, terrace, type Side, type Wall } from "../terrace";
 import type { P, Seg, Solid, SolidWriter } from "../types";
 import { numberText } from "../units";
-import { firstOverlap, overlapping, readyToMake, stop } from "./flat";
+import { firstOverlap, overlapping, readyToMake, stop, tooShort } from "./flat";
 
 /** How closely the numbers in the file fit each other, in mm; and the shortest edge that still means something. */
 const FIT = "1.E-06", SHORTEST = 1e-4, PLACES = 9;
@@ -94,7 +94,6 @@ function bodies(file: Entities, solid: Solid, walls: Wall[], scale: number): str
   };
   const line = (from: string, x: number, y: number, z: number) => file.add(`LINE('',${from},${file.one(`VECTOR('',${file.direction(x, y, z)},1.)`)})`);
   const across = (a: P, b: P): P => { const long = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / long, (b[1] - a[1]) / long]; };
-  const tooSmall = () => stop("scale_needed", [solid], `${solid.name} is too small to write at this real size. Check the real size.`);
 
   /** A curve at a height. Arcs and ovals go counter-clockwise. */
   const curve = (seg: Seg, u: number, z: number): string => {
@@ -130,7 +129,7 @@ function bodies(file: Entities, solid: Solid, walls: Wall[], scale: number): str
       const key = uprights.get(`${i}:${v}:${n}`)!;
       let id = edges.get(key);
       if (!id) {
-        if (height(stops[n + 1]) - height(stops[n]) < SHORTEST) tooSmall();
+        if (height(stops[n + 1]) - height(stops[n]) < SHORTEST) tooShort([solid], stops[n + 1] - stops[n]);
         const curve = line(file.point(...spot.get(v)!, height(stops[n])), 0, 0, 1);
         edges.set(key, (id = file.add(`EDGE_CURVE('',${vertex(root(i), v, stops[n])},${vertex(root(i), v, stops[n + 1])},${curve},.T.)`)));
       }
@@ -147,7 +146,7 @@ function bodies(file: Entities, solid: Solid, walls: Wall[], scale: number): str
   walls.forEach((wall, i) => {
     const { seg } = wall, a = spot.get(wall.u)!, b = spot.get(wall.v)!;
     const long = Math.max(Math.hypot(b[0] - a[0], b[1] - a[1]), seg.k === "L" ? 0 : Math.hypot(...((m: P) => [m[0] - a[0], m[1] - a[1]] as P)(flat(pointAt(seg, 0.5)))));
-    if (long < SHORTEST || height(wall.high) - height(wall.low) < SHORTEST) tooSmall();
+    if (long < SHORTEST || height(wall.high) - height(wall.low) < SHORTEST) tooShort([solid], Math.min(long / scale, wall.high - wall.low));
     const loop = [level(i, wall.low, true), ...upright(i, wall.v, true), level(i, wall.high, false), ...upright(i, wall.u, false)];
     const foot = height(wall.low);
     if (seg.k === "L") {

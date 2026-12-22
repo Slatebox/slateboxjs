@@ -6,7 +6,7 @@ import { dxfText } from "../escape";
 import { arcAngles, pointAt } from "../geom";
 import type { Loop, P, SolidWriter } from "../types";
 import { MM_PER, numberText } from "../units";
-import { circleOf, flatDrawing, stop } from "./flat";
+import { across, circleOf, flatDrawing, tooShort } from "./flat";
 
 /** AutoCAD color numbers for pocket layers, in turn: blue, green, magenta, cyan, yellow. */
 const COLORS = [5, 3, 6, 4, 2];
@@ -29,7 +29,7 @@ export const writeDxf: SolidWriter = async (model, options) => {
     const head = [5, hex(++last), 330, "1F", 100, "AcDbEntity", 8, layer], circle = circleOf(loop);
     if (circle) {
       const [x, y] = at(circle.c), r = num(circle.r * scale);
-      if (r === "0") tooSmall(name);
+      if (r === "0") tooSmall(name, loop);
       entities.push(0, "CIRCLE", ...head, 100, "AcDbCircle", 10, x, 20, y, 30, 0, 40, r);
       return;
     }
@@ -44,11 +44,11 @@ export const writeDxf: SolidWriter = async (model, options) => {
       const a = at(seg.a), b = at(halves[(i + 1) % halves.length].a);
       if (a[0] !== b[0] || a[1] !== b[1]) corners.push([...a, seg.k === "A" ? num(Math.tan(arcAngles(seg).turn / 4), 12) : "0"]);
     });
-    if (corners.length < 2 || (corners.length === 2 && corners.every((corner) => corner[2] === "0"))) tooSmall(name);
+    if (corners.length < 2 || (corners.length === 2 && corners.every((corner) => corner[2] === "0"))) tooSmall(name, loop);
     entities.push(0, "LWPOLYLINE", ...head, 100, "AcDbPolyline", 90, corners.length, 70, 1, 43, 0);
     for (const [x, y, bulge] of corners) entities.push(10, x, 20, y, ...(bulge === "0" ? [] : [42, bulge]));
   };
-  const tooSmall = (name: string) => stop("scale_needed", model.solids.filter((solid) => solid.name === name), `${name} is too small to write at this real size. Check the real size.`);
+  const tooSmall = (name: string, loop: Loop) => tooShort(model.solids.filter((solid) => solid.name === name), across(loop));
 
   for (const { solid, outline, pockets } of drawing.parts) {
     for (const region of outline) for (const loop of [region.outer, ...region.holes]) draw(loop, CUT, solid.name);

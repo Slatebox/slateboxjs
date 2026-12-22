@@ -21,8 +21,8 @@ const PURPOSE: Record<SolidFormat, SolidPurpose> = {
 
 /** A model as a file. Throws SolidRefusal, with every issue, when the check finds a stop. */
 export async function writeSolids(model: SolidModel, options: WriteOptions): Promise<SolidFile> {
-  const { format } = options;
-  const { ok, size, issues } = checkSolids(model, { for: PURPOSE[format], format });
+  const { format, purpose } = options;
+  const { ok, size, issues } = checkSolids(model, { for: PURPOSE[format], format, purpose });
   if (!ok) throw new SolidRefusal(issues);
   const written = await WRITERS[format](model, options).catch((error) => {
     if (isSolidRefusal(error) || needsMeshKernel(error)) throw error;

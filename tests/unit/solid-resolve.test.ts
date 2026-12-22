@@ -95,7 +95,7 @@ describe("what a note is", () => {
 
 describe("what holds a note", () => {
   it("the smallest larger outline around it, however deep; what overhangs stands on the floor", () => {
-    const model = resolveSolids(slate([note("in", 120, 120, 40, 40), note("frame", 0, 0, 800, 400), note("card", 100, 100, 200, 200), note("over", 780, 100, 100, 100), note("edge", 0, 300, 100, 100)]));
+    const model = resolveSolids(slate([note("in", 120, 120, 40, 40, { text: "In" }), note("frame", 0, 0, 800, 400), note("card", 100, 100, 200, 200), note("over", 780, 100, 100, 100), note("edge", 0, 300, 100, 100)]));
     expect(model.solids.map(({ id, restsOn, base, thickness }) => [id, restsOn, base, thickness])).toEqual([["in", "card", 16, 40], ["frame", undefined, 0, 8], ["card", "frame", 8, 8], ["over", undefined, 0, 40], ["edge", "frame", 8, 40]]);
   });
   it("two notes of one size at one place stand side by side, neither on the other", () => {
@@ -108,7 +108,7 @@ describe("what holds a note", () => {
     expect(resolveSolids(slate([note("ring", 0, 0, 1000, 1000, ring), note("inside", 400, 400, 200, 200)])).solids[1].restsOn).toBeUndefined();
   });
   it("a group's notes that make one part hold as one outline", () => {
-    const g = { groupId: "g" }, model = resolveSolids(slate([note("a", 0, 0, 300, 200, g), note("b", 300, 0, 300, 200, g), note("across", 250, 50, 100, 100)]));
+    const g = { groupId: "g" }, model = resolveSolids(slate([note("a", 0, 0, 300, 200, g), note("b", 300, 0, 300, 200, g), note("across", 250, 50, 100, 100, { text: "Across" })]));
     expect(solids(model).across).toMatchObject({ restsOn: "a", base: 8 });
     expect(solids(model).a).toMatchObject({ noteIds: ["a", "b"], thickness: 8 });
     // Not grouped, neither goes round it.
@@ -122,6 +122,24 @@ describe("thickness and base", () => {
     expect(resolveSolids(slate(notes)).solids.map(({ thickness, auto }) => [thickness, auto.thickness])).toEqual([[3, false], [40, true], [12, true]]);
     expect(resolveSolids(slate(notes, { ...SPACE, thickness: 6 })).solids.map(({ thickness, auto }) => [thickness, auto.thickness])).toEqual([[3, false], [6, true], [6, true]]);
   });
+  it("a note is a thin card when one that says something stands on it, at any level; a bare shape of any size changes nothing", () => {
+    const thick = (...on: any[]) => solids(resolveSolids(slate([note("card", 0, 0, 1000, 1000), ...on]))).card.thickness;
+    expect(thick()).toBe(40);
+    for (const size of [10, 190, 210, 900]) expect([size, thick(note("on", 50, 50, size, size, { shape: "circle" }))]).toEqual([size, 40]);
+    for (const size of [10, 190, 210, 900]) expect([size, thick(note("on", 50, 50, size, size, { text: "On" }))]).toEqual([size, 8]);
+    const line = { id: "l", parentId: "on", childId: "off", lineType: "straight" };
+    expect(thick(note("on", 50, 50, 100, 100, { lines: [line] }), note("off", 2000, 0, 100, 100))).toBe(8);
+    expect(thick(note("inner", 50, 50, 500, 500), note("on", 100, 100, 50, 50, { text: "On" }))).toBe(8);
+    // Words alone, on no fill of their own, are a page's when another solid stands beside them; on a bare plate they are a label.
+    const words = note("words", 50, 50, 300, 60, { text: "Words", backgroundColor: "transparent" }), dot2 = note("dot", 500, 500, 50, 50, { shape: "circle" });
+    expect(thick(words)).toBe(40);
+    expect(thick(words, dot2)).toBe(8);
+    expect(thick({ ...words, options: { ...words.options, exportable: false } }, dot2)).toBe(40);
+    // The review's bracket: a circle on each of two notes that overlap, 2.7% of one and 4.1% of the other.
+    const dot = (id: string, x: number, y: number) => note(id, x, y, 50, 50, { shape: "circle" });
+    const model = solids(resolveSolids(slate([note("foot", 0, 400, 600, 120, { text: "Foot" }), note("arm", 0, 60, 120, 400, { text: "Arm" }), dot("a", 500, 435), dot("b", 35, 100)])));
+    expect([model.foot.thickness, model.arm.thickness]).toEqual([40, 40]);
+  });
   it("a label is a note without a line in its holder's group; with a line it is a node", () => {
     const g = { groupId: "g" }, frame = note("frame", 0, 0, 600, 300, g), other = note("other", 800, 0, 100, 100);
     expect(solids(resolveSolids(slate([frame, note("tag", 20, 20, 100, 40, g)]))).tag.thickness).toBe(4);
@@ -130,7 +148,7 @@ describe("thickness and base", () => {
     expect(solids(resolveSolids(slate([frame, note("tag", 20, 20, 100, 60, { ...g, lines: [line] }), other]))).tag.thickness).toBe(40);
   });
   it("a set base lifts the note and all that stands on it, and it keeps its place in the layers", () => {
-    const model = resolveSolids(slate([note("plate", 0, 0, 500, 500), note("shelf", 100, 100, 300, 300, { solidBase: 200 }), note("cup", 150, 150, 100, 50)]));
+    const model = resolveSolids(slate([note("plate", 0, 0, 500, 500), note("shelf", 100, 100, 300, 300, { solidBase: 200 }), note("cup", 150, 150, 100, 50, { text: "Cup" })]));
     expect(solids(model).shelf).toMatchObject({ base: 200, over: "plate", auto: { base: false } });
     expect(solids(model).shelf.restsOn).toBeUndefined();
     expect(solids(model).cup).toMatchObject({ base: 208, restsOn: "shelf" });
