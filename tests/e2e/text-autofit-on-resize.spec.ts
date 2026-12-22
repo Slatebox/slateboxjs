@@ -65,7 +65,9 @@ test.describe("text auto-fits when resized via the handle (§text)", () => {
       const h = document.querySelector(".svg_select_handle_rb");
       if (!h) return null;
       const r = h.getBoundingClientRect();
-      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      // The bottom-right grip is an L: the middle of its box is the L's inner edge, which WebKit, rounding the pointer down
+      // to whole pixels, misses. 2 px right and down is inside the L in both browsers.
+      return { x: r.x + r.width / 2 + 2, y: r.y + r.height / 2 + 2 };
     });
     expect(rb).not.toBeNull();
 

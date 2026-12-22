@@ -227,7 +227,8 @@ test.describe("a selected line's ends", () => {
 test.describe("with touch", () => {
   test.use({ hasTouch: true });
 
-  test("a finger drags an end onto empty canvas, then onto a note's edge", async ({ page }) => {
+  test("a finger drags an end onto empty canvas, then onto a note's edge", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "Uses Chromium device input for real touch events");
     await setup(page);
     await selectLine(page);
     const cdp = await page.context().newCDPSession(page);
@@ -328,7 +329,8 @@ test.describe("the line tool", () => {
 test.describe("the line tool with touch", () => {
   test.use({ hasTouch: true });
 
-  test("a tap on a note connects to it; a pan or a pinch draws nothing; a tap on the canvas leaves the end free there", async ({ page }) => {
+  test("a tap on a note connects to it; a pan or a pinch draws nothing; a tap on the canvas leaves the end free there", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "Uses Chromium device input for real touch events");
     await setup(page);
     const cdp = await page.context().newCDPSession(page);
     // A tap on a note connects to it, and the new line is what is selected, not the note.

@@ -153,7 +153,9 @@ test.describe("first-class undo and redo (engine)", () => {
       const el = handles.find((h) => (h as any).getBoundingClientRect().width > 0);
       if (!el) return null;
       const r = el.getBoundingClientRect();
-      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      // The bottom-right grip is an L: the middle of its box is the L's inner edge, which WebKit, rounding the pointer down
+      // to whole pixels, misses. 2 px right and down is inside the L in both browsers.
+      return { x: r.x + r.width / 2 + 2, y: r.y + r.height / 2 + 2 };
     });
     test.skip(!grip, "this build draws no bottom-right grip");
     await page.mouse.move(grip!.x, grip!.y);
@@ -217,7 +219,8 @@ test.describe("first-class undo and redo (engine)", () => {
     expect((await read(page)).map((n: any) => n.id)).toContain("H");
   });
 
-  test("a touch drag is one step, as on a phone", async ({ browser }) => {
+  test("a touch drag is one step, as on a phone", async ({ browser, browserName }) => {
+    test.skip(browserName !== "chromium", "Uses Chromium device input for real touch events");
     const context = await browser.newContext({ hasTouch: true, viewport: { width: 390, height: 844 }, isMobile: true });
     const page = await context.newPage();
     await open(page);

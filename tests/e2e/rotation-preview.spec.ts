@@ -107,13 +107,14 @@ test.describe("Rotation Preview Bug", () => {
 
     // After setRotation(45): rotation should be 45
     expect(result.afterSetRotation.rotation).toBe(45);
-    expect(result.afterSetRotation.svgGroupRotation).toBe(45);
+    expect(result.afterSetRotation.svgGroupRotation).toBeCloseTo(45, 9);
 
     // After combined rotation: getRotation() should return 75 (45 + 30)
-    // Use toBeCloseTo for floating point comparison on backgroundRectRotation
-    expect(result.afterCombinedRotation.rotation).toBe(result.expectedTotal);
-    expect(result.afterCombinedRotation.optionsRotation).toBe(result.expectedTotal);
-    expect(result.afterCombinedRotation.svgGroupRotation).toBe(45); // Still has original
+    // Use toBeCloseTo for floating point comparison on the angles read back from transforms (WebKit's matrices give
+    // 74.99999999999999 for 75)
+    expect(result.afterCombinedRotation.rotation).toBeCloseTo(result.expectedTotal, 9);
+    expect(result.afterCombinedRotation.optionsRotation).toBeCloseTo(result.expectedTotal, 9);
+    expect(result.afterCombinedRotation.svgGroupRotation).toBeCloseTo(45, 9); // Still has original
     expect(result.afterCombinedRotation.backgroundRectRotation).toBeCloseTo(30, 5); // Has additional
   });
 

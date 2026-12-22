@@ -55,8 +55,10 @@ test.describe("interactive resize/rotate emission (§F)", () => {
         const r = h.getBoundingClientRect();
         if (!best || r.x + r.y > best.x + best.y) best = r;
       }
+      // The bottom-right grip is an L: the middle of its box is the L's inner edge, which WebKit, rounding the pointer down
+      // to whole pixels, misses. 2 px right and down is inside the L in both browsers.
       return best
-        ? { x: best.x + best.width / 2, y: best.y + best.height / 2 }
+        ? { x: best.x + best.width / 2 + 2, y: best.y + best.height / 2 + 2 }
         : null;
     });
     expect(handle).not.toBeNull();

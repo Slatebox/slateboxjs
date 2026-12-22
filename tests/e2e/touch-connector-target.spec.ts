@@ -22,6 +22,15 @@ async function openBoard(page: Page, scale = 0.63) {
 
 async function outsideDot(page: Page, offset = 12) {
   const selected = () => page.evaluate(() => (window as any).touchBoard.getSelectedNodes().map((n:any) => n.id))
+  // A WORKAROUND, not wanted behavior: WebKit (Safari) moves the mouse events and click of a tap to the nearest thing
+  // that takes a click, so the read-only tap below lands on rain's resize handle, not on the empty canvas. Rain stays
+  // selected, and while the slate is read-only its plugs are put away; the engine is not told when read-only ends (the
+  // host's isReadOnly callback), so they come back only with a new selection. Start that from nothing, and after the
+  // double-tap time, so the tap that selects rain again is one tap and not a second one that opens its editor.
+  if (!(await page.evaluate(() => (window as any).touchBoard.getNode('rain').isConnectionHandlesEnabled()))) {
+    await page.evaluate(() => (window as any).touchBoard.selectNodes([]))
+    await page.waitForTimeout(500)
+  }
   if (!(await selected()).includes('rain')) await page.locator('[data-node-id="rain"]').first().tap()
   await expect.poll(selected).toEqual(['rain'])
   // Hover can keep the previous node's dots visible during the selection change.

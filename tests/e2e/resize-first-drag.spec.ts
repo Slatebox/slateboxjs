@@ -53,7 +53,9 @@ for (const kind of ["resize", "rotate"] as const) {
           await new Promise((done) => setTimeout(done, 100));
           return {
             centre: { x: r.x + r.width / 2, y: r.y + r.height / 2 },
-            handle: h ? { x: h.x + h.width / 2, y: h.y + h.height / 2 } : null,
+            // The resize handle is an L: the middle of its box is the L's inner edge, which WebKit, rounding the pointer
+            // down to whole pixels, misses. 2 px right and down is inside the L in both browsers.
+            handle: h ? { x: h.x + h.width / 2 + (kind === "resize" ? 2 : 0), y: h.y + h.height / 2 + (kind === "resize" ? 2 : 0) } : null,
           };
         }, kind);
         expect(handle, "a selected note draws its handle").not.toBeNull();

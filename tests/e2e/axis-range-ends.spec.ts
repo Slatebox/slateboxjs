@@ -64,7 +64,8 @@ for (const [name, query] of [['a course (lesson)', 'board=range&theme=dark&lesso
   })
 }
 
-test('on a course the bar\'s ends on the line drag with a finger', async ({ browser }) => {
+test('on a course the bar\'s ends on the line drag with a finger', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Uses Chromium device input for real touch events')
   const context = await browser.newContext({ hasTouch: true, viewport: { width: 1440, height: 900 } })
   const page = await context.newPage()
   await open(page, 'board=range&theme=dark&lesson')
@@ -97,7 +98,8 @@ test('on a course each end of a range moves by keyboard once it is chosen (Tab, 
   }
 })
 
-test('on a course both ends of a range drag with a finger', async ({ browser }) => {
+test('on a course both ends of a range drag with a finger', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Uses Chromium device input for real touch events')
   const context = await browser.newContext({ hasTouch: true, viewport: { width: 1440, height: 900 } })
   const page = await context.newPage()
   await open(page, 'board=range&theme=dark&lesson')

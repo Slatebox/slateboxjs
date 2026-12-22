@@ -169,7 +169,8 @@ test("keyboard: a slider (reached by Tab after the plugs), arrows turn by 1°, S
 test.describe("touch at 390px", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test("drag the knob with a finger; it sticks to right angles", async ({ page }) => {
+  test("drag the knob with a finger; it sticks to right angles", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "Uses Chromium device input for real touch events");
     await mount(page, { w: 390, h: 844 }, { x: 110, y: 380 });
     await select(page);
     const m = await measure(page);

@@ -76,7 +76,8 @@ for (const [name, query] of [['a course', 'board=confidence&lesson'], ['a phone'
   })
 }
 
-test('a phone: a finger drags the marker by the edge of its box, beside its caret, and drops it at 37', async ({ browser }) => {
+test('a phone: a finger drags the marker by the edge of its box, beside its caret, and drops it at 37', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Uses Chromium device input for real touch events')
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })
   const page = await context.newPage()
   await page.goto('/tests/fixtures/axis-boards.html?board=confidence&lesson&narrow')
