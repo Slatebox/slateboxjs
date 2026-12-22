@@ -34,6 +34,9 @@ type Styled = Element & ElementCSSInlineStyle & { css?: string };
  *   - a sheet that nests too deep to be read is left out, seen from its text before the browser has it.
  */
 const MAX_MATCHING = 3e5;
+// Two brackets that close each other for certain: no quote, escape or comment stands between them. Without these, three
+// deep, what is left of a sheet is what nests.
+const PAIR = /\([^"'-*[-\]{}]*\)|{[^"'-*[-\]{}]*}/g;
 const DRAWS = /^(fill|stroke|stop|flood|lighting|color|font|text|letter|word|white|writing|direction|unicode|dominant|alignment|baseline|paint|opacity|display|visibility|marker|clip|mask|filter|transform|vector|shape|image|mix|isolation)(-|$)/;
 function inlineStyles(doc: Document, well: Element, length: number): void {
   const rules: [number, string[][], string][] = [];
@@ -46,7 +49,7 @@ function inlineStyles(doc: Document, well: Element, length: number): void {
     }
   }
   for (const el of well.querySelectorAll("style")) {
-    if (deep(el.textContent!) || /print/.test(el.media)) continue;
+    if (deep(el.textContent!.replace(PAIR, "").replace(PAIR, "").replace(PAIR, "")) || /print/.test(el.media)) continue;
     doc.head.append(el);
     for (const { selectorText, style } of (el.sheet?.cssRules ?? []) as Iterable<CSSStyleRule>) {
       // (an @ rule; and a list inside a selector is not a list of selectors: a rule with one is left out whole)

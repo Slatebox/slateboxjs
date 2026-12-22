@@ -7,6 +7,7 @@
  * - Manages text content, font, alignment, and auto text offset
  */
 
+import { threw } from "./DragPolicy";
 import { loadFont } from "./FontLoader";
 import type { Node } from "./Node";
 
@@ -251,7 +252,7 @@ export class Editor {
         try {
           ruling = governance.policy.onTextCommit?.(node, newText, previous);
         } catch (error) {
-          console.warn("DRAG_POLICY: onTextCommit threw:", error);
+          threw("onTextCommit", error);
           ruling = false;
         }
         if (ruling === false) return;

@@ -113,6 +113,8 @@ test("a drawing of any length is read at once, and drawn without its sheet when 
   for (const what of ["many rules, many shapes", "deep, no match", "one long rule"]) expect(got[Object.keys(heavy).indexOf(what)].styles, `${what}: all or none`).toBe(0);
   const [ordinary] = await read(page, [`<style>${Array.from({ length: 1000 }, (_, i) => `.c${i}{fill:red}`).join("")}</style>${Array.from({ length: 5000 }, (_, i) => `<path class="c${i % 1000}"/>`).join("")}`]);
   expect(ordinary.red).toHaveLength(5000);
+  const [mixed] = await read(page, [`<style>${Array.from({ length: 1000 }, (_, i) => `.c${i} { stroke: color-mix(in srgb, rgb(9, 9, ${i % 255}), blue); fill: red }`).join("\n")}</style>${Array.from({ length: 1000 }, (_, i) => `<path class="c${i}"/>`).join("")}`]);
+  expect(mixed.red).toHaveLength(1000);
 });
 
 test("a drawing that nests or mixes more than any other, and a long value for many shapes, never hold up the slate", async ({ page }) => {
@@ -121,6 +123,7 @@ test("a drawing that nests or mixes more than any other, and a long value for ma
   const mix = "color-mix(in srgb,", groups = 40;
   const drawings = [
     ...["a{", "@media all{", ":is(", ":not(", "a["].flatMap((open) => [500, 40000].map((times) => `<svg><style>${open.repeat(times)}</style>${shape}</svg>`)),
+    ...[500, 40000].flatMap((times) => ["a{", 'a{b:"}";'].map((open) => `<svg><style>${open.repeat(times)}${"}".repeat(times)}</style>${shape}</svg>`)),
     ...["var(--a,", "calc(", "[", "{", mix].flatMap((open) => [`fill:${open.repeat(40000)}`, `--b:${open.repeat(40000)}`].map((style) => `<svg><path style="${style}" d="M0 0h9v9z"/></svg>`)),
     ...["var(--a,", mix].map((open) => `<svg><path fill="${open.repeat(40000)}" d="M0 0h9v9z"/></svg>`),
     `<svg><style>${`.p{fill:var(--x) ${mix.repeat(8)}`}</style><style>${`.p{fill:${mix.repeat(40)}`}</style>${shape}</svg>`,

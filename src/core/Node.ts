@@ -40,7 +40,7 @@ import { shapeTextBox, type ShapeTextBox } from "../shapes";
 const measuredTextBoxes = new Map<string, ShapeTextBox | null>();
 import { normalizeLegacyTextOffset, v2NodeToV1 } from "./compat";
 import { whiteOrBlack, contrastRatio } from "../utils";
-import { prefersReducedMotion } from "./DragPolicy";
+import { prefersReducedMotion, threw } from "./DragPolicy";
 import { DEFAULT_NOTE_STYLE } from "./NoteDefaults";
 import { wrapWords } from "./wrapText";
 import { applyTypeAttributes, canvasFont, displayText, letterSpacingOf, lineHeightOf, svgFontWeight } from "./Typography";
@@ -2175,7 +2175,7 @@ export class Node {
       try {
         allowed = drag.policy.onStart?.(this, drag.startWorld, gesture) !== false;
       } catch (error) {
-        console.warn("DRAG_POLICY: onStart threw:", error);
+        threw("onStart", error);
         allowed = false;
       }
       if (!allowed) {
@@ -2222,7 +2222,7 @@ export class Node {
         try {
           drag.policy.onMove!(this, drag.last.point, drag.last.gesture);
         } catch (error) {
-          console.warn("DRAG_POLICY: onMove threw:", error);
+          threw("onMove", error);
         }
       });
     }
@@ -2326,13 +2326,13 @@ export class Node {
         try {
           verdict = drag.policy.onEnd(this, release.point, release.gesture) ?? { accept: false };
         } catch (error) {
-          console.warn("DRAG_POLICY: onEnd threw:", error);
+          threw("onEnd", error);
         }
       } else {
         try {
           drag.policy.onCancel?.(this, reason);
         } catch (error) {
-          console.warn("DRAG_POLICY: onCancel threw:", error);
+          threw("onCancel", error);
         }
       }
       // The policy may have removed this note while deciding.

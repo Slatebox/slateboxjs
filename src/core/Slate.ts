@@ -73,6 +73,7 @@ import {
   resolveGovernance,
   type DragCancelReason,
   type DragPolicy,
+  threw,
   type NodeCapabilities,
   type NodeGovernance,
   type WorldPoint,
@@ -3380,7 +3381,7 @@ export class Slate {
       try {
         policy.onFreeMove?.(node, point);
       } catch (error) {
-        console.warn("DRAG_POLICY: onFreeMove threw:", error);
+        threw("onFreeMove", error);
       }
     }
   }
@@ -3396,7 +3397,7 @@ export class Slate {
       try {
         verdict = policy.onFreeDrop?.(node, point, from);
       } catch (error) {
-        console.warn("DRAG_POLICY: onFreeDrop threw:", error);
+        threw("onFreeDrop", error);
       }
       if (verdict === "taken" || verdict === "refused") return verdict;
     }
@@ -3415,7 +3416,7 @@ export class Slate {
       try {
         verdict = policy.onFreeGroupDrop?.(nodes, point, from);
       } catch (error) {
-        console.warn("DRAG_POLICY: onFreeGroupDrop threw:", error);
+        threw("onFreeGroupDrop", error);
       }
       if (verdict === "taken" || verdict === "refused") return verdict;
     }
@@ -3429,7 +3430,7 @@ export class Slate {
       try {
         policy.onFreeTextCommit?.(node);
       } catch (error) {
-        console.warn("DRAG_POLICY: onFreeTextCommit threw:", error);
+        threw("onFreeTextCommit", error);
       }
     }
   }
@@ -3442,7 +3443,7 @@ export class Slate {
       try {
         kept.set(policy, policy.undoState());
       } catch (error) {
-        console.warn("DRAG_POLICY: undoState threw:", error);
+        threw("undoState", error);
       }
     }
     return kept.size ? kept : null;
@@ -3456,7 +3457,7 @@ export class Slate {
       try {
         policy.onUndoRestore(kept?.get(policy), notes);
       } catch (error) {
-        console.warn("DRAG_POLICY: onUndoRestore threw:", error);
+        threw("onUndoRestore", error);
       }
     }
   }
@@ -3493,7 +3494,7 @@ export class Slate {
       try {
         policy.onNotesReplaced?.();
       } catch (error) {
-        console.warn("DRAG_POLICY: onNotesReplaced threw:", error);
+        threw("onNotesReplaced", error);
       }
     }
     if (gone.length && this.selectedNodes.some((n) => gone.includes(n))) {
@@ -3587,7 +3588,7 @@ export class Slate {
       try {
         policy.onNodeAdded(node);
       } catch (error) {
-        console.warn("DRAG_POLICY: onNodeAdded threw:", error);
+        threw("onNodeAdded", error);
       }
     }
   }
@@ -3606,7 +3607,7 @@ export class Slate {
       try {
         governance.policy.onLine?.(type, data);
       } catch (error) {
-        console.warn("DRAG_POLICY: onLine threw:", error);
+        threw("onLine", error);
       }
     }
   }
