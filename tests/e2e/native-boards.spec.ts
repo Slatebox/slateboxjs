@@ -89,16 +89,18 @@ test.describe('desktop, 1440 by 900', () => {
     await expect(arrow).toHaveCount(1)
     await drag(page, await center(page, 'card-design'), await center(page, 'card-qa'))
     expect((await refusals(page)).at(-1)).toBe('QA already waits on Design, so Design can\'t wait on QA.')
-    // Partway along the arrow, clear of the grips at either end. The refused plan glides back for a
-    // moment, a card passing over that point on its way: click once the point is the arrow's.
+    // Partway along the arrow, clear of the grips at either end, once the refused bar has glided back. The arrows are
+    // drawn again as it arrives, and one that was replaced says a place that is not on the screen: click the very place
+    // that was found to be the arrow's.
+    await atRest(page)
     const point = () => arrow.evaluate(element => {
       const line = element as SVGPathElement
       const at = line.getPointAtLength(line.getTotalLength() * 0.4)
       const screen = new DOMPoint(at.x, at.y).matrixTransform(line.getScreenCTM()!)
       return { x: screen.x, y: screen.y, hit: document.elementFromPoint(screen.x, screen.y)?.closest('[data-board-link]') === line }
     })
-    await expect.poll(async () => (await point()).hit).toBe(true)
-    const path = await point()
+    let path = await point()
+    await expect.poll(async () => (path = await point()).hit).toBe(true)
     await page.mouse.click(path.x, path.y)
     await expect.poll(async () => (await value(page)).cards.find((card: any) => card.id === 'copy').dependsOn).toBeUndefined()
   })

@@ -72,8 +72,9 @@ test.describe("rounded rectangle corners", () => {
     const box = (await shape.boundingBox())!;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     const rb = page.locator("#slateCanvas .svg_select_handle_rb").filter({ visible: true }).first();
-    await expect(rb).toBeVisible();
-    const grip = (await rb.boundingBox())!;
+    // (the handles are drawn again just after a click: one that was replaced has no place)
+    let grip = { x: 0, y: 0, width: 0, height: 0 };
+    await expect.poll(async () => { const box = await rb.boundingBox(); if (box) grip = box; return !!box; }).toBe(true);
     const gx = grip.x + grip.width / 2, gy = grip.y + grip.height / 2;
     await page.mouse.move(gx, gy);
     await page.mouse.down();
