@@ -13,6 +13,8 @@
  */
 import type { Node } from "./Node";
 /** What a person (or a collaborator's package) may do to one note. */
+/** Says that a host's own function failed; the slate goes on without its answer. */
+export declare const threw: (what: string, error: unknown) => void;
 export interface NodeCapabilities {
     /** May be dragged. The policy's onEnd decides where it lands; nothing else moves it. */
     canMove: boolean;

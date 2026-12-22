@@ -31,6 +31,8 @@ export declare const EFFECT_COLORS: Readonly<{
 }>;
 /** The marker every effect element carries, so exports and readers of the canvas can leave them out. */
 export declare const EFFECT_ATTR = "data-sb-effect";
+/** The color an effect was asked for when it is one plain color, else its own. */
+export declare const colorOf: (asked: unknown, own: string) => string;
 /**
  * Play one effect on a note. Answers whether anything was drawn: false for a note with no SVG group (the legacy
  * shape, a note already gone), or a shake when motion is reduced.
