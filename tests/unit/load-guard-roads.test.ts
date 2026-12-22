@@ -5,6 +5,26 @@ import { Slate } from "../../src/core/Slate";
 import { Collab } from "../../src/core/Collab";
 import { applySlateOperations } from "../../src/core/SlateOperations";
 import { applyPlanToJSON } from "../../src/operations";
+import { Color } from "@svgdotjs/svg.js";
+import { Relationships } from "../../src/core/Relationships";
+
+// What stops a note's drawing, measured (each case first asserts the note isn't drawn): no fill, a gradient without its
+// list of stops or with an empty one, a path or a shape that isn't text. Teammates' and agents' changes recolour a note
+// that is drawn, and only a colour the canvas can't read reaches that path, so here the colour MARK can't be read, and
+// a line whose colour is MARK throws as it is drawn.
+const MARK = "#0a0b0c";
+const readColour = (Color.prototype as any).init;
+(Color.prototype as any).init = function (a: unknown, ...rest: unknown[]) {
+  if (typeof a === "string" && a.toLowerCase() === MARK) throw new TypeError("a colour this canvas can't read");
+  return readColour.call(this, a, ...rest);
+};
+let linesThatThrew = 0;
+const drawLine = (Relationships.prototype as any).renderAssociation;
+(Relationships.prototype as any).renderAssociation = function (assoc: any, child: unknown) {
+  if (assoc?.lineColor === MARK) { linesThatThrew += 1; throw new TypeError("a line this canvas can't draw"); }
+  return drawLine.call(this, assoc, child);
+};
+beforeEach(() => { linesThatThrew = 0; });
 
 // Every road a slate is read by, with a note or a line this canvas can't draw (load-guard.test.ts has why): each keeps
 // every note and line, and what its save would then send holds only what the person or the incoming slate changed. A
@@ -72,9 +92,9 @@ const start = async (doc: any) => { const s = make(); await s.loadJSON(JSON.stri
 const failed = (s: any, id = "n1") => Boolean(s.getNode(id)?._initFailed);
 
 const KINDS: Record<string, [Record<string, unknown> | null, Record<string, unknown> | null]> = {
-  "a note": [{ backgroundColor: "rgb(1 2 3)" }, null],
-  "a line": [null, { lineColor: "rgb(1 2 3)" }],
-  "both": [{ foregroundColor: "rgb(1 2 3)" }, { lineColor: "rgb(1 2 3)" }],
+  "a note": [{ vectorPath: 5 }, null],
+  "a line": [null, { lineColor: MARK }],
+  "both": [{ fillGradient: { type: "linear" } }, { lineColor: MARK }],
 };
 // how a page comes to hold the slate `doc`, from `good` (the same slate, every note and line drawable)
 const ROADS: Record<string, (doc: any, good: any) => Promise<any>> = {
@@ -117,6 +137,7 @@ describe("every road a slate is read by keeps a note or line this canvas can't d
       await settle(30);
       expect(lost(doc, s)).toEqual({ notes: [], lines: [] });
       if (badNote) expect(failed(s)).toBe(true);
+      if (badLine) expect(linesThatThrew).toBeGreaterThan(0);
       // what the page now sends, against the slate it was given: nothing of its own but the words it wrote
       const own = road.startsWith("its own") ? ["n3 options.text"] : [];
       const theirs = out(await start(doc));
@@ -125,12 +146,10 @@ describe("every road a slate is read by keeps a note or line this canvas can't d
   }
 });
 
-// What stops a note's drawing on this canvas (svg.js 3.2.8), measured: a colour that starts with rgb( and isn't three
-// whole numbers, as a note's fill, border or words; no fill; a gradient without its list of stops, or with an empty
-// one; a path or a shape that isn't text.
+// What stops a note's drawing (see MARK above).
 const CAUSES: Record<string, Record<string, unknown>> = {
   ...Object.fromEntries(["backgroundColor", "borderColor", "foregroundColor"].flatMap((field) =>
-    ["rgb(1 2 3)", "rgb(10%,20%,30%)", "rgb(1.5,2,3)", "rgb(1,2,3,0.5)", "rgb(-1,2,3)", "rgb(1,2,3"].map((c) => [`${field} ${c}`, { [field]: c }]))),
+    [[`${field} a colour this canvas cannot read`, { [field]: MARK }]])),
   "backgroundColor null": { backgroundColor: null },
   "a gradient without stops": { fillGradient: { type: "linear" } },
   "a gradient with an empty stop": { fillGradient: { type: "linear", stops: [{ offset: 0, color: "#fff" }, null] } },
@@ -183,7 +202,7 @@ describe("a teammate's change to a note that couldn't be drawn is taken as a dra
   for (const [type, data] of Object.entries(CHANGES)) {
     it(type, async () => {
       const held: any[] = [];
-      for (const badNote of [null, { borderColor: "rgb(1 2 3)" }]) {
+      for (const badNote of [null, { borderColor: MARK }]) {
         const s = await start(chain(5, badNote));
         const before = out(s);
         try { await s.collab.exe({ type, data: JSON.parse(JSON.stringify(data)) }); } catch { /* the same for both */ }
@@ -193,16 +212,17 @@ describe("a teammate's change to a note that couldn't be drawn is taken as a dra
         held.push({ changed, values: changed.map((p) => p.endsWith("relationships") ? n1.relationships.associations.map((a: any) => [a.id, a.lineWidth, a.lineColor]) : n1.options[p.split(" options.")[1]]) });
       }
       const [drawn, undrawn] = held;
-      // the border colour itself is the one difference: the note that couldn't be drawn has rgb(1 2 3)
+      // the border colour itself is the one difference: the note that couldn't be drawn has MARK
       expect(undrawn).toEqual(drawn);
     }, 10000);
   }
 });
 
 describe("a teammate rewords a note that couldn't be drawn and takes away its line; this person then undoes something of their own", () => {
-  for (const badNote of [null, { borderColor: "rgb(1 2 3)" }, { backgroundColor: "rgb(1 2 3)" }, { foregroundColor: "rgb(1 2 3)" }]) {
+  for (const badNote of [null, { borderColor: MARK }, { vectorPath: 5 }, { backgroundColor: null }, { fillGradient: { type: "linear" } }]) {
     it(`with ${JSON.stringify(badNote)}: the Undo sends the room the teammate's words and no line they took away, and a page that joins later sees the same`, async () => {
       const s = await start(chain(5, badNote));
+      expect(failed(s)).toBe(Boolean(badNote));
       s.undoRedo.clear();
       s.undoRedo.snap(true);
       s.getNode("n3").setText("mine");
@@ -260,7 +280,7 @@ async function fromTeammate(s: any, packages: any[]) {
 const texts = (doc: any) => Object.fromEntries(doc.nodes.map((n: any) => [n.options.id, n.options.text]));
 
 describe("an agent's change that holds a note this canvas can't draw", () => {
-  for (const color of ["#336699", "rgb(1 2 3)"]) {
+  for (const color of ["#336699", MARK]) {
     it(`with ${color}: the page draws all of it as stored, and this person's next Undo sends the room what is stored`, async () => {
       const s = await start(chain(5));
       const plan: any = { message: "Made.", operations: [
@@ -274,6 +294,32 @@ describe("an agent's change that holds a note this canvas can't draw", () => {
         stored = applyPlanToJSON(out(s), plan, { userMessage: "make" }).slate;
         await applySlateOperations(s, plan, { userMessage: "make", replay: true, send: false, as: "others" } as any).applied;
         await settle(400);
+        expect(texts(out(s))).toEqual(texts(stored));
+        expect(lineIds(out(s))).toEqual(lineIds(stored));
+      });
+      expect(room).not.toBeNull();
+      expect({ ...texts(room), n3: "mine" }).toEqual(texts(stored));
+      expect(lineIds(room)).toEqual(lineIds(stored));
+    }, 20000);
+  }
+});
+
+describe("an agent's change that recolours a note with a colour this canvas can't draw, then adds and rewords others", () => {
+  for (const field of ["", "backgroundColor", "borderColor", "foregroundColor"]) {
+    it(field ? `${field}: the rest of the change is drawn, and this person's next Undo sends the room what is stored` : "a colour it draws: the same", async () => {
+      const s = await start(chain(5));
+      const plan: any = { message: "Made.", operations: [
+        { kind: "update_nodes", target: { ids: ["n1"] }, changes: field ? { [field]: MARK } : { backgroundColor: "#336699" } },
+        { kind: "add_nodes", count: 1, ids: ["x2"], shape: "rectangle", text: "two", x: 1500, y: 300 },
+        { kind: "connect_nodes", from: { ids: ["n4"] }, to: { ids: ["x2"] } },
+        { kind: "update_nodes", target: { ids: ["n0"] }, changes: { text: "agent wrote this" } },
+      ] };
+      let stored: any;
+      const room = await ownStepThenUndo(s, async () => {
+        stored = applyPlanToJSON(out(s), plan, { userMessage: "make" }).slate;
+        await applySlateOperations(s, plan, { userMessage: "make", replay: true, send: false, as: "others" } as any).applied;
+        await settle(400);
+        expect(out(s).nodes.find((n: any) => n.options.id === "n1").options[field || "backgroundColor"]).toBe(field ? MARK : "#336699");
         expect(texts(out(s))).toEqual(texts(stored));
         expect(lineIds(out(s))).toEqual(lineIds(stored));
       });
@@ -318,23 +364,23 @@ describe("entries in a slate's list that aren't notes, or a note that can't be m
   });
 
   it("a note that couldn't be drawn loses its line when a teammate deletes the note at its other end", async () => {
-    const s = await start(chain(5, { borderColor: "rgb(1 2 3)" }));
+    const s = await start(chain(5, { vectorPath: 5 }));
+    expect(failed(s)).toBe(true);
     await fromTeammate(s, [{ type: "onNodeDeleted", data: { id: "n2" } }]);
     expect(out(s).nodes.find((n: any) => n.options.id === "n1").relationships.associations).toEqual([]);
   });
 });
 
 // A teammate's change with a colour this canvas can't read, then this person's own Undo and Redo: the page's lines stay.
-const BAD = "rgb(10 20 30)";
 const ODD_PACKAGES: Record<string, any[]> = {
-  onNodeAdded: [{ type: "onNodeAdded", data: { id: "z", nodeOptions: { id: "z", text: "z", xPos: 1500, yPos: 10, width: 160, height: 80, backgroundColor: BAD } } }],
-  onNodeResized: [{ type: "onNodeResized", data: { id: "n2", width: 220, height: 90, backgroundColor: BAD } }],
-  onNodeColorChanged: [{ type: "onNodeColorChanged", data: { id: "n2", color: BAD } }],
-  onNodeTextChanged: [{ type: "onNodeTextChanged", data: { id: "n2", text: "theirs", fontColor: BAD, foregroundColor: BAD } }],
-  onNodeBorderPropertiesChanged: [{ type: "onNodeBorderPropertiesChanged", data: { id: "n2", prop: "borderColor", val: BAD } }],
-  onLinePropertiesChanged: [{ type: "onLinePropertiesChanged", data: [{ id: "n2", associationId: "n2n3", prop: "lineColor", val: BAD }] }],
+  onNodeAdded: [{ type: "onNodeAdded", data: { id: "z", nodeOptions: { id: "z", text: "z", xPos: 1500, yPos: 10, width: 160, height: 80, backgroundColor: MARK } } }],
+  onNodeResized: [{ type: "onNodeResized", data: { id: "n2", width: 220, height: 90, backgroundColor: MARK } }],
+  onNodeColorChanged: [{ type: "onNodeColorChanged", data: { id: "n2", color: MARK } }],
+  onNodeTextChanged: [{ type: "onNodeTextChanged", data: { id: "n2", text: "theirs", fontColor: MARK, foregroundColor: MARK } }],
+  onNodeBorderPropertiesChanged: [{ type: "onNodeBorderPropertiesChanged", data: { id: "n2", prop: "borderColor", val: MARK } }],
+  onLinePropertiesChanged: [{ type: "onLinePropertiesChanged", data: [{ id: "n2", associationId: "n2n3", prop: "lineColor", val: MARK }] }],
 };
-describe(`a teammate's change with ${BAD}, then this person's own Undo and Redo`, () => {
+describe(`a teammate's change with ${MARK}, then this person's own Undo and Redo`, () => {
   for (const [kind, packages] of Object.entries(ODD_PACKAGES)) {
     it(`${kind}: every line stays through the Undo and the Redo`, async () => {
       const s = await start(chain(5));
@@ -347,6 +393,53 @@ describe(`a teammate's change with ${BAD}, then this person's own Undo and Redo`
       await settle();
       expect(lineIds(out(s))).toEqual(all);
       expect(out(s).nodes.find((n: any) => n.options.id === "n3").options.text).toBe("mine");
+    }, 20000);
+  }
+});
+
+describe("a teammate's new words on a note this canvas couldn't draw", () => {
+  for (const paint of [{ vectorPath: 5 }, { backgroundColor: null }, { fillGradient: { type: "linear" } }]) {
+    it(`${JSON.stringify(paint)}: the page holds their words and saves them, and a later page opens with them`, async () => {
+      const s = await start(chain(5, paint));
+      expect(failed(s)).toBe(true);
+      await fromTeammate(s, [{ type: "onNodeTextChanged", data: { id: "n1", text: "their words" } }]);
+      const saved = out(s);
+      expect(texts(saved).n1).toBe("their words");
+      expect(texts(out(await start(saved))).n1).toBe("their words");
+    });
+  }
+});
+
+describe("an agent's change to several notes, one of which this canvas couldn't draw", () => {
+  const brief = (doc: any) => doc.nodes.map((n: any) => [n.options.id, n.options.text, n.options.backgroundColor, n.options.shapeHint ?? "", n.relationships.associations.map((a: any) => a.childId).sort()]).sort((a: any, b: any) => (a[0] < b[0] ? -1 : 1));
+  // every note but n3, which this person's own step rewords (what their Undo does to a note the agent changed after
+  // them is the history's own matter, the same whether a note is drawn or not)
+  const all = { ids: ["n0", "n1", "n2", "n4"] };
+  const PLANS: Record<string, any[]> = {
+    "recolour all": [{ kind: "update_nodes", target: all, changes: { backgroundColor: "#336699" } }],
+    "recolour and reword all": [{ kind: "update_nodes", target: all, changes: { backgroundColor: "#336699", text: "agent" } }],
+    "reshape all": [{ kind: "update_nodes", target: all, changes: { shape: "ellipse" } }],
+    "recolour it, then add a note and a line to it": [{ kind: "update_nodes", target: { ids: ["n1"] }, changes: { backgroundColor: "#336699" } },
+      { kind: "add_nodes", count: 1, ids: ["x1"], shape: "rectangle", text: "one", x: 1500, y: 10 }, { kind: "connect_nodes", from: { ids: ["x1"] }, to: { ids: ["n1"] } }],
+  };
+  const CAUSES: Record<string, Record<string, unknown> | null> = { "none (every note drawn)": null, "no fill": { backgroundColor: null },
+    "a gradient without stops": { fillGradient: { type: "linear" } }, "a gradient with an empty stop": { fillGradient: { type: "linear", stops: [null] } }, "a path that isn't text": { vectorPath: 5 } };
+  for (const [cause, paint] of Object.entries(CAUSES)) for (const [name, operations] of Object.entries(PLANS)) {
+    it(`${name}, the undrawn note having ${cause}: the page holds what is stored, and this person's next Undo sends the room that`, async () => {
+      const s = await start(chain(5, paint));
+      expect(failed(s)).toBe(Boolean(paint));
+      const plan: any = { message: "Made.", operations };
+      let stored: any;
+      const room = await ownStepThenUndo(s, async () => {
+        stored = applyPlanToJSON(out(s), plan, { userMessage: "make" }).slate;
+        await applySlateOperations(s, plan, { userMessage: "make", replay: true, send: false, as: "others" } as any).applied;
+        await settle(400);
+        expect(brief(out(s))).toEqual(brief(stored));
+      });
+      expect(room).not.toBeNull();
+      // the Undo takes back this person's own words on n3, and nothing of the agent's
+      const undone = (n: any) => (n.options.id === "n3" && n.options.text === "mine" ? { ...n, options: { ...n.options, text: "words of n3" } } : n);
+      expect(brief(room)).toEqual(brief({ nodes: stored.nodes.map(undone) }));
     }, 20000);
   }
 });

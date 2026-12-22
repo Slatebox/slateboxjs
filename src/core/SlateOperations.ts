@@ -261,7 +261,14 @@ export function applySlateOperations(
   const drawing = (ids: string[]) =>
     ids.map((id) => engine.nodes?.one?.(id)).filter((node: any) => node?.ready && !node.relationships);
   const step = (batch: (typeof batches)[number]): Promise<unknown> | null => {
-    if (batch.packages.length) slate.collab.invoke(batch.packages);
+    // One change this canvas can't draw stops none of the others: the note has taken the value by then.
+    for (const pkg of batch.packages) {
+      try {
+        slate.collab.invoke([pkg]);
+      } catch {
+        // the note shows what it can; the package's value is on it, and saved
+      }
+    }
     const waiting = drawing(batch.created);
     return waiting.length ? Promise.allSettled(waiting.map((node: any) => node.ready)) : null;
   };

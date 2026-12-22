@@ -6,11 +6,12 @@ import { needsRelay, RELAY_WS } from "./relay.shared";
 // teammate's new words reach the note that couldn't be drawn and survive that Undo, and each page's save holds every
 // note and line.
 
-const BAD = "rgb(10 20 30)";
+// a path that isn't text: the canvas can't draw the note
+const BAD = 5;
 const ring = (n: number) => ({
   options: { id: "guard", name: "Guard" },
   nodes: Array.from({ length: n }, (_, i) => ({
-    options: { id: `n${i}`, text: `Note ${i}`, xPos: 40 + (i % 5) * 220, yPos: 40 + Math.floor(i / 5) * 200, width: 160, height: 80, backgroundColor: i === 3 ? BAD : "#ffe08a", borderColor: "#333333" },
+    options: { id: `n${i}`, text: `Note ${i}`, xPos: 40 + (i % 5) * 220, yPos: 40 + Math.floor(i / 5) * 200, width: 160, height: 80, backgroundColor: "#ffe08a", borderColor: "#333333", ...(i === 3 ? { vectorPath: BAD } : {}) },
     relationships: { associations: [{ id: `l${i}`, parentId: `n${i}`, childId: `n${(i + 1) % n}`, lineColor: "#d00000", lineWidth: 3 }] },
   })),
 });

@@ -5,6 +5,7 @@ import { Slate } from "../../src/core/Slate";
 import { Collab } from "../../src/core/Collab";
 import { loadGuard } from "../../src/index";
 import { applySlateOperations } from "../../src/core/SlateOperations";
+import { Color } from "@svgdotjs/svg.js";
 
 // One note the canvas can't draw stops nothing else and is never left out of what the page saves (2026-12-22): a
 // colour this canvas can't read made a note's drawing fail, and the load stopped before any line was drawn, so the
@@ -19,9 +20,20 @@ beforeEach(() => {
 // a note whose drawing fails rejects its own ready; nothing else waits on it
 process.on("unhandledRejection", () => {});
 
-// Colours of the forms CSS writes that this canvas can't read (the agents' colour rule lets each through).
-const UNREAD = ["rgb(1 2 3)", "rgb(10%, 20%, 30%)", "rgb(1.5,2,3)", "rgb(1,2,3,0.5)"];
-const FIELDS = ["backgroundColor", "borderColor", "foregroundColor"];
+// What stops a note's drawing, and a colour the canvas is made unable to read (load-guard-roads.test.ts says more).
+const MARK = "#0a0b0c";
+const readColour = (Color.prototype as any).init;
+(Color.prototype as any).init = function (a: unknown, ...rest: unknown[]) {
+  if (typeof a === "string" && a.toLowerCase() === MARK) throw new TypeError("a colour this canvas can't read");
+  return readColour.call(this, a, ...rest);
+};
+const UNDRAWN: Record<string, Record<string, unknown>> = {
+  "no fill": { backgroundColor: null },
+  "a gradient without stops": { fillGradient: { type: "linear" } },
+  "a gradient with an empty stop": { fillGradient: { type: "linear", stops: [{ offset: 0, color: "#ffffff" }, null] } },
+  "a path that isn't text": { vectorPath: 5 },
+  ...Object.fromEntries(["backgroundColor", "borderColor", "foregroundColor"].map((f) => [`${f} a colour this canvas cannot read`, { [f]: MARK }])),
+};
 
 const note = (id: string, extra: Record<string, unknown> = {}, to: string[] = []) => ({
   options: { id, text: "words of " + id, shape: "rectangle", vectorPath: "rectangle", xPos: 10 + 250 * "abcd".indexOf(id), yPos: 10, width: 200, height: 80, backgroundColor: "#ffffff", ...extra },
@@ -70,16 +82,17 @@ async function page(doc?: any) {
 const RING = { a: ["b"], b: ["c"], c: ["d"], d: ["a"] };
 
 describe("a note this canvas can't draw stops nothing else and is kept in the save", () => {
-  for (const field of FIELDS) for (const color of UNREAD) {
-    it(`opening a slate with ${field} ${color} on one note: the load ends, every note and line is there`, async () => {
+  for (const [cause, paint] of Object.entries(UNDRAWN)) {
+    it(`opening a slate with ${cause} on one note: the load ends, every note and line is there`, async () => {
       const s = await page();
       const documentLoaded = vi.spyOn(s.collab, "documentLoaded");
       const snap = vi.spyOn(s.undoRedo, "snap");
-      await expect(s.loadJSON(JSON.stringify(ring({ [field]: color })), false, true)).resolves.toBeUndefined();
+      await expect(s.loadJSON(JSON.stringify(ring(paint)), false, true)).resolves.toBeUndefined();
       await settle();
+      expect(s.getNode("b")._initFailed).toBe(true);
       const doc = exported(s);
       expect(lines(doc)).toEqual(RING);
-      expect(doc.nodes.find((n: any) => n.options.id === "b").options[field]).toBe(color);
+      expect(doc.nodes.find((n: any) => n.options.id === "b").options).toMatchObject(paint);
       // the load finished: the room was told, and the undo history starts here
       expect(documentLoaded).toHaveBeenCalled();
       expect(snap).toHaveBeenCalledWith(true);
@@ -92,14 +105,17 @@ describe("a note this canvas can't draw stops nothing else and is kept in the sa
   it("someone else's Undo arriving with such a note: the page takes the room's slate and its save sends only that note's colour", async () => {
     const s = await page(ring());
     const before = exported(s);
-    await s.collab.exe({ type: "onSlateReplaced", data: { snapshot: JSON.stringify(ring({ backgroundColor: "rgb(1 2 3)" })) } });
+    await s.collab.exe({ type: "onSlateReplaced", data: { snapshot: JSON.stringify(ring({ vectorPath: 5 })) } });
+    await settle();
+    expect(s.getNode("b")._initFailed).toBe(true);
     await settle();
     expect(lines(exported(s))).toEqual(RING);
-    expect(sent(before, exported(s))).toEqual(["b options.backgroundColor"]);
+    expect(sent(before, exported(s))).toEqual(["b options.vectorPath"]);
   });
 
   it("its own undo on a slate with such a note: back to what it was, nothing else sent", async () => {
-    const s = await page(ring({ backgroundColor: "rgb(1 2 3)" }));
+    const s = await page(ring({ vectorPath: 5 }));
+    expect(s.getNode("b")._initFailed).toBe(true);
     s.undoRedo.clear();
     s.undoRedo.snap(true);
     await settle(400);
@@ -115,7 +131,8 @@ describe("a note this canvas can't draw stops nothing else and is kept in the sa
   });
 
   it("the same slate loaded again in place: nothing changes, nothing is sent", async () => {
-    const s = await page(ring({ borderColor: "rgb(10%, 20%, 30%)" }));
+    const s = await page(ring({ fillGradient: { type: "linear" } }));
+    expect(s.getNode("b")._initFailed).toBe(true);
     const before = exported(s);
     await s.loadJSON(JSON.stringify(before), true, true);
     await settle();
@@ -123,7 +140,8 @@ describe("a note this canvas can't draw stops nothing else and is kept in the sa
   });
 
   it("two pages: one whose slate holds such a note presses Undo; the other takes its slate and loses no line", async () => {
-    const a = await page(ring({ foregroundColor: "rgb(1,2,3,0.5)" }));
+    const a = await page(ring({ backgroundColor: null }));
+    expect(a.getNode("b")._initFailed).toBe(true);
     const b = await page(ring());
     a.undoRedo.clear();
     a.undoRedo.snap(true);

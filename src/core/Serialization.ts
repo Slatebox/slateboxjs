@@ -67,7 +67,7 @@ export function serialize(
     serializeNode(node)
   );
   // A note the last load could not make is saved as it was read (deserializeInner).
-  if (!nodes && slate.unreadNotes?.length) serializedNodes.push(...slate.unreadNotes);
+  if (!nodes) serializedNodes.push(...(slate.unreadNotes ?? []));
 
   // If asPresentation, add ordering index to each node
   if (asPresentation) {
@@ -156,6 +156,9 @@ export interface DeserializeLoad {
  */
 export const loadGuard = 1;
 
+/** The notes this slate couldn't make (kept as they were read), but for the one named. */
+export const unread = (slate: any, id: unknown): any[] => (slate.unreadNotes ?? []).filter((n: any) => n?.options?.id !== id);
+
 /** Keeps a line as it was read on its note, once (a load in place reads it again). */
 const sameLine = (a: any, b: any) => a.id === b.id && a.parentId === b.parentId && a.childId === b.childId;
 function keepLine(node: any, line: any): void {
@@ -209,7 +212,6 @@ async function deserializeInner(
   // First pass: create all nodes (without relationships)
   const nodeMap = new Map<string, any>();
   // the notes kept as they were read, but for the one named
-  const unread = (id: unknown) => (slate.unreadNotes ?? []).filter((n: any) => n?.options?.id !== id);
 
   if (Array.isArray(data.nodes)) {
     // One note or line that fails stops none of the others, and is never left out of the save: a note that can't be
@@ -242,12 +244,12 @@ async function deserializeInner(
         // so the stored entry stays as it is). One with an id is kept as it was read, and saved after the notes drawn;
         // a teammate's change to it isn't taken until a load makes it.
         const id = nodeJson?.options?.id;
-        console.warn("A note could not be read:", id, e);
-        if (typeof id === "string" && id) slate.unreadNotes = [...unread(id), nodeJson];
+        console.warn(id, e);
+        if (typeof id === "string" && id) slate.unreadNotes = [...unread(slate, id), nodeJson];
         continue;
       }
       // made now: no longer kept as it was read
-      if (slate.unreadNotes?.length) slate.unreadNotes = unread(nodeJson?.options?.id);
+      slate.unreadNotes = unread(slate, nodeJson.options.id);
     }
 
     // Wait for all nodes to finish async creation (SVG elements, connectors, etc.)
@@ -263,7 +265,7 @@ async function deserializeInner(
 
     // Second pass: create relationships (deferred binding — nodes are now fully initialized)
     for (const nodeJson of data.nodes) {
-      if (!nodeJson?.options || typeof nodeJson.options !== "object") continue;
+      if (!(nodeJson?.options instanceof Object)) continue;
       const nodeId = nodeJson.options.id || nodeJson.options.xPos !== undefined
         ? v1NodeToV2(nodeJson.options).id
         : nodeJson.options.id;
@@ -322,9 +324,8 @@ async function deserializeInner(
             }
           }
         }
-        } catch (e) {
+        } catch {
           // a line is on its note's record before it is drawn: one that can't be drawn stays there
-          console.warn("A line could not be drawn:", assocData?.parentId, "->", assocData?.childId, e);
         }
       }
     }

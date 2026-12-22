@@ -2,7 +2,7 @@ import { debugLog } from "./debugLog";
 import type { Slate } from "./Slate";
 import type { SlatePackage } from "./SlatePackage";
 import { v1NodeToV2 } from "./compat";
-import { deserialize } from "./Serialization";
+import { deserialize, unread } from "./Serialization";
 import { NOTE_CONTROLS } from "../operations/keys/controls";
 import { applyPaintPackage } from "./Paint";
 import { applyArtworkPackage, applyNoteRoleOptions, applyTypePackage } from "./noteExtras";
@@ -187,15 +187,16 @@ export class Invoker {
     const node = this.slate.nodes.one(pkg.data.id)
     if (!node) return
     // App sends { img: <url>, w, h } (or clears with a falsy img).
-    const url = (pkg.data as any).img ?? (pkg.data as any).image
+    const d: any = pkg.data
+    const url = d.img ?? d.image
     if (!node.images) {
       const o: any = node.options
       if (!url) o.image = undefined
-      else if (typeof url === "string") Object.assign(o, { image: url, imageOrigWidth: (pkg.data as any).w || o.width || 100, imageOrigHeight: (pkg.data as any).h || o.height || 60 })
+      else if (typeof url === "string") Object.assign(o, { image: url, imageOrigWidth: d.w || o.width || 100, imageOrigHeight: d.h || o.height || 60 })
       return
     }
     if (url) {
-      node.images.set(url, (pkg.data as any).w, (pkg.data as any).h)
+      node.images.set(url, d.w, d.h)
     } else {
       node.images.clear()
     }
@@ -204,8 +205,7 @@ export class Invoker {
   onNodeDeleted(pkg: SlatePackage) {
     this.slate.nodes.remove(pkg.data.id)
     // a note this page couldn't make (Serialization) goes too
-    const kept = (this.slate as any).unreadNotes
-    if (kept?.length) (this.slate as any).unreadNotes = kept.filter((n: any) => n?.options?.id !== pkg.data.id)
+    ;(this.slate as any).unreadNotes = unread(this.slate, pkg.data.id)
   }
 
   onNodeResized(pkg: SlatePackage) {
