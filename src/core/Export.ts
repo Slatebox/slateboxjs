@@ -9,7 +9,7 @@ import { DESIGN_TOOLS_MAX_BYTES, EXPORT_MODES } from "../operations/infographicB
 import { facesIn } from "./exportFonts";
 import { unwrapFiltered } from "./shapeFilter";
 import { exportModesNow, loadExportModes } from "./slateParts";
-import { extent, lineWords, type Box as Extent } from "./wordsExtent";
+import { extent, lineWords, turnedBox, type Box as Extent } from "./wordsExtent";
 
 /**
  * The portable and designTools modes (and a11y) live in exportModes.ts. The main entry has them
@@ -396,38 +396,8 @@ function drawExport(
           const o = node?.options;
           if (!o) continue;
           drawn.push(node);
-          const x = o.x || 0;
-          const y = o.y || 0;
-          const w = o.width || 0;
-          const h = o.height || 0;
-          // Account for ROTATION: a rotated node's corners extend past its
-          // un-rotated bbox, so frame to the rotated corner extent or it gets
-          // clipped. rotate may be a number or a {rotationAngle} object.
-          const angle =
-            Number(
-              typeof o.rotate === "object" ? o.rotate?.rotationAngle : o.rotate
-            ) || 0;
-          if (angle) {
-            const cx = x + w / 2;
-            const cy = y + h / 2;
-            const rad = (angle * Math.PI) / 180;
-            const cos = Math.cos(rad);
-            const sin = Math.sin(rad);
-            for (const [px, py] of [
-              [x, y],
-              [x + w, y],
-              [x + w, y + h],
-              [x, y + h],
-            ]) {
-              const dx = px - cx;
-              const dy = py - cy;
-              const rx = cx + dx * cos - dy * sin;
-              const ry = cy + dx * sin + dy * cos;
-              boxes.push({ x: rx, y: ry });
-            }
-          } else {
-            boxes.push({ x, y, width: w, height: h });
-          }
+          // (its corners as they are drawn: a turned note reaches past its own box. rotate may be a number or an object)
+          boxes.push(turnedBox(o, Number(typeof o.rotate === "object" ? o.rotate?.rotationAngle : o.rotate) || 0));
         }
         const all = extent(boxes, lineWords(drawn), pad - 10);
         if (all.width > 0) {

@@ -1,6 +1,6 @@
 import { debugLog } from "./debugLog";
 import '@svgdotjs/svg.panzoom.js'
-import { extent, lineWords } from './wordsExtent'
+import { chromeBoxes, extent, lineWords } from './wordsExtent'
 
 export interface PanZoomOptions {
   enabled?: boolean
@@ -572,19 +572,12 @@ export class PanZoom {
     const containerAspect = px.w / px.h
     // A board's chrome (its name and legend above it, workshops/boardChrome.ts) is part of the content. Its type grows as
     // the view zooms out, so the box is taken at the zoom the fit comes to: worked out again a few times until it settles.
-    const chromes: { box(zoom: number): { x: number; y: number; width: number; height: number } | null }[] =
-      this.slate?.boardChromes instanceof Set ? [...this.slate.boardChromes] : []
     let finalW = 0, finalH = 0
     let all = extent([])
     let zoom = 1
-    for (let pass = 0; pass < (chromes.length ? 4 : 1); pass++) {
-      const boxes = [...content]
-      for (const chrome of chromes) {
-        let box: { x: number; y: number; width: number; height: number } | null = null
-        try { box = chrome.box(zoom) } catch { box = null }
-        if (box && [box.x, box.y, box.width, box.height].every(Number.isFinite)) boxes.push(box)
-      }
-      all = extent(boxes, words)
+    for (let pass = 0; pass < 4; pass++) {
+      const chromes = chromeBoxes(this.slate, (chrome) => chrome.box(zoom))
+      all = extent([...content, ...chromes], words)
 
       // Compute viewbox that centers content with padding
       const vbWidth = all.width + padding * 2
@@ -607,7 +600,7 @@ export class PanZoom {
         finalH = px.h
       }
       const next = px.w / finalW
-      if (Math.abs(next - zoom) < 0.005) break
+      if (!chromes.length || Math.abs(next - zoom) < 0.005) break
       zoom = next
     }
 

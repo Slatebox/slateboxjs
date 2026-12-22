@@ -1,5 +1,5 @@
 import { Defs, SVG, Svg } from "@svgdotjs/svg.js";
-import { extent, lineWords, type Box } from "./wordsExtent";
+import { chromeBoxes, extent, lineWords, turnedBox, type Box } from "./wordsExtent";
 import { Node, NodeOptions } from "./Node";
 import type { NodeLinkOptions } from "./Node";
 import { NodesManager } from "./NodesManager";
@@ -1933,14 +1933,7 @@ export class Slate {
       const boxes: Box[] = all.map(({ options: o }: any) => ({ x: o.x ?? 0, y: o.y ?? 0, width: o.width ?? 0, height: o.height ?? 0 }));
       // A board's name and legend above it (its chrome, drawn plain in an export: workshops/boardChrome.ts) are part
       // of the picture, so a presentation of the slate does not cut them off.
-      const chromes: any[] = (this as any).boardChromes instanceof Set ? Array.from((this as any).boardChromes) : [];
-      for (const chrome of chromes) {
-        if (chrome.draft) continue;
-        let box: { x: number; y: number; width: number; height: number } | null = null;
-        try { box = chrome.plainBox(); } catch { box = null; }
-        if (box && [box.x, box.y, box.width, box.height].every(Number.isFinite)) boxes.push(box);
-      }
-      const content = extent(boxes);
+      const content = extent(boxes.concat(chromeBoxes(this, (chrome) => (chrome.draft ? null : chrome.plainBox()))));
       left = Math.abs(content.x - pad);
       top = Math.abs(content.y - pad);
       width = content.width + pad * 2;
@@ -2351,12 +2344,17 @@ export class Slate {
     return this.extentOf(this.selectedNodes);
   }
 
+  /**
+   * A note's box as you see it (turned about its middle), not its un-rotated option box: what alignment, the group outline
+   * and the selection frame go by.
+   */
+  private boxOf({ options: o }: Node) {
+    return turnedBox(o, o.rotate?.rotationAngle);
+  }
+
   /** The notes' rotation-aware box, together. */
   private extentOf(nodes: Node[]) {
-    return extent(nodes.flatMap((node) => {
-      const b = this.rotatedBounds(node);
-      return [{ x: b.minX, y: b.minY }, { x: b.maxX, y: b.maxY }];
-    }));
+    return extent(nodes.map(this.boxOf));
   }
 
   /** Select a single node (convenience wrapper for selectNodes). */
@@ -2701,10 +2699,8 @@ export class Slate {
 
   /** The notes' (rotated) boxes, together, on screen. */
   private screenRectOfNodes(nodes: Node[]): ScreenRect | null {
-    const { x, y, width, height } = extent(nodes.flatMap((node) => {
-      const b = this.rotatedBounds(node);
-      return [[b.minX, b.minY], [b.maxX, b.minY], [b.maxX, b.maxY], [b.minX, b.maxY]].map(([px, py]) => this.worldToClient({ x: px, y: py }));
-    }));
+    const b = this.extentOf(nodes), right = b.x + b.width, bottom = b.y + b.height;
+    const { x, y, width, height } = extent([[b.x, b.y], [right, b.y], [right, bottom], [b.x, bottom]].map(([px, py]) => this.worldToClient({ x: px, y: py })));
     if (![x, y, width, height].every(Number.isFinite)) return null;
     return { left: x, top: y, right: x + width, bottom: y + height, width, height };
   }
@@ -2846,39 +2842,6 @@ export class Slate {
    * mode: left | centerH | right | top | middle | bottom. Broadcasts onNodesMove
    * so the change persists + syncs to collab. No-op for < 2 nodes.
    */
-  /**
-   * Axis-aligned bounding box of a node in WORLD coords, accounting for its
-   * rotation (the four corners rotated about the node's center). Un-rotated → the
-   * option box; rotated → the tight box enclosing the visually-rotated shape. This
-   * is what alignment, distribution and the group-selection outline must use so
-   * rotated nodes line up by what you SEE, not by their un-rotated option box.
-   */
-  private rotatedBounds(node: Node): {
-    minX: number;
-    minY: number;
-    maxX: number;
-    maxY: number;
-  } {
-    const o = node.options;
-    const x = o.x || 0;
-    const y = o.y || 0;
-    const w = o.width || 0;
-    const h = o.height || 0;
-    const angle = o.rotate?.rotationAngle || 0;
-    if (!angle) return { minX: x, minY: y, maxX: x + w, maxY: y + h };
-    const cxp = x + w / 2;
-    const cyp = y + h / 2;
-    const rad = (angle * Math.PI) / 180;
-    const cos = Math.cos(rad);
-    const sin = Math.sin(rad);
-    const all = extent([[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([px, py]) => {
-      const dx = px - cxp;
-      const dy = py - cyp;
-      return { x: cxp + dx * cos - dy * sin, y: cyp + dx * sin + dy * cos };
-    }));
-    return { minX: all.x, minY: all.y, maxX: all.x + all.width, maxY: all.y + all.height };
-  }
-
   public alignNodes(mode: string, nodes?: Node[]): void {
     // A locked note, or one its host holds still, stays where it is (Slate.mayMove).
     const sel = this.freeNodes(nodes || this.getSelectedNodes()).filter((n) => this.mayMove(n));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { extent, lineWords } from '../../src/core/wordsExtent'
+import { chromeBoxes, extent, lineWords, turnedBox } from '../../src/core/wordsExtent'
 
 const chip = (x: number, y: number, width: number, height: number) => ({ attr: (key: string) => ({ x, y, width, height } as Record<string, number>)[key] })
 const node = (id: string) => ({ id, connector: { getConnections: () => [] as any[] } })
@@ -30,5 +30,32 @@ describe('a frame takes in the words on lines', () => {
   })
   it('is of boxes and points alike', () => {
     expect(extent([{ x: 5, y: 9 }, { x: -1, y: 2, width: 3, height: 1 }])).toEqual({ x: -1, y: 2, width: 6, height: 7 })
+  })
+})
+
+describe('a turned note\'s box', () => {
+  it('is the box round its four corners, turned about its middle', () => {
+    const { x, y, width, height } = { x: -40, y: 25, width: 180, height: 70 }
+    for (const angle of [0, 15, 45, 90, 137, 180, 270, 359, -30, 765]) {
+      const turn = angle * Math.PI / 180, cx = x + width / 2, cy = y + height / 2
+      const corners = [[x, y], [x + width, y], [x + width, y + height], [x, y + height]].map(([px, py]) => ({
+        x: cx + (px - cx) * Math.cos(turn) - (py - cy) * Math.sin(turn), y: cy + (px - cx) * Math.sin(turn) + (py - cy) * Math.cos(turn),
+      }))
+      const around = extent(corners), box = turnedBox({ x, y, width, height }, angle)
+      for (const side of ['x', 'y', 'width', 'height'] as const) expect(box[side], `${side} at ${angle}`).toBeCloseTo(around[side], 9)
+    }
+  })
+  it('is the note\'s own box, to the last digit, when it is not turned, and starts at 0 without a place', () => {
+    expect(turnedBox({ x: 0.1, y: 0.7, width: 0.3, height: 0.9 })).toEqual({ x: 0.1, y: 0.7, width: 0.3, height: 0.9 })
+    expect(turnedBox({}, 30)).toEqual({ x: 0, y: 0, width: 0, height: 0 })
+  })
+})
+
+describe('what boards draw round themselves', () => {
+  const box = { x: 1, y: 2, width: 3, height: 4 }
+  it('is asked of each board, and one that has none, or fails, is left out', () => {
+    const boards = [{ at: () => box }, { at: () => null }, { at: () => ({ ...box, x: NaN }) }, { at: () => { throw new Error('gone') } }]
+    expect(chromeBoxes({ boardChromes: new Set(boards) }, (board) => board.at())).toEqual([box])
+    for (const slate of [undefined, null, {}]) expect(chromeBoxes(slate, () => box)).toEqual([])
   })
 })

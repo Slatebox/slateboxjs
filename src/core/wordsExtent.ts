@@ -17,6 +17,26 @@ export function extent(boxes: Box[], words: Box[] = [], room = 40): Required<Box
   return { x, y, width: x2 - x, height: y2 - y };
 }
 
+/** A note's box as it is seen: turned by `angle` degrees about its middle. */
+export function turnedBox({ x = 0, y = 0, width = 0, height = 0 }: Partial<Box>, angle = 0): Required<Box> {
+  if (!angle) return { x, y, width, height };
+  const turn = (angle * Math.PI) / 180, cos = Math.abs(Math.cos(turn)), sin = Math.abs(Math.sin(turn));
+  const wide = width * cos + height * sin, high = width * sin + height * cos;
+  return { x: x + (width - wide) / 2, y: y + (height - high) / 2, width: wide, height: high };
+}
+
+/** What each board draws round itself (its name and legend: workshops/boardChrome.ts), as `read` finds its box. */
+export function chromeBoxes(slate: any, read: (chrome: any) => Box | null | undefined): Box[] {
+  return [...(slate?.boardChromes ?? [])].flatMap((chrome: any) => {
+    try {
+      const box = read(chrome);
+      return box && [box.x, box.y, box.width, box.height].every(Number.isFinite) ? [box] : [];
+    } catch {
+      return [];
+    }
+  });
+}
+
 /**
  * The boxes of the words on the lines between these notes, as last drawn (nothing is measured). A line that curves round
  * beside its notes carries its words outside their box, where a fit or an export cut them off.
