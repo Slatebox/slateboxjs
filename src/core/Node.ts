@@ -27,7 +27,7 @@ import { Images } from "./Images";
 import type { MediaNote } from "./MediaNote";
 import { loadMediaNote, mediaNoteNow, partsBuiltIn } from "./slateParts";
 import { Editor } from "./Editor";
-import { PILL_NEUTRAL, PILL_RADIUS, toolPill, type PillTool } from "./toolPill";
+import { drawToolPill, PILL_NEUTRAL, PILL_RADIUS, type PillTool } from "./toolPill";
 import { Links } from "./Links";
 import { Filters } from "./Filters";
 import { refreshNotePaint, removeNotePaint, resizeNotePaint, paintGradientFill, contrastColorOf } from "./Paint";
@@ -3845,7 +3845,7 @@ export class Node {
     // (which sits ~topOffset(35)+radius(8) ≈ 43px above the node top). Without the
     // extra clearance the pill overlaps and covers that top "create relationship"
     // dot on hover.
-    const bar = toolPill(container, "node", cx, topY - (PILL_RADIUS + 28 + 36), tools);
+    const bar = drawToolPill(container, "node", cx, topY - (PILL_RADIUS + 28 + 36), tools, Node.drawToolIcon);
     this._nodeCog = bar;
     try {
       slate.markersContainer?.front?.();
