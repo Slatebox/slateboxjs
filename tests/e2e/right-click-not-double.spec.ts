@@ -25,17 +25,43 @@ const center = (page: Page) =>
     return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
   });
 
+/**
+ * Two clicks on the note that land within `limit` ms, lift to lift by the events' own times, which is what the engine
+ * goes by. A busy machine can bring them further apart, and such a pair proves nothing: it is made again, from a note at
+ * rest. Fails if no pair ever lands inside. `each` runs after every pair, near or far.
+ */
+async function pairWithin(page: Page, limit: number, clicks: () => Promise<void>, each?: () => Promise<void>) {
+  await page.evaluate(() => { const lifts: number[] = ((window as any).__lifts = []); window.addEventListener("pointerup", (e) => lifts.push(e.timeStamp), true); });
+  const apart: number[] = [];
+  for (let attempt = 0; attempt < 12; attempt++) {
+    if (attempt) {
+      await page.keyboard.press("Escape");
+      await page.mouse.click(600, 450);
+      await page.waitForTimeout(600);
+    }
+    await page.evaluate(() => { (window as any).__lifts.length = 0; });
+    await clicks();
+    const lifts: number[] = await page.evaluate(() => [...(window as any).__lifts]);
+    expect(lifts, "one lift for each click").toHaveLength(2);
+    apart.push(Math.round(lifts[1] - lifts[0]));
+    await each?.();
+    if (lifts[1] - lifts[0] < limit) return;
+  }
+  throw new Error(`no pair of clicks landed within ${limit} ms: ${apart.join(", ")}`);
+}
+
 test.describe("a right click never counts toward a double click", () => {
   test("left click, then right click within 200 ms: no editor, the menu opens, and the note still drags", async ({ page }) => {
     await bootNote(page);
     const c = await center(page);
-    const started = Date.now();
-    await page.mouse.click(c.x, c.y);
-    await page.mouse.click(c.x, c.y, { button: "right" });
-    expect(Date.now() - started).toBeLessThan(200);
-    // Give a would-be double click time to open its editor.
-    await page.waitForTimeout(300);
-    await expect(page.locator(".sb-inline-editor")).toHaveCount(0);
+    await pairWithin(page, 200, async () => {
+      await page.mouse.click(c.x, c.y);
+      await page.mouse.click(c.x, c.y, { button: "right" });
+    }, async () => {
+      // Give a would-be double click time to open its editor.
+      await page.waitForTimeout(300);
+      await expect(page.locator(".sb-inline-editor")).toHaveCount(0);
+    });
     await expect(page.locator(".sb-context-menu")).toBeVisible();
     await page.keyboard.press("Escape");
     await page.mouse.click(600, 450);
@@ -60,10 +86,13 @@ test.describe("a right click never counts toward a double click", () => {
   test("right click, then left click within 200 ms: no editor", async ({ page }) => {
     await bootNote(page);
     const c = await center(page);
-    await page.mouse.click(c.x, c.y, { button: "right" });
-    await page.mouse.click(c.x, c.y);
-    await page.waitForTimeout(300);
-    await expect(page.locator(".sb-inline-editor")).toHaveCount(0);
+    await pairWithin(page, 200, async () => {
+      await page.mouse.click(c.x, c.y, { button: "right" });
+      await page.mouse.click(c.x, c.y);
+    }, async () => {
+      await page.waitForTimeout(300);
+      await expect(page.locator(".sb-inline-editor")).toHaveCount(0);
+    });
   });
 
   // A Mac's Control-click is its right click: the browser reports button 0 with ctrlKey, on press and on release.
@@ -73,14 +102,15 @@ test.describe("a right click never counts toward a double click", () => {
     });
     await bootNote(page);
     const c = await center(page);
-    const started = Date.now();
-    await page.mouse.click(c.x, c.y);
-    await page.keyboard.down("Control");
-    await page.mouse.click(c.x, c.y);
-    await page.keyboard.up("Control");
-    expect(Date.now() - started).toBeLessThan(200);
-    await page.waitForTimeout(300);
-    await expect(page.locator(".sb-inline-editor")).toHaveCount(0);
+    await pairWithin(page, 200, async () => {
+      await page.mouse.click(c.x, c.y);
+      await page.keyboard.down("Control");
+      await page.mouse.click(c.x, c.y);
+      await page.keyboard.up("Control");
+    }, async () => {
+      await page.waitForTimeout(300);
+      await expect(page.locator(".sb-inline-editor")).toHaveCount(0);
+    });
     // Then a plain click: still no editor (the Control-click was not the first click of a pair). Wait past the
     // double-click window first, so the first click above cannot pair with it.
     await page.waitForTimeout(500);
@@ -95,8 +125,10 @@ test.describe("a right click never counts toward a double click", () => {
   test("two left clicks still open the editor", async ({ page }) => {
     await bootNote(page);
     const c = await center(page);
-    await page.mouse.click(c.x, c.y);
-    await page.mouse.click(c.x, c.y);
+    await pairWithin(page, 400, async () => {
+      await page.mouse.click(c.x, c.y);
+      await page.mouse.click(c.x, c.y);
+    });
     await expect(page.locator(".sb-inline-editor")).toBeVisible();
   });
 });
