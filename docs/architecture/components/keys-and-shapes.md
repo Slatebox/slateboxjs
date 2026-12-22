@@ -27,7 +27,7 @@ flowchart LR
   ga_wacdoyqydfut -->|"uses"| ga_yt6lzg77ri5q
 ```
 
-As of Slatebox/slateboxjs @ 81910c9.
+As of Slatebox/slateboxjs @ 3870521.
 
 Keys and shapes: The code that handles keys and shapes. Each part links to its folder on GitHub.
 

@@ -34,7 +34,7 @@ flowchart LR
   ga_l6v5oezumvxv -->|"uses"| ga_pglefwoluucw
 ```
 
-As of Slatebox/slateboxjs @ 81910c9.
+As of Slatebox/slateboxjs @ 3870521.
 
 Operation handling: The main code that handles operations. Each part links to its folder on GitHub.
 
@@ -45,7 +45,7 @@ Icons from Noun Project (public domain): Package by zahrotul fuadah, code by Blo
 ## Parts
 
 - **Contract**: Code in src/operations: apply-json.ts, contract.ts and describe.ts and 4 more.
-- **Infographic**: Code in src/operations: artwork-sanitize.ts, index.ts and infographic.ts and 2 more.
+- **Infographic**: Code in src/operations: artwork-sanitize.ts, index.ts and infographic.ts and 3 more.
 - **Ink**: Code in src/operations: ink-note.ts, ink.ts and summarize.ts.
 - **Read**: Code in src/operations: media.ts and read.ts.
 - **Photo**: Code in src/operations: photo.ts and validate.ts.

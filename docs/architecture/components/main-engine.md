@@ -47,7 +47,7 @@ flowchart LR
   ga_25qnahacpewl ~~~ ga_i4o2wh5lqyyr ~~~ ga_mp5dbz5yeyce ~~~ ga_uorpgvbcm27o
 ```
 
-As of Slatebox/slateboxjs @ 81910c9.
+As of Slatebox/slateboxjs @ 3870521.
 
 Main engine: The main code that powers the engine. A part with modules opens them; the others link to their folder on GitHub.
 

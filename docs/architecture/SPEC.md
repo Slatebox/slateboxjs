@@ -2,7 +2,7 @@
 
 The MIT-licensed SVG canvas engine behind Slatebox, the open-source whiteboard for teams and agents.
 
-This file is kept by the Living architecture recipe from Slatebox/slateboxjs as of 81910c9. Edits people make on the architecture slates are kept on the next update.
+This file is kept by the Living architecture recipe from Slatebox/slateboxjs as of 3870521. Edits people make on the architecture slates are kept on the next update.
 
 ## System context
 
@@ -65,7 +65,7 @@ The code that handles keys and shapes. 5 components.
 The main code that handles operations. 5 components.
 
 - **Contract**: Code in src/operations: apply-json.ts, contract.ts and describe.ts and 4 more.
-- **Infographic**: Code in src/operations: artwork-sanitize.ts, index.ts and infographic.ts and 2 more.
+- **Infographic**: Code in src/operations: artwork-sanitize.ts, index.ts and infographic.ts and 3 more.
 - **Ink**: Code in src/operations: ink-note.ts, ink.ts and summarize.ts.
 - **Read**: Code in src/operations: media.ts and read.ts.
 - **Photo**: Code in src/operations: photo.ts and validate.ts.
