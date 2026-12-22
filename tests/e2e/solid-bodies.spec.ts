@@ -91,7 +91,7 @@ for (const look of ["day", "dusk", "night"]) test(`words out of the light can st
         const { data } = pen.getImageData(Math.round((x - 40) * dense), Math.round((y - 12) * dense), Math.round(80 * dense), Math.round(24 * dense)), all = Array.from({ length: data.length / 4 }, (_, i) => light(data, i * 4)), count = new Map<number, number>();
         for (const v of all) { const k = Math.round(v * 200); count.set(k, (count.get(k) ?? 0) + 1); }
         // Bold capitals: their fill and the note's are the two commonest shades.
-        const [a, b] = [...count].sort((p, q) => q[1] - p[1]).reduce<number[]>((two, [k]) => (two.length === 0 || (two.length === 1 && Math.abs(k - two[0]) > 6) ? [...two, k] : two), []).map((k) => k / 200);
+        const [a, b] = [...count].sort((p, q) => q[1] - p[1]).reduce<number[]>((two, [k]) => (two.length === 0 || (two.length === 1 && Math.abs(k - two[0]) > 6) ? [...two, k] : two), []).map((k) => { const like = all.filter((v) => Math.round(v * 200) === k); return like.reduce((sum, v) => sum + v, 0) / like.length; });
         return b === undefined ? 1 : (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
       });
     }, { shown, places });

@@ -381,7 +381,7 @@ export class Stage {
   /** How light a note's own color is, as linear light, for its words (wordsOn in stage/glsl.ts); -1: it has none, and they lie on what is under it. */
   private shineOf({ part, note }: Entry): number {
     const stops: Array<{ color: string }> = note?.options.fillGradient?.stops ?? [], colors = stops.length > 1 ? stops.map(({ color }) => this.kit.cssColor(String(color))) : part ? [part.color] : note ? [this.kit.cssColor(note.fill, [0, 0, 0, 0])] : [];
-    return colors.some((color) => color[3] < 0.5) || !colors.length ? -1 : colors.reduce((sum, color) => sum + [0.2126, 0.7152, 0.0722].reduce((all, share, k) => all + share * color[k] ** 2.2, 0), 0) / colors.length;
+    return colors.some((color) => color[3] < 0.5) || !colors.length ? -1 : colors.reduce((sum, color) => sum + [0.2126, 0.7152, 0.0722].reduce((all, share, k) => all + share * this.kit.toLinear(color[k]), 0), 0) / colors.length;
   }
   private colorful = (c: ArrayLike<number>) => Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]) > 0.28;
 
