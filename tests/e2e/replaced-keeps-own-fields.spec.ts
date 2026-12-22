@@ -81,7 +81,7 @@ const distKeeps = readdirSync(dist).some((file) => file.endsWith(".mjs") && read
 const own = { styleOriginal: stored.options.styleOriginal, ai: stored.options.ai, templatePrompt: stored.options.templatePrompt };
 
 test("a full copy that names the fields it leaves out: every page keeps its own, saved too; one that names none acts as before", async ({ browser }) => {
-  const room = `replaced-left-out-${Date.now()}`;
+  const room = `replaced-left-out-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const sender = await join(browser, room, "src");
   const other = await join(browser, room, "src");
   const older = await join(browser, room, "dist");
