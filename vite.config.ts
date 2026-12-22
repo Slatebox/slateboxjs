@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
 import { resolve } from 'path'
-import { stripComments, stripIndent, dependencyNotices } from './scripts/vite-lean-build.mjs'
+import { stripComments, stripBlanks, dependencyNotices } from './scripts/vite-lean-build.mjs'
 
 // The engine's trace lines (debugLog, core/debugLog.ts: printed only with globalThis.SLATEBOX_DEBUG on) are left out of
 // the built files, as the canvas entry leaves them out (vite.canvas.config.ts): each call is marked pure, so the bundle
@@ -38,7 +38,7 @@ export default defineConfig({
     load(id) {
       if (id === '\0main-parts-built-in') return 'export {}'
     },
-  }, stripComments(), stripIndent(), dependencyNotices('slateboxjs-LICENSE.txt')],
+  }, stripComments(), stripBlanks(), dependencyNotices('slateboxjs-LICENSE.txt')],
   resolve: {
     // Deduplicate @svgdotjs/svg.js to ensure all plugins extend the same SVG instance
     dedupe: ['@svgdotjs/svg.js'],

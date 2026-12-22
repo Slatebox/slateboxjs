@@ -167,6 +167,146 @@ export function stripIndent() {
 }
 
 /**
+ * The code without the blanks between its tokens (see stripBlanks): every token and every kept comment (the pure
+ * annotations, legal notices) stays exactly as it was, in its place; between two of them goes nothing, or one space
+ * where the two would otherwise read as one token (`return a`, `a - -b`, `/x/ in y`), or a semicolon where the line
+ * break ended a statement (a semicolon the parser inserted), or a newline after a line comment. The result is parsed
+ * again and must be the same program, node for node, or the build stops. → { code, at(line, column) → [line, column]:
+ * where a place in the old text is in the new } | null (nothing to take out)
+ * @param {string} code @param {{ module?: boolean }} [options]
+ */
+export function withoutBlanks(code, { module = true } = {}) {
+  const sourceType = module ? 'module' : 'script'
+  const options = { ecmaVersion: 'latest', sourceType, allowHashBang: true, allowReturnOutsideFunction: !module }
+  const pieces = []
+  const ended = new Set()
+  const before = parse(code, {
+    ...options,
+    onToken: token => { if (token.end > token.start) pieces.push({ start: token.start, end: token.end, regex: token.type.label === 'regexp' }) },
+    onComment: (block, _text, start, end) => pieces.push({ start, end, line: !block }),
+    onInsertedSemicolon: at => ended.add(at),
+  })
+  pieces.sort((a, b) => a.start - b.start)
+  if (!pieces.length) return null
+  // A module's import and export statements keep a line of their own and a blank after their first word
+  // (`import {a} from "./b.mjs"`): tools that read a built file's imports by its text (check:budget, the host app's
+  // bundle checks) find them as before.
+  const statements = new Set(), keywords = new Set()
+  for (const node of before.body) if (/^(Import|Export)/.test(node.type)) { statements.add(node.start); keywords.add(node.start + 6) }
+  const word = c => c !== undefined && /[\w$\\#\u0080-\uffff]/.test(c)
+  const between = (a, b, gap) => {
+    // Side by side in the text (a template literal's parts, `a.b`): they stay so.
+    if (!gap) return ''
+    if (a.line || statements.has(b.start)) return '\n'
+    if (keywords.has(a.end)) return ' '
+    // (Before a closing brace the statement ends anyway.)
+    if (ended.has(a.end) && /[\n\r\u2028\u2029]/.test(gap) && code[b.start] !== '}') return ';'
+    const x = code[a.end - 1], y = code[b.start]
+    if (word(x) && word(y)) return ' '
+    if (a.regex && word(y)) return ' '
+    if ((x === '+' || x === '-') && y === x) return ' '
+    if (x === '/' && (y === '/' || y === '*')) return ' '
+    if (/[0-9]/.test(x) && y === '.') return ' '
+    if ((x === '-' && y === '>') || (x === '<' && code.startsWith('!--', b.start))) return ' '
+    return ''
+  }
+  const parts = [code.slice(0, pieces[0].start)]
+  let length = parts[0].length
+  for (let i = 0; i < pieces.length; i++) {
+    const piece = pieces[i]
+    if (i) {
+      const gap = between(pieces[i - 1], piece, code.slice(pieces[i - 1].end, piece.start))
+      parts.push(gap)
+      length += gap.length
+    }
+    piece.at = length
+    parts.push(code.slice(piece.start, piece.end))
+    length += piece.end - piece.start
+  }
+  const last = pieces[pieces.length - 1]
+  const tail = code.slice(last.end)
+  parts.push(/^\s*$/.test(tail) ? (tail.includes('\n') ? '\n' : '') : tail)
+  const out = parts.join('')
+  if (out.length >= code.length) return null
+  const changed = difference(before, parse(out, options))
+  if (changed) throw new Error('withoutBlanks changed the program at ' + changed + ': build with SLATEBOX_KEEP_COMMENTS=1 and report it')
+  const starts = text => { const at = [0]; for (let i = text.indexOf('\n'); i !== -1; i = text.indexOf('\n', i + 1)) at.push(i + 1); return at }
+  const oldStarts = starts(code), newStarts = starts(out)
+  const lineOf = (lines, offset) => { let lo = 0, hi = lines.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (lines[mid] <= offset) lo = mid; else hi = mid - 1 } return lo }
+  const at = (line, column) => {
+    const offset = (oldStarts[line] ?? code.length) + column
+    let lo = 0, hi = pieces.length - 1
+    if (offset < pieces[0].start) return [lineOf(newStarts, offset), offset - newStarts[lineOf(newStarts, offset)]]
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (pieces[mid].start <= offset) lo = mid; else hi = mid - 1 }
+    const piece = pieces[lo]
+    const moved = piece.at + Math.min(offset - piece.start, piece.end - piece.start)
+    const newLine = lineOf(newStarts, moved)
+    return [newLine, moved - newStarts[newLine]]
+  }
+  return { code: out, at }
+}
+
+/** Where two parsed programs first differ, node for node (their places in the text aside): a path, or null. */
+function difference(a, b, path = 'Program') {
+  if (a === b) return null
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return a !== a && b !== b ? null : path
+  if (a instanceof RegExp || b instanceof RegExp) return String(a) === String(b) ? null : path
+  if (Array.isArray(a) !== Array.isArray(b)) return path
+  const own = node => Object.keys(node).filter(key => key !== 'start' && key !== 'end' && key !== 'loc' && key !== 'range')
+  const keys = own(a)
+  if (keys.length !== own(b).length) return path + ' (' + keys + ' / ' + own(b) + ')'
+  for (const key of keys) {
+    const found = difference(a[key], b[key], path + '.' + key + (a.type ? '@' + a.start : ''))
+    if (found) return found
+  }
+  return null
+}
+
+/** A source map's mappings once withoutBlanks moved the generated text: each segment goes where its place went. */
+export function moveMappings(mappings, at) {
+  const moved = []
+  decode(mappings).forEach((segments, line) => {
+    for (const segment of segments) {
+      const [newLine, newColumn] = at(line, segment[0])
+      ;(moved[newLine] ??= []).push([newColumn, ...segment.slice(1)])
+    }
+  })
+  for (let i = 0; i < moved.length; i++) moved[i] = (moved[i] ?? []).sort((x, y) => x[0] - y[0])
+  return encode(moved)
+}
+
+/**
+ * stripBlanks(): the blanks between tokens go too (withoutBlanks), not only those that start a line (stripIndent, which
+ * this replaces where it runs). The names, the pure annotations (so a host's bundler still shakes what it does not use)
+ * and the legal notices stay; the program is proved the same at build time. Each map moves with the text, so a stack
+ * trace still points at the source line. Off with SLATEBOX_KEEP_COMMENTS=1, with the comments.
+ * @returns {import('vite').Plugin}
+ */
+export function stripBlanks() {
+  return {
+    name: 'slatebox-strip-blanks',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(options, bundle) {
+      if (process.env.SLATEBOX_KEEP_COMMENTS === '1') return
+      for (const output of Object.values(bundle)) {
+        if (output.type !== 'chunk') continue
+        const lean = withoutBlanks(output.code, { module: options.format === 'es' })
+        if (!lean) continue
+        output.code = lean.code
+        if (output.map) output.map.mappings = moveMappings(output.map.mappings, lean.at)
+        const mapFile = bundle[output.fileName + '.map']
+        if (mapFile?.type === 'asset') {
+          const map = JSON.parse(String(mapFile.source))
+          map.mappings = moveMappings(map.mappings, lean.at)
+          mapFile.source = JSON.stringify(map)
+        }
+      }
+    },
+  }
+}
+
+/**
  * The notices of code vendored into src/vendor/<name>/ that a bundle holds, for each such folder with a LICENSE file
  * (uqr, the QR encoder the grid sheet carries). A vendored file's own header comment is not a legal comment, so the
  * comment pass drops it; its license goes into the build's LICENSE file instead.

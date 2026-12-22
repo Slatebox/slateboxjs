@@ -3,7 +3,7 @@
 // needs them (the line tool). yjs and y-websocket stay the host's optional peers, as in the main entry.
 import { defineConfig } from 'vite'
 import { resolve } from 'path'
-import { stripComments, stripIndent, dependencyNotices } from './scripts/vite-lean-build.mjs'
+import { stripComments, stripBlanks, dependencyNotices } from './scripts/vite-lean-build.mjs'
 
 // The trace lines go through debugLog (core/debugLog.ts). Here each call becomes console.log, so the esbuild pure rule
 // below drops it with its arguments, as it did before the lines moved behind the flag. A bundler's pure list cannot
@@ -58,7 +58,7 @@ const lazyOrthoRoute = {
 const chunkName = (ext: string) => (chunk: { name: string }) => 'canvas-' + (chunk.name === 'orthoRoutePoints' ? 'orthoRoute' : '[name]') + '-[hash].' + ext
 
 export default defineConfig({
-  plugins: [dropTraceLines, lazyOrthoRoute, stripComments(), stripIndent(), dependencyNotices('canvas-LICENSE.txt')],
+  plugins: [dropTraceLines, lazyOrthoRoute, stripComments(), stripBlanks(), dependencyNotices('canvas-LICENSE.txt')],
   resolve: {
     dedupe: ['@svgdotjs/svg.js'],
     preserveSymlinks: false,

@@ -24,7 +24,9 @@ const ceilings = {
   // own, fetched once the page is idle (collabRoomLinkPrefetched.ts), and the dev-only coordinate readout is fetched
   // only when a host opts in (coordinateReadoutLazy.ts). Measured 478,759 / 135,530 (was 497,319 / 140,468); the
   // ceiling is that plus 1 KB gzip (raw: plus 3,584, 1 KB gzip at this file's ratio), room for the next fixes.
-  'slateboxjs.mjs': { raw: 482343, gzip: 136554 },
+  // Lowered 2026-12-22 (perf/smaller-engine-1222): the blanks between tokens go too (stripBlanks), and the main entry
+  // leaves its trace lines out; measured 417,011 / 127,518 (was 480,566 / 136,496); the ceiling is that plus 500 gzip (raw at this file's ratio).
+  'slateboxjs.mjs': { raw: 418646, gzip: 128018 },
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 140,000 / 39,000, measured 299,818 / 86,496; only the kind over its ceiling moved, to the measured size.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 299,818 / 86,496, the measured size.
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 298,867 / 86,033, the measured size.
@@ -61,9 +63,13 @@ const ceilings = {
   // Measured at their first build (175,802 / 50,728 and 18,873 / 6,320), plus a little.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 176,500 / 51,000, the measured size.
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 173,871 / 50,034, the measured size.
-  'describe-*.mjs': { raw: 158327, gzip: 48585 },
+  // Lowered 2026-12-22 (perf/smaller-engine-1222): the blanks between tokens go too (stripBlanks), and the main entry
+  // leaves its trace lines out; measured 137,927 / 45,893 (was 157,746 / 48,556); the ceiling is that plus 500 gzip (raw at this file's ratio).
+  'describe-*.mjs': { raw: 139430, gzip: 46393 },
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 19,300 / 6,500, the measured size.
-  'connectorPath-*.mjs': { raw: 17858, gzip: 6438 },
+  // Lowered 2026-12-22 (perf/smaller-engine-1222): the blanks between tokens go too (stripBlanks), and the main entry
+  // leaves its trace lines out; measured 13,775 / 5,917 (was 17,591 / 6,438); the ceiling is that plus 500 gzip (raw at this file's ratio).
+  'connectorPath-*.mjs': { raw: 14939, gzip: 6417 },
   // The agents' pointers and tags: their own entry, loaded when the first agent arrives. Its ceiling was set when it
   // also drew the live suggestions (32254 / 11004 then); those are their own entry now (suggestions.mjs, below).
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 34,000 / 11,500, the measured size.
@@ -185,7 +191,9 @@ const ceilings = {
   // of its own, fetched by the first group selection, and the knob's drawing and angle maths (RotateKnob.ts) are the
   // chunk it shares with a selected note's handles; the dev-only coordinate readout is fetched only when a host opts
   // in. Measured 449,844 / 127,889 (was 460,300 / 131,380); the ceiling is that plus 1 KB gzip (raw: plus 3,584).
-  'canvas-canvas-*.mjs': { raw: 453428, gzip: 128913 },
+  // Lowered 2026-12-22 (perf/smaller-engine-1222): the blanks between tokens go too (stripBlanks), and the main entry
+  // leaves its trace lines out; measured 387,392 / 120,954 (was 451,773 / 128,901); the ceiling is that plus 500 gzip (raw at this file's ratio).
+  'canvas-canvas-*.mjs': { raw: 388993, gzip: 121454 },
   // A selected note's resize and rotate handles, with the select and resize plugins they draw with: fetched once the
   // page is idle, or by the first note selected sooner (core/resizeRotateLazy.ts). Measured at their first build.
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 26,680 / 7,154, the measured size.
@@ -363,7 +371,9 @@ const ceilings = {
   // The shape registry and its path geometry, shared by the whole-slate operations and slateboxjs/lines (it was inside
   // operations.mjs until lines took it too). First build 134,610 / 36,155, plus a little.
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 140,000 / 38,000, the measured size.
-  'ShapeRegistry-*.mjs': { raw: 123858, gzip: 36040 },
+  // Lowered 2026-12-22 (perf/smaller-engine-1222): the blanks between tokens go too (stripBlanks), and the main entry
+  // leaves its trace lines out; measured 103,245 / 33,773 (was 123,858 / 36,040); the ceiling is that plus 500 gzip (raw at this file's ratio).
+  'ShapeRegistry-*.mjs': { raw: 104774, gzip: 34273 },
 }
 
 // The built files: dist/, or the folder SLATEBOX_BUDGET_DIST names (tests/node/budget-gate.test.mjs checks an
@@ -527,7 +537,9 @@ if (read('slateboxjs.mjs').toString('utf8').includes('data-agent-suggestions')) 
   // router's chunk and code are leaner; gzip read with hashes as one word: 337,691 -> 326,576 (-11,115).
   // Lowered 2026-12-16 (perf/engine-canvas-headroom-1216): the room's half of Collab and the coordinate readout left
   // slateboxjs.mjs, 326,442 -> 321,504 (-4,938); the ceiling is that plus 1 KB.
-  const appCeiling = 322528
+  // Lowered 2026-12-22 (perf/smaller-engine-1222): the blanks between tokens go too (stripBlanks), and the main entry
+  // leaves its trace lines out, 322,472 -> 307,214 (-15,258); the ceiling is that plus 500.
+  const appCeiling = 307714
   rows.push({ entry: 'an app\'s first load (' + appFiles.length + ' files: slate, model, operations, shapes, lines)', raw: '', 'raw ceiling': '', gzip: app, 'gzip ceiling': appCeiling })
   if (app > appCeiling) problems.push(`An app's first load (${appFiles.join(', ')}) is ${app} bytes gzip, over ${appCeiling.toLocaleString('en-US')}.`)
 }
@@ -576,7 +588,9 @@ const plainBefore = 182795 + 32956
 // router's code is leaner; gzip read with hashes as one word: 330,962 -> 320,066 (-10,896).
 // Lowered 2026-12-16 (perf/engine-canvas-headroom-1216): the room's half of Collab and the coordinate readout left
 // slateboxjs.mjs, 320,025 -> 315,087 (-4,938); the ceiling is that plus 1 KB.
-const plainCeiling = 316111
+// Lowered 2026-12-22 (perf/smaller-engine-1222): the blanks between tokens go too (stripBlanks), and the main entry
+// leaves its trace lines out, 316,023 -> 301,191 (-14,832); the ceiling is that plus 500.
+const plainCeiling = 301691
 if (plain > plainCeiling) problems.push(`A plain slate (${plainFiles.join(', ')}) loads ${plain} bytes gzip, ${plain - plainCeiling} over its ceiling of ${plainCeiling}.`)
 // A selected line's end handles are fetched on their own (handles-*.mjs), never with a plain slate's first load.
 for (const name of plainFiles) if (/^handles-/.test(name)) problems.push(`A plain slate loads ${name}: a line's end handles are fetched once the page is idle (utils/handlesPrefetched.js).`)
