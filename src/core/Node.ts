@@ -56,7 +56,7 @@ import type {
 } from "./DragPolicy";
 
 /** One drag of a governed note, from press to release or cancel. */
-export interface GovernedDrag {
+interface GovernedDrag {
   policy: DragPolicy;
   /**
    * Where a refused or cancelled drag returns the note: where it was when the press
@@ -81,10 +81,10 @@ export interface GovernedDrag {
 
 /** CSS pixels the pointer must travel before a press on a governed note becomes a drag. */
 const GOVERNED_DRAG_THRESHOLD = 4;
-// Panning while a governed note is held near an edge (edgePan.ts) is fetched when a note is governed, and on a press on
-// one (the module loads once; a fetch that failed is tried again).
-let edgePan: typeof import("./edgePan") | null = null;
-const loadEdgePan = () => void (edgePan || import("./edgePan").then((m) => (edgePan = m), () => {}));
+/** A held governed note this close (CSS pixels) to an edge of the visible canvas pans the canvas that way. */
+const EDGE_PAN_ZONE = 56;
+/** How fast the canvas pans, in CSS pixels a second, with the pointer at the very edge. */
+const EDGE_PAN_SPEED = 900;
 
 // The plug dots' ghost (plugPreview.ts) arrives when a note first draws its dots, not with the first load.
 let plugPreview: typeof import("./plugPreview") | null = null;
@@ -2105,7 +2105,6 @@ export class Node {
       return;
     }
     this._governanceApplied = true;
-    loadEdgePan();
     const caps = governance.capabilities;
     el.setAttribute(
       "data-governed",
@@ -2131,7 +2130,6 @@ export class Node {
 
   /** The press that may become a governed drag. Nothing is asked of the policy yet. */
   private beginGovernedDrag(policy: DragPolicy, event: any): void {
-    loadEdgePan();
     const source = event?.detail?.event ?? event;
     const client = this.pointerFromDragEvent(event) ?? { x: 0, y: 0 };
     const pointerType: "mouse" | "touch" =
@@ -2242,11 +2240,11 @@ export class Node {
       if (this.svgGroup.node.style) this.svgGroup.node.style.cursor = "grabbing";
     }
     this.followGovernedPointer(drag, gesture);
-    edgePan?.panWhileHeldNearEdge(this, drag);
+    this.panWhileHeldNearEdge(drag);
   }
 
   /** Put the held note under the pointer and let the policy know where it is. */
-  public followGovernedPointer(drag: GovernedDrag, gesture: DragGesture): void {
+  private followGovernedPointer(drag: GovernedDrag, gesture: DragGesture): void {
     // World coordinates, so the note stays under the pointer through a pan or zoom
     // made while it is held.
     const point = this.slate.clientToWorld({ x: gesture.clientX, y: gesture.clientY });
@@ -2270,6 +2268,61 @@ export class Node {
         }
       });
     }
+  }
+
+  /**
+   * How fast the canvas should pan (CSS pixels a second, each axis) for a note held
+   * at `gesture`: nothing in the middle of the visible canvas, faster the nearer the
+   * pointer is to an edge. An edge only pulls once the pointer has travelled toward
+   * it, so a note that starts beside an edge can be carried away from it in peace.
+   */
+  private edgePanVelocity(drag: GovernedDrag, gesture: DragGesture): { x: number; y: number } {
+    const rect = this.slate.element?.getBoundingClientRect?.();
+    if (!rect || typeof window === "undefined") return { x: 0, y: 0 };
+    const left = Math.max(rect.left, 0);
+    const top = Math.max(rect.top, 0);
+    const right = Math.min(rect.right, window.innerWidth || rect.right);
+    const bottom = Math.min(rect.bottom, window.innerHeight || rect.bottom);
+    const zone = Math.min(EDGE_PAN_ZONE, (right - left) / 4, (bottom - top) / 4);
+    if (!(zone > 0)) return { x: 0, y: 0 };
+    const pull = (distance: number) => {
+      if (distance >= zone) return 0;
+      const depth = Math.min(1, (zone - distance) / zone);
+      return depth * depth * EDGE_PAN_SPEED;
+    };
+    const dx = gesture.clientX - drag.startClient.x;
+    const dy = gesture.clientY - drag.startClient.y;
+    return {
+      x: (dx > 0 ? pull(right - gesture.clientX) : 0) - (dx < 0 ? pull(gesture.clientX - left) : 0),
+      y: (dy > 0 ? pull(bottom - gesture.clientY) : 0) - (dy < 0 ? pull(gesture.clientY - top) : 0),
+    };
+  }
+
+  /**
+   * While a governed note is held near an edge of the visible canvas, pan the canvas
+   * toward that edge so the note can be carried to a place that started off screen.
+   * The note stays under the pointer and the policy hears each step as a move.
+   */
+  private panWhileHeldNearEdge(drag: GovernedDrag): void {
+    if (drag.pan || !drag.started || !drag.last || typeof requestAnimationFrame === "undefined") return;
+    if ((this.slate as any)?.capabilitiesOf?.(this)?.edgePan === false) return;
+    const resting = this.edgePanVelocity(drag, drag.last.gesture);
+    if (!resting.x && !resting.y) return;
+    let before = performance.now();
+    const step = () => {
+      drag.pan = 0;
+      if (this._governed !== drag || !drag.started || !drag.last || this._destroyed) return;
+      const now = performance.now();
+      const seconds = Math.min(64, now - before) / 1000;
+      before = now;
+      const velocity = this.edgePanVelocity(drag, drag.last.gesture);
+      if (!velocity.x && !velocity.y) return;
+      const zoom = this.slate.getZoom?.() || 1;
+      this.slate.panBy({ x: (velocity.x * seconds) / zoom, y: (velocity.y * seconds) / zoom });
+      this.followGovernedPointer(drag, drag.last.gesture);
+      drag.pan = requestAnimationFrame(step);
+    };
+    drag.pan = requestAnimationFrame(step);
   }
 
   /**
