@@ -2,6 +2,7 @@
 // Hold the built entries to their size ceilings (build spec §2.3), and check the boards stay lazy:
 // the eager entries must not import the boards entry or Dragology, and the boards entry must share
 // Dragology's chunk instead of carrying its own copy; the agents' drawing stays out of the canvas entry. Run after every dist rebuild: npm run check:budget
+import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
@@ -58,9 +59,27 @@ const ceilings = {
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 16,000 / 5,600, the measured size.
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 15,018 / 5,080, the measured size.
   'shapes.mjs': { raw: 13318, gzip: 4931 },
-  // slateboxjs/draw (a drawing from a description): its own build (vite.draw.config.ts), loaded only by a host that asks
-  // for it, taking the sanitizer from ./operations.mjs. Measured before its first release (19,063 raw), plus a little.
-  'draw.mjs': { raw: 19400, gzip: 8050 },
+  // slateboxjs/solid (a slate as solids and files) and its view: two builds of their own (vite.solid.config.ts,
+  // vite.solid-view.config.ts), loaded only when someone opens 3D. The gzip ceilings are the 3D plan's; it asks that each
+  // be lowered to the measured size after the first build that holds the code (raw is set with it). The kernel's script
+  // is manifold-3d 4.0.0's with nothing of ours in it, at its measured size (56,757 / 16,365).
+  // manifold.wasm is manifold's own file, not a byte changed, so it is held to exactly those bytes (its hash is checked
+  // below) and not to a gzip size: the plan's ceiling, 226,000, was measured with gzip -9 (225,598 on a Mac), and Node's
+  // zlib, which this script uses, makes 226,863 of the same file. A new release of it must be measured again.
+  // Lowered 2026-12-21 (feat/solid-1221): the first build that holds the code. In one file it was 78,995 gzip, so the entry
+  // now fetches its work on first use (src/solid/engine.ts), each part at its measured size (562 / 340, 8,456 / 3,627, 137,066 / 47,976 and 75,426 / 29,180) plus a little: solid-core-* is what opening
+  // 3D needs, solid-files-* the check, the files and the picture, solid-shared-* what they and the entry share (units,
+  // names, formats, refusals). The plan's 30,000 still holds for all a page gets by importing slateboxjs/solid, and its
+  // 300,000 for a first open (both below); was any raw size / 30,000.
+  'solid.mjs': { raw: 600, gzip: 360 },
+  'solid-shared-*.mjs': { raw: 8700, gzip: 3750 },
+  'solid-core-*.mjs': { raw: 140650, gzip: 49000 },
+  'solid-files-*.mjs': { raw: 79010, gzip: 30204 },
+  // Lowered 2026-12-21 (feat/solid-engine-view): the first build that holds the view, without a shape registry of its own;
+  // was any raw size / 215,000, the measured size.
+  'solid-view.mjs': { raw: 724265, gzip: 180053 },
+  'solid-kernel-*.mjs': { raw: 56757, gzip: 16400 },
+  'manifold.wasm': { raw: 601953 },
   // The code the main entry shares with operations.mjs (the operation contract, its keys and readers) and with
   // lines.mjs (the line paths): shared chunks of the main build, counted with the main entry in a plain slate.
   // Measured at their first build (175,802 / 50,728 and 18,873 / 6,320), plus a little.
@@ -427,7 +446,7 @@ for (const [name, limit] of Object.entries(ceilings)) {
   let file
   try { file = read(name) } catch { problems.push(`${name} is missing: run npm run build first.`); continue }
   const size = { raw: file.length, gzip: gzipSize(file) }
-  rows.push({ entry: name, raw: size.raw, 'raw ceiling': limit.raw, gzip: size.gzip, 'gzip ceiling': limit.gzip })
+  rows.push({ entry: name, raw: size.raw, 'raw ceiling': limit.raw, gzip: size.gzip, 'gzip ceiling': limit.gzip ?? 'by its hash' })
   for (const kind of ['raw', 'gzip']) {
     if (size[kind] > limit[kind]) problems.push(`${name} is ${size[kind]} bytes ${kind}, over its ceiling of ${limit[kind]} by ${size[kind] - limit[kind]}.`)
   }
@@ -435,14 +454,29 @@ for (const [name, limit] of Object.entries(ceilings)) {
 
 // Every built module of any size has a ceiling: a shared chunk can't carry code past the budget unseen.
 const covered = new Set(Object.keys(ceilings).map(name => { try { return resolveName(name) } catch { return name } }))
-for (const file of dist.filter(file => file.endsWith('.mjs') && !covered.has(file))) {
+for (const file of dist.filter(file => /\.(mjs|wasm)$/.test(file) && !covered.has(file))) {
   const size = readFileSync(new URL(file, distDir)).length
   if (size > 2000) problems.push(`${file} (${size} bytes) has no ceiling: give it a line here.`)
 }
 
-// The drawing prompt and its checks (slateboxjs/draw) are for a host that draws, never for a page that shows a slate.
-for (const file of dist.filter(file => file.endsWith('.mjs') && file !== 'draw.mjs')) {
-  if (/["']\.\/draw\.mjs["']/.test(readFileSync(new URL(file, distDir), 'utf8'))) problems.push(`${file} imports draw.mjs: it loads on its own (slateboxjs/draw).`)
+// 3D (slateboxjs/solid, its view and the mesh kernel) is for a page or a worker that asked for it: no other file imports
+// any of them, the two entries do not import each other, and slateboxjs/solid's own parts are the only files that load
+// one another. Of those, only the shared one comes with the entry: the core, the files and the kernel are import()s.
+const solidParts = /^solid(-(shared|core|files|kernel)-[\w-]{8})?\.mjs$/
+for (const file of dist.filter(file => file.endsWith('.mjs'))) {
+  const text = readFileSync(new URL(file, distDir), 'utf8')
+  for (const [, target] of text.matchAll(/["']\.\/(solid(?:-[\w-]+)?\.mjs|manifold\.wasm)["']/g)) {
+    if (!(solidParts.test(file) && solidParts.test(target) && target !== 'solid.mjs')) problems.push(`${file} imports ${target}: 3D loads on its own (slateboxjs/solid, slateboxjs/solid/view).`)
+  }
+}
+{
+  // What a worker and a server run takes nothing from the canvas, and none of the libraries that do not belong in it.
+  const text = ['solid.mjs', 'solid-shared-*.mjs', 'solid-core-*.mjs', 'solid-files-*.mjs'].map(name => read(name).toString('utf8')).join('\n')
+  const wasm = createHash('sha256').update(read('manifold.wasm')).digest('hex')
+  if (wasm !== '9d749c9e04e6c2af502f2748b4f2fc667e10ecb10ed04ecd63148d8a8f001695') problems.push('manifold.wasm is not the one its size was measured for (manifold-3d 4.0.0): gzip -9 must be at most 226,000 bytes, then put its hash here.')
+  if (/WebGLRenderer|\bdocument\.|@svgdotjs/.test(text)) problems.push('solid.mjs or a part of it carries the view, a DOM call or svg.js: it runs in a worker and on a server.')
+  for (const part of ['core', 'files', 'kernel']) if (!new RegExp(`import\\(\\s*["']\\.\\/solid-${part}-[\\w-]+\\.mjs["']\\s*\\)`).test(text)) problems.push(`slateboxjs/solid does not load its ${part} on first use (import of ./solid-${part}-<hash>.mjs).`)
+  for (const file of dist.filter(file => /^solid.*\.mjs$/.test(file))) if (/occt|OpenCascade/i.test(read(file).toString('utf8'))) problems.push(`${file} carries OpenCascade: it is a test tool and is never shipped.`)
 }
 
 const importsOf = name => [...read(name).toString('utf8').matchAll(/\bfrom\s*["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']\s*\)/g)].map(match => match[1] ?? match[2])
@@ -627,6 +661,14 @@ const plainCeiling = 301691
 if (plain > plainCeiling) problems.push(`A plain slate (${plainFiles.join(', ')}) loads ${plain} bytes gzip, ${plain - plainCeiling} over its ceiling of ${plainCeiling}.`)
 // A selected line's end handles are fetched on their own (handles-*.mjs), never with a plain slate's first load.
 for (const name of plainFiles) if (/^handles-/.test(name)) problems.push(`A plain slate loads ${name}: a line's end handles are fetched once the page is idle (utils/handlesPrefetched.js).`)
+
+// The 3D plan's two sums. Importing slateboxjs/solid: at most 30,000. Opening a plain slate in 3D for the first time (the
+// view, the engine and its core, with the shape registry both take): at most 300,000, before the slate's own files.
+for (const [entry, ceiling, ...names] of [['slateboxjs/solid as it is imported', 30000, 'solid.mjs'], ['a first open in 3D', 300000, 'solid-view.mjs', 'solid.mjs', resolveName('solid-core-*.mjs')]]) {
+  const files = closureOf(...names), size = files.reduce((sum, name) => sum + gzipSize(read(name)), 0)
+  rows.push({ entry: `${entry} (${files.length} files)`, raw: '', 'raw ceiling': '', gzip: size, 'gzip ceiling': ceiling })
+  if (size > ceiling) problems.push(`${entry} (${files.join(', ')}) is ${size} bytes gzip, over the ${ceiling.toLocaleString('en-US')} of the 3D plan.`)
+}
 
 console.table(rows)
 console.log(`A plain slate (${plainFiles.length} files: canvas + model, with what they import): ${plain} bytes gzip (ceiling ${plainCeiling}); goal: ${plain - plainOnMain >= 0 ? '+' : ''}${plain - plainOnMain} against engine main 1e5d702 (${plainOnMain}), ${plain - plainBefore >= 0 ? '+' : ''}${plain - plainBefore} over 5d21cac (+10200 allowed there).`)

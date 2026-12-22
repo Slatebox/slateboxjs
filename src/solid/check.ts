@@ -1,0 +1,191 @@
+/**
+ * What a slate's solids measure, and everything that stops or changes a file made of them. Every sentence names the notes
+ * and says what to do. The shop limits (a hole as wide as the sheet is thick, 0.8 mm of plastic) are common defaults and
+ * are worded so; none of them stops a file.
+ */
+import { flattenLoop, loopBounds } from "./geom";
+import { boxesMeet, boxOf, holds, joins, relate, type Relation } from "./loops";
+import type { CheckedPart, CheckOptions, CheckResult, Flat, FlatReason, Issue, Loop, P, Region, Solid, SolidFormat, SolidModel, SolidPurpose, WarnCode } from "./types";
+import { fromMm, MM_PER, numberText, SOLID_LIMITS } from "./units";
+import { isLoose, volumeOf } from "./volume";
+import { within } from "./work";
+import { count, list, say, sentence, TOO_MANY } from "./words";
+import { SOLID_FORMATS } from "./write/formats";
+
+const EVEN = 1e-6;
+/** The thinnest wall a common 0.4 mm nozzle prints well, in mm. */
+const PRINT_MIN = 0.8;
+/** Past this many pairs of overlapping solids, the rest are counted. */
+const PAIRS_MAX = 20;
+
+const FILES: Record<SolidPurpose, readonly SolidFormat[]> = { cut: ["dxf", "svg"], cad: ["step"], print: ["3mf", "stl"], game: ["glb"], any: [] };
+
+/** Solids whose places in height share more than a face, or (meet) at least a face. */
+const heights = (a: Solid, b: Solid) => {
+  const shared = Math.min(a.base + a.thickness, b.base + b.thickness) - Math.max(a.base, b.base);
+  return { share: shared > EVEN, meet: shared >= -EVEN };
+};
+
+/** Whether b sits in a pocket of a, clear of its floor and its walls. */
+const seated = (a: Solid, b: Solid) => a.pockets.some(({ region, depth }) => b.base >= a.base + a.thickness - depth - EVEN && holds([region], b.regions));
+
+/** Every pair of solids whose outlines meet, each once. */
+function pairs(solids: Solid[], visit: (a: number, b: number, how: Relation) => void): void {
+  const left = solids.map((solid, i) => ({ i, box: boxOf(solid.regions) })).sort((a, b) => a.box[0] - b.box[0]);
+  left.forEach(({ i, box }, n) => {
+    for (let k = n + 1; k < left.length && left[k].box[0] <= box[2] + 1; k++) {
+      if (!boxesMeet(box, left[k].box)) continue;
+      const how = relate(solids[i].regions, solids[left[k].i].regions);
+      if (how.overlap || !how.clear) visit(Math.min(i, left[k].i), Math.max(i, left[k].i), how);
+    }
+  });
+}
+
+/** How many separate pieces the solids make: the regions of each, taken together where they are one in plan and touch in height. */
+function piecesOf(solids: Solid[]): number {
+  const bits = solids.flatMap((solid) => solid.regions.map((region) => ({ ...solid, regions: [region] }))), parent = bits.map((_, i) => i);
+  const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])));
+  pairs(bits, (a, b) => { if (root(a) !== root(b) && heights(bits[a], bits[b]).meet && joins(bits[a].regions, bits[b].regions)) parent[root(a)] = root(b); });
+  return parent.filter((p, i) => p === i).length;
+}
+
+/** Smaller by more than a thousandth: widths of curves are measured on short lines. */
+const less = (mm: number, than: number) => mm < than * 0.999;
+
+/** The narrowest an outline is across, any way it is turned (of its hull). */
+function widthOf(loop: Loop): number {
+  const box = loopBounds([loop])!, size = Math.max(box.max[0] - box.min[0], box.max[1] - box.min[1]);
+  const points = flattenLoop(loop, size / 20_000).sort((a, b) => a[0] - b[0] || a[1] - b[1]), hull: P[] = [];
+  const side = (o: P, a: P, b: P) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  for (const way of [points, [...points].reverse()]) {
+    const from = hull.length;
+    for (const p of way) {
+      while (hull.length >= from + 2 && side(hull[hull.length - 2], hull[hull.length - 1], p) <= 0) hull.pop();
+      hull.push(p);
+    }
+    hull.pop();
+  }
+  return hull.reduce((least, a, i) => {
+    const b = hull[(i + 1) % hull.length], long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return long ? Math.min(least, Math.max(...hull.map((p) => side(a, b, p))) / long) : least;
+  }, size);
+}
+
+/** What a check may take (work.ts), some seconds. */
+const MOST_WORK = 1e8;
+
+/** The real size, each part, and everything that stops or changes a file made for this purpose or in this format. */
+export function checkSolids(model: SolidModel, options: CheckOptions): CheckResult {
+  const all = within(MOST_WORK, () => checked(model, options));
+  if (all) return all;
+  return { ok: false, size: null, parts: [], bodies: 0, issues: [...model.issues, { code: "too_complex", level: "stop", noteIds: [...new Set(model.solids.flatMap(({ noteIds }) => noteIds))], message: TOO_MANY }] };
+}
+
+function checked(model: SolidModel, options: CheckOptions): CheckResult {
+  const { solids, cuts, flats, lines, space, bounds } = model, { format } = options, scale = space.mmPerUnit, real = scale ?? 1;
+  const files: readonly SolidFormat[] = format ? [format] : FILES[options.for], any = files.length > 0, needsScale = files.some((file) => SOLID_FORMATS[file].needsScale);
+  const flatFile = files.some((file) => file === "dxf" || file === "svg"), step = files.includes("step"), shop = needsScale;
+  const issues: Issue[] = [], show = (mm: number) => numberText(mm, mm < 0.1 ? 3 : 2) + (scale === null ? " units" : " mm");
+  const stop = (code: Issue["code"], noteIds: string[], message: string, more: Partial<Issue> = {}) => issues.push({ code, level: "stop", noteIds, message, ...more });
+  const warn = (code: WarnCode | "solids_overlap" | "scale_needed" | "edges_nearly_meet", noteIds: string[], message: string, more: Partial<Issue> = {}) => issues.push({ code, level: "warn", noteIds, message, ...more });
+  const hasWords = (solid: Solid) => solid.name !== `Part ${solid.id}`, named = (solid: Solid) => say("the part", solid.id, hasWords(solid) ? solid.name : "");
+  const notesOf = (some: Solid[]) => [...new Set(some.flatMap(({ noteIds }) => noteIds))];
+
+  // ── What stops a file ──
+  if (!solids.length) stop("nothing_solid", [], "Nothing on this slate is solid. Add a shape with a fill, or select a note and make it solid.");
+  if (scale === null && needsScale) stop("scale_needed", [], "This slate has no real size yet. Say how wide one note is in real life, then make the file.");
+  if (scale === null && any && !needsScale) warn("scale_needed", [], "This slate has no real size yet, so 1 unit counts as 1 mm in this file. Say how wide one note is in real life to change that.");
+  if (solids.length > SOLID_LIMITS.solidsPerFile) stop("too_complex", [], `This slate has ${solids.length} solids; one file holds up to ${SOLID_LIMITS.solidsPerFile}. Select some of the notes and export those.`);
+  issues.push(...model.issues);
+
+  const loose = new Set(solids.filter(isLoose)), bends = ({ regions }: Solid) => regions.some(({ outer, holes }) => [outer, ...holes].flat().some(({ k }) => k === "E" || k === "C"));
+  const near = solids.filter((solid) => loose.has(solid) && !solid.crossCuts.length && !bends(solid)), curved = solids.filter((solid) => !near.includes(solid) && (solid.crossCuts.length || loose.has(solid)));
+  let hidden = 0;
+  if (any || options.for === "any") pairs(solids, (i, k, { overlap }) => {
+    const [a, b] = [solids[i], solids[k]], { share } = heights(a, b);
+    // A drawing's own pieces are cut out of each other where they are made.
+    if (!overlap || a.noteIds.some((id) => b.noteIds.includes(id)) || (!share && !flatFile) || (share && !flatFile && (seated(a, b) || seated(b, a)))) return;
+    if (issues.filter(({ code }) => code === "solids_overlap").length >= PAIRS_MAX) { hidden++; return; }
+    const ids = notesOf([a, b]), names = `${sentence(named(a))} and ${named(b)}`, say2 = step || flatFile ? stop : warn;
+    if (!share) {
+      const [high, low] = a.base > b.base ? [a, b] : [b, a];
+      stop("solids_overlap", ids, `${sentence(named(high))} is above ${named(low)}. A flat file would cut its outline out of ${named(low)}. Export one part at a time, or make a STEP file.`);
+      return;
+    }
+    const level = Math.abs(a.base - b.base) <= EVEN && Math.abs(a.thickness - b.thickness) <= EVEN, grouped = a.groupId && a.groupId === b.groupId;
+    if (level && !grouped) {
+      const group = a.groupId && b.groupId ? null : a.groupId ?? b.groupId ?? `part-${a.id}`.slice(0, 64);
+      say2("solids_overlap", ids, `${names} overlap. Group them to make one part.`,
+        group ? { fix: { label: "Group them", operations: [{ kind: "update_nodes", target: { ids }, changes: { groupId: group } }] } } : {});
+    } else say2("solids_overlap", ids, `${names} overlap at different heights. Give them the same thickness and height${grouped ? "" : ", then group them"}, or move them apart.`);
+  });
+  if (hidden) (step || flatFile ? stop : warn)("solids_overlap", [], `${count(hidden, "more pair")} of parts overlap.`);
+  for (const solid of near) (step || flatFile ? stop : warn)("edges_nearly_meet", notesOf([solid]), `The notes that make ${named(solid)} have edges a hair apart, too close to tell whether they join. Move one of them so that they overlap, or well clear.`);
+  if (step) for (const solid of curved) {
+    stop("curve_cut_not_exact", notesOf([solid]).concat([...new Set(solid.crossCuts.map(({ noteId }) => noteId))]),
+      solid.crossCuts.length ? `A hole in ${named(solid)} crosses an edge or another hole along an oval or a free curve, and STEP cannot hold that exactly yet. Move the hole clear, use a circle or straight sides, or make a DXF or a 3MF file.`
+        : `The notes that make ${named(solid)} meet along an oval or a free curve, and STEP cannot hold that exactly yet. Use circles and straight sides where they meet, or make a DXF or a 3MF file.`);
+  }
+
+  // ── What changes it ──
+  const automatic = solids.filter((solid) => solid.auto.thickness);
+  if (shop && space.thickness === null && automatic.length) {
+    const values = [...new Set(automatic.map(({ thickness }) => +(thickness * real).toFixed(4)))].sort((a, b) => a - b);
+    warn("thickness_automatic", notesOf(automatic), `Nobody has set the thickness of ${list(automatic.map(named))}. ${automatic.length > 1 ? "They are" : "It is"} ${values.length > 1 ? `${show(values[0])} to ${show(values[values.length - 1])}` : show(values[0])} thick for now. Set the thickness you will make it in.`);
+  }
+  if (flatFile) {
+    const bent = (region: Region) => [region.outer, ...region.holes].some((loop) => loop.some(({ k }) => k === "E" || k === "C"));
+    const some = files.includes("dxf") ? solids.filter((solid) => curved.includes(solid) || solid.regions.some(bent) || solid.pockets.some(({ region }) => bent(region))) : curved;
+    if (some.length) warn("curve_approximated", notesOf(some), `Ovals and free curves in ${list(some.map(named))} are written as short lines, within 0.01 mm of the curve.`, { mm: 0.01 });
+  }
+  const pocketed = flatFile ? solids.filter((solid) => cuts.some(({ depth, solidIds }) => depth !== null && solidIds.includes(solid.id))) : [];
+  if (pocketed.length) {
+    const holes = `Holes that do not go through ${list(pocketed.map(named))} are left out`;
+    warn("pockets_left_out", cuts.filter(({ depth }) => depth !== null).map(({ noteId }) => noteId), files.includes("dxf") ? `${holes} of a DXF for a cutting service. Choose Workshop to keep them.` : `${holes} of this file. A DXF for a workshop keeps them.`);
+  }
+  const rounded = solids.filter(({ outlineError }) => outlineError * real >= 0.001);
+  if (shop && scale !== null && rounded.length) {
+    const mm = Math.max(...rounded.map(({ outlineError }) => outlineError)) * scale;
+    warn("outline_rounded", notesOf(rounded), `The custom shape of ${list(rounded.map(named))} is kept to a tenth of a percent of its size, so its outline can be off by up to ${show(mm)}. Built-in shapes are exact.`, { mm });
+  }
+  if (scale !== null && options.for !== "game" && options.for !== "any") {
+    const narrow = (cut: typeof cuts[number]) => Math.min(...cut.regions.map(({ outer }) => widthOf(outer))) * scale, byIds = new Map(solids.map((solid) => [solid.id, solid]));
+    if (flatFile) for (const cut of cuts) {
+      const thick = Math.max(0, ...cut.solidIds.map((id) => byIds.get(id)?.thickness ?? 0)) * scale, mm = thick ? narrow(cut) : Infinity;
+      if (cut.depth === null && less(mm, thick)) warn("small_feature", [cut.noteId], `${sentence(say("the hole", cut.noteId, cut.name))} is ${show(mm)} across. Many cutters need a hole at least as wide as the sheet is thick, ${show(thick)} here. Ask your shop, or make it wider.`, { mm });
+    }
+    const least = (solid: Solid) => Math.min(...solid.regions.map(({ outer }) => widthOf(outer))) * scale;
+    for (const solid of flatFile || options.for === "print" ? solids : []) {
+      const across = least(solid), thick = solid.thickness * scale, print = options.for === "print", mm = print ? Math.min(across, thick) : across;
+      if (less(mm, print ? PRINT_MIN : thick)) {
+        warn("thin_part", solid.noteIds, print ? `${sentence(named(solid))} is only ${show(mm)} ${across < thick ? "wide" : "thick"} at its narrowest. Most printers need at least ${PRINT_MIN} mm. Make it ${across < thick ? "wider" : "thicker"}.`
+          : `${sentence(named(solid))} is ${show(mm)} wide, less than its thickness of ${show(thick)}. It may bend or tip while it is cut. Ask your shop, or make it wider.`, { mm });
+      }
+    }
+  }
+  const bodies = piecesOf(solids);
+  if (shop && bodies > 1) warn("several_bodies", notesOf(solids), `This file holds ${bodies} separate pieces. If they should be one part, let them overlap and group them.`);
+  if (files.includes("stl") && new Set(solids.map(({ color }) => color.join())).size > 1) warn("colors_may_drop", notesOf(solids), "An STL file has no colors. Make a 3MF file to keep them.");
+  const out = (code: WarnCode, some: Flat[], one: string, more: (n: number) => string, then: string) => {
+    if (some.length) warn(code, some.map(({ noteId }) => noteId), `${some.length > 1 ? more(some.length) : one} left out of this file. ${then}`);
+  };
+  if (any) {
+    const words = [...solids.filter(hasWords).flatMap(({ noteIds }) => noteIds), ...[...cuts, ...flats].filter((each) => each.name && !("reason" in each && (each.reason === "hidden" || each.reason === "not_exportable"))).map(({ noteId }) => noteId)];
+    if (words.length) warn("words_left_out", words, `Words are not in files yet: those on ${count(words.length, "note")} are left out.`);
+    const because = (...reasons: FlatReason[]) => flats.filter(({ reason }) => reasons.includes(reason));
+    out("picture_left_out", because("picture", "artwork"), `${sentence(say("the picture", because("picture", "artwork")[0]?.noteId, because("picture", "artwork")[0]?.name))} is`, (n) => `${n} pictures are`, "To give one a body, make it solid.");
+    out("board_left_out", because("board"), "The smart component on this slate is", (n) => `The ${n} smart components on this slate are`, "Only notes become solids.");
+    if (lines.length && files.some((file) => file !== "glb")) warn("lines_left_out", [], `${lines.length > 1 ? `The ${lines.length} lines between notes are` : "The line between notes is"} left out of this file. A GLB file keeps them.`);
+  }
+
+  const measure = (mm: number) => (scale === null ? mm : fromMm(mm * scale, space.unit)), cube = scale === null ? 1 : (scale / MM_PER[space.unit]) ** 3;
+  const parts: CheckedPart[] = solids.map((solid) => {
+    const box = loopBounds(solid.regions.map(({ outer }) => outer))!;
+    return {
+      id: solid.id, name: solid.name, size: { x: measure(box.max[0] - box.min[0]), y: measure(box.max[1] - box.min[1]), z: measure(solid.thickness) },
+      base: measure(solid.base), thickness: measure(solid.thickness), volume: volumeOf(solid) * cube, auto: solid.auto,
+    };
+  });
+  const [x, y, z] = [0, 1, 2].map((i) => measure(bounds.max[i] - bounds.min[i]));
+  return { ok: !issues.some(({ level }) => level === "stop"), size: scale === null || !solids.length ? null : { x, y, z, unit: space.unit }, parts, bodies, issues };
+}

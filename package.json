@@ -71,11 +71,17 @@
       "import": "./dist/operations.mjs",
       "require": "./dist/operations.cjs"
     },
-    "./draw": {
-      "types": "./dist/draw/index.d.ts",
-      "import": "./dist/draw.mjs",
-      "require": "./dist/draw.cjs"
+    "./solid": {
+      "types": "./dist/solid/index.d.ts",
+      "import": "./dist/solid.mjs",
+      "require": "./dist/solid.cjs"
     },
+    "./solid/view": {
+      "types": "./dist/solid/view/index.d.ts",
+      "import": "./dist/solid-view.mjs",
+      "require": "./dist/solid-view.cjs"
+    },
+    "./solid/manifold.wasm": "./dist/manifold.wasm",
     "./boards": {
       "types": "./dist/boards/index.d.ts",
       "import": "./dist/boards.mjs",
@@ -137,7 +143,7 @@
     "dist",
     "workshops",
     "operations",
-    "draw",
+    "solid",
     "shapes",
     "lines",
     "boards",
@@ -150,7 +156,7 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "vite build && vite build --config vite.umd.config.ts && vite build --config vite.node.config.ts && vite build --config vite.workshops.config.ts && vite build --config vite.canvas.config.ts && vite build --config vite.draw.config.ts && npm run build:types && node scripts/stamp-build.mjs",
+    "build": "vite build && vite build --config vite.umd.config.ts && vite build --config vite.node.config.ts && vite build --config vite.workshops.config.ts && vite build --config vite.canvas.config.ts && vite build --config vite.solid.config.ts && vite build --config vite.solid.config.ts --mode cjs && vite build --config vite.solid-view.config.ts && npm run build:types && node scripts/stamp-build.mjs",
     "build:types": "tsc --declaration --emitDeclarationOnly --outDir dist && node scripts/clean-declarations.mjs",
     "preview": "vite preview",
     "serve": "vite preview",
@@ -212,13 +218,19 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "0.188.0",
     "acorn": "^8.19.2",
     "dragology": "0.2.0",
+    "earcut": "3.2.5",
+    "fflate": "0.8.4",
+    "gltf-validator": "2.0.0-dev.3.10",
     "jsdom": "^26.1.0",
     "magic-string": "^0.30.21",
+    "manifold-3d": "4.0.0",
+    "occt-wasm": "5.28.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "terser": "^5.51.4",
+    "three": "0.188.0",
     "typescript": "^7.0.2",
     "vite": "^5.0.10",
     "vitest": "^1.1.0",

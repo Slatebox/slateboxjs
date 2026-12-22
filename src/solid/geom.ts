@@ -3,6 +3,7 @@ import type { Loop, P, Region, Seg } from "./types";
 
 const TAU = 2 * Math.PI;
 const cross = (a: P, b: P) => a[0] * b[1] - a[1] * b[0];
+export const same = (a: P, b: P) => a[0] === b[0] && a[1] === b[1];
 
 /** An arc as an oval of equal radii: its start angle and how far it turns (positive: counter-clockwise). */
 export function arcAngles(seg: Extract<Seg, { k: "A" }>): { from: number; turn: number } {
@@ -46,6 +47,10 @@ export function reverseSeg(seg: Seg): Seg {
   }
 }
 export const reverseLoop = (loop: Loop): Loop => loop.map(reverseSeg).reverse();
+/** Points in order as a loop of straight sides. */
+export const sidesOf = (points: P[]): Loop => points.map((a, i) => ({ k: "L", a, b: points[(i + 1) % points.length] }));
+/** A box as a loop. */
+export const boxLoop = (x0: number, y0: number, x1: number, y1: number): Loop => sidesOf([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
 
 /** Area inside a closed loop: positive when it runs counter-clockwise. Exact for every kind of segment. */
 export function loopArea(loop: Loop): number {

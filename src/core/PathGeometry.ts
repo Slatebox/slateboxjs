@@ -44,7 +44,8 @@ function ellipticalArc(start: XY, end: XY, rx: number, ry: number, rotation: num
   return { kind: 'arc', start, end, center, axisX, axisY, angle, sweep }
 }
 
-function readSegments(path: string): Segment[] {
+/** A path as moves, cubics (a straight line is one with its controls at its ends) and arcs about their middles. */
+export function readSegments(path: string): Segment[] {
   const segments: Segment[] = []
   let cursor = xy(0, 0), subpath = cursor
   let lastCubic: XY | undefined, lastQuadratic: XY | undefined

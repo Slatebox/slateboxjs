@@ -1,0 +1,5 @@
+{
+  "main": "./index.js",
+  "module": "../dist/solid.mjs",
+  "types": "../dist/solid/index.d.ts"
+}

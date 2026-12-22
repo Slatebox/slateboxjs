@@ -1,0 +1,25 @@
+// slateboxjs/solid/view (src/solid/view): the slate in 3D, for the browser. One file with its graphics library (three)
+// inside, at es2020, so an app's own compiler never has to read three. Loaded only when someone opens 3D. The shape
+// registry is not in it: it takes the main build's (scripts/vite-shared-shapes.mjs), so `vite build` runs before it.
+import { defineConfig } from 'vite'
+import { resolve } from 'path'
+import { dependencyNotices, stripComments, stripIndent } from './scripts/vite-lean-build.mjs'
+import { sharedShapes } from './scripts/vite-shared-shapes.mjs'
+
+export default defineConfig({
+  plugins: [sharedShapes({ root: __dirname, names: ['resolveShapePath', 'shapePathAt'] }), stripComments(), stripIndent(), dependencyNotices('solid-view-LICENSE.txt')],
+  // An outline is read by our own small reader in place of svg.js (src/solid/svgPath.ts), as in vite.solid.config.ts.
+  resolve: { alias: { '@svgdotjs/svg.js': resolve(__dirname, 'src/solid/svgPath.ts') } },
+  build: {
+    emptyOutDir: false,
+    copyPublicDir: false,
+    lib: {
+      entry: { 'solid-view': resolve(__dirname, 'src/solid/view/index.ts') },
+      formats: ['es', 'cjs'],
+      fileName: (format, entry) => entry + (format === 'es' ? '.mjs' : '.cjs'),
+    },
+    rollupOptions: { output: { inlineDynamicImports: true } },
+    target: 'es2020',
+  },
+  define: { 'process.env.NODE_ENV': JSON.stringify('production') },
+})

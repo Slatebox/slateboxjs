@@ -51,7 +51,9 @@ export default defineConfig({
   },
   optimizeDeps: {
     // Include linked packages in optimization to resolve dependencies correctly
-    include: ['@svgdotjs/svg.panzoom.js']
+    // manifold-3d is imported only from a worker or on a first cut, which the scan at start does not see: found late, it
+    // makes the dev server load every open page again, in the middle of what it was doing.
+    include: ['@svgdotjs/svg.panzoom.js', 'manifold-3d']
   },
   build: {
     // The ES build holds the main entry and the DOM-free entries a page also imports (slateboxjs/operations, /shapes,

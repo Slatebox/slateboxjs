@@ -12,11 +12,11 @@ import { join } from "node:path";
 const root = join(import.meta.dirname, "..", "..");
 const dist = join(root, "dist");
 
-/** Run check-bundle-budget.mjs over a copy of dist/'s modules, changed by `change` first. */
+/** Run check-bundle-budget.mjs over a copy of dist/'s modules and wasm, changed by `change` first. */
 function checkCopy(change) {
   const copy = mkdtempSync(join(tmpdir(), "slatebox-budget-"));
   try {
-    for (const file of readdirSync(dist)) if (file.endsWith(".mjs")) copyFileSync(join(dist, file), join(copy, file));
+    for (const file of readdirSync(dist)) if (/\.(mjs|wasm)$/.test(file)) copyFileSync(join(dist, file), join(copy, file));
     change(copy);
     return spawnSync(process.execPath, [join(root, "scripts", "check-bundle-budget.mjs")], {
       cwd: root,
@@ -62,4 +62,34 @@ test("a build past a ceiling fails the check", () => {
   assert.match(run.stderr, /slateboxjs\.mjs is \d+ bytes raw, over its ceiling/);
   assert.match(run.stderr, /slateboxjs\.mjs is \d+ bytes gzip, over its ceiling/);
   assert.match(run.stderr, /A plain slate .* over its ceiling/);
+});
+
+test("a kernel wasm of the same size with one byte changed fails the check", () => {
+  const run = checkCopy((copy) => {
+    const file = join(copy, "manifold.wasm"), bytes = readFileSync(file);
+    bytes[bytes.length - 1] ^= 1;
+    writeFileSync(file, bytes);
+  });
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /manifold\.wasm is not the one its size was measured for/);
+});
+
+test("a wasm file without a ceiling, and a canvas file that loads 3D, fail the check", () => {
+  const run = checkCopy((copy) => {
+    writeFileSync(join(copy, "other.wasm"), randomBytes(4096));
+    const file = join(copy, "slateboxjs.mjs");
+    writeFileSync(file, readFileSync(file, "utf8") + '\nimport("./solid.mjs");\n');
+  });
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /other\.wasm \(4096 bytes\) has no ceiling/);
+  assert.match(run.stderr, /slateboxjs\.mjs imports solid\.mjs/);
+});
+
+test("a 3D entry that brings its work along at once, instead of on first use, fails the check", () => {
+  const run = checkCopy((copy) => {
+    const core = readdirSync(copy).find((file) => /^solid-core-.*\.mjs$/.test(file)), file = join(copy, "solid.mjs");
+    writeFileSync(file, `import "./${core}";\n` + readFileSync(file, "utf8"));
+  });
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /slateboxjs\/solid as it is imported .* over the 30,000 of the 3D plan/);
 });

@@ -1,0 +1,516 @@
+/**
+ * What there is to draw, put together from the engine's answers and the stored notes: parts, flat notes, waiting
+ * suggestions, lines and words, and where each of them is now (drags and layers apart included). It knows nothing of the
+ * camera, the pointer or the page.
+ */
+import type { Cut, Flat, SolidBuild, SolidGhost, SolidLayer, SolidLine, SolidModel, StoredNode, StoredSlate, ViewPart } from "../types";
+import { flattenLoop } from "../geom";
+import type { P } from "../types";
+import { Atlas, type Picture } from "./atlas";
+import type { V3 } from "./camera";
+import { Pictures, paintBoard, paintFlat, paintTop, pictureUrls } from "./fills";
+import { cssColor } from "./look";
+import { drawWords, layWords, readNote, type NoteLook, type Words } from "./notes";
+import { insidePolygon, pick, type Hit, type Target } from "./pick";
+import { alongPath, flatPath, makeRibbons } from "./ribbons";
+import type { Item, LineItem, SolidScene, Sticker } from "./scene";
+import { makeShape, type Shape } from "./shape";
+
+export type Part = Omit<ViewPart, "shape" | "mesh"> & { shape: Shape };
+/** One thing in the drawing. key is `p:<part>`, `f:<flat note>`, `g:<suggestion>:<part>` or `l:<line>`. */
+interface Entry { key: string; part?: Part; flat?: Flat; ghost?: string; note?: NoteLook; at: V3; layer: string }
+export interface Change { thickness?: number; base?: number; dx?: number; dy?: number; color?: ArrayLike<number> }
+/** What a person has hold of, or points at. */
+export interface Found { ids: string[]; part?: Part; cut?: Cut; flat?: Flat; point: V3; key: string }
+
+const WAITING = 0.42;
+/** What stands in no frame (../layers.ts). */
+const GROUND = "#ground";
+export const GHOST_COLOR = { light: "#6d28d9", dark: "#a78bfa" };
+
+export class Content {
+  parts = new Map<string, Part>();
+  cuts: Cut[] = [];
+  flats: Flat[] = [];
+  lines: SolidLine[] = [];
+  space: SolidModel["space"] = { mmPerUnit: null, unit: "mm", thickness: null };
+  ghosts = new Map<string, { ghost: SolidGhost; parts: Part[]; lines: SolidLine[] }>();
+  dark = false;
+  accent: ArrayLike<number> = [0.18, 0.44, 0.93];
+  /** 0 to 1, by note id: what is being dragged. */
+  changes = new Map<string, Change>();
+  selected = new Set<string>();
+  hover = "";
+  hidden = new Set<string>();
+  faded = new Set<string>();
+  spread = 0;
+  /** Words and edges are left out of a very large slate. */
+  plain = false;
+
+  private notes = new Map<string, { look: NoteLook; words: Words | null; source: string }>();
+  private entries: Entry[] = [];
+  private index = new Map<string, number>();
+  private moves = new Map<string, V3>();
+  private layerOfPart = new Map<string, string>();
+  private layerOfNote = new Map<string, string>();
+  private partOfNote = new Map<string, Part>();
+  private restingOn = new Map<string, Part[]>();
+  private alphas = new Map<string, number>();
+  private ends = new Map<string, { from: string; to: string; label?: string; share: number; size: number }>();
+  private drawnLines: Array<{ line: SolidLine; ghost: boolean; cut?: Cut; length: number }> = [];
+  private readonly polygons = new WeakMap<object, P[]>();
+  private readonly words: Atlas;
+  private readonly fills: Atlas;
+  readonly pictures: Pictures;
+  private readonly pen = document.createElement("canvas").getContext("2d");
+  private shapesNow = "";
+  /** Counts up when web fonts arrive: words are measured and drawn again. */
+  private fonts = 0;
+
+  constructor(private readonly scene: SolidScene, phone: boolean, onPicture: () => void) {
+    this.words = new Atlas(2048, phone ? 768 : 1024);
+    this.fills = new Atlas(2048, 1024);
+    this.pictures = new Pictures(onPicture);
+  }
+
+  fontsArrived() { this.fonts++; for (const note of this.notes.values()) note.source = ""; }
+
+  /** The slate's notes as they are drawn, those in `changed` (or all) read again. */
+  read(slate: StoredSlate, changed?: string[]) {
+    const only = changed && new Set(changed), seen = new Set<string>();
+    for (const node of slate.nodes) {
+      const id = String(node.options.id);
+      seen.add(id);
+      if (only && !only.has(id) && this.notes.has(id)) continue;
+      this.readOne(id, node);
+    }
+    for (const id of this.notes.keys()) if (!seen.has(id) && !id.startsWith("ghost\n")) this.notes.delete(id);
+    this.ends.clear();
+    this.readEnds(slate);
+  }
+
+  private readOne(key: string, node: StoredNode) {
+    const source = JSON.stringify(node.options);
+    if (this.notes.get(key)?.source === source) return;
+    const look = readNote(node);
+    this.notes.set(key, { look, words: layWords(look, this.pen), source });
+  }
+
+  private readEnds(slate: StoredSlate) {
+    for (const node of slate.nodes) for (const a of node.relationships?.associations ?? []) {
+      const from = String(a.parentId ?? node.options.id), to = String(a.childId);
+      this.ends.set(String(a.id ?? `${from}->${to}`), { from, to, label: a.label ? String(a.label) : undefined, share: Number.isFinite(a.labelPosition) ? a.labelPosition : 0.5, size: Number.isFinite(a.labelFontSize) ? a.labelFontSize : 13 });
+    }
+  }
+
+  /** Who is chosen has changed: a chosen hole is drawn round. */
+  setSelection() { this.setLines(); this.place(); }
+  /** How far a part is from where the slate has it, layers apart. */
+  surfaceOffset = (part: Part): V3 => this.moveOf(this.layerOfPart.get(part.id) ?? GROUND);
+
+  noteOf = (id: string) => this.notes.get(id)?.look;
+  partOf = (noteId: string) => this.partOfNote.get(noteId);
+  cutOf = (noteId: string) => this.cuts.find((c) => c.noteId === noteId);
+
+  /** A whole build of the slate itself: every part it has. */
+  setBuild(parts: Map<string, Part>, build: Pick<SolidBuild, "cuts" | "flats" | "lines" | "space" | "layers">) {
+    this.parts = parts;
+    this.cuts = build.cuts;
+    this.flats = build.flats.filter((f) => f.reason !== "hidden" && f.reason !== "comment");
+    this.lines = build.lines;
+    this.space = build.space;
+    this.partOfNote.clear();
+    this.restingOn.clear();
+    for (const part of parts.values()) {
+      for (const id of part.noteIds) this.partOfNote.set(id, part);
+      if (part.restsOn) this.restingOn.set(part.restsOn, [...(this.restingOn.get(part.restsOn) ?? []), part]);
+    }
+    this.setLayers(build.layers ?? []);
+    this.compose();
+  }
+
+  private setLayers(layers: SolidLayer[]) {
+    this.moves = new Map(layers.map((l) => [l.id, l.apart]));
+    this.layerOfPart = new Map(layers.flatMap((l) => l.solidIds.map((id) => [id, l.id] as const)));
+    this.layerOfNote = new Map(layers.flatMap((l) => l.noteIds.map((id) => [id, l.id] as const)));
+  }
+
+  private corner = (p: Part, c: V3): V3 => [p.origin[0] + c[0], p.origin[1] + c[1], p.origin[2] + c[2]];
+
+  setGhost(ghost: SolidGhost, parts: Part[], lines: SolidLine[]) {
+    const mine = new Set(ghost.noteIds);
+    for (const node of ghost.slate.nodes) if (mine.has(String(node.options.id))) this.readOne(`ghost\n${ghost.id}\n${node.options.id}`, node);
+    const known = new Set(this.lines.map((l) => l.id));
+    this.ghosts.set(ghost.id, { ghost, parts: parts.filter((p) => p.noteIds.some((id) => mine.has(id))), lines: lines.filter((l) => !known.has(l.id)) });
+    this.readEnds(ghost.slate);
+    this.compose();
+  }
+
+  dropGhosts(keep: Set<string>) {
+    for (const id of this.ghosts.keys()) if (!keep.has(id)) { this.ghosts.delete(id); for (const key of this.notes.keys()) if (key.startsWith(`ghost\n${id}\n`)) this.notes.delete(key); }
+    this.compose();
+  }
+
+  /** The list of things to draw. */
+  private compose() {
+    const entries: Entry[] = [];
+    for (const part of this.parts.values()) entries.push({ key: `p:${part.id}`, part, note: this.noteOf(part.id.replace(/#\d+$/, "")), at: part.origin, layer: this.layerOfPart.get(part.id) ?? GROUND });
+    for (const [id, { parts }] of this.ghosts) for (const part of parts) {
+      const on = this.parts.get(part.restsOn ?? "");
+      entries.push({ key: `g:${id}:${part.id}`, part, ghost: id, note: this.notes.get(`ghost\n${id}\n${part.id}`)?.look, at: part.origin, layer: (on && this.layerOfPart.get(on.id)) ?? this.layerOfPart.get(part.id) ?? GROUND });
+    }
+    for (const flat of this.flats) {
+      const note = this.noteOf(flat.noteId), box = note ?? this.boardBox(flat);
+      if (box) entries.push({ key: `f:${flat.noteId}`, flat, note, at: [box.x + box.w / 2, -(box.y + box.h / 2), flat.z], layer: this.layerOfNote.get(flat.noteId) ?? GROUND });
+    }
+    for (const line of this.lines) { const end = this.ends.get(line.id); if (end?.label) entries.push({ key: `l:${line.id}`, at: [0, 0, 0], layer: GROUND }); }
+    this.entries = entries;
+    this.index = new Map(entries.map((e, i) => [e.key, i]));
+    for (const key of this.alphas.keys()) if (!this.index.has(key)) this.alphas.delete(key);
+    const shapes = entries.map((e) => `${e.key}\n${e.part?.shape.key ?? ""}`).join("\n\n");
+    this.setLines();
+    if (shapes !== this.shapesNow) { this.shapesNow = shapes; this.scene.setItems(this.placed()); } else this.scene.moveItems(this.placed());
+  }
+
+  private origin: { x: number; y: number } | null = null;
+  title = "";
+  readBoards(slate: StoredSlate) {
+    const at = slate.options.workshopOrigin;
+    this.origin = Number.isFinite(at?.x) && Number.isFinite(at?.y) ? at : null;
+    this.title = String(slate.creative?.model?.workshop?.title ?? "Smart component");
+  }
+  private boardBox = (flat: Flat) => {
+    if (flat.box) return { x: flat.box.x, y: flat.box.y, w: flat.box.width, h: flat.box.height };
+    return flat.reason === "board" && flat.noteId === "main" && this.origin ? { ...this.origin, w: 640, h: 400 } : null;
+  };
+
+  // ─── Where everything is now ───────────────────────────────────────
+
+  /** How much higher a part stands because what holds it is being changed. */
+  private lift(part: Part, depth = 0): number {
+    const own = this.changeOf(part);
+    if (own?.base !== undefined) return own.base - part.base;
+    const under = part.restsOn ? this.parts.get(part.restsOn) : undefined;
+    if (!under || depth > 50) return 0;
+    const change = this.changeOf(under);
+    return this.lift(under, depth + 1) + (change?.thickness !== undefined ? change.thickness - under.thickness : 0);
+  }
+  private changeOf(part: Part): Change | undefined {
+    if (this.changes.size) for (const id of part.noteIds) { const change = this.changes.get(id); if (change) return change; }
+    return undefined;
+  }
+
+  private moveOf(layer: string): V3 {
+    const to = this.moves.get(layer);
+    return to && this.spread ? [to[0] * this.spread, to[1] * this.spread, to[2] * this.spread] : [0, 0, 0];
+  }
+
+  private placeOf(entry: Entry): V3 {
+    const move = this.moveOf(entry.layer);
+    let [x, y, z] = entry.at;
+    if (entry.part && !entry.ghost) {
+      const change = this.changeOf(entry.part);
+      x += change?.dx ?? 0; y += change?.dy ?? 0; z += this.lift(entry.part);
+    } else if (entry.flat) {
+      const change = this.changes.get(entry.flat.noteId), under = this.topPart(entry.at[0], entry.at[1], entry.at[2]);
+      x += change?.dx ?? 0; y += change?.dy ?? 0;
+      if (under) z += this.lift(under) + ((this.changeOf(under)?.thickness ?? under.thickness) - under.thickness);
+    }
+    return [x + move[0], y + move[1], z + move[2]];
+  }
+
+  /** The part whose top is at this place and height. */
+  private topPart(x: number, y: number, z: number): Part | undefined {
+    if (!this.changes.size) return undefined;
+    for (const part of this.parts.values()) {
+      const top = part.origin[2] + part.shape.max[2];
+      if (Math.abs(top - z) < 1e-6 && x >= part.origin[0] + part.shape.min[0] && x <= part.origin[0] + part.shape.max[0] && y >= part.origin[1] + part.shape.min[1] && y <= part.origin[1] + part.shape.max[1]) return part;
+    }
+    return undefined;
+  }
+
+  private tallOf = (entry: Entry) => { const change = entry.part && !entry.ghost ? this.changeOf(entry.part) : undefined; return change?.thickness !== undefined ? change.thickness / Math.max(1e-6, entry.part!.thickness) : 1; };
+  private wantedAlpha = (entry: Entry) => (entry.ghost ? WAITING : 1) * (this.hidden.has(entry.layer) ? 0 : this.faded.has(entry.layer) ? 0.16 : 1);
+  private alphaOf(entry: Entry): number {
+    let alpha = this.alphas.get(entry.key);
+    if (alpha === undefined) this.alphas.set(entry.key, (alpha = this.wantedAlpha(entry)));
+    return alpha;
+  }
+
+  /** Brings every see-through value nearer to where it is going. → whether any is still on its way */
+  fade(elapsed: number): boolean {
+    let moving = false;
+    for (const entry of this.entries) {
+      const want = this.wantedAlpha(entry), is = this.alphaOf(entry);
+      if (is === want) continue;
+      const next = Math.abs(want - is) <= elapsed / 220 ? want : is + Math.sign(want - is) * (elapsed / 220);
+      this.alphas.set(entry.key, next);
+      moving = true;
+    }
+    return moving;
+  }
+
+  private items(): Item[] {
+    const ghost = cssColor(this.dark ? GHOST_COLOR.dark : GHOST_COLOR.light);
+    return this.entries.map((entry) => {
+      const { part, note } = entry, chosen = Boolean(part && !entry.ghost && part.noteIds.some((id) => this.selected.has(id)));
+      const change = part && !entry.ghost ? this.changeOf(part) : undefined, slot = part && note?.rich ? this.fills.slots.get(entry.key) : undefined;
+      return {
+        shape: part?.shape ?? null, at: this.placeOf(entry), tall: this.tallOf(entry), color: part?.color ?? [0, 0, 0], alpha: this.alphaOf(entry) * (part?.color[3] ?? 1),
+        mark: change?.color ?? (chosen ? this.accent : entry.ghost ? ghost : entry.key === this.hover ? this.accent : null), marked: change?.color || chosen ? 1 : 0.5,
+        border: part && note?.border && part.noteIds.length === 1 && !/#\d+$/.test(part.id) ? { ...note.border, color: cssColor(note.border.color) } : null,
+        fill: slot && note ? { uv: this.uv(slot), x: note.x + note.w / 2 - entry.at[0], y: -(note.y + note.h / 2) - entry.at[1], w: note.w, h: note.h, angle: note.angle } : null,
+      };
+    });
+  }
+
+  /** A few numbers changed: nothing is meshed again. */
+  place() { this.scene.moveItems(this.placed()); }
+  /** The items, with the words on lines where their lines are now. */
+  private placed(): Item[] {
+    const items = this.items();
+    this.placeLines(items);
+    return items;
+  }
+
+  // ─── Lines ─────────────────────────────────────────────────────────
+
+  private setLines() {
+    const chosen = this.cuts.filter((c) => this.selected.has(c.noteId));
+    this.drawnLines = [
+      ...this.lines.map((line) => ({ line, ghost: false, length: 1 })),
+      ...[...this.ghosts.values()].flatMap((g) => g.lines.map((line) => ({ line, ghost: true, length: 1 }))),
+      // A chosen hole is drawn round, on the top of what it cuts.
+      ...chosen.flatMap((cut) => cut.regions.flatMap((r) => [r.outer, ...r.holes]).map((path) => ({ line: { id: `cut:${cut.noteId}`, path, width: 3, z: this.cutLevel(cut), color: Array.from(this.accent), heads: [] }, ghost: false, cut, length: 1 }))),
+    ];
+    const ribbons = makeRibbons(this.drawnLines.map((d) => d.line));
+    this.drawnLines.forEach((d, i) => { d.length = ribbons.lengths[i]; });
+    this.scene.setRibbons(ribbons);
+  }
+
+  private cutLevel(cut: Cut): number {
+    const under = cut.solidIds.map((id) => this.parts.get(id)).filter((p): p is Part => Boolean(p));
+    return under.length ? Math.max(...under.map((p) => p.base + p.thickness)) + 0.2 : 0.2;
+  }
+
+  /** How far a note is from where its line was drawn to it. */
+  private endMove(noteId: string | undefined, layer: string): V3 {
+    const part = noteId !== undefined ? this.partOfNote.get(noteId) : undefined, change = noteId !== undefined ? this.changes.get(noteId) : undefined;
+    const move = this.moveOf(this.layerOfNote.get(noteId ?? "") ?? layer);
+    return [move[0] + (change?.dx ?? 0), move[1] + (change?.dy ?? 0), move[2] + (part ? this.lift(part) : 0)];
+  }
+  private heightOf(noteId: string | undefined): number {
+    const part = noteId !== undefined ? this.partOfNote.get(noteId) : undefined;
+    return part ? this.changeOf(part)?.thickness ?? part.thickness : 0;
+  }
+  private alphaOfNote(noteId: string | undefined): number {
+    const part = noteId !== undefined ? this.partOfNote.get(noteId) : undefined, i = part ? this.index.get(`p:${part.id}`) : undefined;
+    return i === undefined ? 1 : this.alphaOf(this.entries[i]);
+  }
+
+  private placeLines(items: Item[]) {
+    const placed: LineItem[] = this.drawnLines.map(({ line, ghost, cut, length }) => {
+      const end = cut ? { from: cut.noteId, to: cut.noteId } : this.ends.get(line.id), [z0, z1] = line.zEnds ?? [line.z, line.z];
+      const under = cut?.solidIds[0], part = under ? this.parts.get(under) : undefined, layer = this.layerOfPart.get(under ?? "") ?? GROUND;
+      const lift = part ? this.lift(part) + ((this.changeOf(part)?.thickness ?? part.thickness) - part.thickness) : 0;
+      const a = this.endMove(end?.from, layer), b = this.endMove(end?.to, layer), over = z0 + a[2] - z1 - b[2];
+      // Between layers a line comes down onto the top of the lower note, not behind it.
+      if (!cut && this.spread && this.layerOfNote.get(end?.from ?? "") !== this.layerOfNote.get(end?.to ?? "")) (over > 0 ? b : a)[2] += this.spread * this.heightOf(over > 0 ? end?.to : end?.from);
+      // Joined with a waiting note, a line is as see-through as the note.
+      return { from: [a[0], a[1], z0 + a[2] + lift], to: [b[0], b[1], z1 + b[2] + lift], color: line.color, half: Math.max(0.25, line.width / 2), length, alpha: (ghost ? WAITING + 0.2 : 1) * Math.min(this.alphaOfNote(end?.from), this.alphaOfNote(end?.to)) };
+    });
+    this.lines.forEach((line, i) => {
+      const at = this.index.get(`l:${line.id}`), end = this.ends.get(line.id);
+      if (at === undefined || !end) return;
+      const share = Math.min(0.95, Math.max(0.05, end.share)), p = alongPath(this.path(line), share), { from, to, alpha } = placed[i];
+      items[at].at = [p[0] + from[0] + (to[0] - from[0]) * share, p[1] + from[1] + (to[1] - from[1]) * share, from[2] + (to[2] - from[2]) * share];
+      items[at].alpha = alpha;
+    });
+    this.scene.moveLines(placed);
+  }
+
+  private path(line: SolidLine): P[] {
+    let points = this.polygons.get(line);
+    if (!points) this.polygons.set(line, (points = flatPath(line)));
+    return points;
+  }
+
+  // ─── Words, pictures ───────────────────────────────────────────────
+
+  private uv = (slot: { x: number; y: number; w: number; h: number }) => { const s = this.words.size; return [slot.x / s, slot.y / s, slot.w / s, slot.h / s]; };
+
+  /**
+   * Draws words and pictures at the size they have on screen. `scale`: pixels to a unit; `seen`: whether a place is in
+   * sight. → whether anything was drawn
+   */
+  paint(scale: number, seen: (p: V3, reach: number) => boolean): boolean {
+    const words: Picture[] = [], fills: Picture[] = [], stickers: Array<{ sticker: Omit<Sticker, "uv">; key: string; from: "words" | "fills" }> = [], under = this.dark ? 1 : 0;
+    this.entries.forEach((entry, item) => {
+      const { part, flat, note } = entry, place = this.placeOf(entry), top = part ? part.shape.max[2] : 0;
+      const near = (reach: number) => (seen(place, reach) ? scale : Math.min(scale, 1) * 0.4);
+      if (entry.key.startsWith("l:")) { this.label(entry, item, scale, words, stickers); return; }
+      if (flat && !note) {
+        const box = this.boardBox(flat);
+        if (!box) return;
+        const key = entry.key;
+        fills.push({ key, mark: `${this.title}${under}${box.w}x${box.h}`, w: box.w, h: box.h, scale: near(box.w + box.h), paint: (pen) => paintBoard(pen, box.w, box.h, this.title, this.dark) });
+        stickers.push({ key, from: "fills", sticker: { item, x: 0, y: 0, z: 0, w: box.w, h: box.h, angle: 0, kind: "fill" } });
+        return;
+      }
+      if (note && (note.rich || flat)) {
+        const pad = flat && note.border ? note.border.outside + 1 : 0, w = note.w + 2 * pad, h = note.h + 2 * pad, loaded = pictureUrls(note).map((url) => { this.pictures.get(url); return this.pictures.ready(url); }).join();
+        const plain = part ? `rgb(${part.color.slice(0, 3).map((c) => Math.round(c * 255)).join()})` : "";
+        fills.push({
+          key: entry.key, mark: `${this.fonts}${loaded}${this.sourceOf(entry)}`, w, h, scale: near(note.w + note.h),
+          paint: (pen) => { pen.translate(pad, pad); if (part) paintTop(pen, note, this.pictures, plain); else paintFlat(pen, note, this.pictures); },
+        });
+        if (flat) stickers.push({ key: entry.key, from: "fills", sticker: { item, x: 0, y: 0, z: 0, w, h, angle: note.angle, kind: "fill" } });
+      }
+      if (this.plain) return;
+      const ids = part ? (/#\d+$/.test(part.id) ? [] : part.noteIds) : [flat!.noteId];
+      for (const id of ids) {
+        const key = entry.ghost ? `ghost\n${entry.ghost}\n${id}` : id, one = this.notes.get(key), said = one?.words;
+        if (!one || !said) continue;
+        const { look } = one, pad = 3, w = said.box.w + 2 * pad, h = said.box.h + 2 * pad, name = `${entry.key}\n${id}`;
+        words.push({ key: name, mark: `${this.fonts}${JSON.stringify(said)}`, w, h, scale: near(w + h), paint: (pen) => { pen.translate(pad - said.box.x, pad - said.box.y); drawWords(pen, said); } });
+        // The middle of the words, turned with the note about the note's own middle.
+        const dx = said.box.x + said.box.w / 2 - look.w / 2, dy = said.box.y + said.box.h / 2 - look.h / 2, r = (look.angle * Math.PI) / 180;
+        const x = look.x + look.w / 2 + dx * Math.cos(r) - dy * Math.sin(r), y = -(look.y + look.h / 2 + dx * Math.sin(r) + dy * Math.cos(r));
+        stickers.push({ key: name, from: "words", sticker: { item, x: x - entry.at[0], y: y - entry.at[1], z: top, w, h, angle: look.angle, kind: "words" } });
+      }
+    });
+    const a = this.words.update(words), b = this.fills.update(fills);
+    if (a) this.scene.sheet("uWordSheet", this.words.canvas);
+    if (b) this.scene.sheet("uFills", this.fills.canvas);
+    const drawn: Sticker[] = stickers.flatMap(({ sticker, key, from }) => { const slot = (from === "words" ? this.words : this.fills).slots.get(key); return slot ? [{ ...sticker, uv: this.uv(slot) }] : []; });
+    const now = JSON.stringify(drawn);
+    if (!a && !b && now === this.stuck) return false;
+    this.stuck = now;
+    this.scene.setStickers(drawn);
+    this.place();
+    return true;
+  }
+  private stuck = "";
+  private sourceOf = (entry: Entry) => this.notes.get(entry.ghost ? `ghost\n${entry.ghost}\n${entry.part!.id}` : entry.note!.id)?.source ?? "";
+
+  /** The words on a line: a small plate in the background's color that faces the reader. */
+  private label(entry: Entry, item: number, scale: number, words: Picture[], stickers: Array<{ sticker: Omit<Sticker, "uv">; key: string; from: "words" | "fills" }>) {
+    const end = this.ends.get(entry.key.slice(2));
+    if (!end?.label || !this.pen || this.plain) return;
+    const font = `${end.size}px Manrope, Arial, sans-serif`, text = end.label.replace(/\s+/g, " ").slice(0, 120);
+    this.pen.font = font;
+    const w = this.pen.measureText(text).width + end.size * 0.9, h = end.size * 1.5, paper = this.dark ? "rgba(27,33,48,.94)" : "rgba(255,255,255,.94)", ink = this.dark ? "#e6ebf6" : "#29324a";
+    words.push({ key: entry.key, mark: `${this.fonts}${text}${end.size}${this.dark}`, w, h, scale, paint: (pen) => {
+      pen.fillStyle = paper; pen.beginPath(); pen.roundRect?.(0, 0, w, h, h / 3.4); pen.fill();
+      pen.font = font; pen.fillStyle = ink; pen.textAlign = "center"; pen.textBaseline = "middle"; pen.fillText(text, w / 2, h * 0.53);
+    } });
+    stickers.push({ key: entry.key, from: "words", sticker: { item, x: 0, y: 0, z: 0, w, h, angle: 0, kind: "stands" } });
+  }
+
+  // ─── Finding things ────────────────────────────────────────────────
+
+  private *targets(): Generator<Target> {
+    for (const entry of this.entries) if (entry.part && !entry.ghost) yield { id: entry.key, shape: entry.part.shape, at: this.placeOf(entry), tall: this.tallOf(entry), hidden: this.alphaOf(entry) < 0.1 };
+  }
+
+  /** The nearest solid along a line of sight. */
+  hit = (sight: { from: V3; way: V3 }, rise = 1): Hit | null => pick(this.targets(), sight, rise);
+
+  /** What a person points at: a hole, a part or a flat note. */
+  find(sight: { from: V3; way: V3 }, rise = 1): Found | null {
+    const hit = this.hit(sight, rise);
+    const level = (z: number): { x: number; y: number; t: number } | null => {
+      const t = (z * rise - sight.from[2]) / sight.way[2];
+      return Math.abs(sight.way[2]) > 1e-3 && t > 0 && t < (hit?.distance ?? Infinity) + 0.5 ? { x: sight.from[0] + sight.way[0] * t, y: sight.from[1] + sight.way[1] * t, t } : null;
+    };
+    for (const cut of this.cuts) {
+      const under = cut.solidIds[0], part = this.parts.get(under);
+      if (!part || this.hidden.has(this.layerOfPart.get(under) ?? GROUND)) continue;
+      const move = this.moveOf(this.layerOfPart.get(under) ?? GROUND), at = level(part.base + part.thickness + move[2]);
+      if (at && cut.regions.some((r) => insidePolygon(this.polygon(r.outer), at.x - move[0], at.y - move[1]))) return { ids: [cut.noteId], cut, point: [at.x, at.y, (part.base + part.thickness + move[2]) * rise], key: `c:${cut.noteId}` };
+    }
+    let flat: Found | null = null;
+    for (const entry of this.entries) {
+      if (!entry.flat || !entry.note || this.hidden.has(entry.layer)) continue;
+      const place = this.placeOf(entry), at = level(place[2]);
+      if (!at) continue;
+      const r = (entry.note.angle * Math.PI) / 180, x = at.x - place[0], y = -(at.y - place[1]), u = x * Math.cos(r) + y * Math.sin(r), v = -x * Math.sin(r) + y * Math.cos(r);
+      if (Math.abs(u) <= entry.note.w / 2 && Math.abs(v) <= entry.note.h / 2) flat = { ids: [entry.flat.noteId], flat: entry.flat, point: [at.x, at.y, place[2] * rise], key: entry.key };
+    }
+    if (flat) return flat;
+    const entry = hit && this.entries[this.index.get(hit.id) ?? -1];
+    return entry?.part ? { ids: entry.part.noteIds, part: entry.part, point: hit!.point, key: entry.key } : null;
+  }
+  private polygon(loop: SolidLine["path"]): P[] {
+    let points = this.polygons.get(loop);
+    if (!points) this.polygons.set(loop, (points = flattenLoop(loop, 0.5)));
+    return points;
+  }
+
+  /** The highest surface at a place on the slate (as it is drawn in 2D), and where that surface is now. */
+  surfaceAt(x: number, y: number, rise = 1): V3 {
+    let best: V3 = [x, y, 0], high = -Infinity;
+    for (const entry of this.entries) {
+      if (!entry.part || entry.ghost || this.alphaOf(entry) < 0.1) continue;
+      const place = this.placeOf(entry), move = this.moveOf(entry.layer);
+      const found = pick([{ id: "", shape: entry.part.shape, at: place, tall: this.tallOf(entry) }], { from: [x + move[0], y + move[1], 1e6], way: [0, 0, -1] });
+      if (found && entry.at[2] + found.point[2] - place[2] > high) { high = entry.at[2] + found.point[2] - place[2]; best = [x + move[0], y + move[1], found.point[2] * rise]; }
+    }
+    return best;
+  }
+
+  /** Back from where a thing is drawn (layers apart) to its place on the slate. */
+  onSlate(found: Found): { x: number; y: number } {
+    const under = found.part?.id ?? found.cut?.solidIds[0], move = this.moveOf((under !== undefined ? this.layerOfPart.get(under) : this.layerOfNote.get(found.ids[0])) ?? GROUND);
+    return { x: found.point[0] - move[0], y: -(found.point[1] - move[1]) };
+  }
+
+  holdsOthers = (part: Part) => this.restingOn.has(part.id);
+
+  /** The corners of everything (or of some notes), as it is drawn now or would be at another spread. */
+  corners(ids?: Set<string>, spread = this.spread, rise = 1): V3[] {
+    const was = this.spread, out: V3[] = [];
+    this.spread = spread;
+    for (const entry of this.entries) {
+      if (entry.key.startsWith("l:") || this.hidden.has(entry.layer)) continue;
+      const mine = entry.part ? entry.part.noteIds : [entry.flat!.noteId];
+      if (ids && !mine.some((id) => ids.has(id))) continue;
+      const [x, y, z] = this.placeOf(entry), box = entry.note, flat = !entry.part && (box ?? this.boardBox(entry.flat!));
+      const min = entry.part ? entry.part.shape.min : flat ? [-flat.w / 2, -flat.h / 2, 0] : [0, 0, 0], max = entry.part ? entry.part.shape.max : flat ? [flat.w / 2, flat.h / 2, 0] : [0, 0, 0], tall = this.tallOf(entry);
+      for (const a of [min[0], max[0]]) for (const b of [min[1], max[1]]) for (const c of [min[2], max[2]]) out.push([x + a, y + b, (z + c * tall) * rise]);
+    }
+    this.spread = was;
+    return out;
+  }
+
+  /** Every name that may stand up, and where. */
+  *names(rise = 1): Generator<{ id: string; name: string; color: string; at: V3; chosen: boolean }> {
+    for (const entry of this.entries) {
+      const { part } = entry;
+      if (!part || entry.ghost || this.alphaOf(entry) < 0.5 || /^Part /.test(part.name)) continue;
+      const [x, y, z] = this.placeOf(entry), { min, max } = part.shape, c = part.color, holds = this.holdsOthers(part);
+      // A frame's name stands at its back edge, clear of what is on it.
+      yield { id: part.id, name: part.name, color: `rgb(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)})`, at: [x + (min[0] + max[0]) / 2, y + (holds ? max[1] : (min[1] + max[1]) / 2), (z + max[2] * this.tallOf(entry)) * rise], chosen: part.noteIds.some((id) => this.selected.has(id)) };
+    }
+  }
+}
+
+/** The parts of the engine's last build, kept whole: it only ever sends what differs from the build before. */
+export class Mirror {
+  private readonly parts = new Map<string, Part>();
+  private shapes = new Map<string, Shape>();
+
+  /** → every part of the slate that was built, in the order they were first seen */
+  take(build: SolidBuild): Map<string, Part> {
+    for (const id of build.removed) this.parts.delete(id);
+    for (const sent of build.parts) {
+      const { mesh, shape: key, ...rest } = sent;
+      let shape = this.shapes.get(key);
+      if (!shape && mesh) this.shapes.set(key, (shape = makeShape(key, mesh)));
+      if (shape) this.parts.set(sent.id, { ...rest, shape });
+    }
+    // A shape nobody has now is kept a little while: an undo brings it back.
+    if (this.shapes.size > 400 + 2 * this.parts.size) { const used = new Set([...this.parts.values()].map((p) => p.shape.key)); for (const key of this.shapes.keys()) if (!used.has(key)) this.shapes.delete(key); }
+    return new Map(this.parts);
+  }
+}

@@ -1,0 +1,205 @@
+// What the 3D view works out before anything is drawn (src/solid/view): the camera, a part's edges and shading, picking,
+// lines that slope, words, the sheet of pictures, and names that stand up.
+import { describe, expect, it, vi } from "vitest";
+import { solidFixtures } from "../fixtures/solid/index.mjs";
+import { Atlas, Shelves, type Picture } from "../../src/solid/view/atlas";
+import { axes, between, fitPoints, FLAT, frameOf, lookAt, onLevel, orbit, pan, pivotOn, project, ray, TILT_MAX, zoomAt, type CameraState, type V3 } from "../../src/solid/view/camera";
+import { layWords, readNote } from "../../src/solid/view/notes";
+import { pick } from "../../src/solid/view/pick";
+import { alongPath, makeRibbons, RIBBON_SIZE } from "../../src/solid/view/ribbons";
+import { EDGE, EDGE_SIZE, makeShape } from "../../src/solid/view/shape";
+import { placeSigns, type Sign } from "../../src/solid/view/signs";
+import { meshSolid } from "../harness/solid-view/stubEngine";
+import { note } from "../fixtures/solid/build.mjs";
+
+// jsdom has no canvas to draw on.
+vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+
+const screen = { width: 1200, height: 800 };
+const model = (id: string) => solidFixtures().find((f) => f.id === id)!.model;
+const solidOf = (fixture: string, id: string) => model(fixture).solids.find((s) => s.id === id)!;
+const near = (a: ArrayLike<number>, b: ArrayLike<number>, digits = 6) => Array.from(b).forEach((v, i) => expect(a[i]).toBeCloseTo(v, digits));
+
+describe("camera", () => {
+  const box = { x: 130, y: 70, width: 600, height: 400 };
+  it("starts exactly as an <svg> shows the same view box, at every height", () => {
+    const s = { ...FLAT, ...lookAt(box, screen) };
+    for (const [x, y, z] of [[130, 70, 0], [730, 470, 40], [300, 200, 900]]) {
+      const at = project(s, screen, [x, -y, z]);
+      expect(at.x).toBeCloseTo((x - 130) * 2, 6);
+      expect(at.y).toBeCloseTo((y - 70) * 2, 6);
+    }
+    expect(frameOf(s, screen)).toEqual(box);
+  });
+  it("sees along the same line it draws on, with a lens and without", () => {
+    for (const lens of [0, 0.6]) {
+      const s: CameraState = { ...FLAT, ...lookAt(box, screen), turn: 35, tilt: 52, lens }, point: V3 = [400, -260, 30], at = project(s, screen, point);
+      near(onLevel(ray(s, screen, at.x, at.y), 30)!, point, 5);
+    }
+  });
+  it("keeps the slate under the hand and the pointer", () => {
+    const s: CameraState = { ...FLAT, ...lookAt(box, screen), turn: -20, tilt: 40 }, point: V3 = onLevel(ray(s, screen, 900, 150), 0)!;
+    const moved = project(pan(s, screen, 33, -21), screen, point);
+    near([moved.x, moved.y], [933, 129]);
+    const flat = { ...s, turn: 0, tilt: 0 }, held = onLevel(ray(flat, screen, 900, 150), 0)!, closer = zoomAt(flat, screen, 900, 150, 1.7), after = project(closer, screen, held);
+    near([after.x, after.y], [900, 150]);
+    expect(closer.half).toBeCloseTo(flat.half / 1.7);
+  });
+  it("turns about what it is put on, without a jump, and never goes under the floor", () => {
+    const s: CameraState = { ...FLAT, ...lookAt(box, screen), turn: 10, tilt: 45 }, on = pivotOn(s, 60);
+    near(Object.values(project(on, screen, [300, -200, 10])).slice(0, 2), Object.values(project(s, screen, [300, -200, 10])).slice(0, 2));
+    expect(on.z).toBe(60);
+    expect(orbit(s, 0, -5000).tilt).toBe(TILT_MAX);
+    expect(orbit(s, 0, 5000).tilt).toBe(0);
+  });
+  it("fits every point inside the margins", () => {
+    const points: V3[] = [[0, 0, 0], [900, -500, 0], [900, 0, 80], [0, -500, 80]], margin = { top: 70, right: 20, bottom: 90, left: 40 };
+    const s = fitPoints({ ...FLAT, turn: 30, tilt: 55 }, screen, points, margin), seen = points.map((p) => project(s, screen, p));
+    const x = seen.map((p) => p.x), y = seen.map((p) => p.y);
+    expect(Math.min(...x)).toBeGreaterThanOrEqual(39.99); expect(Math.max(...x)).toBeLessThanOrEqual(1180.01);
+    expect(Math.min(...y)).toBeGreaterThanOrEqual(69.99); expect(Math.max(...y)).toBeLessThanOrEqual(710.01);
+    expect(Math.min(Math.min(...x) - 40, Math.min(...y) - 70)).toBeLessThan(0.01);
+  });
+  it("goes the short way round, and light is up before height and gone after it", () => {
+    const a = { ...FLAT, turn: 350 }, b = { ...FLAT, turn: 10, tilt: 50, light: 1, rise: 1 };
+    expect(between(a, b, 0)).toBe(a);
+    expect(between(a, b, 1)).toBe(b);
+    expect(between(a, b, 0.5).turn).toBeCloseTo(360);
+    expect(between({ ...a, rise: 0 }, b, 0.3).light).toBeGreaterThan(between({ ...a, rise: 0 }, b, 0.3).rise);
+    expect(between(b, { ...a, rise: 0 }, 0.7).light).toBeGreaterThan(between(b, { ...a, rise: 0 }, 0.7).rise);
+  });
+  it("keeps the place it goes to in the picture all the way there", () => {
+    const a = { ...FLAT, x: 0, half: 800 }, b = { ...FLAT, x: 600, half: 50 };
+    for (let t = 0; t <= 1; t += 0.05) { const s = between(a, b, t); expect(Math.abs(project(s, screen, [600, 0, 0]).x - 600)).toBeLessThan(500); }
+  });
+  it("has the slate's x to the right and its top at the top", () => {
+    const { right, up, eye } = axes(FLAT);
+    near(right, [1, 0, 0]); near(up, [0, 1, 0]); near(eye, [0, 0, 1]);
+  });
+});
+
+const kinds = (edges: Float32Array) => { const count = [0, 0, 0, 0]; for (let i = 8; i < edges.length; i += EDGE_SIZE) count[edges[i]]++; return count; };
+const shapeOf = (fixture: string, id: string) => makeShape(id, meshSolid(solidOf(fixture, id)).mesh);
+
+describe("a part made ready to draw", () => {
+  it("knows a box's rim, corners and foot, and which way each looks", () => {
+    const box = shapeOf("diagram", "web");
+    expect(kinds(box.edges)).toEqual([4, 4, 4, 0]);
+    for (let i = 0; i < box.edges.length; i += EDGE_SIZE) {
+      const e = box.edges.slice(i, i + EDGE_SIZE), x = (e[0] + e[3]) / 2 - 100, y = (e[1] + e[4]) / 2 - 50;
+      // Out is away from the middle of the note.
+      expect(x * e[6] + y * e[7]).toBeGreaterThan(0);
+      if (e[8] === EDGE.rim) expect(e[2]).toBe(40);
+      if (e[8] === EDGE.foot) expect(e[2]).toBe(0);
+    }
+  });
+  it("shades a round wall smoothly and a square one flat", () => {
+    const round = shapeOf("diagram", "queue"), flat = shapeOf("diagram", "web");
+    expect(kinds(round.edges)[EDGE.corner]).toBe(0);
+    let walls = 0;
+    for (let i = 0; i < round.positions.length / 3; i++) {
+      if (Math.abs(round.normals[4 * i + 2]) > 5) continue;
+      walls++;
+      const x = round.positions[3 * i] - 80, y = round.positions[3 * i + 1] - 80, size = Math.hypot(x, y);
+      expect((round.normals[4 * i] * x + round.normals[4 * i + 1] * y) / size / 127).toBeGreaterThan(0.995);
+    }
+    expect(walls).toBeGreaterThan(20);
+    for (let i = 0; i < flat.normals.length; i += 4) expect([0, 127].map((n) => [flat.normals[i], flat.normals[i + 1], flat.normals[i + 2]].filter((v) => Math.abs(v) === n).length)).toEqual([2, 1]);
+  });
+  it("finds the floor of a pocket and the soft hem round a hole's foot", () => {
+    const plate = shapeOf("turned-rounded-plate", solidOf("turned-rounded-plate", model("turned-rounded-plate").solids[0].id).id), count = kinds(plate.edges);
+    expect(count[EDGE.inner]).toBeGreaterThan(3);
+    expect(plate.hem.length).toBeGreaterThan(0);
+    for (let i = 3; i < plate.hem.length; i += 4) expect([0, 1]).toContain(plate.hem[i]);
+  });
+});
+
+describe("picking", () => {
+  const parts = model("diagram").solids.map((s) => { const { origin, mesh } = meshSolid(s); return { id: s.id, shape: makeShape(s.id, mesh), at: origin, tall: 1 }; });
+  const down = (x: number, y: number) => ({ from: [x, -y, 1e6] as V3, way: [0, 0, -1] as V3 });
+  it("takes the part nearest the eye, from above and from the side", () => {
+    expect(pick(parts, down(200, 300))).toMatchObject({ id: "web", up: true, point: [200, -300, 48] });
+    expect(pick(parts, down(500, 520))).toMatchObject({ id: "frame", point: [500, -520, 8] });
+    // The corner of the circle's box is not the circle.
+    expect(pick(parts, down(1205, 225))).toBeNull();
+    expect(pick(parts, { from: [-500, -300, 30], way: [1, 0, 0] })).toMatchObject({ id: "web", up: false, point: [150, -300, 30] });
+    expect(pick(parts, { from: [-500, -300, 4], way: [1, 0, 0] })).toMatchObject({ id: "frame" });
+  });
+  it("has no use for a part that is hidden, and follows a move and a height", () => {
+    const but = parts.map((p) => (p.id === "web" ? { ...p, hidden: true } : p));
+    expect(pick(but, down(200, 300))?.id).toBe("frame");
+    const moved = parts.map((p) => (p.id === "web" ? { ...p, at: [p.at[0] + 300, p.at[1], p.at[2]] as V3, tall: 2 } : p));
+    expect(pick(moved, down(500, 300))).toMatchObject({ id: "web", point: [500, -300, 88] });
+    expect(pick(moved, down(500, 300), 0.5)?.point[2]).toBeCloseTo(44);
+  });
+});
+
+describe("lines", () => {
+  const straight = { id: "a", path: [{ k: "L" as const, a: [0, 0] as [number, number], b: [82, 0] as [number, number] }], width: 4, z: 8, color: [0, 0, 0], heads: [[[100, 0], [82, 7], [82, -7]]] as [number, number][][] };
+  it("runs from the first end to the arrow's point, and the head stands at the point", () => {
+    const { vertices, lengths } = makeRibbons([straight]);
+    expect(lengths[0]).toBeCloseTo(100);
+    const rows = Array.from({ length: vertices.length / RIBBON_SIZE }, (_, i) => vertices.slice(i * RIBBON_SIZE, (i + 1) * RIBBON_SIZE));
+    expect(rows[0][2]).toBe(0);
+    const head = rows.filter((r) => r[7] === 1);
+    // Every point of the head is measured from its tip, at the far end's height.
+    for (const r of head) { near([r[0], r[1], r[2]], [100, 0, 1]); expect(r[5]).toBeLessThanOrEqual(0); }
+    expect(Math.min(...head.map((r) => r[5]))).toBeCloseTo(-18);
+    expect(Math.max(...head.map((r) => r[6]))).toBeCloseTo(7);
+  });
+  it("finds the middle of a bent line by its length", () => near(alongPath([[0, 0], [30, 0], [30, 90]], 0.5), [30, 30]));
+});
+
+describe("words", () => {
+  it("wraps as the canvas does, inside the note and in its color", () => {
+    const words = layWords(readNote(note("a", 0, 0, 90, 80, { text: "Where the work waits", fontSize: 14, fontColor: "#ffffff" }) as any), null)!;
+    expect(words.lines.length).toBeGreaterThan(1);
+    expect(words.lines.map((l) => l.text).join(" ")).toBe("Where the work waits");
+    expect(words.lines[0].color).toBe("#ffffff");
+    expect(layWords(readNote(note("a", 0, 0, 90, 80, { text: "  " }) as any), null)).toBeNull();
+  });
+});
+
+describe("the sheet of pictures", () => {
+  const picture = (key: string, more: Partial<Picture> = {}): Picture => ({ key, mark: "1", w: 100, h: 20, scale: 1, paint: () => {}, ...more });
+  it("never puts two in one place, and says when there is no room", () => {
+    const shelves = new Shelves(256), placed: Array<{ x: number; y: number; w: number; h: number }> = [];
+    for (let i = 0; i < 400; i++) { const w = 10 + ((i * 37) % 60), h = 8 + ((i * 13) % 20), at = shelves.place(w, h); if (at) placed.push({ ...at, w, h }); }
+    expect(placed.length).toBeGreaterThan(40);
+    expect(placed.length).toBeLessThan(400);
+    placed.forEach((a, i) => { expect(a.x + a.w).toBeLessThanOrEqual(256); expect(a.y + a.h).toBeLessThanOrEqual(256); for (const b of placed.slice(i + 1)) expect(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h).toBe(false); });
+  });
+  it("draws again only what changed or came much nearer", () => {
+    const atlas = new Atlas(512, 256);
+    expect(atlas.update([picture("a"), picture("b")])).toBe(true);
+    expect(atlas.update([picture("a"), picture("b")])).toBe(false);
+    expect(atlas.update([picture("a", { scale: 0.6 }), picture("b")])).toBe(false);
+    expect(atlas.update([picture("a", { scale: 2 }), picture("b")])).toBe(true);
+    expect(atlas.slots.get("a")!.w).toBe(200);
+    expect(atlas.update([picture("a", { scale: 2, mark: "2" }), picture("b")])).toBe(true);
+    atlas.update([picture("b")]);
+    expect([...atlas.slots.keys()]).toEqual(["b"]);
+  });
+  it("makes everything smaller rather than leaving something out", () => {
+    const atlas = new Atlas(256, 256), all = Array.from({ length: 60 }, (_, i) => picture(`p${i}`, { scale: 1.4 }));
+    atlas.update(all);
+    expect(atlas.slots.size).toBe(60);
+    expect(atlas.slots.get("p0")!.scale).toBeLessThan(1);
+  });
+});
+
+describe("names that stand up", () => {
+  const sign = (id: string, x: number, depth: number, chosen = false): Sign => ({ id, name: id, color: "#000", x, y: 200, depth, chosen });
+  const wide = () => 80;
+  it("never overlap, the nearest first, and a chosen one is always there", () => {
+    const placed = placeSigns([sign("far", 300, 1), sign("near", 330, 9), sign("clear", 600, 0), sign("chosen", 320, 0, true), sign("also", 325, 0, true)], wide, screen);
+    expect(placed.map((p) => p.id).sort()).toEqual(["also", "chosen", "clear"]);
+    placed.forEach((a, i) => placed.slice(i + 1).forEach((b) => expect(a.left < b.left + 80 && b.left < a.left + 80 && a.top < b.top + 24 && b.top < a.top + 24).toBe(false)));
+    expect(placeSigns([sign("far", 300, 1), sign("near", 330, 9)], wide, screen).map((p) => p.id)).toEqual(["near"]);
+  });
+  it("stand at their own height above a note, less on a phone", () => {
+    const top = (height?: number) => placeSigns([sign("one", 300, 1)], wide, screen, height)[0].top;
+    expect(top(19) - top()).toBe(5);
+    expect(top()).toBe(top(24));
+  });
+});

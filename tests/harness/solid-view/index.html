@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>slateboxjs 3D view</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #fff; }
+  #two, #host { position: absolute; inset: 0; }
+  #two { visibility: hidden; }
+  nav { position: absolute; z-index: 5; right: 14px; bottom: 14px; display: flex; gap: 2px; padding: 4px; border-radius: 14px; background: #fff; box-shadow: 0 1px 2px rgba(20,28,48,.12), 0 6px 18px rgba(20,28,48,.12); }
+  nav button { all: unset; padding: 6px 11px; border-radius: 10px; font: 560 12px system-ui, sans-serif; color: #29324a; cursor: pointer; }
+  nav button:hover { background: rgba(110,130,170,.16); }
+  body.dark nav { background: #1b2130; } body.dark nav button { color: #e6ebf6; }
+  body.bare nav { display: none; }
+</style>
+<div id="two"></div>
+<div id="host"></div>
+<nav></nav>
+<script type="module" src="./main.ts"></script>
+</html>

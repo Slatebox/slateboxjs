@@ -83,6 +83,30 @@ describe('the ES subpaths share the main entry\'s code', () => {
     expect(closure('operations.mjs').has(registries[0])).toBe(true)
   })
 
+  it('slateboxjs/solid/view takes the shape registry from the main entry\'s chunk, and none of the slate', () => {
+    const files = closure('solid-view.mjs'), main = closure('slateboxjs.mjs')
+    for (const file of files) if (file !== 'solid-view.mjs') expect(main.has(file), 'solid-view.mjs imports ' + file).toBe(true)
+    expect(files.has('slateboxjs.mjs')).toBe(false)
+    expect([...files].some(file => file.startsWith('ShapeRegistry-'))).toBe(true)
+    // It finds the registry in there as it loads.
+    expect(typeof cjs('solid/view').mountSolidView).toBe('function')
+    return expect(esm('solid/view')).resolves.toMatchObject({ mountSolidView: expect.any(Function) })
+  })
+
+  it('slateboxjs/solid takes the shape registry from the same chunk; its CommonJS file is whole, for a worker or a server', async () => {
+    // The entry itself is a door: its work, and the registry with it, comes with the chunks it fetches on first use.
+    expect([...closure('solid.mjs')].filter(file => !/^solid(-shared-[\w-]+)?\.mjs$/.test(file))).toEqual([])
+    const work = [...[...closure('solid.mjs')].map(file => readFileSync(join(dist, file), 'utf8')).join('\n').matchAll(/import\(["']\.\/(solid-(?:core|files)-[^"']+)["']\)/g)].map(m => m[1])
+    expect(new Set(work).size).toBe(2)
+    const files = closure('solid.mjs', ...work), main = closure('slateboxjs.mjs')
+    for (const file of files) if (!/^solid(-(shared|core|files|kernel)-[\w-]+)?\.mjs$/.test(file)) expect(main.has(file), 'solid.mjs imports ' + file).toBe(true)
+    expect(files.has('slateboxjs.mjs')).toBe(false)
+    expect([...files].some(file => file.startsWith('ShapeRegistry-'))).toBe(true)
+    expect([...readFileSync(join(dist, 'solid.cjs'), 'utf8').matchAll(/require\(["'](\.[^"']+)["']\)/g)].map(m => m[1]).filter(file => !file.startsWith('./solid-kernel-'))).toEqual([])
+    const slate = { options: {}, nodes: [{ options: { id: 'a', x: 0, y: 0, width: 100, height: 60, shape: 'roundedrectangle', backgroundColor: '#336699' }, relationships: { associations: [] } }] }
+    for (const { resolveSolids } of [await cjs('solid').loadSolids(), await (await esm('solid')).loadSolids()]) expect(resolveSolids(slate).solids[0].regions[0].outer).toHaveLength(8)
+  })
+
   it('keeps the DOM-free operations free of the slate', () => {
     const files = [...closure('operations.mjs')]
     expect(files).not.toContain('slateboxjs.mjs')

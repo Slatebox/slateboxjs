@@ -57,11 +57,22 @@ try {
     'dist/operations.cjs',
     'dist/operations/index.d.ts',
     'operations/index.js',
-    'dist/draw.mjs',
-    'dist/draw.cjs',
-    'dist/draw/index.d.ts',
-    'draw/index.js',
-    'draw/package.json',
+    'dist/solid.mjs',
+    'dist/solid.cjs',
+    'dist/solid/index.d.ts',
+    'dist/solid-view.mjs',
+    'dist/solid-view.cjs',
+    'dist/solid/view/index.d.ts',
+    'dist/manifold.wasm',
+    'dist/solid-LICENSE.txt',
+    'licenses/manifold-3d-Apache-2.0.txt',
+    'licenses/earcut-ISC.txt',
+    'licenses/fflate-MIT.txt',
+    'licenses/three-MIT.txt',
+    'solid/index.js',
+    'solid/package.json',
+    'solid/view/index.js',
+    'solid/view/package.json',
     'dist/shapes.mjs',
     'dist/shapes.cjs',
     'dist/shapes/index.d.ts',
@@ -88,6 +99,14 @@ try {
     if (!paths.has(required)) {
       throw new Error(`Packed artifact is missing ${required}`)
     }
+  }
+
+  // OpenCascade reads our STEP files back in tests and is never shipped; the libraries 3D is built with are inside the
+  // built files, so nobody who installs slateboxjs installs them.
+  const stray = [...paths].filter((path) => /occt|opencascade/i.test(path))
+  if (stray.length) throw new Error('OpenCascade is in the package: ' + stray.join(', '))
+  for (const name of ['occt-wasm', 'gltf-validator', 'three', 'manifold-3d', 'earcut', 'fflate']) {
+    if (expectedPackage.dependencies?.[name] || expectedPackage.peerDependencies?.[name]) throw new Error(name + ' must stay a development dependency')
   }
 
   writeFileSync(
@@ -131,13 +150,15 @@ import { WorkshopBoard, type WorkshopBoardProps } from 'slateboxjs/workshops'
 import { validateWorkshop, encodeWorkshopFragment } from 'slateboxjs/workshops/model'
 import { mountWorkshop } from 'slateboxjs/workshops/mount'
 import { applyPlanToJSON, type SlateOperationPlan } from 'slateboxjs/operations'
-import { drawSvg, drawingPlan, type DrawResult } from 'slateboxjs/draw'
+import { SolidRefusal, loadSolids, type SolidEngine, type SolidModel } from 'slateboxjs/solid'
+import { mountSolidView, type SolidView } from 'slateboxjs/solid/view'
 import { DraggableRenderer, type Draggable, type DragSpecBuilder, produceAmb } from 'slateboxjs/dragology'
 import { Slate as CanvasSlate } from 'slateboxjs/canvas'
 const readOnly: InstanceType<typeof CanvasSlate> = new CanvasSlate(document.createElement('div'), { enabled: false })
 void readOnly.isDrawingLine()
-const drawn: Promise<DrawResult> = drawSvg({ describe: 'a kite', generate: async (prompt) => prompt })
-void drawn.then((d) => { if (d.ok) { const plan: SlateOperationPlan = drawingPlan(d, { x: 0, y: 0 }); void plan } })
+const toStep = async () => { const { checkSolids, resolveSolids, writeSolids } = await loadSolids(), model: SolidModel = resolveSolids({ options: {}, nodes: [] }); if (checkSolids(model, { for: 'cad' }).ok) return (await writeSolids(model, { format: 'step', name: 'Bracket' })).bytes; throw new SolidRefusal([]) }
+const show = (engine: SolidEngine): SolidView => mountSolidView(document.createElement('div'), { slate: { options: {}, nodes: [] }, engine, readOnly: true, phone: false, onSelect() {}, onEdit() {}, onOpenIn2D() {}, onProblem() {} })
+void [toStep, show]
 const fieldNotes = validateWorkshop({
   version: 1, title: 'Sound check', lanes: [{id:'notes', label:'Notes'}, {id:'check', label:'Rehearsal', capacity:2}],
   cards: [{id:'cue', label:'Try a headphone cue', laneId:'notes'}]
@@ -206,6 +227,11 @@ void saved
   const linesCheck = "const slate = { nodes: [{ options: { id: 'a', xPos: 0, yPos: 0, width: 100, height: 60 }, relationships: { associations: [{ id: 'a->b', parentId: 'a', childId: 'b', lineType: 'orthogonal' }] } }, { options: { id: 'b', xPos: 300, yPos: 200, width: 100, height: 60 } }] }; const out = api.slateLineLayout(slate); if (typeof document !== 'undefined' || out.lines.length !== 1 || !out.lines[0].d.startsWith('M')) throw Error('Lines entry failed without a DOM')"
   run('node', ['--input-type=module', '--eval', "import * as api from 'slateboxjs/lines';" + linesCheck], sandbox)
   run('node', ['--eval', "const api = require('slateboxjs/lines');" + linesCheck], sandbox)
+
+  // slateboxjs/solid loads without a DOM in both module systems, and makes a file that needs the kernel (a cut across an oval) with the wasm the package ships.
+  const solidCheck = "if (typeof document !== 'undefined' || api.formatLength(120, 'mm') !== '120 mm' || typeof api.loadSolids !== 'function') throw Error('Solid entry failed without a DOM'); const wasm = fs.readFileSync(wasmFile); const note = (id, x, more) => ({ options: { id, text: id, x, y: 0, width: 200, height: 100, shape: 'ellipse', backgroundColor: '#336699', ...more }, relationships: { associations: [] } }); const slate = { options: { space3d: { v: 1, mmPerUnit: 0.1 } }, nodes: [note('a', 0), note('b', 180, { width: 60, height: 60, solidKind: 'cut' })] }; api.solidEngine({ kernel: () => api.loadKernel(wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength)) }).write({ slate, format: 'stl', name: 'x' }).then(({ bytes, size }) => { if (bytes.length < 1000 || size.x !== 20) throw Error('Solid entry made no file with its kernel') })"
+  run('node', ['--input-type=module', '--eval', "import * as api from 'slateboxjs/solid'; import fs from 'node:fs'; const wasmFile = new URL(import.meta.resolve('slateboxjs/solid/manifold.wasm'));" + solidCheck], sandbox)
+  run('node', ['--eval', "const api = require('slateboxjs/solid'), fs = require('node:fs'), wasmFile = require.resolve('slateboxjs/solid/manifold.wasm');" + solidCheck], sandbox)
 
   const upstream = await import('dragology')
   const expectedExports = Object.keys(upstream).sort()
