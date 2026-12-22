@@ -55,6 +55,22 @@ describe("which one", () => {
     expect(body.hinge).toBeCloseTo(Math.PI / 2 - Math.asin(0.25), 1);
   });
   it("a wide, shallow one is a drum too", () => { for (const [w, h] of [[200, 120], [300, 120], [120, 200]]) expect(kind(facts("M0 12A50 12 0 0 1 100 12V48A50 12 0 0 1 0 48ZM0 12A50 12 0 0 1 100 12A50 12 0 0 1 0 12Z", w, h))).toBe("drum"); });
+  it("the bands round a drum go above and below its words", () => {
+    const d = "M0 12.5V87.5A50 12.5 0 0 0 100 87.5V12.5A50 12.5 0 0 0 0 12.5ZM0 12.5A50 12.5 0 0 0 100 12.5A50 12.5 0 0 0 0 12.5Z";
+    // Down its front a band is a dent: nearer the middle than the wall is.
+    const bands = (y: number) => { const { positions } = formOf(facts(d, 160, 160, { words: { x: 0, y, w: 60, h: 22 } }))!, dents: number[] = []; for (let i = 0; i < positions.length; i += 3) { const [x, up, z] = positions.subarray(i, i + 3); if (Math.abs(x) < 0.5 && z > 70 && z < 75.5 && up < 30) dents.push(up); } return dents; };
+    for (const y of [-30, -12, 0]) { expect(bands(y).length, String(y)).toBeGreaterThan(0); expect(bands(y).filter((up) => up > y - 11 && up < y + 11), String(y)).toEqual([]); }
+  });
+  it("a page with a folded corner keeps the corner, lower than the page", () => {
+    // What is left of the page by the canvas's own fill rule: all but the corner.
+    const page = facts("M0 0H75L100 25V100H0ZM75 0V25H100Z", 100, 100, { picture: "whole", rings: [[[-50, -50], [50, -50], [50, 25], [25, 25], [25, 50], [-50, 50]]] }), body = formOf(page)!;
+    sound(body, page);
+    expect(body.hollow).toBe(true);
+    const flap: number[] = [];
+    for (let i = 0; i < body.positions.length; i += 3) { const [x, y, z] = body.positions.subarray(i, i + 3); if (x > 26 && y > 26 && z > 0) flap.push(z); }
+    expect(Math.min(...flap)).toBeLessThan(body.max[2] - 0.5);
+  });
+  it("a bar of a chart gets up on its foot line", () => { const f = facts("M0 0H10V10H0Z", 40, 120, { bar: true }), body = formOf(f)!; expect(body).toMatchObject({ kind: "bar", foot: -60 }); expect(body.hinge).toBeGreaterThan(1); });
   it("a chosen body and material win, and a word nobody knows is none", () => {
     const ask = (form: string) => formOf(facts(C, 150, 150, { asked: askedOf(form) }))!;
     expect(ask("slab metal")).toMatchObject({ kind: "slab", material: MATERIAL.metal });
