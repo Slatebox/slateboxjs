@@ -5,6 +5,7 @@ import { test, expect, Page } from "@playwright/test";
 // pixel or two while it rests, and the browser picks the note under its whole contact patch. The roll
 // starts a drag that raises the pressed note, which ends the finger's pointer capture, so the lift could
 // go to the card or the note beside it and neither tap counted: the group was selected, no editor opened.
+// (A dragged note keeps its depth since 2026-12-22, so the finger keeps its capture and the lift reaches the note.)
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 // Real touch input comes through Chromium (CDP Input.dispatchTouchEvent); other engines have no such channel.
 test.skip(({ browserName }) => browserName !== "chromium", "Uses Chromium device input for real touch events");
@@ -80,31 +81,60 @@ const rectOf = (page: Page, id: string) =>
     return { x: r.x, y: r.y, w: r.width, h: r.height };
   }, id);
 
-/** A point on W's top edge where the finger presses W and its lift goes to another note (C). */
-async function splitPoint(page: Page) {
+/**
+ * Taps along W's top edge: the first point where the finger presses W, and any point where its lift went to another
+ * note. That split came from the drag raising the pressed note, which ended the finger's capture; a dragged note now
+ * keeps its depth (2026-12-22), so the lift reaches the note pressed.
+ */
+async function edgeTaps(page: Page) {
   const r = await rectOf(page, "W");
+  let onW: { x: number; y: number } | null = null;
+  let split: { x: number; y: number } | null = null;
   for (let dy = -1; dy <= 1; dy += 0.25) {
     const p = { x: r.x + r.w * 0.4, y: r.y + dy };
     await reset(page);
     await fingerTap(page, p.x, p.y, 90, 3);
     await page.waitForTimeout(450);
     const presses: string[] = await page.evaluate(() => (window as any).__presses);
-    if (presses[0] === "pointerdown:W" && presses[1] && presses[1] !== "pointerup:W") return p;
+    if (presses[0] === "pointerdown:W") {
+      onW ??= p;
+      if (presses[1] && presses[1] !== "pointerup:W") split ??= p;
+    }
   }
-  return null;
+  return { onW, split };
 }
 
 test.describe("a double-tap on a grouped note edits it (phone)", () => {
-  test("the lift lands on the card under the finger: the note pressed still opens", async ({ page }) => {
+  test("on the edge of a note resting on a card, the lift reaches the note pressed, and it opens", async ({ page }) => {
     await boot(page);
-    const p = await splitPoint(page);
-    expect(p, "a point where the press and the lift reach different notes").not.toBeNull();
+    const { onW, split } = await edgeTaps(page);
+    expect(onW, "a point on the edge where the finger presses W").not.toBeNull();
+    expect(split, "a point where the press and the lift reach different notes").toBeNull();
     await page.waitForTimeout(600);
     await reset(page);
-    await fingerTap(page, p!.x, p!.y, 90, 3);
+    await fingerTap(page, onW!.x, onW!.y, 90, 3);
     await page.waitForTimeout(150);
-    await fingerTap(page, p!.x, p!.y, 90, 3, 150);
+    await fingerTap(page, onW!.x, onW!.y, 90, 3, 150);
     await page.waitForTimeout(300);
+    expect(await state(page)).toEqual({ entered: expect.any(String), sel: ["W"], editing: ["W"] });
+  });
+
+  test("a lift that really lands on another note still counts for the note pressed", async ({ page }) => {
+    await boot(page);
+    // A finger's lift can reach another note than the one it pressed (the browser gave the press to W from the contact
+    // patch, the lift to the note under the patch's center). Device input cannot be made to split so, so each tap here
+    // is the pair of pointer events a phone sends: down on W, up on T, the same finger.
+    const tap = () => page.evaluate(() => {
+      const one = (id: string) => (window as any).__s.v2.nodes.one(id).textElement.node as Element;
+      const r = one("W").getBoundingClientRect(), at = { clientX: r.x + r.width * 0.4, clientY: r.y + 1, pointerId: 7, pointerType: "touch", isPrimary: true, bubbles: true, composed: true, button: 0 };
+      one("W").dispatchEvent(new PointerEvent("pointerdown", { ...at, buttons: 1 }));
+      one("T").dispatchEvent(new PointerEvent("pointerup", { ...at, clientY: at.clientY - 2, buttons: 0 }));
+    });
+    await tap();
+    await page.waitForTimeout(150);
+    await tap();
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => (window as any).__presses)).toEqual(["pointerdown:W", "pointerup:T", "pointerdown:W", "pointerup:T"]);
     expect(await state(page)).toEqual({ entered: expect.any(String), sel: ["W"], editing: ["W"] });
   });
 

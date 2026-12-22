@@ -419,6 +419,12 @@ export class Node {
   /** Resolves when the node is fully created (SVG elements, connector, relationships, etc.) */
   public ready: Promise<void>;
   private _lastClickTime = -1e4;
+  // A dragged note is raised on this screen once it really moves (liftForDrag) and put back at its own place in the
+  // drawing however the drag ends (putBack); _lifted is its element while raised. _doubleAt: the pointerup path's last
+  // double click (its event's time), so the browser's own for the same two clicks is not taken a second time.
+  private _lifted: any;
+  private _doubleAt = -1e4;
+  private _unlost?: () => void;
   private _resolveReady!: () => void;
   private _rejectReady!: (reason?: unknown) => void;
   /** createAsync failed: the note keeps its options and lines, undrawn (Serialization's load guard). */
@@ -1746,10 +1752,15 @@ export class Node {
       if (this._dragEndTimeoutId !== null) clearTimeout(this._dragEndTimeoutId);
       this._dragEndTimeoutId = null;
 
-      // Raise visually during drag, but DON'T persist/undo it — a plain click is
-      // a zero-distance drag, and persisting z-order per click flooded the undo
-      // stack (making undo feel broken). Deliberate "bring to front" still persists.
-      this.toFront(false);
+      // A finger the system takes away (a call, the notification shade, an edge swipe) ends in touchcancel, which
+      // svg.draggable does not listen for: the drag ends there as a drop, so it never stays open.
+      const h = event.detail?.handler;
+      this._unlost?.();
+      if (h?.endDrag && event.detail.event?.type === "touchstart") {
+        const lost = (e: Event) => this._governed || h.endDrag(e);
+        addEventListener("touchcancel", lost, true);
+        this._unlost = () => removeEventListener("touchcancel", lost, true);
+      }
 
       // Selection behavior - ensure this node is selected when drag starts
       const isCurrentlySelected = this.slate.getSelectedNodes().includes(this);
@@ -1827,6 +1838,7 @@ export class Node {
 
     this.svgGroup.on("dragend.node", (event: any) => {
       debugLog("DRAG_DEBUG: Drag ended on", this.id);
+      this.putBack();
 
       if (this._governed) {
         const drag = this._governed;
@@ -1964,6 +1976,10 @@ export class Node {
     this.svgGroup.on("dragmove.node", (event: any) => {
       this.isDragging = true;
       this.hideHandlesForDrag();
+      // Raised on this screen only once it is really a drag (past a click's few pixels, never on a press, which would
+      // end the pointer's capture and the browser's own click): a person always sees what they hold.
+      const at = this.pointerFromDragEvent(event), from = this._dragStartPointer;
+      if (!this._lifted && at && from && Math.hypot(at.x - from.x, at.y - from.y) > 5) this.liftForDrag();
       if (this._governed) {
         // The engine places a governed note from the pointer itself (see
         // beginGovernedDrag); svg.draggable must not also move its children.
@@ -1988,13 +2004,6 @@ export class Node {
           sib.node.options.x = sib.x + effDx;
           sib.node.options.y = sib.y + effDy;
           sib.node.applyPositionAndRotation();
-        }
-        // svg.draggable raises the dragged node to front, which would push
-        // connector arrowheads behind it (Q1). Keep markers on top each frame.
-        try {
-          (this.slate as any).markersContainer?.front?.();
-        } catch (e) {
-          /* noop */
         }
       }
     });
@@ -2213,6 +2222,9 @@ export class Node {
       // Its handles and plug dots stay where it was: away with them until it rests. (The drag library, which tells an
       // ordinary note that it moves, says nothing of a note the engine moves itself.)
       this._handlesHiddenForDrag = true;
+      // ... nor does a note it is carried across show its plug dots (revealConnHandlesOnHover): left showing, they
+      // would stay behind when that note glides aside, where the next press meant for it would hit them.
+      (this.slate as any)._moving = this;
       this.slate.disableNodeResizeRotate(this);
       // Caught while gliding to a slot (settling after a drop, closing up behind
       // another card): the glide stops here, the note follows the pointer from
@@ -2323,6 +2335,7 @@ export class Node {
     release: { point: WorldPoint; gesture: DragGesture } | null,
     reason: DragCancelReason = "host"
   ): void {
+    this.putBack();
     this._governed = null;
     if ((this.slate as any)._governedDragNode === this) (this.slate as any)._governedDragNode = null;
     drag.stopListening();
@@ -2504,6 +2517,8 @@ export class Node {
           // A note selected while it glides (a card made from a dropped note is
           // selected on its way into its slot) takes its outline along.
           if (this.isSelected()) this.resizeRotate?.syncOverlay?.();
+          // Plug dots live in a canvas-wide group: dots it shows go with it, never left where it was.
+          if (this.connectionHandlesVisible) this.updateConnectionHandlePositions();
           requestAnimationFrame(step);
         } else {
           this.options.x = x;
@@ -2679,6 +2694,8 @@ export class Node {
     // after it was added): there is nothing to take off the canvas, and
     // createAsync must not draw it afterwards.
     this._removed = true;
+    // Taken off mid-drag (a teammate deleted it): the drag lets go of the slate.
+    this.putBack();
     if ((this.slate as any)?._connHoverOwner === this) (this.slate as any)._connHoverOwner = null;
     // Remove the main SVG group (cleans up all child elements and sub-system references)
     this.svgGroup?.remove();
@@ -3438,7 +3455,9 @@ export class Node {
     // (native dblclick as a fallback for programmatic dispatch; interactive
     // double-clicks are detected in the pointerup path below)
     this.svgGroup.on("dblclick", (event: any) => {
-      if (this.isResizeRotateHandle(event.target)) return;
+      // The browser's own double click opens the editor too (a slow one, or one press with clickCount 2), unless the
+      // pointerup path just took the same two clicks (it would act twice: a grouped icon entered, then edited).
+      if (this.isResizeRotateHandle(event.target) || event.timeStamp - this._doubleAt < 400) return;
       this.handleDoubleClickEdit();
     });
 
@@ -3457,6 +3476,10 @@ export class Node {
         return void (clickStartPosition = null);
       }
 
+      // A press on a control inside the note (a button, a link, a field, anything in its words' box) is left alone.
+      // The press keeps its pointer (capture): its release, click and double click come back to this note even when
+      // the hand slips a pixel onto a note over it (they went to the canvas, which made a new note).
+      if (!event.target?.closest?.("foreignObject,a,button,input,select,textarea")) try { this.svgGroup.node.setPointerCapture(event.pointerId) } catch { /* a made-up press has no pointer */ }
       // Record starting position for click detection
       const gid = this.options.groupId, sel = this.slate.getSelectedNodes();
       clickStartPosition = {
@@ -3540,6 +3563,7 @@ export class Node {
             // clicks ourselves and request the host's text pane
             if (quick) {
               this._lastClickTime = -1e4;
+              this._doubleAt = now;
               this.handleDoubleClickEdit();
             } else {
               this._lastClickTime = now;
@@ -4431,7 +4455,8 @@ export class Node {
     // stale (pre-drag) position — leaving "ghost" dots behind at the old spot while
     // the node moved away. dragstart hides them and dragend re-anchors them at the
     // new position (see makeDraggable), i.e. hide-on-mousedown / show-on-mouseup.
-    if (this.isDragging) return;
+    // Nor on another note while one is dragged across it: a drag shows the dots of none but the drop (slate._moving).
+    if (this.isDragging || slate?._moving) return;
     if (owner && owner !== this) owner.releaseConnHover();
     if (slate) slate._connHoverOwner = this;
     if (this._connHandleHideTimer) {
@@ -4475,9 +4500,33 @@ export class Node {
    * leaving "ghost" dots behind at the old position. Force-hide past the
    * selection pin; drag-end re-anchors them.
    */
+  /** Raises the dragged note to the top of this screen's drawing (a frame holding notes stays under them). */
+  private liftForDrag(): void {
+    const slate: any = this.slate, el = this.svgGroup?.node;
+    if (!el?.parentNode || slate.holdsNotes?.(this)) return;
+    this._lifted = el;
+    this.svgGroup.front();
+    slate.markersContainer?.front?.();
+  }
+
+  /**
+   * Puts a raised note back at its own place: before the next note in the slate's list (the saved order) drawn beside
+   * it, as the list stands now (a teammate may have deleted or reordered notes meanwhile); with none after it, it stays
+   * at the top. A note taken off the slate meanwhile has no place to go back to. The drag's touchcancel listener goes.
+   */
+  private putBack(): void {
+    const el = this._lifted, p = el?.parentNode, s: any = this.slate, all = s?.nodes.allNodes, i = all?.indexOf(this);
+    this._unlost?.();
+    if (s?._moving === this) s._moving = null;
+    this._lifted = null;
+    const next = p && i >= 0 && all.slice(i + 1).map((n: any) => n.svgGroup?.node).find((n: any) => n?.parentNode === p);
+    if (next) p.insertBefore(el, next);
+  }
+
   private hideHandlesForDrag(): void {
     if (this._handlesHiddenForDrag) return;
     this._handlesHiddenForDrag = true;
+    (this.slate as any)._moving = this;
     // The note really moves: a host's bar over the selection steps aside until it stops.
     (this.slate as any).frameGestureStart?.("drag");
     // Temporarily disable resize/rotate during drag for clean dragging. The
