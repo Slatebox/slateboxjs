@@ -1435,6 +1435,7 @@ export class Node {
    * this line's ascent), centred text is placed by each line's middle (half of each).
    */
   private applyLineStyles(): void {
+    this.baselineLines();
     this._textExtraHeight = null;
     const styles = this.lineStylesOf();
     const paras = this._lineParas;
@@ -1459,6 +1460,18 @@ export class Node {
       }
     });
     this._textExtraHeight = extra;
+  }
+
+  /**
+   * Each drawn line carries the text's baseline itself. Chromium and Firefox pass dominant-baseline from the text to its
+   * lines; WebKit (Safari on every iPhone, iPad and Mac) does not, so there each line sat on its alphabetic baseline: a
+   * centred label about a third of its size too high, a top-aligned one about 0.8 of it, through its note's top. The
+   * lines' own value is what Chromium already drew from the text, so nothing moves there; it goes into exports with them.
+   */
+  private baselineLines(): void {
+    const text = this.textElement?.node, baseline = text?.getAttribute?.("dominant-baseline");
+    if (!baseline) return;
+    for (const line of Array.from(text.querySelectorAll("tspan")) as Element[]) line.setAttribute("dominant-baseline", baseline);
   }
 
   private wrapTextToWidth(text: string): string {
@@ -1613,6 +1626,7 @@ export class Node {
 
     // Use x/y attributes directly for proper text-anchor behavior
     this.textElement.attr({ x, y });
+    this.baselineLines();
 
     // Miro-style auto-fit: if the text (at its set fontSize) doesn't fit the node,
     // scale it down so it stays INSIDE the shape instead of spilling out. The

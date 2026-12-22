@@ -19,6 +19,10 @@
 - Photos, gradients, shadows, glows and arrowheads are drawn, on the slate and in its exports, when a note holding an
   older drawing with a `<defs>` of its own comes before them. Nothing stored changes: a slate that did not show them
   shows them when it is opened.
+- Words sit where they belong in Safari (on iPhone, iPad and Mac): top-aligned words no longer rise through the top of
+  their note and centred ones no longer sit high, on the slate and in its PNG, PDF and SVG exports. Each drawn line now
+  carries its text's baseline itself, which Safari needs; Chrome and Edge draw exactly as before, and nothing stored
+  changes.
 
 ## [4.2.1] — 2026-12-22
 
