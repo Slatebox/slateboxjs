@@ -4,7 +4,7 @@
 // The tests with an older page need SLATEBOX_OLDER_DIST (solid.shared.ts) and are skipped without it.
 import { test, expect } from "@playwright/test";
 import { needsRelay } from "./relay.shared";
-import { closing, doc, ids, newRoom, OLDER, open, plan, run, said, saves, solid, step, type, type Client } from "./solid.shared";
+import { closing, doc, ids, newRoom, OLDER, open, plan, run, said, saves, seed, solid, step, type, type Client } from "./solid.shared";
 
 const box = (id: string, x: number, size: number, style?: any) => ({ kind: "add_nodes", count: 1, shape: "rectangle", ids: [id], x, y: 380, width: size, height: size, ...(style && { style }) });
 const HOLE = { solidKind: "cut", solidDepth: 6 };
