@@ -113,3 +113,46 @@ for (const together of [false, true]) {
     expect(end).toEqual({ ...held, A: [held.A[0], y], B: together ? [held.B[0], y] : [300, 100] });
   });
 }
+
+for (const how of ["clicked on the way", "held still until it arrived", "held still while a teammate moves it", "held still while a teammate moves it at once"]) {
+  test(`a note ${how} rests where the move put it, and nothing is sent`, async ({ page }) => {
+    await open(page);
+    const start = await page.evaluate(async (how) => {
+      const w = window as any, a = w.v.nodes.one("A"), send = w.v.broadcast.bind(w.v);
+      w.sent = [];
+      w.v.broadcast = (type: string, data: any) => { if (type === "onNodesMove") w.sent.push(type); return send(type, data); };
+      if (!how.includes("teammate")) { a.position(400, 300, undefined, undefined, 800); await w.onTheWay("A"); }
+      const box = document.querySelector('#slateCanvas [data-node-id="A"]')!.getBoundingClientRect();
+      return { x: box.x + 60, y: box.y + 30 };
+    }, how);
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    if (how.includes("teammate")) await page.evaluate((glide) => (window as any).v.nodes.one("A").position(400, 300, undefined, undefined, glide), how.endsWith("once") ? 0 : 200);
+    if (how !== "clicked on the way") await expect.poll(async () => (await state(page)).gliding).toBe(false);
+    await page.mouse.up();
+    await expect.poll(async () => (await state(page)).gliding).toBe(false);
+    await page.waitForTimeout(100);
+    // Drawn there too, not only stored there.
+    const drawn = await page.evaluate(() => { const t = (window as any).v.nodes.one("A").svgGroup.transform(); return [Math.round(t.translateX), Math.round(t.translateY)]; });
+    expect({ A: (await state(page)).A, drawn, sent: await page.evaluate(() => (window as any).sent) }).toEqual({ A: [400, 300], drawn: [400, 300], sent: [] });
+  });
+}
+
+test("two selected notes pressed on the way and let go once they arrived rest where they were going", async ({ page }) => {
+  await open(page);
+  const start = await page.evaluate(async () => {
+    const w = window as any, a = w.v.nodes.one("A"), b = w.v.nodes.one("B");
+    w.v.selectNodes([a, b]);
+    a.position(200, 400, undefined, undefined, 600);
+    b.position(500, 400, undefined, undefined, 600);
+    await w.onTheWay("A");
+    const box = document.querySelector('#slateCanvas [data-node-id="A"]')!.getBoundingClientRect();
+    return { x: box.x + 60, y: box.y + 30 };
+  });
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await expect.poll(async () => (await state(page)).gliding).toBe(false);
+  await page.mouse.up();
+  await page.waitForTimeout(100);
+  expect(await state(page)).toEqual({ A: [200, 400], B: [500, 400], told: [], gliding: false });
+});

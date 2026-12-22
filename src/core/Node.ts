@@ -399,7 +399,7 @@ export class Node {
   public slate: Slate; // type-only import — accessed by sub-modules (Connector, Editor, etc.)
   private isDragging: boolean = false;
   private preDragTransform: { translateX: number; translateY: number } | null = null;
-  private preDragPosition: { x: number; y: number; gliding?: boolean } | null = null;
+  private preDragPosition: { x: number; y: number; moved?: boolean } | null = null;
   /** Pointer travel (world units, each axis) at or under which a press on a note is a click, not a drag. */
   private static readonly CLICK_SLOP = 0.5;
   // Pointer position (client coords) at drag start — drag is positioned from the
@@ -409,7 +409,7 @@ export class Node {
   private _handlesHiddenForDrag: boolean = false;
   // Other selected nodes to move together when this node is dragged as part of a
   // multi-selection (each with its own pre-drag position).
-  private _groupDragSiblings: Array<{ node: Node; x: number; y: number; gliding?: boolean }> = [];
+  private _groupDragSiblings: Array<{ node: Node; x: number; y: number; moved?: boolean }> = [];
   /** The governed drag in progress on this note (see DragPolicy.ts). */
   private _governed: GovernedDrag | null = null;
   private _governanceApplied = false;
@@ -1294,7 +1294,10 @@ export class Node {
    */
   private placeFromDragDelta(dx: number, dy: number, event?: any): { dx: number; dy: number } {
     const from = this.preDragPosition ?? { x: this.options.x ?? 0, y: this.options.y ?? 0 };
-    if (Math.abs(dx) <= Node.CLICK_SLOP && Math.abs(dy) <= Node.CLICK_SLOP) {
+    const still = Math.abs(dx) <= Node.CLICK_SLOP && Math.abs(dy) <= Node.CLICK_SLOP;
+    this.dragFrom(from, !still);
+    for (const sib of this._groupDragSiblings) sib.node.dragFrom(sib, !still);
+    if (still) {
       this.options.x = from.x;
       this.options.y = from.y;
       guides?.hide?.(this);
@@ -1780,8 +1783,7 @@ export class Node {
       // Don't use backgroundRect.bbox() which returns local coords (0,0) relative to group
       this.preDragPosition = {
         x: this.options.x ?? 0,
-        y: this.options.y ?? 0,
-        gliding: !!this._glide
+        y: this.options.y ?? 0
       };
       // Capture the pointer position so dragmove can position the node from the
       // pointer delta (world units) rather than svg.draggable's child-move,
@@ -1805,7 +1807,6 @@ export class Node {
               node: other,
               x: other.options.x ?? 0,
               y: other.options.y ?? 0,
-              gliding: !!other._glide,
             });
           }
         }
@@ -1971,10 +1972,6 @@ export class Node {
         const zoom = this.slate.getZoom?.() || 1;
         const dx = (ptr.x - this._dragStartPointer.x) / zoom;
         const dy = (ptr.y - this._dragStartPointer.y) / zoom;
-        if (Math.abs(dx) > Node.CLICK_SLOP || Math.abs(dy) > Node.CLICK_SLOP) {
-          this.catchGlide(this.preDragPosition);
-          for (const sib of this._groupDragSiblings) sib.node.catchGlide(sib);
-        }
         // Snap the primary node (grid, neighbors), then move group siblings by the
         // SNAPPED delta so a multi-selection keeps its relative layout instead of
         // each node snapping independently.
@@ -2419,18 +2416,19 @@ export class Node {
   }
 
   /**
-   * A hand drags the note while it glides: the glide ends here. One that was running at the press took the note away from
-   * where the press found it (`from`), so the drag starts from here; one that began later never gets the note.
+   * Where a drag of this note starts (`from`). Until the hand really moves it, that is wherever the note is: a glide, or
+   * someone else, may be moving it, and a press alone leaves it to them. From then on the hand has it, and a glide ends.
    */
-  private catchGlide(from: { x: number; y: number; gliding?: boolean }): void {
-    const glide = this._glide;
-    this._glide = null;
-    if (from.gliding) {
-      from.gliding = false;
+  private dragFrom(from: { x: number; y: number; moved?: boolean }, moves: boolean): void {
+    if (!from.moved) {
       from.x = this.options.x ?? 0;
       from.y = this.options.y ?? 0;
+      from.moved = moves;
     }
-    glide?.done?.();
+    const glide = this._glide;
+    if (!from.moved || !glide) return;
+    this._glide = null;
+    glide.done?.();
   }
 
   public position(
