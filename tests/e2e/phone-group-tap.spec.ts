@@ -37,16 +37,22 @@ async function boot(page: Page) {
   });
 }
 
-/** One fingertip tap: down, rest `hold` ms while rolling `roll` px, lift. */
-async function fingerTap(page: Page, x: number, y: number, hold = 90, roll = 2) {
+let lifted = 0;
+/**
+ * One fingertip tap: down, rest `hold` ms while rolling `roll` px, lift. Each touch says when it happened, as a phone's
+ * does, and the engine reads that: `gap` is the time since the last lift by the finger's own clock, however slow the machine.
+ */
+async function fingerTap(page: Page, x: number, y: number, hold = 90, roll = 2, gap?: number) {
+  const start = gap === undefined ? Date.now() : lifted + gap;
   const cdp = await page.context().newCDPSession(page);
   const at = (dx: number, dy: number) => [{ x: x + dx, y: y + dy, radiusX: 11, radiusY: 11, force: 1 }];
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(0, 0) });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(0, 0), timestamp: start / 1000 });
   for (let k = 1; k <= 4; k++) {
     await page.waitForTimeout(hold / 4);
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at((roll * k) / 4, 0) });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at((roll * k) / 4, 0), timestamp: (start + (hold * k) / 4) / 1000 });
   }
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [], timestamp: (start + hold) / 1000 });
+  lifted = start + hold;
   await cdp.detach();
 }
 
@@ -97,7 +103,7 @@ test.describe("a double-tap on a grouped note edits it (phone)", () => {
     await reset(page);
     await fingerTap(page, p!.x, p!.y, 90, 3);
     await page.waitForTimeout(150);
-    await fingerTap(page, p!.x, p!.y, 90, 3);
+    await fingerTap(page, p!.x, p!.y, 90, 3, 150);
     await page.waitForTimeout(300);
     expect(await state(page)).toEqual({ entered: expect.any(String), sel: ["W"], editing: ["W"] });
   });
@@ -109,7 +115,7 @@ test.describe("a double-tap on a grouped note edits it (phone)", () => {
       const p = { x: r.x + r.w * 0.4, y: r.y + r.h * 0.5 };
       await fingerTap(page, p.x, p.y, 90, roll);
       await page.waitForTimeout(gap);
-      await fingerTap(page, p.x + 1, p.y, 90, roll);
+      await fingerTap(page, p.x + 1, p.y, 90, roll, gap);
       await page.waitForTimeout(300);
       expect(await state(page)).toEqual({ entered: expect.any(String), sel: [id], editing: [id] });
     });

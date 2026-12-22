@@ -417,7 +417,7 @@ export class Node {
 
   /** Resolves when the node is fully created (SVG elements, connector, relationships, etc.) */
   public ready: Promise<void>;
-  private _lastClickTime = 0;
+  private _lastClickTime = -1e4;
   private _resolveReady!: () => void;
   private _rejectReady!: (reason?: unknown) => void;
   private _destroyed: boolean = false;
@@ -3372,7 +3372,7 @@ export class Node {
 
     // SOLUTION: Use pointerdown/pointerup with position-based click detection
     // g: this note's whole group was already selected when the press began (before a drag start selects it).
-    let clickStartPosition: { x: number; y: number; g?: boolean } | null = null;
+    let clickStartPosition: { x: number; y: number; g?: boolean; t: number } | null = null;
     const CLICK_THRESHOLD = 5; // pixels - if movement is less than this, it's a click
 
     this.svgGroup.on("pointerdown", (event: any) => {
@@ -3391,6 +3391,7 @@ export class Node {
         x: event.clientX || event.detail?.x || 0,
         y: event.clientY || event.detail?.y || 0,
         g: !!gid && sel.length > 1 && sel.includes(this) && this.slate.getEnteredGroupId() !== gid && sel.every((n) => n.options.groupId === gid),
+        t: event.timeStamp,
       };
       // A finger's lift belongs to the note it pressed. The browser picks that note from the whole
       // contact patch, and the drag that starts on the first pixel of roll raises the note (toFront),
@@ -3453,10 +3454,12 @@ export class Node {
             // behavior that matters. Documented as future work; needs a careful
             // rework of the selection event flow, not a spot toggle here.)
             // A slow second click on a member of a selected group goes into the group, on that member (Figma).
-            // Two taps of a finger are slower, lift to lift, than two clicks: each tap rests on the glass
-            // for a tenth of a second or so (a phone counts a double-tap up to ~300 ms from lift to press).
+            // By the events' own times: a busy page runs this late, which made one double-tap two taps, or two taps one.
+            // A finger or pen rests on the glass, so its double-tap is told by the pause between the taps (first lift to
+            // second press), as a phone tells it, and a long press is no tap.
             const touch = event.pointerType === "touch" || event.pointerType === "pen";
-            const now = Date.now(), quick = now - this._lastClickTime < (touch ? 500 : 400);
+            const now = event.timeStamp, last = this._lastClickTime, { t } = clickStartPosition;
+            const quick = touch ? t - last < 450 && now - t < 500 : now - last < 400;
             if (!quick && !isMultiSelect && clickStartPosition.g) this.slate.enterGroup(this.options.groupId!, this);
             else this.slate.selectNodes([this], isMultiSelect);
 
@@ -3464,7 +3467,7 @@ export class Node {
             // suppresses native dblclick synthesis, so detect two quick
             // clicks ourselves and request the host's text pane
             if (quick) {
-              this._lastClickTime = 0;
+              this._lastClickTime = -1e4;
               this.handleDoubleClickEdit();
             } else {
               this._lastClickTime = now;

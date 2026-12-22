@@ -13,6 +13,9 @@
 
 ### Fixed
 
+- A double-tap on a note opens it for editing on a phone or tablet also when the taps rest on the glass for a moment or
+  the page is busy, and two separate taps or clicks on a busy page are no longer taken for one double-tap: the engine
+  goes by when the finger, pen or mouse touched and lifted, not by when its own code ran.
 - Photos, gradients, shadows, glows and arrowheads are drawn, on the slate and in its exports, when a note holding an
   older drawing with a `<defs>` of its own comes before them. Nothing stored changes: a slate that did not show them
   shows them when it is opened.
