@@ -1,8 +1,10 @@
 // The build's blank pass for the main and canvas entries (scripts/vite-lean-build.mjs stripBlanks): Terser takes out the
 // blanks and the marks that change nothing, every notice and pure annotation stays, and the code does what it did before.
 import { describe, expect, it } from 'vitest'
+import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { parse } from 'acorn'
+import { join } from 'node:path'
+import { parse, type Token } from 'acorn'
 // @ts-expect-error: a plain .mjs build script, no declarations
 import { withoutBlanks, difference } from '../../scripts/vite-lean-build.mjs'
 
@@ -10,6 +12,14 @@ const run = (code: string) => new Function(code)()
 const requireNear = createRequire(createRequire(import.meta.url).resolve('magic-string'))
 const { decode, encode } = requireNear('@jridgewell/sourcemap-codec')
 const script = { module: false }
+
+const lean = (code: string): string => withoutBlanks(code, { module: false })?.code ?? code
+/** Each token as it is written: all that a reader of one line of code goes by. */
+const tokens = (code: string) => {
+  const all: string[] = []
+  parse(code, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true, onToken: (t: Token) => { if (t.end > t.start) all.push(t.type.label + ' ' + code.slice(t.start, t.end)) } })
+  return all
+}
 
 describe('withoutBlanks', () => {
   it.each([
@@ -66,6 +76,17 @@ describe('withoutBlanks', () => {
       }
     })
     expect(words).toBeGreaterThan(5)
+  })
+
+  it('keeps the blank where two pieces would read as one', () => {
+    for (const code of ['a - -b', 'a + +b', 'a - --b', 'a++ + b', 'a / /re/.x', '1 .toString()', '/a/ in x', 'a < !--b', 'a-- > b', 'return x', 'typeof x', 'a in b', 'x instanceof Y', 'case_ => void 0', '/a/g instanceof RegExp', 'class A { #x; has(o) { return #x in o } static #y = 1 }', 'let \\u0061b = 1', 'async function* f() { yield* g(); yield /a/; await /b/ }', 'const { a: b, ...c } = d', 'a ? .5 : 1.', 'a ?? b?.c'])
+      expect(tokens(lean(code)), code).toEqual(tokens(code))
+  })
+
+  it('changes nothing in the 3D files, done again', () => {
+    const dist = join(__dirname, '../../dist'), files = readdirSync(dist).filter((f) => /^solid[-.].*mjs$/.test(f) && !f.includes('kernel'))
+    expect(files.length).toBeGreaterThan(3)
+    for (const f of files) expect(withoutBlanks(readFileSync(join(dist, f), 'utf8'), { module: true }), f).toBeNull()
   })
 })
 

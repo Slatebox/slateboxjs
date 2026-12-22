@@ -12,7 +12,7 @@
 import { defineConfig, type Plugin } from 'vite'
 import { readFileSync, realpathSync } from 'node:fs'
 import { resolve } from 'path'
-import { dependencyNotices, stripComments, stripIndent } from './scripts/vite-lean-build.mjs'
+import { dependencyNotices, stripBlanks, stripComments } from './scripts/vite-lean-build.mjs'
 import { sharedShapes } from './scripts/vite-shared-shapes.mjs'
 
 // Its real folder: a worktree's node_modules may be a link, and Vite names a module by where it really is.
@@ -52,7 +52,7 @@ const chunkName = (ext: string) => (chunk: { name: string }) => 'solid-' + (chun
 export default defineConfig(({ mode }) => {
   const cjs = mode === 'cjs', ext = cjs ? 'cjs' : 'mjs'
   return {
-    plugins: [kernel, ...(cjs ? [] : [sharedShapes({ root: __dirname, names: ['getShape', 'resolveShapePath', 'ROUNDED_RECT_RADIUS', 'shapePathAt'] })]), stripComments(), stripIndent(), dependencyNotices('solid-LICENSE.txt')],
+    plugins: [kernel, ...(cjs ? [] : [sharedShapes({ root: __dirname, names: ['getShape', 'resolveShapePath', 'ROUNDED_RECT_RADIUS', 'shapePathAt'] })]), stripComments(), stripBlanks(), dependencyNotices('solid-LICENSE.txt')],
     // A path is read by our own small reader in place of svg.js, 31 KB gzip (src/solid/svgPath.ts).
     resolve: { alias: { '@svgdotjs/svg.js': resolve(__dirname, 'src/solid/svgPath.ts') } },
     build: {
