@@ -68,6 +68,7 @@
  "solid/view/peers.ts: \"stroke\" = stroke": "safeColor tests a person's color; the rest are written here",
  "solid/view/peers.ts: background = color": "safeColor tests a person's color",
  "solid/view/signs.ts: background = sign.color": "rgb() of three numbers, or a custom property of this package (content.ts names)",
+ "solid/view/solid-bodies.ts: parseFromString = text": "a document of its own that is never put in the page: its outlines are read as numbers, and nothing in it is drawn, runs or fetches",
  "solid/view/stage/still.ts: \"style\" = `position:absolute;left:0;top:0;width:${view.width}px;height:${view.height}px;${Object.ent": "in a drawing seen only as a picture, where nothing runs or fetches",
  "solid/view/stage/still.ts: name = String(value)": "numbers, in a drawing seen only as a picture",
  "solid/view/stage/still.ts: src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToStri": "the data: address of a drawing made here: nothing in it runs or fetches",
