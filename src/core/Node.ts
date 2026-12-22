@@ -2201,6 +2201,10 @@ export class Node {
         return;
       }
       drag.started = true;
+      // Its handles and plug dots stay where it was: away with them until it rests. (The drag library, which tells an
+      // ordinary note that it moves, says nothing of a note the engine moves itself.)
+      this._handlesHiddenForDrag = true;
+      this.slate.disableNodeResizeRotate(this);
       // Caught while gliding to a slot (settling after a drop, closing up behind
       // another card): the glide stops here, the note follows the pointer from
       // where it is, and a refusal sends it on to where it was going.

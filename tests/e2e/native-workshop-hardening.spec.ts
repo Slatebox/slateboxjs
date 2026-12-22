@@ -273,6 +273,28 @@ test.describe('a governed card changes only when the workshop agrees', () => {
     expect((await journal(page)).changes).toEqual([{ cardId: 'alpha', laneId: 'later' }, { cardId: 'alpha', laneId: 'now' }])
   })
 
+  test('a card in the hand leaves no plug dots where it was, and has them again where it comes to rest', async ({ page }) => {
+    await open(page)
+    /** The middle of each plug dot on screen: whose it is, and where. */
+    const dots = () => page.evaluate(() => (window as any).native.slate.nodes.allNodes.flatMap((note: any) =>
+      ['top', 'right', 'bottom', 'left'].map(side => note.connectionHandles?.[side]?.node.getBoundingClientRect()).filter(r => r?.width)
+        .map(r => ({ id: note.id, x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }))) as { id: string; x: number; y: number }[])
+    const alphas = async () => (await dots()).filter(dot => dot.id === 'card-alpha')
+    await press(page, 'card-alpha')
+    await expect.poll(async () => (await alphas()).length).toBe(4)
+    const to = await inLane(page, 'later')
+    await page.mouse.move(to.x, to.y, { steps: 6 })
+    await expect.poll(alphas).toEqual([])
+    await page.mouse.up()
+    await expect.poll(async () => (await alphas()).length).toBe(4)
+    const b = await box(page, 'card-alpha')
+    expect(await slot(page, 'later', 0)).toEqual({ x: (await at(page, 'card-alpha'))!.x, y: (await at(page, 'card-alpha'))!.y })
+    for (const dot of await alphas()) {
+      expect(Math.abs(dot.x - b.x - b.width / 2)).toBeLessThan(b.width / 2 + 20)
+      expect(Math.abs(dot.y - b.y - b.height / 2)).toBeLessThan(b.height / 2 + 20)
+    }
+  })
+
   test('a card caught while it glides to its slot still comes to rest in a slot', async ({ page }) => {
     await open(page)
     // The next glide stops halfway until it is let go on: a card can be caught there however fast or slow the machine is.
