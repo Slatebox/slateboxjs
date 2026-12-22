@@ -1,0 +1,137 @@
+/**
+ * A presentation's own answers in the view's shaders (Answers in ../scene.ts), and what only a presentation draws. Every
+ * number that differs from note to note while something moves is worked out here from where it was at the press, where it
+ * goes, and the time since: nothing is sent to the graphics card during a move but a few uniforms.
+ */
+import type { Answers } from "../scene";
+
+/** To a note: base, height, light (each: from, to, speed, start), their lengths and when a link's light wakes it, that length and how much of it is seen, its layer's move and whether it is a floor to others, what it stands on, its fill. */
+export const NOTE_TEXELS = 8;
+/** To a line: its two notes and its heights over them, how far along the light is, how strong it glows, and the rest. */
+export const LINE_TEXELS = 4;
+
+const CURVE = /* glsl */ `
+uniform float uT;
+float along(vec4 k, float size) { float u = clamp((uT - k.w) / size, 0., 1.), w = 1. - u; return mix(k.x, k.y, u * u * u * (10. - 15. * u + 6. * u * u)) + k.z * u * w * w * w * (1. + 3. * u); }
+`;
+const POOL = /* glsl */ `
+uniform vec4 uPool; uniform float uPoolOn, uRoom; uniform vec3 uDim, uKey3;
+float poolAt(vec3 p) { p.xy -= uKey3.xy / uKey3.z * p.z; return uPoolOn * (1. - smoothstep(.12, 1., length((p.xy - uPool.xy) / uPool.zw))); }
+`;
+
+export const stageAnswers = (row: number): Answers => ({
+  vertex: /* glsl */ `
+uniform sampler2D uNotes, uLinks; uniform float uSpread, uBack, uDrawn; uniform vec3 uRimColor, uLineColor;
+varying float vLit, vFloor; varying vec3 vAt3;
+${CURVE}${POOL}
+vec4 noteAt(float n, int k) { int i = int(n + .5) * ${NOTE_TEXELS} + k; return texelFetch(uNotes, ivec2(i % ${row}, i / ${row}), 0); }
+vec4 linkAt(float n, int k) { int i = int(n + .5) * ${LINE_TEXELS} + k; return texelFetch(uLinks, ivec2(i % ${row}, i / ${row}), 0); }
+// Where a note is now: its middle, its foot, and how much of its height it has.
+vec4 standAt(float n) { vec4 size = noteAt(n, 3); return vec4(itemAt(n, 0).xy, along(noteAt(n, 0), size.x), along(noteAt(n, 1), size.y)) + vec4(noteAt(n, 5).xyz * uSpread, 0.); }
+vec4 placeAt(float n) {
+  vec4 on = noteAt(n, 6);
+  if (on.w < .5) return standAt(n);
+  // The words on a line: between its two notes.
+  vec4 over = noteAt(n, 0), a = standAt(on.x), b = standAt(on.y);
+  return vec4(itemAt(n, 0).xy + mix(noteAt(on.x, 5).xy, noteAt(on.y, 5).xy, on.z) * uSpread, mix(a.z + over.x * a.w, b.z + over.y * b.w, on.z), 1.);
+}
+float lightOn(float n) { vec4 size = noteAt(n, 3), more = noteAt(n, 4); float is = along(noteAt(n, 2), size.z); return is + (1. - is) * along(vec4(0., 1., 0., size.w), more.x); }
+vec4 inkAt(float n) { vec4 ink = itemAt(n, 1), k = noteAt(n, 4); ink.a *= along(vec4(k.y, k.z, 0., k.w), max(1., noteAt(n, 3).z)); return ink; }
+vec4 fillAt(float n) { return noteAt(n, 7); }
+// The dark at its foot lies on what is under it, and is gone when it is well clear of that.
+vec4 hemAt(float n, vec3 p) {
+  vec4 where = standAt(n), on = noteAt(n, 6); float level = 0.;
+  if (on.x > -.5) { vec4 under = standAt(on.x); level = under.z + on.y * under.w; }
+  return vec4(p.xy + where.xy, level, 1. - smoothstep(0., 110., where.z - level));
+}
+vec3 exposed(vec3 c, float n, vec3 p) { float e = max(lightOn(n), noteAt(n, 5).w * max(poolAt(p), uSpread * .8)); return c * mix(vec3(1.), mix(uDim, vec3(1.), e), uRoom); }
+#define litAt(c, n, p) exposed(c, n, p)
+vec3 edgeAt(vec3 c, float n, vec3 p, vec2 way) {
+  c = exposed(mix(c, uLineColor, uDrawn * uLight), n, p);
+  // The light from behind, on the edges the lamp does not reach.
+  return c + uRimColor * uBack * uLight * smoothstep(.1, 1., dot(way, normalize(vec2(-uKey3.x, 1.)))) * (.1 + .3 * max(lightOn(n), .35));
+}
+void endsOf(float n, inout vec4 from, inout vec4 to) {
+  vec4 ends = linkAt(n, 0), more = linkAt(n, 3);
+  if (ends.x > -.5) { vec4 a = standAt(ends.x); from.xyz = vec3(noteAt(ends.x, 5).xy * uSpread, a.z + (ends.z + more.y * uSpread) * a.w); from.w *= inkAt(ends.x).a; }
+  if (ends.y > -.5) { vec4 b = standAt(ends.y); to.xyz = vec3(noteAt(ends.y, 5).xy * uSpread, b.z + (ends.w + more.z * uSpread) * b.w); from.w *= inkAt(ends.y).a; }
+}
+#define LIT_V(n, p) vLit = lightOn(n); vFloor = noteAt(n, 5).w; vAt3 = p
+float linkLight(float n) { vec4 ends = linkAt(n, 0); return min(ends.x > -.5 ? lightOn(ends.x) : 1., ends.y > -.5 ? lightOn(ends.y) : 1.); }
+#define LINE_LIT(n, t, p) { vec4 run = linkAt(n, 1), glow = linkAt(n, 2), more = linkAt(n, 3); vLit = linkLight(n); vAt3 = vec3(more.x < 0. ? 1. - t : t, along(run, abs(more.x)), along(glow, max(1., abs(more.w)))); vFloor = more.w < 0. ? 1. : 0.; }
+`,
+  fragment: /* glsl */ `
+precision highp float;
+uniform vec3 uFire; uniform float uWordLight, uAdded, uSpread; varying float vLit, vFloor; varying vec3 vAt3;
+${POOL}
+vec3 roomOn(vec3 dim) { return mix(vec3(1.), mix(dim, vec3(1.), max(vLit, vFloor * max(poolAt(vAt3), uSpread * .8))), uRoom); }
+#define LIT(c) c *= roomOn(uDim)
+// Pale words on a dark note stay further out of the dark than the note does.
+#define LIT_WORDS(c) c.rgb *= pow(roomOn(mix(uDim, vec3(1.), vKind == 1. ? 0. : uWordLight * smoothstep(.2, .9, dot(c.rgb, vec3(.3, .6, .1)) / max(c.a, .01)))), vec3(1. / 2.2))
+// How far the light has come along a line: vAt3 is the place on the line, the front of the light and its strength.
+float runAt() { float ahead = vAt3.y * 1.14 - vAt3.x; return smoothstep(0., .14, ahead) * vAt3.z; }
+#define LIT_LINE(c) { float run = runAt(); c *= mix(vec3(1.), mix(uDim, vec3(1.), max(vLit, run)), uRoom); c = mix(c, uFire + vec3(.2, .16, .06) * uAdded, run * (1. - vFloor)); }
+`,
+});
+
+/** Part of a shader put in another's place. The two are written together, and a test makes sure that they still fit. */
+export function swap(text: string, from: string, to: string): string {
+  if (!text.includes(from)) throw new Error(`The stage's shader does not fit the view's: ${from}`);
+  return text.replace(from, () => to);
+}
+
+/** The dark at a foot goes on under a note that floats, as dark as at its outline: the note's own underside, laid on what is below it. With the hem's own fragment shader. */
+export const stageUnder = (hem: string) => swap(hem, "attribute vec4 hem;", "\0").split("\0")[0] + /* glsl */ `
+attribute vec4 way; attribute float item; varying vec2 vDark;
+void main() {
+  vec4 color = inkAt(item), at = hemAt(item, position);
+  if (color.a < .004 || way.z > -.5 || standAt(item).z - at.z < .3) { gl_Position = NOWHERE; return; }
+  vDark = vec2(1., color.a * at.w);
+  gl_Position = projectionMatrix * viewMatrix * vec4(at.xy, at.z + .04, 1.);
+}`;
+/** The sides of a note with a border are the color of that, as its edge is. */
+export const stageSides = (own: string) => swap(own, "vColor = color;", "vColor = color; { vec4 line = itemAt(item, 3), size = itemAt(item, 4); vColor.rgb = mix(color.rgb, line.rgb, line.a * step(way.z, .5) * step(.01, size.x + size.y)); }");
+
+export const STAGE_FLOOR = {
+  /** After the floor's own vertex shader has its place `p`. */
+  vertex: (own: string) => swap(swap(own, "void main() {", "varying vec3 vOn;\nvoid main() {"), "gl_Position", "vOn = p.xyz; gl_Position"),
+  /**
+   * The floor is the page behind the canvas: what is drawn here is only how much darker or lighter it is. Darker is black
+   * laid over it; a color it keeps more of, and all light above its own, is added.
+   */
+  fragment: (own: string) => swap(own.slice(0, own.lastIndexOf("void main()")), "uniform vec3 uShade;", "uniform vec3 uShade, uFloorDim, uFloorPool, uGround; varying vec3 vOn;") + /* glsl */ `
+void main() {
+  float shade = (1. - getShadowMask()) * uFloor;
+  vec3 k = mix(vec3(1.), mix(uFloorDim, uFloorPool, poolAt(vec3(vOn.xy, 0.)) * max(0., 1. - uSpread)), uRoom) * mix(vec3(1.), uShade, shade);
+  k = pow(max(k, 0.), vec3(1. / 2.2));
+  float a = clamp(1. - min(k.r, min(k.g, k.b)), 0., 1.);
+  // A little noise, or a wide soft pool shows its steps.
+  float grain = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255. * step(.002, uRoom);
+  gl_FragColor = vec4(max(vec3(0.), uGround * (k - 1. + a) + grain * a), a);
+}`,
+};
+
+/** The light round a link: the line's own strip, seven times as wide, soft at both sides and both ends. It lies on what the line runs over and turns to the reader where the line is steep. */
+export const GLOW = {
+  vertex: (line: string) => ([
+    ["if (!passes(from.w))", "if (from.w < .01 || linkAt(end.y, 2).x + linkAt(end.y, 2).y < .001)"],
+    ["p += way * frame.z + side * frame.w;", "float steep = smoothstep(.12, .4, abs(way.z)); side = normalize(mix(vec3(-frame.y, frame.x, 0.), side, steep)); p += side * frame.w * uWide + eye * mix(.6, 3., steep);"],
+    ["p += eye * uLight *", "// "],
+    ["uniform float uUnit;", "uniform float uUnit, uWide;"],
+    ["vAcross = end.x == 0. ? sign(frame.w) : 0.;", "vAcross = sign(frame.w);"],
+  ] as const).reduce((text, [from, to]) => swap(text, from, to), line),
+  fragment: /* glsl */ `
+uniform float uGlow; varying vec4 vColor; varying float vAcross;
+void main() {
+  float run = runAt(), t = vAt3.x, side = max(0., 1. - abs(vAcross)), ahead = vAt3.y * 1.14 - t;
+  // Brightest where the light is now, while it runs.
+  float head = exp(-pow((ahead - .07) / .09, 2.)) * smoothstep(0., .1, vAt3.y) * (1. - smoothstep(.85, 1., vAt3.y));
+  float x = 1. - side, soft = exp(-6. * x * x) * smoothstep(0., .5, side), ends = smoothstep(0., .14, t) * smoothstep(1., .88, t);
+  float a = (run * .8 + head * 1.2 * vAt3.z) * soft * soft * ends * uGlow;
+  if (a < .0004) discard;
+  // Light is added before the screen's own curve, so its thin edge is paler than its middle.
+  gl_FragColor = vec4(mix(uFire, vColor.rgb, vFloor) * a, 1.);
+  #include <colorspace_fragment>
+  gl_FragColor.a = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)) * (1. - uAdded);
+}`,
+};

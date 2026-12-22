@@ -3,6 +3,7 @@
  * suggestions, lines and words, and where each of them is now (drags and layers apart included). It knows nothing of the
  * camera, the pointer or the page.
  */
+import { GROUND_LAYER as GROUND } from "../ground";
 import type { Cut, Flat, SolidBuild, SolidGhost, SolidLayer, SolidLine, SolidModel, StoredNode, StoredSlate, ViewPart } from "../types";
 import { flattenLoop } from "../geom";
 import type { P } from "../types";
@@ -19,14 +20,14 @@ import { makeShape, type Shape } from "./shape";
 
 export type Part = Omit<ViewPart, "shape" | "mesh"> & { shape: Shape };
 /** One thing in the drawing. key is `p:<part>`, `f:<flat note>`, `g:<suggestion>:<part>` or `l:<line>`. */
-interface Entry { key: string; part?: Part; flat?: Flat; ghost?: string; note?: NoteLook; at: V3; layer: string }
+export interface Entry { key: string; part?: Part; flat?: Flat; ghost?: string; note?: NoteLook; at: V3; layer: string }
 export interface Change { thickness?: number; base?: number; dx?: number; dy?: number; color?: ArrayLike<number> }
 /** What a person has hold of, or points at. */
 export interface Found { ids: string[]; part?: Part; cut?: Cut; flat?: Flat; point: V3; key: string }
 
+export interface ToDraw { words: Picture[]; fills: Picture[]; stickers: Array<{ sticker: Omit<Sticker, "uv">; key: string; from: "words" | "fills" }> }
+
 const WAITING = 0.42;
-/** What stands in no frame (../layers.ts). */
-const GROUND = "#ground";
 export const GHOST_COLOR = { light: "#6d28d9", dark: "#a78bfa" };
 
 export class Content {
@@ -48,20 +49,20 @@ export class Content {
   /** Words and edges are left out of a very large slate. */
   plain = false;
 
-  private notes = new Map<string, { look: NoteLook; words: Words | null; source: string }>();
-  private entries: Entry[] = [];
-  private index = new Map<string, number>();
-  private moves = new Map<string, V3>();
-  private layerOfPart = new Map<string, string>();
-  private layerOfNote = new Map<string, string>();
-  private partOfNote = new Map<string, Part>();
+  notes = new Map<string, { look: NoteLook; words: Words | null; source: string }>();
+  entries: Entry[] = [];
+  index = new Map<string, number>();
+  moves = new Map<string, V3>();
+  layerOfPart = new Map<string, string>();
+  layerOfNote = new Map<string, string>();
+  partOfNote = new Map<string, Part>();
   private restingOn = new Map<string, Part[]>();
   private alphas = new Map<string, number>();
-  private ends = new Map<string, { from: string; to: string; label?: string; share: number; size: number }>();
-  private drawnLines: Array<{ line: SolidLine; ghost: boolean; cut?: Cut; length: number }> = [];
+  ends = new Map<string, { from: string; to: string; label?: string; share: number; size: number }>();
+  drawnLines: Array<{ line: SolidLine; ghost: boolean; cut?: Cut; length: number }> = [];
   private readonly polygons = new WeakMap<object, P[]>();
-  private readonly words: Atlas;
-  private readonly fills: Atlas;
+  readonly words: Atlas;
+  readonly fills: Atlas;
   readonly pictures: Pictures;
   private readonly pen = document.createElement("canvas").getContext("2d");
   private shapesNow = "";
@@ -182,7 +183,7 @@ export class Content {
     this.origin = Number.isFinite(at?.x) && Number.isFinite(at?.y) ? at : null;
     this.title = String(slate.creative?.model?.workshop?.title ?? "Smart component");
   }
-  private boardBox = (flat: Flat) => {
+  boardBox = (flat: Flat) => {
     if (flat.box) return { x: flat.box.x, y: flat.box.y, w: flat.box.width, h: flat.box.height };
     return flat.reason === "board" && flat.noteId === "main" && this.origin ? { ...this.origin, w: 640, h: 400 } : null;
   };
@@ -215,21 +216,11 @@ export class Content {
       const change = this.changeOf(entry.part);
       x += change?.dx ?? 0; y += change?.dy ?? 0; z += this.lift(entry.part);
     } else if (entry.flat) {
-      const change = this.changes.get(entry.flat.noteId), under = this.topPart(entry.at[0], entry.at[1], entry.at[2]);
+      const change = this.changes.get(entry.flat.noteId), under = this.parts.get(entry.flat.restsOn ?? "");
       x += change?.dx ?? 0; y += change?.dy ?? 0;
       if (under) z += this.lift(under) + ((this.changeOf(under)?.thickness ?? under.thickness) - under.thickness);
     }
     return [x + move[0], y + move[1], z + move[2]];
-  }
-
-  /** The part whose top is at this place and height. */
-  private topPart(x: number, y: number, z: number): Part | undefined {
-    if (!this.changes.size) return undefined;
-    for (const part of this.parts.values()) {
-      const top = part.origin[2] + part.shape.max[2];
-      if (Math.abs(top - z) < 1e-6 && x >= part.origin[0] + part.shape.min[0] && x <= part.origin[0] + part.shape.max[0] && y >= part.origin[1] + part.shape.min[1] && y <= part.origin[1] + part.shape.max[1]) return part;
-    }
-    return undefined;
   }
 
   private tallOf = (entry: Entry) => { const change = entry.part && !entry.ghost ? this.changeOf(entry.part) : undefined; return change?.thickness !== undefined ? change.thickness / Math.max(1e-6, entry.part!.thickness) : 1; };
@@ -262,7 +253,7 @@ export class Content {
         shape: part?.shape ?? null, at: this.placeOf(entry), tall: this.tallOf(entry), color: part?.color ?? [0, 0, 0], alpha: this.alphaOf(entry) * (part?.color[3] ?? 1),
         mark: change?.color ?? (chosen ? this.accent : entry.ghost ? ghost : entry.key === this.hover ? this.accent : null), marked: change?.color || chosen ? 1 : 0.5,
         border: part && note?.border && part.noteIds.length === 1 && !/#\d+$/.test(part.id) ? { ...note.border, color: cssColor(note.border.color) } : null,
-        fill: slot && note ? { uv: this.uv(slot), x: note.x + note.w / 2 - entry.at[0], y: -(note.y + note.h / 2) - entry.at[1], w: note.w, h: note.h, angle: note.angle } : null,
+        fill: part && note?.rich ? { uv: slot ? this.uv(slot) : [0, 0, 0, 0], x: note.x + note.w / 2 - entry.at[0], y: -(note.y + note.h / 2) - entry.at[1], w: note.w, h: note.h, angle: note.angle } : null,
       };
     });
   }
@@ -320,7 +311,7 @@ export class Content {
       // Between layers a line comes down onto the top of the lower note, not behind it.
       if (!cut && this.spread && this.layerOfNote.get(end?.from ?? "") !== this.layerOfNote.get(end?.to ?? "")) (over > 0 ? b : a)[2] += this.spread * this.heightOf(over > 0 ? end?.to : end?.from);
       // Joined with a waiting note, a line is as see-through as the note.
-      return { from: [a[0], a[1], z0 + a[2] + lift], to: [b[0], b[1], z1 + b[2] + lift], color: line.color, half: Math.max(0.25, line.width / 2), length, alpha: (ghost ? WAITING + 0.2 : 1) * Math.min(this.alphaOfNote(end?.from), this.alphaOfNote(end?.to)) };
+      return { from: [a[0], a[1], z0 + a[2] + lift], to: [b[0], b[1], z1 + b[2] + lift], color: line.color, half: Math.max(0.25, line.width / 2), length, alpha: (ghost ? WAITING + 0.2 : 1) * (line.color[3] ?? 1) * Math.min(this.alphaOfNote(end?.from), this.alphaOfNote(end?.to)) };
     });
     this.lines.forEach((line, i) => {
       const at = this.index.get(`l:${line.id}`), end = this.ends.get(line.id);
@@ -332,7 +323,7 @@ export class Content {
     this.scene.moveLines(placed);
   }
 
-  private path(line: SolidLine): P[] {
+  path(line: SolidLine): P[] {
     let points = this.polygons.get(line);
     if (!points) this.polygons.set(line, (points = flatPath(line)));
     return points;
@@ -340,18 +331,38 @@ export class Content {
 
   // ─── Words, pictures ───────────────────────────────────────────────
 
-  private uv = (slot: { x: number; y: number; w: number; h: number }) => { const s = this.words.size; return [slot.x / s, slot.y / s, slot.w / s, slot.h / s]; };
+  uv = (slot: { x: number; y: number; w: number; h: number }) => { const s = this.words.size; return [slot.x / s, slot.y / s, slot.w / s, slot.h / s]; };
 
   /**
    * Draws words and pictures at the size they have on screen. `scale`: pixels to a unit; `seen`: whether a place is in
    * sight. → whether anything was drawn
    */
   paint(scale: number, seen: (p: V3, reach: number) => boolean): boolean {
-    const words: Picture[] = [], fills: Picture[] = [], stickers: Array<{ sticker: Omit<Sticker, "uv">; key: string; from: "words" | "fills" }> = [], under = this.dark ? 1 : 0;
+    const todo = this.toDraw((entry, _, reach) => (entry.key.startsWith("l:") || seen(this.placeOf(entry), reach) ? scale : Math.min(scale, 1) * 0.4));
+    const a = this.words.update(todo.words), b = this.fills.update(todo.fills);
+    if (a) this.scene.sheet("uWordSheet", this.words.canvas);
+    if (b) this.scene.sheet("uFills", this.fills.canvas);
+    this.laid = todo.stickers.filter(({ from }) => from === "words").map(({ sticker }) => sticker);
+    const drawn = this.stickersOf(todo, this.words, this.fills), now = JSON.stringify(drawn);
+    if (!a && !b && now === this.stuck) return false;
+    this.stuck = now;
+    this.scene.setStickers(drawn);
+    this.place();
+    return true;
+  }
+  private stuck = "";
+
+  /** What was drawn, each with its place on its sheet. */
+  stickersOf({ stickers }: ToDraw, words: Atlas, fills: Atlas): Sticker[] {
+    return stickers.flatMap(({ sticker, key, from }) => { const slot = (from === "words" ? words : fills).slots.get(key); return slot ? [{ ...sticker, uv: this.uv(slot) }] : []; });
+  }
+
+  /** Every note's words and pictures. `size`: the pixels to a unit it would like, for a thing (and its number) and how far it reaches. */
+  toDraw(size: (entry: Entry, item: number, reach: number) => number): ToDraw {
+    const words: Picture[] = [], fills: Picture[] = [], stickers: ToDraw["stickers"] = [], under = this.dark ? 1 : 0;
     this.entries.forEach((entry, item) => {
-      const { part, flat, note } = entry, place = this.placeOf(entry), top = part ? part.shape.max[2] : 0;
-      const near = (reach: number) => (seen(place, reach) ? scale : Math.min(scale, 1) * 0.4);
-      if (entry.key.startsWith("l:")) { this.label(entry, item, scale, words, stickers); return; }
+      const { part, flat, note } = entry, top = part ? part.shape.max[2] : 0, near = (reach: number) => size(entry, item, reach);
+      if (entry.key.startsWith("l:")) { this.label(entry, item, near(100), words, stickers); return; }
       if (flat && !note) {
         const box = this.boardBox(flat);
         if (!box) return;
@@ -385,19 +396,8 @@ export class Content {
         stickers.push({ key: name, from: "words", sticker: { item, x: x - entry.at[0], y: y - entry.at[1], z: top, w: w * lies.k, h: h * lies.k, angle: look.angle, kind: "words" } });
       }
     });
-    const a = this.words.update(words), b = this.fills.update(fills);
-    if (a) this.scene.sheet("uWordSheet", this.words.canvas);
-    if (b) this.scene.sheet("uFills", this.fills.canvas);
-    this.laid = stickers.filter(({ from }) => from === "words").map(({ sticker }) => sticker);
-    const drawn: Sticker[] = stickers.flatMap(({ sticker, key, from }) => { const slot = (from === "words" ? this.words : this.fills).slots.get(key); return slot ? [{ ...sticker, uv: this.uv(slot) }] : []; });
-    const now = JSON.stringify(drawn);
-    if (!a && !b && now === this.stuck) return false;
-    this.stuck = now;
-    this.scene.setStickers(drawn);
-    this.place();
-    return true;
+    return { words, fills, stickers };
   }
-  private stuck = "";
   private laid: Array<Omit<Sticker, "uv">> = [];
   /** The corners of all words that lie on notes, where they are now. */
   wordCorners = (rise: number): V3[][] => this.laid.flatMap(({ item, x, y, z, w, h, angle }) => {
@@ -428,7 +428,7 @@ export class Content {
   private sourceOf = (entry: Entry) => this.notes.get(entry.ghost ? `ghost\n${entry.ghost}\n${entry.part!.id}` : entry.note!.id)?.source ?? "";
 
   /** The words on a line: a small plate in the background's color that faces the reader. */
-  private label(entry: Entry, item: number, scale: number, words: Picture[], stickers: Array<{ sticker: Omit<Sticker, "uv">; key: string; from: "words" | "fills" }>) {
+  private label(entry: Entry, item: number, scale: number, words: Picture[], stickers: ToDraw["stickers"]) {
     const end = this.ends.get(entry.key.slice(2));
     if (!end?.label || !this.pen || this.plain) return;
     const font = `${end.size}px Manrope, Arial, sans-serif`, text = end.label.replace(/\s+/g, " ").slice(0, 120);
@@ -503,6 +503,13 @@ export class Content {
 
   holdsOthers = (part: Part) => this.restingOn.has(part.id);
 
+  /** The corners of one thing, from its place. */
+  boxOf({ part, flat, note }: Entry): { min: ArrayLike<number>; max: ArrayLike<number> } {
+    if (part) return part.shape;
+    const { w, h } = (note ?? (flat && this.boardBox(flat))) || { w: 0, h: 0 };
+    return { min: [-w / 2, -h / 2, 0], max: [w / 2, h / 2, 0] };
+  }
+
   /** The corners of everything (or of some notes), as it is drawn now or would be at another spread. */
   corners(ids?: Set<string>, spread = this.spread, rise = 1): V3[] {
     const was = this.spread, out: V3[] = [];
@@ -511,8 +518,7 @@ export class Content {
       if (entry.key.startsWith("l:") || this.hidden.has(entry.layer)) continue;
       const mine = entry.part ? entry.part.noteIds : [entry.flat!.noteId];
       if (ids && !mine.some((id) => ids.has(id))) continue;
-      const [x, y, z] = this.placeOf(entry), box = entry.note, flat = !entry.part && (box ?? this.boardBox(entry.flat!));
-      const min = entry.part ? entry.part.shape.min : flat ? [-flat.w / 2, -flat.h / 2, 0] : [0, 0, 0], max = entry.part ? entry.part.shape.max : flat ? [flat.w / 2, flat.h / 2, 0] : [0, 0, 0], tall = this.tallOf(entry);
+      const [x, y, z] = this.placeOf(entry), { min, max } = this.boxOf(entry), tall = this.tallOf(entry);
       for (const a of [min[0], max[0]]) for (const b of [min[1], max[1]]) for (const c of [min[2], max[2]]) out.push([x + a, y + b, (z + c * tall) * rise]);
     }
     this.spread = was;

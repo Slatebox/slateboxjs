@@ -15,7 +15,7 @@ export interface Picture {
   paint(pen: CanvasRenderingContext2D): void;
 }
 
-export interface Slot { x: number; y: number; w: number; h: number; scale: number; mark: string }
+export interface Slot { x: number; y: number; w: number; h: number; scale: number; mark: string; /** Placed, and still to be drawn. */ bare?: boolean }
 
 const GAP = 3;
 
@@ -52,6 +52,9 @@ export class Atlas {
   readonly slots = new Map<string, Slot>();
   private readonly shelves: Shelves;
   private readonly pen: CanvasRenderingContext2D | null;
+  private late?: () => boolean;
+  /** How much smaller than asked everything was drawn to fit. */
+  share = 1;
 
   constructor(readonly size: number, private readonly largest: number) {
     this.canvas = document.createElement("canvas");
@@ -60,16 +63,23 @@ export class Atlas {
     this.pen = this.canvas.getContext("2d");
   }
 
-  /** Draws what is new, changed, or shown much larger than it was drawn. → whether anything was drawn */
-  update(pictures: Picture[]): boolean {
+  /** Whether update() ran out of time with pictures still to draw: the same call again goes on from there. */
+  more = false;
+
+  /** Draws what is new, changed, or shown much larger than it was drawn, until `late` says stop. → whether anything was drawn */
+  update(pictures: Picture[], late?: () => boolean): boolean {
+    this.late = late;
+    this.more = false;
     const wanted = new Set(pictures.map((p) => p.key));
     for (const key of this.slots.keys()) if (!wanted.has(key)) this.slots.delete(key);
     const stale = pictures.filter((p) => {
       const slot = this.slots.get(p.key);
-      return !slot || slot.mark !== p.mark || slot.scale < this.scaleOf(p, 1) * 0.72;
+      return !slot || slot.bare || slot.mark !== p.mark || slot.scale < this.scaleOf(p, this.share) * 0.72;
     });
     if (!stale.length) return false;
     for (const p of stale) {
+      const slot = this.slots.get(p.key);
+      if (slot?.bare && slot.mark === p.mark) { this.paint(p, slot); continue; }
       if (this.draw(p, 1)) continue;
       this.again(pictures);
       return true;
@@ -91,6 +101,7 @@ export class Atlas {
       // Placed first and drawn after, so a sheet that does not fit costs no drawing.
       const placed = tallest.map((p) => [p, this.reserve(p, share)] as const);
       if (placed.some(([, slot]) => !slot)) continue;
+      this.share = share;
       for (const [p, slot] of placed) this.paint(p, slot!);
       return;
     }
@@ -109,6 +120,7 @@ export class Atlas {
 
   private paint(p: Picture, slot: Slot) {
     this.slots.set(p.key, slot);
+    if ((slot.bare = Boolean(this.late?.()))) { this.more = true; return; }
     const pen = this.pen;
     if (!pen) return;
     pen.save();

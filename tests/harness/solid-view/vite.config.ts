@@ -10,5 +10,7 @@ export default defineConfig({
   root,
   cacheDir: resolve(tmpdir(), 'slatebox-solid-view-vite'),
   server: { port: Number(process.env.PORT) || 5461, strictPort: true, hmr: false, watch: null, fs: { strict: false } },
+  // Every package a page here can ask for, found before the first page opens: one found later reloads the page under a test.
+  optimizeDeps: { entries: ['tests/harness/solid-view/index.html', 'src/index.ts', 'src/solid/index.ts', 'src/solid/view/solid-stage.ts'], include: ['three', 'manifold-3d', 'earcut', 'fflate'] },
   resolve: { alias: { '@svgdotjs/svg.js': resolve(root, 'node_modules/@svgdotjs/svg.js') } },
 })

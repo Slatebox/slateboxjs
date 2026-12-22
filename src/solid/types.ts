@@ -500,7 +500,7 @@ export interface ViewBox {
 
 export type ViewName = "top" | "front" | "side" | "corner";
 export type ViewProblem =
-  /** No WebGL2, or the context was lost twice: show the software-drawn picture. */
+  /** No WebGL2, or the context was lost twice (once, while presenting): show the software-drawn picture, or the flat step. */
   | "no_webgl"
   | "context_lost"
   /** Frames are slow: labels and pixel ratio were lowered. */
@@ -539,6 +539,15 @@ export interface SolidViewOptions {
   phone: boolean;
   /** The 2D view the first frame matches before it tilts; absent: fit. */
   startView?: ViewBox;
+  /**
+   * For a presentation: hidden until the first shot(), takes no input, shows nothing of an editor, and is calm (a shot is
+   * a cut) when this says so, whatever the device asks for. Read again at each shot.
+   */
+  presenting?: {
+    calm: boolean;
+    /** For pictures only (an export, a test): a browser that draws in software will do, however slow. */
+    still?: boolean;
+  };
   ghosts?: SolidGhost[];
   onSelect(ids: string[]): void;
   /** gesture: false for a one-off change; true while a drag's change is the last of a held gesture. */
@@ -567,6 +576,54 @@ export interface SolidShot {
   look?: string;
 }
 
+/** Who is in the light while presenting. Used by the next shot(), and kept until it is set again. */
+export interface SolidCast {
+  /** Notes in the light. Absent: all. */
+  lit?: string[];
+  /** Not drawn at all (the step's hidden notes, and captions the page draws itself). */
+  hidden?: string[];
+  /** Never rise: style art that lies on the ground. */
+  flat?: string[];
+  /** Rise only a little (12%). */
+  low?: string[];
+  /** Extra height in slate units, by note. */
+  up?: Record<string, number>;
+  /** Links the light runs along, one list per hop, in order. It runs a link's own way, or on from where it is; "<" before an id: against it. */
+  hops?: string[][];
+  /** Notes that hinge up on their bottom edge. */
+  stand?: string[];
+}
+
+/** What a step of a presentation shows, for moveFor(). */
+export interface SolidStep {
+  /** rise (or absent), follow, layers or hold. One the slate cannot show is `rise`. */
+  move?: string;
+  /** Notes in the light; notes in the step's flat frame; notes not shown; style art. */
+  lit?: string[];
+  framed?: string[];
+  hidden?: string[];
+  flat?: string[];
+  /** Which step of a run of 3D steps this is, from 0: each looks from the other side. */
+  nth?: number;
+  /** In place of the move's own. */
+  turn?: number;
+  tilt?: number;
+  lens?: number;
+  spread?: number;
+  look?: string;
+  /** The step's flat view: 3D never comes much nearer. */
+  view?: ViewBox;
+  margins: Margins;
+}
+
+/** Room to leave at the sides of the screen, in pixels. */
+export interface Margins {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
 export interface SolidView {
   /** noteIds: the notes that may differ; absent, all. */
   refresh(noteIds?: string[]): void;
@@ -580,6 +637,16 @@ export interface SolidView {
   setLayers(o: { spread: number; hidden?: string[]; faded?: string[] }): void;
   /** Presenting: frame a place on the slate from an angle. Resolves when it has settled; a newer call takes over from where the last one is. */
   shot(to: SolidShot, how?: { ms?: number }): Promise<void>;
+  /** Presenting: who is lit, hidden, flat and floating. Moves with the next shot. */
+  cast(to: SolidCast): void;
+  /** Builds pictures, shaders and the shadow map for this shot out of sight. false: it cannot be shown; stay flat. */
+  prepare(to: SolidShot, cast: SolidCast): Promise<boolean>;
+  /** The shot and the cast that show a step with a move, from the slate's own links, frames and holes. Waits for the slate. null: there is nothing to show. */
+  moveFor(step: SolidStep): Promise<{ shot: SolidShot; cast: SolidCast } | null>;
+  /** The frame that holds these notes, with their height and angle, inside the margins. Right once a prepare() has been answered. Also exported as a pure function. */
+  frameFor(to: Omit<SolidShot, "frame">, cast: SolidCast, margins: Margins): ViewBox;
+  /** The picture on screen now, for a still. */
+  snapshot(width: number, height: number): Promise<Blob>;
   /** The 2D view that shows what the 3D view shows, for going back. */
   frame2d(): ViewBox;
   destroy(): void;

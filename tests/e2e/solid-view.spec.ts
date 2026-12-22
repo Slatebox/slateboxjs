@@ -9,7 +9,7 @@ const open = async (page: Page, query: string) => {
   await page.waitForFunction(() => (window as any).harness?.ready);
 };
 // The first frame says "still" for a moment before the camera sets off, so the camera is asked too.
-const still = (page: Page) => page.waitForFunction(() => { const { engine, view } = (window as any).harness; return document.querySelector<HTMLElement>(".sbv")?.dataset.state === "still" && engine.builds > 0 && view.opened && !view.anim; });
+const still = (page: Page) => page.waitForFunction(() => { const { engine, view } = (window as any).harness; return document.querySelector<HTMLElement>(".sbv")?.dataset.state === "still" && engine.builds > 0 && (view.stage ? !view.stage.moving : view.opened && !view.anim); });
 
 /** How far apart two pictures are: the share of pixels that differ by more than 24 of 255 in any color, and the mean difference. */
 const compare = (page: Page, a: Buffer, b: Buffer) => page.evaluate(async ([one, two]) => {
@@ -224,4 +224,120 @@ test("words lie beside a hole cut through them, and a hole with a name keeps it"
     await still(page);
     expect([angle, (await names(page)).filter((one) => one.opacity === 1).map((one) => one.name).sort()]).toEqual([angle, angle === "corner" ? ["Pocket", "Ring"] : ["Plate", "Pocket", "Ring"]]);
   }
+});
+
+test.describe("presenting", () => {
+  const margins = { top: 64, right: 40, bottom: 120, left: 40 };
+  const present = async (page: Page, query: string) => { await open(page, `${query}&present`); return page.evaluate(() => getComputedStyle(document.querySelector(".sbv")!).visibility); };
+
+  test("hidden until the first shot, whose flat frame is the 2D canvas; then the slate rises, and settles into the same frame", async ({ page }) => {
+    expect(await present(page, "slate=system-in-layers&two")).toBe("hidden");
+    const frame = await page.evaluate(async () => {
+      const { harness } = window as any;
+      await new Promise((done) => setTimeout(done, 400));
+      const { x, y, width, height } = harness.two.canvas.viewbox(), frame = { x, y, width, height };
+      const ready = await harness.view.prepare({ frame, turn: 13, tilt: 34, lens: 0.5 }, {});
+      return { frame, ready, seen: getComputedStyle(document.querySelector(".sbv")!).visibility };
+    });
+    expect([frame.ready, frame.seen]).toEqual([true, "hidden"]);
+    await page.evaluate((f) => (window as any).harness.view.shot({ frame: f, rise: 0 }, { ms: 0 }), frame.frame);
+    const three = await page.screenshot();
+    await page.evaluate((f) => (window as any).harness.view.shot({ frame: f, turn: 13, tilt: 34, lens: 0.5 }, { ms: 300 }), frame.frame);
+    const risen = await page.screenshot();
+    await page.evaluate((f) => (window as any).harness.view.shot({ frame: f, rise: 0 }, { ms: 300 }), frame.frame);
+    const back = await page.screenshot();
+    await page.evaluate(() => { document.getElementById("two")!.style.visibility = "visible"; document.getElementById("host")!.style.display = "none"; });
+    const two = await page.screenshot(), first = await compare(page, three, two);
+    console.log("presenting: the first frame against 2D", first);
+    expect(first.share).toBeLessThan(0.012);
+    expect((await compare(page, risen, three)).share).toBeGreaterThan(0.1);
+    expect((await compare(page, back, three)).share).toBeLessThan(0.001);
+  });
+
+  test("a cast: what is hidden is gone, what is lit has its 2D color, what is not lit is darker", async ({ page }) => {
+    await present(page, "slate=system-in-layers");
+    const seen = await page.evaluate(async (margins) => {
+      const { harness } = window as any, { view } = harness, to = { turn: 13, tilt: 34, lens: 0.5 }, lit = ["orders", "users"], cast = { lit, hidden: ["search"], up: { orders: 16 } };
+      if (!(await view.prepare({ ...to, frame: { x: 0, y: 0, width: 100, height: 100 } }, cast))) return null;
+      view.cast(cast);
+      await view.shot({ ...to, frame: view.frameFor(to, { lit: ["data"] }, margins) }, { ms: 0 });
+      const { project } = await import("/src/solid/view/camera.ts" as any), screen = { width: innerWidth, height: innerHeight };
+      // Near a top corner of the note, clear of its words.
+      const spot = (id: string) => { const part = view.content.parts.get(id), [x, y, z] = view.stage.topOf(`p:${id}`), { min, max } = part.shape; const at = project(view.camera, screen, [x, y - (max[1] - min[1]) * 0.38, z]); return { x: Math.round(at.x), y: Math.round(at.y), color: part.color.slice(0, 3).map((c: number) => Math.round(c * 255)) }; };
+      return Object.fromEntries(["orders", "users", "search", "files", "data"].map((id) => [id, spot(id)]));
+    }, margins);
+    expect(seen).not.toBeNull();
+    const shown = await page.screenshot(), at = (id: string) => page.evaluate(async ({ data, x, y }) => { const image = new Image(); image.src = `data:image/png;base64,${data}`; await image.decode(); const c = document.createElement("canvas"); c.width = image.width; c.height = image.height; const pen = c.getContext("2d")!; pen.drawImage(image, 0, 0); return [...pen.getImageData(x, y, 1, 1).data].slice(0, 3); }, { data: shown.toString("base64"), ...seen![id] });
+    const off = (a: number[], b: number[]) => Math.max(...a.map((v, i) => Math.abs(v - b[i]))), sum = (a: number[]) => a[0] + a[1] + a[2];
+    for (const id of ["orders", "users"]) expect(off(await at(id), seen![id].color)).toBeLessThanOrEqual(2);
+    expect(sum(await at("files"))).toBeLessThan(sum(seen!.files.color) * 0.85);
+    // Where the hidden note was is the frame it stood on, out of the light.
+    expect(off(await at("search"), await at("data"))).toBeLessThan(12);
+  });
+
+  test("the notes a frame is asked for are inside the margins on every fixture that has any, layers apart too", async ({ page }) => {
+    test.setTimeout(120_000);
+    for (const { id, model } of solidFixtures()) {
+      if (!model.solids.length || model.solids.length > 600 || id === "picture-notes") continue;
+      await present(page, `slate=${id}&calm`);
+      const off = await page.evaluate(async (margins) => {
+        const { view } = (window as any).harness, { project } = await import("/src/solid/view/camera.ts" as any), screen = { width: innerWidth, height: innerHeight }, out: any[] = [];
+        for (const to of [{ turn: 13, tilt: 34, lens: 0.5 }, { turn: -10, tilt: 43, lens: 0.4, spread: 1 }]) {
+          const ready = await view.prepare({ ...to, frame: { x: 0, y: 0, width: 1000, height: 700 } }, {});
+          await view.shot({ ...to, frame: view.frameFor(to, {}, margins) }, { ms: 900 });
+          const seen = view.stage.corners(view.stage.cast, { rise: 1, spread: to.spread ?? 0 }).map((p: any) => project(view.camera, screen, p)), x = seen.map((p: any) => p.x), y = seen.map((p: any) => p.y);
+          out.push(ready, Math.max(margins.left - Math.min(...x), Math.max(...x) - (screen.width - margins.right), margins.top - Math.min(...y), Math.max(...y) - (screen.height - margins.bottom)) < 0.5);
+        }
+        return out;
+      }, margins);
+      expect([id, ...off]).toEqual([id, true, true, true, true]);
+    }
+  });
+
+  test("a step with a picture its host will not share stays flat", async ({ page }) => {
+    await page.route("https://example.com/**", (route) => route.abort());
+    await present(page, "slate=picture-notes");
+    const ask = (cast: object) => page.evaluate((c) => (window as any).harness.view.prepare({ frame: { x: 0, y: 0, width: 1100, height: 500 }, tilt: 34 }, c), cast);
+    expect(await ask({})).toBe(false);
+    expect(await ask({ hidden: ["photo", "sign"] })).toBe(true);
+  });
+
+  test("a press goes through to the page, and preparing the next step changes nothing on screen", async ({ page }) => {
+    await present(page, "slate=boss-on-plate");
+    await page.evaluate(async (margins) => { const { view } = (window as any).harness, to = { turn: 12, tilt: 41, lens: 0.6 }; await view.prepare({ ...to, frame: { x: 0, y: 0, width: 900, height: 600 } }, {}); await view.shot({ ...to, frame: view.frameFor(to, {}, margins) }, { ms: 0 }); }, margins);
+    await still(page);
+    // The page itself would scroll under the wheel.
+    await page.evaluate(() => { document.documentElement.style.overflow = "hidden"; });
+    const camera = () => page.evaluate(() => ({ ...(window as any).harness.view.camera })), at = await camera();
+    await page.mouse.move(600, 400);
+    await page.mouse.down();
+    await page.mouse.move(700, 450, { steps: 4 });
+    await page.mouse.up();
+    await page.mouse.wheel(0, 200);
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => [(window as any).harness.calls, (window as any).harness.pointer ?? null, Boolean(document.elementFromPoint(600, 400)?.closest(".sbv"))])).toEqual([[], null, false]);
+    expect(await camera()).toEqual(at);
+    const before = await page.screenshot();
+    expect(await page.evaluate(() => (window as any).harness.view.prepare({ frame: { x: 200, y: 200, width: 200, height: 130 }, tilt: 20, turn: -30 }, { lit: [], flat: ["plate"] }))).toBe(true);
+    expect((await compare(page, before, await page.screenshot())).share).toBe(0);
+  });
+
+  test("a still is the picture on screen, its background too, at any size", async ({ page }) => {
+    await open(page, "slate=system-in-layers&present&wait");
+    const [same, large] = await page.evaluate(async (margins) => {
+      const { harness } = window as any;
+      harness.slate = { ...harness.slate, options: { ...harness.slate.options, containerStyle: { backgroundColor: "#ffffff", backgroundColorAsGradient: true, backgroundGradientColors: ["#ffe9c9", "#bcd8ff"], backgroundGradientAngle: 90 } } };
+      harness.mount();
+      const { view } = harness, to = { turn: 13, tilt: 34, lens: 0.5 };
+      await view.prepare({ ...to, frame: { x: 0, y: 0, width: 1400, height: 1100 } }, {});
+      await view.shot({ ...to, frame: view.frameFor(to, {}, margins) }, { ms: 0 });
+      const text = async (blob: Blob) => new Promise<string>((done) => { const reader = new FileReader(); reader.onload = () => done(String(reader.result).split(",")[1]); reader.readAsDataURL(blob); });
+      return [await text(await view.snapshot(1200, 800)), await text(await view.snapshot(1920, 1280))];
+    }, margins);
+    await still(page);
+    const shown = await page.screenshot(), apart = await compare(page, shown, Buffer.from(same, "base64"));
+    console.log("a still against the screen", apart);
+    expect(apart.share).toBeLessThan(0.01);
+    expect(await page.evaluate(async (data) => { const image = new Image(); image.src = `data:image/png;base64,${data}`; await image.decode(); return [image.width, image.height]; }, large)).toEqual([1920, 1280]);
+  });
 });

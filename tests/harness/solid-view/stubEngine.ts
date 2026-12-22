@@ -8,7 +8,7 @@ import earcut from "earcut";
 import { flattenLoop, loopArea, loopBounds, pointAt, reverseLoop } from "../../../src/solid/geom";
 import { slateLineLayout } from "../../../src/core/slateLines";
 import { notePos } from "../../../src/core/notePos";
-import { simpleLayers } from "./layers";
+import { solidLayers } from "../../../src/solid/layers";
 import { cssColor } from "../../../src/solid/view/look";
 import type { Cut, Loop, P, Region, Seg, Solid, SolidBuild, SolidEngine, SolidLine, SolidModel, StoredSlate, ViewPart } from "../../../src/solid/types";
 
@@ -97,9 +97,8 @@ export function createStubEngine(resolve: (slate: StoredSlate) => SolidModel, { 
       const removed = [...before.keys()].filter((id) => !now.has(id));
       before = now;
       if (delay) await new Promise((done) => setTimeout(done, delay));
-      const { cuts, flats, lines, issues, space, bounds } = model, links = slate.nodes.flatMap((n) => (n.relationships?.associations ?? []).map((a) => ({ from: String(a.parentId ?? n.options.id), to: String(a.childId) })));
-      const middles = new Map(slate.nodes.map(({ options: o }) => { const { x, y } = notePos(o, 0); return [String(o.id), [x + o.width / 2, -(y + o.height / 2)] as [number, number]]; }));
-      return { rev: mine, parts: sent, removed, cuts, flats, lines, layers: simpleLayers(model, links, middles), issues, space, bounds } satisfies SolidBuild;
+      const { cuts, flats, lines, issues, space, bounds } = model;
+      return { rev: mine, parts: sent, removed, cuts, flats, lines, layers: solidLayers(model), issues, space, bounds } satisfies SolidBuild;
     },
     check: none, write: none, picture: none, destroy() { before = new Map(); },
   };
@@ -177,17 +176,18 @@ export function simpleModel(slate: StoredSlate): SolidModel {
     if (under) { if (depth === null || depth >= under.thickness) under.regions[0].holes.push(reverseLoop(n.loop)); else under.pockets.push({ noteId: n.id, region, depth }); }
     cuts.push({ noteId: n.id, regions: [region], depth, solidIds: under ? [under.id] : [] });
   }
-  const topAt = (p: P) => Math.max(0, ...adds.filter((a) => inside(a.points, p)).map((a) => made.get(a.id)!.base + made.get(a.id)!.thickness));
+  /** What a flat note lies on: the highest solid under its middle. */
+  const lies = (o: Record<string, any>) => { const { x, y } = notePos(o, 0), top = (s: Solid) => s.base + s.thickness, on = adds.filter((a) => inside(a.points, [x + o.width / 2, -(y + o.height / 2)])).map((a) => made.get(a.id)!).sort((a, b) => top(b) - top(a))[0]; return on ? { z: top(on), restsOn: on.id } : { z: 0 }; };
   const baseOf = (id: string) => made.get(id)?.base ?? 0;
   const lines: SolidLine[] = slateLineLayout(slate).lines.map((line) => {
     const stored = slate.nodes.flatMap((n) => n.relationships.associations).find((a) => a.id === line.id), color = cssColor(String(stored?.lineColor ?? "#64748b")), a = baseOf(line.from), b = baseOf(line.to);
     const heads = [line.arrowStart, line.arrowEnd].filter(Boolean).map((head) => { const { tip, size, angle } = head!, c = Math.cos(angle), s = Math.sin(angle); return [[0, 0], [-size, 0.4 * size], [-size, -0.4 * size]].map(([u, v]): P => [tip[0] + u * c - v * s, -(tip[1] + u * s + v * c)]); });
-    return { id: line.id, path: linePath(line.commands), width: line.width, z: Math.max(a, b), ...(a !== b && { zEnds: [a, b] as [number, number] }), color: color.slice(0, 3), heads };
+    return { id: line.id, ends: [line.from, line.to], path: linePath(line.commands), width: line.width, z: Math.max(a, b), ...(a !== b && { zEnds: [a, b] as [number, number] }), color: color.slice(0, 3), heads };
   });
   const box = loopBounds(solids.flatMap((s) => s.regions.map((r) => r.outer)));
   return {
     v: 1, space: { mmPerUnit: space.mmPerUnit ?? null, unit: space.unit ?? "mm", thickness: space.thickness ?? null }, solids, cuts,
-    flats: notes.filter((n) => n.kind === "flat").map((n) => ({ noteId: n.id, reason: n.o.solidKind === "flat" ? "set" : n.o.image ? "picture" : n.o.svgContent ? "artwork" : n.o.ink ? "ink" : "no_fill", z: topAt([notePos(n.o, 0).x + n.o.width / 2, -(notePos(n.o, 0).y + n.o.height / 2)]) })),
+    flats: notes.filter((n) => n.kind === "flat").map((n) => ({ noteId: n.id, reason: n.o.solidKind === "flat" ? "set" : n.o.image ? "picture" : n.o.svgContent ? "artwork" : n.o.ink ? "ink" : "no_fill", ...lies(n.o) })),
     lines, issues: [], bounds: box ? { min: [...box.min, Math.min(...solids.map((s) => s.base))], max: [...box.max, Math.max(...solids.map((s) => s.base + s.thickness))] } : { min: [0, 0, 0], max: [0, 0, 0] },
   };
 }

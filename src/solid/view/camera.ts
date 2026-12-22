@@ -6,7 +6,7 @@
  * the middle of the screen. `lens` 0 has no perspective; a stronger lens keeps everything on the target's plane the same
  * size, so changing it never zooms.
  */
-import type { ViewBox } from "../types";
+import type { Margins, SolidShot, ViewBox } from "../types";
 
 export type V3 = [number, number, number];
 
@@ -115,10 +115,8 @@ export function lookAt(frame: ViewBox, screen: Screen): Pick<CameraState, "x" | 
   return { x: frame.x + frame.width / 2, y: -(frame.y + frame.height / 2), z: 0, half: Math.max(frame.height, frame.width / shape, 1e-3) / 2 };
 }
 
-export interface Edges { top: number; right: number; bottom: number; left: number }
-
 /** The same angle, with every point in sight inside the margins (pixels). */
-export function fitPoints(s: CameraState, screen: Screen, points: V3[], margin: Edges): CameraState {
+export function fitPoints(s: CameraState, screen: Screen, points: V3[], margin: Margins): CameraState {
   if (!points.length) return s;
   const { right, up } = axes(s);
   let x = Infinity, y = Infinity, x2 = -Infinity, y2 = -Infinity;
@@ -137,6 +135,12 @@ export function fitPoints(s: CameraState, screen: Screen, points: V3[], margin: 
   const along = (y + y2) / 2 + ((margin.top - margin.bottom) / 2) * k - dot(middle, up);
   const at = add(add(middle, right, across), up, along);
   return { ...s, x: at[0], y: at[1], z: at[2], half: (k * screen.height) / 2 };
+}
+
+/** How a shot looks at its frame, each number inside its limits. */
+export function angleOf(to: Omit<SolidShot, "frame">): Omit<CameraState, "x" | "y" | "z" | "half"> {
+  const share = (v: number | undefined, otherwise = 0) => clamp(v ?? otherwise, 0, 1), rise = share(to.rise, 1);
+  return { turn: to.turn ?? 0, tilt: clamp(to.tilt ?? 0, 0, TILT_MAX), lens: share(to.lens), rise, light: rise > 0 ? 1 : 0, spread: share(to.spread) };
 }
 
 /** Slow at both ends. */

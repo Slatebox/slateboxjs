@@ -3,7 +3,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { solidFixtures } from "../fixtures/solid/index.mjs";
 import { Atlas, Shelves, type Picture } from "../../src/solid/view/atlas";
-import { axes, between, fitPoints, FLAT, frameOf, lookAt, onLevel, orbit, pan, pivotOn, project, ray, TILT_MAX, zoomAt, type CameraState, type V3 } from "../../src/solid/view/camera";
+import * as camera from "../../src/solid/view/camera";
+import { frameFor } from "../../src/solid/view/stage/frame";
+import { angleOf, axes, between, fitPoints, FLAT, frameOf, lookAt, onLevel, orbit, pan, pivotOn, project, ray, TILT_MAX, zoomAt, type CameraState, type V3 } from "../../src/solid/view/camera";
 import { layWords, readNote } from "../../src/solid/view/notes";
 import { pick } from "../../src/solid/view/pick";
 import { namePlaces, wordsPlace } from "../../src/solid/view/places";
@@ -76,6 +78,23 @@ describe("camera", () => {
   it("has the slate's x to the right and its top at the top", () => {
     const { right, up, eye } = axes(FLAT);
     near(right, [1, 0, 0]); near(up, [0, 1, 0]); near(eye, [0, 0, 1]);
+  });
+});
+
+describe("the frame of a shot", () => {
+  const points: V3[] = [[0, 0, 0], [900, -500, 0], [900, 0, 80], [0, -500, 80], [300, -200, 260]], margins = { top: 64, right: 30, bottom: 150, left: 50 };
+  it("holds every point inside the margins, and wastes no room, at every angle and lens a step may have", () => {
+    for (const screen of [{ width: 1440, height: 810 }, { width: 390, height: 844 }]) for (const tilt of [0, 34, 45, 60]) for (const turn of [0, -25, 13]) for (const lens of [0, 0.5, 1]) for (const rise of [0, 1]) {
+      const to = { turn, tilt, lens, rise }, frame = frameFor(camera, points, to, screen, margins), s: CameraState = { ...FLAT, ...lookAt(frame, screen), ...angleOf(to) };
+      const seen = points.map(([x, y, z]) => project(s, screen, [x, y, z * rise])), x = seen.map((p) => p.x), y = seen.map((p) => p.y), room = [screen.width - 80, screen.height - 214], used = [Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y)];
+      expect(Math.min(...x)).toBeGreaterThan(49.5); expect(Math.max(...x)).toBeLessThan(screen.width - 29.5);
+      expect(Math.min(...y)).toBeGreaterThan(63.5); expect(Math.max(...y)).toBeLessThan(screen.height - 149.5);
+      expect(Math.max(used[0] / room[0], used[1] / room[1])).toBeGreaterThan(0.98);
+      expect(frame.width / frame.height).toBeCloseTo(screen.width / screen.height, 6);
+    }
+  });
+  it("never comes nearer than the 2D canvas can, and has an answer for one point", () => {
+    expect(frameFor(camera, [[5, -5, 0]], {}, screen, margins).height).toBeCloseTo(40, 6);
   });
 });
 

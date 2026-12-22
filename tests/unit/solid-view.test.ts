@@ -10,11 +10,11 @@ import type { Item, LineItem, Sticker } from "../../src/solid/view/scene";
 import type { SolidEngine, SolidViewOptions, StoredSlate } from "../../src/solid/types";
 
 const drawn = vi.hoisted(() => ({ scenes: [] as any[], fail: null as Error | null }));
-vi.mock("../../src/solid/view/scene", () => ({
+vi.mock("../../src/solid/view/scene", async (original) => { const { EVERYDAY, FLOOR_F, FLOOR_V, HEM_V, LINE_V, ROW, SOLID_V } = await original<typeof import("../../src/solid/view/scene")>(); return { EVERYDAY, ROW,
   SolidScene: class {
     canvas = document.createElement("canvas");
     items: Item[] = []; lines: LineItem[] = []; stickers: Sticker[] = []; states: CameraState[] = []; drawEdges = true; frames = 0; gone = false; ratio = 0; meshed = 0;
-    constructor() { if (drawn.fail) throw drawn.fail; drawn.scenes.push(this); }
+    constructor(public options: { shadows: number }) { if (drawn.fail) throw drawn.fail; drawn.scenes.push(this); }
     setLook() {} sheet() {} shadowsChanged() {} setRibbons() {}
     setItems(items: Item[]) { this.items = items; this.meshed++; }
     moveItems(items = this.items) { this.items = items; }
@@ -23,8 +23,20 @@ vi.mock("../../src/solid/view/scene", () => ({
     resize(_: unknown, ratio: number) { this.ratio = ratio; }
     draw(s: CameraState) { this.frames++; this.states.push(s); }
     dispose() { this.gone = true; }
+    // What a stage uses of it: the shaders it changes, the numbers it sends, and a frame, kept as the camera it was drawn from.
+    u: any = new Proxy({}, { get: (all: any, name) => (all[name] ??= { value: { set() {} } }) });
+    floor = { material: { vertexShader: FLOOR_V, fragmentShader: FLOOR_F }, position: { set() {} }, scale: { set() {} } }; glassLines = { material: { vertexShader: LINE_V, clone: () => ({}) } }; glassStickers = {};
+    sun = { castShadow: false, shadow: { mapSize: { set() {} } } }; solid = { visible: true, material: { vertexShader: SOLID_V } }; hem = { visible: true, material: { vertexShader: HEM_V, clone: () => ({}) } }; behind = {}; edges = {}; glass = { material: { vertexShader: SOLID_V } }; glassDepth = {}; glassEdges = {}; private aimed: any = null;
+    scene = { children: [] };
+    mesh(material: object) { return { material }; }
+    picture() { return { dispose() {} }; }
+    stickerSheet(all: Sticker[]) { return { instanceCount: all.length, dispose() {} }; }
+    numbers(rows: number) { return { image: { height: rows, data: new Float32Array(rows * ROW * 4) }, dispose() {} }; }
+    aim(s: CameraState) { this.aimed = { ...s }; }
+    shine() {}
+    show() { this.frames++; this.states.push(this.aimed); }
   },
-}));
+}; });
 const { mountSolidView } = await import("../../src/solid/view");
 const { View, ANGLES } = await import("../../src/solid/view/view");
 const { project } = await import("../../src/solid/view/camera");
@@ -53,6 +65,7 @@ async function mount(more: Partial<SolidViewOptions> & { slate?: StoredSlate } =
   const host = document.createElement("div"), on = { onSelect: vi.fn(), onEdit: vi.fn(), onOpenIn2D: vi.fn(), onProblem: vi.fn(), onPointer: vi.fn(), onDrag: vi.fn(), onGhost: vi.fn() };
   document.body.append(host);
   const options = { slate: diagram(), engine, readOnly: false, phone: false, ...on, ...more } as SolidViewOptions, view = mountSolidView(host, options) as InstanceType<typeof View>;
+  if (more.presenting) await vi.dynamicImportSettled();
   await settle();
   const scene = drawn.scenes[drawn.scenes.length - 1], root = host.querySelector(".sbv") as HTMLElement;
   /** The screen place of a slate point (y down) at a height. */
@@ -132,6 +145,8 @@ describe("opening", () => {
     expect(onProblem.mock.calls).toEqual([["no_webgl"]]);
     view.refresh(); view.fit(); view.view("top"); view.setGhosts([]); view.setPeers([]); view.select([]); view.setLayers({ spread: 1 });
     expect(view.frame2d()).toEqual(box);
+    view.cast({});
+    expect(view.frameFor({}, {}, { top: 0, right: 0, bottom: 0, left: 0 })).toEqual(box);
     view.destroy();
     expect(host.children.length).toBe(0);
   });
@@ -589,6 +604,251 @@ describe("shots", () => {
     expect(done).toEqual(["one", "two"]);
     expect(view.camera).toMatchObject({ rise: 0, light: 0, tilt: 0, lens: 0, x: 650, y: -200, half: 100 });
     expect(scene.states.length).toBeGreaterThan(count + 20);
+  });
+});
+
+describe("presenting", () => {
+  const present = async (more: Parameters<typeof mount>[0] = {}, engine?: SolidEngine) => {
+    const page = await mount({ presenting: { calm: false }, ...more }, engine), { stage } = page.view as any;
+    // A note and a line as the graphics card has them.
+    const now = (id: string) => stage.noteNow(`p:${id}`), all = () => page.view.content.entries.filter((e) => !e.key.startsWith("l:")).map((e) => stage.noteNow(e.key));
+    return { ...page, stage, now, all, link: (id: string) => stage.linkNow(id) };
+  };
+  // prepare() lets the page go on between its slices, on timers.
+  const answered = async <T,>(asked: Promise<T>): Promise<T> => { let done = false; void asked.then(() => { done = true; }, () => { done = true; }); while (!done) { await settle(); await new Promise((go) => setTimeout(go, 0)); } return asked; };
+  const frame2d = { x: 100, y: 100, width: 900, height: 600 }, shot = { frame: frame2d, turn: 13, tilt: 34, lens: 0.5 };
+  it("stays hidden, and draws nothing, until the first shot", async () => {
+    const { scene, root, view } = await present();
+    expect([scene.frames, root.style.visibility]).toEqual([0, "hidden"]);
+    void view.shot({ frame: frame2d, rise: 0 }, { ms: 0 });
+    // Drawn by the time the call is over, so the page never shows it empty.
+    expect([scene.frames, root.style.visibility]).toEqual([1, ""]);
+    expect(scene.states[0]).toMatchObject({ x: 550, y: -400, half: 300, turn: 0, tilt: 0, rise: 0, light: 0, lens: 0 });
+  });
+  it("sets out from its own frame, flat, when the first shot has a way to go", async () => {
+    const { scene, view } = await present();
+    void view.shot(shot, { ms: 500 });
+    expect(scene.states[0]).toMatchObject({ x: 550, y: -400, half: 300, tilt: 0, rise: 0, light: 0 });
+    await settle();
+    expect(view.camera).toMatchObject({ x: 550, y: -400, half: 300, tilt: 34, turn: 13, rise: 1, light: 1 });
+  });
+  it("keeps a shot asked for before there is a slate, and only the newest", async () => {
+    const engine = createStubEngine(simpleModel), build = engine.build.bind(engine);
+    let go = () => {};
+    engine.build = async (request) => { await new Promise<void>((done) => { go = done; }); return build(request); };
+    const { view, scene } = await present({}, engine), done: string[] = [];
+    void view.shot(shot, { ms: 0 }).then(() => done.push("one"));
+    void view.shot({ ...shot, tilt: 40 }, { ms: 0 }).then(() => done.push("two"));
+    await settle();
+    expect([scene.frames, done]).toEqual([0, []]);
+    go();
+    await settle();
+    expect(done.sort()).toEqual(["one", "two"]);
+    expect(new Set(scene.states.map((s: CameraState) => s.tilt))).toEqual(new Set([40]));
+  });
+  it("hears no pointer, wheel or key, chooses nothing, and shows nobody else", async () => {
+    const { view, root, host, on, click, key, at } = await present({ ghosts: [{ id: "g", slate: diagram(), noteIds: ["web"] }] });
+    await view.shot(shot, { ms: 0 });
+    const before = { ...view.camera };
+    click(at(250, 300, 48));
+    expect([key("Tab"), key("Escape"), key("ArrowRight")].map((e) => e.defaultPrevented)).toEqual([false, false, false]);
+    root.dispatchEvent(new WheelEvent("wheel", { deltaY: 100, bubbles: true, cancelable: true }));
+    view.select(["web"]);
+    view.setPeers([{ id: "p", name: "Ada", color: "#ff0000", cursor: { x: 250, y: 300 }, drag: { ids: ["web"], thickness: 90 } }]);
+    view.setGhosts([{ id: "h", slate: diagram(), noteIds: ["web"] }]);
+    await settle();
+    expect(view.camera).toEqual(before);
+    for (const heard of Object.values(on)) expect(heard).not.toHaveBeenCalled();
+    expect(view.content.selected.size + view.content.ghosts.size + view.content.changes.size).toBe(0);
+    expect(host.querySelector(".sbv-peer, .sbv-ghost, .sbv-handles, .sbv-sign, .sbv-say")).toBeNull();
+    expect([root.getAttribute("aria-hidden"), root.hasAttribute("inert"), root.style.pointerEvents, root.hasAttribute("tabindex"), root.hasAttribute("role")]).toEqual(["true", true, "none", false, false]);
+  });
+  it("is calm when it is told so and not when the device is, and can be told in the middle of a talk", async () => {
+    calm = true;
+    const presenting = { calm: false }, { view, scene } = await present({ presenting });
+    await view.shot({ frame: frame2d, rise: 0 }, { ms: 0 });
+    void view.shot(shot, { ms: 400 });
+    await settle();
+    expect(scene.states.filter((s: CameraState) => s.tilt > 0 && s.tilt < 34).length).toBeGreaterThan(10);
+    presenting.calm = true;
+    const count = scene.states.length;
+    void view.shot({ ...shot, tilt: 0, rise: 0 }, { ms: 400 });
+    await settle();
+    expect(new Set(scene.states.slice(count).map((s: CameraState) => s.tilt))).toEqual(new Set([0]));
+  });
+  it("has a shadow on a phone, a small one", async () => {
+    const sizes = [];
+    for (const more of [{ phone: true }, { phone: false }]) sizes.push((await present(more)).scene.options.shadows, (await mount(more)).scene.options.shadows);
+    expect(sizes).toEqual([512, 0, 2048, 2048]);
+  });
+  it("moves a cast with the next shot and not before, and keeps it until it is set again", async () => {
+    const { view, now, all, link } = await present(), [first, second] = view.content.lines.map((l) => l.id);
+    await view.shot({ frame: frame2d, turn: 13, tilt: 34 }, { ms: 0 });
+    const z = now("web").foot, line = link(first).from;
+    expect(z).toBeCloseTo(8, 1);
+    view.cast({ lit: ["web"], hidden: ["queue"], low: ["api"], flat: ["frame"], up: { web: 160 } });
+    await settle();
+    expect(now("web")).toMatchObject({ light: 1, tall: 1, seen: 1 });
+    expect(now("queue").seen).toBe(1);
+    void view.shot(shot, { ms: 400 });
+    for (let i = 0; i < 6; i++) frame();
+    expect(now("queue").seen).toBeGreaterThan(0.02); expect(now("queue").seen).toBeLessThan(0.98);
+    await settle();
+    expect([now("queue").seen, now("api").light, now("web").light]).toEqual([0, 0, 1]);
+    expect(now("api").tall).toBeCloseTo(0.12, 1);
+    expect(now("frame").tall).toBeLessThan(0.01);
+    // The frame lies on the ground, what stood on it came down with it, and the lit note is above that; its line goes with it.
+    expect(now("api").foot).toBeLessThan(0.1);
+    expect(now("web").foot).toBeCloseTo(z - 8 + 160, 0);
+    expect(link(first).from).toBeCloseTo(line - 8 + 160, 0);
+    // A line to a note that is not there is not there either; one out of the light is as dark as its darker note.
+    expect([first, second].map((id) => [link(id).seen, link(id).light])).toEqual([[1, 0], [0, 0]]);
+    await view.shot({ ...shot, tilt: 20 }, { ms: 0 });
+    expect(now("queue").seen).toBe(0);
+    view.cast({});
+    await view.shot(shot, { ms: 0 });
+    expect(all().map((n) => [n.seen, n.light, n.tall])).toEqual(all().map(() => [1, 1, 1]));
+    expect(now("web").foot).toBeCloseTo(z);
+  });
+  it("keeps the order of things that lie on one another while it is flat, whatever the cast", async () => {
+    const { view, now } = await present();
+    for (const cast of [{ flat: ["frame"], low: ["web"] }, { flat: ["web"] }, {}]) {
+      view.cast(cast);
+      await view.shot({ frame: frame2d, rise: 0 }, { ms: 0 });
+      expect([now("frame").foot, now("frame").tall > 0, now("web").foot > 8 * now("frame").tall * 0.99, now("web").foot < 0.1, now("web").tall > 0]).toEqual([0, true, true, true, true]);
+    }
+  });
+  it("rises with the light first, the lit notes before the rest, and what stands on a frame never in it", async () => {
+    const { view, now, scene } = await present();
+    await view.shot({ frame: frame2d, rise: 0 }, { ms: 0 });
+    view.cast({ lit: ["web"] });
+    void view.shot(shot);
+    const seen = [];
+    for (let i = 0; i < 400 && frame(8); i++) seen.push({ light: view.camera.light, tilt: view.camera.tilt, web: now("web"), queue: now("queue"), frame: now("frame") });
+    expect(seen.length).toBeGreaterThan(170);
+    const at = (test: (s: (typeof seen)[number]) => boolean) => seen.findIndex(test);
+    expect(at((s) => s.light > 0.3)).toBeLessThan(at((s) => s.web.tall > 0.05)); expect(at((s) => s.web.tall > 0.3)).toBeLessThan(at((s) => s.queue.tall > 0.3)); expect(at((s) => s.light > 0.2)).toBeLessThan(at((s) => s.tilt > 1));
+    for (const { web, frame } of seen) expect(web.foot).toBeCloseTo(8 * frame.tall, 6);
+    expect(new Set(scene.states.map((s: CameraState) => s.half))).toEqual(new Set([300]));
+  });
+  it("bends to where a new press sends it, at any moment, with no jump in place or speed, and leaves nobody waiting", async () => {
+    const flat = { frame: { x: 0, y: 0, width: 1200, height: 800 }, rise: 0 }, other = { frame: { x: 300, y: 200, width: 600, height: 400 }, turn: -13, tilt: 40, lens: 0.62 };
+    for (const to of [other, flat]) for (let press = 0; press < 30; press++) {
+      const { view, now } = await present(), done: number[] = [];
+      await view.shot({ frame: frame2d, rise: 0 }, { ms: 0 });
+      view.cast({ lit: ["web"], up: { web: 16 } });
+      void view.shot(shot).then(() => done.push(1));
+      const read = () => [view.camera.tilt / 40, ((((view.camera.turn + 180) % 360) + 360) % 360) / 26, view.camera.lens, view.camera.half / 300, view.camera.x / 600, view.camera.light, now("web").tall, now("web").foot / 24, now("queue").light, now("frame").tall], seen = [read()];
+      for (let i = 0; i < 1 + press * 6; i++) { frame(8); seen.push(read()); }
+      view.cast({ lit: ["queue"] });
+      void view.shot(to).then(() => done.push(2));
+      seen.push(read());
+      while (frame(8)) seen.push(read());
+      await settle();
+      expect(done).toEqual([1, 2]);
+      // The speed changes little from one frame to the next, so the place never jumps.
+      for (let i = 2; i < seen.length; i++) seen[i].forEach((v, k) => { if (i !== 2 + press * 6 && i !== 3 + press * 6) expect(Math.abs(v - 2 * seen[i - 1][k] + seen[i - 2][k])).toBeLessThan(0.02); expect(Math.abs(v - seen[i - 1][k])).toBeLessThan(0.05); });
+      expect(view.camera).toMatchObject(to === flat ? { x: 600, y: -400, half: 400, tilt: 0, turn: 0, lens: 0, rise: 0, light: 0 } : { x: 600, y: -400, half: 200, tilt: 40, lens: 0.62, rise: 1, light: 1 });
+    }
+  });
+  it("runs the light along the links hop by hop, wakes the notes it comes to, and puts it out on the way back", async () => {
+    const { view, now, link } = await present(), [first, second] = view.content.lines.map((l) => l.id), ends = [first, second].map((id) => view.content.ends.get(id)!);
+    expect(ends[0].to).toBe(ends[1].from);
+    await view.shot({ frame: frame2d, rise: 0 }, { ms: 0 });
+    view.cast({ lit: [ends[0].from, ends[0].to, ends[1].to], hops: [[first], [second]] });
+    void view.shot(shot, { ms: 1000 });
+    const upto = (ms: number, from: number) => { for (let t = from; t < ms; t += 10) frame(10); };
+    upto(500, 0);
+    expect([link(first).run, now(ends[0].from).light > 0.9]).toEqual([0, true]); expect(now(ends[0].to).light).toBeCloseTo(0.2, 1);
+    upto(745, 500);
+    expect(link(first).run).toBeGreaterThan(0.95); expect(link(second).run).toBe(0); expect(now(ends[1].to).light).toBeCloseTo(0.2, 2);
+    await settle();
+    expect([link(first).run, link(second).run, link(second).glow, now(ends[1].to).light]).toEqual([1, 1, 1, 1]);
+    void view.shot({ frame: frame2d, rise: 0 }, { ms: 1000 });
+    for (let t = 0; t < 320; t += 10) frame(10);
+    expect([link(first).glow, link(second).glow]).toEqual([0, 0]);
+  });
+  it("prepares a shot without showing it, and says no to one with a picture that cannot be drawn", async () => {
+    const asked: any[] = [];
+    vi.stubGlobal("Image", class { constructor() { asked.push(this); } });
+    const slate = slateOf([note("photo", 0, 0, 200, 100, { image: "https://example.com/a.png" }), note("b", 900, 0, 200, 100)]) as StoredSlate, { view, root, scene, all } = await present({ slate });
+    const near = { frame: { x: 0, y: 0, width: 300, height: 200 }, tilt: 30 }, answer = view.prepare(near, {});
+    await settle();
+    asked[0].onerror();
+    expect(await answered(answer)).toBe(false);
+    expect(root.style.visibility).toBe("hidden");
+    // Out of sight, or not drawn at all, it is no reason to stay flat.
+    expect(await answered(view.prepare({ ...near, frame: { x: 2000, y: 0, width: 300, height: 200 } }, {}))).toBe(true);
+    expect(await answered(view.prepare(near, { hidden: ["photo"] }))).toBe(true);
+    // Both the flat start and the shot itself have been drawn, and nothing it tried is left behind.
+    expect(scene.states.slice(-2).map((s: CameraState) => [s.rise, s.light, s.tilt])).toEqual([[0, 0, 0], [1, 1, 30]]);
+    expect(root.style.visibility).toBe("hidden");
+    await view.shot(shot, { ms: 0 });
+    expect(all().map((n) => n.seen)).toEqual([1, 1]);
+    const now = view.camera;
+    await answered(view.prepare({ ...near, frame: { x: 2000, y: 0, width: 300, height: 200 } }, { hidden: ["b"] }));
+    expect(scene.states.at(-1)).toEqual(now);
+    expect(view.camera).toEqual(now);
+    expect(all().map((n) => n.seen)).toEqual([1, 1]);
+  });
+  it("draws no words and sends no picture for a shot that was prepared", async () => {
+    const { view, stage } = await present(), cast = { lit: ["web"] };
+    await view.shot({ frame: frame2d, rise: 0 }, { ms: 0 });
+    expect(await answered(view.prepare(shot, cast))).toBe(true);
+    const drawn = vi.spyOn(stage, "fill"), laid = vi.spyOn(stage, "lay");
+    view.cast(cast);
+    void view.shot(shot);
+    await settle(400);
+    expect([drawn.mock.calls.length, laid.mock.calls.length]).toEqual([0, 0]);
+    void view.shot({ ...shot, frame: { x: 0, y: 0, width: 300, height: 200 } });
+    expect(drawn).toHaveBeenCalled();
+  });
+  it("says a shot cannot be shown when the engine cannot build, and asks it again the next time", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const engine = createStubEngine(simpleModel), build = engine.build.bind(engine);
+    let broken = true;
+    engine.build = async (request) => { if (broken) throw new Error("no worker"); return build(request); };
+    const { view } = await present({}, engine);
+    expect(await answered(view.prepare(shot, {}))).toBe(false);
+    broken = false;
+    expect(await answered(view.prepare(shot, {}))).toBe(true);
+    const gone = view.prepare(shot, {});
+    view.destroy();
+    expect(await answered(gone)).toBe(false);
+  });
+  it("makes a shot and a cast of a step, from the slate's own links", async () => {
+    const { view } = await present(), margins = { top: 64, right: 40, bottom: 96, left: 40 }, [first] = view.content.lines, { from, to } = view.content.ends.get(first.id)!;
+    const made = (await view.moveFor({ move: "follow", lit: [from, to], margins }))!;
+    expect(made.cast).toMatchObject({ lit: [from, to], hops: [[first.id]], up: { [from]: 16, [to]: 16 } });
+    expect(made.shot).toMatchObject({ frame: view.frameFor(made.shot, made.cast, margins), spread: 0 });
+    // Never much nearer than the flat step is.
+    const wide = (await view.moveFor({ lit: [from], view: { x: 0, y: 0, width: 1200, height: 800 }, margins }))!;
+    expect(wide.shot.frame.height).toBeCloseTo(680);
+  });
+  it("frames the notes in the light, at the height they will have", async () => {
+    const { view, stage } = await present(), margins = { top: 64, right: 40, bottom: 150, left: 40 }, to = { turn: 13, tilt: 34, lens: 0.5 }, cast = { lit: ["web"], up: { web: 160 } };
+    const box = view.frameFor(to, cast, margins);
+    view.cast(cast);
+    await view.shot({ ...to, frame: box }, { ms: 0 });
+    const seen = stage.corners(stage.cast, { rise: 1, spread: 0 }, new Set(["web"])).map((p: [number, number, number]) => project(view.camera, SCREEN, p)), x: number[] = seen.map((p: { x: number }) => p.x), y: number[] = seen.map((p: { y: number }) => p.y);
+    expect(Math.min(...x)).toBeGreaterThan(39.5); expect(Math.max(...x)).toBeLessThan(1160.5);
+    expect(Math.min(...y)).toBeGreaterThan(63.5); expect(Math.max(...y)).toBeLessThan(650.5);
+    expect(Math.max((Math.max(...x) - Math.min(...x)) / 1120, (Math.max(...y) - Math.min(...y)) / 586)).toBeGreaterThan(0.98);
+    expect(view.frameFor(to, {}, margins).width).toBeGreaterThan(box.width * 2);
+    expect(view.frameFor(to, { lit: ["nobody"] }, margins)).toEqual(view.frameFor(to, {}, margins));
+  });
+  it("ends a shot at once when the graphics are lost, says so the first time, and can be used again when they are back", async () => {
+    const { view, scene, on } = await present(), done: string[] = [];
+    void view.shot(shot, { ms: 900 }).then(() => done.push("one"));
+    frame();
+    scene.canvas.dispatchEvent(new Event("webglcontextlost", { cancelable: true }));
+    await settle();
+    expect([done, on.onProblem.mock.calls]).toEqual([["one"], [["context_lost"]]]);
+    await view.shot(shot, { ms: 900 });
+    expect(await answered(view.prepare(shot, {}))).toBe(false);
+    await expect(view.snapshot(100, 100)).rejects.toThrow();
+    scene.canvas.dispatchEvent(new Event("webglcontextrestored"));
+    expect(await answered(view.prepare(shot, {}))).toBe(true);
   });
 });
 

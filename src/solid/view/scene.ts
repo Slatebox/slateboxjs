@@ -26,7 +26,7 @@ export interface Item {
   marked: number;
   border: { color: ArrayLike<number>; opacity: number; inside: number; outside: number } | null;
   /** The fill on its top: where on the sheet, and the note's box about its middle (from the part's origin, y up). */
-  fill: { uv: ArrayLike<number>; x: number; y: number; w: number; h: number; angle: number } | null;
+  fill: { uv: number[]; x: number; y: number; w: number; h: number; angle: number } | null;
 }
 
 /** A picture lying on an item, or (stands) facing the camera. x, y: its middle from the item's origin, y up. */
@@ -34,18 +34,41 @@ export interface Sticker { item: number; x: number; y: number; z: number; w: num
 
 export interface LineItem { from: V3; to: V3; color: ArrayLike<number>; alpha: number; half: number; length: number }
 
-const ITEM_TEXELS = 8, LINE_TEXELS = 4, ROW = 1024;
+const ITEM_TEXELS = 8, LINE_TEXELS = 3;
+/** Texels to a row of a table of numbers. */
+export const ROW = 1024;
 
-const PARTS = /* glsl */ `
+const HEAD = /* glsl */ `
 precision highp float; precision highp sampler2D;
 uniform sampler2D uItems; uniform float uRise, uPass, uLight; uniform vec4 uEye; uniform vec2 uScreen;
 vec4 itemAt(float n, int k) { int i = int(n + .5) * ${ITEM_TEXELS} + k; return texelFetch(uItems, ivec2(i % ${ROW}, i / ${ROW}), 0); }
 // Solid things are drawn in the first pass, see-through ones in the second.
 bool passes(float a) { return a > .004 && (uPass < .5 ? a > .996 : a <= .996); }
-vec3 onItem(vec4 where, vec3 p) { p.z *= where.w; p += where.xyz; p.z *= uRise; return p; }
+vec3 onItem(vec4 where, vec3 p) { p.z *= where.w; return p + where.xyz; }
 vec3 toEye(vec3 p) { return uEye.w > .5 ? normalize(uEye.xyz - p) : uEye.xyz; }
 #define NOWHERE vec4(2., 2., 2., 1.)
 `;
+
+/** What a presentation answers in its own way (stage/glsl.ts): where a thing is and how high, its color and fill, where its hem lies, the ends of a line, the light on it. */
+export interface Answers { vertex: string; fragment: string }
+export const EVERYDAY: Answers = {
+  vertex: /* glsl */ `
+vec4 placeAt(float n) { vec4 at = itemAt(n, 0); return vec4(at.xy, at.zw * uRise); }
+#define inkAt(n) itemAt(n, 1)
+#define fillAt(n) itemAt(n, 5)
+#define hemAt(n, p) vec4(onItem(placeAt(n), p), 1.)
+#define endsOf(n, from, to) from.z *= uRise; to.z *= uRise
+#define litAt(c, n, p) c
+#define edgeAt(c, n, p, out2) c
+#define LIT_V(n, p)
+#define LINE_LIT(n, t, p)
+`,
+  fragment: /* glsl */ `
+#define LIT(c)
+#define LIT_WORDS(c)
+#define LIT_LINE(c)
+`,
+};
 const SHADOW_V = /* glsl */ `
 #include <shadowmap_pars_vertex>
 void shadowAt(vec3 p, vec3 n) {
@@ -60,28 +83,29 @@ const SHADOW_F = /* glsl */ `
 #include <shadowmask_pars_fragment>
 `;
 
-const SOLID_V = PARTS + SHADOW_V + /* glsl */ `
+export const SOLID_V = SHADOW_V + /* glsl */ `
 attribute vec4 way; attribute float item;
-varying vec3 vN; varying float vUp; varying vec4 vColor; varying vec3 vMark; varying vec2 vAt; flat varying vec4 vUv; flat varying float vFill;
+varying vec3 vN; varying float vUp; varying vec4 vColor; varying vec3 vMark; varying vec2 vAt; flat varying vec4 vUv;
 void main() {
-  vec4 where = itemAt(item, 0), color = itemAt(item, 1), mark = itemAt(item, 2), more = itemAt(item, 4);
+  vec4 where = placeAt(item), color = inkAt(item), mark = itemAt(item, 2);
   if (!passes(color.a)) { gl_Position = NOWHERE; return; }
   vec3 p = onItem(where, position);
-  vN = way.xyz; vUp = way.w; vColor = color; vMark = vec3(mark.a > .1 && mark.a < .75 ? 1. : 0.); vFill = more.z; vUv = itemAt(item, 5);
+  vN = way.xyz; vUp = way.w; vColor = color; vMark = vec3(mark.a > .1 && mark.a < .75 ? 1. : 0.); vUv = fillAt(item);
   vec4 box = itemAt(item, 6); vec2 turn = itemAt(item, 7).xy, q = position.xy - box.xy;
   vAt = vec2(dot(q, vec2(turn.x, -turn.y)) / max(box.z, 1e-6) + .5, dot(q, vec2(-turn.y, -turn.x)) / max(box.w, 1e-6) + .5);
   shadowAt(p, way.xyz);
+  LIT_V(item, p);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`;
 const SOLID_F = /* glsl */ `
 precision highp float;
 uniform float uLight, uFoot, uPocket, uShadow; uniform vec2 uWall; uniform vec3 uKey, uShade; uniform sampler2D uFills;
-varying vec3 vN; varying float vUp; varying vec4 vColor; varying vec3 vMark; varying vec2 vAt; flat varying vec4 vUv; flat varying float vFill;
+varying vec3 vN; varying float vUp; varying vec4 vColor; varying vec3 vMark; varying vec2 vAt; flat varying vec4 vUv;
 ${SHADOW_F}
 void main() {
   vec3 n = normalize(vN), base = vColor.rgb;
   float up = smoothstep(.6, .98, n.z), top = up * step(.99, vUp);
-  if (vFill > .5 && top > .5) base = sRGBTransferEOTF(texture2D(uFills, vUv.xy + clamp(vAt, 0., 1.) * vUv.zw)).rgb;
+  if (vUv.z > 0. && top > .5) base = sRGBTransferEOTF(texture2D(uFills, vUv.xy + clamp(vAt, 0., 1.) * vUv.zw)).rgb;
   float side = dot(n.xy, normalize(uKey.xy)) * .5 + .5;
   float wall = mix(uWall.x, uWall.y, side * side * (3. - 2. * side)) * mix(uFoot, 1., vUp);
   float lit = mix(wall, mix(uPocket, 1., step(.99, vUp)), up);
@@ -90,41 +114,42 @@ void main() {
   float dim = (1. - getShadowMask()) * uShadow * uLight * mix(.35, 1., up);
   color = mix(color, color * uShade, dim);
   color = mix(color, vec3(1.), vMark.x * .1);
+  LIT(color);
   gl_FragColor = vec4(color, 1.);
   #include <colorspace_fragment>
   gl_FragColor = vec4(gl_FragColor.rgb, 1.) * vColor.a;
 }`;
 
-const DEPTH_V = PARTS + /* glsl */ `
+const DEPTH_V = /* glsl */ `
 attribute float item;
-void main() { vec4 color = itemAt(item, 1); if (color.a < .996) { gl_Position = NOWHERE; return; } gl_Position = projectionMatrix * viewMatrix * vec4(onItem(itemAt(item, 0), position), 1.); }`;
+void main() { vec4 color = inkAt(item); if (color.a < .996) { gl_Position = NOWHERE; return; } gl_Position = projectionMatrix * viewMatrix * vec4(onItem(placeAt(item), position), 1.); }`;
 
-const FLOOR_V = SHADOW_V + /* glsl */ `void main() { vec4 p = modelMatrix * vec4(position, 1.); shadowAt(p.xyz, vec3(0., 0., 1.)); gl_Position = projectionMatrix * viewMatrix * p; }`;
-const FLOOR_F = /* glsl */ `
+export const FLOOR_V = SHADOW_V + /* glsl */ `void main() { vec4 p = modelMatrix * vec4(position, 1.); shadowAt(p.xyz, vec3(0., 0., 1.)); gl_Position = projectionMatrix * viewMatrix * p; }`;
+export const FLOOR_F = /* glsl */ `
 uniform float uLight, uFloor; uniform vec3 uShade;
 ${SHADOW_F}
 void main() { float a = (1. - getShadowMask()) * uFloor * uLight; gl_FragColor = vec4(uShade * .5 * a, a); }`;
 
-const HEM_V = PARTS + /* glsl */ `
+export const HEM_V = /* glsl */ `
 attribute vec4 hem; attribute float item; varying vec2 vDark;
 void main() {
-  vec4 color = itemAt(item, 1);
+  vec4 color = inkAt(item);
   if (color.a < .004 || uPass > .5) { gl_Position = NOWHERE; return; }
-  vDark = vec2(hem.w, color.a);
-  gl_Position = projectionMatrix * viewMatrix * vec4(onItem(itemAt(item, 0), hem.xyz) + vec3(0., 0., .04), 1.);
+  vec4 at = hemAt(item, hem.xyz); vDark = vec2(hem.w, color.a * at.w);
+  gl_Position = projectionMatrix * viewMatrix * vec4(at.xy, at.z + .04, 1.);
 }`;
 const HEM_F = /* glsl */ `uniform float uLight, uHem; uniform vec3 uShade; varying vec2 vDark;
 void main() { float a = vDark.x * vDark.x * uHem * uLight * vDark.y; gl_FragColor = vec4(uShade * .5 * a, a); }`;
 
-const EDGE_V = PARTS + /* glsl */ `
+const EDGE_V = /* glsl */ `
 attribute vec3 a, b; attribute vec4 out4; uniform float uPixel, uUnit; uniform vec2 uRim; uniform vec3 uKey;
 varying vec4 vColor; varying vec2 vAcross;
 void main() {
   float item = out4.w, kind = out4.z;
-  vec4 color = itemAt(item, 1), mark = itemAt(item, 2);
+  vec4 color = inkAt(item), mark = itemAt(item, 2);
   float chosen = step(.75, mark.a), seen = mix(uLight, 1., chosen);
   if (!passes(color.a) || seen < .01 || (kind == ${EDGE.foot}. && chosen < .5)) { gl_Position = NOWHERE; return; }
-  vec4 where = itemAt(item, 0);
+  vec4 where = placeAt(item);
   float want = kind == ${EDGE.rim}. ? 1.5 * uUnit : .9 * uUnit, wide = clamp(want, 1., 2.) + chosen * 2.2, thin = min(1., max(want, .45));
   // Pulled towards the eye, so that the half of it that lies over the top is not under the top.
   vec3 m = onItem(where, a), n = onItem(where, b), eye = toEye(m), pull = eye * ((wide * .5 + .6) / uUnit * min(6., length(eye.xy) / max(eye.z, .15)) + .02);
@@ -143,6 +168,7 @@ void main() {
   vec3 lit = mix(color.rgb, mix(vec3(1.), color.rgb / max(.02, max(color.r, max(color.g, color.b))), .4), uRim.x * smoothstep(-.35, 1., turned) * (.04 + .96 * pow(bright, .6))) * (1. - uRim.y * smoothstep(.25, -1., turned));
   if (kind == ${EDGE.corner}.) lit = mix(color.rgb * .62, color.rgb, turned * .5 + .5);
   if (kind == ${EDGE.inner}.) lit = color.rgb * .5;
+  lit = edgeAt(lit, item, m, out4.xy);
   vColor = vec4(mix(lit, mark.rgb, step(.1, mark.a) * max(chosen, .6)), seen * thin * solid * mix(color.a, 1., chosen * .6));
   // Chosen: a line in the accent with a light casing, seen on a note of any color.
   vAcross = vec2(position.y * wide, chosen);
@@ -153,29 +179,30 @@ void main() { gl_FragColor = vec4(mix(vColor.rgb, vec3(1.), vAcross.y * smoothst
 #include <colorspace_fragment>
 gl_FragColor = vec4(gl_FragColor.rgb, 1.) * vColor.a; }`;
 
-const BORDER_V = PARTS + /* glsl */ `
+const BORDER_V = /* glsl */ `
 attribute vec3 a, b; attribute vec4 out4; varying vec4 vColor; varying vec2 vAcross;
 void main() {
   vAcross = vec2(0.);
-  vec4 color = itemAt(out4.w, 1), border = itemAt(out4.w, 3), more = itemAt(out4.w, 4);
+  vec4 color = inkAt(out4.w), border = itemAt(out4.w, 3), more = itemAt(out4.w, 4);
   if (color.a < .004 || border.a < .004 || out4.z != ${EDGE.rim}. || uPass > .5) { gl_Position = NOWHERE; return; }
   vec2 along = b.xy - a.xy; float size = length(along); along /= max(size, 1e-6);
   // The half of the border outside the outline goes inside as the light comes up: in 3D it would hang in the air.
   float outside = more.y * (1. - uLight) * step(0., position.y);
   vec3 p = mix(a, b, position.x);
   p.xy += out4.xy * (position.y > 0. ? outside : -more.x - more.y * uLight) + along * (position.x * 2. - 1.) * outside;
-  vColor = vec4(border.rgb, border.a * color.a);
-  gl_Position = projectionMatrix * viewMatrix * vec4(onItem(itemAt(out4.w, 0), p), 1.);
+  p = onItem(placeAt(out4.w), p);
+  vColor = vec4(litAt(border.rgb, out4.w, p), border.a * color.a);
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`;
 
-const LINE_V = PARTS + /* glsl */ `
+export const LINE_V = /* glsl */ `
 uniform sampler2D uLines; uniform float uUnit; attribute vec3 at; attribute vec4 frame; attribute vec2 end; varying vec4 vColor; varying float vAcross;
 vec4 lineAt(int k) { int i = int(end.y + .5) * ${LINE_TEXELS} + k; return texelFetch(uLines, ivec2(i % ${ROW}, i / ${ROW}), 0); }
 void main() {
   vec4 from = lineAt(0), to = lineAt(1), color = lineAt(2);
+  endsOf(end.y, from, to);
   if (!passes(from.w)) { gl_Position = NOWHERE; return; }
-  vec3 lift = vec3(1., 1., uRise), move = (to.xyz - from.xyz) * lift;
-  vec3 p = vec3(at.xy, 0.) + mix(from.xyz, to.xyz, at.z) * lift;
+  vec3 move = to.xyz - from.xyz, p = vec3(at.xy, 0.) + mix(from.xyz, to.xyz, at.z);
   vec3 way = normalize(vec3(frame.xy, 0.) + move / to.w * (end.x < 0. ? -1. : 1.)), eye = toEye(p);
   vec3 side = cross(eye, way); float size = length(side); side = size > .05 ? side / size : vec3(-frame.y, frame.x, 0.);
   p += way * frame.z + side * frame.w;
@@ -183,49 +210,54 @@ void main() {
   // A steep one goes through the plate, and is not.
   p += eye * uLight * (.3 + (color.w + 2. / uUnit) * min(6., length(eye.xy) / max(eye.z, .15))) * (1. - smoothstep(.06, .3, abs(way.z)));
   vColor = vec4(color.rgb, from.w); vAcross = end.x == 0. ? sign(frame.w) : 0.;
+  LINE_LIT(end.y, at.z, p);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`;
 const LINE_F = /* glsl */ `uniform float uLight, uBehind; varying vec4 vColor; varying float vAcross;
 void main() { gl_FragColor = vec4(vColor.rgb * mix(1., 1. - .28 * vAcross * vAcross, uLight * .8), 1.);
+LIT_LINE(gl_FragColor.rgb);
 #include <colorspace_fragment>
 gl_FragColor = vec4(gl_FragColor.rgb, 1.) * vColor.a * (uBehind > 0. ? uBehind * uLight : 1.); }`;
 
-const STICKER_V = PARTS + /* glsl */ `
+const STICKER_V = /* glsl */ `
 uniform float uWords; uniform vec3 uRight, uTop; attribute vec4 box, uv4; attribute vec4 more; // more: z, item, cos, sin
 attribute float kind; varying vec2 vUv; varying float vFade; flat varying float vKind;
 void main() {
-  vec4 color = itemAt(more.y, 1); float fade = kind == 0. ? uWords : 1.;
+  vec4 color = inkAt(more.y); float fade = kind == 0. ? uWords : 1.;
   if (!passes(color.a) || fade < .01) { gl_Position = NOWHERE; return; }
   vec2 c = position.xy * box.zw; vec3 p;
-  if (kind > 1.5) p = onItem(itemAt(more.y, 0), vec3(box.xy, more.x)) + uRight * c.x + uTop * c.y;
+  if (kind > 1.5) p = onItem(placeAt(more.y), vec3(box.xy, more.x)) + uRight * c.x + uTop * c.y;
   // In front of its own line, however steep.
   if (kind > 1.5) p += toEye(p) * uLight * (box.z + 2.);
-  else p = onItem(itemAt(more.y, 0), vec3(box.xy + vec2(c.x * more.z + c.y * more.w, -c.x * more.w + c.y * more.z), more.x)) + vec3(0., 0., .05);
+  else p = onItem(placeAt(more.y), vec3(box.xy + vec2(c.x * more.z + c.y * more.w, -c.x * more.w + c.y * more.z), more.x)) + vec3(0., 0., .05);
   vUv = uv4.xy + vec2(position.x + .5, .5 - position.y) * uv4.zw; vFade = fade * color.a; vKind = kind;
+  LIT_V(more.y, p);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`;
 const STICKER_F = /* glsl */ `uniform sampler2D uWordSheet, uFills; varying vec2 vUv; varying float vFade; flat varying float vKind;
-void main() { vec4 c = vKind == 1. ? texture2D(uFills, vUv) : texture2D(uWordSheet, vUv, -.5); if (c.a < .004) discard; gl_FragColor = c * vFade; }`;
+void main() { vec4 c = vKind == 1. ? texture2D(uFills, vUv) : texture2D(uWordSheet, vUv, -.5); if (c.a < .004) discard; LIT_WORDS(c); gl_FragColor = c * vFade; }`;
 
 type Uniforms = Record<string, IUniform>;
 
-export interface SceneOptions { phone: boolean; shadows: boolean }
+/** shadows: the size of the shadow map; 0, none. */
+export interface SceneOptions { shadows: number }
 
 /** Throws when the browser gives no WebGL2. */
 export class SolidScene {
   readonly canvas = document.createElement("canvas");
   readonly renderer: WebGLRenderer;
-  private readonly scene = new Scene();
+  readonly scene = new Scene();
   private readonly flatCamera = new OrthographicCamera();
+  camera: OrthographicCamera | PerspectiveCamera = this.flatCamera;
   private readonly deepCamera = new PerspectiveCamera();
-  private readonly sun = new DirectionalLight(0xffffff, 1);
-  private readonly u: Uniforms = {
+  readonly sun = new DirectionalLight(0xffffff, 1);
+  readonly u: Uniforms = {
     uItems: { value: null }, uLines: { value: null }, uRise: { value: 1 }, uLight: { value: 0 }, uEye: { value: new Vector4(0, 0, 1, 0) }, uScreen: { value: new Vector2(1, 1) }, uPixel: { value: 1 }, uUnit: { value: 1 },
     uKey: { value: new Vector3() }, uWall: { value: new Vector2() }, uFoot: { value: 1 }, uPocket: { value: 1 }, uShadow: { value: 0 }, uFloor: { value: 0 }, uShade: { value: new Vector3() }, uHem: { value: 0 }, uRim: { value: new Vector2() },
     uFills: { value: null }, uWordSheet: { value: null }, uWords: { value: 1 }, uRight: { value: new Vector3() }, uTop: { value: new Vector3() },
   };
-  private readonly solid: Mesh; private readonly glassDepth: Mesh; private readonly glass: Mesh; private readonly hem: Mesh; private readonly floor: Mesh;
-  private readonly edges: Mesh; private readonly glassEdges: Mesh; private readonly border: Mesh; private readonly lines: Mesh; private readonly behind: Mesh; private readonly glassLines: Mesh; private readonly stickers: Mesh; private readonly glassStickers: Mesh;
+  readonly solid: Mesh; readonly glassDepth: Mesh; readonly glass: Mesh; readonly hem: Mesh; readonly floor: Mesh;
+  readonly edges: Mesh; readonly glassEdges: Mesh; readonly border: Mesh; readonly lines: Mesh; readonly behind: Mesh; readonly glassLines: Mesh; readonly stickers: Mesh; readonly glassStickers: Mesh;
   private items: Item[] = [];
   private lineItems: LineItem[] = [];
   private look: Look | null = null;
@@ -243,25 +275,16 @@ export class SolidScene {
     if (!context) throw new Error("no_webgl");
     this.renderer = new WebGLRenderer({ canvas: this.canvas, context, alpha: true, antialias: true });
     this.renderer.setClearColor(0, 0);
-    this.shadows = options.shadows;
-    this.renderer.shadowMap.enabled = options.shadows;
+    this.shadows = options.shadows > 0;
+    this.renderer.shadowMap.enabled = this.shadows;
     this.renderer.shadowMap.type = VSMShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
-    this.sun.castShadow = options.shadows;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.castShadow = this.shadows;
+    this.sun.shadow.mapSize.set(options.shadows, options.shadows);
     this.sun.shadow.blurSamples = 12;
     this.scene.add(this.sun, this.sun.target);
 
-    const mesh = (material: ShaderMaterial, order: number, geometry: BufferGeometry = new BufferGeometry()) => {
-      const made = new Mesh(geometry, material);
-      made.frustumCulled = false;
-      made.renderOrder = order;
-      made.matrixAutoUpdate = false;
-      made.visible = false;
-      this.scene.add(made);
-      return made;
-    };
-    const lay = { transparent: true, depthWrite: false }, back = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 };
+    const mesh = this.mesh, lay = { transparent: true, depthWrite: false }, back = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 };
     this.floor = mesh(this.material(FLOOR_V, FLOOR_F, 0, { ...lay, lights: true }), 0, new PlaneGeometry(1, 1));
     this.floor.matrixAutoUpdate = true;
     this.floor.receiveShadow = true;
@@ -284,10 +307,20 @@ export class SolidScene {
     this.glassStickers = mesh(this.material(STICKER_V, STICKER_F, 1, { ...lay, side: DoubleSide }), 11);
   }
 
-  private material(vertexShader: string, fragmentShader: string, pass: number, { uBehind = 0, ...options }: Record<string, any>): ShaderMaterial {
+  mesh = (material: ShaderMaterial, order: number, geometry: BufferGeometry = new BufferGeometry()) => {
+    const made = new Mesh(geometry, material);
+    made.frustumCulled = false;
+    made.renderOrder = order;
+    made.matrixAutoUpdate = false;
+    made.visible = false;
+    this.scene.add(made);
+    return made;
+  };
+
+  material(vertex: string, fragment: string, pass: number, { uBehind = 0, ...options }: Record<string, any>): ShaderMaterial {
     const uniforms = { uBehind: { value: uBehind }, ...(options.lights ? UniformsUtils.clone(UniformsLib.lights) : {}), ...this.u, uPass: { value: pass } };
     return new ShaderMaterial({
-      vertexShader, fragmentShader, uniforms, ...options,
+      vertexShader: HEAD + EVERYDAY.vertex + vertex, fragmentShader: EVERYDAY.fragment + fragment, uniforms, ...options,
       ...(options.blending === undefined ? { blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor } : {}),
     });
   }
@@ -346,7 +379,7 @@ export class SolidScene {
     this.moveItems();
   }
 
-  private swap(meshes: Mesh[], geometry: BufferGeometry) {
+  swap(meshes: Mesh[], geometry: BufferGeometry) {
     meshes[0].geometry.dispose();
     for (const mesh of meshes) mesh.geometry = geometry;
   }
@@ -361,8 +394,9 @@ export class SolidScene {
       put(1, ...lin(it.color), it.alpha);
       put(2, ...(it.mark ? lin(it.mark) : [0, 0, 0]), it.mark ? it.marked : 0);
       put(3, ...(it.border ? lin(it.border.color) : [0, 0, 0]), it.border?.opacity ?? 0);
-      put(4, it.border?.inside ?? 0, it.border?.outside ?? 0, it.fill ? 1 : 0, 0);
-      if (it.fill) { const f = it.fill, r = (f.angle * Math.PI) / 180; put(5, f.uv[0], f.uv[1], f.uv[2], f.uv[3]); put(6, f.x, f.y, f.w, f.h); put(7, Math.cos(r), Math.sin(r), 0, 0); }
+      put(4, it.border?.inside ?? 0, it.border?.outside ?? 0);
+      put(5, ...(it.fill?.uv ?? [0, 0, 0, 0]));
+      if (it.fill) { const f = it.fill, r = (f.angle * Math.PI) / 180; put(6, f.x, f.y, f.w, f.h); put(7, Math.cos(r), Math.sin(r), 0, 0); }
     });
     this.u.uItems.value.needsUpdate = true;
     const glass = items.some((it) => it.alpha > 0.004 && it.alpha <= 0.996), solids = this.solid.geometry.index?.count ?? 0;
@@ -381,11 +415,14 @@ export class SolidScene {
     const rows = Math.max(1, Math.ceil(texels / ROW)), old = this.u[name].value as DataTexture | null;
     if (old && old.image.height >= rows) return old.image.data as unknown as Float32Array;
     old?.dispose();
+    return (this.u[name].value = this.numbers(rows)).image.data as unknown as Float32Array;
+  }
+  /** Rows of ROW texels, four numbers in each. */
+  numbers(rows: number): DataTexture {
     const made = new DataTexture(new Float32Array(ROW * rows * 4), ROW, rows, RGBAFormat, FloatType);
     made.minFilter = made.magFilter = NearestFilter;
     made.colorSpace = NoColorSpace;
-    this.u[name].value = made;
-    return made.image.data as unknown as Float32Array;
+    return made;
   }
 
   setRibbons(ribbons: Ribbons) {
@@ -412,9 +449,14 @@ export class SolidScene {
     this.glassLines.visible = any && lines.some((l) => l.alpha > 0.004 && l.alpha <= 0.996);
   }
 
-  private stickerCount = 0;
+  stickerCount = 0;
   setStickers(stickers: Sticker[]) {
     this.stickerCount = stickers.length;
+    this.swap([this.stickers, this.glassStickers], this.stickerSheet(stickers));
+    this.stickers.visible = stickers.length > 0;
+    this.glassStickers.visible = stickers.length > 0 && this.glass.visible;
+  }
+  stickerSheet(stickers: Sticker[]): BufferGeometry {
     const box = new Float32Array(stickers.length * 4), uv = new Float32Array(stickers.length * 4), more = new Float32Array(stickers.length * 4), kind = new Float32Array(stickers.length);
     stickers.forEach((s, i) => {
       const r = (s.angle * Math.PI) / 180;
@@ -427,9 +469,7 @@ export class SolidScene {
     geometry.setAttribute("more", new InstancedBufferAttribute(more, 4));
     geometry.setAttribute("kind", new InstancedBufferAttribute(kind, 1));
     geometry.instanceCount = stickers.length;
-    this.swap([this.stickers, this.glassStickers], geometry);
-    this.stickers.visible = stickers.length > 0;
-    this.glassStickers.visible = stickers.length > 0 && this.glass.visible;
+    return geometry;
   }
 
   /** The sheet's canvas was drawn on. */
@@ -437,16 +477,20 @@ export class SolidScene {
     let texture = this.u[which].value as CanvasTexture | null;
     if (!texture || texture.image !== canvas) {
       texture?.dispose();
-      texture = this.u[which].value = new CanvasTexture(canvas);
-      texture.flipY = false;
-      texture.premultiplyAlpha = true;
-      texture.colorSpace = NoColorSpace;
-      texture.generateMipmaps = true;
-      texture.minFilter = LinearMipmapLinearFilter;
-      texture.magFilter = LinearFilter;
-      texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+      texture = this.u[which].value = this.picture(canvas);
     }
     texture.needsUpdate = true;
+  }
+  picture(canvas: HTMLCanvasElement): CanvasTexture {
+    const texture = new CanvasTexture(canvas);
+    texture.flipY = false;
+    texture.premultiplyAlpha = true;
+    texture.colorSpace = NoColorSpace;
+    texture.generateMipmaps = true;
+    texture.minFilter = LinearMipmapLinearFilter;
+    texture.magFilter = LinearFilter;
+    texture.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    return texture;
   }
 
   resize(screen: Screen, ratio: number) {
@@ -461,20 +505,29 @@ export class SolidScene {
 
   /** One frame. `reach`: the box of all that is drawn; `words`: how much the words on the notes show. */
   draw(s: CameraState, reach: { min: V3; max: V3 }, words: number) {
-    const { u, look, screen } = this;
+    const { u, look } = this;
     if (!look) return;
-    const { right, up, eye } = axes(s), upp = unitsPerPixel(s, screen);
     u.uRise.value = Math.max(1e-4, s.rise);
     u.uLight.value = s.light;
     u.uShadow.value = look.shadow; u.uFloor.value = look.floorShadow;
     u.uWords.value = words;
+    this.aim(s, reach);
+    this.aimSun(s, reach, look);
+    this.show();
+  }
+
+  show() { this.renderer.render(this.scene, this.camera); this.frames++; }
+
+  /** The camera at a state, near enough and far enough for `reach`. */
+  aim(s: CameraState, reach: { min: V3; max: V3 }) {
+    const { u, screen } = this, { right, up, eye } = axes(s), upp = unitsPerPixel(s, screen);
     u.uUnit.value = 1 / upp;
     u.uRight.value.set(...right); u.uTop.value.set(...up);
 
     let radius = 1;
     for (const x of [reach.min[0], reach.max[0]]) for (const y of [reach.min[1], reach.max[1]]) for (const z of [reach.min[2], reach.max[2]]) radius = Math.max(radius, Math.hypot(x - s.x, y - s.y, z - s.z));
     radius = radius * 1.05 + 50;
-    const far = eyeDistance(s), lens = far !== Infinity, camera = lens ? this.deepCamera : this.flatCamera, wide = screen.width / screen.height;
+    const far = eyeDistance(s), lens = far !== Infinity, camera = this.camera = lens ? this.deepCamera : this.flatCamera, wide = screen.width / screen.height;
     const back = lens ? far : radius * 1.1;
     if (lens) { const c = this.deepCamera; c.fov = (Math.atan(s.half / far) * 360) / Math.PI; c.aspect = wide; c.near = Math.max(far * 0.02, far - radius); c.far = far + radius; }
     else { const c = this.flatCamera; c.left = -s.half * wide; c.right = s.half * wide; c.top = s.half; c.bottom = -s.half; c.near = 0; c.far = radius * 2.2; }
@@ -484,10 +537,6 @@ export class SolidScene {
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     if (lens) u.uEye.value.set(camera.position.x, camera.position.y, camera.position.z, 1); else u.uEye.value.set(...eye, 0);
-
-    this.aimSun(s, reach, look);
-    this.renderer.render(this.scene, camera);
-    this.frames++;
   }
 
   /** The shadow is drawn for what is in sight, again only when that has moved on or a part has changed. */
@@ -505,7 +554,14 @@ export class SolidScene {
     const region = [size, x, y, tall, low, s.rise].map((n) => n.toFixed(3)).join();
     if (region === this.region) return;
     this.region = region;
-    const key = u3(look.key), camera = this.sun.shadow.camera, slope = Math.hypot(key[0], key[1]), deep = size * slope * 1.05 + (tall - low) + 10;
+    this.shine(u3(look.key), x, y, size, tall, low);
+    this.floor.position.set(x, y, low - 0.05);
+    this.floor.scale.set(size * 3, size * 3, 1);
+  }
+
+  /** The light from `key` on the square about x, y that reaches `size` to each side, between two heights. */
+  shine(key: V3, x: number, y: number, size: number, tall: number, low: number) {
+    const camera = this.sun.shadow.camera, slope = Math.hypot(key[0], key[1]), deep = size * slope * 1.05 + (tall - low) + 10;
     this.sun.target.position.set(x, y, 0);
     this.sun.position.set(x + key[0] * deep * 1.02, y + key[1] * deep * 1.02, key[2] * deep * 1.02);
     this.sun.target.updateMatrixWorld();
@@ -516,8 +572,6 @@ export class SolidScene {
     this.sun.shadow.radius = Math.min(9, Math.max(1.2, 7 / texel));
     this.sun.shadow.normalBias = texel * 1.2;
     this.sun.shadow.bias = -0.0004;
-    floor.position.set(x, y, low - 0.05);
-    floor.scale.set(size * 3, size * 3, 1);
     this.renderer.shadowMap.needsUpdate = true;
   }
 

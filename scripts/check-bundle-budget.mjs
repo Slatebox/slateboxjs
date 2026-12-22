@@ -78,6 +78,9 @@ const ceilings = {
   // Lowered 2026-12-21 (feat/solid-engine-view): the first build that holds the view, without a shape registry of its own;
   // was any raw size / 215,000, the measured size.
   'solid-view.mjs': { raw: 724265, gzip: 180053 },
+  // Presenting in 3D (src/solid/view/solid-stage.ts): fetched by the first view that presents, never by one that edits.
+  // Measured at its first build, plus a little.
+  'solid-stage-*.mjs': { raw: 51600, gzip: 18600 },
   'solid-kernel-*.mjs': { raw: 56757, gzip: 16400 },
   'manifold.wasm': { raw: 601953 },
   // The code the main entry shares with operations.mjs (the operation contract, its keys and readers) and with
@@ -462,10 +465,12 @@ for (const file of dist.filter(file => /\.(mjs|wasm)$/.test(file) && !covered.ha
 // 3D (slateboxjs/solid, its view and the mesh kernel) is for a page or a worker that asked for it: no other file imports
 // any of them, the two entries do not import each other, and slateboxjs/solid's own parts are the only files that load
 // one another. Of those, only the shared one comes with the entry: the core, the files and the kernel are import()s.
+// The view fetches its stage (presenting) with an import() too, and the stage loads nothing.
 const solidParts = /^solid(-(shared|core|files|kernel)-[\w-]{8})?\.mjs$/
 for (const file of dist.filter(file => file.endsWith('.mjs'))) {
   const text = readFileSync(new URL(file, distDir), 'utf8')
   for (const [, target] of text.matchAll(/["']\.\/(solid(?:-[\w-]+)?\.mjs|manifold\.wasm)["']/g)) {
+    if (file === 'solid-view.mjs' && /^solid-stage-[\w-]{8}\.mjs$/.test(target) && new RegExp(`import\\(\\s*["']\\./${target.replace('.', '\\.')}`).test(text)) continue
     if (!(solidParts.test(file) && solidParts.test(target) && target !== 'solid.mjs')) problems.push(`${file} imports ${target}: 3D loads on its own (slateboxjs/solid, slateboxjs/solid/view).`)
   }
 }

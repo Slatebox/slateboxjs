@@ -3,15 +3,15 @@ import { inkNote } from "../../../src/operations/ink";
 import type { StoredSlate } from "../../../src/solid/types";
 
 let ids = 0;
-const note = (id: string, x: number, y: number, width: number, height: number, more: Record<string, any> = {}): any => {
+export const note = (id: string, x: number, y: number, width: number, height: number, more: Record<string, any> = {}): any => {
   const { lines = [], ...options } = more;
   return {
     options: { id, vectorPath: options.shape ?? "roundedrectangle", text: "", xPos: x, yPos: y, width, height, shape: "roundedrectangle", backgroundColor: "#dbe4f0", borderWidth: 0, borderColor: "#cccccc", opacity: 1, fontSize: 15, fontFamily: "Arial, sans-serif", fontColor: "#182033", textXAlign: "middle", textYAlign: "middle", rotate: { rotationAngle: 0 }, ...options },
     relationships: { associations: lines },
   };
 };
-const line = (from: string, to: string, more: Record<string, any> = {}) => ({ id: `line-${++ids}`, parentId: from, childId: to, lineType: "curved", lineColor: "#64748b", lineWidth: 2, showChildArrow: true, showParentArrow: false, ...more });
-const slate = (nodes: any[], options: Record<string, any> = {}): StoredSlate => ({ options: { id: "demo", name: "Demo", containerStyle: { backgroundColor: "#ffffff" }, viewPort: { gridSize: 10, snapToGrid: true }, ...options }, nodes }) as StoredSlate;
+export const line = (from: string, to: string, more: Record<string, any> = {}) => ({ id: `line-${++ids}`, parentId: from, childId: to, lineType: "curved", lineColor: "#64748b", lineWidth: 2, showChildArrow: true, showParentArrow: false, ...more });
+export const slate = (nodes: any[], options: Record<string, any> = {}): StoredSlate => ({ options: { id: "demo", name: "Demo", containerStyle: { backgroundColor: "#ffffff" }, viewPort: { gridSize: 10, snapToGrid: true }, ...options }, nodes }) as StoredSlate;
 
 export function systemMap(dark = false): StoredSlate {
   const frame = (id: string, y: number, text: string, color: string) => note(id, 80, y, 1180, 230, { text, shape: "roundedrectangle", backgroundColor: color, fontSize: 17, fontWeight: "bold", textXAlign: "left", textYAlign: "top", fontColor: dark ? "#cbd6ec" : "#3a4661" });
@@ -63,7 +63,7 @@ export function many(count: number, dark = false): StoredSlate {
   return slate(nodes, { containerStyle: { backgroundColor: dark ? "#141a28" : "#f7f8fb" } });
 }
 
-const picture = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#8fd3f4"/><stop offset="1" stop-color="#fbe3c8"/></linearGradient></defs><rect width="320" height="200" fill="url(#s)"/><circle cx="232" cy="62" r="24" fill="#fff6d6"/><path d="M0 170 80 80 140 150 200 100 320 190V200H0Z" fill="#3a6b7e"/></svg>')}`;
+export const picture = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#8fd3f4"/><stop offset="1" stop-color="#fbe3c8"/></linearGradient></defs><rect width="320" height="200" fill="url(#s)"/><circle cx="232" cy="62" r="24" fill="#fff6d6"/><path d="M0 170 80 80 140 150 200 100 320 190V200H0Z" fill="#3a6b7e"/></svg>')}`;
 /** One of each thing a note can be drawn with. */
 export function mixed(dark = false): StoredSlate {
   const ink = inkNote({ tool: "pen", color: "#e5484d", size: 7, points: Array.from({ length: 40 }, (_, i) => [130 + i * 6, 560 + Math.sin(i / 3.2) * 26, 0.5] as [number, number, number]) });

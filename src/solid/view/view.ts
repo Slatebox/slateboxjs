@@ -1,18 +1,27 @@
 /** The 3D view itself: what the pointer and the keys do, how the camera moves, and when a frame is drawn. */
 import { plainContainerBackground } from "../../core/containerBackground";
 import { formatLength, hasRealSize, parseLength, SOLID_LIMITS } from "../units";
-import type { Cut, SlateOperation, SolidGhost, SolidPeer, SolidShot, SolidView, SolidViewOptions, ViewBox, ViewName, ViewProblem } from "../types";
+import type { Cut, Margins, SlateOperation, SolidCast, SolidGhost, SolidPeer, SolidShot, SolidStep, SolidView, SolidViewOptions, ViewBox, ViewName, ViewProblem } from "../types";
 import {
-  between, dot, axes, fitPoints, FLAT, frameOf, lookAt, onLevel, orbit, pan, pivotOn, project, ray, TILT_MAX, unitsPerPixel, zoomAt, type CameraState, type Screen, type V3,
+  angleOf, between, dot, axes, fitPoints, FLAT, frameOf, lookAt, nearestTurn, onLevel, orbit, pan, pivotOn, project, ray, unitsPerPixel, ZOOM, zoomAt, type CameraState, type Screen, type V3,
 } from "./camera";
+import { Atlas } from "./atlas";
 import { Content, GHOST_COLOR, Mirror, type Change, type Found, type Part } from "./content";
 import { CSS, make, put } from "./css";
+import { pictureUrls } from "./fills";
 import { Handles, type HandleKind } from "./handles";
 import { cssColor, lightness, lookOf } from "./look";
 import { Peers } from "./peers";
-import { SolidScene } from "./scene";
+import { EVERYDAY, ROW, SolidScene } from "./scene";
 import type { Place } from "./places";
 import { SIGN, Signs, type Sign, type Spot } from "./signs";
+import type { Stage } from "./solid-stage";
+
+/** What a presentation uses of the view (solid-stage.ts, a file of its own). */
+export const KIT = { angleOf, axes, FLAT, frameOf, lookAt, nearestTurn, project, unitsPerPixel, ZOOM, Atlas, cssColor, pictureUrls, EVERYDAY, ROW };
+
+/** What a presentation answers where there is no 3D to be had. */
+export const NO_STAGE = { shot: async (): Promise<void> => {}, prepare: async () => false, moveFor: async () => null, snapshot: async (): Promise<Blob> => { throw new Error("no_webgl"); } };
 
 /** The angles of the buttons. Front and Side look a little down, so that the floor is still a floor. */
 export const ANGLES: Record<ViewName, { turn: number; tilt: number }> = { top: { turn: 0, tilt: 0 }, front: { turn: 0, tilt: 80 }, side: { turn: 90, tilt: 80 }, corner: { turn: 27, tilt: 50 } };
@@ -46,7 +55,7 @@ interface Drag {
 
 export class View implements SolidView {
   readonly root = make("div", "sbv");
-  private readonly back = make("div", "sbv-back");
+  readonly back = make("div", "sbv-back");
   private readonly over = make("div", "sbv-over");
   private readonly voice = make("div", "sbv-say");
   readonly scene: SolidScene;
@@ -55,35 +64,46 @@ export class View implements SolidView {
   private readonly handles: Handles; private readonly signs: Signs; private readonly peers: Peers;
   private readonly ghostTags = new Map<string, HTMLElement>();
   private readonly undo: Array<() => void> = [];
+  /** For a presentation: only shots move it, and nothing but them is heard. The stage does what is asked of it, once its file is here. */
+  private readonly presenting: boolean;
+  private stage: Stage | null = null; private staged: Promise<Stage | null> | null = null;
   private readonly calm = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
 
   camera: CameraState = { ...FLAT };
-  private screen: Screen = { width: 1, height: 1 };
+  screen: Screen = { width: 1, height: 1 };
   private anim: { from: CameraState; to: CameraState; start: number; ms: number; done: () => void } | null = null;
-  private request = 0; private last = 0; private gone = false; private opened = false;
-  private wantsPlace = false; private wantsPaint = 0; private lost = 0; private dead = false;
+  private request = 0; private last = 0; gone = false; private opened = false;
+  private wantsPlace = false; private wantsPaint = 0; private lost = 0; dead = false;
   private drag: Drag | null = null; private readonly touches = new Map<number, { x: number; y: number }>(); private pinch: { x: number; y: number; apart: number } | null = null;
   private held = false; private pointer: { x: number; y: number } | null = null; private lastTap = { at: 0, id: "", x: 0, y: 0 };
   private users: SolidPeer[] = []; private asked: SolidGhost[]; private told = new Set<ViewProblem>();
-  private moving: number[] = []; private ratio: number; private slow = false; private reach = { min: [0, 0, 0] as V3, max: [1, 1, 1] as V3 };
+  private moving: number[] = []; ratio: number; private slow = false; private reach = { min: [0, 0, 0] as V3, max: [1, 1, 1] as V3 };
   /** The change shown on this screen until the build that holds it arrives. */
   private waiting: { after: number; timer: ReturnType<typeof setTimeout> } | null = null;
 
-  constructor(host: HTMLElement, private readonly options: SolidViewOptions) {
+  constructor(host: HTMLElement, readonly options: SolidViewOptions) {
     this.ratio = Math.min(globalThis.devicePixelRatio || 1, options.phone ? 1.5 : 2);
-    this.scene = new SolidScene({ phone: options.phone, shadows: !options.phone });
+    this.presenting = Boolean(options.presenting);
+    // The shadow is the first sign of the lift, so a phone has one too, a small one, while presenting.
+    this.scene = new SolidScene({ shadows: !options.phone ? 2048 : this.presenting ? 512 : 0 });
     const style = document.createElement("style");
     style.textContent = CSS;
     const layer = () => make("div", "", this.over);
-    this.root.append(style, this.back, this.scene.canvas, this.over, this.voice);
+    this.root.append(style, this.back, this.scene.canvas, ...(this.presenting ? [] : [this.over, this.voice]));
     this.scene.canvas.setAttribute("aria-hidden", "true");
     // Until there is a first frame, whatever is under this (the 2D slate) stays in sight.
     this.root.style.visibility = "hidden";
     this.root.toggleAttribute("data-phone", options.phone);
-    this.root.tabIndex = 0;
-    this.root.setAttribute("role", "application");
-    this.root.setAttribute("aria-roledescription", "3D slate");
-    this.root.setAttribute("aria-label", "Slate in 3D. Tab goes from note to note. Arrow keys move the chosen note. Page Up and Page Down change its thickness. Escape lets go of it.");
+    if (this.presenting) {
+      this.root.setAttribute("inert", "");
+      this.root.setAttribute("aria-hidden", "true");
+      this.root.style.pointerEvents = "none";
+    } else {
+      this.root.tabIndex = 0;
+      this.root.setAttribute("role", "application");
+      this.root.setAttribute("aria-roledescription", "3D slate");
+      this.root.setAttribute("aria-label", "Slate in 3D. Tab goes from note to note. Arrow keys move the chosen note. Page Up and Page Down change its thickness. Escape lets go of it.");
+    }
     this.voice.setAttribute("role", "status");
     this.voice.setAttribute("aria-live", "polite");
     host.append(this.root);
@@ -92,17 +112,20 @@ export class View implements SolidView {
     this.signs = new Signs(layer(), options.phone ? 19 : 24);
     this.handles = new Handles(layer(), { grab: (kind, event) => this.grab(kind, event), nudge: (kind, steps, large) => this.nudge(kind, steps, large), typed: (kind, text) => this.typed(kind, text) });
     this.peers = new Peers(layer(), (x, y) => this.content.surfaceAt(x, y, this.camera.rise));
-    this.asked = options.ghosts ?? [];
+    this.asked = (!this.presenting && options.ghosts) || [];
     this.dress();
     this.measure();
     this.listen();
     this.camera = { ...FLAT, ...(options.startView ? lookAt(options.startView, this.screen) : {}) };
+    if (this.presenting) this.staged = import("./solid-stage").then(({ Stage }) => (this.gone ? null : (this.stage = new Stage(this, KIT))), () => { this.problem("load_failed"); return null; });
     this.refresh();
   }
+  /** What does as a presentation asks, once its file is here. */
+  private async acting(): Promise<Stage | typeof NO_STAGE> { const stage = await this.staged; return stage && !this.gone ? stage : NO_STAGE; }
 
   // ─── What to draw ──────────────────────────────────────────────────
 
-  private work: { main: string[] | "all" | null; ghosts: boolean; busy: boolean; began: number } = { main: null, ghosts: false, busy: false, began: 0 };
+  readonly work: { main: string[] | "all" | null; ghosts: boolean; busy: boolean; began: number } = { main: null, ghosts: false, busy: false, began: 0 };
   private built = "";
 
   refresh(noteIds?: string[]) {
@@ -113,6 +136,7 @@ export class View implements SolidView {
   }
 
   setGhosts(list: SolidGhost[]) {
+    if (this.presenting) return;
     this.asked = list;
     this.work.ghosts = true;
     this.content.dropGhosts(new Set(list.map((g) => g.id)));
@@ -175,18 +199,23 @@ export class View implements SolidView {
     if (many) this.problem("too_many");
   }
 
-  private problem(code: ViewProblem, again = false) {
+  problem(code: ViewProblem, again = false) {
     if (this.told.has(code) && !again) return;
     this.told.add(code);
+    if (code === "load_failed") this.stage?.tell(false);
     this.options.onProblem(code);
   }
 
   private afterBuild() {
+    if (this.presenting) { this.filled = true; this.stage?.changed(); return; }
     this.measureReach();
     this.peers.settle();
     this.showHandles();
     if (this.opened) this.repaint(); else void this.open();
   }
+
+  /** Whether a presentation has a slate to show. */
+  filled = false;
 
   private measureReach() {
     const all = [...this.content.corners(undefined, 0), ...(this.camera.spread || this.anim?.to.spread ? this.content.corners(undefined, 1) : [])], min: V3 = [0, 0, 0], max: V3 = [1, 1, 1];
@@ -305,23 +334,30 @@ export class View implements SolidView {
   }
 
   shot(to: SolidShot, how: { ms?: number } = {}): Promise<void> {
+    if (this.stage) return this.stage.shot(to, how);
+    if (this.presenting) return this.acting().then((stage) => stage.shot(to, how));
     if (this.gone) return Promise.resolve();
     if (to.look !== undefined && to.look !== this.lookName) { this.lookName = to.look; this.dress(); }
-    const rise = Math.min(1, Math.max(0, to.rise ?? 1)), spread = Math.min(1, Math.max(0, to.spread ?? 0));
-    const at: CameraState = { ...FLAT, ...lookAt(to.frame, this.screen), turn: to.turn ?? 0, tilt: Math.min(TILT_MAX, Math.max(0, to.tilt ?? 0)), lens: Math.min(1, Math.max(0, to.lens ?? 0)), rise, light: rise > 0 ? 1 : 0, spread };
+    const { frame, ...angle } = to;
     this.opened = true;
     this.root.style.visibility = "";
-    const going = this.go(at, how.ms ?? 900);
+    const going = this.go({ ...FLAT, ...lookAt(frame, this.screen), ...angleOf(angle) }, how.ms ?? 900);
     this.measureReach();
     return going;
   }
 
+  cast(to: SolidCast) { if (this.stage) this.stage.setCast(to); else void this.staged?.then((stage) => stage?.setCast(to)); }
+  async prepare(to: SolidShot, cast: SolidCast) { return (await this.acting()).prepare(to, cast); }
+  async moveFor(step: SolidStep) { return (await this.acting()).moveFor(step); }
+  frameFor(to: Omit<SolidShot, "frame">, cast: SolidCast, margins: Margins): ViewBox { return this.stage?.frameFor(to, cast, margins) ?? this.frame2d(); }
+  async snapshot(width: number, height: number) { return (await this.acting()).snapshot(width, height); }
+
   // ─── Frames ────────────────────────────────────────────────────────
 
   /** Something changed: one frame. */
-  private invalidate() { if (!this.request && !this.gone && !this.dead) this.request = requestAnimationFrame(this.tick); }
+  invalidate() { if (!this.request && !this.gone && !this.dead) this.request = requestAnimationFrame(this.tick); }
   /** Words or pictures may need drawing again, once things are still. */
-  private repaint() { this.wantsPaint = 1; this.invalidate(); }
+  private repaint() { if (this.stage) { this.stage.repainted(); return; } this.wantsPaint = 1; this.invalidate(); }
 
   private tick = (now: number) => {
     this.request = 0;
@@ -337,6 +373,7 @@ export class View implements SolidView {
   }
 
   private draw(now: number) {
+    if (this.stage) { this.stage.draw(now); return; }
     const elapsed = this.last ? Math.min(100, now - this.last) : 16, { content } = this;
     let more = false, done: (() => void) | null = null;
     if (this.anim) {
@@ -429,6 +466,7 @@ export class View implements SolidView {
 
   select(ids: string[]) {
     const { content } = this;
+    if (this.presenting) return;
     if (ids.length === content.selected.size && ids.every((id) => content.selected.has(id))) return;
     content.selected = new Set(ids);
     content.setSelection();
@@ -605,6 +643,33 @@ export class View implements SolidView {
 
   private listen() {
     const { root } = this, on = <K extends keyof HTMLElementEventMap>(to: EventTarget, name: K | string, heard: (event: any) => void, options?: AddEventListenerOptions) => { to.addEventListener(name, heard, options); this.undo.push(() => to.removeEventListener(name, heard, options)); };
+    if (!this.presenting) this.hear(on);
+    on(this.scene.canvas, "webglcontextlost", (event: Event) => {
+      event.preventDefault();
+      cancelAnimationFrame(this.request);
+      this.request = 0;
+      this.dead = true;
+      // Nobody waits for a shot that will never be drawn.
+      this.stage?.stop();
+      if (++this.lost > (this.presenting ? 0 : 1)) this.problem("context_lost", this.presenting);
+    });
+    on(this.scene.canvas, "webglcontextrestored", () => {
+      if (this.lost > 1 && !this.presenting) return;
+      this.dead = false;
+      this.scene.shadowsChanged();
+      if (this.stage) this.stage.revived(); else this.repaint();
+    });
+    if (this.calm && !this.presenting) on(this.calm, "change", () => { if (this.anim && this.still()) void this.go(this.anim.to, 0); });
+    if (typeof ResizeObserver !== "undefined") { const watch = new ResizeObserver(() => this.measure()); watch.observe(root); this.undo.push(() => watch.disconnect()); }
+    const { fonts } = document;
+    const arrived = () => { if (this.gone) return; this.content.fontsArrived(); this.content.read(this.options.slate); this.repaint(); };
+    if (fonts) { void fonts.ready.then(() => { if (this.opened || this.stage) arrived(); }); if ("addEventListener" in fonts) on(fonts, "loadingdone", arrived); }
+  }
+  private turned = false;
+
+  /** The pointer, the wheel and the keys. */
+  private hear(on: (to: EventTarget, name: string, heard: (event: any) => void, options?: AddEventListenerOptions) => void) {
+    const { root } = this;
     on(root, "pointerdown", this.down);
     on(root, "pointermove", this.move);
     on(root, "pointerup", this.up);
@@ -616,26 +681,7 @@ export class View implements SolidView {
     on(globalThis, "keyup", (event: KeyboardEvent) => { if (event.key === " ") { this.held = false; this.hand(); } });
     on(globalThis, "blur", () => { this.held = false; });
     on(root, "contextmenu", (event: MouseEvent) => { if (this.turned) event.preventDefault(); });
-    on(this.scene.canvas, "webglcontextlost", (event: Event) => {
-      event.preventDefault();
-      cancelAnimationFrame(this.request);
-      this.request = 0;
-      this.dead = true;
-      if (++this.lost > 1) this.problem("context_lost");
-    });
-    on(this.scene.canvas, "webglcontextrestored", () => {
-      if (this.lost > 1) return;
-      this.dead = false;
-      this.scene.shadowsChanged();
-      this.repaint();
-    });
-    if (this.calm) on(this.calm, "change", () => { if (this.anim && this.still()) void this.go(this.anim.to, 0); });
-    if (typeof ResizeObserver !== "undefined") { const watch = new ResizeObserver(() => this.measure()); watch.observe(root); this.undo.push(() => watch.disconnect()); }
-    const { fonts } = document;
-    const arrived = () => { if (this.gone) return; this.content.fontsArrived(); this.content.read(this.options.slate); this.repaint(); };
-    if (fonts) { void fonts.ready.then(() => { if (this.opened) arrived(); }); if ("addEventListener" in fonts) on(fonts, "loadingdone", arrived); }
   }
-  private turned = false;
 
   private measure() {
     const width = this.root.clientWidth || 1, height = this.root.clientHeight || 1;
@@ -646,7 +692,8 @@ export class View implements SolidView {
     this.camera = { ...this.camera, ...grown };
     this.screen = { width, height };
     this.scene.resize(this.screen, this.ratio);
-    if (this.opened) { this.wantsPaint = 1; this.draw(performance.now()); }
+    if (this.stage) this.stage.resized(k);
+    else if (this.opened) { this.wantsPaint = 1; this.draw(performance.now()); }
   }
 
   private spot = (event: { clientX: number; clientY: number }) => { const box = this.root.getBoundingClientRect(); return { x: event.clientX - box.left, y: event.clientY - box.top }; };
@@ -868,7 +915,7 @@ export class View implements SolidView {
   // ─── Other people, and suggestions ─────────────────────────────────
 
   setPeers(users: SolidPeer[]) {
-    if (this.gone) return;
+    if (this.gone || this.presenting) return;
     this.users = users;
     this.peers.set(users, this.still());
     if (this.peerDrags()) this.wantsPlace = true;
@@ -922,6 +969,7 @@ export class View implements SolidView {
     for (const undo of this.undo) undo();
     this.content.pictures.clear();
     this.root.remove();
+    this.stage?.dispose();
     this.scene.dispose();
   }
 }

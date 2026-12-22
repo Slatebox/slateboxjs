@@ -4,8 +4,9 @@
 import { describe, expect, it } from 'vitest'
 import MagicString from 'magic-string'
 import { createRequire } from 'node:module'
+import { readFileSync } from 'node:fs'
 // @ts-expect-error: a plain .mjs build script, no declarations
-import { withoutIndent, shiftMappings } from '../../scripts/vite-lean-build.mjs'
+import { leanShaderText, withoutIndent, shiftMappings } from '../../scripts/vite-lean-build.mjs'
 
 const run = (code: string) => new Function(code)()
 // magic-string's own map codec, as the build script reads it
@@ -77,5 +78,30 @@ describe('withoutIndent', () => {
       })
     })
     expect(checked).toBeGreaterThan(40)
+  })
+})
+
+describe('leanShaderText', () => {
+  it('takes the blanks no shader reads out of shader text, and leaves its lines, its directives and every other string', () => {
+    const code = [
+      'var chunk = "#ifdef USE_A\\n\\tif ( a.x < b( c, 1.0 ) ) discard;\\n\\n\\tfloat d = 1.0;\\n\\t#define saturate( a ) clamp( a, 0.0, 1.0 )\\n#endif";',
+      'const words = "one, ( two )";',
+      'const n = f( 1, 2 );',
+    ].join('\n')
+    expect(leanShaderText(code)).toBe([
+      'var chunk = "#ifdef USE_A\\nif (a.x < b(c,1.0)) discard;\\nfloat d=1.0;\\n#define saturate(a) clamp(a,0.0,1.0)\\n#endif";',
+      'const words = "one, ( two )";',
+      'const n = f( 1, 2 );',
+    ].join('\n'))
+  })
+
+  it('leaves in three what three itself looks for: its includes, and the loops it writes out', () => {
+    const three = readFileSync(createRequire(import.meta.url).resolve('three').replace('three.cjs', 'three.module.js'), 'utf8'), lean = leanShaderText(three)
+    const count = (text: string, what: RegExp) => (text.match(what) ?? []).length
+    const loops = /#pragma unroll_loop_start(?:\s|\\[nt])+for\s*\(\s*int\s+i\s*=\s*\w+\s*;\s*i\s*<\s*\w+\s*;\s*i\s*\+\+\s*\)/g
+    expect(three.length - lean.length).toBeGreaterThan(9000)
+    for (const kept of [/#include +<[\w./]+>/g, loops, /\\n#/g]) { expect(count(lean, kept)).toBeGreaterThan(5); expect(count(lean, kept)).toBeGreaterThanOrEqual(count(three, kept)) }
+    // Nothing but blanks went.
+    expect(lean.replace(/\\[nt]|\s/g, '')).toBe(three.replace(/\\[nt]|\s/g, ''))
   })
 })

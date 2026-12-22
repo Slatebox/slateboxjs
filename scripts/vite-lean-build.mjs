@@ -167,9 +167,26 @@ export function stripIndent() {
   }
 }
 
-// What Terser keeps of the comments beside the pure annotations, which it keeps by itself.
-const NOTICES = /^!|@license|@preserve|[@#]__NO_SIDE_EFFECTS__|@vite-ignore|webpack[A-Z]/
-const parsing = module => ({ ecmaVersion: 'latest', sourceType: module ? 'module' : 'script', allowHashBang: true, allowReturnOutsideFunction: !module })
+const SHADER = /^((?:var|const) \w+ = )("(?:[^"\\\n]|\\.)*")(?=[;,]?$)/gm
+/**
+ * A graphics library's shader text without the blanks GLSL does not read: those that start a line, those just inside
+ * brackets, after a comma and round an equals sign, and without its empty lines. The text is a string to every other
+ * pass, so its indentation stayed. Line breaks and all other blanks stay (a directive ends with its line, and a macro's
+ * bracket must touch its name).
+ * @param {string} code
+ */
+export const leanShaderText = (code) => code.replace(SHADER, (all, name, text) => (text.includes('\\n') ? name + text.replace(/\\n(?:\\[nt]| )*/g, '\\n').replace(/\( +/g, '(').replace(/ +\)/g, ')').replace(/, +/g, ',').replace(/ = /g, '=') : all))
+
+/** @returns {import('vite').Plugin} */
+export function leanShaders() {
+  return {
+    name: 'slatebox-lean-shaders',
+    apply: 'build',
+    enforce: 'pre',
+    // Only text inside lines goes, so each line of the map still names its line.
+    transform: (code, id) => (/\/three\/build\/three\.\w+\.js$/.test(id) && process.env.SLATEBOX_KEEP_COMMENTS !== '1' ? { code: leanShaderText(code), map: null } : null),
+  }
+}
 
 /**
  * The code with blanks in place of the pure annotations inside functions (every place in the text stays where it was):

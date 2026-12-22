@@ -1,12 +1,12 @@
 /** A slate's layers: which notes lift together, in what order, and how far apart. Pure. */
 import { loopBounds } from "./geom";
+import { GROUND_LAYER } from "./ground";
 import { AUTO_THICKNESS } from "./resolve";
 import type { Solid, SolidLayer, SolidModel } from "./types";
 
-/** The ground layer's id: no note can have it. */
-export const GROUND_LAYER = "#ground";
+export { GROUND_LAYER };
 /** Clear air between two layers, as a share of the largest one's size. */
-const AIR = 0.35;
+const AIR = 0.55;
 
 /** A stable order for text: the same everywhere, whatever the reader's language. */
 /** The order of two names. */

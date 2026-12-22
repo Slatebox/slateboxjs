@@ -1,14 +1,16 @@
-/** The 3D view on a page of its own, on the real engine in a worker: ?slate=system|part|mixed|many&n=500|<a fixture's id>, &dark, &phone, &readonly, &two (the 2D canvas under it), &bare, &built (dist/solid-view.mjs and solid.mjs, after a build), &stub (the stand-in engine in place of the real one). */
+/** The 3D view on a page of its own, on the real engine in a worker: ?slate=system|part|mixed|many&n=500|<a fixture's id>, &dark, &phone, &readonly, &two (the 2D canvas under it), &bare, &built (dist/solid-view.mjs and solid.mjs, after a build), &stub (the stand-in engine in place of the real one), &present (hidden until harness.view.shot(); &calm: with no motion; &strict: refusing software drawing, as an app does), talk-system|talk-roadmap|talk-part (harness.steps), long-words|pictures|gradient. */
 import { solidFixtures } from "../../fixtures/solid/index.mjs";
 import type { mountSolidView as Mount } from "../../../src/solid/view";
 import type { SlateOperationPlan, SolidView, StoredSlate, ViewBox, ViewName } from "../../../src/solid/types";
 import { createStubEngine, simpleModel } from "./stubEngine";
 import { createWorkerEngine } from "./workerEngine";
 import { many, mixed, part, systemMap } from "./slates";
+import { hard, TALKS } from "./talks";
 
 const asked = new URLSearchParams(location.search), name = asked.get("slate") ?? "system", dark = asked.has("dark");
 const known = solidFixtures().find((f) => f.id === name);
-let slate: StoredSlate = known ? structuredClone(known.slate) : name === "part" ? part(dark) : name === "mixed" ? mixed(dark) : name === "many" ? many(Number(asked.get("n") ?? 500), dark) : systemMap(dark);
+const talk = TALKS[name]?.();
+let slate: StoredSlate = known ? structuredClone(known.slate) : talk ? talk.slate : /^(long-words|pictures|gradient)$/.test(name) ? hard(name) : name === "part" ? part(dark) : name === "mixed" ? mixed(dark) : name === "many" ? many(Number(asked.get("n") ?? 500), dark) : systemMap(dark);
 const first = JSON.stringify(slate);
 if (known && dark) slate.options = { ...slate.options, containerStyle: { backgroundColor: "#141a28" } };
 document.body.classList.toggle("dark", dark);
@@ -43,12 +45,12 @@ if (asked.has("built")) (await import(/* @vite-ignore */ built + "slateboxjs.mjs
 
 const host = document.getElementById("host")!;
 const options = {
-  get slate() { return slate; }, engine, readOnly: asked.has("readonly"), phone: asked.has("phone"),
+  get slate() { return slate; }, engine, readOnly: asked.has("readonly"), phone: asked.has("phone"), ...(asked.has("present") && { presenting: { calm: asked.has("calm"), still: !asked.has("strict") } }),
   onSelect: heard("select"), onEdit: (plan: SlateOperationPlan, how: { gesture: boolean }) => { heard("edit")(plan, how); if (!asked.has("refuse")) apply(plan); },
   onOpenIn2D: heard("open"), onProblem: heard("problem"), onPointer: (at: any) => { harness.pointer = at; }, onDrag: heard("drag"), onGhost: (id: string, answer: string) => { heard("ghost")(id, answer); view.setGhosts([]); },
 };
 let view: SolidView;
-const harness: any = { calls, engine, apply, get slate() { return slate; }, get view() { return view; }, set slate(to) { slate = to; }, mount: (startView?: ViewBox) => (view = mountSolidView(host, Object.create(options, { startView: { value: startView } }))) };
+const harness: any = { calls, steps: talk?.steps, engine, apply, get slate() { return slate; }, get view() { return view; }, set slate(to) { slate = to; }, mount: (startView?: ViewBox) => (view = mountSolidView(host, Object.create(options, { startView: { value: startView } }))) };
 (window as any).harness = harness;
 
 if (asked.has("two")) {
