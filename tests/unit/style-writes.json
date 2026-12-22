@@ -11,6 +11,7 @@
  "core/Editor.ts: cssText = [ `width:${w}px`, `height:${h}px`, \"box-sizing:border-box\", // The box sits where the note": "every declaration is cut at its first \";\", and the properties take no address",
  "core/Editor.ts: cssText = `position:relative;width:${w}px;height:${h}px`": "numbers, and the style above written again",
  "core/Editor.ts: cssText = div.style.cssText + \";position:absolute;left:0;top:0;pointer-events:none;opacity:0.62\"": "numbers, and the style above written again",
+ "core/Editor.ts: name = String(value)": "the box's numbers and one style written here",
  "core/Export.ts: \"fill\" = color": "SAFE_COLOR tests it before",
  "core/Export.ts: key = String(box[i])": "the box's numbers",
  "core/Export.ts: src = url": "an object URL made here",

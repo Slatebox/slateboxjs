@@ -64,7 +64,7 @@ function defsOf(canvas: any, make = true): Element | null {
     // Every note asks as it is drawn and as it goes: the <defs> found once is kept while it stays on the canvas, and
     // the canvas's children are walked, not copied (a copy of them for each note made a slate cost the square of its size).
     const known = foundDefs.get(root);
-    if (known && known.parentNode === root) return known;
+    if (known?.parentNode === root) return known;
     for (let el = root.firstElementChild; el; el = el.nextElementSibling) {
       if (el.tagName.toLowerCase() === "defs") {
         foundDefs.set(root, el);
