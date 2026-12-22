@@ -1,0 +1,105 @@
+// What a note turns into when it stands up while presenting (src/solid/view/bodies): which body each outline gets, and that it is whole.
+import { describe, expect, it } from "vitest";
+import { getShapeNames, resolveShapePath, shapePathAt } from "../../src/core/ShapeRegistry";
+import "../../src/shapes";
+import { PathArray } from "../../src/solid/svgPath";
+import type { P } from "../../src/solid/types";
+import { askedOf, formOf, linesInside, MATERIAL, type Body, type Facts } from "../../src/solid/view/bodies/forms";
+import { Ground, linesOf, relief, traced } from "../../src/solid/view/bodies/relief";
+import { area, boxOf, flatPath, inset, simpler, type Commands } from "../../src/solid/view/bodies/rings";
+import { Sheet } from "../../src/solid/view/bodies/sheet";
+
+const read = (d: string) => new PathArray(d.trim()) as unknown as Commands;
+/** A path as a note of this size would have it: its largest outline, and holes in it. */
+function facts(d: string, w = 200, h = 150, more: Partial<Facts> = {}, holes = false): Facts {
+  const runs = flatPath(read(d), undefined, 0.1).map(({ points }) => points).filter((p) => p.length > 2), [x, y, x2, y2] = boxOf(runs.flat());
+  const placed = runs.map((run) => run.map(([a, b]): P => [((a - x) / (x2 - x) - 0.5) * w, (0.5 - (b - y) / (y2 - y)) * h]).filter((p, i, all) => { const q = all[(i + 1) % all.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.02; })).map((run) => (area(run) > 0 ? run : run.reverse())).sort((a, b) => area(b) - area(a));
+  const rings = holes ? placed.map((ring, i) => (i ? [...ring].reverse() : ring)) : [placed[0]];
+  return { rings, tall: 24, w, h, name: "", path: read(d), words: { x: 0, y: 0, w: 60, h: 22 }, linked: false, holding: false, free: false, image: false, border: 0, picture: "none", asked: {}, glows: false, level: 0, ...more };
+}
+/** Whole, on the ground, and nothing of it past its outline. */
+function sound(body: Body | null, { rings }: Facts) {
+  expect(body).not.toBeNull();
+  const { positions, normals, indices, rim, pic, min, max } = body!, n = positions.length / 3;
+  expect([...positions].every(Number.isFinite) && [...pic].every((v) => Number.isFinite(v))).toBe(true);
+  expect(Math.max(...indices)).toBeLessThan(n);
+  expect([normals.length, rim.length, pic.length]).toEqual([4 * n, 2 * n, 2 * n]);
+  expect(min[2]).toBeGreaterThanOrEqual(0);
+  const [x, y, x2, y2] = boxOf(rings.flat());
+  for (const [got, want] of [[min[0], x], [min[1], y], [max[0], x2], [max[1], y2]]) expect(Math.abs(got - want)).toBeLessThan(0.8);
+  // Every face looks up or out: from above there is no hole to see through and nothing hangs over.
+  let down = 0;
+  for (let i = 0; i < indices.length; i += 3) { const [a, b, c] = [0, 1, 2].map((k) => indices[i + k] * 3), z = (positions[b] - positions[a]) * (positions[c + 1] - positions[a + 1]) - (positions[c] - positions[a]) * (positions[b + 1] - positions[a + 1]); if (z < -0.01 && normals[4 * indices[i] + 2] > 0) down++; }
+  expect(down).toBe(0);
+}
+
+describe("every outline gets a body that is whole", () => {
+  for (const name of getShapeNames()) for (const [size, w, h] of [["wide", 210, 150], ["square", 170, 170], ["small", 44, 30], ["long", 600, 60]] as const) for (const words of [true, false]) it(`${name}, ${size}${words ? "" : ", no words"}`, () => {
+    const def = resolveShapePath(name, name), d = shapePathAt(def, w, h)?.path ?? def!.path, f = facts(d, w, h, { name, ...(words ? { words: { x: 0, y: 0, w: w * 0.4, h: Math.min(20, h * 0.4) } } : { words: null }) }), body = formOf(f);
+    sound(body, f);
+    if (words) expect(body!.seat).toBeGreaterThan(0);
+  });
+});
+
+describe("which one", () => {
+  const C = "M50 0A50 50 0 1 1 50 100A50 50 0 1 1 50 0Z", STAR = "M50 0L61 35L98 35L68 57L79 91L50 70L21 91L32 57L2 35L39 35Z", CLOUD = "M25 60A20 20 0 0 1 25 20A25 25 0 0 1 70 15A22 22 0 0 1 80 60Z", kind = (f: Facts) => formOf(f)!.kind;
+  it("round with words is a pebble, without them a ball", () => { expect(kind(facts(C, 150, 150))).toBe("pebble"); expect(kind(facts(C, 150, 150, { words: null }))).toBe("ball"); });
+  it("a star and a diamond are cut stones", () => { expect(kind(facts(STAR, 150, 150))).toBe("gem"); expect(kind(facts("M50 0L100 50L50 100L0 50Z"))).toBe("gem"); });
+  it("a cloud is a cushion", () => expect(["puff", "cushion"]).toContain(kind(facts(CLOUD))));
+  it("a box stays a card", () => { expect(kind(facts("M0 0H10V10H0Z"))).toBe("slab"); });
+  it("whatever holds others stays flat enough to stand on", () => expect(kind(facts(C, 150, 150, { holding: true }))).toBe("tray"));
+  it("a cylinder is a drum that gets up, and its lid is as wide as it was drawn", () => {
+    const f = facts("M0 12.5V87.5A50 12.5 0 0 0 100 87.5V12.5A50 12.5 0 0 0 0 12.5ZM0 12.5A50 12.5 0 0 0 100 12.5A50 12.5 0 0 0 0 12.5Z", 160, 160), body = formOf(f)!;
+    expect(body.kind).toBe("drum");
+    expect(body.bend).toBeCloseTo(80, 0);
+    expect(body.hinge).toBeCloseTo(Math.PI / 2 - Math.asin(0.25), 1);
+  });
+  it("a chosen body and material win, and a word nobody knows is none", () => {
+    const ask = (form: string) => formOf(facts(C, 150, 150, { asked: askedOf(form) }))!;
+    expect(ask("slab metal")).toMatchObject({ kind: "slab", material: MATERIAL.metal });
+    expect(ask("ball glass")).toMatchObject({ kind: "ball", material: MATERIAL.glass });
+    expect(askedOf("melted")).toEqual({ body: undefined, material: undefined, pose: undefined });
+    expect(askedOf(7)).toEqual({ body: undefined, material: undefined, pose: undefined });
+  });
+  it("each body can be asked of any outline", () => { for (const d of [C, STAR, CLOUD, "M0 0H10V10H0Z"]) for (const body of ["slab", "dome", "ball", "gem", "drum", "puff", "paper", "panel", "relief"]) { const f = facts(d, 180, 140, { asked: { body } }); sound(formOf(f), f); } });
+  it("fewer faces when there are many notes", () => { const count = (level: number) => formOf(facts(C, 150, 150, { level }))!.indices.length / 3; expect(count(0)).toBeLessThanOrEqual(3400); expect(count(1)).toBeLessThanOrEqual(700); expect(count(2)).toBeLessThanOrEqual(400); });
+  it("a ring keeps its hole", () => { const f = facts(`${C}M50 25A25 25 0 1 1 50 75A25 25 0 1 1 50 25Z`, 150, 150, {}, true), body = formOf(f)!; sound(body, f); expect(["plate", "wheel"]).toContain(body.kind); });
+});
+
+describe("rings", () => {
+  it("one moved in is never folded", () => { const box: P[] = [[0, 0], [10, 0], [10, 10], [0, 10]]; expect(area(inset(box, 2)!)).toBeCloseTo(36); expect(inset(box, 6)).toBeNull(); });
+  it("the lines inside an outline are found, and a hole is not one of them", () => {
+    const box = "M0 0H100V80H0Z", f = facts(`${box}M10 10H90V20H10Z`);
+    expect(linesInside(f)).toHaveLength(1);
+    expect(linesInside(facts(`${box}M10 10H90V20H10Z`, 200, 150, {}, true))).toHaveLength(0);
+  });
+});
+
+describe("drawings", () => {
+  it("a blob of alpha is traced as an outline, and what is not in it as a hole", () => {
+    const wide = 40, alpha = Array.from({ length: wide * wide }, (_, i) => { const d = Math.hypot((i % wide) - 20, Math.floor(i / wide) - 20); return d < 15 && d > 6 ? 255 : 0; }), rings = traced(alpha, wide, wide).sort((a, b) => Math.abs(area(b)) - Math.abs(area(a)));
+    expect(rings).toHaveLength(2);
+    expect(Math.abs(area(rings[0]))).toBeGreaterThan(600);
+    expect(Math.abs(area(rings[1]))).toBeLessThan(140);
+  });
+  it("its lines are read in their places, whatever moves them", () => {
+    const svg = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g transform="translate(50 50)" stroke="#000" stroke-width="4" fill="none"><path d="M0 0H40"/><circle r="20"/></g><g mask="url(#m)"><path stroke="#000" d="M0 0L9 9"/></g></svg>', "image/svg+xml").documentElement, ribs = linesOf(svg, 200, 200, read);
+    expect(ribs).toHaveLength(2);
+    expect(ribs[0]).toMatchObject({ wide: 8, closed: false });
+    expect(ribs[0].points[0]).toEqual([0, 0]);
+    expect(ribs[0].points[1][0]).toBeCloseTo(80);
+    expect(ribs[1].closed).toBe(true);
+  });
+  it("what is drawn on something stands on it", () => {
+    const box = (x: number, y: number, s: number): P[] => [[x - s, y - s], [x + s, y - s], [x + s, y + s], [x - s, y + s]], ground = new Ground(100, 100);
+    ground.raise(box(0, 0, 40), 6);
+    expect(ground.under(box(0, 0, 10))).toBe(6);
+    expect(ground.under(box(48, 48, 2))).toBe(0);
+    const sheet = new Sheet();
+    for (const turn of relief(sheet, { pieces: [[box(0, 0, 40)], [box(0, 0, 10)]], ribs: [{ points: [[-30, 20], [30, 20]], closed: false, wide: 4 }], base: [box(0, 0, 45)], w: 100, h: 100, most: 24, steps: 3, cap: 6000 })) void turn;
+    const skin = sheet.skin(40);
+    expect(skin.max[2]).toBeGreaterThan(12);
+    expect(skin.max[2]).toBeLessThanOrEqual(26);
+  });
+  it("a simpler ring is never further off than was said", () => { const ring = Array.from({ length: 200 }, (_, i): P => [50 * Math.cos((i / 100) * Math.PI), 50 * Math.sin((i / 100) * Math.PI)]), less = simpler(ring, 0.2); expect(less.length).toBeLessThan(80); expect(Math.abs(area(less) / area(ring) - 1)).toBeLessThan(0.01); });
+});
