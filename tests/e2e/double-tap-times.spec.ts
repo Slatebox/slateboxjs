@@ -115,6 +115,8 @@ for (const kind of ["touch", "pen", "mouse"] as const) test(`${kind}: the events
   for (const c of kind === "mouse" ? MOUSE.slice(0, 3) : CASES.slice(0, 6)) {
     await boot(page);
     const { x, y } = await middle(page);
+    // WebKit can answer elementFromPoint with nothing for a moment after the slate is drawn: wait until the note is there.
+    await page.waitForFunction(({ x, y }) => !!document.elementFromPoint(x, y), { x, y });
     await page.evaluate(async ({ taps, kind, x, y }) => {
       const t0 = performance.now(), target = document.elementFromPoint(x, y)!;
       for (const tap of taps) for (const type of ["press", "lift"] as const) {
