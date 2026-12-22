@@ -3,10 +3,8 @@ import {
   G,
   Rect,
   Text,
-  Element as SVGElement,
   Circle,
   Ellipse,
-  Path,
   Matrix as SvgMatrix,
   off as svgOff,
 } from "@svgdotjs/svg.js";
@@ -399,7 +397,6 @@ export class Node {
 
   public slate: Slate; // type-only import — accessed by sub-modules (Connector, Editor, etc.)
   private isDragging: boolean = false;
-  private wasSelectedBeforeDrag: boolean = false;
   private preDragTransform: { translateX: number; translateY: number } | null = null;
   private preDragPosition: { x: number; y: number } | null = null;
   /** Pointer travel (world units, each axis) at or under which a press on a note is a click, not a drag. */
@@ -423,7 +420,6 @@ export class Node {
   private _lastClickTime = 0;
   private _resolveReady!: () => void;
   private _rejectReady!: (reason?: unknown) => void;
-  private _initFailed: boolean = false;
   private _destroyed: boolean = false;
   /** Set by remove(): a note removed before it was drawn is never drawn. */
   private _removed: boolean = false;
@@ -568,7 +564,6 @@ export class Node {
       this.finishCreate();
     } catch (error) {
       console.error("NODE_DEBUG: createAsync:", this.id, error);
-      this._initFailed = true;
       this._rejectReady(error);
     }
   }
@@ -1558,7 +1553,7 @@ export class Node {
     // collab packages, option patches); never read a v1 measurement as a nudge.
     normalizeLegacyTextOffset(this.options);
 
-    const { width, height, textXAlign, textYAlign, textOffset } = this.options;
+    const { textXAlign, textYAlign, textOffset } = this.options;
 
     // Get the background shape's position within the group
     const shapeX = (this.backgroundRect as any).x?.() ?? 0;
@@ -1741,7 +1736,6 @@ export class Node {
       }
 
       this.isDragging = true;
-      this.wasSelectedBeforeDrag = true; // Always true now since we ensure selection
 
       // The drag-to-connect plug handles and resize/rotate are put away once the
       // note actually moves (see hideHandlesForDrag in dragmove), not on the

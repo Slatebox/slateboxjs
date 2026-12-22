@@ -126,7 +126,6 @@ filterDefs.set("pencil", filterEffect("pencil", ["text", "vect", "image"], null)
 export class Filters {
   private node: Node;
   private activeFilters: Set<string> = new Set();
-  private hidden: boolean = false;
 
   constructor(node: Node) {
     this.node = node;
@@ -237,7 +236,6 @@ export class Filters {
    * Toggle filter visibility (hide/show without removing).
    */
   public toggleVisibility(hide: boolean): void {
-    this.hidden = hide;
     if (hide) {
       // Temporarily remove all filter effects
       for (const name of this.activeFilters) {
@@ -280,7 +278,6 @@ export class Filters {
   public destroy(): void {
     this.removeAll();
     this.activeFilters.clear();
-    this.hidden = false;
     (this as any).node = null;
   }
 }

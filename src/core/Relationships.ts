@@ -189,7 +189,7 @@ export class Relationships {
    * Update all associations with new options (e.g., line color change).
    */
   public updateAssociationsWith(opts: Partial<Association>): void {
-    for (const [id, assoc] of this.assocMap) {
+    for (const assoc of this.assocMap.values()) {
       Object.assign(assoc, opts);
 
       // Update visual if connector supports it. Key by the association id (not the
@@ -225,7 +225,7 @@ export class Relationships {
    * Used by Invoker when line color changes.
    */
   public refreshOwnRelationships(): void {
-    for (const [id, assoc] of this.assocMap) {
+    for (const assoc of this.assocMap.values()) {
       const childNode = this.slate.nodes.one(assoc.childId);
       if (childNode && this.node.connector) {
         // Re-render the connection with current association data
