@@ -11,6 +11,12 @@
   and canvas entries runs after the names are chosen, so it now counts in every chunk's hash. A file that kept an
   older name with new bytes could be skipped by an upload or kept by a long-lived cache.
 
+### Fixed
+
+- Photos, gradients, shadows, glows and arrowheads are drawn, on the slate and in its exports, when a note holding an
+  older drawing with a `<defs>` of its own comes before them. Nothing stored changes: a slate that did not show them
+  shows them when it is opened.
+
 ## [4.2.1] — 2026-12-22
 
 ### Security

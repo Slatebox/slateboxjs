@@ -1,4 +1,4 @@
-import { SVG, Svg } from "@svgdotjs/svg.js";
+import { Defs, SVG, Svg } from "@svgdotjs/svg.js";
 import { Node, NodeOptions } from "./Node";
 import type { NodeLinkOptions } from "./Node";
 import { NodesManager } from "./NodesManager";
@@ -604,6 +604,10 @@ export class Slate {
     this.canvas = SVG().addTo(this.element);
     // This slate's own names for its <defs> (defsScope.ts): another slate on the page never shares one.
     this.canvas.node.setAttribute(DEFS_SCOPE_ATTR, newDefsScope());
+    // Its pictures, gradients, shadows and arrowheads go in a <defs> of its own. svg.js takes the first one anywhere below
+    // the canvas, which may be inside a drawing on a note.
+    let own: Defs | undefined;
+    this.canvas.defs = () => (own?.node.parentNode === this.canvas.node ? own : (own = this.canvas.put(new Defs()) as Defs));
     // Ids svg.js makes up itself (a gradient's, a marker's) carry the scope too.
     scopeSvgjsIds();
 
