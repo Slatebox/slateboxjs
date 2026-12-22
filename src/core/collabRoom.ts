@@ -443,10 +443,16 @@ export const roomMethods = {
     const changes: RoomEntry[] = [];
     const labelIds = new Set<string>();
     let replaced = false;
+    // An earlier version put back (the app's restore marks the slate so): what the room held from before it, when this
+    // page joins, is not drawn over it. Nothing is passed over once the page is in the room, nor for an undo's mark: a
+    // teammate's clock may run behind, and an edit from just before an undo belongs on top of it.
+    const o = this.slate?.options, mark = o?.collabBaseline;
+    const since = mark && !this.joined && mark.id === o.id && /^restored_/.test(mark.k) ? mark.t : 0;
     for (const key of keys) {
       const pkg: SlatePackage | undefined = this.collabMap.get(key);
       if (!pkg) continue;
       this.sawTime(pkg.timestamp);
+      if ((pkg.timestamp ?? 0) < since) continue;
       if (pkg.type === REPLACED) {
         replaced = true;
         continue;
@@ -638,6 +644,7 @@ export const roomMethods = {
   roomSynced(this: any, synced: boolean): void {
     this.synced = synced;
     if (synced) this.authFailures = 0;
+    if (synced) this.joined = true;
     if (synced) this.scheduleTradeFix();
   },
 
