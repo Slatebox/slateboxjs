@@ -45,7 +45,7 @@ export async function redrawInTurns(fns, { pause = pageTurn, now = clock, budget
     try {
       fn();
     } catch (error) {
-      console.warn("[slatebox] a line could not draw again after a part of it arrived", error);
+      console.warn("SLATE: the line could not load", error);
     }
   }
   return turns;

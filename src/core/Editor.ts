@@ -251,7 +251,7 @@ export class Editor {
         try {
           ruling = governance.policy.onTextCommit?.(node, newText, previous);
         } catch (error) {
-          console.warn("DRAG_POLICY: onTextCommit threw; keeping the old text", error);
+          console.warn("DRAG_POLICY: onTextCommit threw:", error);
           ruling = false;
         }
         if (ruling === false) return;

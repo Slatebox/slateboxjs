@@ -73,6 +73,20 @@ test("a sheet with far more to match than any drawing's is not drawn, and the re
   expect(await page.evaluate(() => [document.querySelectorAll('#slateCanvas path[d="M0 0h1v1z"]').length, getComputedStyle(document.querySelectorAll('#slateCanvas path[d="M0 0h1v1z"]')[123]).fill])).toEqual([8000, "rgb(123, 9, 9)"]);
 });
 
+test("a drawing of any length is read at once, whatever its sheet's rules are", async ({ page }) => {
+  for (const rule of ["* :has(*)", "* :HAS(*)", "* :h\\61s(*)", "* :is(:has(*))", "g g g", "g ~ g *", ":not(g) > *"]) for (const length of [20_000, 200_000]) {
+    const sheet = `<style>${`${rule}{fill:red}`.repeat(200)}path{stroke:blue}</style>`;
+    const paths = "<path/>".repeat((length - sheet.length - 2800) / 7);
+    const { took, stroke } = await page.evaluate(async (svg: string) => {
+      const { legacySvg } = await import(/* @vite-ignore */ "/src/core/legacySvg.ts" as string);
+      const start = performance.now(), shape = legacySvg(svg);
+      return { took: performance.now() - start, stroke: shape && (shape.querySelector("path") as SVGPathElement).style.stroke };
+    }, `${sheet}${"<g>".repeat(400)}${paths}${"</g>".repeat(400)}`);
+    expect(took, `${rule} at ${length}`).toBeLessThan(2500);
+    if (/has|h\\61s/i.test(rule)) expect(stroke, `${rule}: the other rules are kept`).toBe("blue");
+  }
+});
+
 test("a drawing's own sheet colors its own shapes", async ({ page }) => {
   await draw(page, [
     { svgContent: '<svg viewBox="0 0 10 10"><style>.t{fill:rgb(255, 0, 0);opacity:.5} path{fill:rgb(0, 0, 255);stroke:rgb(0, 0, 255)} .t{opacity:.7}</style><path class="t" d="M0 0h9v9z"/><path d="M1 1h3v3z" style="stroke:rgb(0, 255, 0)"/></svg>' },

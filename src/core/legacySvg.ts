@@ -24,15 +24,17 @@ type Styled = Element & ElementCSSInlineStyle;
 /**
  * Each <style> rule's declarations, onto the elements it matches: a stronger selector's or a later rule's after the
  * others', an element's own style last of all. The rules are matched and written up to MAX_WORK, far past any drawing's
- * sheet (1,000 class rules over 5,000 shapes); past it the shape is not drawn.
+ * sheet (1,000 class rules over 5,000 shapes); past it, or past MAX_TIME, the shape is not drawn. A rule that looks
+ * inside its elements (:has) is left out: no drawing's sheet needs one, and matching it reads the drawing over and over.
  */
 const MAX_WORK = 4e7;
+const MAX_TIME = 2000;
 function inlineStyles(doc: Document, well: Element): void {
   const rules: [number, string, string][] = [];
   for (const sheet of well.querySelectorAll<SVGStyleElement>("style")) {
     doc.head.append(sheet);
     for (const { selectorText, style } of (sheet.sheet?.cssRules ?? []) as Iterable<CSSStyleRule>) {
-      for (const selector of selectorText?.split(",") ?? []) {
+      for (const selector of /:has\(/i.test(selectorText) ? [] : (selectorText?.split(",") ?? [])) {
         // ids, then classes, attributes and states, then names (close enough for a drawing's own sheet)
         const count = (part: string | RegExp) => selector.split(part).length;
         rules.unshift([count("#") * 999 + count(/[.[:]/) * 99 + count(/\b[ >+~]/), selector, style.cssText]);
@@ -40,6 +42,7 @@ function inlineStyles(doc: Document, well: Element): void {
     }
   }
   const all = well.querySelectorAll<Styled & { css?: string }>("*");
+  const start = Date.now();
   let left = MAX_WORK;
   for (const [, selector, css] of rules.sort((a, b) => b[0] - a[0])) {
     left -= selector.length * all.length;
@@ -47,7 +50,7 @@ function inlineStyles(doc: Document, well: Element): void {
       left -= css.length * 9;
       el.css = css + (el.css ?? el.style.cssText);
     }
-    if (left < 0) throw left;
+    if (left < 0 || Date.now() - start > MAX_TIME) throw left;
   }
   for (const el of all) if (el.css) el.style.cssText = el.css;
 }
