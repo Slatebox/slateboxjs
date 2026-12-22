@@ -66,6 +66,7 @@
  "workshops/boardDrawing.tsx: stroke = mapCanvas ? \"#a0b9a6\" : void 0": "colors and numbers written in the package",
  "workshops/boardDrawing.tsx: fill = mapCanvas ? \"#f4f8ef\" : map ? \"#253c36\" : laneColors[column]": "colors and numbers written in the package",
  "workshops/boardLayer.ts: key = String(value)": "attributes named in this file, given numbers and its own colors",
+ "workshops/boardLayer.ts: key = value": "a button's role, tabindex and cursor in fixed words, and data-press: a name that is only compared",
  "workshops/boardLayer.ts: key = fallback(color)": "a plain color, or a custom property and its plain color: tested on the line above",
  "workshops/boardLayer.ts: key = color": "a plain color, or a custom property and its plain color: tested on the line above",
  "workshops/boardLayer.ts: \"stroke\" = layerInk.accept": "made of this package's own words, colors and numbers",

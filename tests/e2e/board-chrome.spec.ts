@@ -119,6 +119,18 @@ test.describe('the chrome of a board', () => {
     await page.locator('#slate [data-board-layer="focus-done-box"]').focus()
     await page.keyboard.press('Enter')
     await expect.poll(() => page.evaluate(() => (window as any).native.done)).toBe(2)
+    // So does a click whose press the board was drawn again in.
+    await page.evaluate(() => { (window as any).native.board.setFocused(true) })
+    await page.locator('#slate [data-board-layer="focus-done-box"]').hover()
+    await page.mouse.down()
+    expect(await page.locator('#slate [data-board-layer="focus-done-box"]').evaluate(async element => {
+      const { board } = (window as any).native
+      board.update(board.value)
+      await board.whenDrawn()
+      return element.isConnected
+    })).toBe(false)
+    await page.mouse.up()
+    await expect.poll(() => page.evaluate(() => (window as any).native.done)).toBe(3)
   })
 })
 

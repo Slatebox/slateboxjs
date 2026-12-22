@@ -1951,6 +1951,23 @@ export class Slate {
     return { orientation, width, height, left, top };
   }
 
+  /**
+   * A press on a button a board draws on the canvas (`data-press`: what a press on it does, and to what). Drawn again
+   * before the release, the button is another element and the browser gives it no click. The release is that click only
+   * on the same button of the same board, by the same pointer, hardly moved, with no other press in between.
+   */
+  private followPress(down: PointerEvent, button: Element) {
+    const board = button.parentNode, press = new AbortController();
+    for (const type of ["pointerup", "pointercancel", "pointerdown"] as const) window.addEventListener(type, (up) => {
+      press.abort();
+      if (type !== "pointerup" || button.isConnected || up.button || up.pointerId !== down.pointerId ||
+          Math.hypot(up.clientX - down.clientX, up.clientY - down.clientY) > 6) return;
+      const now = document.elementFromPoint(up.clientX, up.clientY);
+      if (now?.parentNode === board && now?.getAttribute("data-press") === button.getAttribute("data-press"))
+        now!.dispatchEvent(new PointerEvent("click", { bubbles: true, cancelable: true, pointerType: down.pointerType }));
+    }, { capture: true, signal: press.signal });
+  }
+
   // Selection Management
   private setupSelectionHandling() {
     // Record every pointerdown (capture phase, so handlers that stop propagation
@@ -1987,6 +2004,7 @@ export class Slate {
           (t === this.canvas.node || t.tagName?.toLowerCase() === "svg"),
         time: Date.now(),
       };
+      if (t?.hasAttribute?.("data-press") && this.element?.contains(t) && !isSecondaryPress(e)) this.followPress(e, t);
     };
     window.addEventListener("pointerdown", onPointerDown, true);
     this._windowPointerDownHandler = onPointerDown;

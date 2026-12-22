@@ -85,6 +85,25 @@ function animateOnce(group: Element, node: SVGElement, anim: LayerAnim | undefin
 /** A link selected by a tap, waiting for a second tap to be removed. */
 export interface LinkSelection { armed: string | null; arm(key: string | null): void }
 
+/**
+ * Make `button` a button: a click, Enter or Space is `act` (`touch`: by a finger or a pen). `name` is what a press on it
+ * does and to what: drawn again during a press, it is still the button pressed (Slate.ts, followPress).
+ */
+export function asButton(button: Element, name: string, act: (touch?: boolean) => void) {
+  for (const [key, value] of [['role', 'button'], ['tabindex', '0'], ['cursor', 'pointer'], ['data-press', name]]) button.setAttribute(key, value)
+  let touch = false
+  const byTouch = (event: Event) => /touch|pen/.test((event as PointerEvent).pointerType)
+  button.addEventListener('pointerdown', event => { event.stopPropagation(); touch = byTouch(event) })
+  button.addEventListener('click', event => { event.stopPropagation(); act(touch || byTouch(event)) })
+  button.addEventListener('keydown', event => {
+    const { key } = event as KeyboardEvent
+    if (key !== 'Enter' && key !== ' ') return
+    event.preventDefault()
+    event.stopPropagation()
+    act()
+  })
+}
+
 /** Draw `shapes` into `group`, replacing what was there. */
 export function renderLayerShapes(group: SVGGElement, shapes: LayerShape[], onUnlink?: (cardId: string, waitsOn: string) => void, links?: LinkSelection,
   onPick?: (key: string) => void) {
@@ -120,47 +139,30 @@ export function renderLayerShapes(group: SVGGElement, shapes: LayerShape[], onUn
       } else text.textContent = shape.text
       group.appendChild(text)
     } else {
+      let key = '', label = '', armed = false, press: ((touch?: boolean) => void) | undefined
       if (shape.unlink && onUnlink) {
-        const { cardId, waitsOn, label } = shape.unlink
-        const key = waitsOn + '>' + cardId
-        const armed = links?.armed === key
-        const hit = element('path', { d: shape.d, fill: 'none', 'stroke-width': shape.hit ?? 24, 'stroke-linecap': 'round', 'pointer-events': 'stroke', cursor: 'pointer',
-          'data-board-link': key, 'aria-label': armed ? label + '. ' + (shape.unlink.armed ?? 'Tap again to remove it') + '.' : label, role: 'button', tabindex: 0,
-          ...(armed ? { 'data-armed': '', opacity: 0.3 } : {}) }, { stroke: armed ? layerInk.refuse : 'transparent' })
-        let touch = false
-        hit.addEventListener('pointerdown', event => { event.stopPropagation(); touch = event.pointerType === 'touch' || event.pointerType === 'pen' })
-        hit.addEventListener('click', event => {
-          event.stopPropagation()
+        const { cardId, waitsOn } = shape.unlink
+        key = waitsOn + '>' + cardId
+        armed = links?.armed === key
+        label = shape.unlink.label + (armed ? '. ' + (shape.unlink.armed ?? 'Tap again to remove it') + '.' : '')
+        press = touch => {
           // On a touch screen a tap near an arrow selects it; only a second tap on it removes it.
-          if (touch && links && links.armed !== key) { links.arm(key); return }
+          if (touch && links && links.armed !== key) return links.arm(key)
           links?.arm(null)
           onUnlink(cardId, waitsOn)
-        })
-        hit.addEventListener('keydown', event => {
-          if (event.key !== 'Enter' && event.key !== ' ') return
-          event.preventDefault()
-          event.stopPropagation()
-          onUnlink(cardId, waitsOn)
-        })
+        }
+      } else if (shape.pick && onPick) {
+        ({ key, label } = shape.pick)
+        press = () => onPick(key)
+      }
+      if (press) {
+        const hit = element('path', { d: shape.d, fill: 'none', 'stroke-width': shape.hit ?? 24, 'stroke-linecap': 'round', 'pointer-events': 'stroke',
+          'data-board-link': key, ...(shape.unlink ? {} : { 'data-board-pick': '' }), 'aria-label': label,
+          ...(armed ? { 'data-armed': '', opacity: 0.3 } : {}) }, { stroke: armed ? layerInk.refuse : 'transparent' })
+        asButton(hit, (shape.unlink ? 'unlink ' : 'pick ') + key, press)
         // The keyboard's focus shows on the link it is on.
         hit.addEventListener('focus', () => { hit.style.setProperty('stroke', layerInk.accept); hit.setAttribute('opacity', '0.35') })
         hit.addEventListener('blur', () => { if (!armed) { hit.style.setProperty('stroke', 'transparent'); hit.removeAttribute('opacity') } })
-        group.appendChild(hit)
-        buttons.push(hit)
-      } else if (shape.pick && onPick) {
-        const { key, label } = shape.pick
-        const hit = element('path', { d: shape.d, fill: 'none', 'stroke-width': shape.hit ?? 24, 'stroke-linecap': 'round', 'pointer-events': 'stroke', cursor: 'pointer',
-          'data-board-link': key, 'data-board-pick': '', 'aria-label': label, role: 'button', tabindex: 0 }, { stroke: 'transparent' })
-        hit.addEventListener('pointerdown', event => event.stopPropagation())
-        hit.addEventListener('click', event => { event.stopPropagation(); onPick(key) })
-        hit.addEventListener('keydown', event => {
-          if (event.key !== 'Enter' && event.key !== ' ') return
-          event.preventDefault()
-          event.stopPropagation()
-          onPick(key)
-        })
-        hit.addEventListener('focus', () => { hit.style.setProperty('stroke', layerInk.accept); hit.setAttribute('opacity', '0.35') })
-        hit.addEventListener('blur', () => { hit.style.setProperty('stroke', 'transparent'); hit.removeAttribute('opacity') })
         group.appendChild(hit)
         buttons.push(hit)
       }

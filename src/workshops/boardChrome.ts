@@ -7,7 +7,7 @@
 import type { Workshop, WorkshopBoardLayout } from './model'
 import { rulebook, rulebookLoaded } from './kinds'
 import { workshopLean } from './weigh'
-import { renderLayerShapes, type LayerShape } from './boardLayer'
+import { asButton, renderLayerShapes, type LayerShape } from './boardLayer'
 import { HEADER_TARGET, LANE_ROW, LANE_TOP, laneHeaderBoxes } from './laneHeader'
 import { boardPalette } from './appearance'
 
@@ -563,20 +563,9 @@ export function createBoardChrome(slate: any): BoardChrome {
       const done = under.querySelector('[data-board-layer="focus-done-box"]')
       if (done && state.onDone) {
         const onDone = state.onDone
-        done.setAttribute('role', 'button')
-        done.setAttribute('tabindex', '0')
         done.setAttribute('aria-label', 'Done changing ' + state.board.title)
         done.setAttribute('pointer-events', 'all')
-        done.setAttribute('cursor', 'pointer')
-        done.addEventListener('pointerdown', event => event.stopPropagation())
-        done.addEventListener('click', event => { event.stopPropagation(); onDone() })
-        done.addEventListener('keydown', event => {
-          const key = (event as KeyboardEvent).key
-          if (key !== 'Enter' && key !== ' ') return
-          event.preventDefault()
-          event.stopPropagation()
-          onDone()
-        })
+        asButton(done, 'done', () => onDone())
       }
       // Under the board's notes (so a card is never covered), above anything drawn before the board.
       const first = state.under && state.under.parentNode === root ? state.under : null

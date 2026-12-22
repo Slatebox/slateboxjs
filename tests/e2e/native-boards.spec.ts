@@ -10,14 +10,18 @@ async function open(page: Page, query: string) {
   await page.waitForFunction(() => (window as any).boards?.ready === true)
 }
 const box = (page: Page, id: string) => page.evaluate(key => (window as any).boards.box(key) as { x: number; y: number; width: number; height: number }, id)
-const center = async (page: Page, id: string) => { const b = await box(page, id); return { x: b.x + b.width / 2, y: b.y + b.height / 2 } }
+/** No note is gliding: a refused card glides back over the board, and takes a press meant for what it passes. */
+const atRest = (page: Page) => page.waitForFunction(() => (window as any).boards.slate.nodes.allNodes.every((note: any) => !note._glide))
+/** The middle of a note, once the board is at rest. */
+const center = async (page: Page, id: string) => { await atRest(page); const b = await box(page, id); return { x: b.x + b.width / 2, y: b.y + b.height / 2 } }
 const refusals = (page: Page) => page.evaluate(() => (window as any).boards.log.refusals.map((r: any) => r.reason) as string[])
 const edits = (page: Page) => page.evaluate(() => (window as any).boards.log.changes.map((c: any) => c.change.edits) as any[])
 const value = (page: Page) => page.evaluate(() => (window as any).boards.board.value)
 const layer = (page: Page, role: string) => page.locator(`#slate [data-board-layer="${role}"]`)
 
-/** Press at `from`, carry to `to` in steps, then let go (or not). */
+/** Once the board is at rest: press at `from`, carry to `to` in steps, then let go (or not). */
 async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }, release = true) {
+  await atRest(page)
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()
   await page.mouse.move(to.x, to.y, { steps: 14 })
@@ -97,6 +101,126 @@ test.describe('desktop, 1440 by 900', () => {
     const path = await point()
     await page.mouse.click(path.x, path.y)
     await expect.poll(async () => (await value(page)).cards.find((card: any) => card.id === 'copy').dependsOn).toBeUndefined()
+  })
+
+  test('a press on an arrow, the board drawn again before its release: a click on that arrow, and nothing else is one', async ({ page }) => {
+    const link = (key: string) => page.locator(`#slate [data-board-link="${key}"]`)
+    const waits = async (id: string) => (await value(page)).cards.find((card: any) => card.id === id).dependsOn ?? []
+    const point = (key: string, part = 0.5) => link(key).evaluate((element, part) => {
+      const line = element as SVGPathElement, at = line.getPointAtLength(line.getTotalLength() * part)
+      const screen = new DOMPoint(at.x, at.y).matrixTransform(line.getScreenCTM()!)
+      return { x: screen.x, y: screen.y }
+    }, part)
+    /** The host's board again, as it is or changed (`swap`: two cards' names exchanged; `cut`: the arrow removed by someone else). */
+    const again = (how: 'same' | 'swap' | 'cut' = 'same', drawn = true) => page.evaluate(async ([how, drawn]) => {
+      const { board } = (window as any).boards, pressed = document.querySelector('#slate [data-board-link="design>build"]')!
+      let next = JSON.parse(JSON.stringify(board.value))
+      if (how === 'swap') next = JSON.parse(JSON.stringify(next).replaceAll('"design"', '"other"').replaceAll('"copy"', '"design"').replaceAll('"other"', '"copy"'))
+      if (how === 'cut') delete next.cards.find((card: any) => card.id === 'build').dependsOn
+      board.update(next)
+      if (drawn) { await board.whenDrawn(); if (pressed.isConnected) throw new Error('The arrow was not drawn again.') }
+    }, [how, drawn] as const)
+    /** A fresh board, the pointer on its arrow. */
+    const ready = async () => {
+      await open(page, 'board=launch-plan')
+      const at = await point('design>build')
+      await page.mouse.move(at.x, at.y)
+      return at
+    }
+    const untouched = async (what: string) => {
+      await page.waitForTimeout(80)
+      expect(await edits(page), what).toEqual([])
+    }
+
+    await ready()
+    await page.mouse.down()
+    await again()
+    await page.mouse.up()
+    await expect.poll(() => waits('build')).toEqual([])
+    expect((await edits(page)).length, 'one edit').toBe(1)
+
+    // Not drawn again, it is one click as ever.
+    const at = await ready()
+    await page.mouse.click(at.x, at.y)
+    await expect.poll(() => waits('build')).toEqual([])
+    expect((await edits(page)).length, 'one edit').toBe(1)
+    // (counted, and kept from the arrow, which would leave with the first)
+    await ready()
+    await page.evaluate(() => { (window as any).clicks = 0; window.addEventListener('click', event => { (window as any).clicks++; event.stopImmediatePropagation() }, true) })
+    await page.mouse.click(at.x, at.y)
+    expect(await page.evaluate(() => (window as any).clicks), 'one click').toBe(1)
+
+    await ready()
+    await page.mouse.down()
+    await again('swap')
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.getAttribute('data-board-link'), [at.x, at.y])).toBe('copy>build')
+    await page.mouse.up()
+    await untouched('another arrow is in its place')
+
+    for (const drawn of [true, false]) {
+      await ready()
+      await page.mouse.down()
+      await again('cut', drawn)
+      await page.mouse.up()
+      await untouched('someone else removed it, ' + (drawn ? 'drawn' : 'not drawn yet'))
+    }
+
+    await ready()
+    await page.mouse.down()
+    await again()
+    const along = await point('design>build', 0.1)
+    expect(Math.hypot(along.x - at.x, along.y - at.y)).toBeGreaterThan(8)
+    await page.mouse.move(along.x, along.y, { steps: 4 })
+    await page.mouse.up()
+    await untouched('the pointer moved along it')
+
+    await ready()
+    await page.mouse.move(700, 120)
+    await page.mouse.down()
+    await again()
+    await page.mouse.move(at.x, at.y, { steps: 4 })
+    await page.mouse.up()
+    await untouched('a drag that ends on it')
+
+    await ready()
+    await page.mouse.down({ button: 'right' })
+    await again()
+    await page.mouse.up({ button: 'right' })
+    await untouched('the other button')
+
+    if (await page.evaluate(() => navigator.platform.startsWith('Mac'))) {
+      await ready()
+      await page.keyboard.down('Control')
+      await page.mouse.down()
+      await again()
+      await page.mouse.up()
+      await page.keyboard.up('Control')
+      await untouched('a Mac’s Control-click, which asks for the menu')
+    }
+
+    // Fingers, by their own events: the arrow first waits for a second tap.
+    const finger = (type: string, pointerId: number, isPrimary = true) => page.evaluate(([type, pointerId, isPrimary, x, y]) => {
+      document.elementFromPoint(x as number, y as number)!.dispatchEvent(new PointerEvent(type as string, { bubbles: true, cancelable: true, pointerId: pointerId as number,
+        isPrimary: isPrimary as boolean, pointerType: 'touch', button: 0, clientX: x as number, clientY: y as number }))
+    }, [type, pointerId, isPrimary, at.x, at.y] as const)
+    const armed = () => link('design>build').evaluate(element => element.hasAttribute('data-armed'))
+    for (const second of ['pointerup', 'pointerdown', 'pointercancel']) {
+      await ready()
+      await finger('pointerdown', 11)
+      await again()
+      await finger(second, second === 'pointercancel' ? 11 : 12, false)
+      await finger('pointerup', 11)
+      await untouched('a second finger: ' + second)
+      expect(await armed(), 'a second finger: ' + second).toBe(false)
+    }
+    await ready()
+    for (const removed of [false, true]) {
+      await finger('pointerdown', 11)
+      await again()
+      await finger('pointerup', 11)
+      if (removed) await expect.poll(() => waits('build')).toEqual([])
+      else { await untouched('one tap'); expect(await armed()).toBe(true) }
+    }
   })
 
   test('launch plan by keyboard: L on a bar offers what it may wait on, Enter links it, and the arrow is a button Enter removes', async ({ page }) => {
