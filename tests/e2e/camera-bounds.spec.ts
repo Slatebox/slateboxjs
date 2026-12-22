@@ -115,10 +115,13 @@ test.describe("camera bounds", () => {
     await shot(page, "bounds-2-wheel-pan-stops-at-edge");
 
     // A drag pan with the middle button (the panzoom plugin) toward the top left stops there too.
-    await page.mouse.move(200, 150);
-    await page.mouse.down({ button: "middle" });
-    for (let i = 1; i <= 10; i += 1) await page.mouse.move(200 + i * 120, 150 + i * 80);
-    await page.mouse.up({ button: "middle" });
+    // (in two drags, each inside the page: WebKit sends no moves from outside it)
+    for (let drag = 0; drag < 2; drag += 1) {
+      await page.mouse.move(200, 100);
+      await page.mouse.down({ button: "middle" });
+      for (let i = 1; i <= 10; i += 1) await page.mouse.move(200 + i * 100, 100 + i * 60);
+      await page.mouse.up({ button: "middle" });
+    }
     await page.waitForTimeout(150);
     const dragged = await view(page);
     expect(inside(dragged)).toBe(true);
