@@ -134,6 +134,16 @@ describe("a stored slate, all the way to each file", () => {
     }, 120_000);
   });
 
+  it("is the same file, byte for byte, whatever its notes turn into when they are presented", async () => {
+    const f = fixtures.find((one) => one.slate.nodes.length > 1 && !Object.keys(one.refuses).some((format) => one.refuses[format].length))!, told = structuredClone(f.slate);
+    told.nodes.forEach((node: any, i: number) => { node.options.solidForm = ["ball glass", "gem", "panel stands"][i % 3]; });
+    for (const format of Object.keys(SOLID_FORMATS) as SolidFormat[]) {
+      const [plain, formed] = [await engine.write({ slate: f.slate, format, name: "Same" }), await engine.write({ slate: told, format, name: "Same" })].map(({ bytes }) => Buffer.from(bytes));
+      expect(plain.length).toBeGreaterThan(100);
+      expect(formed.equals(plain), format).toBe(true);
+    }
+  }, 60_000);
+
   (python ? it : it.skip)("ezdxf finds nothing to mend in the DXF files, and the areas and sizes of the fixtures (needs SLATEBOX_EZDXF)", () => {
     const got = JSON.parse(execFileSync(python!, ["-I", "tests/fixtures/solid/dxf_audit.py", folder], { encoding: "utf8", maxBuffer: 1e8 }));
     const made = fixtures.filter((f) => got[f.id]);
