@@ -1295,8 +1295,8 @@ export class Node {
   private placeFromDragDelta(dx: number, dy: number, event?: any): { dx: number; dy: number } {
     const from = this.preDragPosition ?? { x: this.options.x ?? 0, y: this.options.y ?? 0 };
     const still = Math.abs(dx) <= Node.CLICK_SLOP && Math.abs(dy) <= Node.CLICK_SLOP;
-    this.dragFrom(from, !still);
-    for (const sib of this._groupDragSiblings) sib.node.dragFrom(sib, !still);
+    Node.dragFrom(this, from, !still);
+    for (const sib of this._groupDragSiblings) Node.dragFrom(sib.node, sib, !still);
     if (still) {
       this.options.x = from.x;
       this.options.y = from.y;
@@ -2416,18 +2416,18 @@ export class Node {
   }
 
   /**
-   * Where a drag of this note starts (`from`). Until the hand really moves it, that is wherever the note is: a glide, or
+   * Where a drag of a note starts (`from`). Until the hand really moves it, that is wherever the note is: a glide, or
    * someone else, may be moving it, and a press alone leaves it to them. From then on the hand has it, and a glide ends.
    */
-  private dragFrom(from: { x: number; y: number; moved?: boolean }, moves: boolean): void {
+  private static dragFrom(note: Node, from: { x: number; y: number; moved?: boolean }, moves: boolean): void {
     if (!from.moved) {
-      from.x = this.options.x ?? 0;
-      from.y = this.options.y ?? 0;
+      from.x = note.options.x ?? 0;
+      from.y = note.options.y ?? 0;
       from.moved = moves;
     }
-    const glide = this._glide;
+    const glide = note._glide;
     if (!from.moved || !glide) return;
-    this._glide = null;
+    note._glide = null;
     glide.done?.();
   }
 
