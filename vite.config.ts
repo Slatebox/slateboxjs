@@ -2,8 +2,22 @@ import { defineConfig } from 'vite'
 import { resolve } from 'path'
 import { stripComments, stripIndent, dependencyNotices } from './scripts/vite-lean-build.mjs'
 
+// The engine's trace lines (debugLog, core/debugLog.ts: printed only with globalThis.SLATEBOX_DEBUG on) are left out of
+// the built files, as the canvas entry leaves them out (vite.canvas.config.ts): each call is marked pure, so the bundle
+// drops it with its arguments (they only read values). The source and the dev server keep every line. Only the
+// debugLog calls: the engine's other console lines stay.
+const dropTraceLines = {
+  name: 'slatebox-drop-trace-lines',
+  apply: 'build' as const,
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    if (!/\/src\/core\/[^/]+\.ts$/.test(id) || id.endsWith('/debugLog.ts') || !code.includes('debugLog(')) return null
+    return { code: code.replace(/(?<![\w$.])debugLog\(/g, '/* @__PURE__ */ debugLog('), map: null }
+  },
+}
+
 export default defineConfig({
-  plugins: [{
+  plugins: [dropTraceLines, {
     // The main entry's slate has its line tool and bird's-eye view from the start (src/core/slateParts.ts): the build
     // takes slatePartsEager.ts for the slate's parts, and mainParts.ts (which hands them to a source host) is left out.
     name: 'main-entry-slate-parts',

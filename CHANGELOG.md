@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The built files (dist/) no longer carry the engine's trace lines (NODE_DEBUG, DRAG_DEBUG and the like): the main
+  entry now leaves them out, as the canvas entry already did. `globalThis.SLATEBOX_DEBUG = true` prints them only in
+  the source and dev builds. Warnings and errors stay. slateboxjs.mjs is about 850 bytes smaller gzipped.
+
 ## [4.2.1] — 2026-12-22
 
 ### Security
