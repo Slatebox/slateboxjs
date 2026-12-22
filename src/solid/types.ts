@@ -594,28 +594,6 @@ export interface SolidCast {
   stand?: string[];
 }
 
-/** What a step of a presentation shows, for moveFor(). */
-export interface SolidStep {
-  /** rise (or absent), follow, layers or hold. One the slate cannot show is `rise`. */
-  move?: string;
-  /** Notes in the light; notes in the step's flat frame; notes not shown; style art. */
-  lit?: string[];
-  framed?: string[];
-  hidden?: string[];
-  flat?: string[];
-  /** Which step of a run of 3D steps this is, from 0: each looks from the other side. */
-  nth?: number;
-  /** In place of the move's own. */
-  turn?: number;
-  tilt?: number;
-  lens?: number;
-  spread?: number;
-  look?: string;
-  /** The step's flat view: 3D never comes much nearer. */
-  view?: ViewBox;
-  margins: Margins;
-}
-
 /** Room to leave at the sides of the screen, in pixels. */
 export interface Margins {
   top: number;
@@ -641,8 +619,6 @@ export interface SolidView {
   cast(to: SolidCast): void;
   /** Builds pictures, shaders and the shadow map for this shot out of sight. false: it cannot be shown; stay flat. */
   prepare(to: SolidShot, cast: SolidCast): Promise<boolean>;
-  /** The shot and the cast that show a step with a move, from the slate's own links, frames and holes. Waits for the slate. null: there is nothing to show. */
-  moveFor(step: SolidStep): Promise<{ shot: SolidShot; cast: SolidCast } | null>;
   /** The frame that holds these notes, with their height and angle, inside the margins. Right once a prepare() has been answered. Also exported as a pure function. */
   frameFor(to: Omit<SolidShot, "frame">, cast: SolidCast, margins: Margins): ViewBox;
   /** The picture on screen now, for a still. */

@@ -1,9 +1,9 @@
 /** Three slates and the talks given on them: a system in three layers, a roadmap with its own drawn shapes, a part with real holes. And slates that are hard to start flat from. */
-import type { SolidStep, StoredSlate, ViewBox } from "../../../src/solid/types";
+import type { StoredSlate, ViewBox } from "../../../src/solid/types";
 import { line, note, picture, slate } from "./slates";
 
 /** A step with no move is flat. */
-export interface TalkStep extends Partial<Omit<SolidStep, "margins" | "view">> { frame: ViewBox; phone?: ViewBox }
+export interface TalkStep { frame: ViewBox; phone?: ViewBox; move?: string; lit?: string[]; framed?: string[]; hidden?: string[]; flat?: string[]; turn?: number; tilt?: number; lens?: number; look?: string }
 export interface Talk { slate: StoredSlate; steps: TalkStep[] }
 const box = (x: number, y: number, width: number, height: number): ViewBox => ({ x, y, width, height });
 

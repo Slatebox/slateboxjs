@@ -1,10 +1,9 @@
 // Presenting in 3D, the parts that need no screen: the curve every number moves by and when each sets out, who a cast
-// lights, the looks, what a move makes of a step, and that the stage's shaders still fit the view's.
+// lights, the looks, and that the stage's shaders still fit the view's.
 import { describe, expect, it } from "vitest";
 import { Cast } from "../../src/solid/view/stage/cast";
 import { GLOW, STAGE_FLOOR, stageAnswers, stageSides, stageUnder } from "../../src/solid/view/stage/glsl";
 import { LOOK_AT, LOOK_SIZE, LOOKS, lookFor, numbersOf } from "../../src/solid/view/stage/looks";
-import { hopsOf, planMove, type Box, type StepFacts } from "../../src/solid/view/stage/moves";
 import { LENGTH, place, speed, Tracks, WINDOWS, type Kind } from "../../src/solid/view/stage/windows";
 import { FLOOR_F, FLOOR_V, HEM_V, LINE_V, SOLID_V } from "../../src/solid/view/scene";
 
@@ -76,46 +75,6 @@ describe("the looks", () => {
     expect(lookFor(undefined, true, { singled: false, held: false })).toBe(LOOKS.day.dark);
     for (const name of ["neon-noir", "constructor", "__proto__"]) expect(lookFor(name, false, some)).toBe(LOOKS.day.light);
     expect([lookFor("night", false, { singled: true, held: true }).share, lookFor("night", true, some).share]).toEqual([0.74, 0.6]);
-  });
-});
-
-describe("a move", () => {
-  const box = (x: number, y: number, more: Partial<Box> = {}): Box => ({ x, y, x2: x + 100, y2: y + 60, solid: true, holds: false, on: [], layer: "#ground", holed: false, ...more });
-  const facts = (boxes: Record<string, Box>, links: Array<[string, string]> = [], more: Partial<StepFacts> = {}): StepFacts => ({ boxes: new Map(Object.entries(boxes)), links: links.map(([from, to]) => ({ id: `${from}>${to}`, from, to })), layers: 1, upright: false, ...more });
-  const margins = { top: 0, right: 0, bottom: 0, left: 0 }, three = { a: box(0, 0), b: box(0, 100), c: box(100, 200) };
-  it("runs the light from the first lit note along its links, hop by hop, against a link when it has to, and only four times", () => {
-    const l = (id: string, from: string, to: string) => ({ id, from, to });
-    expect(hopsOf(["a", "b", "c", "d"], [l("1", "a", "b"), l("2", "c", "b"), l("3", "c", "d"), l("4", "a", "x")])).toEqual([["1"], ["<2"], ["3"]]);
-    expect(hopsOf(["a", "b", "c", "d"], [l("1", "a", "b"), l("2", "c", "d")])).toEqual([["1"], ["2"]]);
-    expect(hopsOf(["a", "b"], [])).toEqual([]);
-    expect(hopsOf([..."abcdefg"], [..."abcdef"].map((from, i) => l(from, from, "bcdefg"[i])))).toEqual([["a"], ["b"], ["c"], ["d", "e", "f"]]);
-  });
-  it("is a rise when the slate cannot show what was asked: no links, one layer, nothing solid", () => {
-    for (const move of ["follow", "layers", "stand", "spin", undefined]) expect(planMove({ move, lit: ["a", "b"], margins }, facts(three)).move).toBe("rise");
-    expect(planMove({ move: "hold", lit: ["a"], margins }, facts({ a: box(0, 0, { solid: false }) })).move).toBe("rise");
-    // Layers are framed whole, but on a phone, where only the lit ones would still be read.
-    expect([false, true].map((upright) => planMove({ move: "layers", lit: ["a"], margins }, facts(three, [], { layers: 2, upright })).framed)).toEqual([["a", "b", "c"], undefined]);
-    expect(planMove({ move: "layers", lit: ["a"], margins }, facts(three, [], { layers: 2 })).angle).toEqual({ tilt: 43, turn: -10, lens: 0.4, spread: 1 });
-  });
-  it("turns the other way at each next step, looks straight at a row, and leans less on a phone", () => {
-    const turn = (nth: number) => planMove({ nth, lit: ["a", "b", "c"], margins }, facts(three)).angle.turn;
-    expect([0, 1, 2].map(turn)).toEqual([13, -13, 13]);
-    expect(planMove({ nth: 1, move: "layers", lit: ["a"], margins }, facts(three, [], { layers: 3 })).angle.turn).toBe(-10);
-    expect(planMove({ lit: ["a", "b"], margins }, facts({ a: box(0, 0), b: box(300, 0) })).angle).toMatchObject({ turn: 0, tilt: 36 });
-    const phone = planMove({ move: "follow", lit: ["a", "b", "c"], margins }, facts(three, [["a", "b"]], { upright: true })).angle;
-    expect([phone.turn, phone.tilt, phone.lens]).toEqual([13 * 0.45, 28, 0.5]);
-    expect(planMove({ lit: ["a"], turn: 5, look: "paper", margins }, facts(three))).toMatchObject({ angle: { turn: 5 }, look: "paper" });
-  });
-  it("leaves the rest low when most of what is framed is lit, and never lifts a lit note off another", () => {
-    const boxes = { frame: box(0, 0, { holds: true }), a: box(0, 0, { on: ["frame"] }), b: box(0, 100, { on: ["frame"] }), c: box(0, 200, { on: ["frame"] }), no: box(0, 300) };
-    expect(planMove({ lit: ["a", "b", "c"], framed: ["frame", "a", "b", "c", "no"], margins }, facts(boxes)).cast).toEqual({ lit: ["a", "b", "c"], low: ["no"], up: { a: 16, b: 16, c: 16 } });
-    expect(planMove({ lit: ["a"], framed: ["b", "c", "no"], margins }, facts(boxes)).cast.low).toBeUndefined();
-    expect(planMove({ lit: ["frame", "a"], margins }, facts(boxes)).cast.up).toEqual({ frame: 16 });
-  });
-  it("holds up the part with a hole, and what is linked to it nearly as high", () => {
-    const plan = planMove({ move: "hold", lit: ["card", "part"], hidden: ["size"], margins }, facts({ part: { ...box(0, 0, { holed: true }), x2: 684 }, card: box(0, 300), size: box(0, 0) }, [["card", "part"]]));
-    expect(plan.cast.up!.part).toBeCloseTo(157.3, 1); expect(plan.cast.up!.card / plan.cast.up!.part).toBeCloseTo(0.94);
-    expect(plan).toMatchObject({ look: "night", cast: { hidden: ["size"], hops: [["card>part"]] } });
   });
 });
 

@@ -8,7 +8,7 @@
  * they were, how fast, where they go and when (stage/windows.ts), and the shaders work out the rest from the time.
  */
 import type { BufferGeometry, CanvasTexture, DataTexture, Mesh, ShaderMaterial } from "three";
-import type { Margins, SolidCast, SolidShot, SolidStep, ViewBox } from "../types";
+import type { Margins, SolidCast, SolidShot, ViewBox } from "../types";
 import type { Atlas } from "./atlas";
 import type { CameraState, V3 } from "./camera";
 import type { Entry, ToDraw } from "./content";
@@ -17,7 +17,6 @@ import { Cast, type Role } from "./stage/cast";
 import { frameFor } from "./stage/frame";
 import { GLOW, LINE_TEXELS, NOTE_TEXELS, STAGE_FLOOR, stageAnswers, stageSides, stageUnder } from "./stage/glsl";
 import { LOOK_AT, LOOK_SIZE, lookFor, numbersOf } from "./stage/looks";
-import { planMove, type StepFacts } from "./stage/moves";
 import { dataUrl, still } from "./stage/still";
 import { HOPS, LENGTH, REACHED, STAGGER, Tracks, WAITING_LIGHT, WINDOWS, type Kind, type Moving } from "./stage/windows";
 
@@ -320,7 +319,7 @@ export class Stage {
       put(3, notes.long[k], notes.long[k + 1], notes.long[k + 2], this.wakes[i] || FOREVER * 2);
       put(4, this.wakeLong[i] || 1, notes.a[k + 3], notes.b[k + 3], notes.from[k + 3]);
       put(5, ...this.shift(entry), part && holds.has(part.id) ? 1 : 0);
-      put(6, under ? index.get(`p:${under.id}`) ?? -1 : -1, under?.thickness ?? 0, 0, 0);
+      put(6, under ? index.get(`p:${under.id}`) ?? -1 : -1, under?.thickness ?? 0, this.shineOf(entry), 0);
       put(7, uv[0], uv[1], uv[2], uv[3]);
     });
     content.lines.forEach((line, i) => {
@@ -342,6 +341,11 @@ export class Stage {
     this.fading = entries.some((_, i) => notes.a[NOTE * i + 3] !== notes.b[NOTE * i + 3]) || entries.some(({ part }) => part && part.color[3] < 0.996) || this.view.content.lines.some(({ color }) => color[3] < 0.996);
   }
   private fading = false;
+  /** How light a note's own color is, as linear light, for its words (wordsOn in stage/glsl.ts); -1: it has none, and they lie on what is under it. */
+  private shineOf({ part, note }: Entry): number {
+    const stops: Array<{ color: string }> = note?.options.fillGradient?.stops ?? [], colors = stops.length > 1 ? stops.map(({ color }) => this.kit.cssColor(String(color))) : part ? [part.color] : note ? [this.kit.cssColor(note.fill, [0, 0, 0, 0])] : [];
+    return colors.some((color) => color[3] < 0.5) || !colors.length ? -1 : colors.reduce((sum, color) => sum + [0.2126, 0.7152, 0.0722].reduce((all, share, k) => all + share * color[k] ** 2.2, 0), 0) / colors.length;
+  }
   private colorful = (c: ArrayLike<number>) => Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]) > 0.28;
 
   /** What the camera has to have in its depth, now and where it goes. */
@@ -673,24 +677,6 @@ export class Stage {
   frameFor(to: Omit<SolidShot, "frame">, cast: SolidCast, margins: Margins): ViewBox {
     const { kit, view } = this, who = new Cast(cast), { spread } = kit.angleOf(to), at = { rise: 1, spread }, lit = this.corners(who, at, cast.lit && new Set(cast.lit)), points = lit.length ? lit : this.corners(who, at);
     return points.length ? frameFor(kit, points, to, view.screen, margins) : view.frame2d();
-  }
-
-  /** A step as a move: what the slate itself says of it, and what the move makes of that. */
-  async moveFor(step: SolidStep): Promise<{ shot: SolidShot; cast: SolidCast } | null> {
-    const { view, kit } = this, { content } = view;
-    if (!(await this.ready()) || !content.entries.length) return null;
-    const boxes = new Map<string, StepFacts["boxes"] extends Map<string, infer B> ? B : never>(), holds = new Set([...content.parts.values()].map((part) => part.restsOn)), above = (id: string | undefined): string[] => { const under = content.parts.get(content.partOf(id ?? "")?.restsOn ?? ""); return under ? [...under.noteIds, ...above(under.noteIds[0])] : []; };
-    for (const entry of content.entries) {
-      if (entry.key.startsWith("l:")) continue;
-      const { min, max } = content.boxOf(entry), { part, flat } = entry, box = { x: entry.at[0] + min[0], y: entry.at[1] + min[1], x2: entry.at[0] + max[0], y2: entry.at[1] + max[1] };
-      for (const id of part ? part.noteIds : [flat!.noteId]) boxes.set(id, { ...box, solid: Boolean(part), holds: part ? holds.has(part.id) : false, on: above(id), layer: entry.layer, holed: content.cuts.some((cut) => part && cut.solidIds.includes(part.id)) });
-    }
-    const { width, height } = view.screen, plan = planMove(step, { boxes, links: content.lines.flatMap(({ id }) => { const end = content.ends.get(id); return end ? [{ id, from: end.from, to: end.to }] : []; }), layers: content.moves.size, upright: width < height });
-    let frame = this.frameFor(plan.angle, plan.framed ? { ...plan.cast, lit: plan.framed } : plan.cast, step.margins);
-    // It never comes much nearer than the flat step does. On an upright phone it may: a wide slate is too small there to be read.
-    const most = step.view && Math.max(step.view.height, (step.view.width * height) / width) * (width < height ? 0.5 : 0.85);
-    if (most && frame.height < most) { const k = most / frame.height; frame = { x: frame.x - (frame.width * (k - 1)) / 2, y: frame.y - (frame.height * (k - 1)) / 2, width: frame.width * k, height: frame.height * k }; }
-    return { shot: { frame, ...plan.angle, ...(plan.look && { look: plan.look }) }, cast: plan.cast };
   }
 
   async snapshot(width: number, height: number): Promise<Blob> {

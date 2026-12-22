@@ -816,15 +816,6 @@ describe("presenting", () => {
     view.destroy();
     expect(await answered(gone)).toBe(false);
   });
-  it("makes a shot and a cast of a step, from the slate's own links", async () => {
-    const { view } = await present(), margins = { top: 64, right: 40, bottom: 96, left: 40 }, [first] = view.content.lines, { from, to } = view.content.ends.get(first.id)!;
-    const made = (await view.moveFor({ move: "follow", lit: [from, to], margins }))!;
-    expect(made.cast).toMatchObject({ lit: [from, to], hops: [[first.id]], up: { [from]: 16, [to]: 16 } });
-    expect(made.shot).toMatchObject({ frame: view.frameFor(made.shot, made.cast, margins), spread: 0 });
-    // Never much nearer than the flat step is.
-    const wide = (await view.moveFor({ lit: [from], view: { x: 0, y: 0, width: 1200, height: 800 }, margins }))!;
-    expect(wide.shot.frame.height).toBeCloseTo(680);
-  });
   it("frames the notes in the light, at the height they will have", async () => {
     const { view, stage } = await present(), margins = { top: 64, right: 40, bottom: 150, left: 40 }, to = { turn: 13, tilt: 34, lens: 0.5 }, cast = { lit: ["web"], up: { web: 160 } };
     const box = view.frameFor(to, cast, margins);

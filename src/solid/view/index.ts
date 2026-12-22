@@ -3,7 +3,7 @@ import type { SolidView, SolidViewOptions } from "../types";
 import { frameOf, lookAt, FLAT } from "./camera";
 import { NO_STAGE, View } from "./view";
 
-export type { Margins, SolidCast, SolidEngine, SolidGhost, SolidPeer, SolidShot, SolidStep, SolidView, SolidViewOptions, ViewBox, ViewName, ViewProblem } from "../types";
+export type { Margins, SolidCast, SolidEngine, SolidGhost, SolidPeer, SolidShot, SolidView, SolidViewOptions, ViewBox, ViewName, ViewProblem } from "../types";
 
 /**
  * Draws the slate in `host` (which has a size) until destroy(). With no WebGL2 it draws nothing and calls onProblem

@@ -1,7 +1,7 @@
 /** The 3D view itself: what the pointer and the keys do, how the camera moves, and when a frame is drawn. */
 import { plainContainerBackground } from "../../core/containerBackground";
 import { formatLength, hasRealSize, parseLength, SOLID_LIMITS } from "../units";
-import type { Cut, Margins, SlateOperation, SolidCast, SolidGhost, SolidPeer, SolidShot, SolidStep, SolidView, SolidViewOptions, ViewBox, ViewName, ViewProblem } from "../types";
+import type { Cut, Margins, SlateOperation, SolidCast, SolidGhost, SolidPeer, SolidShot, SolidView, SolidViewOptions, ViewBox, ViewName, ViewProblem } from "../types";
 import {
   angleOf, between, dot, axes, fitPoints, FLAT, frameOf, lookAt, nearestTurn, onLevel, orbit, pan, pivotOn, project, ray, unitsPerPixel, ZOOM, zoomAt, type CameraState, type Screen, type V3,
 } from "./camera";
@@ -21,7 +21,7 @@ import type { Stage } from "./solid-stage";
 export const KIT = { angleOf, axes, FLAT, frameOf, lookAt, nearestTurn, project, unitsPerPixel, ZOOM, Atlas, cssColor, pictureUrls, EVERYDAY, ROW };
 
 /** What a presentation answers where there is no 3D to be had. */
-export const NO_STAGE = { shot: async (): Promise<void> => {}, prepare: async () => false, moveFor: async () => null, snapshot: async (): Promise<Blob> => { throw new Error("no_webgl"); } };
+export const NO_STAGE = { shot: async (): Promise<void> => {}, prepare: async () => false, snapshot: async (): Promise<Blob> => { throw new Error("no_webgl"); } };
 
 /** The angles of the buttons. Front and Side look a little down, so that the floor is still a floor. */
 export const ANGLES: Record<ViewName, { turn: number; tilt: number }> = { top: { turn: 0, tilt: 0 }, front: { turn: 0, tilt: 80 }, side: { turn: 90, tilt: 80 }, corner: { turn: 27, tilt: 50 } };
@@ -348,7 +348,6 @@ export class View implements SolidView {
 
   cast(to: SolidCast) { if (this.stage) this.stage.setCast(to); else void this.staged?.then((stage) => stage?.setCast(to)); }
   async prepare(to: SolidShot, cast: SolidCast) { return (await this.acting()).prepare(to, cast); }
-  async moveFor(step: SolidStep) { return (await this.acting()).moveFor(step); }
   frameFor(to: Omit<SolidShot, "frame">, cast: SolidCast, margins: Margins): ViewBox { return this.stage?.frameFor(to, cast, margins) ?? this.frame2d(); }
   async snapshot(width: number, height: number) { return (await this.acting()).snapshot(width, height); }
 

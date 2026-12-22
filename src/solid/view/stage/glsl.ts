@@ -5,7 +5,7 @@
  */
 import type { Answers } from "../scene";
 
-/** To a note: base, height, light (each: from, to, speed, start), their lengths and when a link's light wakes it, that length and how much of it is seen, its layer's move and whether it is a floor to others, what it stands on, its fill. */
+/** To a note: base, height, light (each: from, to, speed, start), their lengths and when a link's light wakes it, that length and how much of it is seen, its layer's move and whether it is a floor to others, what it stands on and how light its own color is, its fill. */
 export const NOTE_TEXELS = 8;
 /** To a line: its two notes and its heights over them, how far along the light is, how strong it glows, and the rest. */
 export const LINE_TEXELS = 4;
@@ -21,8 +21,8 @@ float poolAt(vec3 p) { p.xy -= uKey3.xy / uKey3.z * p.z; return uPoolOn * (1. - 
 
 export const stageAnswers = (row: number): Answers => ({
   vertex: /* glsl */ `
-uniform sampler2D uNotes, uLinks; uniform float uSpread, uBack, uDrawn; uniform vec3 uRimColor, uLineColor;
-varying float vLit, vFloor; varying vec3 vAt3;
+uniform sampler2D uNotes, uLinks; uniform float uSpread, uBack, uDrawn; uniform vec3 uRimColor, uLineColor, uFloorDim, uFloorPool, uGround;
+varying float vLit, vFloor; varying vec3 vAt3; varying vec4 vOnto;
 ${CURVE}${POOL}
 vec4 noteAt(float n, int k) { int i = int(n + .5) * ${NOTE_TEXELS} + k; return texelFetch(uNotes, ivec2(i % ${row}, i / ${row}), 0); }
 vec4 linkAt(float n, int k) { int i = int(n + .5) * ${LINE_TEXELS} + k; return texelFetch(uLinks, ivec2(i % ${row}, i / ${row}), 0); }
@@ -44,7 +44,18 @@ vec4 hemAt(float n, vec3 p) {
   if (on.x > -.5) { vec4 under = standAt(on.x); level = under.z + on.y * under.w; }
   return vec4(p.xy + where.xy, level, 1. - smoothstep(0., 110., where.z - level));
 }
-vec3 exposed(vec3 c, float n, vec3 p) { float e = max(lightOn(n), noteAt(n, 5).w * max(poolAt(p), uSpread * .8)); return c * mix(vec3(1.), mix(uDim, vec3(1.), e), uRoom); }
+float exposure(float n, vec3 p) { return max(lightOn(n), noteAt(n, 5).w * max(poolAt(p), uSpread * .8)); }
+vec3 exposed(vec3 c, float n, vec3 p) { return c * mix(vec3(1.), mix(uDim, vec3(1.), exposure(n, p)), uRoom); }
+float shine(vec3 c) { return dot(c, vec3(.2126, .7152, .0722)); }
+// What a note's words lie on: how light that is on the slate, now, and with the light gone; how far out of the light it is.
+// A note with no color of its own has the note under it for that, or the floor (-1.: as it is now).
+void wordsOn(float n, vec3 p) {
+  vec4 on = noteAt(n, 6); vOnto = vec4(-1.);
+  if (on.w > .5) return;
+  float under = on.z < 0. ? on.x : n;
+  if (under > -.5) { float is = noteAt(under, 6).z, dim = shine(uDim), e = exposure(under, p); vOnto = vec4(is, is * mix(1., mix(dim, 1., e), uRoom), is * dim, (1. - e) * uRoom); }
+  else { float is = shine(pow(uGround, vec3(2.2))); vOnto = vec4(is, is * mix(1., shine(mix(uFloorDim, uFloorPool, poolAt(vec3(p.xy, 0.)) * max(0., 1. - uSpread))), uRoom), 0., -1.); }
+}
 #define litAt(c, n, p) exposed(c, n, p)
 vec3 edgeAt(vec3 c, float n, vec3 p, vec2 way) {
   c = exposed(mix(c, uLineColor, uDrawn * uLight), n, p);
@@ -56,18 +67,30 @@ void endsOf(float n, inout vec4 from, inout vec4 to) {
   if (ends.x > -.5) { vec4 a = standAt(ends.x); from.xyz = vec3(noteAt(ends.x, 5).xy * uSpread, a.z + (ends.z + more.y * uSpread) * a.w); from.w *= inkAt(ends.x).a; }
   if (ends.y > -.5) { vec4 b = standAt(ends.y); to.xyz = vec3(noteAt(ends.y, 5).xy * uSpread, b.z + (ends.w + more.z * uSpread) * b.w); from.w *= inkAt(ends.y).a; }
 }
-#define LIT_V(n, p) vLit = lightOn(n); vFloor = noteAt(n, 5).w; vAt3 = p
+#define LIT_V(n, p) vLit = lightOn(n); vFloor = noteAt(n, 5).w; vAt3 = p; wordsOn(n, p)
 float linkLight(float n) { vec4 ends = linkAt(n, 0); return min(ends.x > -.5 ? lightOn(ends.x) : 1., ends.y > -.5 ? lightOn(ends.y) : 1.); }
 #define LINE_LIT(n, t, p) { vec4 run = linkAt(n, 1), glow = linkAt(n, 2), more = linkAt(n, 3); vLit = linkLight(n); vAt3 = vec3(more.x < 0. ? 1. - t : t, along(run, abs(more.x)), along(glow, max(1., abs(more.w)))); vFloor = more.w < 0. ? 1. : 0.; }
 `,
   fragment: /* glsl */ `
 precision highp float;
-uniform vec3 uFire; uniform float uWordLight, uAdded, uSpread; varying float vLit, vFloor; varying vec3 vAt3;
+uniform vec3 uFire; uniform float uWordLight, uAdded, uSpread; varying float vLit, vFloor; varying vec3 vAt3; varying vec4 vOnto;
 ${POOL}
+float shine(vec3 c) { return dot(c, vec3(.2126, .7152, .0722)); }
 vec3 roomOn(vec3 dim) { return mix(vec3(1.), mix(dim, vec3(1.), max(vLit, vFloor * max(poolAt(vAt3), uSpread * .8))), uRoom); }
 #define LIT(c) c *= roomOn(uDim)
-// Pale words on a dark note stay further out of the dark than the note does.
-#define LIT_WORDS(c) c.rgb *= pow(roomOn(mix(uDim, vec3(1.), vKind == 1. ? 0. : uWordLight * smoothstep(.2, .9, dot(c.rgb, vec3(.3, .6, .1)) / max(c.a, .01)))), vec3(1. / 2.2))
+// Pale words on a dark note stay further out of the dark than the note does. And whatever the light does to a note, its words
+// can be read as well as they were, up to 4.5 to 1: dark words go darker, or, where black is not dark enough, turn pale with the light.
+void lightWords(inout vec4 c, bool picture) {
+  vec3 was = pow(c.rgb / max(c.a, .01), vec3(2.2)), is = was * roomOn(mix(uDim, vec3(1.), picture ? 0. : uWordLight * smoothstep(.2, .9, dot(c.rgb, vec3(.3, .6, .1)) / max(c.a, .01))));
+  if (!picture && vOnto.x > -.5) {
+    float own = shine(was), now = shine(is), on = vOnto.y + .05, least = min(4.5, (max(own, vOnto.x) + .05) / (min(own, vOnto.x) + .05));
+    float gone = vOnto.w < 0. ? 1. - smoothstep(.037, .049, on / least) : (vOnto.z + .05) / least < .05 ? smoothstep(.35, .8, vOnto.w) : 0.;
+    if (own > vOnto.x) gone = 1.;
+    is = mix(is * min(1., max(0., on / least - .05) / max(now, .0001)), mix(is, vec3(1.), clamp((least * on - .05 - now) / (1.0001 - now), 0., 1.)), gone);
+  }
+  c.rgb = pow(is, vec3(1. / 2.2)) * c.a;
+}
+#define LIT_WORDS(c) lightWords(c, vKind == 1.)
 // How far the light has come along a line: vAt3 is the place on the line, the front of the light and its strength.
 float runAt() { float ahead = vAt3.y * 1.14 - vAt3.x; return smoothstep(0., .14, ahead) * vAt3.z; }
 #define LIT_LINE(c) { float run = runAt(); c *= mix(vec3(1.), mix(uDim, vec3(1.), max(vLit, run)), uRoom); c = mix(c, uFire + vec3(.2, .16, .06) * uAdded, run * (1. - vFloor)); }

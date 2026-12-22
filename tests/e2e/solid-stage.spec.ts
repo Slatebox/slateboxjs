@@ -104,8 +104,11 @@ for (const [name, slow, ready] of [["the first frame of a cold graphics driver, 
 
 /** The lift of the system map's third step, prepared and pressed; then `at(u)` draws the moment u of it. */
 const lift = (page: Page, look?: string) => page.evaluate(async (look) => {
-  const w = window as any, { view, steps } = w.harness, { frame, move, phone: _, ...step } = steps[2], margins = { top: 64, right: 40, bottom: 96, left: 40 }, flat = { x: 60, y: 40, width: 996, height: 560 };
-  const made = await view.moveFor({ move, nth: 0, margins, view: flat, ...step, ...(look && { look }) });
+  const w = window as any, { view, steps } = w.harness, { lit } = steps[2], margins = { top: 64, right: 40, bottom: 96, left: 40 }, flat = { x: 60, y: 40, width: 996, height: 560 }, angle = { tilt: 32, turn: 13, lens: 0.62 };
+  await view.prepare({ frame: flat, rise: 0 }, {});
+  // The light runs along the links between what is lit, in the order of the slate.
+  const hops = view.content.lines.map(({ id }: any) => id).filter((id: string) => { const end = view.content.ends.get(id); return lit.includes(end.from) && lit.includes(end.to); }).map((id: string) => [id]);
+  const cast = { lit, up: Object.fromEntries(lit.map((id: string) => [id, 16])), hops }, made = { shot: { ...angle, ...(look && { look }), frame: view.frameFor(angle, cast, margins) }, cast };
   const ready = await view.prepare(made.shot, made.cast);
   await view.shot({ frame: flat, rise: 0 }, { ms: 0 });
   await new Promise((done) => requestAnimationFrame(done));
@@ -186,4 +189,49 @@ test("a settle is flat, unlit and the same picture as the flat slate from .93 on
     expect(far).toBeLessThan(0.0005);
   }
   expect(await page.evaluate(() => (window as any).over)).toBe(true);
+});
+
+const FILLS = ["#ff4d8d", "#ffb627", "#ff6b35", "#ffe08a", "#f2715a", "#ffc53d", "#3ddc97", "#22bb83", "#12a594", "#0f766e", "#4cc9f0", "#cfe3ff", "#2f6fed", "#1e3a8a", "#7c5cf0", "#9b5de5", "#efeaf9", "#ffffff", "#f3efe6", "#b9b09c", "#808080", "#64748b", "#1b2333", "#0b1030", "none"];
+for (const ground of ["light", "dark"] as const) test(`words on notes out of the light can be read, whatever their color, on a ${ground} slate`, async ({ page }) => {
+  await open(page, `slate=system${ground === "dark" ? "&dark" : ""}`);
+  const cards = await page.evaluate(({ FILLS, ground }) => {
+    const { harness } = window as any, light = (hex: string) => [1, 3, 5].reduce((sum, at, k) => sum + [0.2126, 0.7152, 0.0722][k] * (parseInt(hex.slice(at, at + 2), 16) / 255) ** 2.2, 0), like = harness.slate.nodes[0], base = ground === "dark" ? "#0b1030" : "#ffffff";
+    const card = (id: string, x: number, y: number, fill: string) => {
+      const on = light(fill === "none" ? base : fill), ink = (on + 0.05) / 0.05 > 1.05 / (on + 0.05) ? "#101828" : "#ffffff";
+      return { options: { ...like.options, id, text: "HHH", xPos: x, yPos: y, width: 180, height: 90, backgroundColor: fill, fontColor: ink, fontSize: 40, fontWeight: "bold", textXAlign: "middle", textYAlign: "middle", borderWidth: 0 }, relationships: { associations: [] } };
+    };
+    harness.slate = { options: { ...harness.slate.options, containerStyle: { backgroundColor: base } }, nodes: [card("lit", 460, 700, "#ffb627"), ...FILLS.map((fill, i) => card(`c${i}`, (i % 5) * 230, Math.floor(i / 5) * 130, fill))] };
+    harness.view.destroy();
+    harness.mount().invalidate = () => {};
+    return harness.slate.nodes.slice(1).map((n: any) => ({ id: n.options.id, fill: n.options.backgroundColor, ink: n.options.fontColor }));
+  }, { FILLS, ground });
+  const seen: string[] = [];
+  for (const [look, up] of [["dusk", 0], ["night", 0], ["night", 100], ["paper", 0], ["drafting", 0], ["day", 0]] as const) {
+    const at = await page.evaluate(async ({ look, up }) => {
+      const { harness } = window as any, shot = { frame: { x: -40, y: -20, width: 1240, height: 840 }, rise: 1, tilt: 24, look };
+      harness.view.cast({ lit: ["lit"], ...(up && { up: { lit: up } }) });
+      await harness.view.shot(shot, { ms: 0 });
+      const { project } = await import("/src/solid/view/camera.ts" as any), { stage, content } = harness.view, screen = { width: innerWidth, height: innerHeight };
+      return content.entries.map((e: any) => ({ id: e.key.slice(2), ...project(harness.view.camera, screen, stage.topOf(e.key)) }));
+    }, { look, up });
+    const shown = await page.screenshot({ path: test.info().outputPath(`${look}${up || ""}.png`) });
+    const found = await page.evaluate(async ({ shown, at }) => {
+      const image = new Image(); image.src = `data:image/png;base64,${shown}`; await image.decode();
+      const c = document.createElement("canvas"); c.width = image.width; c.height = image.height; const pen = c.getContext("2d")!; pen.drawImage(image, 0, 0);
+      return at.map(({ id, x, y }: any) => {
+        const { data } = pen.getImageData(Math.round(x) - 34, Math.round(y) - 13, 68, 26), lights: number[] = [];
+        for (let i = 0; i < data.length; i += 4) lights.push([0.2126, 0.7152, 0.0722].reduce((sum, share, k) => sum + share * (data[i + k] / 255) ** 2.2, 0));
+        lights.sort((a, b) => a - b);
+        // Its letters are three thick H's: under half of the patch, over a sixth of it.
+        const middle = lights[Math.floor(lights.length / 2)], ends = [lights[Math.floor(lights.length * 0.08)], lights[Math.floor(lights.length * 0.92)]];
+        return { id, contrast: Math.max(...ends.map((end) => (Math.max(end, middle) + 0.05) / (Math.min(end, middle) + 0.05))) };
+      });
+    }, { shown: shown.toString("base64"), at });
+    for (const { id, contrast } of found) {
+      const card = cards.find((one: any) => one.id === id);
+      if (!card) continue;
+      if (contrast < 4) seen.push(`${look}${up ? " held" : ""} ${card.fill} ${card.ink} ${contrast.toFixed(2)}`);
+    }
+  }
+  expect(seen).toEqual([]);
 });
