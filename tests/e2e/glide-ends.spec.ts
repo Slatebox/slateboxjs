@@ -24,6 +24,13 @@ async function open(page: Page) {
     }));
   });
 }
+/** Presses at `at`, which must hit note A, still gliding there (or at rest): it goes on gliding while the hand comes to it. */
+async function press(page: Page, at: { x: number; y: number }, gliding = true) {
+  await page.evaluate(() => window.addEventListener("pointerdown", (e) => { (window as any).hit = [(e.target as Element).closest("[data-node-id]")?.getAttribute("data-node-id"), (window as any).glides("A")]; }, { capture: true, once: true }));
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  expect(await page.evaluate(() => (window as any).hit), "the note pressed, and whether it glides").toEqual(["A", gliding]);
+}
 const state = (page: Page) => page.evaluate(() => { const w = window as any; return { A: w.at("A"), B: w.at("B"), told: w.told, gliding: w.glides("A") || w.glides("B") }; });
 
 test("a layout tells its caller once, though a teammate moves one of its notes on the way", async ({ page }) => {
@@ -89,14 +96,13 @@ for (const together of [false, true]) {
     const start = await page.evaluate(async (together) => {
       const w = window as any, a = w.v.nodes.one("A"), b = w.v.nodes.one("B");
       if (together) w.v.selectNodes([a, b]);
-      a.position(400, 100, () => w.told.push("A"), undefined, 4000);
-      if (together) b.position(600, 100, () => w.told.push("B"), undefined, 4000);
+      a.position(400, 100, () => w.told.push("A"), undefined, 12000);
+      if (together) b.position(600, 100, () => w.told.push("B"), undefined, 12000);
       await w.onTheWay("A");
       const box = document.querySelector('#slateCanvas [data-node-id="A"]')!.getBoundingClientRect();
-      return { x: box.x + 60, y: box.y + 30 };
+      return { x: box.right - 10, y: box.y + 30 };
     }, together);
-    await page.mouse.move(start.x, start.y);
-    await page.mouse.down();
+    await press(page, start);
     await page.mouse.move(start.x, start.y + 150, { steps: 5 });
     const held = await state(page);
     expect([held.gliding, held.told]).toEqual([false, together ? ["A", "B"] : ["A"]]);
@@ -121,20 +127,19 @@ for (const how of ["clicked on the way", "held still until it arrived", "held st
       const w = window as any, a = w.v.nodes.one("A"), send = w.v.broadcast.bind(w.v);
       w.sent = [];
       w.v.broadcast = (type: string, data: any) => { if (type === "onNodesMove") w.sent.push(type); return send(type, data); };
-      if (!how.includes("teammate")) { a.position(400, 300, undefined, undefined, 800); await w.onTheWay("A"); }
+      if (!how.includes("teammate")) { a.position(160, 120, undefined, undefined, 3000); await w.onTheWay("A"); }
       const box = document.querySelector('#slateCanvas [data-node-id="A"]')!.getBoundingClientRect();
       return { x: box.x + 60, y: box.y + 30 };
     }, how);
-    await page.mouse.move(start.x, start.y);
-    await page.mouse.down();
-    if (how.includes("teammate")) await page.evaluate((glide) => (window as any).v.nodes.one("A").position(400, 300, undefined, undefined, glide), how.endsWith("once") ? 0 : 200);
+    await press(page, start, !how.includes("teammate"));
+    if (how.includes("teammate")) await page.evaluate((glide) => (window as any).v.nodes.one("A").position(160, 120, undefined, undefined, glide), how.endsWith("once") ? 0 : 200);
     if (how !== "clicked on the way") await expect.poll(async () => (await state(page)).gliding).toBe(false);
     await page.mouse.up();
     await expect.poll(async () => (await state(page)).gliding).toBe(false);
     await page.waitForTimeout(100);
     // Drawn there too, not only stored there.
     const drawn = await page.evaluate(() => { const t = (window as any).v.nodes.one("A").svgGroup.transform(); return [Math.round(t.translateX), Math.round(t.translateY)]; });
-    expect({ A: (await state(page)).A, drawn, sent: await page.evaluate(() => (window as any).sent) }).toEqual({ A: [400, 300], drawn: [400, 300], sent: [] });
+    expect({ A: (await state(page)).A, drawn, sent: await page.evaluate(() => (window as any).sent) }).toEqual({ A: [160, 120], drawn: [160, 120], sent: [] });
   });
 }
 
@@ -143,16 +148,15 @@ test("two selected notes pressed on the way and let go once they arrived rest wh
   const start = await page.evaluate(async () => {
     const w = window as any, a = w.v.nodes.one("A"), b = w.v.nodes.one("B");
     w.v.selectNodes([a, b]);
-    a.position(200, 400, undefined, undefined, 600);
-    b.position(500, 400, undefined, undefined, 600);
+    a.position(160, 120, undefined, undefined, 3000);
+    b.position(360, 120, undefined, undefined, 3000);
     await w.onTheWay("A");
     const box = document.querySelector('#slateCanvas [data-node-id="A"]')!.getBoundingClientRect();
     return { x: box.x + 60, y: box.y + 30 };
   });
-  await page.mouse.move(start.x, start.y);
-  await page.mouse.down();
+  await press(page, start);
   await expect.poll(async () => (await state(page)).gliding).toBe(false);
   await page.mouse.up();
   await page.waitForTimeout(100);
-  expect(await state(page)).toEqual({ A: [200, 400], B: [500, 400], told: [], gliding: false });
+  expect(await state(page)).toEqual({ A: [160, 120], B: [360, 120], told: [], gliding: false });
 });
