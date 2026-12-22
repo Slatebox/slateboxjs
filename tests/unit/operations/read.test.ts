@@ -83,6 +83,8 @@ describe("open-slate: every key a write accepts reads back equal", () => {
     role: "stat",
     part: { section: "kpis", slot: "value", index: 1 },
     cite: { facts: [{ id: "f-hybrid", display: "62%", status: "sourced", value: 62, source: { kind: "url", ref: "https://example.org/report", title: "The report" } }] },
+    // 3D (keys/solid.ts).
+    solid: { kind: "cut", thickness: 12, depth: 6, base: -3 },
   };
   // A read gives the artwork's settings and size, never its markup (keys/artwork.ts): the one key
   // whose read is not the value written.

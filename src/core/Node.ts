@@ -10,6 +10,7 @@ import {
 } from "@svgdotjs/svg.js";
 
 import { CULLED, unculled } from "./viewCullHandle";
+import { markHole } from "./solidMark";
 import { isSecondaryPress } from "./secondaryPress";
 import { debugLog } from "./debugLog";
 import "@svgdotjs/svg.draggable.js";
@@ -286,6 +287,14 @@ export interface NodeOptions {
   sbPart?: import("../operations/infographic").NotePart | null;
   /** The facts the note shows and their sources (operations key cite; the app reads it, the engine keeps it). */
   cite?: import("../operations/keys/cite").NoteCite | null;
+  /** What the note is in 3D (operations key solid; limits in keys/solidRules.ts). Lengths in slate units; absent is automatic. */
+  solidKind?: "add" | "cut" | "flat";
+  /** How thick it is when it is solid. */
+  solidThickness?: number;
+  /** How deep it goes when it is a hole; absent, all the way through. */
+  solidDepth?: number;
+  /** The height of its underside over the floor; absent, it rests on what holds it. */
+  solidBase?: number;
   /** Provenance of a note drawn by an outside model, written as data-sb-accent ("raster", "svg"). */
   sbAccent?: string | null;
 
@@ -584,6 +593,7 @@ export class Node {
   private finishCreate() {
     // What the note is in an infographic: data-sb-role, -section, -slot (keys/artwork.ts).
     applyRoleAttributes(this);
+    markHole(this);
 
     // If svgContent is provided, use transparent background and skip default text
     const hasSvg = !!this.options.svgContent;
@@ -2466,17 +2476,6 @@ export class Node {
     easing?: any,
     duration?: number
   ) {
-    debugLog(
-      "NODE_DEBUG: position called for",
-      this.id,
-      "x:",
-      x,
-      "y:",
-      y,
-      "duration:",
-      duration
-    );
-
     const startX = this.options.x ?? x;
     const startY = this.options.y ?? y;
     this.options.x = x;
@@ -3691,7 +3690,7 @@ export class Node {
    */
   private beginNamingCreatedNode(newNode: Node, gesture: "plug" | "keyboard" | "drop"): void {
     const slate: any = this.slate;
-    const added = () => slate.announce?.(`Node added: ${newNode.options.text || "(unnamed)"}`);
+    const added = () => slate.announceAdded?.(newNode);
     const editable = newNode.canEditTextInline();
     // Artwork and comment children have no inline text. A plug click leaves them
     // alone, exactly as before.
@@ -4211,17 +4210,8 @@ export class Node {
   // Connection Handles for New Node Creation
   private createConnectionHandles() {
     if (this.connectionHandles.container) {
-      debugLog(
-        "CONNECTION_HANDLES_DEBUG: Handles already exist for",
-        this.id
-      );
       return;
     }
-
-    debugLog(
-      "CONNECTION_HANDLES_DEBUG: Creating connection handles for",
-      this.id
-    );
 
     // Create container for all connection handles at canvas level
     // IMPORTANT: Must be outside svgGroup to avoid affecting group's bbox during drag
@@ -4540,10 +4530,6 @@ export class Node {
       this.createConnectionHandles();
     }
 
-    debugLog(
-      "CONNECTION_HANDLES_DEBUG: Showing connection handles for",
-      this.id
-    );
     this.connectionHandlesVisible = true;
     this.connectionHandles.container?.attr("aria-hidden", !this._connHandlesPinned);
     if (this.connectionHandles.container) {
@@ -4555,10 +4541,6 @@ export class Node {
   private hideConnectionHandles() {
     if (!this.connectionHandles.container) return;
 
-    debugLog(
-      "CONNECTION_HANDLES_DEBUG: Hiding connection handles for",
-      this.id
-    );
     this.connectionHandlesVisible = false;
     if (this.connectionHandles.container) {
       this.connectionHandles.container.hide();
@@ -4607,10 +4589,6 @@ export class Node {
   /** Show connection handles (4 blue dots) on this node for creating connected siblings. */
   public enableConnectionHandles() {
     if (!this.canUseConnectionHandles()) return;
-    debugLog(
-      "CONNECTION_HANDLES_DEBUG: enableConnectionHandles called for",
-      this.id
-    );
     // Pinned by selection → hover-leave won't hide them.
     this._connHandlesPinned = true;
     if (this._connHandleHideTimer) {
@@ -4630,10 +4608,6 @@ export class Node {
 
   /** Hide connection handles on this node. */
   public disableConnectionHandles() {
-    debugLog(
-      "CONNECTION_HANDLES_DEBUG: disableConnectionHandles called for",
-      this.id
-    );
     this._connHandlesPinned = false;
     this.hideConnectionHandles();
   }
@@ -4646,13 +4620,6 @@ export class Node {
   private createConnectedNode(
     direction: PlugDirection, focusChild = false
   ): void {
-    debugLog(
-      "CONNECTION_HANDLES_DEBUG: Creating connected node in direction",
-      direction,
-      "from",
-      this.id
-    );
-
     try {
       // Calculate position for new node (same as preview calculation)
       const nodeWidth = this.options.width!;
@@ -4776,7 +4743,7 @@ export class Node {
         if (this.canUseConnectionHandles()) {
           this.beginNamingCreatedNode(newNode, focusChild ? "keyboard" : "plug");
         } else {
-          this.slate.announce(`Node added: ${newNode.options.text || "(unnamed)"}`);
+          this.slate.announceAdded(newNode);
         }
       }).catch(error => console.error("NODE: not connected:", error));
     } catch (error) {

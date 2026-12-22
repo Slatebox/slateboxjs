@@ -375,6 +375,8 @@ export interface SlateOptions {
    * into the slate's background, its notes and its style art (real notes), never derived from it.
    */
   style?: { id: string; overrides?: Record<string, any>; v?: number };
+  /** The slate's real size and 3D (operations slate key space3d); absent, it has none yet. */
+  space3d?: import("../solid/types").Space3d;
 
   // Layout
   layoutType?: "manual" | "auto";
@@ -957,6 +959,11 @@ export class Slate {
     }
   }
 
+  /** Announce a new note: once it is there, or once the gesture that made it is done with it. */
+  public announceAdded(node: Node): void {
+    this.announce(`Node added: ${node.options.text || "(unnamed)"}`);
+  }
+
   /**
    * Run `fn` without live-region announcements, for a caller that will describe the
    * whole action in one announcement of its own.
@@ -1524,11 +1531,9 @@ export class Slate {
     // Notify BirdsEye of the new node after a short delay for rendering
     this._nodeNotifyTimeoutId = setTimeout(() => {
       if (!this._destroyed) this.notifyNodeChanged();
-      // A note created from a connector is announced once by that gesture instead, and one that came before what was
-      // announced last is not: its news would replace newer news.
-      if (!node.announcedByCreator && this._saidAt < at) {
-        this.announce(`Node added: ${node.options.text || "(unnamed)"}`);
-        this._saidAt = at;
+      // A note created from a connector is announced once by that gesture instead.
+      if (!node.announcedByCreator) {
+        this.announceAdded(node);
       }
     }, 100);
     this.broadcast("onNodeAdded", {

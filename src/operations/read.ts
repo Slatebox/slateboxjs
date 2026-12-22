@@ -21,6 +21,7 @@ import { readPhoto } from "./photo";
 import { readInk } from "./ink";
 import { checkSelector, type NodeSelector } from "./keys/selector";
 import { backgroundOf } from "./keys/slate";
+import { readSpace3d } from "./keys/solid";
 import { allConnectors, box, isFreeEnd, noteId, selectNotes, toStoredSlate, type StoredNode, type StoredSlate } from "./stored";
 
 /** Keys every note read carries besides the writable ones: what a person sees but cannot yet set by plan. */
@@ -50,6 +51,8 @@ export interface SlateRead {
   background: { color: string; gradient?: Record<string, any> } | null;
   /** The style the slate wears ({id, overrides?, v}), or null. */
   style: Record<string, any> | null;
+  /** The slate's real size and 3D, the fields that are set ({mmPerUnit?, unit?, thickness?}), or null. */
+  space3d: Record<string, any> | null;
   /** The box around every note on the slate, or null when it has none. */
   bounds: { x: number; y: number; width: number; height: number } | null;
   /** Notes the selection matches, on every page. */
@@ -214,6 +217,7 @@ export function readSlate(input: any, selection: ReadSelection = {}): SlateRead 
     description: slate.options.description || "",
     background: backgroundOf(slate.options.containerStyle),
     style: slate.options.style && typeof slate.options.style === "object" ? slate.options.style : null,
+    space3d: readSpace3d(slate.options),
     bounds: boundsOf(drawn),
     nodeCount: matched.length,
     nodes,
@@ -228,7 +232,7 @@ export const DOCUMENT_OPTION_KEYS = [
   "autoResizeNodesBasedOnText", "useLayoutQuadrants", "autoEnableDefaultFilters",
   "showbirdsEye", "sizeOfbirdsEye", "showMultiSelect", "showZoom", "showUndoRedo", "showStatus", "showLocks",
   "isTemplate", "basedOnTemplate", "allowCollaboration", "defaultLineColor", "style", "layoutType",
-  "disableAutoLayoutOfManuallyPositionedNodes", "nodeOrder", "viewPort", "containerStyle",
+  "disableAutoLayoutOfManuallyPositionedNodes", "nodeOrder", "viewPort", "containerStyle", "space3d",
 ] as const;
 
 /**

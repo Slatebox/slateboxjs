@@ -75,6 +75,10 @@ export interface CollabUser {
   /** The person behind this client, the same on each of their tabs (given by the host app). */
   key?: string;
   cursor?: { x: number; y: number };
+  /** Which view of the slate they have open, as their page says (updateUserData). */
+  view?: "2d" | "3d";
+  /** The height they are dragging now in 3D, before it is saved. Never stored. */
+  drag?: { ids: string[]; thickness?: number; depth?: number; base?: number };
 }
 
 export type CollabPackage = SlatePackage; // Backward-compat alias
@@ -867,6 +871,8 @@ export class Collab {
         color: /^#?\w+$/.exec(text(user?.color))?.[0] ?? "#999",
         key: text(user?.key) || undefined,
         cursor: Number.isFinite(cursor?.x) && Number.isFinite(cursor?.y) ? cursor : undefined,
+        view: ["2d", "3d"].includes(user?.view) ? user.view : undefined,
+        drag: Array.isArray(user?.drag?.ids) ? user.drag : undefined,
       });
     });
 
@@ -971,8 +977,6 @@ export class Collab {
   // ─── Private ─────────────────────────────────────────────────────
 
   private handleRemotePackage(pkg: SlatePackage): Promise<unknown> | void {
-    debugLog("COLLAB_DEBUG: Received remote package:", pkg.type);
-
     // Execute the package locally
     const pending = this.exe(pkg);
 

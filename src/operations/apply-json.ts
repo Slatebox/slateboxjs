@@ -789,7 +789,7 @@ function keepCustomProportions(options: Record<string, any>, changes: Record<str
   if (changes.width !== undefined && changes.height !== undefined) return;
   const aspect = prepareAspect(shape);
   if (!aspect) return;
-  const clamp = (v: number) => Math.round(Math.min(5000, Math.max(20, v)));
+  const clamp = (v: number) => Math.round(Math.min(5000, Math.max(2, v)));
   if (changes.height !== undefined) options.width = clamp(Number(options.height) * aspect);
   else options.height = clamp(Number(options.width || 180) / aspect);
 }

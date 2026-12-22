@@ -47,7 +47,10 @@ function lineChangeId(pkg: SlatePackage): string | null {
   return typeof id === "string" && id ? id : null;
 }
 
-export const byStamp = (a: RoomEntry, b: RoomEntry) =>
+/** A change of a note's words (one of their formatting alone carries no text). */
+const isLabel = (pkg: SlatePackage) => pkg.type === "onNodeTextChanged" && typeof pkg.data?.text === "string";
+
+const byStamp = (a: RoomEntry, b: RoomEntry) =>
   compareStamps(stampOf(a.key, a.pkg), stampOf(b.key, b.pkg));
 
 /**
@@ -56,6 +59,9 @@ export const byStamp = (a: RoomEntry, b: RoomEntry) =>
  * land after the replacer's save.
  */
 const RESAVE_WINDOW_MS = 5000;
+
+/** Which fields this engine knows, by number: every replacement it sends says so (solidKeep.ts KEPT_OPTIONS). */
+export const KNOWN_FIELDS = 1;
 
 /** Ask for a new token this long before the one in hand runs out. */
 const RENEW_BEFORE_MS = 2 * 60 * 1000;
@@ -75,16 +81,24 @@ const RENEW_RETRY_MS = 30 * 1000;
  * so a read role never produces a Yjs update for the relay to refuse.
  */
 function guardRoomMap(map: any, writable: () => boolean): any {
-  const blocked = new Set(["set", "delete", "clear"]);
   return new Proxy(map, {
     get(target, prop) {
-      if (typeof prop === "string" && blocked.has(prop) && !writable()) {
+      if (["set", "delete", "clear"].includes(prop as string) && !writable()) {
         return () => undefined;
       }
       const value = Reflect.get(target, prop, target);
       return typeof value === "function" ? value.bind(target) : value;
     },
   });
+}
+
+/** For a step that may find its work done already (a socket closed, a cursor gone): then there is nothing to do. */
+function quietly(step: () => void): void {
+  try {
+    step();
+  } catch {
+    /* noop */
+  }
 }
 
 /** The one room entry that holds the latest z-order. */
@@ -264,13 +278,7 @@ export const roomMethods = {
       // isConnected will be set by the status event handler above when the
       // WebSocket actually connects. (onInitCollaboration already ran —
       // awaited before the provider was created.)
-
-      debugLog(
-        "COLLAB_DEBUG: Initialized collaboration for room",
-        this.options.roomName,
-        "clientID:",
-        this.clientID
-      );
+      debugLog("COLLAB_DEBUG: Joined the room");
     } catch (error: unknown) {
       const e = error as any;
       this.heldForRoom = [];
@@ -320,11 +328,7 @@ export const roomMethods = {
           "). Live editing with others is off until the page is opened again."
       );
     }
-    try {
-      this.provider?.disconnect();
-    } catch {
-      /* the provider is already gone */
-    }
+    quietly(() => this.provider?.disconnect());
   },
 
   /** Write one package to the room under this key (send(), or held packages once the role turns write). */
@@ -346,23 +350,22 @@ export const roomMethods = {
       // The notes whose trade this person has on its way (an undo of a trade holds it before its
       // replacement goes out): until that trade is saved and the room told, the replacement says
       // nothing about whether they are notes (see rebuildFrom).
+      // `solid` says which fields this page knows, so what its slate says of them stands (solidKeep.ts).
       const held = [...this.ownTrades.keys()];
-      let data = held.length && pkg.data && typeof pkg.data === "object" ? { ...(pkg.data as any), held } : pkg.data;
+      const data = { ...(pkg.data as any), solid: KNOWN_FIELDS, ...(held.length && { held }) };
       // Fields a copy from the room left out, which this page never had: its own copy lacks them too, and says so, or
       // everyone would drop theirs. A revert takes the style original away for all.
-      const sent: any = data;
-      if (sent?.action === "style-revert") this.lacking = [];
-      else if (this.lacking?.length && typeof sent?.snapshot === "string") {
-        const options = JSON.parse(sent.snapshot).options ?? {};
+      if (data.action === "style-revert") this.lacking = [];
+      else if (this.lacking?.length && typeof data.snapshot === "string") {
+        const options = JSON.parse(data.snapshot).options ?? {};
         const missing = this.lacking.filter((name: string) => !(name in options));
-        if (missing.length) data = { ...sent, leftOut: [...new Set([...(sent.leftOut ?? []), ...missing])] };
+        if (missing.length) data.leftOut = [...new Set([...(data.leftOut ?? []), ...missing])];
       }
-      const entry = { ...pkg, data: this.nameGone?.(data) ?? data, clientID: this.clientID, timestamp };
-      const write = () => {
+      const entry = { ...pkg, data, clientID: this.clientID, timestamp };
+      this.inOneStep(() => {
         this.pruneBeforeSlateReplacement();
         this.collabMap.set(key, entry);
-      };
-      this.inOneStep(write);
+      });
       this.adoptBaseline({ t: timestamp, c: this.clientID, k: key });
       // The replacement was drawn from this person's own history, which may predate a trade the
       // room has been told of: this screen does what every other screen does on receiving it
@@ -388,7 +391,7 @@ export const roomMethods = {
     const entry = { ...pkg, clientID: this.clientID, timestamp: this.tick() };
     const lineId = lineChangeId(pkg);
     if (lineId) this.lineStamps.set(lineId, { t: entry.timestamp, c: this.clientID, k: key });
-    if (pkg.type === "onNodeTextChanged" && typeof pkg.data?.text === "string") {
+    if (isLabel(pkg)) {
       this.storeNodeText(key, entry);
     } else if (Z_ORDER_PACKAGES.has(pkg.type)) {
       this.storeNodeOrder(entry);
@@ -458,7 +461,7 @@ export const roomMethods = {
       // A record that the room was told of a trade changes nothing on the canvas.
       if (pkg.type === TRADED) continue;
       changes.push({ key, pkg });
-      if (pkg.type === "onNodeTextChanged" && typeof pkg.data?.text === "string") labelIds.add(pkg.data.id);
+      if (isLabel(pkg)) labelIds.add(pkg.data.id);
     }
 
     if (replaced) {
@@ -468,8 +471,9 @@ export const roomMethods = {
       // among those, so they are not applied a second time here.
       const newest = this.newestReplacement();
       const known = this.knownBaseline();
-      if (newest && (!known || compareStamps(newest.stamp, known) > 0)) {
-        this.run(() => this.rebuildFrom(newest));
+      const later = newest && (known ? compareStamps(newest.stamp, known) : 1);
+      if (later > 0 || (later === 0 && this.savedWithoutSome(newest.pkg.data))) {
+        this.run(() => this.rebuildFrom(newest, !later));
         return;
       }
       // Otherwise it lost to the one this slate already holds (two people undid
@@ -498,12 +502,21 @@ export const roomMethods = {
     });
   },
 
+  /**
+   * The document this client opened says it holds this replacement: did an older page save it, without the fields that
+   * page does not know? So it is when the slate's own are missing, and it may be when another page had to put some back
+   * (`kept`, solidKeep.ts). The room's copy has them all, and it is taken again.
+   */
+  savedWithoutSome(this: any, { kept, snapshot }: any): boolean {
+    return !this.baseline && (kept || (!this.slate.options.space3d && String(snapshot).includes('"space3d"')));
+  },
+
   // Old clients gave every label edit a separate key. Even an untouched
   // pre-upgrade room must replay its latest stored label on a late join.
   latestLabels(this: any, labelIds: Set<string>): Map<string, string> {
     const latest = new Map<string, { key: string; timestamp: number }>();
     if (labelIds.size) this.collabMap.forEach((pkg: SlatePackage, key: string) => {
-      if (pkg?.type !== "onNodeTextChanged" || typeof pkg.data?.text !== "string" || !labelIds.has(pkg.data.id)) return;
+      if (!isLabel(pkg) || !labelIds.has(pkg.data.id)) return;
       const previous = latest.get(pkg.data.id);
       const timestamp = pkg.timestamp ?? 0;
       if (!previous || timestamp > previous.timestamp || (timestamp === previous.timestamp && key > previous.key)) {
@@ -537,7 +550,7 @@ export const roomMethods = {
       if (!screened) continue;
       if (this.staleLineChange(key, screened)) continue;
       pkg = screened;
-      if (pkg.type === "onNodeTextChanged" && typeof pkg.data?.text === "string" && latestLabel.get(pkg.data.id) !== key) {
+      if (isLabel(pkg) && latestLabel.get(pkg.data.id) !== key) {
         // Not the node's current label: only the formatting it carried applies.
         const { text, ...style } = pkg.data;
         if (!Object.keys(style).some(field => field !== "id")) continue;
@@ -550,8 +563,10 @@ export const roomMethods = {
         // One package that cannot be applied must not take the rest of the room with it.
         console.warn("COLLAB_DEBUG: A package from the room could not be applied:", pkg.type, error);
       }
-      const next = () => this.applyInOrder(entries, latestLabel, i + 1);
-      if (pending) return pending.then(next, next);
+      if (pending && typeof (pending as Promise<unknown>).then === "function") {
+        const next = () => this.applyInOrder(entries, latestLabel, i + 1);
+        return (pending as Promise<unknown>).then(next, next);
+      }
     }
   },
 
@@ -562,13 +577,14 @@ export const roomMethods = {
    * they belong on top of it: this client may have applied some of them before,
    * and the replacement has just removed what they did.
    */
-  async rebuildFrom(this: any, replacement: RoomEntry & { stamp: Stamp }): Promise<void> {
-    if (!this.collabMap || !this.slate) return;
-    await (this.slate as any).whenBuilt?.();
+  async rebuildFrom(this: any, replacement: RoomEntry & { stamp: Stamp }, again = false): Promise<void> {
+    // A replacement from a page that knows fewer fields: this page's own values of the others stand in it (solidKeep.ts).
+    const older = !((replacement.pkg.data as any)?.solid >= KNOWN_FIELDS) && (await import("./solidKeep").catch(console.warn));
+    await this.slate?.whenBuilt?.();
     if (!this.collabMap || !this.slate) return;
     // A newer one may have arrived while this one waited its turn.
     const known = this.knownBaseline();
-    if (known && compareStamps(replacement.stamp, known) <= 0) return;
+    if (known && compareStamps(replacement.stamp, known) < (again ? 0 : 1)) return;
     // This client's own undo is being superseded by someone else's later one.
     const lostOwn = !!this.baseline && this.baseline.c === this.clientID && this.clientID !== 0;
     // This client's host was handed a change a moment ago: its save of it was made without this
@@ -587,6 +603,7 @@ export const roomMethods = {
       const here = this.slate.nodes?.one?.(id);
       kept.set(id, here ? v2NodeToV1(here.options) : null);
     }
+    const saveSolid = older && older.keepSolid(this, replacement);
     this.adoptBaseline(replacement.stamp);
     // The slate is rebuilt from the replacement, and the room's packages are applied on top, in order.
     this.lineStamps.clear();
@@ -619,7 +636,7 @@ export const roomMethods = {
     this.collabMap.forEach((pkg: SlatePackage, key: string) => {
       if (!pkg || pkg.type === REPLACED || pkg.type === TRADED) return;
       rest.push({ key, pkg });
-      if (pkg.type === "onNodeTextChanged" && typeof pkg.data?.text === "string") labelIds.add(pkg.data.id);
+      if (isLabel(pkg)) labelIds.add(pkg.data.id);
     });
     rest.sort(byStamp);
     await this.applyInOrder(rest, this.latestLabels(labelIds));
@@ -631,7 +648,7 @@ export const roomMethods = {
     // The host stored this client's own undo a moment ago, and that save may
     // land after the other person's. Hand it the slate again, as it now is, so
     // the stored document ends on what everyone sees.
-    if ((lostOwn || savedWithout) && this.slate) {
+    if ((lostOwn || savedWithout || saveSolid) && this.slate) {
       (this.slate as any).emitSlateChange?.(REPLACED, { action: "superseded" });
     }
   },
@@ -642,8 +659,6 @@ export const roomMethods = {
     if (!synced) return;
     this.authFailures = 0;
     this.joined = true;
-    // Once what came with this first exchange is drawn (after a load: once that is, see applyRemoteChanges).
-    if (this.holding && !this.early) this.run(() => this.roomIsHere());
     this.scheduleTradeFix();
   },
 
@@ -657,9 +672,9 @@ export const roomMethods = {
     if (!id) return false;
     const stamp = stampOf(key, pkg);
     const known = this.lineStamps.get(id);
-    if (known && compareStamps(stamp, known) < 0) return true;
-    this.lineStamps.set(id, stamp);
-    return false;
+    const stale = !!known && compareStamps(stamp, known) < 0;
+    if (!stale) this.lineStamps.set(id, stamp);
+    return stale;
   },
 
   /** The latest whole-slate replacement the room holds. */
@@ -676,22 +691,27 @@ export const roomMethods = {
   /** Take replacements that lost to a later one out of the room. */
   dropOlderReplacements(this: any, keep: { key: string } | null): void {
     const known = this.knownBaseline();
-    this.dropFromRoom((pkg: SlatePackage, key: string) => pkg.type === REPLACED && key !== keep?.key && known && compareStamps(stampOf(key, pkg), known) < 0);
+    this.inOneStep(() =>
+      this.dropPackages((pkg: SlatePackage, key: string) => pkg?.type === REPLACED && key !== keep?.key && known && compareStamps(stampOf(key, pkg), known) < 0)
+    );
   },
 
-  /** Several writes to the room as one step for everyone else. */
+  /** Write to the room so that everyone else sees all of it at once. */
   inOneStep(this: any, write: () => void): void {
     if (this.doc) this.doc.transact(write);
     else write();
   },
 
-  /** Take the packages out of the room that `which` picks, in one step. (An empty entry has no type: a whole slate takes it along.) */
-  dropFromRoom(this: any, which: (pkg: any, key: string) => unknown): void {
-    const keys: string[] = [];
-    this.collabMap?.forEach((pkg: any, key: string) => {
-      if (which(pkg ?? 0, key)) keys.push(key);
+  /** Take the packages `which` names out of the room. */
+  dropPackages(this: any, which: (pkg: any, key: string) => unknown): void {
+    if (!this.collabMap) return;
+    quietly(() => {
+      const keys: string[] = [];
+      this.collabMap.forEach((pkg: any, key: string) => {
+        if (which(pkg, key)) keys.push(key);
+      });
+      for (const key of keys) this.collabMap.delete(key);
     });
-    if (keys.length) this.inOneStep(() => keys.forEach((key) => this.collabMap.delete(key)));
   },
 
   // The room is replayed on every reload, in no fixed order, on top of the
@@ -700,11 +720,10 @@ export const roomMethods = {
   // one z-order entry, the whole list order of the latest change; applying it
   // (NodesManager.applyOrder) leaves notes added since in their places.
   storeNodeOrder(this: any, entry: SlatePackage): void {
-    const write = () => {
-      this.dropFromRoom(({ type }: any) => Z_ORDER_PACKAGES.has(type));
+    this.inOneStep(() => {
+      this.dropPackages((old: SlatePackage) => Z_ORDER_PACKAGES.has(old.type));
       this.collabMap.set(NODE_ORDER_KEY, entry);
-    };
-    this.inOneStep(write);
+    });
   },
 
   // Y.Map chooses one convergent label per node, including simultaneous
@@ -736,13 +755,16 @@ export const roomMethods = {
    * carry data.id; move/batch packages use array data and are left alone.
    */
   pruneNodePackages(this: any, nodeId: string): void {
-    this.dropFromRoom(({ type, data }: any) => data?.id === nodeId && type !== "onNodeDeleted");
+    this.dropPackages((val: any) => {
+      const d: any = val?.data;
+      return d && !Array.isArray(d) && d.id === nodeId && val.type !== "onNodeDeleted";
+    });
   },
 
   /** Remove the mutation replay log before installing a full-state baseline. */
   pruneBeforeSlateReplacement(this: any): void {
     // What the room was told of trades stays: the replacement is drawn from a slate that had them.
-    this.dropFromRoom(({ type }: any) => type !== TRADED);
+    this.dropPackages((val: any) => val?.type !== TRADED);
   },
 
   /**
@@ -754,8 +776,14 @@ export const roomMethods = {
    * decided the winner.
    */
   pruneSupersededLineProperty(this: any, data: any): void {
-    if (data?.prop == null) return;
-    this.dropFromRoom(({ type, data: old }: any) => type === "onLinePropertiesChanged" && old && ["id", "associationId", "prop"].every((name) => old[name] === data[name]));
+    if (!data || Array.isArray(data) || data.prop == null) return;
+    this.dropPackages((val: any) => {
+      const d: any = val?.data;
+      return (
+        val?.type === "onLinePropertiesChanged" && d && !Array.isArray(d) &&
+        d.id === data.id && d.associationId === data.associationId && d.prop === data.prop
+      );
+    });
   },
 
   /**
@@ -773,13 +801,11 @@ export const roomMethods = {
         typeof performance !== "undefined" ? performance.now() : +new Date();
       if (now - last < 40) return;
       last = now;
-      try {
+      quietly(() => {
         // canvas.point() maps client coords → SVG user (world) coords
         const p = this.slate.canvas.point(e.clientX, e.clientY);
         this.updateCursor(p.x, p.y);
-      } catch (_) {
-        /* noop */
-      }
+      });
     };
     node.addEventListener("pointermove", this._cursorMoveHandler);
     this._cursorTrackingNode = node;
@@ -787,13 +813,7 @@ export const roomMethods = {
 
   /** Remove every rendered remote cursor (drops/reconnects, disconnect). */
   clearRemoteCursors(this: any): void {
-    for (const [, element] of this.cursorElements) {
-      try {
-        element.remove();
-      } catch (_) {
-        /* noop */
-      }
-    }
+    for (const [, element] of this.cursorElements) quietly(() => element.remove());
     this.cursorElements.clear();
   },
 
@@ -822,11 +842,7 @@ export const roomMethods = {
     const present = new Set(fresh.map((u) => u.clientID));
     for (const [id, el] of this.cursorElements) {
       if (!present.has(id)) {
-        try {
-          el.remove();
-        } catch (_) {
-          /* noop */
-        }
+        quietly(() => el.remove());
         this.cursorElements.delete(id);
         this._cursorLastSeen.delete(id);
       }
@@ -848,14 +864,10 @@ export const roomMethods = {
     this.options.wsParams = wsParams || undefined;
     this.credentials = relayCredentials(wsParams);
     const before = this.role;
-    this.role = this.credentials.role;
-    if (this.credentials.kind === "token") {
-      debugLog(
-        "COLLAB_DEBUG: relay token in hand (role " + this.role + ", " +
-          (this.credentials.exp ? Math.round(this.msLeft() / 1000) + "s left" : "no expiry") + ")"
-      );
-    }
-    return before !== this.role;
+    const { role } = this.credentials;
+    this.role = role;
+    debugLog("COLLAB_DEBUG: relay credentials in hand, role", role);
+    return before !== role;
   },
 
   /** Milliseconds until the token in hand runs out (Infinity when it does not). */
@@ -951,11 +963,7 @@ export const roomMethods = {
   /** Close and open the provider's socket again with the params in hand. */
   reconnect(this: any, provider: any): void {
     this.renewedInPlace = false;
-    try {
-      provider.disconnect();
-    } catch {
-      /* already closed */
-    }
+    quietly(() => provider.disconnect());
     provider.params = { ...this.credentials.params };
     provider.connect();
   },
@@ -975,11 +983,7 @@ export const roomMethods = {
       // finds shouldConnect off and does nothing).
       await Promise.resolve();
       if (this.provider !== provider) return;
-      try {
-        provider.disconnect();
-      } catch {
-        /* already closed */
-      }
+      quietly(() => provider.disconnect());
       let fresh: Record<string, any> | null = null;
       let failed = false;
       try {
@@ -1000,7 +1004,7 @@ export const roomMethods = {
           }, RENEW_RETRY_MS);
           return;
         }
-        this.giveUpOnRelay(failed ? "renewal failed" : "access ended");
+        this.giveUpOnRelay("access ended");
         return;
       }
       this.useCredentials(fresh);

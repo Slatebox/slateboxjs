@@ -8,6 +8,7 @@ import { prepareShape, storeCustomShape } from "../../shapes";
 import { PAINT_KEYS } from "./paint";
 import { TYPE_KEYS } from "./type";
 import { ARTWORK_KEYS } from "./artwork";
+import { SOLID_KEY } from "./solid";
 import { notePos } from "../../core/notePos";
 
 export interface NodeKey {
@@ -93,8 +94,8 @@ export const NODE_KEYS: Record<string, NodeKey> = {
     },
     read: (options) => notePos(options, 0).y,
   },
-  width: { spec: () => ({ type: "number", min: 20, max: 5000 }), description: "Width in canvas units.", ...plain("width") },
-  height: { spec: () => ({ type: "number", min: 20, max: 5000 }), description: "Height in canvas units.", ...plain("height") },
+  width: { spec: () => ({ type: "number", min: 2, max: 5000 }), description: "Width in canvas units.", ...plain("width") },
+  height: { spec: () => ({ type: "number", min: 2, max: 5000 }), description: "Height in canvas units.", ...plain("height") },
   rotationAngle: {
     spec: () => ({ type: "number", min: -360, max: 360 }),
     description: "Rotation in degrees.",
@@ -236,6 +237,7 @@ export const NODE_KEYS: Record<string, NodeKey> = {
   ...PAINT_KEYS,
   ...TYPE_KEYS,
   ...ARTWORK_KEYS,
+  solid: SOLID_KEY,
 };
 
 /**

@@ -7,8 +7,9 @@
  * too (overrides.bg and overrides.background), so the host's "Revert to
  * original" and a style worn again keep or restore it.
  */
-import { checkValue, isObject, schemaFor, type ValueSpec } from "./values";
-import { checkGradientStops, gradientStopSchema } from "./paint";
+import { SPACE3D_KEY } from "./solid";
+import { checkValue, isObject, schemaFor, valueErrors, type Fields, type ValueSpec } from "./values";
+import { ANGLE, stopsSpec } from "./paint";
 import { BACKGROUND_GLOWS_MAX, type BackgroundGlow, type BackgroundGrain, type GradientStop } from "../infographic";
 
 export const GRADIENT_TYPES = ["linear", "radial"] as const;
@@ -134,6 +135,7 @@ export const SLATE_KEYS: Record<string, SlateKey> = {
       else slate.options.infographic = JSON.parse(JSON.stringify(value));
     },
   },
+  space3d: SPACE3D_KEY,
 };
 
 export const INFOGRAPHIC_MAX_CHARS = 200000;
@@ -159,114 +161,133 @@ function checkInfographic(value: unknown, label: string): string | null {
   return null;
 }
 
+const color: ValueSpec = { type: "color" };
+
+/** colors (spaced evenly) or stops (each at its own offset). */
+const GRADIENT: Fields = {
+  type: { type: "enum", values: GRADIENT_TYPES },
+  "colors?": {
+    type: "custom",
+    check: (value, label) =>
+      Array.isArray(value) && value.length > 1 && value.length < 9 ? value.flatMap((item, i) => valueErrors(color, item, `${label}[${i}]`)) : `${label} must list 2 to 8 colors.`,
+    schema: { type: "array", minItems: 2, maxItems: 8, items: schemaFor(color) },
+  },
+  "stops?": stopsSpec(),
+  "direction?": { type: "enum", values: GRADIENT_DIRECTIONS },
+  "angle?": { ...ANGLE, description: "Degrees, as CSS: 0 runs bottom to top, 90 left to right. Linear only." },
+};
+
+const PICTURE: Fields = {
+  url: {
+    type: "custom",
+    check: (value, label) => (isPictureUrl(value) ? null : `${label} must be an https address or a file this app stored (a path such as /files/...).`),
+    schema: { type: "string", maxLength: PICTURE_URL_MAX_LENGTH, pattern: PICTURE_URL.source, description: "An https address, or a file this app stored (/files/...)." },
+  },
+  "fit?": { type: "enum", values: PICTURE_FITS, description: "cover fills the canvas, contain shows the whole picture, repeat tiles it." },
+  "dim?": { type: "number", min: 0, max: PICTURE_DIM_MAX, description: "How much of the color is laid over the picture, so notes stay readable." },
+};
+
+const { maxCoordinate } = BACKGROUND_GLOW_LIMITS;
+const GLOW: ValueSpec = {
+  type: "fields",
+  description: "A soft radial glow on the background, its center and radius in canvas units.",
+  fields: {
+    x: { type: "number", min: -maxCoordinate, max: maxCoordinate },
+    y: { type: "number", min: -maxCoordinate, max: maxCoordinate },
+    radius: { type: "number", min: BACKGROUND_GLOW_LIMITS.minRadius, max: BACKGROUND_GLOW_LIMITS.maxRadius },
+    color,
+    opacity: { type: "number", min: 0, max: 1 },
+  },
+};
+
+const BEHIND: Fields = {
+  "gradient?": { type: "fields", fields: GRADIENT, description: "colors (spaced evenly) or stops (each at its own offset); stops win when both are given." },
+  "picture?": { type: "fields", fields: PICTURE },
+};
+
+const BACKGROUND: ValueSpec = {
+  type: "fields",
+  fields: {
+    color,
+    ...BEHIND,
+    "grain?": {
+      type: "fields",
+      description: "Paper grain over the background. 0.05 to 0.1 reads as print.",
+      fields: {
+        opacity: { type: "number", min: 0, max: GRAIN_LIMITS.maxOpacity },
+        "frequency?": { type: "number", min: GRAIN_LIMITS.minFrequency, max: GRAIN_LIMITS.maxFrequency, description: "Grain size: higher is finer (default 0.9)." },
+        "seed?": { type: "number", min: 0, max: GRAIN_LIMITS.maxSeed, whole: "whole number" },
+      },
+    },
+    "glows?": {
+      type: "custom",
+      check: (value, label) =>
+        Array.isArray(value) && value.length <= BACKGROUND_GLOWS_MAX
+          ? value.flatMap((glow, i) => valueErrors(GLOW, glow, `${label}[${i}]`))
+          : `${label} must list at most ${BACKGROUND_GLOWS_MAX} glows {x, y, radius, color, opacity}.`,
+      schema: { type: "array", maxItems: BACKGROUND_GLOWS_MAX, items: schemaFor(GLOW) },
+    },
+  },
+};
+
 export function checkBackground(value: any, label: string): string[] {
-  if (!isObject(value)) return [`${label} must be an object {color, gradient?}.`];
-  const errors: string[] = [];
-  for (const key of Object.keys(value)) {
-    if (!["color", "gradient", "picture", "grain", "glows"].includes(key)) errors.push(`${label} has an unknown field: ${key}.`);
-  }
-  if (value.grain !== undefined) errors.push(...checkGrain(value.grain, `${label}.grain`));
-  if (value.glows !== undefined) errors.push(...checkGlows(value.glows, `${label}.glows`));
-  const color = checkValue({ type: "color" }, value.color, `${label}.color`);
-  if (color) errors.push(color);
-  if (value.gradient !== undefined && value.picture !== undefined) errors.push(`${label} is a gradient or a picture, not both.`);
-  if (value.picture !== undefined) errors.push(...checkPicture(value.picture, `${label}.picture`));
-  if (value.gradient !== undefined) {
-    const gradient = value.gradient;
-    if (!isObject(gradient)) return [...errors, `${label}.gradient must be an object {type, colors or stops, direction?, angle?}.`];
-    for (const key of Object.keys(gradient)) {
-      if (!["type", "colors", "stops", "direction", "angle"].includes(key)) errors.push(`${label}.gradient has an unknown field: ${key}.`);
-    }
-    if (gradient.stops !== undefined) {
-      const stops = checkGradientStops(gradient.stops, `${label}.gradient.stops`);
-      if (stops) errors.push(stops);
-    }
-    if (gradient.angle !== undefined && (typeof gradient.angle !== "number" || !Number.isInteger(gradient.angle) || gradient.angle < 0 || gradient.angle > 359)) {
-      errors.push(`${label}.gradient.angle must be a whole number of degrees from 0 to 359.`);
-    }
-    const type = checkValue({ type: "enum", values: GRADIENT_TYPES }, gradient.type, `${label}.gradient.type`);
-    if (type) errors.push(type);
-    if (gradient.direction !== undefined) {
-      const direction = checkValue({ type: "enum", values: GRADIENT_DIRECTIONS }, gradient.direction, `${label}.gradient.direction`);
-      if (direction) errors.push(direction);
-    }
-    if (gradient.colors === undefined && gradient.stops !== undefined) {
-      // The stops give the colors.
-    } else if (!Array.isArray(gradient.colors) || gradient.colors.length < 2 || gradient.colors.length > 8) {
-      errors.push(`${label}.gradient.colors must list 2 to 8 colors.`);
-    } else {
-      gradient.colors.forEach((item: unknown, index: number) => {
-        const problem = checkValue({ type: "color" }, item, `${label}.gradient.colors[${index}]`);
-        if (problem) errors.push(problem);
-      });
-    }
-  }
-  return errors;
-}
-
-/** Paper grain: {opacity, frequency?, seed?}. */
-export function checkGrain(grain: any, label: string): string[] {
-  if (!isObject(grain)) return [`${label} must be an object {opacity, frequency?, seed?}.`];
-  const errors: string[] = [];
-  for (const key of Object.keys(grain)) if (!["opacity", "frequency", "seed"].includes(key)) errors.push(`${label} has an unknown field: ${key}.`);
-  const { maxOpacity, minFrequency, maxFrequency, maxSeed } = GRAIN_LIMITS;
-  if (typeof grain.opacity !== "number" || !Number.isFinite(grain.opacity) || grain.opacity < 0 || grain.opacity > maxOpacity) {
-    errors.push(`${label}.opacity must be a number from 0 to ${maxOpacity}.`);
-  }
-  if (grain.frequency !== undefined && (typeof grain.frequency !== "number" || !Number.isFinite(grain.frequency) || grain.frequency < minFrequency || grain.frequency > maxFrequency)) {
-    errors.push(`${label}.frequency must be a number from ${minFrequency} to ${maxFrequency}.`);
-  }
-  if (grain.seed !== undefined && !(Number.isInteger(grain.seed) && grain.seed >= 0 && grain.seed <= maxSeed)) {
-    errors.push(`${label}.seed must be a whole number from 0 to ${maxSeed}.`);
-  }
-  return errors;
-}
-
-/** Background glows: a list of up to BACKGROUND_GLOWS_MAX {x, y, radius, color, opacity}. */
-export function checkGlows(glows: any, label: string): string[] {
-  if (!Array.isArray(glows) || glows.length > BACKGROUND_GLOWS_MAX) return [`${label} must list at most ${BACKGROUND_GLOWS_MAX} glows {x, y, radius, color, opacity}.`];
-  const errors: string[] = [];
-  const { minRadius, maxRadius, maxCoordinate } = BACKGROUND_GLOW_LIMITS;
-  const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
-  glows.forEach((glow: any, i: number) => {
-    const where = `${label}[${i}]`;
-    if (!isObject(glow)) {
-      errors.push(`${where} must be an object {x, y, radius, color, opacity}.`);
-      return;
-    }
-    for (const key of Object.keys(glow)) if (!["x", "y", "radius", "color", "opacity"].includes(key)) errors.push(`${where} has an unknown field: ${key}.`);
-    if (!finite(glow.x) || !finite(glow.y) || Math.abs(glow.x) > maxCoordinate || Math.abs(glow.y) > maxCoordinate) {
-      errors.push(`${where}.x and ${where}.y must be numbers from -${maxCoordinate} to ${maxCoordinate}.`);
-    }
-    if (!finite(glow.radius) || glow.radius < minRadius || glow.radius > maxRadius) errors.push(`${where}.radius must be a number from ${minRadius} to ${maxRadius}.`);
-    const color = checkValue({ type: "color" }, glow.color, `${where}.color`);
-    if (color) errors.push(color);
-    if (!finite(glow.opacity) || glow.opacity < 0 || glow.opacity > 1) errors.push(`${where}.opacity must be a number from 0 to 1.`);
-  });
-  return errors;
-}
-
-/** A background picture: {url, fit?, dim?}. */
-export function checkPicture(picture: any, label: string): string[] {
-  if (!isObject(picture)) return [`${label} must be an object {url, fit?, dim?}.`];
-  const errors: string[] = [];
-  for (const key of Object.keys(picture)) {
-    if (!["url", "fit", "dim"].includes(key)) errors.push(`${label} has an unknown field: ${key}.`);
-  }
-  if (!isPictureUrl(picture.url)) errors.push(`${label}.url must be an https address or a file this app stored (a path such as /files/...).`);
-  if (picture.fit !== undefined) {
-    const fit = checkValue({ type: "enum", values: PICTURE_FITS }, picture.fit, `${label}.fit`);
-    if (fit) errors.push(fit);
-  }
-  if (picture.dim !== undefined && (typeof picture.dim !== "number" || !Number.isFinite(picture.dim) || picture.dim < 0 || picture.dim > PICTURE_DIM_MAX)) {
-    errors.push(`${label}.dim must be a number from 0 to ${PICTURE_DIM_MAX}.`);
-  }
+  const errors = valueErrors(BACKGROUND, value, label);
+  const gradient = value?.gradient;
+  if (gradient !== undefined && value.picture !== undefined) errors.push(`${label} is a gradient or a picture, not both.`);
+  // The stops give the colors when there are none.
+  if (isObject(gradient) && gradient.colors === undefined && gradient.stops === undefined) errors.push(`${label}.gradient.colors must list 2 to 8 colors.`);
   return errors;
 }
 
 /** Style ids: lowercase words joined by hyphens, as the app's styles are named. */
 const STYLE_ID = /^[a-z][a-z-]{0,39}$/;
-const STYLE_OVERRIDES = ["bg", "palette", "fonts", "background"];
+
+/** A style's palette: each a color, or a "from-to" pair of them. */
+const checkPalette = (palette: unknown, label: string) =>
+  Array.isArray(palette) && palette.length > 0 && palette.length < 13
+    ? palette.flatMap((item, i) => {
+        const parts = typeof item === "string" ? item.split("-") : [item];
+        const at = `${label}[${i}]`;
+        return parts.length > 2 ? `${at} must be a color or a "from-to" pair.` : (parts.map((part) => checkValue(color, part, at)).find(Boolean) ?? []);
+      })
+    : `${label} must list 1 to 12 colors.`;
+
+const styleSpec = (fonts: readonly string[]): ValueSpec => {
+  const font: ValueSpec = {
+    type: "custom",
+    check: (value, label) => (typeof value === "string" && fonts.some((name) => name.toLowerCase() === value.toLowerCase()) ? null : `${label} must be a font this instance offers.`),
+    schema: { type: "string" },
+  };
+  return {
+    type: "fields",
+    nullable: true,
+    fields: {
+      id: {
+        type: "custom",
+        check: (value, label) => (typeof value === "string" && STYLE_ID.test(value) ? null : `${label} must be a style name (lowercase letters and hyphens, at most 40).`),
+        schema: { type: "string", pattern: STYLE_ID.source },
+      },
+      "v?": { type: "number", min: 1, max: 1000, whole: "whole number" },
+      "overrides?": {
+        type: "fields",
+        fields: {
+          "bg?": color,
+          "palette?": { type: "custom", check: checkPalette, schema: { type: "array", minItems: 1, maxItems: 12, items: { type: "string", maxLength: 64 } } },
+          "fonts?": { type: "fields", fields: { "display?": font, "body?": font } },
+          "background?": {
+            type: "custom",
+            // Checked as a background of its own, over a color that passes.
+            check: (value, label) =>
+              isObject(value) && Object.keys(value).length === 1 && `${Object.keys(value)}?` in BEHIND
+                ? checkBackground({ color: "#fff", ...value }, label)
+                : `${label} must be {gradient} or {picture}.`,
+            schema: { ...schemaFor({ type: "fields", fields: BEHIND }), description: "The background beside bg: {gradient} or {picture}, as background takes them.", minProperties: 1, maxProperties: 1 },
+          },
+        },
+      },
+    },
+  };
+};
 
 /**
  * A style record ({id, overrides?, v?}, or null to take the style off). The engine does not know
@@ -274,68 +295,7 @@ const STYLE_OVERRIDES = ["bg", "palette", "fonts", "background"];
  * colors, a palette of 1 to 12 colors (a "from-to" pair is a two-stop gradient), fonts the
  * instance offers.
  */
-export function checkStyle(value: any, label: string, fonts: readonly string[]): string[] {
-  if (value === null) return [];
-  if (!isObject(value)) return [`${label} must be an object {id, overrides?, v?} or null.`];
-  const errors: string[] = [];
-  for (const key of Object.keys(value)) {
-    if (!["id", "overrides", "v"].includes(key)) errors.push(`${label} has an unknown field: ${key}.`);
-  }
-  if (typeof value.id !== "string" || !STYLE_ID.test(value.id)) errors.push(`${label}.id must be a style name (lowercase letters and hyphens, at most 40).`);
-  if (value.v !== undefined && (typeof value.v !== "number" || !Number.isInteger(value.v) || value.v < 1 || value.v > 1000)) {
-    errors.push(`${label}.v must be a whole number from 1 to 1000.`);
-  }
-  const overrides = value.overrides;
-  if (overrides === undefined) return errors;
-  if (!isObject(overrides)) return [...errors, `${label}.overrides must be an object.`];
-  for (const key of Object.keys(overrides)) {
-    if (!STYLE_OVERRIDES.includes(key)) errors.push(`${label}.overrides has an unknown field: ${key}.`);
-  }
-  if (overrides.bg !== undefined) {
-    const problem = checkValue({ type: "color" }, overrides.bg, `${label}.overrides.bg`);
-    if (problem) errors.push(problem);
-  }
-  if (overrides.background !== undefined) {
-    const background = overrides.background;
-    const where = `${label}.overrides.background`;
-    if (!isObject(background) || Object.keys(background).length !== 1 || !["gradient", "picture"].includes(Object.keys(background)[0])) {
-      errors.push(`${where} must be {gradient} or {picture}.`);
-    } else {
-      // Checked as a background of its own, over the record's color.
-      const color = typeof overrides.bg === "string" ? overrides.bg : "#ffffff";
-      errors.push(...checkBackground({ color, ...background }, where).filter((problem) => !problem.startsWith(`${where}.color`)));
-    }
-  }
-  if (overrides.palette !== undefined) {
-    if (!Array.isArray(overrides.palette) || overrides.palette.length < 1 || overrides.palette.length > 12) {
-      errors.push(`${label}.overrides.palette must list 1 to 12 colors.`);
-    } else {
-      overrides.palette.forEach((item: unknown, index: number) => {
-        const parts = typeof item === "string" ? item.split("-") : [item];
-        if (parts.length > 2) errors.push(`${label}.overrides.palette[${index}] must be a color or a "from-to" pair.`);
-        for (const part of parts) {
-          const problem = checkValue({ type: "color" }, part, `${label}.overrides.palette[${index}]`);
-          if (problem) {
-            errors.push(problem);
-            break;
-          }
-        }
-      });
-    }
-  }
-  if (overrides.fonts !== undefined) {
-    if (!isObject(overrides.fonts)) errors.push(`${label}.overrides.fonts must be an object {display?, body?}.`);
-    else {
-      for (const [key, font] of Object.entries(overrides.fonts)) {
-        if (key !== "display" && key !== "body") errors.push(`${label}.overrides.fonts has an unknown field: ${key}.`);
-        else if (typeof font !== "string" || !fonts.some((name) => name.toLowerCase() === font.toLowerCase())) {
-          errors.push(`${label}.overrides.fonts.${key} must be a font this instance offers.`);
-        }
-      }
-    }
-  }
-  return errors;
-}
+export const checkStyle = (value: unknown, label: string, fonts: readonly string[]): string[] => valueErrors(styleSpec(fonts), value, label);
 
 /** A gradient's angle as the nearest of the three older directions (what an older reader draws). */
 const directionOfAngle = (angle: number): (typeof GRADIENT_DIRECTIONS)[number] => {
@@ -392,110 +352,8 @@ export function backgroundOverride(background: Background): Record<string, any> 
 }
 
 /** The style record's schema (null takes the style off). */
-export function styleSchema(): Record<string, any> {
-  return {
-    type: ["object", "null"],
-    additionalProperties: false,
-    required: ["id"],
-    properties: {
-      id: { type: "string", pattern: "^[a-z][a-z-]{0,39}$" },
-      v: { type: "integer", minimum: 1, maximum: 1000 },
-      overrides: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          bg: schemaFor({ type: "color" }),
-          palette: { type: "array", minItems: 1, maxItems: 12, items: { type: "string", maxLength: 64 } },
-          fonts: { type: "object", additionalProperties: false, properties: { display: { type: "string" }, body: { type: "string" } } },
-          background: {
-            type: "object",
-            description: "The background beside bg: {gradient} or {picture}, as background takes them.",
-            additionalProperties: false,
-            minProperties: 1,
-            maxProperties: 1,
-            properties: { gradient: gradientSchema(), picture: pictureSchema() },
-          },
-        },
-      },
-    },
-  };
-}
-
-function gradientSchema(): Record<string, any> {
-  return {
-    type: "object",
-    additionalProperties: false,
-    required: ["type"],
-    description: "colors (spaced evenly) or stops (each at its own offset); stops win when both are given.",
-    properties: {
-      type: { type: "string", enum: [...GRADIENT_TYPES] },
-      colors: { type: "array", minItems: 2, maxItems: 8, items: schemaFor({ type: "color" }) },
-      stops: { type: "array", minItems: 2, maxItems: 8, items: gradientStopSchema() },
-      direction: { type: "string", enum: [...GRADIENT_DIRECTIONS] },
-      angle: { type: "integer", minimum: 0, maximum: 359, description: "Degrees, as CSS: 0 runs bottom to top, 90 left to right. Linear only." },
-    },
-  };
-}
-
-function pictureSchema(): Record<string, any> {
-  return {
-    type: "object",
-    additionalProperties: false,
-    required: ["url"],
-    properties: {
-      url: { type: "string", maxLength: PICTURE_URL_MAX_LENGTH, pattern: PICTURE_URL.source, description: "An https address, or a file this app stored (/files/...)." },
-      fit: { type: "string", enum: [...PICTURE_FITS], description: "cover fills the canvas, contain shows the whole picture, repeat tiles it." },
-      dim: { type: "number", minimum: 0, maximum: PICTURE_DIM_MAX, description: "How much of the color is laid over the picture, so notes stay readable." },
-    },
-  };
-}
-
-export function backgroundSchema(): Record<string, any> {
-  return {
-    type: "object",
-    additionalProperties: false,
-    required: ["color"],
-    properties: {
-      color: schemaFor({ type: "color" }),
-      gradient: gradientSchema(),
-      picture: pictureSchema(),
-      grain: grainSchema(),
-      glows: { type: "array", maxItems: BACKGROUND_GLOWS_MAX, items: glowSchema() },
-    },
-  };
-}
-
-function grainSchema(): Record<string, any> {
-  const { maxOpacity, minFrequency, maxFrequency, maxSeed } = GRAIN_LIMITS;
-  return {
-    type: "object",
-    additionalProperties: false,
-    required: ["opacity"],
-    description: "Paper grain over the background. 0.05 to 0.1 reads as print.",
-    properties: {
-      opacity: { type: "number", minimum: 0, maximum: maxOpacity },
-      frequency: { type: "number", minimum: minFrequency, maximum: maxFrequency, description: "Grain size: higher is finer (default 0.9)." },
-      seed: { type: "integer", minimum: 0, maximum: maxSeed },
-    },
-  };
-}
-
-function glowSchema(): Record<string, any> {
-  const { minRadius, maxRadius } = BACKGROUND_GLOW_LIMITS;
-  return {
-    type: "object",
-    additionalProperties: false,
-    required: ["x", "y", "radius", "color", "opacity"],
-    description: "A soft radial glow on the background, its center and radius in canvas units.",
-    properties: {
-      x: { type: "number" },
-      y: { type: "number" },
-      radius: { type: "number", minimum: minRadius, maximum: maxRadius },
-      color: schemaFor({ type: "color" }),
-      opacity: { type: "number", minimum: 0, maximum: 1 },
-    },
-  };
-}
+export const styleSchema = () => schemaFor(styleSpec([]));
+export const backgroundSchema = () => schemaFor(BACKGROUND);
 
 /** The background a stored containerStyle paints, in the shape update_slate takes; null when none is stored. */
 export function backgroundOf(style: Record<string, any> | undefined): Background | null {

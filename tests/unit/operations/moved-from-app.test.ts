@@ -607,7 +607,7 @@ test("operation styles reject unknown fields and unsafe value types", () => {
   );
   assert.match(
     invalid.errors.join(" "),
-    /width must be a number from 20 to 5000/i,
+    /width must be a number from 2 to 5000/i,
   );
   assert.match(invalid.errors.join(" "), /locked must be true or false/i);
   assert.match(

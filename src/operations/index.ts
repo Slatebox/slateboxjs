@@ -49,6 +49,7 @@ export { alignPositions, distributePositions, rotatedBounds, tidyPositions, tree
 export type { AlignMode, DistributeAxis, LayoutBox, Position } from "./layout";
 export { CONNECTOR_KEYS, CONNECTOR_STYLE_KEYS, CONNECTOR_UNSET_KEYS } from "./keys/connector";
 export { SLATE_KEYS, backgroundOf } from "./keys/slate";
+export { solidDiff } from "./keys/solid";
 export type { Background } from "./keys/slate";
 export type { NodeSelector } from "./keys/selector";
 export {

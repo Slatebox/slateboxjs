@@ -248,3 +248,13 @@ svg[data-sb-moving] [filter^="url(#sb-"] { filter: none !important; }
    Its descendants are named too: Chromium still lays out the SVG text of a display:none group on every viewbox change
    (measured 2026-12-05: 7.8ms a write with 886 of 906 notes hidden by their group alone, 0.3ms with the rule below). */
 svg [data-sb-culled], svg [data-sb-culled] * { display: none !important; }
+
+/* A note that is a hole in 3D (core/solidMark.ts): its edge is dashed, on screen only (an export leaves the mark out). A
+   note with no edge of its own gets a thin one, as thin at every zoom. */
+[data-sb-solid="cut"] [data-node-background-path] { stroke-dasharray: 6 4; }
+[data-sb-solid="cut"] [data-node-background-path]:is([stroke="none"], [stroke="transparent"], [stroke-width="0"], [stroke-opacity="0"]) {
+  stroke: #64748b;
+  stroke-width: 2px;
+  stroke-opacity: 1;
+  vector-effect: non-scaling-stroke;
+}

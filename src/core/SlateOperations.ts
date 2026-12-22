@@ -21,6 +21,7 @@ import { NOTE_CONTROLS, NODE_KEYS } from "../operations/keys/node";
 import { paintPackages } from "../operations/keys/paint";
 import { typePackages } from "../operations/keys/type";
 import { artworkPackages } from "../operations/keys/artwork";
+import { solidPackages } from "../operations/keys/solid";
 
 function byId(slate: StoredSlate): Map<string, StoredNode> {
   return new Map(slate.nodes.map((node) => [node.options.id, node]));
@@ -95,7 +96,7 @@ function nodePackages(id: string, changes: Record<string, any>, options: Record<
   }
   if (has("groupId")) packages.push({ type: "onNodesMove", data: { dur: 0, nodes: [{ id, groupId: value("groupId") }] } });
   // Infographic keys (docs/infographics-engine-contract.md): each builder's own packages.
-  packages.push(...paintPackages(id, changes, options), ...typePackages(id, changes, options), ...artworkPackages(id, changes, options));
+  packages.push(...paintPackages(id, changes, options), ...typePackages(id, changes, options), ...artworkPackages(id, changes, options), ...solidPackages(id, changes));
   return packages;
 }
 
@@ -209,6 +210,7 @@ export function packagesForOperation(operation: SlateOperation, before: StoredSl
       if (changes.snapToObjects !== undefined) packages.push({ type: "onSlateSnapToObjectsChanged", data: { snapToObjects: settings.viewPort.snapToObjects } });
       if (changes.defaultLineColor !== undefined) packages.push({ type: "onLineColorChanged", data: { color: settings.defaultLineColor } });
       if (changes.infographic !== undefined) packages.push({ type: "onSlateInfographicChanged", data: { infographic: settings.infographic ?? null } });
+      if (changes.space3d !== undefined) packages.push({ type: "onSlateSpace3dChanged", data: { space3d: changes.space3d } });
       return packages;
     }
   }

@@ -295,7 +295,7 @@ describe("SlateOperations", () => {
       /opacity must be a number from 0 to 1/i,
     );
     expect(result.errors.join(" ")).toMatch(
-      /width must be a number from 20 to 5000/i,
+      /width must be a number from 2 to 5000/i,
     );
     expect(result.errors.join(" ")).toMatch(/locked must be true or false/i);
     expect(result.errors.join(" ")).toMatch(

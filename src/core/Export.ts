@@ -4,6 +4,7 @@
  * Provides methods to export the slate canvas as SVG or PNG.
  */
 import { CULLED } from "./viewCullHandle";
+import { SOLID_ATTR } from "./solidMark";
 import type { EmbeddedFont, ExportA11y, ExportMode, ExportReport, UsedFont } from "../operations/infographic";
 import { DESIGN_TOOLS_MAX_BYTES, EXPORT_MODES } from "../operations/infographicBasics";
 import { facesIn } from "./exportFonts";
@@ -274,9 +275,8 @@ function drawExport(
 ): string {
   const canvas = slate.canvas;
   if (!canvas) {
-    const err = "";
-    callback?.(err);
-    return err;
+    callback?.("");
+    return "";
   }
 
   // Notes a host keeps out of the picture (exportable: false) and their lines are
@@ -331,8 +331,9 @@ function drawExport(
       `[${OMIT}]`,
     ];
 
-    // Notes the view cull set aside (core/viewCull.ts) are part of the slate: the copy shows them.
-    for (const el of Array.from(svgNode.querySelectorAll(`[${CULLED}]`))) el.removeAttribute(CULLED);
+    // Notes the view cull set aside (core/viewCull.ts) are part of the slate: the copy shows them. A hole's dashed
+    // edge (core/solidMark.ts) is for the screen: the copy does not have it.
+    for (const mark of [CULLED, SOLID_ATTR]) svgNode.querySelectorAll(`[${mark}]`).forEach((el) => el.removeAttribute(mark));
 
     for (const sel of removeSelectors) {
       const elements = svgNode.querySelectorAll(sel);
@@ -443,13 +444,12 @@ function drawExport(
     return svgString;
   } catch (error) {
     console.error("EXPORT_DEBUG: SVG export failed:", error);
-    const err = "";
-    callback?.(err);
-    return err;
+    callback?.("");
+    return "";
   }
 }
 
-const encoder = typeof TextEncoder !== "undefined" ? new TextEncoder() : null;
+const encoder = typeof TextEncoder !== "undefined" ? /* @__PURE__ */ new TextEncoder() : null;
 const byteLength = (text: string) => (encoder ? encoder.encode(text).length : unescape(encodeURIComponent(text)).length);
 
 /**
@@ -565,6 +565,11 @@ export async function exportPNG(
   opts: ExportOptions = {},
   callback?: (result: string | Blob) => void
 ): Promise<string | Blob> {
+  const give = (result: string | Blob) => {
+    callback?.(result);
+    return result;
+  };
+  const nothing = () => give(opts.asBinary ? new Blob() : "");
   // A PNG is sized by its viewBox and scale, never by a printed size. Fonts the host passes are
   // embedded (the portable mode), so the PNG is drawn in them and not in a stand-in.
   const mode = opts.mode ?? (opts.embedFonts?.length ? "portable" : undefined);
@@ -573,11 +578,7 @@ export async function exportPNG(
   // Pictures are written into the SVG, so the PNG shows them (a video note's poster included).
   // (A slate with no picture is drawn at once, as before.)
   const svgString = drawn && hasOutsidePictures(drawn) ? await inlinePictures(drawn) : drawn;
-  if (!svgString) {
-    const result = opts.asBinary ? new Blob() : "";
-    callback?.(result);
-    return result;
-  }
+  if (!svgString) return nothing();
 
   const scale = opts.scale || 2; // Default 2x for better quality
 
@@ -630,37 +631,26 @@ export async function exportPNG(
 
         if (opts.asBinary) {
           renderCanvas.toBlob(
-            (blob) => {
-              const result = blob || new Blob();
-              callback?.(result);
-              resolve(result);
-            },
+            (blob) => resolve(give(blob || new Blob())),
             "image/png"
           );
         } else {
           const dataUrl = renderCanvas.toDataURL("image/png");
-          const result = opts.base64
-            ? dataUrl.split(",")[1] // Just the base64 part
-            : dataUrl; // Full data URL
-          callback?.(result);
-          resolve(result);
+          // Just the base64 part, or the full data URL.
+          resolve(give(opts.base64 ? dataUrl.split(",")[1] : dataUrl));
         }
       };
 
       img.onerror = (err) => {
         URL.revokeObjectURL(url);
         console.error("EXPORT_DEBUG: PNG rendering failed:", err);
-        const result = opts.asBinary ? new Blob() : "";
-        callback?.(result);
-        resolve(result);
+        resolve(nothing());
       };
 
       img.src = url;
     });
   } catch (error) {
     console.error("EXPORT_DEBUG: PNG export failed:", error);
-    const result = opts.asBinary ? new Blob() : "";
-    callback?.(result);
-    return result;
+    return nothing();
   }
 }

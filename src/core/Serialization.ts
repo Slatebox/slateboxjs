@@ -177,13 +177,12 @@ async function deserializeInner(
   if (data.options) {
     const slateOpts = deserializeSlateOptions(data.options);
     Object.assign(slate.options, slateOpts);
-    // The style record belongs to the whole document: a slate loaded (or undone to) without
-    // one wears none, even when the slate it replaces did.
-    if (!preserve && !("style" in data.options)) delete slate.options.style;
-    // So is the original it keeps from before its first style: a document without one keeps none.
-    if (!preserve && !("styleOriginal" in data.options)) delete (slate.options as any).styleOriginal;
-    // And its infographic record: a document without one is an ordinary slate.
-    if (!preserve && !("infographic" in data.options)) delete (slate.options as any).infographic;
+    // These records belong to the whole document: a slate loaded (or undone to) without one has none, even when the
+    // slate it replaces did. They are the style it wears, the original it keeps from before its first style, its
+    // infographic record, and its real size and 3D.
+    if (!preserve) {
+      for (const key of ["style", "styleOriginal", "infographic", "space3d"]) if (!(key in data.options)) delete slate.options[key];
+    }
 
     // Apply shareId
     if (data.shareId) {
@@ -502,6 +501,8 @@ function serializeSlateOptions(options: SlateOptions): Record<string, any> {
     "defaultLineColor", "style",
     // The infographic record (operations slate key infographic): the app's, kept as sent.
     "infographic",
+    // Real size and 3D (operations slate key space3d).
+    "space3d",
     // The slate as it was before it first wore a style (the host's "Revert to original").
     "styleOriginal",
     "layoutType", "disableAutoLayoutOfManuallyPositionedNodes",

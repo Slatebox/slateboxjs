@@ -19,11 +19,16 @@ import { NODE_INTENT_KEYS, NODE_KEYS, NODE_STYLE_KEYS } from "./keys/node";
 import { CONNECTOR_KEYS, CONNECTOR_STYLE_KEYS } from "./keys/connector";
 import { backgroundSchema, SLATE_KEYS, styleSchema } from "./keys/slate";
 import { selectorSchema } from "./keys/selector";
-import { namesOnlyShape, schemaFor } from "./keys/values";
+import { namesOnlyShape, schemaFor, type ValueSpec } from "./keys/values";
 import { MEDIA_LIMITS } from "./media";
 import { PHOTO_LIMITS } from "./photo";
 import { INK_LIMITS } from "./ink";
 import { groupPlanErrors, planErrorHints } from "./errors";
+
+const GAP: ValueSpec = { type: "number", min: 0, max: 2000 };
+/** Text that validatePlan checks by its own rule. */
+const text = (maxLength: number, pattern: string, description: string): ValueSpec => ({ type: "custom", check: () => null, schema: { type: "string", maxLength, pattern, description } });
+const anyText: ValueSpec = { type: "custom", check: () => null, schema: { type: "string" } };
 
 export function describeOperations(options: ContractOptions = {}) {
   const lists = contractLists(options);
@@ -125,52 +130,47 @@ export function slateOperationPlanSchema(options: ContractOptions = {}, form: { 
               ...ids,
               description: "disconnect_nodes and update_connections only: ids of connectors already on the slate. connect_nodes names its new connectors with ids, never connectionIds.",
             },
-            gap: { type: "number", minimum: 0, maximum: 2000 },
+            gap: schemaFor(GAP),
             offset: { ...schemaFor({ type: "point" }), description: "duplicate_nodes: how far the copies sit from the notes copied; 20, 20 when left out." },
-            placement: {
-              type: "object",
-              additionalProperties: false,
+            placement: schemaFor({
+              type: "fields",
               description:
                 "add_nodes: where to put the notes. With x and y, only arrangement and gap apply. connect: true with relativeTo makes notes that copy that note's look and are joined to it, 75 from its edge, as the canvas's connection handles do.",
-              properties: {
-                relativeTo: { type: "string" },
-                direction: { type: "string", enum: [...PLACEMENT_DIRECTIONS] },
-                arrangement: { type: "string", enum: [...ARRANGEMENTS] },
-                gap: { type: "number", minimum: 0, maximum: 2000 },
-                connect: { type: "boolean" },
+              fields: {
+                "relativeTo?": anyText,
+                "direction?": { type: "enum", values: PLACEMENT_DIRECTIONS },
+                "arrangement?": { type: "enum", values: ARRANGEMENTS },
+                "gap?": GAP,
+                "connect?": { type: "boolean" },
               },
-            },
+            }),
             // Not in a model's tool: a model asks the host's add-media action, which fetches and stores the poster.
-            ...(form.modelTool ? {} : { media: {
-              type: "object",
-              additionalProperties: false,
-              required: ["url"],
+            ...(form.modelTool ? {} : { media: schemaFor({
+              type: "fields",
               description:
                 "add_nodes, count 1, no shape, preset or text: a media note, a video from YouTube, Vimeo or Loom drawn as its poster with a play button; it plays where it sits when someone presses play, never on its own. Hosts add videos through their own add-media action, which fetches the title and stores the poster.",
-              properties: {
+              fields: {
                 url: { type: "string", maxLength: MEDIA_LIMITS.urlLength, description: "The video's address." },
-                title: { type: "string", maxLength: MEDIA_LIMITS.titleLength },
-                author: { type: "string", maxLength: MEDIA_LIMITS.authorLength },
-                start: { type: "integer", minimum: 1, maximum: MEDIA_LIMITS.startSeconds, description: "Where to start, in seconds." },
-                poster: { type: "string", maxLength: MEDIA_LIMITS.urlLength, pattern: "^(https://\\S+|/[^/\\\\\\s]\\S*)$", description: "The poster picture: an https address, or a path on this app (/...)." },
-                posterWidth: { type: "number", minimum: 1, maximum: 10000 },
-                posterHeight: { type: "number", minimum: 1, maximum: 10000 },
+                "title?": { type: "string", maxLength: MEDIA_LIMITS.titleLength },
+                "author?": { type: "string", maxLength: MEDIA_LIMITS.authorLength },
+                "start?": { type: "number", min: 1, max: MEDIA_LIMITS.startSeconds, whole: "whole number", description: "Where to start, in seconds." },
+                "poster?": text(MEDIA_LIMITS.urlLength, "^(https://\\S+|/[^/\\\\\\s]\\S*)$", "The poster picture: an https address, or a path on this app (/...)."),
+                "posterWidth?": { type: "number", min: 1, max: 10000 },
+                "posterHeight?": { type: "number", min: 1, max: 10000 },
               },
-            } }),
+            }) }),
             // Not in a model's tool: a photo comes from a person's phone through the host's add-photo action, which cleans and stores it.
-            ...(form.modelTool ? {} : { photo: {
-              type: "object",
-              additionalProperties: false,
-              required: ["url", "width", "height"],
+            ...(form.modelTool ? {} : { photo: schemaFor({
+              type: "fields",
               description:
                 "add_nodes, count 1, no shape, preset, text or media: a photo note, a picture the host stored, drawn as the whole note at 320 on its longer side. Hosts add photos through their own add-photo action, which turns the picture upright, shrinks it and removes its location data.",
-              properties: {
-                url: { type: "string", maxLength: PHOTO_LIMITS.urlLength, pattern: "^(https://\\S+|/(files|sbimages)/\\S+)$", description: "The stored picture: an https address, or a path in this app's file store (/files/... or /sbimages/...)." },
-                width: { type: "number", minimum: 1, maximum: PHOTO_LIMITS.dimension, description: "The picture's width in pixels." },
-                height: { type: "number", minimum: 1, maximum: PHOTO_LIMITS.dimension, description: "The picture's height in pixels." },
-                alt: { type: "string", maxLength: PHOTO_LIMITS.altLength, description: "What the photo shows, for a screen reader." },
+              fields: {
+                url: text(PHOTO_LIMITS.urlLength, "^(https://\\S+|/(files|sbimages)/\\S+)$", "The stored picture: an https address, or a path in this app's file store (/files/... or /sbimages/...)."),
+                width: { type: "number", min: 1, max: PHOTO_LIMITS.dimension, description: "The picture's width in pixels." },
+                height: { type: "number", min: 1, max: PHOTO_LIMITS.dimension, description: "The picture's height in pixels." },
+                "alt?": { type: "string", maxLength: PHOTO_LIMITS.altLength, description: "What the photo shows, for a screen reader." },
               },
-            } }),
+            }) }),
             // Not in a model's tool: a model tidies ink (tidy_ink) but does not draw strokes point by point.
             ...(form.modelTool ? {} : { ink: {
               type: "object",

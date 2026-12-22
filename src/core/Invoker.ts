@@ -4,13 +4,15 @@ import type { SlatePackage } from "./SlatePackage";
 import { v1NodeToV2 } from "./compat";
 import { deserialize, unread } from "./Serialization";
 import { NOTE_CONTROLS } from "../operations/keys/controls";
+import { fits, mergeSpace3d, SOLID_OPTIONS } from "../operations/keys/solidRules";
+import { markHole } from "./solidMark";
 import { applyPaintPackage } from "./Paint";
 import { applyArtworkPackage, applyNoteRoleOptions, applyTypePackage } from "./noteExtras";
 
 /**
  * The note options onNodeOptionsChanged may set, each with the kind of value it takes: a
- * category (isCategory, categoryName as the operations key stores them) and the bar controls a
- * note leaves off. A key with a value of another kind is skipped.
+ * category (isCategory, categoryName as the operations key stores them), the bar controls a
+ * note leaves off, and what the note is in 3D (solidRules.ts). A key with a value of another kind is skipped.
  */
 const isFlag = (value: unknown) => typeof value === "boolean";
 const NOTE_DATA_KEYS: Record<string, (value: unknown) => boolean> = {
@@ -32,6 +34,21 @@ export class Invoker {
     (this as any).slate = null;
   }
 
+  /** The note a package is about, when it is on this slate. */
+  private note(pkg: SlatePackage) {
+    return this.slate.nodes.one(pkg.data.id)
+  }
+
+  /** Set these options of a note to what the package has for them; one it leaves out stays as it is. */
+  private give(node: { options: any }, pkg: SlatePackage, ...keys: string[]) {
+    for (const key of keys) if (pkg.data[key] !== undefined) node.options[key] = pkg.data[key]
+  }
+
+  /** Slate options a package gives as they are stored, under the same names. */
+  private take(pkg: SlatePackage, ...keys: string[]) {
+    for (const key of keys) (this.slate.options as any)[key] = pkg.data?.[key]
+  }
+
   onZoom(pkg: SlatePackage) {
     if (this.slate.options.followMe) {
       const level = pkg.data.zoomLevel
@@ -43,7 +60,7 @@ export class Invoker {
   }
 
   onNodePositioned(pkg: SlatePackage) {
-    const node = this.slate.nodes.one(pkg.data.id)
+    const node = this.note(pkg)
     if (node) {
       node.position(
         pkg.data.location.x,
@@ -56,14 +73,13 @@ export class Invoker {
   }
 
   onNodeLinkRemoved(pkg: SlatePackage) {
-    const node = this.slate.nodes.one(pkg.data.id)
-    if (node?.links) {
-      node.links.unset(false)
-    } else if (node?.options) node.options.link = undefined
+    const node = this.note(pkg)
+    if (node?.links) node.links.unset(false)
+    else if (node?.options) node.options.link = undefined
   }
 
   onNodeLinkAdded(pkg: SlatePackage) {
-    const node = this.slate.nodes.one(pkg.data.id)
+    const node = this.note(pkg)
     // The package carries the link under data.link (see Links.set); passing the
     // whole pkg here stored the entire collab envelope as options.link and
     // corrupted the link on reload / for remote peers.
@@ -74,33 +90,28 @@ export class Invoker {
   }
 
   onNodeUnlocked(pkg: SlatePackage) {
-    const node = this.slate.nodes.one(pkg.data.id)
-    if (node) {
-      node.unlock()
-    }
+    this.note(pkg)?.unlock()
   }
 
   onNodeLocked(pkg: SlatePackage) {
-    const node = this.slate.nodes.one(pkg.data.id)
-    if (node) {
-      node.lock()
-    }
+    this.note(pkg)?.lock()
   }
 
   /**
-   * A note's plain data, set by chat and exec (operations keys templateCategory and
-   * hiddenControls): only these keys ride on the package; null removes one.
+   * A note's plain data, set by chat and exec (operations keys templateCategory,
+   * hiddenControls and solid): only these keys ride on the package; null removes one.
    */
   onNodeOptionsChanged(pkg: SlatePackage) {
-    const node = this.slate.nodes.one(pkg.data.id)
+    const node = this.note(pkg)
     if (!node) return
     for (const [key, value] of Object.entries(pkg.data.options || {})) {
-      const valid = NOTE_DATA_KEYS[key]
+      const valid = NOTE_DATA_KEYS[key] ?? (SOLID_OPTIONS[key] && ((sent) => fits(SOLID_OPTIONS[key], sent)))
       if (!valid) continue
       if (value === null || value === undefined) delete (node.options as any)[key]
       else if (valid(value)) (node.options as any)[key] = value
     }
     applyNoteRoleOptions(node, pkg.data.options || {})
+    markHole(node)
   }
 
   onNodeToBack(pkg: SlatePackage) {
@@ -122,14 +133,14 @@ export class Invoker {
       (this.slate.nodes as any).applyOrder?.(pkg.data.order)
       return
     }
-    const node = this.slate.nodes.one(pkg.data.id)
+    const node = this.note(pkg)
     if (!node) return
     if (place === "front") node.toFront()
     else node.toBack()
   }
 
   onNodeShapeChanged(pkg: SlatePackage) {
-    const node = this.slate.nodes.one(pkg.data.id)
+    const node = this.note(pkg)
     if (!node) return
     const data = { ...(pkg.data as any) }
     // A shape change never carries markup: artwork goes through its own path.
@@ -184,19 +195,19 @@ export class Invoker {
   }
 
   onNodeImageChanged(pkg: SlatePackage) {
-    const node = this.slate.nodes.one(pkg.data.id)
+    const node = this.note(pkg)
     if (!node) return
     // App sends { img: <url>, w, h } (or clears with a falsy img).
-    const d: any = pkg.data
-    const url = d.img ?? d.image
+    const { img, image, w, h } = pkg.data as any
+    const url = img ?? image
     if (!node.images) {
       const o: any = node.options
       if (!url) o.image = undefined
-      else if (typeof url === "string") Object.assign(o, { image: url, imageOrigWidth: d.w || o.width || 100, imageOrigHeight: d.h || o.height || 60 })
+      else if (typeof url === "string") Object.assign(o, { image: url, imageOrigWidth: w || o.width || 100, imageOrigHeight: h || o.height || 60 })
       return
     }
     if (url) {
-      node.images.set(url, d.w, d.h)
+      node.images.set(url, w, h)
     } else {
       node.images.clear()
     }
@@ -209,7 +220,7 @@ export class Invoker {
   }
 
   onNodeResized(pkg: SlatePackage) {
-    const node = this.slate.nodes.one(pkg.data.id)
+    const node = this.note(pkg)
     if (node) {
       Object.assign(node.options, pkg.data)
       node.setSize(pkg.data.width, pkg.data.height)
@@ -220,11 +231,9 @@ export class Invoker {
   }
 
   onNodeRotated(pkg: SlatePackage) {
-    const node = this.slate.nodes.one(pkg.data.id)
+    const node = this.note(pkg)
     if (node) {
-      if (pkg.data.textOffset !== undefined) {
-        node.options.textOffset = pkg.data.textOffset
-      }
+      this.give(node, pkg, "textOffset")
       const angle =
         pkg.data.rotate?.rotationAngle ?? pkg.data.rotationAngle
       if (typeof angle === 'number') {
@@ -239,7 +248,7 @@ export class Invoker {
   }
 
   onNodeColorChanged(pkg: SlatePackage) {
-    const node = this.slate.nodes.one(pkg.data.id)
+    const node = this.note(pkg)
     if (node) {
       // v1 packages carry the background as `color`; accept both
       node.setColors(
@@ -247,24 +256,18 @@ export class Invoker {
         pkg.data.borderColor
       )
       if (pkg.data.opacity !== undefined) {
-        node.options.opacity = pkg.data.opacity
+        this.give(node, pkg, "opacity")
         node.applyOpacity()
       }
     }
   }
 
   onNodeTextChanged(pkg: SlatePackage) {
-    const node = this.slate.nodes.one(pkg.data.id)
+    const node = this.note(pkg)
     if (!node) return
     // Update font/alignment options FIRST — only when present (a text-only
     // package must not wipe font settings with undefined).
-    if (pkg.data.fontSize !== undefined) node.options.fontSize = pkg.data.fontSize
-    if (pkg.data.fontFamily !== undefined) node.options.fontFamily = pkg.data.fontFamily
-    if (pkg.data.fontWeight !== undefined) node.options.fontWeight = pkg.data.fontWeight
-    if (pkg.data.fontColor !== undefined) node.options.fontColor = pkg.data.fontColor
-    if (pkg.data.textOpacity !== undefined) node.options.textOpacity = pkg.data.textOpacity
-    if (pkg.data.textXAlign !== undefined) node.options.textXAlign = pkg.data.textXAlign
-    if (pkg.data.textYAlign !== undefined) node.options.textYAlign = pkg.data.textYAlign
+    this.give(node, pkg, "fontSize", "fontFamily", "fontWeight", "fontColor", "textOpacity", "textXAlign", "textYAlign")
     if (pkg.data.textOffset !== undefined) {
       const o = pkg.data.textOffset
       if (o && (o.x || o.y)) node.options.textOffset = { x: Number(o.x) || 0, y: Number(o.y) || 0 }
@@ -280,7 +283,7 @@ export class Invoker {
   }
 
   onNodeAITextChanged(pkg: SlatePackage) {
-    const node = this.slate.nodes.one(pkg.data.id)
+    const node = this.note(pkg)
     if (node) {
       // Merge with NEW winning (existing fields not in the package are kept).
       // The order was reversed, so a re-set of the same field was ignored and a
@@ -305,37 +308,36 @@ export class Invoker {
   }
 
   onNodeEffectChanged(pkg: SlatePackage) {
-    const node = this.slate.nodes.one(pkg.data.id)
+    const node = this.note(pkg)
     if (!node) return
     // App sends { filter: { apply: 'vect'|'text'|'image', id: <filterName|null> } }.
     const filter = (pkg.data as any).filter
     if (!filter) return
     const target = filter.apply === 'text' ? 'text' : 'vect'
-    const optKey = target === 'text' ? 'text' : 'vect'
     if (!node.filters) {
-      if (!filter.isAnimation) (node.options as any).filters = { ...(node.options.filters || {}), [optKey]: filter.id || undefined }
+      if (!filter.isAnimation) (node.options as any).filters = { ...(node.options.filters || {}), [target]: filter.id || undefined }
       return
     }
     if (filter.isAnimation) {
       node.filters.removeAnimation(target)
-      if (filter.id && filter.id !== 'None' && filter.id !== 'none') {
+      if (filter.id && !/^none$/i.test(filter.id)) {
         node.filters.applyAnimation(filter.id, target)
       }
       return
     }
-    const prev = node.options.filters?.[optKey]
+    const prev = node.options.filters?.[target]
     // Exclusive toggle: remove the previously-applied effect for this target.
     if (prev) node.filters.remove(prev)
     if (filter.id) {
-      node.filters.apply(filter.id, target as 'vect' | 'text' | 'both')
+      node.filters.apply(filter.id, target)
     } else if (node.options.filters) {
       // Deselected → clear the stored id.
-      node.options.filters[optKey] = undefined
+      node.options.filters[target] = undefined
     }
   }
 
   onNodeBorderPropertiesChanged(pkg: SlatePackage) {
-    const node = this.slate.nodes.one(pkg.data.id)
+    const node = this.note(pkg)
     if (!node) return
     const { prop, val } = pkg.data as any
     if (prop !== undefined) {
@@ -344,8 +346,7 @@ export class Invoker {
       ;(node.options as any)[prop] = val
     } else {
       // Legacy bulk shape.
-      if (pkg.data.borderColor !== undefined) node.options.borderColor = pkg.data.borderColor
-      if (pkg.data.borderWidth !== undefined) node.options.borderWidth = pkg.data.borderWidth
+      this.give(node, pkg, "borderColor", "borderWidth")
     }
     node.applyBorder()
   }
@@ -368,7 +369,7 @@ export class Invoker {
   }
 
   onFollowMeChanged(pkg: SlatePackage) {
-    this.slate.options.followMe = pkg.data?.followMe
+    this.take(pkg, "followMe")
   }
 
   onCanvasMove(pkg: SlatePackage) {
@@ -381,13 +382,7 @@ export class Invoker {
   }
 
   onSlateLayoutTypeChanged(pkg: SlatePackage) {
-    if (pkg.data.layoutType != null) {
-      this.slate.options.layoutType = pkg.data.layoutType
-    }
-    if (pkg.data.disableAutoLayoutOfManuallyPositionedNodes != null) {
-      this.slate.options.disableAutoLayoutOfManuallyPositionedNodes =
-        pkg.data.disableAutoLayoutOfManuallyPositionedNodes
-    }
+    this.take(pkg, ...["layoutType", "disableAutoLayoutOfManuallyPositionedNodes"].filter((key) => pkg.data[key] != null))
   }
 
   onSlateBackgroundEffectChanged(pkg: SlatePackage) {
@@ -397,44 +392,44 @@ export class Invoker {
   }
 
   onSlateBackgroundImageChanged(pkg: SlatePackage) {
+    const cs = this.slate.options.containerStyle!
     if (pkg.data.bg) {
-      this.slate.options.containerStyle!.backgroundImage = pkg.data.bg.url
-      this.slate.options.containerStyle!.backgroundSize = pkg.data.bg.size
+      cs.backgroundImage = pkg.data.bg.url
+      cs.backgroundSize = pkg.data.bg.size
       // An image supersedes any gradient (which otherwise wins in applyContainerStyle).
-      this.slate.options.containerStyle!.backgroundColorAsGradient = false
+      cs.backgroundColorAsGradient = false
     } else {
-      const c = this.slate.options.containerStyle?.prevBackgroundColor || '#fff'
-      this.slate.options.containerStyle!.backgroundColor = c
-      this.slate.options.containerStyle!.backgroundImage = undefined
-      this.slate.options.containerStyle!.backgroundEffect = undefined
+      cs.backgroundColor = cs.prevBackgroundColor || '#fff'
+      cs.backgroundImage = undefined
+      cs.backgroundEffect = undefined
     }
     // Push the option change onto the container element (was a no-op before).
     this.slate.applyContainerStyle()
   }
 
   onSlateBackgroundColorChanged(pkg: SlatePackage) {
-    const cs = this.slate.options.containerStyle!;
-    cs.backgroundColor = pkg.data.color
-    cs.backgroundColorAsGradient = pkg.data.asGradient
-    cs.backgroundGradientType = pkg.data.gradientType
-    cs.backgroundGradientColors = pkg.data.gradientColors
-    cs.backgroundGradientStrategy = pkg.data.gradientStrategy
-    cs.backgroundGradientAngle = typeof pkg.data.gradientAngle === 'number' ? pkg.data.gradientAngle : undefined
+    const { data } = pkg
+    const cs = this.slate.options.containerStyle!
+    cs.backgroundColor = data.color
+    cs.backgroundColorAsGradient = data.asGradient
+    cs.backgroundGradientType = data.gradientType
+    cs.backgroundGradientColors = data.gradientColors
+    cs.backgroundGradientStrategy = data.gradientStrategy
+    cs.backgroundGradientAngle = typeof data.gradientAngle === 'number' ? data.gradientAngle : undefined
     // A background picture comes with its color (the one laid over it and shown around it); a
     // package without one clears any picture, as it always did.
-    cs.backgroundImage = typeof pkg.data.image === 'string' && pkg.data.image ? pkg.data.image : undefined
-    cs.backgroundSize = cs.backgroundImage ? pkg.data.size : cs.backgroundSize
-    cs.backgroundDim = cs.backgroundImage && typeof pkg.data.dim === 'number' ? pkg.data.dim : undefined
+    cs.backgroundImage = typeof data.image === 'string' && data.image ? data.image : undefined
+    cs.backgroundSize = cs.backgroundImage ? data.size : cs.backgroundSize
+    cs.backgroundDim = cs.backgroundImage && typeof data.dim === 'number' ? data.dim : undefined
     cs.backgroundEffect = undefined
     // Infographic paint: a package without them (an older sender) clears them, as a color does.
     const copy = (value: any) => (value && typeof value === 'object' ? JSON.parse(JSON.stringify(value)) : undefined)
-    cs.backgroundGradientStops = Array.isArray(pkg.data.gradientStops) ? copy(pkg.data.gradientStops) : undefined
-    cs.backgroundGrain = pkg.data.grain && typeof pkg.data.grain === 'object' ? copy(pkg.data.grain) : undefined
-    cs.backgroundGlows = Array.isArray(pkg.data.glows) && pkg.data.glows.length ? copy(pkg.data.glows) : undefined
+    cs.backgroundGradientStops = Array.isArray(data.gradientStops) ? copy(data.gradientStops) : undefined
+    cs.backgroundGrain = copy(data.grain)
+    cs.backgroundGlows = Array.isArray(data.glows) && data.glows.length ? copy(data.glows) : undefined
     // The worn style's record, which keeps the background (a package from update_slate on a slate
     // that wears a style carries it).
-    const style = pkg.data.style
-    if (style && typeof style === 'object' && typeof style.id === 'string') this.slate.options.style = JSON.parse(JSON.stringify(style))
+    if (typeof data.style?.id === 'string') this.slate.options.style = copy(data.style)
     // Actually paint the container (previously only options were updated).
     this.slate.applyContainerStyle()
   }
@@ -457,11 +452,11 @@ export class Invoker {
   }
 
   onSlateNameChanged(pkg: SlatePackage) {
-    this.slate.options.name = pkg.data.name
+    this.take(pkg, "name")
   }
 
   onSlateDescriptionChanged(pkg: SlatePackage) {
-    this.slate.options.description = pkg.data.description
+    this.take(pkg, "description")
   }
 
   /** Apply an authoritative full-document baseline (undo/redo collaboration). */
@@ -482,29 +477,23 @@ export class Invoker {
     this.slate.options.viewPort!.showGrid = pkg.data.showGrid
     // Actually show/hide the grid overlay — previously this only logged, so the
     // "Show Grid" toggle set the option but never rendered the grid.
-    if (pkg.data.showGrid) {
-      this.slate.grid?.show()
-    } else {
-      this.slate.grid?.hide()
-    }
+    this.slate.grid?.[pkg.data.showGrid ? "show" : "hide"]()
   }
 
   onSlateMindMapModeChanged(pkg: SlatePackage) {
-    this.slate.options.mindMapMode = pkg.data.mindMapMode
+    this.take(pkg, "mindMapMode")
   }
 
   onSlateAutoResizeNodesBasedOnTextChanged(pkg: SlatePackage) {
-    this.slate.options.autoResizeNodesBasedOnText = pkg.data.autoResizeNodesBasedOnText
+    this.take(pkg, "autoResizeNodesBasedOnText")
   }
 
   onSlateTagsAndTemplateMarkdownChanged(pkg: SlatePackage) {
-    this.slate.options.tags = pkg.data.tags
-    this.slate.options.templateMarkdown = pkg.data.templateMarkdown
-    this.slate.options.templatePrompt = pkg.data.templatePrompt
+    this.take(pkg, "tags", "templateMarkdown", "templatePrompt")
   }
 
   onSlateTemplateChanged(pkg: SlatePackage) {
-    this.slate.options.isTemplate = pkg.data.isTemplate
+    this.take(pkg, "isTemplate")
   }
 
   onSlateSnapToObjectsChanged(pkg: SlatePackage) {
@@ -518,7 +507,7 @@ export class Invoker {
   }
 
   onSlateFollowMeChanged(pkg: SlatePackage) {
-    this.slate.options.followMe = pkg.data.followMe
+    this.take(pkg, "followMe")
   }
 
   // Infographic packages (docs/infographics-engine-contract.md). Each builder fills in its own
@@ -545,13 +534,13 @@ export class Invoker {
     else delete (this.slate.options as any).infographic
   }
 
+  /** The slate's real size and 3D (slate key space3d): the changed fields, null for one taken off, or null for all of them. */
+  onSlateSpace3dChanged(pkg: SlatePackage) {
+    mergeSpace3d(this.slate.options, (pkg.data as any)?.space3d)
+  }
+
   onSlateHuddleChanged(pkg: SlatePackage) {
-    if (pkg.data.huddleType != null) {
-      this.slate.options.huddleType = pkg.data.huddleType
-    }
-    if (pkg.data.huddleEnabled != null) {
-      this.slate.options.huddleEnabled = pkg.data.huddleEnabled
-    }
+    this.take(pkg, ...["huddleType", "huddleEnabled"].filter((key) => pkg.data[key] != null))
   }
 }
 
