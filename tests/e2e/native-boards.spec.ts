@@ -225,6 +225,59 @@ test.describe('desktop, 1440 by 900', () => {
     }
   })
 
+  test('a real finger on an arrow, the board drawn again under it: one tap arms the arrow, the next removes it', async ({ browser, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Only Chromium lets a test send real touches.')
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, hasTouch: true })
+    const page = await context.newPage()
+    const touch = await context.newCDPSession(page)
+    const link = page.locator('#slate [data-board-link="design>build"]')
+    const waits = async () => (await value(page)).cards.find((card: any) => card.id === 'build').dependsOn ?? []
+    const again = () => page.evaluate(async () => { const { board } = (window as any).boards; board.update(JSON.parse(JSON.stringify(board.value))); await board.whenDrawn() })
+    for (const redrawn of [false, true]) {
+      await open(page, 'board=launch-plan')
+      await atRest(page)
+      const at = await link.evaluate(element => {
+        const line = element as SVGPathElement, middle = line.getPointAtLength(line.getTotalLength() / 2), screen = new DOMPoint(middle.x, middle.y).matrixTransform(line.getScreenCTM()!)
+        return { x: screen.x, y: screen.y }
+      })
+      const tap = async () => {
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
+        if (redrawn) await again()
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+        await page.waitForTimeout(400)
+      }
+      await tap()
+      expect([await waits(), await link.evaluate(element => element.hasAttribute('data-armed'))], redrawn ? 'one tap, drawn again' : 'one tap').toEqual([['design'], true])
+      await tap()
+      expect([await waits(), (await edits(page)).length], redrawn ? 'two taps, drawn again' : 'two taps').toEqual([[], 1])
+    }
+    await context.close()
+  })
+
+  test('after a press on an arrow drawn again under it, a key on a button and the next press are clicks as ever', async ({ page }) => {
+    await open(page, 'board=launch-plan')
+    await atRest(page)
+    const at = await page.locator('#slate [data-board-link="design>build"]').evaluate(element => {
+      const line = element as SVGPathElement, middle = line.getPointAtLength(line.getTotalLength() / 2), screen = new DOMPoint(middle.x, middle.y).matrixTransform(line.getScreenCTM()!)
+      return { x: screen.x, y: screen.y }
+    })
+    await page.evaluate(() => {
+      const button = Object.assign(document.createElement('button'), { id: 'beside', textContent: 'Beside' })
+      button.style.cssText = 'position:fixed;right:0;bottom:0;z-index:9'
+      button.addEventListener('click', () => { (window as any).pressed = ((window as any).pressed ?? 0) + 1 })
+      document.body.append(button)
+    })
+    await page.mouse.move(at.x, at.y)
+    await page.mouse.down()
+    await page.evaluate(async () => { const { board } = (window as any).boards; board.update(JSON.parse(JSON.stringify(board.value))); await board.whenDrawn() })
+    await page.mouse.up()
+    await expect.poll(async () => (await edits(page)).length).toBe(1)
+    await page.locator('#beside').press('Enter')
+    expect(await page.evaluate(() => (window as any).pressed)).toBe(1)
+    await page.locator('#beside').click()
+    expect(await page.evaluate(() => (window as any).pressed)).toBe(2)
+  })
+
   test('launch plan by keyboard: L on a bar offers what it may wait on, Enter links it, and the arrow is a button Enter removes', async ({ page }) => {
     await open(page, 'board=launch-plan')
     await page.locator('#slate [data-node-id="card-copy"]').click()

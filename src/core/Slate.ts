@@ -1954,7 +1954,8 @@ export class Slate {
   /**
    * A press on a button a board draws on the canvas (`data-press`: what a press on it does, and to what). Drawn again
    * before the release, the button is another element and the browser gives it no click. The release is that click only
-   * on the same button of the same board, by the same pointer, hardly moved, with no other press in between.
+   * on the same button of the same board, by the same pointer, hardly moved, with no other press in between. A finger's
+   * own click may still follow, on the button drawn since: it is the same press, not a second tap, and goes nowhere.
    */
   private followPress(down: PointerEvent, button: Element) {
     const board = button.parentNode, press = new AbortController();
@@ -1963,8 +1964,16 @@ export class Slate {
       if (type !== "pointerup" || button.isConnected || up.button || up.pointerId !== down.pointerId ||
           Math.hypot(up.clientX - down.clientX, up.clientY - down.clientY) > 6) return;
       const now = document.elementFromPoint(up.clientX, up.clientY);
-      if (now?.parentNode === board && now?.getAttribute("data-press") === button.getAttribute("data-press"))
-        now!.dispatchEvent(new PointerEvent("click", { bubbles: true, cancelable: true, pointerType: down.pointerType }));
+      if (now?.parentNode !== board || now?.getAttribute("data-press") !== button.getAttribute("data-press")) return;
+      now!.dispatchEvent(new PointerEvent("click", { bubbles: true, cancelable: true, pointerType: down.pointerType }));
+      const rest = new AbortController(), options = { capture: true, signal: rest.signal };
+      window.addEventListener("pointerdown", () => rest.abort(), options);
+      window.addEventListener("click", (own) => {
+        if (!own.isTrusted || !own.detail) return; // (a key's click has no detail)
+        rest.abort();
+        own.preventDefault();
+        own.stopImmediatePropagation();
+      }, options);
     }, { capture: true, signal: press.signal });
   }
 
