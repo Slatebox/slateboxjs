@@ -94,18 +94,18 @@ float shine(vec3 c) { return dot(c, vec3(.2126, .7152, .0722)); }
 vec3 roomOn(vec3 dim) { return mix(vec3(1.), mix(dim, vec3(1.), max(vLit, vFloor * max(poolAt(vAt3), uSpread * .8))), uRoom); }
 #define LIT(c) c *= roomOn(uDim)
 // Pale words on a dark note stay further out of the dark than the note does. And whatever the light does to a note, its words
-// can be read as well as they were, up to 4.5 to 1 (and a little over, as the screen rounds): dark words go darker, or, where black is not dark enough, turn pale with the light.
+// can be read as well as they were, up to 4.5 to 1 (4.85 by a plain 2.2, which makes near black darker than a screen does): dark words go darker, or, where black is not dark enough, turn pale with the light.
 // Between the two they are neither, so the change is short: one of them always reaches it.
 // 'shade': what is left of the lamp there, for what they lie on may be in the shadow of a thing above it. They are not shaded themselves.
 void lightWords(inout vec4 c, bool picture, vec3 shade) {
-  vec3 was = sRGBTransferEOTF(vec4(c.rgb / max(c.a, .01), 1.)).rgb, is = was * roomOn(mix(uDim, vec3(1.), picture ? 0. : uWordLight * smoothstep(.2, .9, dot(c.rgb, vec3(.3, .6, .1)) / max(c.a, .01))));
+  vec3 was = pow(c.rgb / max(c.a, .01), vec3(2.2)), is = was * roomOn(mix(uDim, vec3(1.), picture ? 0. : uWordLight * smoothstep(.2, .9, dot(c.rgb, vec3(.3, .6, .1)) / max(c.a, .01))));
   if (!picture && vOnto.x > -.5) {
-    float own = shine(was), now = shine(is), on = vOnto.y * shine(shade) + .05, least = min(4.6, (max(own, vOnto.x) + .05) / (min(own, vOnto.x) + .05));
-    float gone = vOnto.w < 0. ? 1. - smoothstep(.046, .05, on / least) : (vOnto.z + .05) / least < .05 ? smoothstep(.35, .8, vOnto.w) : 0.;
+    float own = shine(was), now = shine(is), on = vOnto.y * shine(shade) + .05, least = min(4.85, (max(own, vOnto.x) + .05) / (min(own, vOnto.x) + .05));
+    float gone = vOnto.w < 0. ? 1. - smoothstep(.0465, .048, on / least) : (vOnto.z + .05) / least < .05 ? smoothstep(.35, .8, vOnto.w) : 0.;
     if (own > vOnto.x) gone = 1.;
     is = mix(is * min(1., max(0., on / least - .05) / max(now, .0001)), mix(is, vec3(1.), clamp((least * on - .05 - now) / (1.0001 - now), 0., 1.)), gone);
   }
-  c.rgb = sRGBTransferOETF(vec4(is, 1.)).rgb * c.a;
+  c.rgb = pow(is, vec3(1. / 2.2)) * c.a;
 }
 #define LIT_WORDS(c) lightWords(c, vKind == 1., mix(vec3(1.), uShade, (1. - getShadowMask()) * uFloor))
 // How far the light has come along a line: vAt3 is the place on the line, the front of the light and its strength.

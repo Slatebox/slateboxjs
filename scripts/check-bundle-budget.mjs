@@ -81,6 +81,9 @@ const ceilings = {
   // Presenting in 3D (src/solid/view/solid-stage.ts): fetched by the first view that presents, never by one that edits.
   // Measured at its first build, plus a little.
   'solid-stage-*.mjs': { raw: 51600, gzip: 18600 },
+  // The bodies the notes of a presentation get up in (src/solid/view/solid-bodies.ts): fetched by the stage, so never by
+  // a slate, an editing 3D view or a talk that stays flat. New 2026-12-22 (feat/solid-shapes-1222): measured at 77,964 / 32,832, plus 2%.
+  'solid-bodies-*.mjs': { raw: 79600, gzip: 33500 },
   'solid-kernel-*.mjs': { raw: 56757, gzip: 16400 },
   'manifold.wasm': { raw: 601953 },
   // The code the main entry shares with operations.mjs (the operation contract, its keys and readers) and with
