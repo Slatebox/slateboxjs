@@ -19,8 +19,8 @@ const TAGS = /^(svg|g|defs|title|desc|symbol|use|switch|a|path|rect|circle|ellip
 // An attribute is kept when it is one this kind of element has (its own SVG interface names it: viewBox, gradientUnits,
 // cx), a CSS property (fill, stroke-width), or one of these, which the interfaces name otherwise (in1, stdDeviationX).
 const NAMES = /^(d|in|orient|order|radius|stdDeviation|baseFrequency|xml:space)$/;
-// An element's own style goes by this name while the browser reads the markup, and is given back once its text was looked at.
-const OWN = "style\u200b";
+// An element's own style is named style\x01 while the browser reads the markup, and is given back once its text was looked at.
+// The words of a shape lose that mark again (made).
 type Styled = Element & ElementCSSInlineStyle & { css?: string };
 
 /**
@@ -86,7 +86,7 @@ function inlineStyles(well: Element, length: number): void {
 
 /** A node made again from the names above; "" for one that is left out. Throws for one no shape is drawn with. */
 function made(from: Node): Node | string {
-  if (from.nodeType === 3) return from.nodeValue!;
+  if (from.nodeType === 3) return from.textContent!.replace(/\x01/g, "");
   if (from.nodeType !== 1) return "";
   let { localName: tag, attributes, style, css = "" } = from as Styled;
   // (an editor's own element, sodipodi:namedview; and what is not drawn)
@@ -97,7 +97,7 @@ function made(from: Node): Node | string {
     const link = /^(xlink:)?href$/.test(name);
     // A picture by its address, or a part of the shape by its id. A link is drawn without its address.
     if (/^on/.test(name) || (link && !/^(\s*((https?|mailto):|data:image\/)|[^:]*$)/i.test(value))) throw name;
-    if (name === OWN) css += value;
+    if (name === "style\x01") css += value;
     if (link ? tag === "image" || (tag !== "a" && /^\s*#/.test(value)) : (NAMES.test(name) || name in from || name in style) && loadsNothing(value)) el.setAttributeNS(namespaceURI, name, value);
   }
   style.cssText = deep(css) ? "" : css;
@@ -115,7 +115,7 @@ export function legacySvg(svg: unknown): SVGGElement | null {
   try {
     const doc = document.implementation.createHTMLDocument("");
     const well = doc.createElementNS(NS, "g");
-    well.innerHTML = (svg as string).replace(/(?<![-\w])style(?=\s*=)/gi, OWN);
+    well.innerHTML = (svg as string).replace(/(?<!-)style(?=\s*=)/gi, "$&\x01");
     inlineStyles(well, (svg as string).length);
     return made(well) as SVGGElement;
   } catch {

@@ -91,4 +91,11 @@ describe("svg.js in the engine", () => {
     expect(rect.node.getAttributeNames().filter((name: string) => /^on/i.test(name))).toEqual([]);
     expect(rect.attr("opacity")).toBe(0.5);
   });
+
+  it("keeps the words people see as they are written", () => {
+    const words = (svg: string) => legacySvg(svg)!.textContent;
+    for (const said of ["Style = Modern", "STYLE=bold", "style = plain", "my style=x"]) expect(words(`<text>${said}</text>`)).toBe(said);
+    const styled = legacySvg('<rect STYLE="fill: red" width="9"/>')!.firstElementChild as SVGElement;
+    expect(styled.style.fill).toBe("red");
+  });
 });

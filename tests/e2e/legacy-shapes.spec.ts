@@ -160,6 +160,17 @@ test("a selector of any length never holds up the slate, and one past the limit 
   }
 });
 
+test("words in a shape are drawn as they are written, and a style in any capitals is a style", async ({ page }) => {
+  const said = ["Style = Modern", "STYLE=bold", "style = plain, style=x", "my style='a'"];
+  const seen = await page.evaluate(async (said: string[]) => {
+    const { legacySvg } = await import(/* @vite-ignore */ "/src/core/legacySvg.ts" as string);
+    const words = said.map((text) => legacySvg(`<text>${text}</text>`)?.textContent);
+    const fills = ["style", "STYLE", "Style"].map((name) => (legacySvg(`<path ${name}="fill: red" d="M0 0h9"/><path ${name} = "fill: red" d="M0 0h9"/>`)?.innerHTML.match(/fill: red/g) ?? []).length);
+    return { words, fills };
+  }, said);
+  expect(seen).toEqual({ words: said, fills: [2, 2, 2] });
+});
+
 test("a drawing's own sheet colors its own shapes", async ({ page }) => {
   await draw(page, [
     { svgContent: '<svg viewBox="0 0 10 10"><style>.t{fill:rgb(255, 0, 0);opacity:.5} path{fill:rgb(0, 0, 255);stroke:rgb(0, 0, 255)} .t{opacity:.7}</style><path class="t" d="M0 0h9v9z"/><path d="M1 1h3v3z" style="stroke:rgb(0, 255, 0)"/></svg>' },

@@ -1,7 +1,6 @@
 // The collab relay the live specs talk to (tests/collab-server-standalone.cjs, which playwright.config.ts starts on
-// :1234 unless something already holds the port). When no relay answers there, those specs are skipped with a reason
-// instead of failing as a "known base set": the run then says 0 failed / N skipped, and a new red stands out.
-// SLATEBOX_REQUIRE_RELAY=1 turns a missing relay into a failure (for a run that must prove collaboration).
+// :1234 unless something already holds the port). When no relay answers there, those specs fail and say so: a run that
+// left them out would look complete. SLATEBOX_NO_RELAY=1 skips them, for a run that is meant to go without one.
 import { test } from "@playwright/test";
 
 export const RELAY_WS = process.env.SLATEBOX_COLLAB_WS || "ws://localhost:1234";
@@ -33,6 +32,6 @@ export function relayUp(url = RELAY_WS): Promise<boolean> {
 export async function needsRelay(url = RELAY_WS): Promise<void> {
   const up = await relayUp(url);
   const why = `no collab relay answers at ${url} (tests/collab-server-standalone.cjs; playwright.config.ts starts it unless another process holds the port)`;
-  if (!up && process.env.SLATEBOX_REQUIRE_RELAY) throw new Error(why + ", and SLATEBOX_REQUIRE_RELAY is set");
+  if (!up && !process.env.SLATEBOX_NO_RELAY) throw new Error(why + "; SLATEBOX_NO_RELAY=1 runs without it");
   test.skip(!up, why);
 }
