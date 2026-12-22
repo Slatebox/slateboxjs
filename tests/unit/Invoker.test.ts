@@ -836,6 +836,46 @@ describe("Invoker", () => {
       expect(mockSlate.beginRemoteApply).toHaveBeenCalledOnce();
       expect(mockSlate.endRemoteApply).toHaveBeenCalledOnce();
     });
+
+    const replace = (data: Record<string, unknown>) => {
+      mockSlate.nodes.clear = vi.fn();
+      mockSlate.beginRemoteApply = vi.fn();
+      mockSlate.endRemoteApply = vi.fn();
+      return invoker.onSlateReplaced({ type: "onSlateReplaced", data } as any);
+    };
+    const mine = { styleOriginal: { nodes: [{ id: "old" }] }, ai: { documents: ["d"] }, templatePrompt: "my prompt" };
+
+    it("keeps this page's own value of each field the copy names in leftOut", async () => {
+      Object.assign(mockSlate.options, structuredClone(mine));
+      await replace({ snapshot: JSON.stringify({ options: { name: "Undone" }, nodes: [] }), leftOut: ["styleOriginal", "ai", "templatePrompt"] });
+      expect(mockSlate.options.name).toBe("Undone");
+      expect(mockSlate.options.styleOriginal).toEqual(mine.styleOriginal);
+      expect(mockSlate.options.ai).toEqual(mine.ai);
+      expect(mockSlate.options.templatePrompt).toBe("my prompt");
+    });
+
+    it("keeps its own even when the copy carries one, and a field this page lacks stays lacking", async () => {
+      Object.assign(mockSlate.options, { styleOriginal: mine.styleOriginal });
+      delete mockSlate.options.ai;
+      await replace({ snapshot: JSON.stringify({ options: { styleOriginal: { nodes: [] }, ai: { documents: [] } }, nodes: [] }), leftOut: ["styleOriginal", "ai"] });
+      expect(mockSlate.options.styleOriginal).toEqual(mine.styleOriginal);
+      expect(mockSlate.options.ai).toBeUndefined();
+    });
+
+    it("a copy without leftOut behaves as before: a style original it lacks is taken away, the rest as sent", async () => {
+      Object.assign(mockSlate.options, structuredClone(mine));
+      await replace({ snapshot: JSON.stringify({ options: { templatePrompt: "theirs" }, nodes: [] }) });
+      expect(mockSlate.options.styleOriginal).toBeUndefined();
+      expect("styleOriginal" in mockSlate.options).toBe(false);
+      expect(mockSlate.options.templatePrompt).toBe("theirs");
+    });
+
+    it("a leftOut that is not a list of names breaks nothing", async () => {
+      Object.assign(mockSlate.options, structuredClone(mine));
+      await replace({ snapshot: JSON.stringify({ options: { name: "Odd" }, nodes: [] }), leftOut: 7 });
+      expect(mockSlate.options.name).toBe("Odd");
+      expect(mockSlate.options.styleOriginal).toBeUndefined();
+    });
   });
 
   describe("onSlateBackgroundColorChanged", () => {

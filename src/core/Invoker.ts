@@ -455,7 +455,12 @@ export class Invoker {
   async onSlateReplaced(pkg: SlatePackage) {
     const snapshot = pkg.data?.snapshot
     if (!snapshot) return
+    // A copy may name slate fields it does not carry (leftOut): this page keeps its own value of each, so its next save
+    // stores what it had.
+    const options: any = this.slate.options, own: any = {}
+    for (const key of ([] as string[]).concat(pkg.data.leftOut || [])) own[key] = options[key]
     await deserialize(snapshot, this.slate, false, true)
+    Object.assign(options, own)
   }
 
   onSlateShowGridChanged(pkg: SlatePackage) {
