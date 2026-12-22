@@ -387,6 +387,23 @@ describe("Editor", () => {
       }
     });
 
+    it("keeps a new line made with Shift+Enter in the box, also where the browser asks for a paragraph (Safari)", () => {
+      const editor = new Editor(mockNode);
+      editor.startInline({ caret: "end" });
+      const ask = () => {
+        const event = new InputEvent("beforeinput", { inputType: "insertParagraph", bubbles: true, cancelable: true });
+        box()!.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      key(box()!, "Shift");
+      key(box()!, "Enter", { shiftKey: true });
+      expect(ask()).toBe(false);
+      expect(editor.isInlineEditing()).toBe(true);
+      key(box()!, "Shift", {}, "keyup");
+      expect(ask()).toBe(true);
+      expect(editor.isInlineEditing()).toBe(false);
+    });
+
     it("ignores the auto-repeat of a key that was already held when it opened", () => {
       const editor = new Editor(mockNode);
       mockNode.options.text = "";

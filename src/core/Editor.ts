@@ -323,10 +323,10 @@ export class Editor {
       }
     });
     // A phone's keyboard composes nearly every word, so its Enter can look like an input method's own key above. The
-    // new paragraph it then asks for is that Enter: it saves. (An input method taking its words asks for none, and
-    // Shift+Enter asks for a line break.)
+    // new paragraph it then asks for is that Enter: it saves. (An input method taking its words asks for none.
+    // Shift+Enter asks for a line break, or in Safari for a paragraph too: with Shift down it is a new line.)
     div.addEventListener("beforeinput", (ev) => {
-      if ((ev as InputEvent).inputType !== "insertParagraph") return;
+      if ((ev as InputEvent).inputType !== "insertParagraph" || pressedHere.has("Shift")) return;
       ev.preventDefault();
       finish(true, true);
     });
