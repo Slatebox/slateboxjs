@@ -44,10 +44,19 @@ test("the committed build is within every ceiling", () => {
 });
 
 test("a build past a ceiling fails the check", () => {
+  // The room each ceiling has left, as the check itself measures it on the committed build: a fixed amount stopped
+  // crossing the raw ceiling once slateboxjs.mjs got smaller (4,100 bytes added, 4,362 left), so the padding follows it.
+  const base = checkCopy(() => {});
+  const row = base.stdout.match(/'slateboxjs\.mjs'\s*│\s*(\d+)\s*│\s*(\d+)\s*│\s*(\d+)\s*│\s*(\d+)/);
+  const plain = base.stdout.match(/A plain slate \([^)]*\): (\d+) bytes gzip \(ceiling (\d+)\)/);
+  assert.ok(row && plain, "the check prints slateboxjs.mjs's sizes and the plain slate's");
+  const [raw, rawCeiling, gzip, gzipCeiling] = row.slice(1).map(Number);
+  // random bytes as base64: 4 characters for every 3 bytes, and gzip keeps about the 3 bytes. Each ceiling is passed by 1 KB.
+  const bytes = Math.max(Math.ceil(((rawCeiling - raw + 1024) * 3) / 4), gzipCeiling - gzip + 1024, Number(plain[2]) - Number(plain[1]) + 1024);
   const run = checkCopy((copy) => {
-    // 4 KB that gzip cannot shrink, appended as a comment: past slateboxjs.mjs's raw and gzip ceilings
+    // that much that gzip cannot shrink, appended as a comment: past slateboxjs.mjs's raw and gzip ceilings and the plain slate's
     const file = join(copy, "slateboxjs.mjs");
-    writeFileSync(file, readFileSync(file, "utf8") + "\n// " + randomBytes(3072).toString("base64") + "\n");
+    writeFileSync(file, readFileSync(file, "utf8") + "\n// " + randomBytes(bytes).toString("base64") + "\n");
   });
   assert.equal(run.status, 1);
   assert.match(run.stderr, /slateboxjs\.mjs is \d+ bytes raw, over its ceiling/);
