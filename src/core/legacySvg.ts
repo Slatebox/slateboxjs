@@ -19,49 +19,57 @@ const TAGS = /^(?:svg|g|defs|title|desc|metadata|symbol|use|switch|a|style|path|
 // An attribute is kept when it is one this kind of element has (its own SVG interface names it: viewBox, gradientUnits,
 // cx), a CSS property (fill, stroke-width), or one of these, which the interfaces name otherwise (in1, stdDeviationX).
 const NAMES = /^(?:d|in|orient|order|radius|stdDeviation|baseFrequency|xml:space)$/;
-type Styled = Element & ElementCSSInlineStyle;
+type Styled = Element & ElementCSSInlineStyle & { css?: string };
 
 /**
- * Each <style> rule's declarations, onto the elements it matches: a stronger selector's or a later rule's after the
- * others', an element's own style last of all. The rules are matched and written up to MAX_WORK, far past any drawing's
- * sheet (1,000 class rules over 5,000 shapes); past it, or past MAX_TIME, the shape is not drawn.
- *
- * A selector is one a drawing's sheet has: short, of a few parts (.cls-1, #id, g .a, a + b, rect:not(.b)), with the states
- * named here and nothing but one plain name, state, attribute or number in a bracket. Any other is left out: one that looks
- * at an element's inside or at all it stands beside (:has, a ~ b, :nth-last-child), or from within a bracket (:not(g g)),
- * reads the drawing over and over. The app's reader of a deck's drawing has the same rule (svg-values.mjs plainSheet).
+ * What a shape's <style> sheets say, written onto the elements it is for: a stronger selector's or a later rule's after the
+ * others', an element's own style last of all. The app's reader of a deck's drawing has the same rule (svg-sheet.mjs):
+ *   - a selector is a tag, .class, #id or several of those together, in at most four steps down (g .a rect.b). Any other,
+ *     and every @ rule, is left out;
+ *   - it is matched here, with an index of the elements, up to MAX_MATCHING; what it writes is counted, up to three times
+ *     the drawing's own length and 2,000,000 characters. Past either, the shape is drawn without its sheets' styles, never with half of them;
+ *   - only drawing properties are written, and made() checks each value.
  */
-const MAX_WORK = 4e7;
-const MAX_TIME = 2000;
-// 200 characters, a mark or a state not named above, or an eighth part.
-const LEFT_OUT = /^.{200}|[()~]|:(?!not|is|where|nth-child|(first|last|only)-)|([ >+]+[^ >+]+){7}/;
-function inlineStyles(doc: Document, well: Element): void {
-  const rules: [number, string, string][] = [];
-  for (const sheet of well.querySelectorAll<SVGStyleElement>("style")) {
-    doc.head.append(sheet);
-    for (const { selectorText, style } of (sheet.sheet?.cssRules ?? []) as Iterable<CSSStyleRule>) {
-      for (const selector of selectorText?.split(",") ?? []) {
-        // (as the browser writes it: one space between parts, \( for a bracket in a name)
-        if (LEFT_OUT.test(selector.replace(/\\.|\([-+\w.#:[\]="]{1,99}\)/g, ""))) continue;
-        // ids, then classes, attributes and states, then names (close enough for a drawing's own sheet)
-        const count = (part: string | RegExp) => selector.split(part).length;
-        rules.unshift([count("#") * 999 + count(/[.[:]/) * 99 + count(/\b[ >+]/), selector, style.cssText]);
+const MAX_MATCHING = 3e5;
+const DRAWS = /^(fill|stroke|stop|flood|lighting|color|font|text|letter|word|white|writing|direction|unicode|dominant|alignment|baseline|paint|opacity|display|visibility|marker|clip|mask|filter|transform|vector|shape|image|mix|isolation)(-|$)/;
+function inlineStyles(doc: Document, well: Element, length: number): void {
+  const rules: [number, string[][], string][] = [];
+  const index = new Map<string, Set<Styled>>();
+  const all = well.querySelectorAll<Styled>("*");
+  for (const el of all) {
+    for (const key of [el.localName, "#" + el.id, ...Array.from(el.classList, (name) => "." + name)]) {
+      if (!index.has(key)) index.set(key, new Set());
+      index.get(key)!.add(el);
+    }
+  }
+  for (const el of well.querySelectorAll("style")) {
+    doc.head.append(el);
+    for (const { selectorText, style } of (/print/.test(el.media) ? [] : (el.sheet?.cssRules ?? [])) as Iterable<CSSStyleRule>) {
+      for (const name of Array.from(style ?? [])) if (!DRAWS.test(name)) style.removeProperty(name);
+      // (a list inside a selector is not a list of selectors: a rule with one is left out whole)
+      for (const selector of /[([\\]/.test(selectorText) ? [] : (selectorText?.split(", ") ?? [])) {
+        const count = (mark: string) => selector.split(mark).length;
+        // (a part is a tag, a .class or an #id)
+        if (/^[-\w.# \x80-\uffff]+$/.test(selector) && count(" ") < 5) rules.push([count("#") * 1e8 + count(".") * 1e4 + count(" "), selector.split(" ").map((step) => step.match(/[.#]?[^.#]+/g)!), style.cssText]);
       }
     }
   }
-  const all = well.querySelectorAll<Styled & { css?: string }>("*");
-  const end = Date.now() + MAX_TIME;
-  let left = MAX_WORK;
-  for (const [, selector, css] of rules.sort((a, b) => b[0] - a[0])) {
-    // (a browser may count a shape's place among the others anew for each)
-    left -= selector.length * all.length * (/nth/.test(selector) ? all.length / 16 : 1);
-    if (left < 0 || Date.now() > end) throw left;
-    for (const el of well.querySelectorAll<Styled & { css?: string }>(selector)) {
-      if ((left -= css.length * 9) < 0) throw left;
-      el.css = css + (el.css ?? el.style.cssText);
+  let work = MAX_MATCHING, written = Math.min(length * 3 + 1e4, 2e6);
+  const is = (el: Element, step: string[]) => step.every((part) => (work--, index.get(part)?.has(el as Styled)));
+  for (const [, steps, text] of rules.sort((a, b) => a[0] - b[0])) {
+    const last = steps.pop()!;
+    for (const el of index.get(last[0]) ?? []) {
+      // (the nearest element above that fits a step is as good as any above it)
+      let left = is(el, last) ? steps.length : -1;
+      for (let at = el.parentElement; left > 0 && at && work > 0; at = at.parentElement) if (is(at, steps[left - 1])) left--;
+      if (!left) {
+        written -= text.length;
+        el.css = (el.css ?? "") + text;
+      }
+      if (written < 0 || work < 0) return;
     }
   }
-  for (const el of all) if (el.css) el.style.cssText = el.css;
+  for (const el of all) if (el.css) el.style.cssText = el.css + el.style.cssText;
 }
 
 /** A node made again from the names above; "" for one that is left out. Throws for one no shape is drawn with. */
@@ -93,7 +101,7 @@ export function legacySvg(svg: unknown): SVGGElement | null {
     const doc = document.implementation.createHTMLDocument("");
     const well = doc.createElementNS(NS, "g");
     well.innerHTML = svg as string;
-    inlineStyles(doc, well);
+    inlineStyles(doc, well, (svg as string).length);
     return made(well) as SVGGElement;
   } catch {
     return null;

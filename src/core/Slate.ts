@@ -762,7 +762,7 @@ export class Slate {
     if (partsBuiltIn || mediaPart) startMediaInput(mediaPart!);
     else if (this.options.enabled !== false) loadMediaInput().then(module => {
       if (!this._destroyed && !this.mediaInput) startMediaInput(module);
-    }).catch(error => console.warn("SLATE: the address paste could not load", error));
+    }).catch(error => console.warn("SLATE: the paste could not load", error));
 
     // Right-click context menu (bring-to-front / back / duplicate / delete)
     // (the canvas entry fetches it only for a slate that can be edited: src/core/slateParts.ts)
@@ -2400,7 +2400,7 @@ export class Slate {
         try {
           listener(selected);
         } catch (error) {
-          console.warn("SELECTION: a listener threw", error);
+          console.warn("SELECTION: listener threw", error);
         }
       }
     });

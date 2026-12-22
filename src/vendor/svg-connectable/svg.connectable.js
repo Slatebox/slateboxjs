@@ -227,7 +227,7 @@ function connectable(options, elmTarget) {
       const pathData = con.computeConnectorCoordinates(con);
 
       // Validate path data before plotting
-      const isValid = pathData.every(([, ...numbers]) => numbers.every((n) => !isNaN(n) && isFinite(n)));
+      const isValid = pathData.every(([, ...numbers]) => numbers.every((n) => isFinite(n)));
 
       if (isValid) {
         con.connector.plot(pathData);
@@ -287,14 +287,9 @@ function connectable(options, elmTarget) {
   con.setLabel = function (text) {
     con.labelText = text == null ? "" : String(text);
     if (!con.labelText) {
-      if (con.label) {
-        con.label.remove();
-        con.label = null;
-      }
-      if (con.labelBg) {
-        con.labelBg.remove();
-        con.labelBg = null;
-      }
+      con.label?.remove();
+      con.labelBg?.remove();
+      con.label = con.labelBg = null;
       return;
     }
     if (!con.label) {
@@ -341,28 +336,16 @@ function connectable(options, elmTarget) {
   // the SVG elements behind as "rogue lines" (the caller only knew con.line/
   // con.marker, which don't exist — the real elements are con.connector etc.).
   con.remove = function () {
-    const rm = (el) => {
+    const { connector, hitArea, sourceHandle, targetHandle, markerSource, markerTarget } = con;
+    // An arrowhead is { element, id, size } (createMarker): its <marker> in <defs> is .element.
+    con.markerSource = con.markerTarget = null;
+    for (const el of [connector, hitArea, sourceHandle?.element, sourceHandle?.glyph, targetHandle?.element, targetHandle?.glyph, markerSource?.element, markerTarget?.element, con._sourcePhantomRect, con._targetPhantomRect, con.label, con.labelBg]) {
       try {
-        el && el.remove && el.remove();
+        el?.remove?.();
       } catch (e) {
         /* noop */
       }
-    };
-    rm(con.connector);
-    rm(con.hitArea);
-    rm(con.sourceHandle && con.sourceHandle.element);
-    rm(con.sourceHandle && con.sourceHandle.glyph);
-    rm(con.targetHandle && con.targetHandle.element);
-    rm(con.targetHandle && con.targetHandle.glyph);
-    // An arrowhead is { element, id, size } (createMarker): its <marker> in <defs> is .element.
-    rm(con.markerSource && con.markerSource.element);
-    rm(con.markerTarget && con.markerTarget.element);
-    con.markerSource = null;
-    con.markerTarget = null;
-    rm(con._sourcePhantomRect);
-    rm(con._targetPhantomRect);
-    rm(con.label);
-    rm(con.labelBg);
+    }
     return con;
   };
 

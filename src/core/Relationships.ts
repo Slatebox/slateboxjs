@@ -108,7 +108,7 @@ export class Relationships {
 
     if (matches.length === 0) {
       console.warn(
-        "RELATIONSHIP_DEBUG: Association not found:",
+        "RELATIONSHIP_DEBUG: not found:",
         childIdOrAssocId
       );
       return false;

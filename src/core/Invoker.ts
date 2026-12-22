@@ -139,7 +139,7 @@ export class Invoker {
     for (const key of ["shape", "vectorPath"]) {
       const value = data[key]
       if (value !== undefined && value !== null && !isSafeShapeValue(value)) {
-        console.warn("SLATE: the path could not be read")
+        console.warn("SLATE: path not read")
         return
       }
     }

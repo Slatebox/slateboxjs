@@ -130,7 +130,7 @@ export class Connector {
 
       this.isActive = true;
     } catch (error) {
-      console.warn("CONNECTOR_DEBUG: Failed to enable connector:", error);
+      console.warn("CONNECTOR_DEBUG: not enabled:", error);
     }
   }
 
@@ -150,7 +150,7 @@ export class Connector {
       this.isActive = false;
       debugLog("CONNECTOR_DEBUG: Connector disabled for node", this.node.id);
     } catch (error) {
-      console.warn("CONNECTOR_DEBUG: Failed to disable connector:", error);
+      console.warn("CONNECTOR_DEBUG: not disabled:", error);
     }
   }
 
@@ -476,7 +476,7 @@ export class Connector {
 
       return true;
     } catch (error) {
-      console.error("CONNECTOR_DEBUG: Failed to disconnect:", error);
+      console.error("CONNECTOR_DEBUG: not disconnected:", error);
       return false;
     }
   }

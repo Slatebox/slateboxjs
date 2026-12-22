@@ -55,7 +55,7 @@ test("a value of another kind where a word or a number belongs writes no event a
   expect(await draw(page, [{ height: value }]).then((r: any) => [r.ran, r.events])).toEqual([0, []]);
 });
 
-test("a sheet with far more to match than any drawing's is not drawn, and the rest of the slate is", async ({ page }) => {
+test("a sheet with far more rules or shapes than any drawing's never holds up the slate, and every drawing is drawn", async ({ page }) => {
   const took = await page.evaluate(() => performance.now());
   await draw(page, [
     { svgContent: `<svg><style>${"*{fill:red;stroke:blue;opacity:1}".repeat(3000)}</style>${"<g/>".repeat(25000)}<path d="M0 0h7v7z"/></svg>` },
@@ -63,7 +63,10 @@ test("a sheet with far more to match than any drawing's is not drawn, and the re
     { svgContent: '<svg viewBox="0 0 10 10"><path d="M0 0h8v8z"/></svg>' },
   ]);
   expect((await page.evaluate(() => performance.now())) - took).toBeLessThan(8000);
-  expect(await page.locator('#slateCanvas path[d="M0 0h7v7z"]').count()).toBe(0);
+  expect(await page.locator('#slateCanvas path[d="M0 0h7v7z"]').count()).toBeGreaterThan(0);
+  // (the first sheet's selector is one that is left out; the second's reaches its 25,000 shapes, drawn from storage and from the room)
+  expect(await page.locator("#slateCanvas [style*='blue'], #slateCanvas path[style*='red']").count()).toBe(0);
+  expect(await page.locator("#slateCanvas g g[style*='red']").count()).toBe(50_000);
   expect(await page.locator('#slateCanvas path[d="M0 0h8v8z"]').count()).toBeGreaterThan(0);
   // a large drawing with its own classes, as a design tool writes them, is drawn whole
   const classes = Array.from({ length: 400 }, (_, i) => `.c${i}{fill:rgb(${i % 255}, 9, 9);stroke:none}`).join("");
@@ -73,44 +76,43 @@ test("a sheet with far more to match than any drawing's is not drawn, and the re
   expect(await page.evaluate(() => [document.querySelectorAll('#slateCanvas path[d="M0 0h1v1z"]').length, getComputedStyle(document.querySelectorAll('#slateCanvas path[d="M0 0h1v1z"]')[123]).fill])).toEqual([8000, "rgb(123, 9, 9)"]);
 });
 
-test("a drawing of any length is read at once, whatever its sheet's rules are", async ({ page }) => {
-  test.setTimeout(120_000);
-  const left = ["* :has(*)", "* :HAS(*)", "* :h\\61s(*)", "* :is(:has(*))", ":not(g g) *", ":is(g > g, g ~ g) *", ":where(g g g) *", ":nth-child(2n+1 of g g) *", ":not(:is(g)) *", "g g g g g g g g", "g > g g > g g > g g > g *",
-    "[y]+*+*+*~*~*~*", "[y]+*~*", "g ~ g *", "path + path ~ path", "path:nth-last-child(3n+1)", "path:nth-last-of-type(2)", "path:nth-of-type(3n+1)", ":-webkit-any(g) *", '[d*="ab"]'.repeat(60)];
-  for (const rule of [...left, "g g g", "[y]+*+*+*+*", "path + path", ":nth-child(3n+1)", "path:last-of-type", ":not(g) > *", "g:nth-child(2n+1) *"]) for (const length of [20_000, 200_000]) {
-    const sheet = `<style>${`${rule}{fill:red}`.repeat(200)}path{stroke:blue}</style>`;
-    const paths = "<path/>".repeat((length - sheet.length - 2800) / 7);
-    const { took, stroke, fill } = await page.evaluate(async (svg: string) => {
-      const { legacySvg } = await import(/* @vite-ignore */ "/src/core/legacySvg.ts" as string);
-      const start = performance.now(), shape = legacySvg(svg);
-      const style = shape && (shape.querySelector("path") as SVGPathElement).style;
-      return { took: performance.now() - start, stroke: style && style.stroke, fill: style && style.fill };
-    }, `${sheet}${"<g>".repeat(400)}${paths}${"</g>".repeat(400)}`);
-    expect(took, `${rule} at ${length}`).toBeLessThan(2500);
-    if (left.includes(rule)) expect([stroke, fill], `${rule}: it is left out, and the other rules are kept`).toEqual(["blue", ""]);
-  }
-});
-
-test("a rule by place is read as far as it stays quick: a larger drawing is not drawn", async ({ page }) => {
-  const drawn = await page.evaluate(async () => {
-    const { legacySvg } = await import(/* @vite-ignore */ "/src/core/legacySvg.ts" as string);
-    return [5000, 28_000].map((shapes) => Boolean(legacySvg(`<style>:nth-child(3n+1){fill:red}</style>${"<path/>".repeat(shapes)}`)));
+const read = (page: import("@playwright/test").Page, drawings: string[]) => page.evaluate(async (drawings: string[]) => {
+  const { legacySvg } = await import(/* @vite-ignore */ "/src/core/legacySvg.ts" as string);
+  return drawings.map((svg) => {
+    const start = performance.now(), shape = legacySvg(svg);
+    return { took: performance.now() - start, red: shape && [...shape.querySelectorAll("*")].filter((el: any) => el.style.fill === "red").map((el: any) => el.id || el.getAttribute("d") || el.localName), styles: shape && shape.querySelectorAll("[style]").length };
   });
-  expect(drawn).toEqual([true, false]);
+}, drawings);
+
+test("a sheet's rules for a tag, a class, an id or several together, up to four steps down, reach their shapes", async ({ page }) => {
+  const drawing = '<g id="Layer_1" class="node top"><g class="a"><rect class="a b cls-1" id="r1" width="9"/><rect class="c __proto__" id="r2" fill="none"/></g></g><path d="M0 0"/>';
+  const reach: [string, string[]][] = [[".cls-1", ["r1"]], ["#r1", ["r1"]], ["g .a rect.b", ["r1"]], [".a.b", ["r1"]], ["rect", ["r1", "r2"]], [".node.top .a .b", ["r1"]], ["#Layer_1 rect.b", ["r1"]], ["rect.b, .none, path", ["r1", "M0 0"]], [".__proto__", ["r2"]], ["#r1:hover, #r1", ["r1"]], ["g g rect.cls-1", ["r1"]], [".a .node rect", []], [".A", []], [".constructor", []], ["g g g rect", []], ["g g g g rect", []], [".\\63 ls-1", ["r1"]],
+    // any other selector is left out
+    ...["*", ".a > .b", "g>rect", ".b + .c", ".b ~ .c", "rect:not(.c)", "rect:first-child", ":nth-child(1)", "[id]", ":is(.b)", ":not(.x, .b, .y)", "\\.b"].map((one): [string, string[]] => [one, []])];
+  const got = await read(page, reach.map(([selector]) => `<svg><style>${selector}{fill:red}</style>${drawing}</svg>`));
+  expect(got.map(({ red }, i) => [reach[i][0], red])).toEqual(reach);
+  const path = (css: string, more = "") => `<svg><style>${css}</style><path id="p" class="a b" ${more}/></svg>`;
+  const order: [string, boolean][] = [["#p{fill:red}.a{fill:blue}path{fill:blue}", true], [".a.b{fill:red}.b{fill:blue}", true], [".a{fill:blue}.b{fill:red}", true], [".a{fill:red!important}#p{fill:blue}", true], [".a{fill:blue}@media all{.a{fill:red}}", false], [".a{fill:url/**/(http://example.com/a)}", false], [".a{fill:red;.b{fill:blue}}", true]];
+  expect((await read(page, order.map(([css]) => path(css)))).map(({ red }) => red!.length === 1)).toEqual(order.map(([, red]) => red));
+  // a drawing property only; its own style over the sheet's; a sheet for print is not for the screen
+  expect((await read(page, [path(".a{position:fixed;inset:0;z-index:9;--x:1}"), path(".a{fill:red}", 'style="fill:blue"'), `<style media="print">.a{fill:red}</style>${path("")}`])).map(({ red, styles }) => [red, styles])).toEqual([[[], 0], [[], 1], [[], 0]]);
 });
 
-test("a sheet's ordinary selectors reach their shapes", async ({ page }) => {
-  const drawing = '<g id="Layer_1" class="node top"><g class="a"><rect class="a b cls-1" id="r1" width="9"/><rect class="c" id="c" fill="none"/></g></g><path id="Group_(copy)" d="M7 7"/><path id="1a" class="x:y" d="M0 0"/>';
-  const reach: [string, string[]][] = [[".cls-1", ["r1"]], ["#r1", ["r1"]], ["g .a rect.b", ["r1"]], [".a.b", ["r1"]], ["rect:not(.c)", ["r1"]], ["rect:not([fill])", ["r1"]], ["#Layer_1 > g > rect:first-child", ["r1"]], ["rect:nth-child(2n+1)", ["r1"]], ["rect:first-of-type", ["r1"]], ["#r1 + rect", ["c"]], ["#Layer_1>g>.a", ["r1"]], [".node.top .a .b", ["r1"]], ['[class="a b cls-1"]', ["r1"]],
-    ["rect.b, path.none", ["r1"]], [":is(.b)", ["r1"]], ["#Group_\\(copy\\)", ["M7 7"]], ["#\\31 a", ["1a"]], [".x\\:y", ["1a"]], ["g:hover, #r1", ["r1"]], ["svg g g rect.cls-1", ["r1"]]];
-  const got = await page.evaluate(async ({ drawing, selectors }: { drawing: string; selectors: string[] }) => {
-    const { legacySvg } = await import(/* @vite-ignore */ "/src/core/legacySvg.ts" as string);
-    return selectors.map((selector) => {
-      const shape = legacySvg(`<svg><style>${selector}{fill:red}</style>${drawing}</svg>`);
-      return [selector, shape && [...shape.querySelectorAll("rect, path")].filter((el: any) => el.style.fill === "red").map((el: any) => el.id || el.getAttribute("d"))];
-    });
-  }, { drawing, selectors: reach.map(([selector]) => selector) });
-  expect(got).toEqual(reach);
+test("a drawing of any length is read at once, and drawn without its sheet when that asks for too much", async ({ page }) => {
+  test.setTimeout(120_000);
+  const paths = (n: number, more = "") => `<path${more}/>`.repeat(n), nest = (n: number, inside: string) => '<g class="a">'.repeat(n) + inside + "</g>".repeat(n), sheet = (rule: string, times = 1) => `<style>${`${rule}{fill:red}`.repeat(times)}</style>`;
+  const heavy: Record<string, string> = {
+    siblings: sheet("[y]+*+*+*~*~*~*") + paths(28_000), "three siblings": sheet("[y]+*~*") + paths(28_000), "by place": sheet(":nth-last-child(3n+1)") + paths(28_000), "by value": sheet('[d*="ab"]'.repeat(8000)) + `<path d="${"a".repeat(100_000)}"/>`, "200 parts": sheet(`[y]+${"*+".repeat(200)}*~*`) + paths(5000), "looks inside": sheet("* :has(*)", 200) + nest(400, paths(20_000)),
+    "brackets in brackets": sheet(":is(:is(:is(:is(:is(:is(:empty *) *) *) *) *) *) *") + nest(60, paths(1)), "many rules, many shapes": sheet(".a", 8000) + paths(7000, ' class="a"'), "deep, no match": sheet(".b .a .a path", 400) + nest(450, paths(20_000)), "many selectors": sheet(`${".a,".repeat(30_000)}.a`) + paths(5700, ' class="a"'), "many names": sheet(".a", 8000) + paths(1, ` class="${"a ".repeat(48_000)}"`), "one long rule": `<style>.a{font-family:"${"x".repeat(99_000)}"}</style>` + paths(5700, ' class="a"'),
+  };
+  const got = await read(page, Object.values(heavy));
+  Object.keys(heavy).forEach((what, i) => {
+    expect(got[i].took, what).toBeLessThan(2500);
+    expect(got[i].red, `${what}: it is drawn`).not.toBeNull();
+  });
+  for (const what of ["many rules, many shapes", "deep, no match", "one long rule"]) expect(got[Object.keys(heavy).indexOf(what)].styles, `${what}: all or none`).toBe(0);
+  const [ordinary] = await read(page, [`<style>${Array.from({ length: 1000 }, (_, i) => `.c${i}{fill:red}`).join("")}</style>${Array.from({ length: 5000 }, (_, i) => `<path class="c${i % 1000}"/>`).join("")}`]);
+  expect(ordinary.red).toHaveLength(5000);
 });
 
 test("a drawing's own sheet colors its own shapes", async ({ page }) => {

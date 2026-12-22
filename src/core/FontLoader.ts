@@ -122,7 +122,7 @@ export function loadFont(fontFamily: string): Promise<void> {
 
     link.onerror = () => {
       pendingLoads.delete(lower);
-      console.warn("FONT_DEBUG: Failed to load font:", primaryFont);
+      console.warn("FONT_DEBUG: not loaded:", primaryFont);
       // Resolve anyway — don't block rendering for a font failure
       resolve();
     };

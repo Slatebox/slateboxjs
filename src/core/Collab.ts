@@ -251,7 +251,7 @@ export class Collab {
       try {
         await ready;
       } catch (error) {
-        console.error("COLLAB_DEBUG: Failed to initialize collaboration:", error);
+        console.error("COLLAB_DEBUG: not started:", error);
         return;
       }
     }
@@ -735,7 +735,7 @@ export class Collab {
   public exe(pkg: SlatePackage): Promise<unknown> | void {
     const invoker = this.slate.invoker;
     if (!invoker) {
-      console.warn("COLLAB_DEBUG: No invoker available");
+      console.warn("COLLAB_DEBUG: No invoker");
       return;
     }
     let pending: Promise<unknown> | undefined;

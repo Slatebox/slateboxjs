@@ -123,46 +123,15 @@ function setMarker(con, sourceMarker, targetMarker, markersContainer) {
   con.markerSourceType = sourceMarker || "null";
   con.markerTargetType = targetMarker || "null";
 
-  // Clean up existing markers
-  if (con.markerSource) {
-    con.markerSource.element.remove();
-    con.connector.attr("marker-start", null);
+  for (const [marker, attribute, type, isSource] of [["markerSource", "marker-start", sourceMarker, true], ["markerTarget", "marker-end", targetMarker, false]]) {
+    // Clean up the existing marker
+    if (con[marker]) {
+      con[marker].element.remove();
+      con.connector.attr(attribute, null);
+    }
+    con[marker] = createMarker(type, 0, isSource, con.strokeWidth, con.markers || markersContainer, con.color);
+    if (con[marker]) con.connector.attr(attribute, "url(#" + con[marker].id + ")");
   }
-  if (con.markerTarget) {
-    con.markerTarget.element.remove();
-    con.connector.attr("marker-end", null);
-  }
-
-  // Set source marker
-  if (sourceMarker && sourceMarker !== "null") {
-    con.markerSource = createMarker(
-      sourceMarker,
-      0,
-      true,
-      con.strokeWidth,
-      con.markers || markersContainer,
-      con.color
-    );
-    con.connector.attr("marker-start", "url(#" + con.markerSource.id + ")");
-  } else {
-    con.markerSource = null;
-  }
-
-  // Set target marker
-  if (targetMarker && targetMarker !== "null") {
-    con.markerTarget = createMarker(
-      targetMarker,
-      0,
-      false,
-      con.strokeWidth,
-      con.markers || markersContainer,
-      con.color
-    );
-    con.connector.attr("marker-end", "url(#" + con.markerTarget.id + ")");
-  } else {
-    con.markerTarget = null;
-  }
-
   return con;
 }
 
@@ -178,10 +147,7 @@ function setMarker(con, sourceMarker, targetMarker, markersContainer) {
  * @return {Connectable} The connectable instance.
  */
 function setMarkerSettings(con, sourceMarker, targetMarker) {
-  con.markerSourceType = sourceMarker || "null";
-  con.markerTargetType = targetMarker || "null";
-  setMarker(con, con.markerSourceType, con.markerTargetType);
-  return con;
+  return setMarker(con, sourceMarker, targetMarker);
 }
 
 /**
@@ -215,13 +181,8 @@ function setStrokeWidth(con, width) {
 function setConnectorColor(con, color) {
   con.color = color;
   con.connector.stroke(color).attr("stroke-width", con.strokeWidth);
-  if (con.markerSource) {
-    con.markerSource.element.children().forEach(function (child) {
-      if (child.type === "path") child.fill(color);
-    });
-  }
-  if (con.markerTarget) {
-    con.markerTarget.element.children().forEach(function (child) {
+  for (const marker of [con.markerSource, con.markerTarget]) {
+    marker?.element.children().forEach((child) => {
       if (child.type === "path") child.fill(color);
     });
   }

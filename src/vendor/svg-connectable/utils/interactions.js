@@ -5,13 +5,6 @@
 import { isSecondaryPress } from "../../../core/secondaryPress";
 
 /**
- * Helper function to check if a plugin method is available
- */
-function hasMethod(element, methodName) {
-  return element && typeof element[methodName] === "function";
-}
-
-/**
  * selectConnector
  * Shows handles for this connector and hides them for others
  *
@@ -76,10 +69,7 @@ function setupClickHandlers(con, activeConnectorRef) {
   function handleMouseUp(event) {
     if (!mouseDownPos) return;
 
-    // Calculate distance moved
-    const dx = event.clientX - mouseDownPos.x;
-    const dy = event.clientY - mouseDownPos.y;
-    const distance = Math.sqrt(dx * dx + dy * dy);
+    const distance = Math.hypot(event.clientX - mouseDownPos.x, event.clientY - mouseDownPos.y);
 
     // Only trigger click if mouse didn't move significantly (not a pan/drag)
     if (distance < DRAG_THRESHOLD) {
@@ -89,9 +79,7 @@ function setupClickHandlers(con, activeConnectorRef) {
       // NOT call the old toggleSelection here: it left the connector "selected"
       // with a deselect that only fired on a bare-container click, which made
       // the canvas feel stuck (only pannable) until a refresh.
-      if (typeof con.onLineClick === "function") {
-        con.onLineClick(event);
-      }
+      con.onLineClick?.(event);
     }
 
     mouseDownPos = null;
@@ -106,12 +94,11 @@ function setupClickHandlers(con, activeConnectorRef) {
   }
 
   // Use mousedown/mouseup for click detection instead of .click()
-  con.hitArea.on("mousedown", handleMouseDown);
-  con.hitArea.on("mouseup", handleMouseUp);
-  con.hitArea.on("contextmenu", handleContextMenu);
-  con.connector.on("mousedown", handleMouseDown);
-  con.connector.on("mouseup", handleMouseUp);
-  con.connector.on("contextmenu", handleContextMenu);
+  for (const part of [con.hitArea, con.connector]) {
+    part.on("mousedown", handleMouseDown);
+    part.on("mouseup", handleMouseUp);
+    part.on("contextmenu", handleContextMenu);
+  }
 }
 
 /**
@@ -150,151 +137,25 @@ function setType(con, type) {
 }
 
 /**
- * makeSelectable
- * Makes the source and target elements selectable (requires @svgdotjs/svg.select.js)
- *
- * @name makeSelectable
- * @function
- * @param {Connectable} con The connectable instance
- * @param {Object} options Options for the select plugin
- * @return {Connectable} The connectable instance.
- */
-function makeSelectable(con, options) {
-  options = options || {};
-
-  if (hasMethod(con.source, "select")) {
-    con.source.select(options);
-  } else {
-    console.warn(
-      "svg.select.js plugin not available. Install @svgdotjs/svg.select.js to use selection features."
-    );
-  }
-
-  if (hasMethod(con.target, "select")) {
-    con.target.select(options);
-  } else {
-    console.warn(
-      "svg.select.js plugin not available. Install @svgdotjs/svg.select.js to use selection features."
-    );
-  }
-
-  return con;
-}
-
-/**
- * makeDraggable
- * Makes the source and target elements draggable (requires @svgdotjs/svg.draggable.js)
- *
- * @name makeDraggable
- * @function
- * @param {Connectable} con The connectable instance
- * @param {Object} options Options for the draggable plugin
- * @return {Connectable} The connectable instance.
- */
-function makeDraggable(con, options) {
-  options = options || {};
-
-  if (hasMethod(con.source, "draggable")) {
-    con.source.draggable(); // Enable with defaults
-    // Bind connector updates to new drag events (these should already be bound)
-  } else {
-    console.warn(
-      "svg.draggable.js plugin not available. Install @svgdotjs/svg.draggable.js to use dragging features."
-    );
-  }
-
-  if (hasMethod(con.target, "draggable")) {
-    con.target.draggable(); // Enable with defaults
-    // Bind connector updates to new drag events (these should already be bound)
-  } else {
-    console.warn(
-      "svg.draggable.js plugin not available. Install @svgdotjs/svg.draggable.js to use dragging features."
-    );
-  }
-
-  return con;
-}
-
-/**
- * makeResizable (experimental)
- * Adds resize handles if svg.resize.js is available
- */
-function makeResizable(con, options) {
-  options = options || {};
-
-  if (hasMethod(con.source, "resize")) {
-    con.source.resize(options);
-    // Resize event handlers are already bound above
-  } else {
-    console.warn(
-      "svg.resize.js plugin not available. Install @svgdotjs/svg.resize.js to use resize features."
-    );
-  }
-
-  if (hasMethod(con.target, "resize")) {
-    con.target.resize(options);
-    // Resize event handlers are already bound above
-  } else {
-    console.warn(
-      "svg.resize.js plugin not available. Install @svgdotjs/svg.resize.js to use resize features."
-    );
-  }
-
-  return con;
-}
-
-/**
  * makeInteractive
- * Makes the source and target elements both selectable, draggable and resizable (requires interactive plugins)
+ * Makes the source and target elements draggable, selectable and resizable, each with its own optional svg.js plugin
  *
  * @name makeInteractive
  * @function
  * @param {Connectable} con The connectable instance
  * @param {Object} selectOptions Options for the select plugin
- * @param {Object} dragOptions Options for the draggable plugin
+ * @param {Object} dragOptions Not used: dragging is enabled with its defaults
  * @param {Object} resizeOptions Options for the resize plugin
- * @param {Function} onMakeInteractive Optional callback fired when interactive features are successfully enabled
  * @return {Connectable} The connectable instance.
  */
-function makeInteractive(
-  con,
-  selectOptions,
-  dragOptions,
-  resizeOptions,
-  onMakeInteractive
-) {
-  // Provide default options if not specified
-  selectOptions = selectOptions || {};
-  dragOptions = dragOptions || {};
-  resizeOptions = resizeOptions || {};
-
-  // Check which plugins are available before applying them
-  const availablePlugins = {
-    draggable:
-      hasMethod(con.source, "draggable") && hasMethod(con.target, "draggable"),
-    selectable:
-      hasMethod(con.source, "select") && hasMethod(con.target, "select"),
-    resizable:
-      hasMethod(con.source, "resize") && hasMethod(con.target, "resize"),
-  };
-
-  // Initialise dragging first so the draggable plugin captures the primary
-  // pointer events before any overlay elements are added by the selector.
-  makeDraggable(con, dragOptions);
-  makeSelectable(con, selectOptions);
-  makeResizable(con, resizeOptions);
-
-  // Call the callback if provided and at least one plugin is available
-  if (onMakeInteractive && typeof onMakeInteractive === "function") {
-    const hasAnyPlugin =
-      availablePlugins.draggable ||
-      availablePlugins.selectable ||
-      availablePlugins.resizable;
-    if (hasAnyPlugin) {
-      onMakeInteractive(con, availablePlugins);
+function makeInteractive(con, selectOptions, dragOptions, resizeOptions) {
+  // Dragging first, so its plugin captures the primary pointer events before the selector adds any overlay elements.
+  for (const [plugin, options] of [["draggable"], ["select", selectOptions || {}], ["resize", resizeOptions || {}]]) {
+    for (const end of [con.source, con.target]) {
+      if (typeof end?.[plugin] !== "function") console.warn(`svg.${plugin}.js is not installed`);
+      else end[plugin](options);
     }
   }
-
   return con;
 }
 
@@ -304,8 +165,5 @@ export {
   setupClickHandlers,
   setHandleVisibility,
   setType,
-  makeSelectable,
-  makeDraggable,
-  makeResizable,
   makeInteractive,
 };

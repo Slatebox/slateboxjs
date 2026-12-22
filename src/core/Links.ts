@@ -117,7 +117,7 @@ export class Links {
       try {
         if (follow({ ...this.linkData }, event, this.node) === true) return;
       } catch (e) {
-        console.warn("LINKS: the host could not follow the link", e);
+        console.warn("LINKS: not followed", e);
       }
     }
 
