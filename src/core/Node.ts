@@ -4238,6 +4238,9 @@ export class Node {
     // Create container for all connection handles at canvas level
     // IMPORTANT: Must be outside svgGroup to avoid affecting group's bbox during drag
     this.connectionHandles.container = this.slate.canvas.group();
+    // Made late (when the note first shows its dots), it lands on top of everything: the line ends go back over it, so
+    // a line's end sitting on a plug is the line's to grab (WebKit ordered it so, and then the plug took the press).
+    (this.slate as any).markersContainer?.front();
     // The circles sit just OUTSIDE the node, so moving from node → circle briefly
     // leaves the node's hover region. Keep them alive while the pointer is over
     // the handle container (cancels the hide debounce).
