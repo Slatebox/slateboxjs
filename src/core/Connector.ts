@@ -480,11 +480,6 @@ export class Connector {
   }
 
   public disconnectAll(): void {
-    debugLog(
-      "CONNECTOR_DEBUG: Disconnecting all connections for node",
-      this.node.id
-    );
-
     const connectionIds = Array.from(this.connections.keys());
     for (const connectionId of connectionIds) {
       this.disconnectById(connectionId);

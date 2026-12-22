@@ -214,10 +214,6 @@ export class Relationships {
     // svg.connectable.js handles position updates automatically during drag
     // This method is here for compatibility with v1 API
     // and for any manual refresh needs
-    debugLog(
-      "RELATIONSHIP_DEBUG: Refreshing associations for",
-      this.node.id
-    );
   }
 
   /**

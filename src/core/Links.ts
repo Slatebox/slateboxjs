@@ -121,23 +121,11 @@ export class Links {
       }
     }
 
-    switch (this.linkData.type) {
-      case "url":
-        if (this.linkData.data && typeof window !== "undefined") {
-          // Only an address that opens a page, a mail or a call (never javascript: or data:), and that page gets no
-          // hold on this one.
-          const address = webAddress(this.linkData.data);
-          if (address) window.open(address, "_blank", "noopener");
-        }
-        break;
-      case "currentSlate":
-      case "externalSlate":
-        // Delegate to app via events
-        debugLog(
-          "LINKS_DEBUG: Navigate to slate",
-          this.linkData.data
-        );
-        break;
+    // A link to a slate is the app's to follow (above). Only an address that opens a page, a mail or a call (never
+    // javascript: or data:), and that page gets no hold on this one.
+    if (this.linkData.type === "url" && this.linkData.data && typeof window !== "undefined") {
+      const address = webAddress(this.linkData.data);
+      if (address) window.open(address, "_blank", "noopener");
     }
   }
 
