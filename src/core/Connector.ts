@@ -464,7 +464,7 @@ export class Connector {
 
       // Remove reverse connection from target node (unique-id keyed, matching
       // how it was stored in connectTo — so parallel edges clean up individually).
-      if (connection.target && connection.target.connector) {
+      if (connection.target?.connector) {
         const reverseId = `${connection.target.id}<-${connectionId}`;
         connection.target.connector.connections.delete(reverseId);
       }
@@ -741,7 +741,7 @@ export class Connector {
       try {
         this.applyEndDrop(connection, which, isPhantom ? null : targetNodeId, point);
       } catch (e) {
-        console.warn("CONNECTOR_DEBUG: endpoint change → model failed:", e);
+        console.warn("CONNECTOR_DEBUG: Failed to update model:", e);
       }
     }, 0);
   }
@@ -924,11 +924,11 @@ export class Connector {
   private wireHandleReveal(con: any): void {
     const handleEls = (): any[] =>
       [con.sourceHandle?.element, con.targetHandle?.element].filter(
-        (h: any) => h && h.node
+        (h: any) => h?.node
       );
     // The marks on the ends show and hide with their handles.
     const marks = (): any[] =>
-      [con.sourceHandle?.glyph, con.targetHandle?.glyph].filter((g: any) => g && g.node);
+      [con.sourceHandle?.glyph, con.targetHandle?.glyph].filter((g: any) => g?.node);
     const reveal = (visible: boolean): void => {
       [...handleEls(), ...marks()].forEach((h: any) => {
         if (visible) h.node.classList.add("connector-handle--revealed");

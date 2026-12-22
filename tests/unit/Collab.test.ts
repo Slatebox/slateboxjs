@@ -95,7 +95,7 @@ describe("Collab", () => {
     // The host page writes a peer's color into its own styles.
     it("gives a color only when it is one plain color, else gray", () => {
       const collab = new Collab(mockSlate);
-      const given = ["#2d6cdf", "teal", "red;background-image:url(//elsewhere.example/x)", "red}html{background-image:url(//elsewhere.example/x)}x{color:red", "url(//elsewhere.example/x)", "\\75rl(x)", "red\n", "", null, 7, { a: 1 }, undefined];
+      const given = ["#2d6cdf", "teal", "red;x:y", "red}a{b:c", "url(//elsewhere.example/x)", "\\75rl(x)", "red\n", "", null, 7, { a: 1 }, undefined];
       (collab as any).clientID = -1;
       (collab as any).awareness = { getStates: () => new Map<number, any>([...given.map((color, i) => [i, { user: { name: "Ada", color } }] as [number, any]), [99, {}]]) };
       expect(collab.getCollabUsers().map((user) => user.color)).toEqual(["#2d6cdf", "teal", ...Array(7).fill("#999"), "#999", "#999", "#999", "#999"]);

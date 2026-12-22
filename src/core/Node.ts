@@ -2650,7 +2650,7 @@ export class Node {
     }
 
     // Disable owned sub-modules (each handles its own cleanup)
-    if (this.resizeRotate && this.resizeRotate.isEnabled()) {
+    if (this.resizeRotate?.isEnabled()) {
       this.resizeRotate.disable();
     }
     if (this.connector && (this.connector as any).isActive) {
@@ -4022,7 +4022,7 @@ export class Node {
         // falls back to the bbox edge if the outline can't be resolved.
         const oEdge = (node: any, opt: any, px: number, py: number) => {
           try {
-            const g = node && node.svgGroup;
+            const g = node?.svgGroup;
             if (g) {
               const q = getClosestPointOnEdge(g, [px, py]);
               if (q && isFinite(q[0]) && isFinite(q[1]))

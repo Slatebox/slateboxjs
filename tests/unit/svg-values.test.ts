@@ -26,7 +26,7 @@ const REFUSED = [
   `\\75rl(https:${AT}#f)`, `\\75 rl(https:${AT}#f)`, `\\000075rl(https:${AT}#f)`, `u\\72l(https:${AT}#f)`, `\\url(https:${AT}#f)`, `ur\\l(https:${AT}#f)`, "\\", "red\\9",
   `image-set("https:${AT}" 1x)`, `IMAGE-SET('https:${AT}' 1x)`, `-webkit-image-set(url(https:${AT}) 1x)`, `image-set("#a" 1x, "https:${AT}" 2x)`, `image-set(url(#a) 1x, "https:${AT}" 2x)`,
   `image("https:${AT}")`, `cross-fade(url(#a), "https:${AT}")`, `-webkit-cross-fade(url(https:${AT}), url(#a), 50%)`, `src("https:${AT}")`, `src(var(--x))`,
-  "element(#a)", "-moz-element(#a)", "paint(worklet)", "attr(data-x type(<url>))", "env(x)", "expression(alert(1))", "unknown-fn(1)", "linear-gradient(red, blue)",
+  "element(#a)", "-moz-element(#a)", "paint(worklet)", "attr(data-x type(<url>))", "env(x)", "expression(alert(1))", "unknown-fn(1)", "rgb (1, 2, 3)", "url (#a)", "translatex y(1)", "translate (1) other (2)", `light-dark(url(https:${AT}), red)`, `translate (url(https:${AT}))`, "light-dark(\\72 ed, red)", "linear-gradient(red, blue)",
   `url(#a) url(https:${AT}#f)`, `url(#a), url(https:${AT}#f)`, `url("#a) , url("https:${AT}")`, `rgb(url(https:${AT}))`, `translate(1) url(${AT})`,
   `url/**/(https:${AT})`, `u/**/rl(https:${AT})`, `/*(*/url(${AT})`,
   "ｕrl(https://elsewhere.example/x)", "uʀl(https://elsewhere.example/x)", "url（https://elsewhere.example/x）", "url\u0000(x)", "u\u200brl(https://elsewhere.example/x)", "url\u00a0(x)",
@@ -37,13 +37,18 @@ const PLAIN = [
   "none", "red", "currentColor", "inherit", "#fff", "#FFAA0080", "rgb(1, 2, 3)", "RGB(1 2 3 / 50%)", "rgba(1,2,3,.5)", "hsl(120, 50%, 50%)", "hsla(120deg 50% 50% / .3)",
   "color(display-p3 1 .3 .1)", "oklch(60% .1 20)", "lab(50% 1 2)", "hwb(1 2% 3%)", "color-mix(in srgb, red 40%, #fff)", "url(#a)", "url( '#a' )", 'url("#SVGID_1_")', "url(#a) #fff", "url(#a.b-c_1) none", "1", "-1.5e-3", "50%", "2px", "4 2 1", "4,2,1", "M0 0h1v1z",
   "translate(1, 2) rotate(45 5 5) scale(-1,1)", "matrix(1 0 0 1 .5 -.5)", "skewX(10) skewY(-3)", "scaleX(2)", "normal stroke fill", "blur(2px)", "drop-shadow(1px 2px 3px rgba(0,0,0,.3))",
-  "circle(40% at 50% 50%)", "polygon(0 0, 100% 0, 50% 100%)", "var(--ink, #123456)", "xMidYMid slice", "",
+  "light-dark(#fff, rgb(1 2 3))", "translate (1 2) rotate\n(45) matrix  (1 0 0 1 2 2)", "circle(40% at 50% 50%)", "polygon(0 0, 100% 0, 50% 100%)", "var(--ink, #123456)", "xMidYMid slice", "",
 ];
 
 /** Those that hold a call or an escape. (A look-alike bracket or letter makes no call: a browser reads it as plain words.) */
 const CALLS = REFUSED.filter((value) => /[\\(]/.test(value));
 
 describe("what a value may call", () => {
+  it("keeps a transform's name and its bracket together in stored artwork", () => {
+    const { svg } = sanitizeArtwork(art("transform", "translate (1 2)\trotate\n (45)")) as { svg: string };
+    expect(svg).toContain('transform="translate(1 2)\trotate(45)"');
+  });
+
   it("names every known call, and refuses the rest", () => {
     for (const value of PLAIN) expect(loadsNothing(value), value).toBe(true);
     for (const value of CALLS) expect(loadsNothing(value), value).toBe(false);

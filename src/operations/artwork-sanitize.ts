@@ -161,8 +161,8 @@ function parse(input: string): ArtworkElement {
     const name = nameMatch![0];
     p += name.length;
     if (!ELEMENTS.has(name)) refuse(`Artwork may not contain <${name.slice(0, 40)}>. Allowed: ${ARTWORK_ELEMENTS.join(", ")}.`);
-    if (stack.length === 0 && roots.length > 0) refuse("Artwork must be one <svg> element, with nothing before or after it.");
-    if (stack.length === 0 && name !== "svg") refuse(`Artwork must start with <svg>, not <${name}>.`);
+    if (!stack.length && roots.length) refuse("Artwork must be one <svg> element, with nothing before or after it.");
+    if (!stack.length && name !== "svg") refuse(`Artwork must start with <svg>, not <${name}>.`);
     if (stack.length >= MAX_DEPTH) refuse(`Artwork nests deeper than ${MAX_DEPTH} levels.`);
     elementCount += 1;
     if (elementCount > ARTWORK_LIMITS.maxElements) refuse(`Artwork has more than ${ARTWORK_LIMITS.maxElements} elements.`);
@@ -206,7 +206,7 @@ function parse(input: string): ArtworkElement {
   }
 
   if (stack.length) refuse(`Artwork never closes <${stack[stack.length - 1].name}>.`);
-  if (roots.length !== 1) refuse("Artwork must be one <svg> element.");
+  if (roots.length !== 1) refuse("Artwork must be one <svg> element, with nothing before or after it.");
   return roots[0];
 }
 
@@ -244,8 +244,9 @@ function checkAttribute(element: string, attr: string, value: string): string {
   }
   // (Only a path or a list of points is ever long.)
   if (!PLAIN_VALUE.test(withoutCalls(value)) || (value.length > 4000 && !/^(d|points)$/.test(attr)))
-    refuse(`Artwork's ${attr} on <${element}> must be plain values: url() only to its own parts, no script, data or import address.`);
-  return value;
+    refuse(`Artwork's ${attr} on <${element}> must be plain: url() only to its own parts, no script, data or import address.`);
+  // Only a transform's name can stand apart from its bracket: stored together, one form for every reader.
+  return value.replace(/\b\s+\(/g, "(");
 }
 
 /** Write a tree back out as markup. */
@@ -314,12 +315,12 @@ export function sanitizeArtwork(svg: string): SanitizeResult {
     const root = parse(svg.replace(/^﻿/, ""));
     const viewBox = viewBoxOf(root);
     const tokens = tokensIn(root);
-    if (tokens.size > ARTWORK_LIMITS.maxTokens) refuse(`Artwork uses ${tokens.size} token names; at most ${ARTWORK_LIMITS.maxTokens} are allowed.`);
+    if (tokens.size > ARTWORK_LIMITS.maxTokens) refuse(`Artwork uses ${tokens.size} token names; at most ${ARTWORK_LIMITS.maxTokens}.`);
     // The root always names its namespaces, first, so the markup stands alone as a file.
     const rest = root.attrs.filter(([name]) => name !== "xmlns" && name !== "xmlns:xlink");
     root.attrs = [["xmlns", SVG_NS], ...(usesXlink(root) ? [["xmlns:xlink", XLINK_NS] as [string, string]] : []), ...rest];
     const out = serializeArtwork(root);
-    if (out.length > ARTWORK_LIMITS.maxChars) refuse(`Artwork is ${out.length} characters once cleaned; at most ${ARTWORK_LIMITS.maxChars} are allowed.`);
+    if (out.length > ARTWORK_LIMITS.maxChars) refuse(`Artwork is ${out.length} characters once cleaned; at most ${ARTWORK_LIMITS.maxChars}.`);
     return { ok: true, svg: out, viewBox };
   } catch (error) {
     if (error instanceof Refusal) return { ok: false, message: error.message };

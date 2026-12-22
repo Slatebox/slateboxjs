@@ -553,7 +553,7 @@ export class Collab {
       const known = this.trades.get(id);
       if (known && known.r > r) return; // a newer trade is drawn its own way (see enforceStaleTrades)
       // Records written before they said which way the trade went: as the host told of it.
-      const as = (pkg.data as any).as ?? (known && known.r === r ? known.as : undefined);
+      const as = (pkg.data as any).as ?? (known?.r === r ? known.as : undefined);
       if (as === "card" && this.slate.nodes?.one?.(id)) cards.push(id);
     });
     for (const id of cards) {
@@ -859,7 +859,7 @@ export class Collab {
     if (!this.awareness) return [];
 
     const users: CollabUser[] = [];
-    // A peer's state is whatever its page sent: each field counts only as its own kind.
+    // Each field of a peer's state counts only as its own kind.
     const text = (value: unknown) => (typeof value === "string" ? value : "");
 
     this.awareness.getStates().forEach(({ user, cursor }: any, clientID: number) => {

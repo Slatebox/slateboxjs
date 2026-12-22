@@ -324,7 +324,7 @@ describe("BirdsEye", () => {
         return style;
       };
       expect(styleOf(6)).toBe("rgba(255, 255, 255, 0.95)");
-      expect(styleOf("0;background:url(//elsewhere.example/x);x:")).toBe("rgba(255, 255, 255, 0.95)");
+      expect(styleOf("0;background:red;x:")).toBe("rgba(255, 255, 255, 0.95)");
     });
 
     it("enable() does NOT create zoom controls when showZoomControls is false", () => {
