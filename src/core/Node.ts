@@ -567,7 +567,7 @@ export class Node {
       // Continue with the rest of the creation process
       this.finishCreate();
     } catch (error) {
-      console.error("NODE_DEBUG: Error in createAsync for", this.id, error);
+      console.error("NODE_DEBUG: createAsync:", this.id, error);
       this._initFailed = true;
       this._rejectReady(error);
     }
@@ -747,7 +747,7 @@ export class Node {
         if (this._destroyed || this.media) return;
         this.media = new module.MediaNote(this);
         if (this.options.media) this.media.render();
-      }).catch(error => console.warn("NODE: the video note could not load", error));
+      }).catch(error => console.warn("SLATE: the video could not load", error));
     }
 
     // A host policy may already claim this note (cursor, focus, pointer input).
@@ -2778,7 +2778,7 @@ export class Node {
       try {
         (this.backgroundRect as any).size?.(width, height);
       } catch (_) {
-        console.warn("NODE_DEBUG: Shape not resized:", _);
+        console.warn("NODE_DEBUG: not resized:", _);
       }
       this.redrawSizedOutline(width, height);
     }
@@ -3154,7 +3154,7 @@ export class Node {
           });
         }
       } catch (e) {
-        console.warn("NODE_DEBUG: children not placed:", e);
+        console.warn("NODE_DEBUG: not placed:", e);
       }
     }
 
@@ -4713,7 +4713,7 @@ export class Node {
       const newNode = this.slate.addNode(newNodeOptions);
 
       if (!newNode) {
-        console.error("Could not connect the new note");
+        console.error("NODE: not connected:");
         return;
       }
 
@@ -4739,10 +4739,10 @@ export class Node {
         } else {
           this.slate.announce(`Node added: ${newNode.options.text || "(unnamed)"}`);
         }
-      }).catch(error => console.error("Could not connect the new note", error));
+      }).catch(error => console.error("NODE: not connected:", error));
     } catch (error) {
       console.error(
-        "Could not connect the new note",
+        "NODE: not connected:",
         error
       );
     }
@@ -4795,7 +4795,7 @@ export class Node {
     // Fallback (relationships unavailable): visual-only connector
     if (!this.connector) {
       console.warn(
-        "CONNECTION_HANDLES_DEBUG: No connector for",
+        "NODE_DEBUG: No connector for",
         this.id
       );
       return;

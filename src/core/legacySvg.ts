@@ -26,13 +26,15 @@ type Styled = Element & ElementCSSInlineStyle;
  * others', an element's own style last of all. The rules are matched and written up to MAX_WORK, far past any drawing's
  * sheet (1,000 class rules over 5,000 shapes); past it, or past MAX_TIME, the shape is not drawn.
  *
- * A selector is one a drawing's sheet has: a few parts (.cls-1, #id, g .a, rect:not(.b), :nth-child(2n+1)), with nothing
- * but one plain name, state, attribute or number in a bracket. Any other is left out: what looks at an element's inside or
- * surroundings from within a bracket (:has, :not(g g)), or in many steps, reads the drawing over and over.
+ * A selector is one a drawing's sheet has: short, of a few parts (.cls-1, #id, g .a, a + b, rect:not(.b)), with the states
+ * named here and nothing but one plain name, state, attribute or number in a bracket. Any other is left out: one that looks
+ * at an element's inside or at all it stands beside (:has, a ~ b, :nth-last-child), or from within a bracket (:not(g g)),
+ * reads the drawing over and over. The app's reader of a deck's drawing has the same rule (svg-values.mjs plainSheet).
  */
 const MAX_WORK = 4e7;
 const MAX_TIME = 2000;
-const MAX_PARTS = 7;
+// 200 characters, a mark or a state not named above, or an eighth part.
+const LEFT_OUT = /^.{200}|[()~]|:(?!not|is|where|nth-child|(first|last|only)-)|([ >+]+[^ >+]+){7}/;
 function inlineStyles(doc: Document, well: Element): void {
   const rules: [number, string, string][] = [];
   for (const sheet of well.querySelectorAll<SVGStyleElement>("style")) {
@@ -40,24 +42,24 @@ function inlineStyles(doc: Document, well: Element): void {
     for (const { selectorText, style } of (sheet.sheet?.cssRules ?? []) as Iterable<CSSStyleRule>) {
       for (const selector of selectorText?.split(",") ?? []) {
         // (as the browser writes it: one space between parts, \( for a bracket in a name)
-        const bare = selector.replace(/\\.|\([-+\w.#:[\]="]+\)/g, "");
-        if (/:has|[()]/.test(bare) || bare.split(/[ >+~]+/).length > MAX_PARTS) continue;
+        if (LEFT_OUT.test(selector.replace(/\\.|\([-+\w.#:[\]="]{1,99}\)/g, ""))) continue;
         // ids, then classes, attributes and states, then names (close enough for a drawing's own sheet)
         const count = (part: string | RegExp) => selector.split(part).length;
-        rules.unshift([count("#") * 999 + count(/[.[:]/) * 99 + count(/\b[ >+~]/), selector, style.cssText]);
+        rules.unshift([count("#") * 999 + count(/[.[:]/) * 99 + count(/\b[ >+]/), selector, style.cssText]);
       }
     }
   }
   const all = well.querySelectorAll<Styled & { css?: string }>("*");
-  const start = Date.now();
+  const end = Date.now() + MAX_TIME;
   let left = MAX_WORK;
   for (const [, selector, css] of rules.sort((a, b) => b[0] - a[0])) {
-    left -= selector.length * all.length;
+    // (a browser may count a shape's place among the others anew for each)
+    left -= selector.length * all.length * (/nth/.test(selector) ? all.length / 16 : 1);
+    if (left < 0 || Date.now() > end) throw left;
     for (const el of well.querySelectorAll<Styled & { css?: string }>(selector)) {
-      left -= css.length * 9;
+      if ((left -= css.length * 9) < 0) throw left;
       el.css = css + (el.css ?? el.style.cssText);
     }
-    if (left < 0 || Date.now() - start > MAX_TIME) throw left;
   }
   for (const el of all) if (el.css) el.style.cssText = el.css;
 }

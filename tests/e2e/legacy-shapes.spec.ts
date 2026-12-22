@@ -75,8 +75,9 @@ test("a sheet with far more to match than any drawing's is not drawn, and the re
 
 test("a drawing of any length is read at once, whatever its sheet's rules are", async ({ page }) => {
   test.setTimeout(120_000);
-  const left = ["* :has(*)", "* :HAS(*)", "* :h\\61s(*)", "* :is(:has(*))", ":not(g g) *", ":is(g > g, g ~ g) *", ":where(g g g) *", ":nth-child(2n+1 of g g) *", ":not(:is(g)) *", "g g g g g g g g", "g > g g > g g > g g > g *"];
-  for (const rule of [...left, "g g g", "g ~ g *", "path ~ path", "path + path ~ path", ":not(g) > *", "g:nth-child(2n+1) *"]) for (const length of [20_000, 200_000]) {
+  const left = ["* :has(*)", "* :HAS(*)", "* :h\\61s(*)", "* :is(:has(*))", ":not(g g) *", ":is(g > g, g ~ g) *", ":where(g g g) *", ":nth-child(2n+1 of g g) *", ":not(:is(g)) *", "g g g g g g g g", "g > g g > g g > g g > g *",
+    "[y]+*+*+*~*~*~*", "[y]+*~*", "g ~ g *", "path + path ~ path", "path:nth-last-child(3n+1)", "path:nth-last-of-type(2)", "path:nth-of-type(3n+1)", ":-webkit-any(g) *", '[d*="ab"]'.repeat(60)];
+  for (const rule of [...left, "g g g", "[y]+*+*+*+*", "path + path", ":nth-child(3n+1)", "path:last-of-type", ":not(g) > *", "g:nth-child(2n+1) *"]) for (const length of [20_000, 200_000]) {
     const sheet = `<style>${`${rule}{fill:red}`.repeat(200)}path{stroke:blue}</style>`;
     const paths = "<path/>".repeat((length - sheet.length - 2800) / 7);
     const { took, stroke, fill } = await page.evaluate(async (svg: string) => {
@@ -90,9 +91,17 @@ test("a drawing of any length is read at once, whatever its sheet's rules are", 
   }
 });
 
+test("a rule by place is read as far as it stays quick: a larger drawing is not drawn", async ({ page }) => {
+  const drawn = await page.evaluate(async () => {
+    const { legacySvg } = await import(/* @vite-ignore */ "/src/core/legacySvg.ts" as string);
+    return [5000, 28_000].map((shapes) => Boolean(legacySvg(`<style>:nth-child(3n+1){fill:red}</style>${"<path/>".repeat(shapes)}`)));
+  });
+  expect(drawn).toEqual([true, false]);
+});
+
 test("a sheet's ordinary selectors reach their shapes", async ({ page }) => {
-  const drawing = '<g id="Layer_1" class="node top"><g class="a"><rect class="a b cls-1" id="r1" width="9"/><rect class="c" fill="none"/></g></g><path id="Group_(copy)" d="M7 7"/><path id="1a" class="x:y" d="M0 0"/>';
-  const reach: [string, string[]][] = [[".cls-1", ["r1"]], ["#r1", ["r1"]], ["g .a rect.b", ["r1"]], [".a.b", ["r1"]], ["rect:not(.c)", ["r1"]], ["rect:not([fill])", ["r1"]], ["#Layer_1 > g > rect:first-child", ["r1"]], ["rect:nth-child(2n+1)", ["r1"]], [".node.top .a .b", ["r1"]], ['[class="a b cls-1"]', ["r1"]],
+  const drawing = '<g id="Layer_1" class="node top"><g class="a"><rect class="a b cls-1" id="r1" width="9"/><rect class="c" id="c" fill="none"/></g></g><path id="Group_(copy)" d="M7 7"/><path id="1a" class="x:y" d="M0 0"/>';
+  const reach: [string, string[]][] = [[".cls-1", ["r1"]], ["#r1", ["r1"]], ["g .a rect.b", ["r1"]], [".a.b", ["r1"]], ["rect:not(.c)", ["r1"]], ["rect:not([fill])", ["r1"]], ["#Layer_1 > g > rect:first-child", ["r1"]], ["rect:nth-child(2n+1)", ["r1"]], ["rect:first-of-type", ["r1"]], ["#r1 + rect", ["c"]], ["#Layer_1>g>.a", ["r1"]], [".node.top .a .b", ["r1"]], ['[class="a b cls-1"]', ["r1"]],
     ["rect.b, path.none", ["r1"]], [":is(.b)", ["r1"]], ["#Group_\\(copy\\)", ["M7 7"]], ["#\\31 a", ["1a"]], [".x\\:y", ["1a"]], ["g:hover, #r1", ["r1"]], ["svg g g rect.cls-1", ["r1"]]];
   const got = await page.evaluate(async ({ drawing, selectors }: { drawing: string; selectors: string[] }) => {
     const { legacySvg } = await import(/* @vite-ignore */ "/src/core/legacySvg.ts" as string);

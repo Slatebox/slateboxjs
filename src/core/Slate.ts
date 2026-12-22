@@ -793,7 +793,7 @@ export class Slate {
     if (partsBuiltIn || presentationPart) startPresentation(presentationPart!);
     else loadPresentation().then(module => {
       if (!this._destroyed && !this.presentation) startPresentation(module);
-    }).catch(error => console.warn("SLATE: the presentation could not load", error));
+    }).catch(error => console.warn("SLATE: Present could not load", error));
     this.camera = new Camera(this);
     this.viewCull = viewCullHandle(this);
 
@@ -2400,7 +2400,7 @@ export class Slate {
         try {
           listener(selected);
         } catch (error) {
-          console.warn("SELECTION: a selection listener threw", error);
+          console.warn("SELECTION: a listener threw", error);
         }
       }
     });
