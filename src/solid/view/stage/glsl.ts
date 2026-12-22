@@ -5,10 +5,10 @@
  */
 import type { Answers } from "../scene";
 
-/** To a note: base, height, light (each: from, to, speed, start), their lengths and when a link's light wakes it, that length and how much of it is seen, its layer's move and whether it is a floor to others, what it stands on and how light its own color is, its fill. */
-export const NOTE_TEXELS = 8;
-/** To a line: its two notes and its heights over them, how far along the light is, how strong it glows, and the rest. */
-export const LINE_TEXELS = 4;
+/** To a note: base, height, light (each: from, to, speed, start), their lengths and when a link's light wakes it, that length and how much of it is seen, its layer's move and whether it is a floor to others, what it stands on and how light its own color is, its fill, how it gets up (radians, about which line, how far up its place) and the drum its words bend round, its turn, that drum's middle, what it is made of and whether its border is as wide on the screen at any zoom. */
+export const NOTE_TEXELS = 10;
+/** To a line: its two notes and its heights over them, how far along the light is, how strong it glows, the rest, its dashes (length, gap, from, to), and how far its ends follow a note that gets up. */
+export const LINE_TEXELS = 6;
 
 const CURVE = /* glsl */ `
 uniform float uT;
@@ -22,14 +22,29 @@ float poolAt(vec3 p) { p.xy -= uKey3.xy / uKey3.z * p.z; return uPoolOn * (1. - 
 export const stageAnswers = (row: number): Answers => ({
   vertex: /* glsl */ `
 uniform sampler2D uNotes, uLinks; uniform float uSpread, uBack, uDrawn; uniform vec3 uRimColor, uLineColor, uFloorDim, uFloorPool, uGround;
-varying float vLit, vFloor; varying vec3 vAt3; varying vec4 vOnto;
+varying float vLit, vFloor; varying vec3 vAt3; varying vec4 vOnto; flat varying vec4 vDash; varying float vRun;
 ${CURVE}${POOL}
 vec4 noteAt(float n, int k) { int i = int(n + .5) * ${NOTE_TEXELS} + k; return texelFetch(uNotes, ivec2(i % ${row}, i / ${row}), 0); }
 vec4 linkAt(float n, int k) { int i = int(n + .5) * ${LINE_TEXELS} + k; return texelFetch(uLinks, ivec2(i % ${row}, i / ${row}), 0); }
 // Where a note is now: its middle, its foot, and how much of its height it has.
 vec4 standAt(float n) { vec4 size = noteAt(n, 3); return vec4(itemAt(n, 0).xy, along(noteAt(n, 0), size.x), along(noteAt(n, 1), size.y)) + vec4(noteAt(n, 5).xyz * uSpread, 0.); }
+vec4 gBody = vec4(0.), gMore = vec4(0.);
+// A thing that stands swings up about its own foot line, further with every bit of its height.
+vec3 swung(vec3 p, float k) {
+  if (gBody.x <= 0.) return p;
+  float t = gBody.x * k, c = cos(t), s = sin(t); vec2 up = vec2(sin(gMore.x), cos(gMore.x)); float y = dot(p.xy, up);
+  return vec3(p.xy + up * (y * c - p.z * s - y), y * s + p.z * c);
+}
+// where: placeAt() of the same thing, which says how it stands.
+vec3 standOn(vec4 where, vec3 p) {
+  p.z *= where.w;
+  if (gBody.x > 0.) { float k = min(1., where.w); vec2 up = vec2(sin(gMore.x), cos(gMore.x)); p.xy -= up * gBody.y; p = swung(p, k); p.xy += up * (gBody.y + gBody.z * k); }
+  return p + where.xyz;
+}
+#define onItem(where, p) standOn(where, p)
 vec4 placeAt(float n) {
   vec4 on = noteAt(n, 6);
+  gBody = noteAt(n, 8); gMore = noteAt(n, 9);
   if (on.w < .5) return standAt(n);
   // The words on a line: between its two notes.
   vec4 over = noteAt(n, 0), a = standAt(on.x), b = standAt(on.y);
@@ -42,7 +57,7 @@ vec4 fillAt(float n) { return noteAt(n, 7); }
 vec4 hemAt(float n, vec3 p) {
   vec4 where = standAt(n), on = noteAt(n, 6); float level = 0.;
   if (on.x > -.5) { vec4 under = standAt(on.x); level = under.z + on.y * under.w; }
-  return vec4(p.xy + where.xy, level, 1. - smoothstep(0., 110., where.z - level));
+  return vec4(p.xy + where.xy, level, step(0., noteAt(n, 9).z) * (1. - smoothstep(0., 110., where.z - level)) * (noteAt(n, 8).x > 0. ? 1. - smoothstep(0., .3, where.w) : 1.));
 }
 float exposure(float n, vec3 p) { return max(lightOn(n), noteAt(n, 5).w * max(poolAt(p), uSpread * .8)); }
 vec3 exposed(vec3 c, float n, vec3 p) { return c * mix(vec3(1.), mix(uDim, vec3(1.), exposure(n, p)), uRoom); }
@@ -63,17 +78,17 @@ vec3 edgeAt(vec3 c, float n, vec3 p, vec2 way) {
   return c + uRimColor * uBack * uLight * smoothstep(.1, 1., dot(way, normalize(vec2(-uKey3.x, 1.)))) * (.1 + .3 * max(lightOn(n), .35));
 }
 void endsOf(float n, inout vec4 from, inout vec4 to) {
-  vec4 ends = linkAt(n, 0), more = linkAt(n, 3);
-  if (ends.x > -.5) { vec4 a = standAt(ends.x); from.xyz = vec3(noteAt(ends.x, 5).xy * uSpread, a.z + (ends.z + more.y * uSpread) * a.w); from.w *= inkAt(ends.x).a; }
-  if (ends.y > -.5) { vec4 b = standAt(ends.y); to.xyz = vec3(noteAt(ends.y, 5).xy * uSpread, b.z + (ends.w + more.z * uSpread) * b.w); from.w *= inkAt(ends.y).a; }
+  vec4 ends = linkAt(n, 0), more = linkAt(n, 3), up = linkAt(n, 5);
+  if (ends.x > -.5) { vec4 a = standAt(ends.x); from.xyz = vec3(noteAt(ends.x, 5).xy * uSpread + up.xy * min(1., a.w), a.z + (ends.z + more.y * uSpread) * a.w); from.w *= inkAt(ends.x).a; }
+  if (ends.y > -.5) { vec4 b = standAt(ends.y); to.xyz = vec3(noteAt(ends.y, 5).xy * uSpread + up.zw * min(1., b.w), b.z + (ends.w + more.z * uSpread) * b.w); from.w *= inkAt(ends.y).a; }
 }
 #define LIT_V(n, p) vLit = lightOn(n); vFloor = noteAt(n, 5).w; vAt3 = p; wordsOn(n, p)
 float linkLight(float n) { vec4 ends = linkAt(n, 0); return min(ends.x > -.5 ? lightOn(ends.x) : 1., ends.y > -.5 ? lightOn(ends.y) : 1.); }
-#define LINE_LIT(n, t, p) { vec4 run = linkAt(n, 1), glow = linkAt(n, 2), more = linkAt(n, 3); vLit = linkLight(n); vAt3 = vec3(more.x < 0. ? 1. - t : t, along(run, abs(more.x)), along(glow, max(1., abs(more.w)))); vFloor = more.w < 0. ? 1. : 0.; }
+#define LINE_LIT(n, t, p) { vec4 run = linkAt(n, 1), glow = linkAt(n, 2), more = linkAt(n, 3); vLit = linkLight(n); vAt3 = vec3(more.x < 0. ? 1. - t : t, along(run, abs(more.x)), along(glow, max(1., abs(more.w)))); vFloor = more.w < 0. ? 1. : 0.; vDash = linkAt(n, 4); vRun = at.z * to.w + frame.z; }
 `,
   fragment: /* glsl */ `
 precision highp float;
-uniform vec3 uFire; uniform float uWordLight, uAdded, uSpread; varying float vLit, vFloor; varying vec3 vAt3; varying vec4 vOnto;
+uniform vec3 uFire; uniform float uWordLight, uAdded, uSpread; varying float vLit, vFloor; varying vec3 vAt3; varying vec4 vOnto; flat varying vec4 vDash; varying float vRun;
 ${POOL}
 float shine(vec3 c) { return dot(c, vec3(.2126, .7152, .0722)); }
 vec3 roomOn(vec3 dim) { return mix(vec3(1.), mix(dim, vec3(1.), max(vLit, vFloor * max(poolAt(vAt3), uSpread * .8))), uRoom); }
@@ -95,7 +110,8 @@ void lightWords(inout vec4 c, bool picture, vec3 shade) {
 #define LIT_WORDS(c) lightWords(c, vKind == 1., mix(vec3(1.), uShade, (1. - getShadowMask()) * uFloor))
 // How far the light has come along a line: vAt3 is the place on the line, the front of the light and its strength.
 float runAt() { float ahead = vAt3.y * 1.14 - vAt3.x; return smoothstep(0., .14, ahead) * vAt3.z; }
-#define LIT_LINE(c) { float run = runAt(); c *= mix(vec3(1.), mix(uDim, vec3(1.), max(vLit, run)), uRoom); c = mix(c, uFire + vec3(.2, .16, .06) * uAdded, run * (1. - vFloor)); }
+// A dotted line is a row of round dots: its dash is no length at all.
+#define LIT_LINE(c) { if (vDash.x > 0. && vRun > vDash.z && vRun < vDash.w) { float all = vDash.x + vDash.y, u = mod(vRun - vDash.z, all), r = vDash.y * .2; if (vDash.x > .2 ? u > vDash.x : length(vec2(min(u, all - u), vAcross * r)) > r) discard; } float run = runAt(); c *= mix(vec3(1.), mix(uDim, vec3(1.), max(vLit, run)), uRoom); c = mix(c, uFire + vec3(.2, .16, .06) * uAdded, run * (1. - vFloor)); }
 `,
 });
 
@@ -114,9 +130,6 @@ void main() {
   vDark = vec2(1., color.a * at.w);
   gl_Position = projectionMatrix * viewMatrix * vec4(at.xy, at.z + .04, 1.);
 }`;
-/** The sides of a note with a border are the color of that, as its edge is. */
-export const stageSides = (own: string) => swap(own, "vColor = color;", "vColor = color; { vec4 line = itemAt(item, 3), size = itemAt(item, 4); vColor.rgb = mix(color.rgb, line.rgb, line.a * step(way.z, .5) * step(.01, size.x + size.y)); }");
-
 /** Words know the shadow that falls on them: the view's own shaders with the floor's way to look it up (SHADOW in ../scene.ts), which `LIT_WORDS` asks. */
 export const STAGE_WORDS = {
   vertex: (own: string, shadow: string) => swap(swap(own, "attribute float kind;", `${shadow}\nattribute float kind;`), "LIT_V(more.y, p);", "LIT_V(more.y, p); shadowAt(p, vec3(0., 0., 1.));"),

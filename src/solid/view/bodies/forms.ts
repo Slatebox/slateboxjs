@@ -19,7 +19,7 @@ export function askedOf(form: unknown): Asked {
 }
 
 /** How far a body swings up about its foot when it stands: a title, a picture. */
-export const LEAN = { title: 0.96, card: 1.02 };
+export const LEAN = { title: 0.96, card: 1.02, bar: 1.22 };
 
 export interface Body extends Skin {
   kind: string;
@@ -33,6 +33,8 @@ export interface Body extends Skin {
   seat: number;
   /** What it wears: nothing but its color, the fill of its top, or the whole note as the canvas draws it. */
   picture: "none" | "top" | "whole";
+  /** Its picture has places where nothing is: they show the page, and it is not there while the picture lies on it. */
+  hollow?: boolean;
   /** In the part's own frame, not the note's. */
   raw?: boolean;
 }
@@ -51,10 +53,16 @@ export interface Facts {
   linked: boolean;
   /** Other notes stand on it. */
   holding: boolean;
+  /** What stands on it is small, and in the middle of its front. */
+  carries?: boolean;
+  /** One of a row of bars on one foot line: a chart. */
+  bar?: boolean;
   /** It may stand up: nothing is joined to it, and there is room behind it. */
   free: boolean;
   image: boolean;
   border: number;
+  /** How far inside the outline what is drawn along it ends: a wall takes its color from there. */
+  dip?: number;
   picture: Body["picture"];
   asked: Asked;
   /** The note glows on the slate. */
@@ -91,11 +99,11 @@ function reachOf(ring: P[], c: P, words: Facts["words"]): number {
   return most;
 }
 
-interface Rise { c: P; high: number; seat: number; foot: number; rings: number; border: number; words: boolean; /** The way up: round, or straight as a cut stone's. */ straight?: boolean }
+interface Rise { dip: number; c: P; high: number; seat: number; foot: number; rings: number; border: number; words: boolean; /** The way up: round, or straight as a cut stone's. */ straight?: boolean }
 /** From the outline up to a flat seat for the words, or to a point of rest at its middle. */
-function rise(sheet: Sheet, ring: P[], { c, high, seat, foot, rings, border, words, straight }: Rise) {
+function rise(sheet: Sheet, ring: P[], { c, dip: deep, high, seat, foot, rings, border, words, straight }: Rise) {
   const wall = high * foot, up = (share: number) => { const t = Math.min(1, Math.max(0, (1 - share) / (1 - seat))); return wall + (high - wall) * (straight ? t : Math.sqrt(1 - (1 - t) ** 2)); };
-  const dip = toward(ring, c, 0.985);
+  const dip = toward(ring, c, Math.max(0.6, Math.min(0.985, 1 - deep / Math.max(1, nearest([ring], c)))));
   let row = sheet.row(ring, wall, 0, 0, dip), from = 1;
   sheet.loft(sheet.row(ring, 0, 0, 0, dip), row);
   const lined = border ? inset(ring, border) : null;
@@ -119,14 +127,17 @@ function rise(sheet: Sheet, ring: P[], { c, high, seat, foot, rings, border, wor
 }
 
 /** The subpaths of a note's own path that its outline has swallowed, in its frame: the lines drawn inside it. */
-export function linesInside({ path, w, h, rings }: Pick<Facts, "path" | "w" | "h" | "rings">): P[][] {
+export const linesInside = (facts: Pick<Facts, "path" | "w" | "h" | "rings">): P[][] => runsOf(facts, true);
+/** Pieces of an outline that its own fill rule leaves empty, though a border runs round them: a page's folded corner. */
+export const flapsOf = (facts: Pick<Facts, "path" | "w" | "h" | "rings">): P[][] => runsOf(facts, false);
+function runsOf({ path, w, h, rings }: Pick<Facts, "path" | "w" | "h" | "rings">, inside: boolean): P[][] {
   if (!path || path.length > 4000 || path.filter(([letter]) => letter === "M").length < 2) return [];
   const flat = flatPath(path, undefined, 0.05).filter(({ points }) => points.length > 1), [x, y, x2, y2] = boxOf(flat.flatMap(({ points }) => points)), sx = w / (x2 - x), sy = h / (y2 - y);
   if (!(sx > 0 && sy > 0 && Number.isFinite(sx * sy)) || flat.length > 24) return [];
   const place: Matrix = [sx, 0, 0, -sy, -w / 2 - x * sx, h / 2 + y * sy], all = flatPath(path, place, 0.15).filter(({ points }) => points.length > 2).map(({ points }) => points), size = Math.max(...all.map((ring) => Math.abs(area(ring))));
   const same = (a: P[], b: P[]) => { const p = middleOf(a), q = middleOf(b); return Math.abs(Math.abs(area(a)) / Math.abs(area(b)) - 1) < 0.04 && Math.hypot(p[0] - q[0], p[1] - q[1]) < 2; };
   return all.filter((ring) => Math.abs(area(ring)) < size * 0.97 && Math.abs(area(ring)) > size * 0.002)
-    .filter((ring) => { const c = middleOf(ring); return rings.some((outer) => area(outer) > 0 && within(outer, c)) && !rings.some((other) => area(other) < 0 && same(other, ring)); })
+    .filter((ring) => { const c = middleOf(ring); return rings.some((outer) => area(outer) > 0 && within(outer, c)) === inside && !rings.some((other) => area(other) < 0 && same(other, ring)); })
     .map((ring) => (area(ring) > 0 ? ring : [...ring].reverse()));
 }
 
@@ -139,7 +150,7 @@ function spanAt(ring: P[], y: number): [number, number] | null {
 
 /** → its body, or null when none could be made: then the exact part is drawn. */
 export function formOf(facts: Facts): Body | null {
-  const { tall: T, words, linked, holding, asked, border, name } = facts, level = LEVELS[facts.level] ?? LEVELS[2];
+  const { tall: T, words, linked, holding, asked, border, name, dip } = facts, level = LEVELS[facts.level] ?? LEVELS[2];
   const rings = level.off ? facts.rings.map((ring) => simpler(ring, level.off)) : facts.rings, outs = rings.filter((ring) => area(ring) > 0), ring = outs[0];
   if (!ring || T <= 0) return null;
   const [x0, y0, x1, y1] = boxOf(outs.flat()), w = x1 - x0, h = y1 - y0, s = Math.min(w, h), long = Math.max(w, h), c = middleOf(ring), seat = words ? 1 : 0;
@@ -150,29 +161,32 @@ export function formOf(facts: Facts): Body | null {
     const skin = sheet.skin(crease), material = MATERIAL[asked.material ?? (facts.glows ? "glow" : "matte")];
     return { ...skin, ...PLAIN, kind, material, seat: skin.max[2], picture: facts.picture, ...more, ...(asked.material && { material }) };
   };
-  const slab = (kind = "slab", round = Math.min(7, s * 0.08), to = T, more: Partial<Body> = {}) => make(kind, 40, (sheet) => Boolean(plate(sheet, rings, { to, round, steps: level.steps, border, seat, under: true })), more) ?? make(kind, 40, (sheet) => Boolean(plate(sheet, rings, { to, round: 0, steps: 1, seat, under: true })), more, 0.02);
+  const slab = (kind = "slab", round = Math.min(7, s * 0.08), to = T, more: Partial<Body> = {}) => make(kind, 40, (sheet) => Boolean(plate(sheet, rings, { to, round, steps: level.steps, border, seat, dip, under: true })), more) ?? make(kind, 40, (sheet) => Boolean(plate(sheet, rings, { to, round: 0, steps: 1, seat, dip, under: true })), more, 0.02);
   const glossy = { material: MATERIAL.glossy }, stands = facts.free && asked.pose !== "lies" ? LEAN.card : 0;
 
-  if (holding) return slab("tray", Math.min(5, T / 2));
+  const inner = outs.length === 1 && (!holding || facts.carries) ? linesInside(facts) : [], ellipse = (r: P[]) => { const [a, b, d, e] = boxOf(r); return Math.abs(area(r) / ((d - a) * (e - b)) - Math.PI / 4) < 0.03; };
+  const auto = !asked.body, lid = auto || asked.body === "drum" ? inner.find((r) => { const [a, b, d, e] = boxOf(r); return Math.abs(a - x0) < 0.02 * w && Math.abs(d - x1) < 0.02 * w && Math.abs(e - y1) < 0.04 * h && e - b < 0.6 * h && ellipse(r); }) : undefined;
+  if (holding && !lid) return slab("tray", Math.min(5, T / 2));
+  if (facts.bar && auto) return slab("bar", Math.min(5, s * 0.07), Math.min(T, s * 0.8), { hinge: LEAN.bar, foot: y0 });
   if (asked.body === "slab") return slab();
   if (facts.image || asked.body === "panel") return slab("panel", 2.5, 10, { hinge: stands, foot: y0 });
   const plainBox = /^(rounded)?rectangle$/.test(name);
   if (plainBox && !asked.body) return slab();
 
-  const inner = outs.length === 1 ? linesInside(facts) : [], ellipse = (r: P[]) => { const [a, b, d, e] = boxOf(r); return Math.abs(area(r) / ((d - a) * (e - b)) - Math.PI / 4) < 0.03; };
-  const auto = !asked.body;
   if (auto || asked.body === "drum") {
-    const lid = inner.find((r) => { const [a, b, d, e] = boxOf(r); return Math.abs(a - x0) < 0.02 * w && Math.abs(d - x1) < 0.02 * w && Math.abs(e - y1) < 0.04 * h && e - b < 0.6 * h && ellipse(r); });
-    if (lid) { const made = make("drum", 50, (sheet) => { drum(sheet, ring, lid, level.round, h > 0.5 * w); }, { ...glossy, ...drumOf(ring, lid) }, 0.03); if (made) return made; }
+    if (lid) { const made = make("drum", 50, (sheet) => { drum(sheet, ring, lid, level.round, h > 0.5 * w, words); }, { ...glossy, ...drumOf(ring, lid) }, 0.15); if (made) return made; }
+    if (holding) return slab("tray", Math.min(5, T / 2));
     const end = inner.find((r) => { const [a, b, d, e] = boxOf(r); return Math.abs(b - y0) < 0.03 * h && Math.abs(e - y1) < 0.03 * h && (Math.abs(a - x0) < 0.02 * w || Math.abs(d - x1) < 0.02 * w) && d - a < 0.5 * w && ellipse(r); });
     if (end) { const made = make("pipe", 50, (sheet) => pipe(sheet, ring, end, level.round), { ...glossy, seat: h / 2 }, 0.02); if (made) return made; }
   }
-  if (inner.length && auto) {
+  const flaps = facts.picture === "whole" && outs.length === 1 ? flapsOf(facts) : [];
+  if ((inner.length || flaps.length) && auto) {
     // What is drawn inside an outline stands a little higher than what is round it.
     const made = make("layers", 40, (sheet) => {
-      if (!plate(sheet, rings, { to: T, round: 4, steps: level.steps, border, seat, under: true })) return false;
-      for (const r of inner.sort((a, b) => area(b) - area(a))) { const smaller = inset(r, 0.8) ?? r, before = sheet.tri.length; if (!plate(sheet, [smaller], { from: T - 1, to: T + 5, round: 2.5, steps: Math.min(2, level.steps), rim: INNER, seat })) sheet.tri.length = before; }
-    }, { seat: T + 5 }, 9);
+      if (!plate(sheet, rings, { to: T, round: 4, steps: level.steps, border, seat, dip, under: true })) return false;
+      for (const r of inner.sort((a, b) => area(b) - area(a))) { const smaller = inset(r, 0.8) ?? r, before = sheet.tri.length; if (!plate(sheet, [smaller], { from: T - 1, to: T + 5, round: 2.5, steps: Math.min(2, level.steps), rim: INNER, seat, dip })) sheet.tri.length = before; }
+      for (const r of flaps) plate(sheet, [r], { from: T - 6, to: T - 1, round: 1.5, steps: 1, rim: INNER, under: true });
+    }, { seat: inner.length ? T + 5 : T, hollow: flaps.length > 0 }, 9);
     if (made) return made;
   }
   if ((auto && /^stickynote$/.test(name)) || asked.body === "paper") {
@@ -194,10 +208,10 @@ export function formOf(facts: Facts): Body | null {
   if (rings.length > 1 || !seen) {
     if (auto && rings.length === 1 && soft(ring)) { const made = slab("cushion", Math.min(T * 0.6, s * 0.16)); if (made) return made; }
     const hole = rings.filter((r) => area(r) < 0), hub = auto && hole.length === 1 && cornersOf(hole[0]).length <= 1 && corners.length > 12 && Math.hypot(middleOf(hole[0])[0] - c[0], middleOf(hole[0])[1] - c[1]) < s * 0.03 ? inset(hole[0], Math.sqrt(-area(hole[0]) / Math.PI) * 0.45) : null;
-    const made = hub && make("wheel", 40, (sheet) => Boolean(plate(sheet, rings, { to: T, round: Math.min(5, s * 0.05), steps: level.steps, border, seat, under: true }) && plate(sheet, [[...hub].reverse(), hole[0]], { from: T - 0.5, to: T * 1.35, round: 3, steps: Math.min(2, level.steps), rim: INNER })), {}, 0.2);
+    const made = hub && make("wheel", 40, (sheet) => Boolean(plate(sheet, rings, { to: T, round: Math.min(5, s * 0.05), steps: level.steps, border, seat, dip, under: true }) && plate(sheet, [[...hub].reverse(), hole[0]], { from: T - 0.5, to: T * 1.35, round: 3, steps: Math.min(2, level.steps), rim: INNER })), {}, 0.2);
     return made || slab("plate", Math.min(5, s * 0.05));
   }
-  const round = corners.length <= 1 && ring.length > 12 && !boxy(ring), up = { c, border, words: Boolean(words), rings: level.rings };
+  const round = corners.length <= 1 && ring.length > 12 && !boxy(ring), up = { c, dip: dip ?? 0, border, words: Boolean(words), rings: level.rings };
   const ball = () => make("ball", 60, (sheet) => rise(sheet, finer(ring, (long * 3) / level.fine), { ...up, high: s * 0.5, seat: 0, foot: 0 }), glossy);
   const dome = () => make("pebble", 60, (sheet) => rise(sheet, ring, { ...up, high: T * 1.15, seat: Math.min(0.9, reachOf(ring, c, words) * 1.05), foot: linked ? 0.62 : 0.25 }));
   if (asked.body === "ball" || (auto && round && !words)) return ball() ?? slab();
@@ -224,14 +238,15 @@ function measured(ring: P[], lid: P[]) {
   return { R, R2: foot.length ? Math.max(...foot) : R, sin, cos: Math.sqrt(1 - sin * sin), low, top: y1 - R * sin, cx, y0, y1 };
 }
 const drumOf = (ring: P[], lid: P[]): Partial<Body> => { const { R, sin, cos, low, cx, y0, y1 } = measured(ring, lid); return { hinge: Math.PI / 2 - Math.asin(sin), foot: low, shift: (y0 + y1) / 2 - low, bend: R, mid: cx, seat: R * cos }; };
-function drum(sheet: Sheet, ring: P[], lid: P[], n: number, banded: boolean) {
+function drum(sheet: Sheet, ring: P[], lid: P[], n: number, banded: boolean, words: Facts["words"]) {
   const { R, R2, sin, cos, low, top, cx } = measured(ring, lid), wall = (r: number, y: number, a: number): number => { const x = cx + r * Math.cos(a), dy = r * sin * Math.sin(a); return sheet.add(x, y - dy, r * cos * Math.sin(a), 1e3, 0, cx + (x - cx) * 0.99, y - dy); };
-  // Two shallow bands: a database is a stack.
-  const steps: Array<[number, number]> = banded && Math.abs(R - R2) < 1 && n > 12 ? [0.36, 0.7].reduce((all, t) => [...all, [t - 0.018, 1], [t - 0.006, 0.955], [t + 0.006, 0.955], [t + 0.018, 1]] as Array<[number, number]>, [[0, 1]] as Array<[number, number]>).concat([[1, 1]]) : [[0, 1], [1, 1]];
+  // Two shallow bands: a database is a stack. They go round above and below its words, not through them.
+  const up = (y: number) => (y + R * sin - low) / (top - low), under = words ? Math.min(0.36, up(words.y - words.h / 2) - 0.05) : 0.36, over = words ? Math.max(under + 0.3, up(words.y + words.h / 2) + 0.05) : 0.7, bands = [under, over].filter((t) => t > 0.08 && t < 0.92);
+  const steps: Array<[number, number]> = banded && Math.abs(R - R2) < 1 && n > 12 ? bands.reduce((all, t) => [...all, [t - 0.018, 1], [t - 0.006, 0.955], [t + 0.006, 0.955], [t + 0.018, 1]] as Array<[number, number]>, [[0, 1]] as Array<[number, number]>).concat([[1, 1]]) : [[0, 1], [1, 1]];
   const rows = steps.map(([t, k]) => Array.from({ length: n + 1 }, (_, i) => wall((R2 + (R - R2) * t) * k, low + (top - low) * t, Math.PI - (i / n) * Math.PI)));
   for (let k = 0; k + 1 < rows.length; k++) for (let i = 0; i < n; i++) sheet.tri.push(rows[k][i], rows[k][i + 1], rows[k + 1][i + 1], rows[k][i], rows[k + 1][i + 1], rows[k + 1][i]);
-  // The lid, with a low rim round it.
-  const disc = (r: number, up: number) => Array.from({ length: 2 * n }, (_, i) => { const a = -Math.PI + (i / n) * Math.PI, x = r * Math.cos(a), y = r * Math.sin(a); return sheet.add(cx + x, top + y * sin + up * cos, -y * cos + up * sin, 1e3, 0, cx + x * 0.985, top + y * sin * 0.97); });
+  // The lid, with a low rim round it. It is painted as the drawing is inside its border, which stays on the wall.
+  const disc = (r: number, up: number) => Array.from({ length: 2 * n }, (_, i) => { const a = -Math.PI + (i / n) * Math.PI, x = r * Math.cos(a), y = r * Math.sin(a); return sheet.add(cx + x, top + y * sin + up * cos, -y * cos + up * sin, 1e3, 0, cx + x * 0.955, top + y * sin * 0.9); });
   const discs = [disc(R, 0), disc(R * 0.94, 0), disc(R * 0.9, -R * 0.045), disc(1e-3, -R * 0.045)];
   for (let k = 0; k < 3; k++) sheet.loft(discs[k], discs[k + 1]);
   sheet.line(ring, (i) => (ring[i][1] > top ? -R * cos * Math.min(1, (ring[i][1] - top) / (R * sin)) : 1));

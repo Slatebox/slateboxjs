@@ -11,13 +11,12 @@ import type { Item, LineItem, Sticker } from "../../src/solid/view/scene";
 import type { SolidEngine, SolidViewOptions, StoredSlate } from "../../src/solid/types";
 
 const drawn = vi.hoisted(() => ({ scenes: [] as any[], fail: null as Error | null }));
-vi.mock("../../src/solid/view/scene", async (original) => { const { EVERYDAY, FLOOR_F, FLOOR_V, HEM_V, LINE_V, ROW, SHADOW_F, SHADOW_V, SOLID_V } = await original<typeof import("../../src/solid/view/scene")>(); return { EVERYDAY, ROW, SHADOW_F, SHADOW_V,
+vi.mock("../../src/solid/view/scene", async (original) => { const { BORDER_V, EDGE_V, EVERYDAY, FLOOR_F, FLOOR_V, HEM_V, LINE_V, ROW, SHADOW_F, SHADOW_V, SOLID_F, SOLID_V, STICKER_F, STICKER_V } = await original<typeof import("../../src/solid/view/scene")>(); return { EVERYDAY, ROW, SHADOW_F, SHADOW_V,
   SolidScene: class {
     canvas = document.createElement("canvas");
     items: Item[] = []; lines: LineItem[] = [];
     // The list of them, and the mesh a stage takes their shaders from.
-    stickers: Sticker[] & { material: { vertexShader: string; fragmentShader: string } } = Object.assign([], { material: { vertexShader: "attribute float kind; void main() { LIT_V(more.y, p); }", fragmentShader: "uniform sampler2D uWordSheet;" } });
-    states: CameraState[] = []; drawEdges = true; frames = 0; gone = false; ratio = 0; meshed = 0;
+    stickers: any = Object.assign([] as Sticker[], { material: { vertexShader: STICKER_V, fragmentShader: STICKER_F } }); states: CameraState[] = []; drawEdges = true; frames = 0; gone = false; ratio = 0; meshed = 0;
     constructor(public options: { shadows: number }) { if (drawn.fail) throw drawn.fail; drawn.scenes.push(this); }
     setLook() {} sheet() {} shadowsChanged() {} setRibbons() {}
     setItems(items: Item[]) { this.items = items; this.meshed++; }
@@ -29,12 +28,12 @@ vi.mock("../../src/solid/view/scene", async (original) => { const { EVERYDAY, FL
     dispose() { this.gone = true; }
     // What a stage uses of it: the shaders it changes, the numbers it sends, and a frame, kept as the camera it was drawn from.
     u: any = new Proxy({}, { get: (all: any, name) => (all[name] ??= { value: { set() {} } }) });
-    floor = { material: { vertexShader: FLOOR_V, fragmentShader: FLOOR_F }, position: { set() {} }, scale: { set() {} } }; glassLines = { material: { vertexShader: LINE_V, clone: () => ({}) } }; glassStickers = Object.assign([], { material: { ...this.stickers.material } });
-    sun = { castShadow: false, shadow: { mapSize: { set() {} } } }; solid = { visible: true, material: { vertexShader: SOLID_V } }; hem = { visible: true, material: { vertexShader: HEM_V, clone: () => ({}) } }; behind = {}; edges = {}; glass = { material: { vertexShader: SOLID_V } }; glassDepth = {}; glassEdges = {}; private aimed: any = null;
+    floor = { material: { vertexShader: FLOOR_V, fragmentShader: FLOOR_F }, position: { set() {} }, scale: { set() {} } }; glassLines = { material: { vertexShader: LINE_V, clone: () => ({}) } }; glassStickers = { material: { vertexShader: STICKER_V, fragmentShader: STICKER_F } };
+    sun = { castShadow: false, shadow: { mapSize: { set() {} } } }; solid = { visible: true, geometry: {}, material: { vertexShader: SOLID_V, fragmentShader: SOLID_F } }; hem = { visible: true, material: { vertexShader: HEM_V, clone: () => ({}) } }; behind = {}; edges = { geometry: {}, material: { vertexShader: EDGE_V } }; border = { material: { vertexShader: BORDER_V } }; glass = { material: { vertexShader: SOLID_V, fragmentShader: SOLID_F } }; glassDepth = { material: { vertexShader: SOLID_V } }; glassEdges = { material: { vertexShader: EDGE_V } }; private aimed: any = null;
     scene = { children: [] };
     mesh(material: object) { return { material }; }
     picture() { return { dispose() {} }; }
-    stickerSheet(all: Sticker[]) { return { instanceCount: all.length, dispose() {} }; }
+    stickerSheet(all: Sticker[]) { return { instanceCount: all.length, attributes: { kind: { array: [] }, position: [] }, setAttribute() {}, setIndex() {}, dispose() {} }; }
     numbers(rows: number) { return { image: { height: rows, data: new Float32Array(rows * ROW * 4) }, dispose() {} }; }
     aim(s: CameraState) { this.aimed = { ...s }; }
     shine() {}
@@ -671,6 +670,8 @@ describe("shots", () => {
 describe("presenting", () => {
   const present = async (more: Parameters<typeof mount>[0] = {}, engine?: SolidEngine) => {
     const page = await mount({ presenting: { calm: false }, ...more }, engine), { stage } = page.view as any;
+    // The file with the bodies is here, and made what there is.
+    await stage?.file; await settle();
     // A note and a line as the graphics card has them.
     const now = (id: string) => stage.noteNow(`p:${id}`), all = () => page.view.content.entries.filter((e) => !e.key.startsWith("l:")).map((e) => stage.noteNow(e.key));
     return { ...page, stage, now, all, link: (id: string) => stage.linkNow(id) };

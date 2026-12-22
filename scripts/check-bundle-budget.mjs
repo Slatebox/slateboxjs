@@ -465,12 +465,14 @@ for (const file of dist.filter(file => /\.(mjs|wasm)$/.test(file) && !covered.ha
 // 3D (slateboxjs/solid, its view and the mesh kernel) is for a page or a worker that asked for it: no other file imports
 // any of them, the two entries do not import each other, and slateboxjs/solid's own parts are the only files that load
 // one another. Of those, only the shared one comes with the entry: the core, the files and the kernel are import()s.
-// The view fetches its stage (presenting) with an import() too, and the stage loads nothing.
+// The view fetches its stage (presenting) with an import() too, and the stage the bodies its notes stand up as; editing
+// in 3D fetches neither.
 const solidParts = /^solid(-(shared|core|files|kernel)-[\w-]{8})?\.mjs$/
 for (const file of dist.filter(file => file.endsWith('.mjs'))) {
   const text = readFileSync(new URL(file, distDir), 'utf8')
   for (const [, target] of text.matchAll(/["']\.\/(solid(?:-[\w-]+)?\.mjs|manifold\.wasm)["']/g)) {
-    if (file === 'solid-view.mjs' && /^solid-stage-[\w-]{8}\.mjs$/.test(target) && new RegExp(`import\\(\\s*["']\\./${target.replace('.', '\\.')}`).test(text)) continue
+    const part = file === 'solid-view.mjs' ? /^solid-stage-[\w-]{8}\.mjs$/ : /^solid-stage-[\w-]{8}\.mjs$/.test(file) ? /^solid-bodies-[\w-]{8}\.mjs$/ : null
+    if (part?.test(target) && new RegExp(`import\\(\\s*["']\\./${target.replace('.', '\\.')}`).test(text)) continue
     if (!(solidParts.test(file) && solidParts.test(target) && target !== 'solid.mjs')) problems.push(`${file} imports ${target}: 3D loads on its own (slateboxjs/solid, slateboxjs/solid/view).`)
   }
 }

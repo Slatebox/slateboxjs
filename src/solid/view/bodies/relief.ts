@@ -28,6 +28,15 @@ export class Ground {
     this.each(ring, (i) => found.push(this.at[i]));
     return found.length ? found.sort((a, b) => b - a)[Math.floor((found.length - 1) * share)] : this.high(ring[0]);
   }
+  /** The height round most of a ring. What it lies on may have been cut away right where it lies (../../resolve.ts), and is then only beside it. */
+  round(ring: P[]): number {
+    const found: number[] = [], step = this.cell * 2;
+    ring.forEach((a, i) => {
+      const b = ring[(i + 1) % ring.length], dx = b[0] - a[0], dy = b[1] - a[1], long = Math.hypot(dx, dy), n = Math.max(1, Math.round(long / step));
+      if (long) for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; found.push(this.high([a[0] + dx * t + (dy / long) * step, a[1] + dy * t - (dx / long) * step])); }
+    });
+    return found.sort((a, b) => b - a)[Math.floor(found.length * 0.6)] ?? 0;
+  }
   high([x, y]: P): number { const i = Math.round((x + this.w / 2) / this.cell - 0.5), j = Math.round((y + this.h / 2) / this.cell - 0.5); return i < 0 || j < 0 || i >= this.wide || j >= this.tall ? 0 : this.at[j * this.wide + i]; }
   raise(ring: P[], to: number) { this.each(ring, (i) => { this.at[i] = to; }); }
 }
@@ -104,7 +113,7 @@ export function* relief(sheet: Sheet, { pieces, ribs, base, w, h, most, steps, c
   const BASE = base.length ? Math.min(3, most * 0.12) : 0;
   for (const ring of base) if (area(ring) > 0) ground.raise(ring, BASE);
   pieces.forEach((rings, i) => {
-    const outer = rings.filter((ring) => area(ring) > 0), high = Math.max(...outer.map((ring) => ground.under(ring))) + own[i];
+    const outer = rings.filter((ring) => area(ring) > 0), high = Math.max(...outer.map((ring) => Math.max(ground.under(ring), ground.round(ring)))) + own[i];
     depth.push(high);
     for (const ring of outer) ground.raise(ring, high);
   });
@@ -135,6 +144,16 @@ function raise(sheet: Sheet, { points, closed, wide }: Rib, ground: Ground, fit:
     const tip = Array.from({ length: sides + 1 }, (_, k) => { const a = -Math.PI / 2 + (Math.PI * k) / sides, u = x * Math.cos(a) - y * Math.sin(a), v = y * Math.cos(a) + x * Math.sin(a); return sheet.add(p[0] + u * r, p[1] + v * r, Math.max(0, z[e] - 1), 1e3, 0, p[0] + u * r * 0.7, p[1] + v * r * 0.7); });
     for (let k = 0; k < sides; k++) sheet.tri.push(middle, tip[k], tip[k + 1]);
   }
+}
+
+/** How much of a drawing's pieces its picture shows, 0 to 1. */
+export function coverOf(pieces: P[][][], base: P[][], w: number, h: number): number {
+  const there = new Ground(w, h), mine = new Ground(w, h, there.cell);
+  for (const ring of base) there.each(ring, (i) => { there.at[i] = 1 - there.at[i]; });
+  for (const rings of pieces) { const own = new Map<number, number>(); for (const ring of rings) mine.each(ring, (i) => own.set(i, 1 - (own.get(i) ?? 0))); own.forEach((on, i) => { if (on) mine.at[i] = 1; }); }
+  let all = 0, seen = 0;
+  mine.at.forEach((on, i) => { if (on) { all++; if (there.at[i]) seen++; } });
+  return all ? seen / all : 1;
 }
 
 /** Alpha at which something is there. */

@@ -2,10 +2,11 @@
 // lights, the looks, and that the stage's shaders still fit the view's.
 import { describe, expect, it } from "vitest";
 import { Cast } from "../../src/solid/view/stage/cast";
-import { GLOW, STAGE_FLOOR, stageAnswers, stageSides, stageUnder } from "../../src/solid/view/stage/glsl";
+import { GLOW, STAGE_FLOOR, stageAnswers, stageUnder } from "../../src/solid/view/stage/glsl";
 import { LOOK_AT, LOOK_SIZE, LOOKS, lookFor, numbersOf } from "../../src/solid/view/stage/looks";
 import { LENGTH, place, speed, Tracks, WINDOWS, type Kind } from "../../src/solid/view/stage/windows";
-import { FLOOR_F, FLOOR_V, HEM_V, LINE_V, SOLID_V } from "../../src/solid/view/scene";
+import { LINES, SKIN, STICKS } from "../../src/solid/view/bodies/glsl";
+import { BORDER_V, EDGE_V, FLOOR_F, FLOOR_V, HEM_V, LINE_V, SOLID_F, SOLID_V, STICKER_F, STICKER_V } from "../../src/solid/view/scene";
 
 describe("the curve", () => {
   it("sets out from a place at a speed, lands with none, and its speed is the slope it has", () => {
@@ -81,7 +82,8 @@ describe("the looks", () => {
 describe("the stage's shaders", () => {
   it("fit the view's, whose text they change", () => {
     expect(GLOW.vertex(LINE_V)).toContain("uWide"); expect(STAGE_FLOOR.vertex(FLOOR_V)).toContain("vOn = p.xyz"); expect(STAGE_FLOOR.fragment(FLOOR_F)).toContain("uGround");
-    expect(stageUnder(`uniform float uMark;${HEM_V}`)).toMatch(/^\s*uniform float uMark;[^]*way\.z > -\.5/); expect(stageSides(SOLID_V)).toContain("line.a * step(way.z");
+    expect(stageUnder(`uniform float uMark;${HEM_V}`)).toMatch(/^\s*uniform float uMark;[^]*way\.z > -\.5/);
+    expect(SKIN.vertex(SOLID_V)).toContain("attribute vec2 pic, rim;"); expect(SKIN.fragment(SOLID_F)).toContain("vec3 studio("); expect(STICKS.vertex(STICKER_V)).toContain("kind == 3."); expect(STICKS.fragment(STICKER_F)).toContain("LIT_WORDS(c)"); expect(LINES.edges(EDGE_V)).toContain("noteAt(item, 9)"); expect(LINES.border(BORDER_V)).toContain("1. - uLight : 1.");
     expect(() => GLOW.vertex("void main() {}")).toThrow(/does not fit/);
     for (const name of ["placeAt", "inkAt", "fillAt", "hemAt", "endsOf", "litAt", "edgeAt", "LIT_V", "LINE_LIT"]) expect(stageAnswers(1024).vertex).toMatch(new RegExp(`(\\bvec[34]|void|#define) ${name}\\(`));
   });

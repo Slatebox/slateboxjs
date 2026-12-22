@@ -16,13 +16,12 @@ import type { Entry, ToDraw } from "./content";
 import type { NoteLook } from "./notes";
 import type { Kit } from "./solid-stage";
 import type { View } from "./view";
-import { asIs, askedOf, formOf, LEAN, linesInside, MATERIAL, wordsOnly, type Body, type Facts } from "./bodies/forms";
+import { asIs, askedOf, flapsOf, formOf, LEAN, linesInside, MATERIAL, wordsOnly, type Body, type Facts } from "./bodies/forms";
 import { LINES, SKIN, STICKS } from "./bodies/glsl";
-import { cutOut, linesOf, relief, type Rib } from "./bodies/relief";
+import { coverOf, cutOut, linesOf, relief, type Rib } from "./bodies/relief";
 import { area, boxOf, flatPath, ringsOfShape, type Commands } from "./bodies/rings";
 import { Sheet } from "./bodies/sheet";
-import { dashOf, haloOf, paintHalo, paintWhole, shadesOf, spillOf } from "./bodies/wear";
-import { planMove } from "./stage/moves";
+import { dashOf, drawnAt, effectOf, haloOf, paintHalo, paintWhole, screenWide, shadesOf, spillOf } from "./bodies/wear";
 
 /** How many notes have all their detail, and how many some of it. */
 const FULL = 60, SOME = 250;
@@ -32,15 +31,16 @@ const DRAWING = [6000, 2400, 700];
 const ALL = 150_000;
 /** Turned further than this, a note stays lying: it would get up askew. */
 const ASKEW = 25;
+/** The share of its height a thing has while the slate lies flat, as the stage has it. */
+const LEAST = 2e-3;
 const RAD = Math.PI / 180;
 
 /** A body in its note's place: how the note's own frame lies from where its item stands. */
-export interface Worn { body: Body; angle: number; /** The note's middle, from the item's place. */ x: number; y: number; w: number; h: number; /** Raised so much, on something that has got up and takes it along. */ on: number; high: number }
+export interface Worn { body: Body; angle: number; /** The note's middle, from the item's place. */ x: number; y: number; w: number; h: number; /** Raised so much, on something that has got up and takes it along: thinner there than on its own. */ on: number; high: number; thin?: number }
 
 export class Bodies {
   worn: Array<Worn | null> = [];
   /** The moves of a step. The stage asks when all of this is here, and it need not carry them itself. */
-  readonly plan = planMove;
   /** Whether all are made, for the slate as it is. */
   ready = false;
   private known = new Map<string, Body>();
@@ -75,12 +75,26 @@ export class Bodies {
     if (no === undefined) this.refusals.set(o, (no = !Array.isArray(o.artwork?.viewBox) || !parseArtwork(String(o.svgContent))));
     return no;
   }
+  /** The notes that are holes in a note, as they are seen while it lies flat. */
+  private holes = new Map<string, NoteLook[]>();
+  private cutters = (id: string): NoteLook[] => this.holes.get(id) ?? [];
+  private findHoles() {
+    const { content, options: { slate } } = this.view;
+    this.holes = new Map();
+    for (const { options: { id, solidKind } } of slate.nodes) {
+      const look = solidKind === "cut" ? content.noteOf(String(id)) : null;
+      if (look && !/^(none|transparent)?$/.test(look.fill)) for (const solid of content.cutOf(look.id)?.solidIds ?? []) this.holes.set(solid, [...this.cutters(solid), look]);
+    }
+  }
+  /** Pixels to a unit where the slate lies flat, before or after this step. */
+  px = 1;
   /** What a note wears. */
   private pictureOf(note: NoteLook, lines: boolean): Body["picture"] {
     const o = note.options;
     if (o.svgContent || (o.image && !note.rich)) return "whole";
     if (note.border && (dashOf(o) || lines)) return "whole";
-    if (this.level < 2 && (shadesOf(o).length || o.effect === "blur")) return "whole";
+    if (this.cutters(note.id).length) return "whole";
+    if (this.level < 2 && (shadesOf(o).length || effectOf(o) === "blur")) return "whole";
     return note.rich ? "top" : "none";
   }
 
@@ -88,11 +102,24 @@ export class Bodies {
   *make(least = 0): Generator<void> {
     const { content } = this.view, { entries, notes, ends } = content, real = entries.filter((entry) => !entry.key.startsWith("l:") && !this.isArt(entry)).length + new Set(entries.filter(this.isArt).map((entry) => entry.note!.id)).size;
     this.ready = false;
+    this.findHoles();
     this.level = Math.max(least, real <= FULL ? 0 : real <= SOME ? 1 : 2);
     this.dashes = new Map(this.view.options.slate.nodes.flatMap((node) => (node.relationships?.associations ?? []).map((a) => [String(a.id ?? `${a.parentId ?? node.options.id}->${a.childId}`), String(a.lineDash)] as const)));
     const linked = new Set<string>(), used = new Map<string, Body>(), worn: Array<Worn | null> = [], first = new Set<string>();
     for (const { from, to } of ends.values()) { linked.add(from); linked.add(to); }
     const boxes = entries.map((entry) => { const { min, max } = content.boxOf(entry); return [entry.at[0] + min[0], entry.at[1] + min[1], entry.at[0] + max[0], entry.at[1] + max[1]]; });
+    const clear = (i: number) => { const mine = boxes[i], deep = (mine[3] - mine[1]) * 0.1; return !boxes.some((box, k) => k !== i && !entries[k].key.startsWith("l:") && entries[k].note?.id !== entries[i].note?.id && box[2] > mine[0] + 1 && box[0] < mine[2] - 1 && box[1] < mine[3] + deep && box[3] > mine[3] + 1 && !(box[1] <= mine[1] && box[0] <= mine[0] && box[2] >= mine[2])); };
+    // Three notes or more of one width and many heights, side by side on one line: a chart, and its bars get up.
+    const bars = new Set<number>(), rows = new Map<string, number[]>();
+    entries.forEach(({ part, note }, i) => {
+      if (!part || !note || note.angle || part.noteIds.length > 1 || linked.has(note.id) || content.holdsOthers(part) || !/^(rounded)?rectangle$/i.test(String(note.options.shape ?? note.options.vectorPath ?? "rectangle"))) return;
+      const key = `${Math.round(boxes[i][1])} ${Math.round(note.w)} ${part.restsOn ?? ""}`;
+      rows.set(key, [...(rows.get(key) ?? []), i]);
+    });
+    for (const row of rows.values()) {
+      const tall = row.map((i) => entries[i].note!.h), wide = entries[row[0]].note!.w, side = row.map((i) => boxes[i][0]).sort((a, b) => a - b);
+      if (row.length > 2 && new Set(tall).size > 2 && Math.max(...tall) > 1.3 * wide && side.every((x, k) => !k || (x - side[k - 1] >= wide && x - side[k - 1] < 3 * wide)) && row.every(clear)) row.forEach((i) => bars.add(i));
+    }
     for (let i = 0; i < entries.length; i++) {
       const entry = entries[i], { part, flat, note } = entry;
       worn.push(null);
@@ -105,12 +132,13 @@ export class Bodies {
       if (art && first.has(id)) { worn[i] = { ...place, body: { ...wordsOnly(0, 0, false), kind: "piece" } }; continue; }
       if (art) first.add(id);
       const resting = Boolean((part ?? flat)?.restsOn), asked = askedOf(o.solidForm), upright = Math.abs(((note.angle + 540) % 360) - 180) <= ASKEW;
-      const room = () => { const mine = boxes[i], deep = (mine[3] - mine[1]) * 0.1; return !boxes.some((box, k) => k !== i && !entries[k].key.startsWith("l:") && entries[k].note?.id !== id && box[2] > mine[0] + 1 && box[0] < mine[2] - 1 && box[1] < mine[3] + deep && box[3] > mine[3] + 1 && !(box[1] <= mine[1] && box[0] <= mine[0] && box[2] >= mine[2])); };
-      const stands = asked.pose !== "lies" && upright && !resting && !linked.has(id) && (asked.pose === "stands" || (note.w > 60 && room()));
-      const said = notes.get(id)?.words, ready = this.kit.pictureUrls(note).map((url) => content.pictures.ready(url)).join(), key = JSON.stringify([part?.shape.key, flat?.reason, linked.has(id), stands, resting, part ? content.holdsOthers(part) : 0, this.level, ready, said?.box, note.w, note.h, note.fill, note.border, art ? 0 : note.angle, [o.shape, o.vectorPath, o.fillRule, o.svgContent, o.artwork, o.image, o.solidForm, o.opacity, o.borderStyle, o.effect, o.elevation, o.glow, o.text ? o.fontSize : 0]]);
+      const stands = asked.pose !== "lies" && upright && !resting && !linked.has(id) && (asked.pose === "stands" || (note.w > 60 && clear(i))), bar = bars.has(i) && asked.pose !== "lies";
+      // Small things in the middle of its front can go up with it.
+      const carries = Boolean(part) && content.holdsOthers(part!) && entries.every((each, k) => (each.part ?? each.flat)?.restsOn !== part!.id || (Math.abs(boxes[k][0] + boxes[k][2] - boxes[i][0] - boxes[i][2]) < 0.2 * note.w && boxes[k][2] - boxes[k][0] < 0.5 * note.w));
+      const said = notes.get(id)?.words, ready = this.kit.pictureUrls(note).map((url) => content.pictures.ready(url)).join(), key = JSON.stringify([part?.shape.key, flat?.reason, linked.has(id), stands, bar, carries, resting, part ? content.holdsOthers(part) : 0, this.level, ready, said?.box, note.w, note.h, note.fill, note.border, art ? 0 : note.angle, [o.shape, o.vectorPath, o.fillRule, o.svgContent, o.artwork, o.image, o.solidForm, o.opacity, o.borderStyle, effectOf(o), o.elevation, o.glow, o.text ? o.fontSize : 0]]);
       let body = this.known.get(key);
       if (!body) {
-        const how = { linked: linked.has(id), stands, resting, asked };
+        const how = { linked: linked.has(id), stands, bar, carries, resting, asked };
         let made: Body | null = null;
         try { made = art || (!part && o.svgContent) ? yield* this.drawing(entry, how) : part ? this.solid(entry, how) : this.lying(entry, how); } catch (problem) { console.warn("[slatebox] a note is shown as its exact part:", problem); }
         body = made ?? (part ? asIs(part.shape) : undefined);
@@ -120,13 +148,44 @@ export class Bodies {
     }
     if (this.level < 2 && worn.reduce((sum, one) => sum + (one?.body.indices.length ?? 0) / 3, 0) > ALL) { yield* this.make(this.level + 1); return; }
     // What stands on something that gets up goes with it, on its front.
-    entries.forEach(({ part, flat }, i) => { const under = content.parts.get((part ?? flat)?.restsOn ?? ""), on = under && content.index.get(`p:${under.id}`), mine = worn[i]; if (on !== undefined && worn[on]?.body.hinge && mine) { mine.on = on; mine.high = worn[on]!.body.seat * 0.96; } });
+    entries.forEach(({ part, flat }, i) => { const under = content.parts.get((part ?? flat)?.restsOn ?? ""), on = under && content.index.get(`p:${under.id}`), mine = worn[i]; if (on !== undefined && worn[on]?.body.hinge && mine) { mine.on = on; mine.high = worn[on]!.body.seat * 0.96; mine.thin = Math.min(1, 9 / mine.body.max[2]); } });
     this.known = used;
     this.worn = worn;
+    this.standing = new Set(worn.flatMap((one, i) => (one?.body.hinge ? entries[i].note?.id ?? [] : [])));
+    this.pile(boxes);
+    yield;
     yield* this.join();
     this.ready = true;
   }
   private keep(used: Map<string, Body>, key: string, make: () => Body): Body { const body = this.known.get(key) ?? used.get(key) ?? make(); used.set(key, body); return body; }
+
+  /** The notes that get up: what is dark at the feet of their pieces goes. */
+  private standing = new Set<string>();
+  private lifts: Array<[number, number]> = [];
+  /** How much higher than on what holds it a thing is, at this rise: what lies over a part of something else is over it, as it is on the canvas. */
+  lift(i: number, rise: number): number { const [from, to] = this.lifts[i] ?? [0, 0]; return from + (to - from) * rise; }
+  private pile(boxes: number[][]) {
+    const { slate } = this.view.options, { entries, index } = this.view.content, order = new Map(slate.nodes.map(({ options }, i) => [String(options.id), i])), painted = (i: number) => order.get(entries[i].note?.id ?? "") ?? -1;
+    const under = (i: number) => index.get(`p:${(entries[i].part ?? entries[i].flat)?.restsOn}`), feet = new Map<number, [number, number]>(), lifts: Array<[number, number]> = (this.lifts = entries.map(() => [0, 0]));
+    const footOf = (i: number, depth = 0): [number, number] => {
+      let foot = feet.get(i);
+      if (!foot) { const on = under(i), below = on === undefined || depth > 50 ? null : footOf(on, depth + 1), high = below ? entries[on!].part!.thickness : entries[i].at[2]; feet.set(i, (foot = [(below?.[0] ?? 0) + high * LEAST, (below?.[1] ?? 0) + high])); }
+      return foot;
+    };
+    const holders = (i: number) => { const out = new Set<number>(); for (let on = under(i); on !== undefined && !out.has(on); on = under(on)) out.add(on); return out; };
+    const all = entries.flatMap((_, i) => (this.worn[i] && !/piece|refused/.test(this.worn[i]!.body.kind) ? i : [])).sort((a, b) => painted(a) - painted(b)), above = all.map(holders);
+    all.forEach((i, n) => {
+      const mine = boxes[i], foot = footOf(i), high = this.worn[i]!.body.max[2];
+      for (let k = 0; k < n; k++) {
+        const j = all[k], box = boxes[j];
+        if (box[2] < mine[0] + 2 || box[0] > mine[2] - 2 || box[3] < mine[1] + 2 || box[1] > mine[3] - 2 || above[n].has(j) || above[k].has(i)) continue;
+        const { body } = this.worn[j]!, low = footOf(j);
+        const [a, b] = [low[0] + (body.max[2] - high) * LEAST + 0.1 - foot[0], body.hinge ? 0 : low[1] + body.max[2] + 3 - high - foot[1]];
+        if (a > 0) { lifts[i][0] += a; foot[0] += a; }
+        if (b > 0) { lifts[i][1] += b; foot[1] += b; }
+      }
+    });
+  }
 
   /** Notes that are one part. */
   private together({ part }: Entry): Body {
@@ -137,12 +196,13 @@ export class Bodies {
   /** A hole that does not go through, or a cut below the top: only the exact part has it. */
   private pocketed({ shape: { normals, positions, max } }: NonNullable<Entry["part"]>): boolean { for (let i = 0; i * 3 < positions.length; i++) if (normals[4 * i + 2] > 120 && positions[3 * i + 2] < max[2] - 0.01) return true; return false; }
 
-  private facts(entry: Entry, how: { linked: boolean; stands: boolean; asked: Facts["asked"] }, rings: P[][], tall: number): Facts {
+  private facts(entry: Entry, how: { linked: boolean; stands: boolean; bar?: boolean; carries?: boolean; asked: Facts["asked"] }, rings: P[][], tall: number): Facts {
     const note = entry.note!, o = note.options, d = this.path(note), path = d && d.length < 40000 ? this.read(d) : null, said = this.view.content.notes.get(note.id)?.words, base = { path, w: note.w, h: note.h, rings };
-    const lines = Boolean(note.border) && linesInside(base).length > 0;
+    const lines = Boolean(note.border) && linesInside(base).length + flapsOf(base).length > 0;
+    const wide = note.border ? note.border.inside + note.border.outside : 0, room = screenWide(note) ? 3 * wide : wide;
     return {
       ...base, tall, name: String(o.shape ?? o.vectorPath ?? "").toLowerCase(), words: said ? { x: said.box.x + said.box.w / 2 - note.w / 2, y: note.h / 2 - said.box.y - said.box.h / 2, w: said.box.w + 6, h: said.box.h } : null,
-      linked: how.linked, holding: entry.part ? this.view.content.holdsOthers(entry.part) : false, free: how.stands, image: Boolean(o.image), border: note.border && !dashOf(o) && !lines ? note.border.inside + note.border.outside : 0, picture: this.pictureOf(note, lines), asked: how.asked, glows: Boolean(o.glow), level: this.level,
+      linked: how.linked, holding: entry.part ? this.view.content.holdsOthers(entry.part) : false, carries: how.carries, bar: how.bar, free: how.stands, image: Boolean(o.image), border: dashOf(o) || lines ? 0 : room, dip: this.pictureOf(note, lines) === "whole" ? 1.2 + Math.min(room, 0.2 * Math.min(note.w, note.h)) : undefined, picture: this.pictureOf(note, lines), asked: how.asked, glows: Boolean(o.glow), level: this.level,
     };
   }
   /** A filled note. */
@@ -155,8 +215,8 @@ export class Bodies {
   }
   /** One the exact parts leave out: a photo, an outline with no fill, a pen stroke, an outline that crosses itself, words alone. */
   private lying(entry: Entry, how: Parameters<Bodies["facts"]>[1]): Body | null {
-    const note = entry.note!, o = note.options, { w, h } = note, reason = entry.flat!.reason, paint = (pen: CanvasRenderingContext2D) => paintWhole(pen, { ...note, options: { ...o, glow: undefined, elevation: undefined, effect: undefined } }, this.view.content.pictures, this.kit);
-    if (Number(o.opacity ?? 1) <= 0 || o.effect === "blur") return null;
+    const note = entry.note!, o = note.options, { w, h } = note, reason = entry.flat!.reason, paint = (pen: CanvasRenderingContext2D) => paintWhole(pen, { ...note, options: { ...o, glow: undefined, elevation: undefined, filters: undefined } }, this.view.content.pictures, this.kit);
+    if (Number(o.opacity ?? 1) <= 0 || effectOf(o) === "blur") return null;
     const shown = o.image || note.border || !/^(none|transparent)?$/.test(note.fill);
     if (!shown) return note.text.trim() ? wordsOnly(w, h, how.stands && Number(o.fontSize) >= 28) : null;
     // Ink that marks other things lies on them.
@@ -164,12 +224,14 @@ export class Bodies {
     const thin = reason === "ink" || reason === "no_fill", wide = note.border ? note.border.inside + note.border.outside : 4;
     if (o.image || o.media) {
       const d = this.path(note), flat = d ? flatPath(this.read(d)).filter(({ points }) => points.length > 2) : [], all = boxOf(flat.flatMap(({ points }) => points)), box = this.kit.shapePathAt(this.kit.resolveShapePath(o.shape ?? "rectangle", o.vectorPath), w, h) ? [0, 0, w, h] : all;
-      const rings = flat.length === 1 ? [flat[0].points.map(([x, y]): P => [((x - box[0]) / (box[2] - box[0]) - 0.5) * w, (0.5 - (y - box[1]) / (box[3] - box[1])) * h])] : [[[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]] as P[]];
+      // One that fits inside its box has nothing round it.
+      const own = o.imageFit === "contain" && !note.border && !o.media ? cutOut(paint, w, h) : null, rings = own ?? (flat.length === 1 ? [flat[0].points.map(([x, y]): P => [((x - box[0]) / (box[2] - box[0]) - 0.5) * w, (0.5 - (y - box[1]) / (box[3] - box[1])) * h])] : [[[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]] as P[]]);
       return formOf({ ...this.facts(entry, how, rings.map((ring) => (area(ring) < 0 ? ring.reverse() : ring)), 10), image: true, picture: "whole", border: 0 });
     }
     const rings = cutOut(paint, w, h, Math.ceil(wide) + 1, thin);
     if (!rings) return null;
-    if (!thin) return formOf({ ...this.facts(entry, how, rings, Math.min(40, w, h)), path: null, picture: "whole", border: 0 });
+    const [left, low, right, top] = boxOf(rings.flat()), narrow = Math.min(right - left, top - low);
+    if (!thin) return formOf({ ...this.facts(entry, how, rings, Math.max(2, Math.min(40, narrow))), path: null, picture: "whole", border: 0 });
     const made = formOf({ ...this.facts(entry, how, rings, Math.min(10, Math.max(2.5, wide * 1.4))), path: null, picture: "whole", border: 0, words: null, free: false, asked: { body: "slab", material: how.asked.material } });
     return made && { ...made, kind: "rib", seat: 0 };
   }
@@ -179,12 +241,16 @@ export class Bodies {
     const { content } = this.view, note = entry.note!, { w, h } = note, [url] = this.kit.pictureUrls(note).slice(-1), image = url && content.pictures.get(url);
     if (!image) return null;
     const all = content.entries.filter((each) => this.isArt(each) && each.note!.id === note.id), cos = Math.cos(note.angle * RAD), sin = Math.sin(note.angle * RAD), mx = note.x + w / 2, my = -(note.y + h / 2);
-    const pieces = all.map(({ part, at }) => ringsOfShape(part!.shape).map((ring) => ring.map(([x, y]): P => { const u = x + at[0] - mx, v = y + at[1] - my; return [u * cos - v * sin, u * sin + v * cos]; }))).filter((rings) => rings.length && area(rings[0]) > 0);
+    let pieces = all.filter(({ part }) => part!.color[3] > 0.5).map(({ part, at }) => ringsOfShape(part!.shape).map((ring) => ring.map(([x, y]): P => { const u = x + at[0] - mx, v = y + at[1] - my; return [u * cos - v * sin, u * sin + v * cos]; }))).filter((rings) => rings.length && area(rings[0]) > 0);
     yield;
     const base = cutOut((pen) => pen.drawImage(image, 0, 0, w, h), w, h) ?? [];
     yield;
+    // A mask or a clip has taken a piece of it away: only the picture knows where.
+    const covered = coverOf(pieces, base, w, h);
+    if (covered < 0.97) pieces = [];
+    yield;
     let ribs: Rib[] = [];
-    if (this.level < 2) { const text = decodeURIComponent(url.slice(url.indexOf(",") + 1)); if (text.length < 200_000 && /stroke/.test(text)) ribs = linesOf(new DOMParser().parseFromString(text, "image/svg+xml").documentElement, w, h, this.read); yield; }
+    if (this.level < 2 && covered >= 0.97) { const text = decodeURIComponent(url.slice(url.indexOf(",") + 1)); if (text.length < 200_000 && /stroke/.test(text)) ribs = linesOf(new DOMParser().parseFromString(text, "image/svg+xml").documentElement, w, h, this.read); yield; }
     if (!base.length && !pieces.length) return null;
     const sheet = new Sheet(), s = Math.min(w, h), panel = asked.body === "panel" || (!pieces.length && !ribs.length), most = resting ? Math.min(14, s * 0.08) : Math.min(56, s * 0.24);
     // Nothing in it can be read piece by piece: all of it is one piece, cut out and stood up.
@@ -209,10 +275,10 @@ export class Bodies {
     for (let n = 0; n < this.worn.length; n++) {
       const one = this.worn[n];
       if (!one) continue;
-      const { body, x, y, w, h, high } = one, turned = body.raw ? 0 : one.angle, c = Math.cos(turned), s = Math.sin(turned), mx = body.raw ? 0 : x, my = body.raw ? 0 : y, count = body.positions.length / 3, own = Math.cos(one.angle), side = Math.sin(one.angle);
+      const { body, x, y, w, h, high, thin = 1 } = one, turned = body.raw ? 0 : one.angle, c = Math.cos(turned), s = Math.sin(turned), mx = body.raw ? 0 : x, my = body.raw ? 0 : y, count = body.positions.length / 3, own = Math.cos(one.angle), side = Math.sin(one.angle);
       for (let i = 0; i < count; i++) {
         const p = body.positions[3 * i], q = body.positions[3 * i + 1], o = v + i, nx = body.normals[4 * i], ny = body.normals[4 * i + 1];
-        position[3 * o] = p * c + q * s + mx; position[3 * o + 1] = q * c - p * s + my; position[3 * o + 2] = body.positions[3 * i + 2] + high;
+        position[3 * o] = p * c + q * s + mx; position[3 * o + 1] = q * c - p * s + my; position[3 * o + 2] = body.positions[3 * i + 2] * thin + high;
         way[4 * o] = Math.round(nx * c + ny * s); way[4 * o + 1] = Math.round(ny * c - nx * s); way[4 * o + 2] = body.normals[4 * i + 2]; way[4 * o + 3] = body.normals[4 * i + 3];
         let u = body.pic[2 * i], f = body.pic[2 * i + 1];
         if (body.raw) { const g = u - x, k = f - y; u = g * own - k * side; f = g * side + k * own; }
@@ -223,7 +289,7 @@ export class Bodies {
       for (let i = 0; i < body.indices.length; i++) index[t++] = body.indices[i] + v;
       for (let i = 0; i < body.edges.length; i += 9, e++) {
         const E = body.edges;
-        for (const [to, k] of [[a, 0], [b, 3]] as const) { to[3 * e] = E[i + k] * c + E[i + k + 1] * s + mx; to[3 * e + 1] = E[i + k + 1] * c - E[i + k] * s + my; to[3 * e + 2] = E[i + k + 2] + high; }
+        for (const [to, k] of [[a, 0], [b, 3]] as const) { to[3 * e] = E[i + k] * c + E[i + k + 1] * s + mx; to[3 * e + 1] = E[i + k + 1] * c - E[i + k] * s + my; to[3 * e + 2] = E[i + k + 2] * thin + high; }
         out[4 * e] = E[i + 6] * c + E[i + 7] * s; out[4 * e + 1] = E[i + 7] * c - E[i + 6] * s; out[4 * e + 2] = E[i + 8]; out[4 * e + 3] = n;
       }
       v += count;
@@ -255,9 +321,9 @@ export class Bodies {
   /** For the shaders: how it gets up, and what it is made of. */
   numbers(i: number): number[] {
     const one = this.worn[i];
-    if (!one) return [0, 0, 0, 0, 0, 0, 1];
-    const { body, angle, x, y } = one.on < 0 ? one : this.carried(one), up = x * Math.sin(angle) + y * Math.cos(angle), along = x * Math.cos(angle) - y * Math.sin(angle);
-    return [body.hinge, up + body.foot, body.shift, one.on < 0 ? body.bend : 0, angle, along + body.mid, one.body.material + (one.body.picture === "whole" ? 10 : 0)];
+    if (!one) return [0, 0, 0, 0, 0, 0, 1, 0];
+    const entry = this.view.content.entries[i], { body, angle, x, y } = one.on < 0 ? one : this.carried(one), up = x * Math.sin(angle) + y * Math.cos(angle), along = x * Math.cos(angle) - y * Math.sin(angle);
+    return [body.hinge, up + body.foot, body.shift, one.on < 0 ? body.bend : 0, angle, along + body.mid, one.body.kind === "refused" || (one.body.kind === "piece" && this.standing.has(entry.note!.id)) ? -1 : one.body.material + (one.body.picture !== "whole" ? 0 : one.body.hollow || this.isArt(entry) || !entry.part || effectOf(entry.note!.options) === "blur" ? 20 : 10), entry.note && screenWide(entry.note) ? 1 : 0];
   }
   /** One that rides along swings about the foot of what carries it. */
   private carried(one: Worn): Worn { const { entries } = this.view.content, on = this.worn[one.on]!, a = entries[one.on].at, b = entries[this.worn.indexOf(one)].at; return { ...on, x: on.x + a[0] - b[0], y: on.y + a[1] - b[1] }; }
@@ -282,7 +348,7 @@ export class Bodies {
     const one = this.worn[i];
     if (!one || /piece|refused/.test(one.body.kind)) return one ? [] : null;
     const { min, max, raw } = one.body, [hinge, foot, shift, , angle] = this.numbers(i), k = Math.min(1, tall), cos = Math.cos(hinge * k), sin = Math.sin(hinge * k), ux = Math.sin(angle), uy = Math.cos(angle), c = raw ? 1 : Math.cos(one.angle), s = raw ? 0 : Math.sin(one.angle), out: V3[] = [];
-    for (const u of [min[0], max[0]]) for (const v of [min[1], max[1]]) for (const z of [0, max[2]]) {
+    for (const u of [min[0], max[0]]) for (const v of [min[1], max[1]]) for (const z of [Math.min(0, min[2]), max[2] * (one.thin ?? 1)]) {
       const x = u * c + v * s + (raw ? 0 : one.x), y = v * c - u * s + (raw ? 0 : one.y), h = (z + one.high) * tall;
       if (!hinge) { out.push([x, y, h]); continue; }
       const t = x * ux + y * uy, r = t - foot, to = r * cos - h * sin + foot + shift * k;
@@ -302,13 +368,13 @@ export class Bodies {
     this.worn.forEach((one, i) => { if (one?.body.picture === "whole") whole.set(i, one); });
     const keys = new Set([...whole.keys(), ...this.worn.flatMap((one, i) => (one?.body.kind === "refused" ? i : []))].map((i) => entries[i].key)), fills = todo.fills.filter(({ key }) => !keys.has(key)), stickers: ToDraw["stickers"] = todo.stickers.filter(({ key }) => !keys.has(key)).map((each) => {
       const one = this.worn[each.sticker.item];
-      return one && each.sticker.kind === "words" ? { ...each, sticker: { ...each.sticker, z: one.body.seat + one.high } } : each;
+      return one && each.sticker.kind === "words" ? { ...each, sticker: { ...each.sticker, z: one.body.seat * (one.thin ?? 1) + one.high } } : each;
     });
     const front: ToDraw["stickers"] = [];
     for (const [i, one] of whole) {
-      const entry = entries[i], note = entry.note!, pad = spillOf(note), w = note.w + 2 * pad, h = note.h + 2 * pad, loaded = this.kit.pictureUrls(note).map((url) => { pictures.get(url); return pictures.ready(url); }).join(), at = { item: i, x: one.x, y: one.y, w, h, angle: note.angle };
-      fills.push({ key: entry.key, mark: `whole${fonts}${loaded}${content.notes.get(note.id)?.source}`, w, h, scale: size(entry, i, note.w + note.h), paint: (pen) => { pen.translate(pad, pad); paintWhole(pen, note, pictures, this.kit); } });
-      front.push({ key: entry.key, from: "fills", sticker: { ...at, z: one.body.max[2] + one.high, kind: "cover" as never } });
+      const entry = entries[i], note = drawnAt(entry.note!, this.px), pad = spillOf(note), cut = this.cutters(note.id), w = note.w + 2 * pad, h = note.h + 2 * pad, loaded = this.kit.pictureUrls(note).map((url) => { pictures.get(url); return pictures.ready(url); }).join(), at = { item: i, x: one.x, y: one.y, w, h, angle: note.angle };
+      fills.push({ key: entry.key, mark: `whole${fonts}${loaded}${content.notes.get(note.id)?.source}${screenWide(note) ? this.px.toPrecision(3) : ""}${cut.map((one) => content.notes.get(one.id)?.source)}`, w, h, scale: size(entry, i, note.w + note.h), paint: (pen) => { pen.translate(pad, pad); paintWhole(pen, note, pictures, this.kit); this.over(pen, note, cut); } });
+      front.push({ key: entry.key, from: "fills", sticker: { ...at, z: one.body.max[2] * (one.thin ?? 1) + one.high, kind: "cover" as never } });
     }
     this.worn.forEach((one, i) => {
       if (one?.body.material !== MATERIAL.glow || this.level > 1) return;
@@ -318,11 +384,20 @@ export class Bodies {
     });
     return { words: todo.words, fills, stickers: [...front, ...stickers] };
   }
+  /** The holes of a note, painted where they lie on it. */
+  private over(pen: CanvasRenderingContext2D, note: NoteLook, cut: NoteLook[]) {
+    for (const each of cut) {
+      pen.save();
+      pen.translate(note.w / 2, note.h / 2); pen.rotate(-note.angle * RAD); pen.translate(each.x + each.w / 2 - note.x - note.w / 2, each.y + each.h / 2 - note.y - note.h / 2); pen.rotate(each.angle * RAD); pen.translate(-each.w / 2, -each.h / 2);
+      paintWhole(pen, each, this.view.content.pictures, this.kit);
+      pen.restore();
+    }
+  }
   /** Where on the sheet of fills a note's own box is. */
   uv(i: number, slot: { x: number; y: number; w: number; h: number }): number[] {
     const one = this.worn[i], [x, y, w, h] = this.view.content.uv(slot);
     if (one?.body.picture !== "whole") return [x, y, w, h];
-    const pad = spillOf(this.view.content.entries[i].note!), sw = one.w + 2 * pad, sh = one.h + 2 * pad;
+    const pad = spillOf(drawnAt(this.view.content.entries[i].note!, this.px)), sw = one.w + 2 * pad, sh = one.h + 2 * pad;
     return [x + (pad / sw) * w, y + (pad / sh) * h, (w * one.w) / sw, (h * one.h) / sh];
   }
   /** Stickers of its own kinds, and words that can bend. */

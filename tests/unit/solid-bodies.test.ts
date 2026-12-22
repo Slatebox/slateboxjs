@@ -5,9 +5,9 @@ import "../../src/shapes";
 import { PathArray } from "../../src/solid/svgPath";
 import type { P } from "../../src/solid/types";
 import { askedOf, formOf, linesInside, MATERIAL, type Body, type Facts } from "../../src/solid/view/bodies/forms";
-import { Ground, linesOf, relief, traced } from "../../src/solid/view/bodies/relief";
+import { coverOf, Ground, linesOf, relief, traced } from "../../src/solid/view/bodies/relief";
 import { area, boxOf, flatPath, inset, simpler, type Commands } from "../../src/solid/view/bodies/rings";
-import { Sheet } from "../../src/solid/view/bodies/sheet";
+import { plate, Sheet } from "../../src/solid/view/bodies/sheet";
 
 const read = (d: string) => new PathArray(d.trim()) as unknown as Commands;
 /** A path as a note of this size would have it: its largest outline, and holes in it. */
@@ -54,6 +54,7 @@ describe("which one", () => {
     expect(body.bend).toBeCloseTo(80, 0);
     expect(body.hinge).toBeCloseTo(Math.PI / 2 - Math.asin(0.25), 1);
   });
+  it("a wide, shallow one is a drum too", () => { for (const [w, h] of [[200, 120], [300, 120], [120, 200]]) expect(kind(facts("M0 12A50 12 0 0 1 100 12V48A50 12 0 0 1 0 48ZM0 12A50 12 0 0 1 100 12A50 12 0 0 1 0 12Z", w, h))).toBe("drum"); });
   it("a chosen body and material win, and a word nobody knows is none", () => {
     const ask = (form: string) => formOf(facts(C, 150, 150, { asked: askedOf(form) }))!;
     expect(ask("slab metal")).toMatchObject({ kind: "slab", material: MATERIAL.metal });
@@ -75,7 +76,28 @@ describe("rings", () => {
   });
 });
 
+describe("a plate", () => {
+  const box = (x: number, y: number, s: number): P[] => [[x - s, y - s], [x + s, y - s], [x + s, y + s], [x - s, y + s]], back = (ring: P[]) => [...ring].reverse();
+  it("covers its outline and nothing else, however thin its frame is", () => {
+    for (const thin of [1, 3, 8, 30]) {
+      const sheet = new Sheet(), rings = [box(0, 0, 50), back(box(0, 0, 50 - thin)), ...(thin < 30 ? [box(0, 0, 6)] : [])];
+      expect(plate(sheet, rings, { to: 20, round: 6, steps: 4 })).not.toBeNull();
+      expect(sheet.covers()).toBeCloseTo(rings.reduce((sum, ring) => sum + area(ring), 0), 0);
+    }
+  });
+  it("has a wall colored from inside what is drawn along its edge", () => {
+    const sheet = new Sheet();
+    plate(sheet, [box(0, 0, 50)], { to: 20, round: 0, steps: 1, dip: 7 });
+    for (let i = 0; i < 8; i++) expect(Math.max(Math.abs(sheet.pic[2 * i]), Math.abs(sheet.pic[2 * i + 1]))).toBeCloseTo(43);
+  });
+});
+
 describe("drawings", () => {
+  it("a piece that a mask took away is noticed", () => {
+    const box = (x: number, s: number): P[] => [[x - s, -s], [x + s, -s], [x + s, s], [x - s, s]];
+    expect(coverOf([[box(0, 20)]], [box(0, 20)], 100, 100)).toBeGreaterThan(0.97);
+    expect(coverOf([[box(0, 20)]], [box(-20, 20)], 100, 100)).toBeLessThan(0.6);
+  });
   it("a blob of alpha is traced as an outline, and what is not in it as a hole", () => {
     const wide = 40, alpha = Array.from({ length: wide * wide }, (_, i) => { const d = Math.hypot((i % wide) - 20, Math.floor(i / wide) - 20); return d < 15 && d > 6 ? 255 : 0; }), rings = traced(alpha, wide, wide).sort((a, b) => Math.abs(area(b)) - Math.abs(area(a)));
     expect(rings).toHaveLength(2);
@@ -100,6 +122,13 @@ describe("drawings", () => {
     const skin = sheet.skin(40);
     expect(skin.max[2]).toBeGreaterThan(12);
     expect(skin.max[2]).toBeLessThanOrEqual(26);
+  });
+  it("a piece in a place that was cut out for it stands on what is round it, and one beside another does not", () => {
+    const ground = new Ground(100, 100), door: P[] = [[-8, -40], [8, -40], [8, -10], [-8, -10]];
+    ground.raise([[-40, -40], [-8, -40], [-8, -10], [8, -10], [8, -40], [40, -40], [40, 40], [-40, 40]], 9);
+    expect(ground.under(door)).toBe(0);
+    expect(ground.round(door)).toBe(9);
+    expect(ground.round([[40, -40], [48, -40], [48, 40], [40, 40]])).toBe(0);
   });
   it("a simpler ring is never further off than was said", () => { const ring = Array.from({ length: 200 }, (_, i): P => [50 * Math.cos((i / 100) * Math.PI), 50 * Math.sin((i / 100) * Math.PI)]), less = simpler(ring, 0.2); expect(less.length).toBeLessThan(80); expect(Math.abs(area(less) / area(ring) - 1)).toBeLessThan(0.01); });
 });

@@ -13,9 +13,10 @@ import type { Atlas } from "./atlas";
 import type { CameraState, V3 } from "./camera";
 import type { Entry, ToDraw } from "./content";
 import type { View } from "./view";
+import type { Bodies } from "./solid-bodies";
 import { Cast, type Role } from "./stage/cast";
 import { frameFor } from "./stage/frame";
-import { GLOW, LINE_TEXELS, NOTE_TEXELS, STAGE_FLOOR, STAGE_WORDS, stageAnswers, stageSides, stageUnder } from "./stage/glsl";
+import { GLOW, LINE_TEXELS, NOTE_TEXELS, STAGE_FLOOR, STAGE_WORDS, stageAnswers, stageUnder } from "./stage/glsl";
 import { LOOK_AT, LOOK_SIZE, lookFor, numbersOf } from "./stage/looks";
 import { dataUrl, still } from "./stage/still";
 import { HOPS, LENGTH, REACHED, STAGGER, Tracks, WAITING_LIGHT, WINDOWS, type Kind, type Moving } from "./stage/windows";
@@ -49,7 +50,7 @@ const WINDOW_OF: Moving[] = ["travel", "travel", "travel", "angle", "angle", "an
 const NOTE = 4, LINK = 2;
 
 /** Words, pictures and their places, drawn for one view of the slate. There are two, so that the next step is drawn while this one shows. */
-interface Sheets { words: Atlas; fills: Atlas; wordsMap: CanvasTexture | null; fillsMap: CanvasTexture | null; places: BufferGeometry | null; key: string }
+interface Sheets { words: Atlas; fills: Atlas; wordsMap: CanvasTexture | null; fillsMap: CanvasTexture | null; places: BufferGeometry | null; key: string; /** Pixels to a unit in the flat picture it begins or ends with. */ px?: number }
 /** Where everything stands with a cast: a foot and a height for each note at full height, and what it says of each. */
 interface Standing { role: Role; foot: number; tall: number }
 
@@ -98,7 +99,6 @@ export class Stage {
     const hem = scene.hem.material as ShaderMaterial, under = like(hem, stageUnder(hem.vertexShader), hem.fragmentShader);
     under.side = BOTH_SIDES;
     this.under = scene.mesh(under, 2);
-    for (const mesh of [scene.solid, scene.glass]) { const material = mesh.material as ShaderMaterial; material.vertexShader = stageSides(material.vertexShader); }
     this.glow = scene.mesh(like(line, GLOW.vertex(line.vertexShader), answers.fragment + GLOW.fragment), 4.6);
     // A look's numbers that never change here; what lies in shadow keeps a little blue.
     u.uShade.value.set(0.03, 0.045, 0.1);
@@ -111,8 +111,32 @@ export class Stage {
     // On the page, unseen: words on a canvas are as heavy as the page's own only where the page's rules for type reach it.
     for (const { canvas } of [content.words, this.back.words]) { canvas.style.display = "none"; view.root.append(canvas); }
     view.back.style.display = "none";
+    // What its notes are made into is a file of its own, for a page that only ever shows a talk flat.
+    this.file = import("./solid-bodies").then(({ Bodies }) => { if (!view.gone) { this.bodies = new Bodies(view, kit); if (view.filled) void this.dressed(); } });
+    this.file.catch(() => { view.problem("load_failed"); this.tell(false); });
     if (view.filled) this.changed();
   }
+  private bodies: Bodies | null = null;
+  private readonly file: Promise<void>;
+  /** All of its notes' bodies now, for a shot nobody prepared. */
+  private dress() { if (this.view.filled && this.bodies && !this.bodies.ready) for (const turn of this.bodies.make()) void turn; }
+  private dressing: Promise<boolean> | null = null;
+  /** The same a few at a time, so that whatever plays meanwhile goes on evenly. It begins with the first build. */
+  private dressed(): Promise<boolean> {
+    const { view, bodies } = this, work = async () => {
+      while (bodies && !bodies.ready) {
+        bodies.ask();
+        await this.pictures();
+        const now = this.counted;
+        let until = 0;
+        for (const turn of bodies.make()) { void turn; if (performance.now() < until) continue; await this.moment(); if (view.gone || view.dead) return false; if (now !== this.counted || bodies.ready) break; until = performance.now() + SLICE_MS; }
+      }
+      return Boolean(bodies);
+    };
+    return (this.dressing ??= work().finally(() => { this.dressing = null; }));
+  }
+  /** Until they are here, but not for ever. */
+  private pictures = () => Promise.race([Promise.all([this.view.content.pictures.settled(), document.fonts?.ready]), new Promise((done) => setTimeout(done, WAIT_MS))]);
 
   // ─── Where everything stands ───────────────────────────────────────
 
@@ -132,8 +156,8 @@ export class Stage {
       const entry = entries[i], { part, flat } = entry, role = cast.role(this.chain(entry)), tall = LEAST + (1 - LEAST) * role.tall * role.seen * rise;
       const under = parts.get((part ? part.restsOn : flat?.restsOn) ?? ""), on = under && index.get(`p:${under.id}`);
       let foot = entry.at[2] * (LEAST + (1 - LEAST) * rise);
-      if (under && on !== undefined && depth < 50) { const below = at(on, depth + 1); foot = below.foot - below.role.up * rise + under.thickness * below.tall; }
-      const stands = { role, tall, foot: foot + role.up * rise };
+      if (under && on !== undefined && depth < 50) { const below = at(on, depth + 1); foot = below.foot - below.role.up * rise + (this.bodies?.rides(i) ? 0 : under.thickness * below.tall); }
+      const stands = { role, tall, foot: foot + role.up * rise + (this.bodies?.lift(i, rise) ?? 0) };
       found.set(i, stands);
       return stands;
     };
@@ -149,7 +173,8 @@ export class Stage {
     content.entries.forEach((entry, i) => {
       if (entry.key.startsWith("l:") || !all[i].role.seen || (ids && !(entry.part ? entry.part.noteIds : [entry.flat!.noteId]).some((id) => ids.has(id)))) return;
       const { min, max } = content.boxOf(entry), [dx, dy, dz] = this.shift(entry), { foot, tall } = all[i];
-      for (const a of [min[0], max[0]]) for (const b of [min[1], max[1]]) for (const c of [min[2], max[2]]) out.push([entry.at[0] + a + dx * spread, entry.at[1] + b + dy * spread, foot + c * tall + dz * spread]);
+      const own = this.bodies?.corners(i, tall) ?? [min[0], max[0]].flatMap((a) => [min[1], max[1]].flatMap((b) => [min[2], max[2]].map((c): V3 => [a, b, c * tall])));
+      for (const [a, b, c] of own) out.push([entry.at[0] + a + dx * spread, entry.at[1] + b + dy * spread, foot + c + dz * spread]);
     });
     return out;
   }
@@ -158,8 +183,8 @@ export class Stage {
   topOf(key: string): V3 | null {
     const { content } = this.view, i = content.index.get(key), entry = content.entries[i ?? -1];
     if (i === undefined || !entry) return null;
-    const [dx, dy, dz] = this.shift(entry), spread = this.number(N.spread), { min, max } = content.boxOf(entry), t = this.clock;
-    return [entry.at[0] + (min[0] + max[0]) / 2 + dx * spread, entry.at[1] + (min[1] + max[1]) / 2 + dy * spread, this.notes.at(NOTE * i, t) + max[2] * this.notes.at(NOTE * i + 1, t) + dz * spread];
+    const [dx, dy, dz] = this.shift(entry), spread = this.number(N.spread), { min, max } = content.boxOf(entry), t = this.clock, tall = this.notes.at(NOTE * i + 1, t), [x, y, z] = this.bodies?.top(i, tall) ?? [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, max[2] * tall];
+    return [entry.at[0] + x + dx * spread, entry.at[1] + y + dy * spread, this.notes.at(NOTE * i, t) + z + dz * spread];
   }
   /** What a note is now, as the shaders have it: its foot, the share of its height, its light, and how much of it is seen. */
   noteNow(key: string) {
@@ -193,7 +218,8 @@ export class Stage {
     const { view } = this, turn = ++this.shots;
     if (view.gone || view.dead) return Promise.resolve();
     // There is nothing to see before the first build.
-    if (!view.filled) return this.ready().then((there) => (there && turn === this.shots ? this.shot(to, how) : undefined));
+    if (!view.filled || !this.bodies) return this.ready().then((there) => (there && turn === this.shots ? this.shot(to, how) : undefined));
+    this.dress();
     const at = this.stateOf(to), first = !this.opened, kind: Kind = at.rise <= 0 ? "settle" : this.goal.rise <= 0 || first ? "lift" : "move", ms = this.calm() ? 0 : how.ms ?? LENGTH[kind];
     const cast = this.wanted ? new Cast(this.wanted) : this.cast, before = first ? this.flatOf(at) : this.goal;
     this.wanted = null;
@@ -307,6 +333,7 @@ export class Stage {
 
   /** The notes' and lines' numbers, to the graphics card: once at a press, a few thousand bytes. */
   private send() {
+    if (this.bodies) this.bodies.px = this.on.px ?? 1;
     const { view, kit, notes, links } = this, { content, scene } = view, { entries, index } = content, rows = (count: number) => Math.max(1, Math.ceil(count / kit.ROW));
     const table = (old: DataTexture | null, count: number) => { if (old && old.image.height >= rows(count)) return old; old?.dispose(); return scene.numbers(rows(count)); };
     this.notesTable = table(this.notesTable, entries.length * NOTE_TEXELS);
@@ -317,11 +344,11 @@ export class Stage {
     const itemOf = (id: string | undefined) => { const part = content.partOf(id ?? "") ?? content.parts.get(content.cutOf(id ?? "")?.solidIds[0] ?? ""); return index.get(part ? `p:${part.id}` : `f:${id}`) ?? -1; };
     const thick = (n: number) => entries[n]?.part?.thickness ?? 0;
     const own = (line: (typeof content.lines)[number]) => { const end = content.ends.get(line.id), a = itemOf(end?.from), b = itemOf(end?.to), [z0, z1] = line.zEnds ?? [line.z, line.z]; const drawn = [[a, z0], [b, z1]].map(([n, z]) => z - (entries[n]?.at[2] ?? 0));
-      return { a, b, drawn, over: drawn.map((z, k) => Math.max(z, holds.has(entries[k ? b : a]?.part?.id ?? "") ? 0 : MEET * thick(k ? b : a))) }; };
+      return { a, b, drawn, over: drawn.map((z, k) => Math.max(z, (k && a === b) || holds.has(entries[k ? b : a]?.part?.id ?? "") ? 0 : MEET * thick(k ? b : a))) }; };
     this.joins = content.lines.map(own);
     entries.forEach((entry, i) => {
       const o = i * NOTE_TEXELS * 4, k = NOTE * i, { part, flat } = entry, put = (n: number, a: number, b: number, c: number, d: number) => { at[o + 4 * n] = a; at[o + 4 * n + 1] = b; at[o + 4 * n + 2] = c; at[o + 4 * n + 3] = d; };
-      const slot = part && entry.note?.rich ? this.on.fills.slots.get(entry.key) : undefined, uv = slot ? content.uv(slot) : [0, 0, 0, 0];
+      const worn = this.bodies?.worn[i]?.body.picture, slot = worn === "whole" || (part && entry.note?.rich) ? this.on.fills.slots.get(entry.key) : undefined, uv = slot ? this.bodies?.uv(i, slot) ?? content.uv(slot) : [0, 0, 0, 0], [hinge, foot, shift, bend, angle, middle, made, thin] = this.bodies?.numbers(i) ?? [0, 0, 0, 0, 0, 0, 0, 0];
       const under = content.parts.get((part ? part.restsOn : flat?.restsOn) ?? "");
       for (const n of [0, 1, 2]) put(n, notes.a[k + n], notes.b[k + n], notes.v[k + n], notes.from[k + n]);
       put(3, notes.long[k], notes.long[k + 1], notes.long[k + 2], this.wakes[i] || FOREVER * 2);
@@ -329,12 +356,14 @@ export class Stage {
       put(5, ...this.shift(entry), part && holds.has(part.id) ? 1 : 0);
       put(6, under ? index.get(`p:${under.id}`) ?? -1 : -1, under?.thickness ?? 0, this.shineOf(entry), 0);
       put(7, uv[0], uv[1], uv[2], uv[3]);
+      put(8, hinge, foot, shift, bend);
+      put(9, angle, middle, made, thin);
     });
     content.lines.forEach((line, i) => {
       const o = i * LINE_TEXELS * 4, k = LINK * i, { a, b, over, drawn } = this.joins[i], [za, zb] = [a, b].map((n) => (entries[n] ? this.shift(entries[n])[2] : 0)), apart = a >= 0 && b >= 0 && entries[a].layer !== entries[b].layer;
       to.set([a, b, over[0], over[1], links.a[k], links.b[k], links.v[k], links.from[k], links.a[k + 1], links.b[k + 1], links.v[k + 1], links.from[k + 1]], o);
       // Between layers a line leaves from under the higher note and comes down onto the top of the lower one.
-      to.set([(this.ways[i] || 1) * links.long[k], apart ? (za < zb ? thick(a) : drawn[0]) - over[0] : 0, apart ? (zb < za ? thick(b) : drawn[1]) - over[1] : 0, (this.colorful(line.color) ? -1 : 1) * links.long[k + 1]], o + 12);
+      to.set([(this.ways[i] || 1) * links.long[k], apart ? (za < zb ? thick(a) : drawn[0]) - over[0] : 0, apart ? (zb < za ? thick(b) : drawn[1]) - over[1] : 0, (this.colorful(line.color) ? -1 : 1) * links.long[k + 1], ...(this.bodies?.link(line, a, b) ?? [])], o + 12);
       const label = index.get(`l:${line.id}`);
       if (label === undefined || a < 0 || b < 0) return;
       // Its words go with it, as dark as the darker of its two notes unless the light runs there.
@@ -346,7 +375,7 @@ export class Stage {
       at.set([a, b, share, 1], p + 24);
     });
     this.notesTable.needsUpdate = this.linksTable.needsUpdate = true;
-    this.fading = entries.some((_, i) => notes.a[NOTE * i + 3] !== notes.b[NOTE * i + 3]) || entries.some(({ part }) => part && part.color[3] < 0.996) || this.view.content.lines.some(({ color }) => color[3] < 0.996);
+    this.fading = Boolean(entries.some((_, i) => notes.a[NOTE * i + 3] !== notes.b[NOTE * i + 3]) || this.bodies?.glassy || entries.some(({ part }) => part && part.color[3] < 0.996) || this.view.content.lines.some(({ color }) => color[3] < 0.996));
   }
   private fading = false;
   /** How light a note's own color is, as linear light, for its words (wordsOn in stage/glsl.ts); -1: it has none, and they lie on what is under it. */
@@ -361,7 +390,7 @@ export class Stage {
     const { content } = this.view, min: V3 = [Infinity, Infinity, 0], max: V3 = [-Infinity, -Infinity, 1], spread = Math.max(this.whole.a[N.spread], this.whole.b[N.spread]);
     content.entries.forEach((entry, i) => {
       if (entry.key.startsWith("l:")) return;
-      const box = content.boxOf(entry), move = this.shift(entry), o = NOTE * i, high = Math.max(this.notes.a[o], this.notes.b[o]) + box.max[2] * Math.max(this.notes.a[o + 1], this.notes.b[o + 1]);
+      const own = this.bodies?.corners(i, 1), all = own?.length ? own : null, flat = content.boxOf(entry), box = all ? { min: [0, 1].map((k) => Math.min(flat.min[k], ...all.map((p) => p[k]))), max: [0, 1, 2].map((k) => Math.max(flat.max[k], ...all.map((p) => p[k]))) } : flat, move = this.shift(entry), o = NOTE * i, high = Math.max(this.notes.a[o], this.notes.b[o]) + box.max[2] * Math.max(this.notes.a[o + 1], this.notes.b[o + 1]);
       for (const s of spread ? [0, spread] : [0]) {
         for (const k of [0, 1]) { min[k] = Math.min(min[k], entry.at[k] + box.min[k] + move[k] * s); max[k] = Math.max(max[k], entry.at[k] + box.max[k] + move[k] * s); }
         min[2] = Math.min(min[2], move[2] * s); max[2] = Math.max(max[2], high + move[2] * s);
@@ -383,7 +412,7 @@ export class Stage {
       let best = 0, any = 0;
       states.forEach((s, n) => {
         const k = 1 / kit.unitsPerPixel(s, screen), move = this.shift(entry), { foot, tall } = stands[n][item];
-        const p = kit.project(s, screen, [entry.at[0] + move[0] * s.spread, entry.at[1] + move[1] * s.spread, foot + (entry.part?.thickness ?? 0) * tall + move[2] * s.spread]), r = reach * k * 1.3;
+        const top = this.bodies?.top(item, tall) ?? [0, 0, (entry.part?.thickness ?? 0) * tall], p = kit.project(s, screen, [entry.at[0] + top[0] + move[0] * s.spread, entry.at[1] + top[1] + move[1] * s.spread, foot + top[2] + move[2] * s.spread]), r = reach * k * 1.3;
         any = Math.max(any, k);
         // With a lens what is near is larger than the slate itself.
         const near = s.lens ? Math.min(1.6, 1 / Math.max(0.4, 1 - (p.depth * Math.tan(17.5 * RAD) * s.lens) / s.half)) : 1;
@@ -403,12 +432,18 @@ export class Stage {
   }
   private lay(sheets: Sheets, todo: ToDraw, key: string) {
     sheets.places?.dispose();
-    sheets.places = this.view.scene.stickerSheet(this.view.content.stickersOf(todo, sheets.words, sheets.fills));
+    const stickers = this.view.content.stickersOf(todo, sheets.words, sheets.fills);
+    sheets.places = this.view.scene.stickerSheet(stickers);
+    this.bodies?.finish(sheets.places, stickers);
     sheets.key = key;
   }
+  private toDraw = (size: Parameters<Bodies["toDraw"]>[0]): ToDraw => (this.bodies ?? this.view.content).toDraw(size);
+  /** Where the slate lies flat before or after this. */
+  private lies(at: CameraState): number { const flat = at.rise > 0 && this.opened && !this.goal.rise ? this.goal : at, px = 1 / this.kit.unitsPerPixel(flat, this.view.screen); if (this.bodies && (!flat.rise || !this.opened)) this.bodies.px = px; return this.bodies?.px ?? px; }
   /** All of it now, for a shot nobody prepared. */
   private paint(sheets: Sheets, key: string, states: CameraState[], cast: Cast, ratio?: number) {
-    const todo = this.view.content.toDraw(this.sizes(states, [cast, this.cast], ratio));
+    sheets.px = this.lies(states[0]);
+    const todo = this.toDraw(this.sizes(states, [cast, this.cast], ratio));
     this.fill(sheets, todo);
     this.lay(sheets, todo, key);
   }
@@ -507,14 +542,16 @@ export class Stage {
     const { view, kit } = this, { content, scene } = view, { renderer } = scene, off = () => view.gone || view.dead;
     if (!(await this.ready()) || off() || this.tired > 2) return false;
     // Asking for them is what fetches them.
-    const at = this.stateOf(to), flat = this.flatOf(at), all = () => content.toDraw(this.sizes([at, flat, ...(this.opened ? [this.goal] : [])], [cast, cast, this.cast]));
+    const at = this.stateOf(to), flat = this.flatOf(at), all = () => this.toDraw(this.sizes([at, flat, ...(this.opened ? [this.goal] : [])], [cast, cast, this.cast]));
     all();
-    await Promise.race([Promise.all([content.pictures.settled(), document.fonts?.ready]), new Promise((done) => setTimeout(done, WAIT_MS))]);
+    await this.pictures();
     if (off()) return false;
+    if (!(await this.dressed()) || off()) return false;
     const key = this.keyOf(to, cast.to), pictures = this.picturesReady(cast, at);
     if (!pictures) return false;
     const sheets = this.front.key === key ? this.front : this.back;
     if (sheets.key !== key) {
+      sheets.px = this.lies(at);
       const todo = all();
       sheets.key = "";
       for (let done = false; !done;) { await this.moment(); if (off()) return false; const until = performance.now() + SLICE_MS; done = this.fill(sheets, todo, () => performance.now() > until); }
@@ -598,8 +635,8 @@ export class Stage {
   private picturesReady(cast: Cast, at: CameraState): boolean {
     const { content, screen } = this.view, { kit } = this, all = this.stand(cast, at.rise), k = kit.unitsPerPixel(at, screen);
     return content.entries.every((entry, i) => {
-      const { note, flat, part } = entry;
-      if (!note || !(flat || note.rich) || !all[i].role.seen || kit.pictureUrls(note).every(content.pictures.ready)) return true;
+      const { note, part } = entry;
+      if (!note || !all[i].role.seen || kit.pictureUrls(note).every(content.pictures.ready)) return true;
       const move = this.shift(entry), p = kit.project(at, screen, [entry.at[0] + move[0] * at.spread, entry.at[1] + move[1] * at.spread, all[i].foot + (part?.thickness ?? 0) * all[i].tall + move[2] * at.spread]), r = (note.w + note.h) / k;
       return p.x < -r || p.y < -r || p.x > screen.width + r || p.y > screen.height + r;
     });
@@ -611,6 +648,7 @@ export class Stage {
   changed() {
     const { content } = this.view, { entries, lines } = content;
     this.counted++;
+    if (this.bodies) this.bodies.ready = false;
     this.notes = new Tracks(entries.length * NOTE);
     this.links = new Tracks(lines.length * LINK);
     this.ways = lines.map(() => 1);
@@ -619,11 +657,11 @@ export class Stage {
     this.tell(true);
     const { root, options } = this.view, shades: unknown = options.slate.options?.containerStyle?.backgroundGradientColors, colors = (Array.isArray(shades) && options.slate.options?.containerStyle?.backgroundColorAsGradient ? shades.map(String) : [root.style.backgroundColor]).map((color) => this.kit.cssColor(color, [1, 1, 1, 1]));
     this.view.scene.u.uGround.value = [0, 1, 2].map((k) => colors.reduce((sum, color) => sum + color[k], 0) / Math.max(1, colors.length));
-    if (!this.opened) return;
-    this.refit(this.goal);
+    if (this.opened) this.refit(this.goal); else if (this.bodies) void this.dressed();
   }
   /** The same step again, at once: another size of window, new words, pictures that have come. */
   private refit(at: CameraState) {
+    this.dress();
     const { moving } = this;
     this.moving = null;
     this.goal = at;
@@ -635,7 +673,7 @@ export class Stage {
     this.draw(performance.now());
     moving?.done();
   }
-  repainted() { if (this.opened && !this.moving) this.refit(this.goal); else this.counted++; }
+  repainted() { if (this.bodies) this.bodies.ready = false; if (this.opened && !this.moving) this.refit(this.goal); else this.counted++; }
   resized(scale: number) { this.goal = { ...this.goal, half: this.goal.half * scale }; if (this.opened) this.refit(this.goal); }
   /** Nobody waits for a shot that will never be drawn. */
   stop() { const { moving } = this; this.moving = null; this.clock = FOREVER; moving?.done(); }
@@ -645,6 +683,7 @@ export class Stage {
   tell(there: boolean) { this.hopeful.splice(0).forEach((done) => done(there)); }
   private ready(): Promise<boolean> {
     const { view } = this;
+    if (!this.bodies && !view.gone) return this.file.then(() => this.ready(), () => false);
     if (view.filled || view.gone) return Promise.resolve(!view.gone);
     const there = new Promise<boolean>((done) => { this.hopeful.push(done); });
     // An engine that could not build is asked again.
@@ -685,6 +724,7 @@ export class Stage {
   // ─── Frames, moves and stills ──────────────────────────────────────
 
   frameFor(to: Omit<SolidShot, "frame">, cast: SolidCast, margins: Margins): ViewBox {
+    this.dress();
     const { kit, view } = this, who = new Cast(cast), { spread } = kit.angleOf(to), at = { rise: 1, spread }, lit = this.corners(who, at, cast.lit && new Set(cast.lit)), points = lit.length ? lit : this.corners(who, at);
     return points.length ? frameFor(kit, points, to, view.screen, margins) : view.frame2d();
   }

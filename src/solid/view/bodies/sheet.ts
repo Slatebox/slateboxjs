@@ -89,22 +89,24 @@ export class Sheet {
 /** Where a wall takes its color from a picture: this far inside the outline, past the soft edge of what is drawn. */
 const DIP = 1.2;
 
-export interface Plate { from?: number; to: number; round: number; steps: number; rim?: number; /** The border's width: the top gets a row of points there. */ border?: number; seat?: number; /** Its underside, for the dark under a note that floats. */ under?: boolean; careful?: boolean }
+export interface Plate { from?: number; to: number; round: number; steps: number; rim?: number; /** The border's width: the top gets a row of points there. */ border?: number; seat?: number; /** Its underside, for the dark under a note that floats. */ under?: boolean; careful?: boolean; /** How far inside its outline a wall takes its color. */ dip?: number }
 /**
  * A plate with round edges on some rings, holes with theirs. The edge is as round as fits, up to `round`: tried at half
  * and half again, and sharp in the end. → the rings of its top, or null when its top could not be cut
  */
-export function plate(sheet: Sheet, rings: P[][], { from = 0, to, round, steps, rim = RIM, border = 0, seat = 0, under = false, careful = true }: Plate): P[][] | null {
+export function plate(sheet: Sheet, rings: P[][], { from = 0, to, round, steps, rim = RIM, border = 0, seat = 0, under = false, careful = true, dip = DIP }: Plate): P[][] | null {
   let r = Math.min(round, (to - from) * 0.95), tops: P[][] | null = null;
-  for (let tries = 0; r && tries < 5 && !tops; tries++) { const made = rings.map((ring) => inset(ring, r, careful)); if (made.every(Boolean)) tops = made as P[][]; else r /= 2; }
+  const lists = grouped(rings), sum = (of: P[][], list: number[]) => list.reduce((all, i) => all + area(of[i]), 0);
+  // A thin frame has no room for two round edges: something of its top must be left.
+  for (let tries = 0; r && tries < 5 && !tops; tries++) { const made = rings.map((ring) => inset(ring, r, careful)); if (made.every(Boolean) && lists.every((list) => list.length < 2 || sum(made as P[][], list) > 0.2 * sum(rings, list))) tops = made as P[][]; else r /= 2; }
   if (!tops) { r = 0; tops = rings; }
   let last = rings.map((ring) => {
-    const dip = inset(ring, DIP, careful) ?? tops![rings.indexOf(ring)] ?? ring, below = sheet.row(ring, from, 0, 0, dip);
-    let row = sheet.row(ring, to - r, 0, 0, dip);
+    const dips = inset(ring, dip, careful) ?? inset(ring, DIP, careful) ?? tops![rings.indexOf(ring)] ?? ring, below = sheet.row(ring, from, 0, 0, dips);
+    let row = sheet.row(ring, to - r, 0, 0, dips);
     sheet.loft(below, row);
     for (let s = 1; r && s <= steps; s++) {
       const a = (s / steps) * (Math.PI / 2), by = s === steps ? r : r * (1 - Math.cos(a)), points = s === steps ? tops![rings.indexOf(ring)] : inset(ring, by, false) ?? ring;
-      const next = sheet.row(points, to - r + r * Math.sin(a), by, 0, by < DIP ? dip : points);
+      const next = sheet.row(points, to - r + r * Math.sin(a), by, 0, by < DIP ? inset(ring, DIP, false) ?? points : points);
       sheet.loft(row, next);
       row = next;
     }
@@ -113,13 +115,12 @@ export function plate(sheet: Sheet, rings: P[][], { from = 0, to, round, steps, 
   });
   if (border > r + 0.01) {
     const lined = rings.map((ring) => inset(ring, border, careful));
-    if (lined.every(Boolean)) { const rows = (lined as P[][]).map((points) => sheet.row(points, to, border)); last.forEach((row, i) => sheet.loft(row, rows[i])); last = rows; tops = lined as P[][]; }
+    if (lined.every(Boolean) && lists.every((list) => sum(lined as P[][], list) > 0)) { const rows = (lined as P[][]).map((points) => sheet.row(points, to, border)); last.forEach((row, i) => sheet.loft(row, rows[i])); last = rows; tops = lined as P[][]; }
   }
   // The place for words is a face of its own: it keeps its color to the last bit, and the edge beside it does not.
-  const seats = seat ? tops.map((points, i) => sheet.row(points, to, sheet.rim[2 * last[i][0]], seat)) : last;
-  const lists = grouped(tops);
+  const seats = seat ? tops.map((points, i) => sheet.row(points, to, 1e3, seat)) : last;
   for (const mine of lists) if (!sheet.cap(mine.map((i) => seats[i]), mine.map((i) => tops![i]))) return null;
-  if (under) for (const mine of grouped(rings)) sheet.cap(mine.map((i) => sheet.row(rings[i], from, 0)), mine.map((i) => rings[i]), true);
+  if (under) for (const mine of lists) sheet.cap(mine.map((i) => sheet.row(rings[i], from, 0)), mine.map((i) => rings[i]), true);
   return tops;
 }
 /** Every outline with its own holes: a hole belongs to the smallest outline round it. */

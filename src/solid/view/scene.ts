@@ -97,7 +97,7 @@ void main() {
   LIT_V(item, p);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`;
-const SOLID_F = /* glsl */ `
+export const SOLID_F = /* glsl */ `
 precision highp float;
 uniform float uLight, uFoot, uPocket, uShadow; uniform vec2 uWall; uniform vec3 uKey, uShade; uniform sampler2D uFills;
 varying vec3 vN; varying float vUp; varying vec4 vColor; varying vec3 vMark; varying vec2 vAt; flat varying vec4 vUv;
@@ -143,7 +143,7 @@ void main() {
 const HEM_F = /* glsl */ `uniform float uLight, uHem; uniform vec3 uShade; varying vec2 vDark;
 void main() { float a = vDark.x * vDark.x * uHem * uLight * vDark.y; gl_FragColor = vec4(uShade * .5 * a, a); }`;
 
-const EDGE_V = /* glsl */ `
+export const EDGE_V = /* glsl */ `
 attribute vec3 a, b; attribute vec4 out4; uniform float uPixel, uUnit; uniform vec2 uRim; uniform vec3 uKey;
 varying vec4 vColor; varying vec2 vAcross;
 void main() {
@@ -181,7 +181,7 @@ void main() { gl_FragColor = vec4(mix(vColor.rgb, vec3(1.), vAcross.y * smoothst
 #include <colorspace_fragment>
 gl_FragColor = vec4(gl_FragColor.rgb, 1.) * vColor.a; }`;
 
-const BORDER_V = /* glsl */ `
+export const BORDER_V = /* glsl */ `
 attribute vec3 a, b; attribute vec4 out4; varying vec4 vColor; varying vec2 vAcross;
 void main() {
   vAcross = vec2(0.);
@@ -221,7 +221,7 @@ LIT_LINE(gl_FragColor.rgb);
 #include <colorspace_fragment>
 gl_FragColor = vec4(gl_FragColor.rgb, 1.) * vColor.a * (uBehind > 0. ? uBehind * uLight : 1.); }`;
 
-const STICKER_V = /* glsl */ `
+export const STICKER_V = /* glsl */ `
 uniform float uWords; uniform vec3 uRight, uTop; attribute vec4 box, uv4; attribute vec4 more; // more: z, item, cos, sin
 attribute float kind; varying vec2 vUv; varying float vFade; flat varying float vKind;
 void main() {
@@ -236,7 +236,7 @@ void main() {
   LIT_V(more.y, p);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`;
-const STICKER_F = /* glsl */ `uniform sampler2D uWordSheet, uFills; varying vec2 vUv; varying float vFade; flat varying float vKind;
+export const STICKER_F = /* glsl */ `uniform sampler2D uWordSheet, uFills; varying vec2 vUv; varying float vFade; flat varying float vKind;
 void main() { vec4 c = vKind == 1. ? texture2D(uFills, vUv) : texture2D(uWordSheet, vUv, -.5); if (c.a < .004) discard; LIT_WORDS(c); gl_FragColor = c * vFade; }`;
 
 type Uniforms = Record<string, IUniform>;
