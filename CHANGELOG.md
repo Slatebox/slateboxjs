@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [4.3.0] — 2026-12-22
+
+### Security
+
+- **Security fixes: update as soon as you can.**
+
+### Added
+
+- `loadGuard`, exported from the main entry, says which load handling this engine has.
+
 ### Changed
 
 - The built files (dist/) no longer carry the engine's trace lines (NODE_DEBUG, DRAG_DEBUG and the like): the main
@@ -13,6 +23,7 @@
 
 ### Fixed
 
+- Slates open more reliably.
 - A double-tap on a note opens it for editing on a phone or tablet also when the taps rest on the glass for a moment or
   the page is busy, and two separate taps or clicks on a busy page are no longer taken for one double-tap: the engine
   goes by when the finger, pen or mouse touched and lifted, not by when its own code ran.
@@ -20,7 +31,7 @@
   older drawing with a `<defs>` of its own comes before them. Nothing stored changes: a slate that did not show them
   shows them when it is opened.
 - Words sit where they belong in Safari (on iPhone, iPad and Mac): top-aligned words no longer rise through the top of
-  their note and centred ones no longer sit high, on the slate and in its PNG, PDF and SVG exports. Each drawn line now
+  their note and centered ones no longer sit high, on the slate and in its PNG, PDF and SVG exports. Each drawn line now
   carries its text's baseline itself, which Safari needs; Chrome and Edge draw exactly as before, and nothing stored
   changes.
 
