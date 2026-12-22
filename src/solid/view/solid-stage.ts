@@ -528,6 +528,8 @@ export class Stage {
     await this.moment();
     if (off()) return false;
     this.rehearse(at, cast, sheets);
+    // A graphics driver that will not take one of the programs draws nothing of what it is for: the talk stays flat.
+    if (renderer?.info.programs?.some((made) => (made as { diagnostics?: { runnable: boolean } }).diagnostics?.runnable === false)) { this.tired = 3; this.restore(); return false; }
     if (!this.measured && renderer) {
       this.restore();
       await this.moment();

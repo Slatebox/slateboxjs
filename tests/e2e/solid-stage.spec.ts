@@ -102,6 +102,21 @@ for (const [name, slow, ready] of [["the first frame of a cold graphics driver, 
   }, slow)).toEqual([ready, true]);
 });
 
+test("a graphics driver that will not take a shader keeps the talk flat", async ({ page }) => {
+  await open(page, "slate=talk-system");
+  expect(await page.evaluate(async () => {
+    const { harness } = window as any, frame = { x: 20, y: -10, width: 1600, height: 900 };
+    harness.view.destroy();
+    const next = harness.mount();
+    next.invalidate = () => {};
+    const gl = next.scene.renderer.getContext(), read = gl.getProgramParameter.bind(gl);
+    gl.getProgramParameter = (program: WebGLProgram, what: number) => (what === gl.LINK_STATUS ? false : read(program, what));
+    return next.prepare({ frame, rise: 1, tilt: 30 }, {});
+  })).toBe(false);
+  expect(wrong.length).toBeGreaterThan(0);
+  wrong = [];
+});
+
 /** The lift of the system map's third step, prepared and pressed; then `at(u)` draws the moment u of it. */
 const lift = (page: Page, look?: string) => page.evaluate(async (look) => {
   const w = window as any, { view, steps } = w.harness, { lit } = steps[2], margins = { top: 64, right: 40, bottom: 96, left: 40 }, flat = { x: 60, y: 40, width: 996, height: 560 }, angle = { tilt: 32, turn: 13, lens: 0.62 };
