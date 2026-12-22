@@ -2059,6 +2059,8 @@ export class Node {
         // for the drag). Only if still pinned/selected — otherwise they stay
         // hidden until the next hover, at the correct spot.
         if (this._connHandlesPinned) this.showConnectionHandles();
+        // (native-workshop-hardening.spec.ts and note-pressed-again.spec.ts know this wait by its exact 10 ms, and the glide's
+        // by its 400: change one, change it there too.)
       }, 10); // Reduced from 50ms to 10ms
     }
   }
