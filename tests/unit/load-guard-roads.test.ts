@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import * as vm from "node:vm";
 import "../../src/vendor/svg-connectable/svg.connectable.js";
 import "../../src/core/mainParts";
 import { Slate } from "../../src/core/Slate";
@@ -441,5 +442,20 @@ describe("an agent's change to several notes, one of which this canvas couldn't 
       const undone = (n: any) => (n.options.id === "n3" && n.options.text === "mine" ? { ...n, options: { ...n.options, text: "words of n3" } } : n);
       expect(brief(room)).toEqual(brief({ nodes: stored.nodes.map(undone) }));
     }, 20000);
+  }
+});
+
+describe("a slate handed over as objects rather than text", () => {
+  const CASES: Record<string, () => any> = {
+    "made in another window (a frame)": () => vm.runInNewContext("JSON.parse(t)", { t: JSON.stringify(chain(4)) }),
+    "with options that have no prototype": () => { const d: any = chain(4); for (const n of d.nodes) n.options = Object.assign(Object.create(null), n.options); return d; },
+  };
+  for (const [name, doc] of Object.entries(CASES)) {
+    it(`${name}: every note and line is drawn and kept`, async () => {
+      const s = make();
+      await s.loadJSON(doc(), false, true);
+      await settle(30);
+      expect(lost(chain(4), s)).toEqual({ notes: [], lines: [] });
+    });
   }
 });

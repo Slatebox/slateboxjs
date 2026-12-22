@@ -265,7 +265,7 @@ async function deserializeInner(
 
     // Second pass: create relationships (deferred binding — nodes are now fully initialized)
     for (const nodeJson of data.nodes) {
-      if (!(nodeJson?.options instanceof Object)) continue;
+      if (!nodeJson?.options) continue;
       const nodeId = nodeJson.options.id || nodeJson.options.xPos !== undefined
         ? v1NodeToV2(nodeJson.options).id
         : nodeJson.options.id;
