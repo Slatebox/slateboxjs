@@ -183,7 +183,7 @@ export interface Flat {
 /** A line between notes. */
 export interface SolidLine {
   id: string;
-  /** The notes it joins, from and to. */
+  /** The notes it joins, from and to; absent for one that ends at a bare point. */
   ends?: [from: string, to: string];
   /** Its words. */
   label?: string;
@@ -291,6 +291,8 @@ export interface ResolveOptions {
   ids?: string[];
   /** For this call only. */
   space?: Partial<Space3d>;
+  /** With the lines that end at a bare point, for a view: they have no `ends`. No file has them. */
+  free?: boolean;
 }
 
 export interface CheckOptions {

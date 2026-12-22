@@ -29,6 +29,22 @@ it("never reads how a note stands up when it is presented: no part, no file and 
   expect(files.filter((file) => readFileSync(`src/solid/${file}`, "utf8").includes("solidForm"))).toEqual([]);
 });
 
+it("a line that ends at a bare point is for a view that asks, and is in no file's model", () => {
+  const from = note("a", 0, 0, 100, 80), one: any = { ...from, relationships: { associations: [{ id: "l", parentId: "a", childId: "__free_1", targetPoint: { x: 300, y: 40 }, lineType: "straight", lineWidth: 2, lineColor: "#112233", showChildArrow: true }] } };
+  expect(resolveSolids(slate([one])).lines).toEqual([]);
+  const { lines: [line], ...rest } = resolveSolids(slate([one]), { free: true }), tip = line.heads[0][0];
+  expect(line).toMatchObject({ id: "l", z: 0, width: 2 });
+  expect("ends" in line).toBe(false);
+  expect([tip[0], tip[1]]).toEqual([expect.closeTo(299.5, 1), expect.closeTo(-40, 1)]);
+  expect({ ...rest, lines: [] }).toEqual(resolveSolids(slate([one])));
+});
+
+it("a path with a space before it is a path, as on the canvas", () => {
+  const d = "M 0.3 0 L 0.7 0 L 1 0.3 L 1 0.7 L 0.7 1 L 0.3 1 L 0 0.7 L 0 0.3 Z", as = (path: string) => resolveSolids(slate([note("o", 0, 0, 100, 100, { shape: path, vectorPath: path })]));
+  expect(as(` ${d}`).solids).toHaveLength(1);
+  expect(as(` ${d}`)).toEqual(as(d));
+});
+
 /** The same order every run. */
 const shuffled = <T>(items: T[], seed: number): T[] => {
   const out = [...items];

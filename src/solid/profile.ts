@@ -201,7 +201,8 @@ export function noteOutline(options: Record<string, any>, plain = false): Outlin
   }
   const own = def !== getShape(String(vectorPath ?? "")) && def !== getShape(String(shape));
   const path = def.pathAt?.(width, height) ?? def.path;
-  const { regions, box: [left, top, wide, high], problem, segments, closed, error, scale } = regionsOf(path, options.fillRule === "evenodd" ? "evenodd" : "nonzero");
+  // A space before it is nothing to the canvas (the shape menu's octagon has one).
+  const { regions, box: [left, top, wide, high], problem, segments, closed, error, scale } = regionsOf(path.trimStart(), options.fillRule === "evenodd" ? "evenodd" : "nonzero");
   let sx = width / wide, sy = height / high, dx = 0, dy = 0;
   // A circle keeps its form in a box that is not square.
   if (String(vectorPath || shape).toLowerCase() === "circle" && !plain) {

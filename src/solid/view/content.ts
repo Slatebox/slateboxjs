@@ -103,7 +103,7 @@ export class Content {
 
   private readEnds(slate: StoredSlate) {
     for (const node of slate.nodes) for (const a of node.relationships?.associations ?? []) {
-      const from = String(a.parentId ?? node.options.id), to = String(a.childId);
+      const from = String(a.parentId ?? node.options.id), to = String(a.targetPoint ? from : a.childId);
       this.ends.set(String(a.id ?? `${from}->${to}`), { from, to, label: a.label ? String(a.label) : undefined, share: Number.isFinite(a.labelPosition) ? a.labelPosition : 0.5, size: Number.isFinite(a.labelFontSize) ? a.labelFontSize : 13 });
     }
   }

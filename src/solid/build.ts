@@ -59,7 +59,7 @@ export function solidBuilder(kernel?: () => Promise<Kernel>): SolidEngine["build
   };
 
   return async ({ slate, changed }) => {
-    const mine = ++rev, model = resolveSolids(slate), issues = [...model.issues], now = new Map<string, ViewPart>(), parts: ViewPart[] = [];
+    const mine = ++rev, model = resolveSolids(slate, { free: true }), issues = [...model.issues], now = new Map<string, ViewPart>(), parts: ViewPart[] = [];
     for (const solid of model.solids) {
       const drawn = await draw(model, solid, issues);
       if (!drawn) continue;

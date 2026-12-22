@@ -327,12 +327,18 @@ function carve({ solid, whole, loose, holes }: Draft): void {
 const HEAD = 0.4;
 
 /** `meets` says how high a line meets a note at a point, or undefined when the note is not in 3D. */
-function linesOf(slate: StoredSlate, meets: (id: string, at?: P) => number | undefined): SolidLine[] {
+function linesOf(slate: StoredSlate, meets: (id: string, at?: P) => number | undefined, free?: boolean): SolidLine[] {
   const stored = new Map(associationsOf(slate).map((line) => [String(line.id ?? `${line.parentId}->${line.childId}`), line]));
   if (!stored.size) return [];
   const up = (x: number, y: number): P => [x, 0 - y];
-  return slateLineLayout(slate).lines.flatMap((line) => {
-    const style = stored.get(line.id) ?? {};
+  // A bare point is a box of 1 round it that nothing goes round, as on the canvas (Connector.connectToPoint).
+  const points = free ? [...stored.values()].filter((line) => line.targetPoint) : [];
+  const drawn = !points.length ? slate : { nodes: [
+    ...slate.nodes.map((node) => ({ ...node, relationships: { associations: (node.relationships?.associations ?? []).map((line: any) => (line?.targetPoint ? { ...line, targetPoint: null } : line)) } })),
+    ...points.map(({ childId: id, targetPoint: { x, y } }) => ({ options: { id, xPos: x - 0.5, yPos: y - 0.5, width: 1, height: 1, isComment: true } })),
+  ] };
+  return slateLineLayout(drawn).lines.flatMap((line) => {
+    const style = stored.get(line.id) ?? {}, loose = style.targetPoint;
     const color = readColor(style.lineColor || "#666666"), alpha = color && color[3] * Math.max(0, Math.min(1, Number(style.lineOpacity ?? 1)));
     if (!color || !alpha) return [];
     const path: Loop = [];
@@ -347,7 +353,8 @@ function linesOf(slate: StoredSlate, meets: (id: string, at?: P) => number | und
       }
       a = b;
     }
-    const from = meets(line.from, path[0]?.a), to = meets(line.to, path[path.length - 1]?.b);
+    // At a bare point it is as high as what it comes from stands.
+    const from = meets(line.from, path[0]?.a), to = loose ? from : meets(line.to, path[path.length - 1]?.b);
     if (from === undefined || to === undefined) return [];
     const heads = [line.arrowStart, line.arrowEnd].flatMap((head) => {
       if (!head) return [];
@@ -356,7 +363,7 @@ function linesOf(slate: StoredSlate, meets: (id: string, at?: P) => number | und
     });
     const label = oneLine(line.label);
     return [{
-      id: line.id, ends: [line.from, line.to], ...(label && { label }), path, width: line.width, z: Math.max(from, to), ...(even(from, to) ? {} : { zEnds: [from, to] }),
+      id: line.id, ...(loose ? {} : { ends: [line.from, line.to] }), ...(label && { label }), path, width: line.width, z: Math.max(from, to), ...(even(from, to) ? {} : { zEnds: [from, to] }),
       color: [color[0], color[1], color[2], alpha], heads,
     } as SolidLine];
   });
@@ -503,7 +510,7 @@ function resolved(slate: StoredSlate, options: ResolveOptions): SolidModel {
     if (foot === undefined || !own || !at) return foot;
     const [x, y] = at, d = 0.01, spot: Region[] = [{ outer: boxLoop(x - d, y - d, x + d, y + d), holes: [] }];
     return Math.max(foot, ...drafts.filter((each) => topOf(each) > foot && topOf(each) < topOf(own) - EVEN && holds(each.whole, spot)).map(topOf));
-  });
+  }, options.free);
 
   // Some notes alone stand on the floor.
   const lowest = Math.min(...solids.map(({ base }) => base));
