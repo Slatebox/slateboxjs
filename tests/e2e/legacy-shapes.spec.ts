@@ -86,9 +86,9 @@ const read = (page: import("@playwright/test").Page, drawings: string[]) => page
 
 test("a sheet's rules for a tag, a class, an id or several together, up to four steps down, reach their shapes", async ({ page }) => {
   const drawing = '<g id="Layer_1" class="node top"><g class="a"><rect class="a b cls-1" id="r1" width="9"/><rect class="c __proto__" id="r2" fill="none"/></g></g><path d="M0 0"/>';
-  const reach: [string, string[]][] = [[".cls-1", ["r1"]], ["#r1", ["r1"]], ["g .a rect.b", ["r1"]], [".a.b", ["r1"]], ["rect", ["r1", "r2"]], [".node.top .a .b", ["r1"]], ["#Layer_1 rect.b", ["r1"]], ["rect.b, .none, path", ["r1", "M0 0"]], [".__proto__", ["r2"]], ["#r1:hover, #r1", ["r1"]], ["g g rect.cls-1", ["r1"]], [".a .node rect", []], [".A", []], [".constructor", []], ["g g g rect", []], ["g g g g rect", []], [".\\63 ls-1", ["r1"]],
+  const reach: [string, string[]][] = [[".cls-1", ["r1"]], ["#r1", ["r1"]], ["g .a rect.b", ["r1"]], [".a.b", ["r1"]], ["rect", ["r1", "r2"]], [".node.top .a .b", ["r1"]], ["#Layer_1 rect.b", ["r1"]], ["rect.b, .none, path", ["r1", "M0 0"]], [".__proto__", ["r2"]], ["#r1:hover, #r1", ["r1"]], ["g g rect.cls-1", ["r1"]], [".a .node rect", []], [".A", []], [".constructor", []], ["g g g rect", []], ["g g g g rect", []],
     // any other selector is left out
-    ...["*", ".a > .b", "g>rect", ".b + .c", ".b ~ .c", "rect:not(.c)", "rect:first-child", ":nth-child(1)", "[id]", ":is(.b)", ":not(.x, .b, .y)", "\\.b"].map((one): [string, string[]] => [one, []])];
+    ...["*", ".a > .b", "g>rect", ".b + .c", ".b ~ .c", "rect:not(.c)", "rect:first-child", ":nth-child(1)", "[id]", ":is(.b)", ":not(.x, .b, .y)", "\\.b", ".\\63 ls-1"].map((one): [string, string[]] => [one, []])];
   const got = await read(page, reach.map(([selector]) => `<svg><style>${selector}{fill:red}</style>${drawing}</svg>`));
   expect(got.map(({ red }, i) => [reach[i][0], red])).toEqual(reach);
   const path = (css: string, more = "") => `<svg><style>${css}</style><path id="p" class="a b" ${more}/></svg>`;
@@ -139,6 +139,24 @@ test("a drawing that nests or mixes more than any other, and a long value for ma
     const seen = await draw(page, [{ svgContent }]);
     expect(seen.stored, svgContent.slice(0, 60)).toBe(1);
     expect(Date.now() - started, svgContent.slice(0, 60)).toBeLessThan(8000);
+  }
+});
+
+test("a selector of any length never holds up the slate, and one past the limit is left out alone", async ({ page }) => {
+  test.setTimeout(120_000);
+  const parts = (part: string, length: number) => part.repeat(Math.ceil(length / part.length));
+  const shape = '<path id="p" class="a p" d="M0 0h9v9z"/>', drawing = (sheet: string, shapes = shape) => `<svg><style>${sheet}</style>${shapes}</svg>`;
+  const near = `path${".a".repeat(498)}`;
+  const drawings: [string, number][] = [
+    [drawing(`${near}{fill:red}`), 1], [drawing(`${near}.a{fill:blue}.p{fill:red}`), 1],
+    ...[".a ", ".a", ".a>", ".a+", "g:not(.b)", "[a]", '.a[b="{,;}"]'].map((part): [string, number] => [drawing(`${parts(part, 200_000)}path{fill:blue}.p{fill:red}`), 1]),
+    // (many of them, each just under the limit, for many shapes)
+    [drawing(`${near}{fill:red}`.repeat(2000), shape.repeat(5000)), 0], [drawing(`${parts(".a ", 990)}path{fill:blue}`.repeat(2000) + ".p{fill:red}", shape.repeat(5000)), 5000],
+  ];
+  for (const [svgContent, red] of drawings) {
+    const [seen] = await read(page, [svgContent]);
+    expect(seen.red, svgContent.slice(0, 60)).toHaveLength(red);
+    expect(seen.took, svgContent.slice(0, 60)).toBeLessThan(2500);
   }
 });
 

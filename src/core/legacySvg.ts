@@ -31,14 +31,11 @@ type Styled = Element & ElementCSSInlineStyle & { css?: string };
  *   - it is matched here, with an index of the elements, up to MAX_MATCHING; what it writes is counted, up to three times
  *     the drawing's own length and 2,000,000 characters. Past either, the shape is drawn without its sheets' styles, never with half of them;
  *   - only drawing properties are written, and made() checks each value;
- *   - a sheet that nests too deep to be read is left out, seen from its text before the browser has it.
+ *   - the browser never reads a sheet, only what is written onto an element: the sheet's text is taken apart here.
  */
 const MAX_MATCHING = 3e5;
-// Two brackets that close each other for certain: no quote, escape or comment stands between them. Without these, three
-// deep, what is left of a sheet is what nests.
-const PAIR = /\([^"'-*[-\]{}]*\)|{[^"'-*[-\]{}]*}/g;
-const DRAWS = /^(fill|stroke|stop|flood|lighting|color|font|text|letter|word|white|writing|direction|unicode|dominant|alignment|baseline|paint|opacity|display|visibility|marker|clip|mask|filter|transform|vector|shape|image|mix|isolation)(-|$)/;
-function inlineStyles(doc: Document, well: Element, length: number): void {
+const DRAWS = /^\s*(fill|stroke|stop|flood|lighting|color|font|text|letter|word|white|writing|direction|unicode|dominant|alignment|baseline|paint|opacity|display|visibility|marker|clip|mask|filter|transform|vector|shape|image|mix|isolation)\b/i;
+function inlineStyles(well: Element, length: number): void {
   const rules: [number, string[][], string][] = [];
   const index = new Map<string, Set<Styled>>();
   const all = well.querySelectorAll<Styled>("*");
@@ -49,17 +46,24 @@ function inlineStyles(doc: Document, well: Element, length: number): void {
     }
   }
   for (const el of well.querySelectorAll("style")) {
-    if (deep(el.textContent!.replace(PAIR, "").replace(PAIR, "").replace(PAIR, "")) || /print/.test(el.media)) continue;
-    doc.head.append(el);
-    for (const { selectorText, style } of (el.sheet?.cssRules ?? []) as Iterable<CSSStyleRule>) {
-      // (an @ rule; and a list inside a selector is not a list of selectors: a rule with one is left out whole)
-      if (!selectorText || /[([\\]/.test(selectorText)) continue;
-      for (const name of Array.from(style)) if (!DRAWS.test(name)) style.removeProperty(name);
-      const { cssText } = style; // (read once: it is written out anew each time)
-      for (const selector of selectorText.split(", ")) {
-        const count = (mark: string) => selector.split(mark).length;
-        // (a part is a tag, a .class or an #id)
-        if (/^[-\w.# \x80-\uffff]+$/.test(selector) && count(" ") < 5) rules.push([count("#") * 1e8 + count(".") * 1e4 + count(" "), selector.split(" ").map((step) => step.split(/(?=[.#])/)), cssText]);
+    let depth = 0, text = "", head = "";
+    // (without its comments; and it may end in the middle of its last rule)
+    if (!/print/.test(el.media)) for (const piece of (el.textContent!.replace(/\/\*[^]*?(\*\/|$)/g, "") + "}").split(/([{}])/)) {
+      if (piece === "{") {
+        // (what stands before a rule, in a rule or after an @import, is a piece of its own, and no declaration)
+        if (!depth++) head = text.split(";").pop()!;
+        text += ";";
+      } else if (piece !== "}") {
+        if (depth < 2) text += piece;
+      } else if (depth && !--depth) {
+        const css = text.split(";").filter((one) => DRAWS.test(one)).join(";") + ";";
+        text = "";
+        // (a list inside a selector is not a list of selectors: a rule with one is left out whole)
+        for (const selector of head.split(/[([]/.test(head) ? "{" : ",")) {
+          const steps = selector.trim().split(/\s+/);
+          // (a part is a tag, a .class or an #id)
+          if (steps.length < 5 && /^[-\w.#\s\x80-\uffff]{0,1000}$/.test(selector)) rules.push([steps.length + selector.split(".").length * 1e4 + selector.split("#").length * 1e8, steps.map((step) => step.split(/(?=[.#])/)), css]);
+        }
       }
     }
   }
@@ -112,7 +116,7 @@ export function legacySvg(svg: unknown): SVGGElement | null {
     const doc = document.implementation.createHTMLDocument("");
     const well = doc.createElementNS(NS, "g");
     well.innerHTML = (svg as string).replace(/(?<![-\w])style(?=\s*=)/gi, OWN);
-    inlineStyles(doc, well, (svg as string).length);
+    inlineStyles(well, (svg as string).length);
     return made(well) as SVGGElement;
   } catch {
     return null;

@@ -1,6 +1,6 @@
 /**
  * A legacy shape (svgContent) is made again from the elements and attributes a shape is drawn with.
- * (Its sheet, which jsdom does not read, and the page: tests/e2e/legacy-shapes.spec.ts.)
+ * (In a page: tests/e2e/legacy-shapes.spec.ts.)
  */
 import { describe, expect, it } from "vitest";
 import { SVG } from "@svgdotjs/svg.js";
@@ -31,6 +31,49 @@ describe("legacySvg", () => {
     expect(legacySvgMarkup('<svg><title>a style = "bold" one</title></svg>')).toContain("bold");
     for (const style of [`fill:red;stroke:${"var(--a,".repeat(500)}`, `--b:${"{".repeat(500)};fill:red`, `fill:red;stroke:${"color-mix(in srgb,".repeat(12)}`]) expect(own(style), style.slice(0, 40)).toBe("");
     expect(legacySvgMarkup(`<svg><path fill="${"var(--a,".repeat(500)}" stroke="${"color-mix(in srgb,".repeat(12)}" d="M0 0"/></svg>`)).toBe('<svg><path d="M0 0"></path></svg>');
+  });
+
+  // The styles a sheet gives to: [a path of class a and b in a group g with the id i and the class k, a rect].
+  const styled = (sheet: string) => {
+    const shape = legacySvg(`<svg><style>${sheet}</style><g id="i" class="k"><path class="a b" d="M0 0"/></g><rect class="a"/></svg>`)!;
+    return ["path", "rect"].map((tag) => shape.querySelector(tag)!.getAttribute("style") ?? "");
+  };
+
+  it("writes a sheet's rules onto the shapes they are for", () => {
+    expect(styled(".a{fill:red}")).toEqual(["fill: red;", "fill: red;"]);
+    expect(styled("path.b.a , #i{fill:red;}")).toEqual(["fill: red;", ""]);
+    expect(styled("svg g#i.k\n path{fill:red} .a{fill:blue}")).toEqual(["fill: red;", "fill: blue;"]);
+    expect(styled("#i path{fill:red} .a.b{fill:blue} path{fill:green}")).toEqual(["fill: red;", ""]);
+    expect(styled("/* { */.a/**/{/* ; */fill:red;/* } */stroke:blue}/* the end")).toEqual(["fill: red; stroke: blue;", "fill: red; stroke: blue;"]);
+    expect(styled("@import 'x.css';@media print{.a{fill:blue}.b{fill:blue}}@font-face{font-family:x}.a{fill:red")).toEqual(["fill: red;", "fill: red;"]);
+    expect(styled("rect{FILL:red;position:fixed;width:9px;.b{fill:blue}stroke:blue}")).toEqual(["", "fill: red; stroke: blue;"]);
+  });
+
+  it("leaves out a rule of any other kind alone, and keeps the ones around it", () => {
+    for (const other of ["g > path", "path:hover", ".a:not(.x,rect,.y)", "[class=a]", "*", "path + rect", "svg svg g g path", ".\\61", ""])
+      expect(styled(`.a{fill:red} ${other}{fill:blue} .a{stroke:red}`), other).toEqual(["fill: red; stroke: red;", "fill: red; stroke: red;"]);
+    expect(styled("path:hover, rect{fill:red}")).toEqual(["", "fill: red;"]);
+  });
+
+  it("reads a selector of up to 1,000 characters, and leaves out a longer one alone", () => {
+    const long = (length: number) => "path" + ".a".repeat(length / 2 - 2);
+    expect([long(1000).length, long(1002).length]).toEqual([1000, 1002]);
+    expect(styled(`${long(1000)}{fill:red}`)).toEqual(["fill: red;", ""]);
+    for (const far of [long(1002), long(80000), ".a ".repeat(40000) + "path", ".a>".repeat(40000) + "path"])
+      expect(styled(`${far}{fill:blue} ${far},rect{stroke:blue} .b{fill:red}`), far.slice(0, 9)).toEqual(["fill: red;", "stroke: blue;"]);
+  });
+
+  it("reads a sheet in a time that follows its length", () => {
+    const { length } = Array.from({ length: 200 });
+    const near = "path" + ".a".repeat(494);
+    for (const [name, sheet] of Object.entries({
+      "many long selectors": Array.from({ length }, (_, i) => `${near}{fill:red}.k${i} ${near}{fill:red}`).join(""),
+      "a list": `${"a,".repeat(200000)}b{fill:red}`, "opened": "a{".repeat(200000), "closed": "}".repeat(400000), "ended": ";".repeat(400000) + "a{}", "spaces": " ".repeat(400000) + "a{}", "comments": "/*".repeat(200000), "empty": "a{}".repeat(130000),
+    })) {
+      const before = performance.now();
+      expect(legacySvg(`<svg><style>${sheet}</style>${'<path class="a" d="M0 0"/>'.repeat(200)}</svg>`), name).not.toBeNull();
+      expect(performance.now() - before, name).toBeLessThan(3000);
+    }
   });
 
   it("is null for anything that is not a shape", () => {
