@@ -8,7 +8,8 @@ import {
   applyPlanToJSON, describeOperations, DOCUMENT_OPTION_KEYS, NODE_KEYS, readSlate, SLATE_KEYS, slateOperationPlanSchema,
   solidDiff, summarizeSlate, toSlateDocument, validatePlan,
 } from "../../src/operations";
-import { fits, inOrder, mergeSpace3d, SOLID_OPTIONS } from "../../src/operations/keys/solidRules";
+import { FORM_WORDS, formInOrder } from "../../src/operations/keys/solid";
+import { mergeSpace3d, SOLID_OPTIONS } from "../../src/operations/keys/solidRules";
 import { v1NodeToV2, v2NodeToV1 } from "../../src/core/compat";
 import { Collab } from "../../src/core/Collab";
 import { KNOWN_FIELDS } from "../../src/core/collabRoom";
@@ -111,15 +112,15 @@ describe("form, how a note stands up when it is presented", () => {
   });
   it("refuses a word it does not know, two of a kind, and what is no words at all", () => {
     for (const value of ["melted", "ball gem", "ball ball", "ball  glass", "", " ball", "Ball", 7, ["ball"], {}, true]) {
-      expect(fits(SOLID_OPTIONS.solidForm, value), JSON.stringify(value)).toBe(false);
+      expect(formInOrder(value), JSON.stringify(value)).toBeNull();
       expect(validatePlan(set("a", { solid: { form: value } }), say).errors.join(" "), JSON.stringify(value)).toMatch(/solid\.form must be at most one word of each: slab, dome, .*; matte, .*; stands, lies; or null\./);
     }
-    expect(inOrder(SOLID_OPTIONS.solidForm, "glow puff")).toBe("puff glow");
+    expect(formInOrder("glow puff")).toBe("puff glow");
   });
   it("is told to models with its words", () => {
     const { form: told } = (describeOperations() as any).noteKeys.solid.properties;
     expect(told.type).toEqual(["string", "null"]);
-    for (const list of SOLID_OPTIONS.solidForm as string[][]) for (const word of list) expect(told.description).toContain(word);
+    for (const word of FORM_WORDS.join(", ").split(", ")) expect(told.description).toContain(word);
   });
 });
 
@@ -319,11 +320,15 @@ describe("on a canvas", () => {
     ]);
   });
 
-  it("a form from the room is taken as it is, one nobody knows changes nothing, and undo brings it back", async () => {
+  it("a form from the room is taken as it is, words a newer page knows with it, and what is no words changes nothing; undo brings it back", async () => {
     const live = await canvas(start()), send = (options: any) => new Invoker(live).onNodeOptionsChanged({ type: "onNodeOptionsChanged", data: { id: "c", options } } as any);
     send({ solidForm: "ball glass" });
-    send({ solidForm: "melted" });
+    for (const odd of ["Ball", "", 7, ["ball"], "<b>", "url(#a)", "x".repeat(41)]) send({ solidForm: odd });
     expect(savedNote(live, "c").solidForm).toBe("ball glass");
+    send({ solidForm: "jelly" });
+    expect(savedNote(live, "c").solidForm).toBe("jelly");
+    expect(NODE_KEYS.solid.read({ solidForm: "jelly" })).toBeNull();
+    send({ solidForm: "ball glass" });
     const history = live.undoRedo;
     history.clear();
     history.snap(true);
