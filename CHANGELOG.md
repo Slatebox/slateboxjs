@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [4.2.1] — 2026-12-22
+
+### Security
+
+- **Security fixes: update as soon as you can.**
+
+### Fixed
+
+- A picture keeps its proportions on every note: a wide SVG picture is drawn, a picture on a circle is round inside its
+  note, and a note given a new shape keeps its picture.
+
 ## [4.2.0] — 2026-12-20
 
 ### Security
