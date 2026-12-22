@@ -7,6 +7,9 @@
 - The built files (dist/) no longer carry the engine's trace lines (NODE_DEBUG, DRAG_DEBUG and the like): the main
   entry now leaves them out, as the canvas entry already did. `globalThis.SLATEBOX_DEBUG = true` prints them only in
   the source and dev builds. Warnings and errors stay. slateboxjs.mjs is about 850 bytes smaller gzipped.
+- The hashed file names in dist/ now change whenever their bytes do: the pass that takes the blanks out of the main
+  and canvas entries runs after the names are chosen, so it now counts in every chunk's hash. A file that kept an
+  older name with new bytes could be skipped by an upload or kept by a long-lived cache.
 
 ## [4.2.1] — 2026-12-22
 

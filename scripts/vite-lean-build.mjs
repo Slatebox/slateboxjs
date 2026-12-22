@@ -275,6 +275,9 @@ export function moveMappings(mappings, at) {
   return encode(moved)
 }
 
+/** Names the blank pass in the chunk hashes: change it whenever withoutBlanks writes different bytes. */
+export const BLANKS_PASS = 'slatebox-strip-blanks/1'
+
 /**
  * stripBlanks(): the blanks between tokens go too (withoutBlanks), not only those that start a line (stripIndent, which
  * this replaces where it runs). The names, the pure annotations (so a host's bundler still shakes what it does not use)
@@ -287,6 +290,12 @@ export function stripBlanks() {
     name: 'slatebox-strip-blanks',
     apply: 'build',
     enforce: 'post',
+    // The blanks go after the file names are chosen from the bytes (generateBundle): the pass and its version go into
+    // every chunk's hash instead, so a file it changes never keeps the name of a copy built without it, which an upload
+    // that skips names it has, or a long-lived cache, would keep.
+    augmentChunkHash() {
+      if (process.env.SLATEBOX_KEEP_COMMENTS !== '1') return BLANKS_PASS
+    },
     generateBundle(options, bundle) {
       if (process.env.SLATEBOX_KEEP_COMMENTS === '1') return
       for (const output of Object.values(bundle)) {
