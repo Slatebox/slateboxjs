@@ -114,7 +114,7 @@ function refitQuietly(slate: Slate, node: Node): void {
   try {
     refitText(slate, node);
   } catch (error) {
-    console.warn("SLATE_EVENTS_DEBUG: a note's words could not be fitted again", error);
+    console.warn("SLATE_EVENTS_DEBUG: words not fitted", error);
   }
 }
 
@@ -149,6 +149,6 @@ function flushSettled(slate: Slate): void {
   try {
     s.options.events?.onNotesSettled?.(notes);
   } catch (error) {
-    console.warn("SLATE_EVENTS_DEBUG: onNotesSettled handler threw", error);
+    console.warn("SLATE_EVENTS_DEBUG: onNotesSettled threw", error);
   }
 }

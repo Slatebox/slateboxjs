@@ -115,6 +115,30 @@ test("a drawing of any length is read at once, and drawn without its sheet when 
   expect(ordinary.red).toHaveLength(5000);
 });
 
+test("a drawing that nests or mixes more than any other, and a long value for many shapes, never hold up the slate", async ({ page }) => {
+  test.setTimeout(120_000);
+  const shape = '<path id="p" class="p" d="M0 0h9v9z"/>';
+  const mix = "color-mix(in srgb,", groups = 40;
+  const drawings = [
+    ...["a{", "@media all{", ":is(", ":not(", "a["].flatMap((open) => [500, 40000].map((times) => `<svg><style>${open.repeat(times)}</style>${shape}</svg>`)),
+    ...["var(--a,", "calc(", "[", "{", mix].flatMap((open) => [`fill:${open.repeat(40000)}`, `--b:${open.repeat(40000)}`].map((style) => `<svg><path style="${style}" d="M0 0h9v9z"/></svg>`)),
+    ...["var(--a,", mix].map((open) => `<svg><path fill="${open.repeat(40000)}" d="M0 0h9v9z"/></svg>`),
+    `<svg><style>${`.p{fill:var(--x) ${mix.repeat(8)}`}</style><style>${`.p{fill:${mix.repeat(40)}`}</style>${shape}</svg>`,
+    `<svg>${`<style>.p{fill:var(--a) ${"var(--a,".repeat(400)}</style>`.repeat(60)}${shape}</svg>`,
+    // (each group's color is mixed from the one around it)
+    `<svg><g style="--v0:1zz">${Array.from({ length: groups }, (_, i) => `<g style="--v${i + 1}:${mix}var(--v${i}),red)">`).join("")}<path style="fill:var(--v${groups})" d="M0 0h9v9z"/>${"</g>".repeat(groups)}</g></svg>`,
+    `<svg><style>${"g,".repeat(100000)}g{font-family:"${"a".repeat(200000)}"}</style><g>${shape}</g></svg>`,
+    `<svg>${"<g>".repeat(5000)}${shape}${"</g>".repeat(5000)}</svg>`,
+  ];
+  for (const svgContent of drawings) {
+    await page.evaluate(() => document.getElementById("slateCanvas")?.remove());
+    const started = Date.now();
+    const seen = await draw(page, [{ svgContent }]);
+    expect(seen.stored, svgContent.slice(0, 60)).toBe(1);
+    expect(Date.now() - started, svgContent.slice(0, 60)).toBeLessThan(8000);
+  }
+});
+
 test("a drawing's own sheet colors its own shapes", async ({ page }) => {
   await draw(page, [
     { svgContent: '<svg viewBox="0 0 10 10"><style>.t{fill:rgb(255, 0, 0);opacity:.5} path{fill:rgb(0, 0, 255);stroke:rgb(0, 0, 255)} .t{opacity:.7}</style><path class="t" d="M0 0h9v9z"/><path d="M1 1h3v3z" style="stroke:rgb(0, 255, 0)"/></svg>' },

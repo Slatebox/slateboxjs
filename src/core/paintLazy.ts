@@ -20,7 +20,7 @@ function load(): Promise<PaintModule> {
     (m) => (paint = m),
     (error) => {
       loading = null;
-      console.warn("SLATE: the note paint could not load", error);
+      console.warn("SLATE: the paint could not load", error);
       throw error;
     },
   );

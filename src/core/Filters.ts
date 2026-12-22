@@ -144,7 +144,7 @@ export class Filters {
   ): void {
     const def = filterDefs.get(filterName);
     if (!def) {
-      console.warn("FILTERS_DEBUG: Unknown filter:", filterName);
+      console.warn("NODE_DEBUG: Unknown type:", filterName);
       return;
     }
 

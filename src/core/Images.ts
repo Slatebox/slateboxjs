@@ -136,7 +136,7 @@ export class Images {
       this.fit();
       shape.fill(this.patternElement);
     } catch (error) {
-      console.warn("NODE_DEBUG: Picture not drawn:", error);
+      console.warn("NODE_DEBUG: not drawn:", error);
     }
   }
 }

@@ -88,17 +88,17 @@ const refuse = (message: string): never => {
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
 function decode(raw: string, where: string): string {
-  return raw.replace(/&([^;\s&]{1,12});|&/g, (whole, name: string | undefined) => {
-    if (!name) return refuse(`Artwork has a bare "&" in ${where}; write it as &amp;.`);
+  // (an "&" that starts no name is an "&", written escaped like any other)
+  return raw.replace(/&([^;\s&]{1,12});/g, (whole, name: string) => {
     if (ENTITIES[name] !== undefined) return ENTITIES[name];
-    const code = /^#(x[0-9a-f]{1,6}|[0-9]{1,7})$/i.test(name) ? Number(name.slice(1).replace(/x/i, "0x")) : 0;
+    const code = /^#(x[0-9a-f]{1,6}|\d{1,7})$/i.test(name) ? Number(name.slice(1).replace(/x/i, "0x")) : 0;
     if (code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)) return String.fromCodePoint(code);
     return refuse(`Artwork uses the entity ${whole} in ${where}, which is not allowed.`);
   });
 }
 
-const escapeAttr = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const escapeText = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const escapeAttr = (value: string) => escapeText(value).replace(/"/g, "&quot;");
 
 /**
  * Parse SVG markup into a tree, refusing anything outside the allowlist. Throws Refusal.
@@ -191,7 +191,7 @@ function parse(input: string): ArtworkElement {
       const attrMatch = ATTR.exec(input);
       if (!attrMatch) refuse(`Artwork has an attribute on <${name}> without a quoted value.`);
       const attr = attrMatch![1];
-      const raw = attrMatch![3] ?? attrMatch![4] ?? "";
+      const raw = attrMatch![3] ?? attrMatch![4];
       p += attrMatch![0].length;
       if (seen.has(attr)) refuse(`Artwork gives <${name}> the attribute ${attr} twice.`);
       seen.add(attr);
@@ -206,7 +206,7 @@ function parse(input: string): ArtworkElement {
   }
 
   if (stack.length) refuse(`Artwork never closes <${stack[stack.length - 1].name}>.`);
-  if (roots.length !== 1) refuse("Artwork must be one <svg> element, with nothing before or after it.");
+  if (!roots.length) refuse("Artwork must be one <svg> element, with nothing before or after it.");
   return roots[0];
 }
 
@@ -268,14 +268,10 @@ function viewBoxOf(root: ArtworkElement): ArtworkViewBox {
     }
     return parts as ArtworkViewBox;
   }
-  const size = (name: string) => {
-    const value = attrOf(root, name);
-    const match = value !== undefined ? /^\s*(\d+(?:\.\d+)?)\s*(?:px\s*)?$/.exec(value) : null;
-    return match ? Number(match[1]) : NaN;
-  };
+  const size = (name: string) => Number(/^\s*(\d+(?:\.\d+)?)\s*(?:px\s*)?$/.exec(attrOf(root, name) ?? "")?.[1]);
   const width = size("width");
   const height = size("height");
-  if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) return [0, 0, width, height];
+  if (width > 0 && height > 0 && width + height < Infinity) return [0, 0, width, height];
   return refuse("Artwork needs a viewBox (or a width and height in plain numbers) so it can be fitted to its note.");
 }
 
@@ -287,7 +283,7 @@ function tokensIn(element: ArtworkElement, into = new Set<string>()): Set<string
 }
 
 function usesXlink(element: ArtworkElement): boolean {
-  return element.attrs.some(([name]) => name === "xlink:href") || element.children.some((child) => !("text" in child) && usesXlink(child));
+  return attrOf(element, "xlink:href") !== undefined || element.children.some((child) => !("text" in child) && usesXlink(child));
 }
 
 /**

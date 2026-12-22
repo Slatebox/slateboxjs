@@ -25,6 +25,14 @@ describe("legacySvg", () => {
       .toBe('<svg><a><path d="M0 0"></path></a><use></use><use href="#a"></use></svg>');
   });
 
+  it("reads a style in its own words, and leaves out one with more brackets or mixed colors than any drawing's", () => {
+    const own = (style: string) => legacySvg(`<svg><path d="M0 0" STYLE = "${style}"/></svg>`)!.querySelector("path")!.getAttribute("style") ?? "";
+    expect(own("fill: red; stroke-width: 2")).toBe("fill: red; stroke-width: 2;");
+    expect(legacySvgMarkup('<svg><title>a style = "bold" one</title></svg>')).toContain("bold");
+    for (const style of [`fill:red;stroke:${"var(--a,".repeat(500)}`, `--b:${"{".repeat(500)};fill:red`, `fill:red;stroke:${"color-mix(in srgb,".repeat(12)}`]) expect(own(style), style.slice(0, 40)).toBe("");
+    expect(legacySvgMarkup(`<svg><path fill="${"var(--a,".repeat(500)}" stroke="${"color-mix(in srgb,".repeat(12)}" d="M0 0"/></svg>`)).toBe('<svg><path d="M0 0"></path></svg>');
+  });
+
   it("is null for anything that is not a shape", () => {
     for (const bad of ['<svg onload="x()"/>', "<svg><foreignObject/></svg>", '<svg><animate attributeName="href"/></svg>', '<svg><set attributeName="x"/></svg>', '<svg><feImage href="x"/></svg>', "<math><mi/></math>", "<svg><svg:script>x()</svg:script></svg>"])
       expect(legacySvg(bad), bad).toBeNull();

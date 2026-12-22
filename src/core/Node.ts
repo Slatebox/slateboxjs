@@ -2222,7 +2222,7 @@ export class Node {
         try {
           drag.policy.onMove!(this, drag.last.point, drag.last.gesture);
         } catch (error) {
-          console.warn("DRAG_POLICY: onMove threw", error);
+          console.warn("DRAG_POLICY: onMove threw:", error);
         }
       });
     }
@@ -2332,7 +2332,7 @@ export class Node {
         try {
           drag.policy.onCancel?.(this, reason);
         } catch (error) {
-          console.warn("DRAG_POLICY: onCancel threw", error);
+          console.warn("DRAG_POLICY: onCancel threw:", error);
         }
       }
       // The policy may have removed this note while deciding.
@@ -3249,7 +3249,7 @@ export class Node {
         const angle = turned?.rotation || turned?.rotate;
         if (angle) return angle;
       } catch (e) {
-        console.warn("NODE_DEBUG: No transform:", e);
+        console.warn("NODE_DEBUG: not placed:", e);
       }
     }
 

@@ -50,7 +50,7 @@ export function showPlugPreview(node: any, direction: "top" | "right" | "bottom"
   // Get the connection handle's position (the blue dot that was hovered)
   const handle = node.connectionHandles[direction];
   if (!handle) {
-    console.warn("CONNECTION_HANDLES_DEBUG: Handle not found for direction", direction);
+    console.warn("NODE_DEBUG: No handle for", direction);
     return;
   }
 
@@ -137,7 +137,7 @@ export function showPlugPreview(node: any, direction: "top" | "right" | "bottom"
 
   // Ensure container exists
   if (!node.connectionPreview.container) {
-    console.warn("CONNECTION_HANDLES_DEBUG: Preview container not found");
+    console.warn("NODE_DEBUG: No preview");
     return;
   }
 

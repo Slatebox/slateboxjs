@@ -17,7 +17,7 @@ export class ZoomSlider {
       if (this.gone) return;
       this.control = new Real(slate, options);
       if (this.shown !== null) this.shown ? this.control.show() : this.control.hide();
-    }).catch((error) => console.warn("SLATE: the zoom control could not load", error));
+    }).catch((error) => console.warn("SLATE: zoom could not load", error));
   }
 
   public show(): void {

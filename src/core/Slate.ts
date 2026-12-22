@@ -702,7 +702,7 @@ export class Slate {
         if (this._destroyed) return;
         this.birdsEye = new module.BirdsEye(this, this.options.birdsEye);
         enable();
-      }).catch(error => console.warn("SLATE: the bird's-eye could not load", error));
+      }).catch(error => console.warn("SLATE: bird's-eye could not load", error));
     }
 
     // Initialize undo/redo + take an empty baseline so the very first edit on a
@@ -1025,7 +1025,7 @@ export class Slate {
       // Host handlers are often async — surface rejections as warnings
       // instead of unhandled promise rejections
       result?.catch?.((error: unknown) =>
-        console.warn("SLATE_EVENTS_DEBUG: onSlateChanged rejected", error)
+        console.warn("SLATE_EVENTS_DEBUG: onSlateChanged threw", error)
       );
     } catch (error) {
       console.warn("SLATE_EVENTS_DEBUG: onSlateChanged threw", error);
@@ -2708,7 +2708,7 @@ export class Slate {
     try {
       this.options.events?.onSelectionFrame?.(frame);
     } catch (error) {
-      console.warn("SELECTION: onSelectionFrame threw", error);
+      console.warn("SELECTION: listener threw", error);
     }
   }
 
@@ -3380,7 +3380,7 @@ export class Slate {
       try {
         policy.onFreeMove?.(node, point);
       } catch (error) {
-        console.warn("DRAG_POLICY: onFreeMove threw", error);
+        console.warn("DRAG_POLICY: onFreeMove threw:", error);
       }
     }
   }
@@ -3429,7 +3429,7 @@ export class Slate {
       try {
         policy.onFreeTextCommit?.(node);
       } catch (error) {
-        console.warn("DRAG_POLICY: onFreeTextCommit threw", error);
+        console.warn("DRAG_POLICY: onFreeTextCommit threw:", error);
       }
     }
   }
@@ -3442,7 +3442,7 @@ export class Slate {
       try {
         kept.set(policy, policy.undoState());
       } catch (error) {
-        console.warn("DRAG_POLICY: undoState threw", error);
+        console.warn("DRAG_POLICY: undoState threw:", error);
       }
     }
     return kept.size ? kept : null;
@@ -3456,7 +3456,7 @@ export class Slate {
       try {
         policy.onUndoRestore(kept?.get(policy), notes);
       } catch (error) {
-        console.warn("DRAG_POLICY: onUndoRestore threw", error);
+        console.warn("DRAG_POLICY: onUndoRestore threw:", error);
       }
     }
   }
@@ -3493,7 +3493,7 @@ export class Slate {
       try {
         policy.onNotesReplaced?.();
       } catch (error) {
-        console.warn("DRAG_POLICY: onNotesReplaced threw", error);
+        console.warn("DRAG_POLICY: onNotesReplaced threw:", error);
       }
     }
     if (gone.length && this.selectedNodes.some((n) => gone.includes(n))) {
@@ -3587,7 +3587,7 @@ export class Slate {
       try {
         policy.onNodeAdded(node);
       } catch (error) {
-        console.warn("DRAG_POLICY: onNodeAdded threw", error);
+        console.warn("DRAG_POLICY: onNodeAdded threw:", error);
       }
     }
   }
@@ -3606,7 +3606,7 @@ export class Slate {
       try {
         governance.policy.onLine?.(type, data);
       } catch (error) {
-        console.warn("DRAG_POLICY: onLine threw", error);
+        console.warn("DRAG_POLICY: onLine threw:", error);
       }
     }
   }

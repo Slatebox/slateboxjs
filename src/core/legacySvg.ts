@@ -11,14 +11,16 @@
  * A <style>'s rules are written onto the elements they match, so a shape's style never reaches the page or another shape.
  */
 
-import { loadsNothing } from "../operations/svg-value";
+import { deep, loadsNothing } from "../operations/svg-value";
 
 const NS = "http://www.w3.org/2000/svg";
 // (feImage loads a picture by address; every other fe* element only computes)
-const TAGS = /^(?:svg|g|defs|title|desc|metadata|symbol|use|switch|a|style|path|rect|circle|ellipse|line|polyline|polygon|text|tspan|textPath|image|linearGradient|radialGradient|stop|pattern|clipPath|mask|marker|filter|fe(?!Image)[A-Z][A-Za-z]+)$/;
+const TAGS = /^(svg|g|defs|title|desc|symbol|use|switch|a|path|rect|circle|ellipse|line|polyline|polygon|text|tspan|textPath|image|linearGradient|radialGradient|stop|pattern|clipPath|mask|marker|filter|fe(?!Image)[A-Z][A-Za-z]+)$/;
 // An attribute is kept when it is one this kind of element has (its own SVG interface names it: viewBox, gradientUnits,
 // cx), a CSS property (fill, stroke-width), or one of these, which the interfaces name otherwise (in1, stdDeviationX).
-const NAMES = /^(?:d|in|orient|order|radius|stdDeviation|baseFrequency|xml:space)$/;
+const NAMES = /^(d|in|orient|order|radius|stdDeviation|baseFrequency|xml:space)$/;
+// An element's own style goes by this name while the browser reads the markup, and is given back once its text was looked at.
+const OWN = "style\u200b";
 type Styled = Element & ElementCSSInlineStyle & { css?: string };
 
 /**
@@ -28,7 +30,8 @@ type Styled = Element & ElementCSSInlineStyle & { css?: string };
  *     and every @ rule, is left out;
  *   - it is matched here, with an index of the elements, up to MAX_MATCHING; what it writes is counted, up to three times
  *     the drawing's own length and 2,000,000 characters. Past either, the shape is drawn without its sheets' styles, never with half of them;
- *   - only drawing properties are written, and made() checks each value.
+ *   - only drawing properties are written, and made() checks each value;
+ *   - a sheet that nests too deep to be read is left out, seen from its text before the browser has it.
  */
 const MAX_MATCHING = 3e5;
 const DRAWS = /^(fill|stroke|stop|flood|lighting|color|font|text|letter|word|white|writing|direction|unicode|dominant|alignment|baseline|paint|opacity|display|visibility|marker|clip|mask|filter|transform|vector|shape|image|mix|isolation)(-|$)/;
@@ -37,20 +40,23 @@ function inlineStyles(doc: Document, well: Element, length: number): void {
   const index = new Map<string, Set<Styled>>();
   const all = well.querySelectorAll<Styled>("*");
   for (const el of all) {
+    el.css = "";
     for (const key of [el.localName, "#" + el.id, ...Array.from(el.classList, (name) => "." + name)]) {
-      if (!index.has(key)) index.set(key, new Set());
-      index.get(key)!.add(el);
+      index.set(key, (index.get(key) ?? new Set()).add(el));
     }
   }
   for (const el of well.querySelectorAll("style")) {
+    if (deep(el.textContent!) || /print/.test(el.media)) continue;
     doc.head.append(el);
-    for (const { selectorText, style } of (/print/.test(el.media) ? [] : (el.sheet?.cssRules ?? [])) as Iterable<CSSStyleRule>) {
-      for (const name of Array.from(style ?? [])) if (!DRAWS.test(name)) style.removeProperty(name);
-      // (a list inside a selector is not a list of selectors: a rule with one is left out whole)
-      for (const selector of /[([\\]/.test(selectorText) ? [] : (selectorText?.split(", ") ?? [])) {
+    for (const { selectorText, style } of (el.sheet?.cssRules ?? []) as Iterable<CSSStyleRule>) {
+      // (an @ rule; and a list inside a selector is not a list of selectors: a rule with one is left out whole)
+      if (!selectorText || /[([\\]/.test(selectorText)) continue;
+      for (const name of Array.from(style)) if (!DRAWS.test(name)) style.removeProperty(name);
+      const { cssText } = style; // (read once: it is written out anew each time)
+      for (const selector of selectorText.split(", ")) {
         const count = (mark: string) => selector.split(mark).length;
         // (a part is a tag, a .class or an #id)
-        if (/^[-\w.# \x80-\uffff]+$/.test(selector) && count(" ") < 5) rules.push([count("#") * 1e8 + count(".") * 1e4 + count(" "), selector.split(" ").map((step) => step.match(/[.#]?[^.#]+/g)!), style.cssText]);
+        if (/^[-\w.# \x80-\uffff]+$/.test(selector) && count(" ") < 5) rules.push([count("#") * 1e8 + count(".") * 1e4 + count(" "), selector.split(" ").map((step) => step.split(/(?=[.#])/)), cssText]);
       }
     }
   }
@@ -64,35 +70,37 @@ function inlineStyles(doc: Document, well: Element, length: number): void {
       for (let at = el.parentElement; left > 0 && at && work > 0; at = at.parentElement) if (is(at, steps[left - 1])) left--;
       if (!left) {
         written -= text.length;
-        el.css = (el.css ?? "") + text;
+        el.css += text;
       }
-      if (written < 0 || work < 0) return;
+      if (written < 0 || work < 0) return all.forEach((one) => (one.css = ""));
     }
   }
-  for (const el of all) if (el.css) el.style.cssText = el.css + el.style.cssText;
 }
 
 /** A node made again from the names above; "" for one that is left out. Throws for one no shape is drawn with. */
 function made(from: Node): Node | string {
   if (from.nodeType === 3) return from.nodeValue!;
   if (from.nodeType !== 1) return "";
-  const { localName: tag, attributes, style } = from as Styled;
-  // (an editor's own element, sodipodi:namedview)
-  if (/^(?!svg:)\w+:/.test(tag)) return "";
+  let { localName: tag, attributes, style, css = "" } = from as Styled;
+  // (an editor's own element, sodipodi:namedview; and what is not drawn)
+  if (/^(?!svg:)\w+:|^(metadata|style)$/.test(tag)) return "";
   if ((from as Element).namespaceURI !== NS || !TAGS.test(tag)) throw tag;
   const el = document.createElementNS(NS, tag) as Styled;
   for (const { name, value, namespaceURI } of attributes) {
-    const link = /^(?:xlink:)?href$/.test(name);
+    const link = /^(xlink:)?href$/.test(name);
     // A picture by its address, or a part of the shape by its id. A link is drawn without its address.
-    if (/^on/.test(name) || (link && !/^(?:\s*(?:(?:https?|mailto):|data:image\/)|[^:]*$)/i.test(value))) throw name;
-    if (link ? tag === "image" || (tag !== "a" && /^\s*#/.test(value)) : name !== "style" && (NAMES.test(name) || name in from || name in style) && loadsNothing(value)) el.setAttributeNS(namespaceURI, name, value);
+    if (/^on/.test(name) || (link && !/^(\s*((https?|mailto):|data:image\/)|[^:]*$)/i.test(value))) throw name;
+    if (name === OWN) css += value;
+    if (link ? tag === "image" || (tag !== "a" && /^\s*#/.test(value)) : (NAMES.test(name) || name in from || name in style) && loadsNothing(value)) el.setAttributeNS(namespaceURI, name, value);
   }
+  style.cssText = deep(css) ? "" : css;
   for (const name of Array.from(style)) {
     const value = style.getPropertyValue(name);
-    if (loadsNothing(value)) el.style.setProperty(name, value);
+    // (a custom property is read again in every one that names it, so none holds a color-mix())
+    if (loadsNothing(value) && !/^--.*mix/is.test(name + value)) el.style.setProperty(name, value);
   }
   el.append(...Array.from(from.childNodes, made));
-  return /^(?:metadata|style)$/.test(tag) ? "" : el;
+  return el;
 }
 
 /** A legacy shape made again to be drawn; null when its markup holds anything a shape is not drawn with. */
@@ -100,7 +108,7 @@ export function legacySvg(svg: unknown): SVGGElement | null {
   try {
     const doc = document.implementation.createHTMLDocument("");
     const well = doc.createElementNS(NS, "g");
-    well.innerHTML = svg as string;
+    well.innerHTML = (svg as string).replace(/(?<![-\w])style(?=\s*=)/gi, OWN);
     inlineStyles(doc, well, (svg as string).length);
     return made(well) as SVGGElement;
   } catch {

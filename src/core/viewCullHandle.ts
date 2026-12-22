@@ -65,7 +65,7 @@ export function viewCullHandle(slate: any): ViewCullHandle {
       (m) => (gone ? null : (cull = new m.ViewCull(slate))),
       (error) => {
         loading = null;
-        console.warn("SLATE: the view cull could not load", error);
+        console.warn("SLATE: the view could not load", error);
         return null;
       },
     ));

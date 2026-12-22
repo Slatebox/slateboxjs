@@ -51,6 +51,17 @@ describe("sanitizeArtwork accepts real artwork", () => {
     expect(result.ok && result.viewBox).toEqual([0, 0, 48, 24]);
   });
 
+  it("takes a bare & as an &, and writes it escaped", () => {
+    const result = sanitizeArtwork('<svg viewBox="0 0 1 1"><title>Salt & pepper &amp; R&D</title><rect width="1" height="1"/></svg>');
+    expect(result.ok && result.svg).toContain("<title>Salt &amp; pepper &amp; R&amp;D</title>");
+    expect(result.ok && sanitizeArtwork(result.svg)).toEqual(result);
+  });
+
+  it("takes a color mixed from others, up to eight in one value", () => {
+    const fill = (times: number) => sanitizeArtwork(`<svg viewBox="0 0 1 1"><rect fill="${"color-mix(in srgb, ".repeat(times)}red${", blue)".repeat(times)}" width="1" height="1"/></svg>`).ok;
+    expect([fill(1), fill(8), fill(9)]).toEqual([true, true, false]);
+  });
+
   it("keeps xlink:href to its own parts and adds the namespace it needs", () => {
     const result = sanitizeArtwork(`<svg viewBox="0 0 10 10"><defs><linearGradient id="a"><stop offset="0"/></linearGradient><linearGradient id="b" xlink:href="#a"/></defs></svg>`);
     expect(result.ok).toBe(true);

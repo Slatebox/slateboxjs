@@ -330,13 +330,13 @@ export class Collab {
       try {
         return task();
       } catch (error) {
-        console.warn("COLLAB_DEBUG: Room packages not applied:", error);
+        console.warn("COLLAB_DEBUG: not applied:", error);
       }
     };
     const work = this.applying ? this.applying.then(start) : start();
     if (!work) return;
     const guarded: Promise<void> = work
-      .catch((error: unknown) => console.warn("COLLAB_DEBUG: Room packages not applied:", error))
+      .catch((error: unknown) => console.warn("COLLAB_DEBUG: not applied:", error))
       .then(() => {
         if (this.applying === guarded) this.applying = null;
       });
@@ -366,7 +366,7 @@ export class Collab {
     try {
       (this.slate as any)?.undoRedo?.absorbRemote?.(before);
     } catch (error) {
-      console.warn("COLLAB_DEBUG: Undo not updated:", error);
+      console.warn("COLLAB_DEBUG: not updated:", error);
     }
   }
 
@@ -560,7 +560,7 @@ export class Collab {
       try {
         await this.handleRemotePackage({ type: "onNodeDeleted", data: { id, isComment: false } } as SlatePackage);
       } catch (error) {
-        console.warn("COLLAB_DEBUG: Traded note not removed:", error);
+        console.warn("COLLAB_DEBUG: not removed:", error);
       }
     }
   }
@@ -581,7 +581,7 @@ export class Collab {
         return join();
       }
     } catch (error) {
-      console.warn("COLLAB_DEBUG: Traded note not drawn:", error);
+      console.warn("COLLAB_DEBUG: not drawn:", error);
     }
   }
 
@@ -593,7 +593,7 @@ export class Collab {
         const done = this.handleRemotePackage({ type: "addRelationship", data: { ...line } } as SlatePackage);
         if (done && typeof (done as Promise<unknown>).then === "function") waits.push(done as Promise<unknown>);
       } catch (error) {
-        console.warn("COLLAB_DEBUG: Traded line not drawn:", error);
+        console.warn("COLLAB_DEBUG: not drawn:", error);
       }
     }
     if (waits.length) return Promise.all(waits);
@@ -674,7 +674,7 @@ export class Collab {
       if (this.doc) this.doc.transact(write);
       else write();
     } catch (error) {
-      console.warn("COLLAB_DEBUG: Trade not sent:", error);
+      console.warn("COLLAB_DEBUG: not sent:", error);
     }
   }
 
@@ -735,7 +735,7 @@ export class Collab {
   public exe(pkg: SlatePackage): Promise<unknown> | void {
     const invoker = this.slate.invoker;
     if (!invoker) {
-      console.warn("COLLAB_DEBUG: No invoker");
+      console.warn("COLLAB_DEBUG: no invoker");
       return;
     }
     let pending: Promise<unknown> | undefined;
@@ -757,7 +757,7 @@ export class Collab {
           // A package that takes time (a whole-slate replacement): the caller
           // waits for it before applying the next one.
           pending = (result as Promise<unknown>).catch((error: unknown) =>
-            console.warn("COLLAB_DEBUG: Invoker failed:", methodName, error)
+            console.warn("COLLAB_DEBUG: failed:", methodName, error)
           );
         }
       } finally {
