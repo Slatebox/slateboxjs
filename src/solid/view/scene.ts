@@ -131,11 +131,12 @@ ${SHADOW_F}
 void main() { float a = (1. - getShadowMask()) * uFloor * uLight; gl_FragColor = vec4(uShade * .5 * a, a); }`;
 
 export const HEM_V = /* glsl */ `
-attribute vec4 hem; attribute float item; varying vec2 vDark;
+attribute vec4 hem; attribute vec2 away; attribute float item; uniform float uUnit; varying vec2 vDark;
 void main() {
   vec4 color = inkAt(item);
   if (color.a < .004 || uPass > .5) { gl_Position = NOWHERE; return; }
-  vec4 at = hemAt(item, hem.xyz); vDark = vec2(hem.w, color.a * at.w);
+  // It begins a little under the part: solids are drawn a bit further back than they are, so the last of a wall is not in front of what it stands on.
+  vec4 at = hemAt(item, vec3(hem.xy - away * 1.5 / uUnit, hem.z)); vDark = vec2(hem.w, color.a * at.w);
   gl_Position = projectionMatrix * viewMatrix * vec4(at.xy, at.z + .04, 1.);
 }`;
 const HEM_F = /* glsl */ `uniform float uLight, uHem; uniform vec3 uShade; varying vec2 vDark;
@@ -342,7 +343,7 @@ export class SolidScene {
     let vertices = 0, indices = 0, edges = 0, hems = 0, hemIndices = 0;
     for (const { shape } of items) if (shape) { vertices += shape.positions.length / 3; indices += shape.indices.length; edges += shape.edges.length / EDGE_SIZE; hems += shape.hem.length / 4; hemIndices += shape.hemIndices.length; }
     const at = new Float32Array(vertices * 3), way = new Int8Array(vertices * 4), item = new Float32Array(vertices), index = new Uint32Array(indices);
-    const hem = new Float32Array(hems * 4), hemItem = new Float32Array(hems), hemIndex = new Uint32Array(hemIndices);
+    const hem = new Float32Array(hems * 4), away = new Float32Array(hems * 2), hemItem = new Float32Array(hems), hemIndex = new Uint32Array(hemIndices);
     const a = new Float32Array(edges * 3), b = new Float32Array(edges * 3), out = new Float32Array(edges * 4);
     let v = 0, i = 0, e = 0, h = 0, j = 0;
     items.forEach(({ shape }, n) => {
@@ -352,6 +353,8 @@ export class SolidScene {
       for (let k = 0; k < shape.indices.length; k++) index[i++] = shape.indices[k] + v;
       v += count;
       hem.set(shape.hem, h * 4); hemItem.fill(n, h, h + soft);
+      // In pairs: where the part ends, and how far out its dark goes from there.
+      for (let k = 0; k < soft; k += 2) { const o = 4 * k, x = shape.hem[o + 4] - shape.hem[o], y = shape.hem[o + 5] - shape.hem[o + 1], size = Math.hypot(x, y) || 1; away[2 * (h + k)] = x / size; away[2 * (h + k) + 1] = y / size; }
       for (let k = 0; k < shape.hemIndices.length; k++) hemIndex[j++] = shape.hemIndices[k] + h;
       h += soft;
       for (let k = 0; k < shape.edges.length; k += EDGE_SIZE, e++) {
@@ -367,6 +370,7 @@ export class SolidScene {
     this.swap([this.solid, this.glass, this.glassDepth], solids);
     const hemmed = new BufferGeometry();
     hemmed.setAttribute("hem", new Float32BufferAttribute(hem, 4));
+    hemmed.setAttribute("away", new Float32BufferAttribute(away, 2));
     hemmed.setAttribute("item", new Float32BufferAttribute(hemItem, 1));
     hemmed.setIndex(new Uint32BufferAttribute(hemIndex, 1));
     this.swap([this.hem], hemmed);

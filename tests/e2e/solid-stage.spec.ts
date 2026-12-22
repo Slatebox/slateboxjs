@@ -206,6 +206,36 @@ test("a settle is flat, unlit and the same picture as the flat slate from .93 on
   expect(await page.evaluate(() => (window as any).over)).toBe(true);
 });
 
+test("nothing of what a note stands on shines through between it and the dark at its foot", async ({ page }) => {
+  await open(page, "slate=talk-system");
+  const at = await page.evaluate(async () => {
+    const { harness } = window as any;
+    harness.view.cast({ lit: ["orders"] });
+    await harness.view.shot({ frame: { x: 20, y: -10, width: 1600, height: 900 }, rise: 1, tilt: 32, turn: 13, lens: 0.6, look: "day" }, { ms: 0 });
+    const { project } = await import("/src/solid/view/camera.ts" as any), { stage, content } = harness.view;
+    return content.entries.filter((e: any) => e.key.slice(2) !== "orders" && e.part.name && stage.topOf(e.key)[2] > 20).map((e: any) => project(harness.view.camera, { width: innerWidth, height: innerHeight }, stage.topOf(e.key)));
+  });
+  expect(at.length).toBeGreaterThan(8);
+  /** Below each note's middle, down over its front and what it stands on: places much lighter than what is over and under them. */
+  const sparks = async () => page.evaluate(async ({ shown, at }) => {
+    const image = new Image(); image.src = `data:image/png;base64,${shown}`; await image.decode();
+    const c = document.createElement("canvas"); c.width = image.width; c.height = image.height; const pen = c.getContext("2d")!; pen.drawImage(image, 0, 0);
+    let found = 0;
+    for (const { x, y } of at) for (let i = -30; i <= 30; i++) {
+      const { data } = pen.getImageData(Math.round(x) + i, Math.round(y) + 14, 1, 50), light = Array.from({ length: 50 }, (_, k) => 0.3 * data[4 * k] + 0.59 * data[4 * k + 1] + 0.11 * data[4 * k + 2]);
+      for (let k = 2; k < 48; k++) if (light[k] - Math.max(light[k - 2], light[k + 2]) > 30) found++;
+    }
+    return found;
+  }, { shown: (await page.screenshot()).toString("base64"), at });
+  const now = await sparks();
+  // As it was, to know that this sees it.
+  await page.evaluate(() => { const { view } = (window as any).harness, hem = view.scene.hem.material; hem.vertexShader = hem.vertexShader.replace("- away * 1.5 / uUnit", ""); hem.needsUpdate = true; view.stage.draw(performance.now()); });
+  const was = await sparks();
+  console.log("sparks at the feet of notes", { now, was });
+  expect(was).toBeGreaterThan(10);
+  expect(now).toBeLessThan(was / 10);
+});
+
 const FILLS = ["#ff4d8d", "#ffb627", "#ff6b35", "#ffe08a", "#f2715a", "#ffc53d", "#3ddc97", "#22bb83", "#12a594", "#0f766e", "#4cc9f0", "#cfe3ff", "#2f6fed", "#1e3a8a", "#7c5cf0", "#9b5de5", "#efeaf9", "#ffffff", "#f3efe6", "#b9b09c", "#808080", "#64748b", "#1b2333", "#0b1030", "none"];
 for (const ground of ["light", "dark"] as const) test(`words on notes out of the light can be read, whatever their color, on a ${ground} slate`, async ({ page }) => {
   await open(page, `slate=system${ground === "dark" ? "&dark" : ""}`);
@@ -237,9 +267,8 @@ for (const ground of ["light", "dark"] as const) test(`words on notes out of the
         const { data } = pen.getImageData(Math.round(x) - 34, Math.round(y) - 13, 68, 26), lights: number[] = [];
         for (let i = 0; i < data.length; i += 4) lights.push([0.2126, 0.7152, 0.0722].reduce((sum, share, k) => sum + share * (data[i + k] / 255) ** 2.2, 0));
         lights.sort((a, b) => a - b);
-        // Its letters are three thick H's: under half of the patch, over a sixth of it.
-        const middle = lights[Math.floor(lights.length / 2)], ends = [lights[Math.floor(lights.length * 0.08)], lights[Math.floor(lights.length * 0.92)]];
-        return { id, contrast: Math.max(...ends.map((end) => (Math.max(end, middle) + 0.05) / (Math.min(end, middle) + 0.05))) };
+        // Its letters are three thick H's: they and the note each have over a sixth of the patch, so near its darkest and its lightest are the two.
+        return { id, contrast: (lights[Math.floor(lights.length * 0.92)] + 0.05) / (lights[Math.floor(lights.length * 0.08)] + 0.05) };
       });
     }, { shown: shown.toString("base64"), at });
     for (const { id, contrast } of found) {
