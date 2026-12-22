@@ -295,6 +295,23 @@ test.describe('a governed card changes only when the workshop agrees', () => {
     }
   })
 
+  test('a card that glides away from under the pointer leaves no plug dots behind', async ({ page }) => {
+    await open(page)
+    const b = await box(page, 'card-beta')
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+    const dots = () => page.evaluate(() => {
+      const note = (window as any).native.slate.nodes.one('card-beta')
+      return ['top', 'right', 'bottom', 'left'].filter(side => note.connectionHandles?.[side]?.node.getBoundingClientRect().width).length
+    })
+    await expect.poll(dots).toBe(4)
+    // (counted as the glide starts, before the pointer's own leaving could put them away)
+    expect(await page.evaluate(() => {
+      const note = (window as any).native.slate.nodes.one('card-beta')
+      note.position(note.options.x, note.options.y - 88, undefined, undefined, 180)
+      return ['top', 'right', 'bottom', 'left'].filter(side => note.connectionHandles[side].node.getBoundingClientRect().width).length
+    })).toBe(0)
+  })
+
   for (const when of ['while it glides to its slot', 'in the moment after it came to rest']) for (const moves of [true, false])
     test(`a card caught ${when} and ${moves ? 'moved' : 'only pressed'} is in the hand until it is let go`, async ({ page }) => {
       await open(page)

@@ -2483,6 +2483,8 @@ export class Node {
       // catches it on the way stops it.
       const glide = { x, y, done };
       this._glide = glide;
+      // The plug dots a passing pointer brought up do not glide along: left behind, they would take the next press.
+      this.releaseConnHover();
       // Tween options.x/y and re-apply the group transform each frame. We do NOT
       // use svg.js animate().move(): that animates the shape's CHILDREN in the
       // group's local frame, so on a ROTATED node the movement is computed
