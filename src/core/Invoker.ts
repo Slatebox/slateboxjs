@@ -59,7 +59,7 @@ export class Invoker {
     const node = this.slate.nodes.one(pkg.data.id)
     if (node?.links) {
       node.links.unset(false)
-    }
+    } else if (node?.options) node.options.link = undefined
   }
 
   onNodeLinkAdded(pkg: SlatePackage) {
@@ -70,7 +70,7 @@ export class Invoker {
     const link = (pkg.data as any)?.link
     if (node?.links && link) {
       node.links.set(link, false)
-    }
+    } else if (node && link) node.options.link = { show: true, ...link } // (a note that could not be drawn still holds what it is given)
   }
 
   onNodeUnlocked(pkg: SlatePackage) {
@@ -185,9 +185,15 @@ export class Invoker {
 
   onNodeImageChanged(pkg: SlatePackage) {
     const node = this.slate.nodes.one(pkg.data.id)
-    if (!node?.images) return
+    if (!node) return
     // App sends { img: <url>, w, h } (or clears with a falsy img).
     const url = (pkg.data as any).img ?? (pkg.data as any).image
+    if (!node.images) {
+      const o: any = node.options
+      if (!url) o.image = undefined
+      else if (typeof url === "string") Object.assign(o, { image: url, imageOrigWidth: (pkg.data as any).w || o.width || 100, imageOrigHeight: (pkg.data as any).h || o.height || 60 })
+      return
+    }
     if (url) {
       node.images.set(url, (pkg.data as any).w, (pkg.data as any).h)
     } else {
@@ -297,12 +303,16 @@ export class Invoker {
 
   onNodeEffectChanged(pkg: SlatePackage) {
     const node = this.slate.nodes.one(pkg.data.id)
-    if (!node?.filters) return
+    if (!node) return
     // App sends { filter: { apply: 'vect'|'text'|'image', id: <filterName|null> } }.
     const filter = (pkg.data as any).filter
     if (!filter) return
     const target = filter.apply === 'text' ? 'text' : 'vect'
     const optKey = target === 'text' ? 'text' : 'vect'
+    if (!node.filters) {
+      if (!filter.isAnimation) (node.options as any).filters = { ...(node.options.filters || {}), [optKey]: filter.id || undefined }
+      return
+    }
     if (filter.isAnimation) {
       node.filters.removeAnimation(target)
       if (filter.id && filter.id !== 'None' && filter.id !== 'none') {

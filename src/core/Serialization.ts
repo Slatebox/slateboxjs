@@ -66,6 +66,8 @@ export function serialize(
   const serializedNodes: NodeJSON[] = targetNodes.map((node: any) =>
     serializeNode(node)
   );
+  // A note the last load could not make is saved as it was read (deserializeInner).
+  if (!nodes && slate.unreadNotes?.length) serializedNodes.push(...slate.unreadNotes);
 
   // If asPresentation, add ordering index to each node
   if (asPresentation) {
@@ -148,6 +150,13 @@ export interface DeserializeLoad {
   linesOnly?: boolean;
 }
 
+/** Keeps a line as it was read on its note, once (a load in place reads it again). */
+const sameLine = (a: any, b: any) => a.id === b.id && a.parentId === b.parentId && a.childId === b.childId;
+function keepLine(node: any, line: any): void {
+  const kept = (node.keptLines ??= []);
+  if (!kept.some((l: any) => sameLine(l, line))) kept.push(line);
+}
+
 async function deserializeInner(
   data: SlateJSON,
   slate: any,
@@ -178,6 +187,7 @@ async function deserializeInner(
 
   // Clear existing nodes unless preserving
   if (!preserve) {
+    slate.unreadNotes = [];
     slate.nodes.clear();
     // Connectors render in a GLOBAL container (slate.linesContainer), not the node
     // groups — so nodes.clear() alone can leave orphaned connector paths behind
@@ -192,9 +202,15 @@ async function deserializeInner(
 
   // First pass: create all nodes (without relationships)
   const nodeMap = new Map<string, any>();
+  // the notes kept as they were read, but for the one named
+  const unread = (id: unknown) => (slate.unreadNotes ?? []).filter((n: any) => n?.options?.id !== id);
 
   if (Array.isArray(data.nodes)) {
+    // One note or line that fails stops none of the others, and is never left out of the save: a note that can't be
+    // drawn keeps its options and its lines (Node.createAsync), a line that can't be drawn stays on its note's record,
+    // and a note that can't be made at all is kept as it was read, with the lines to it (serialize writes them back).
     for (const nodeJson of data.nodes) {
+      try {
       const nodeOpts = deserializeNodeOptions(nodeJson.options);
 
       // Check if node already exists (in merge mode)
@@ -215,6 +231,13 @@ async function deserializeInner(
           nodeMap.set(node.id, node);
         }
       }
+      } catch (e) {
+        console.warn("A note could not be read; it is kept as it was:", nodeJson?.options?.id, e);
+        slate.unreadNotes = [...unread(nodeJson?.options?.id), nodeJson];
+        continue;
+      }
+      // made now: no longer kept as it was read
+      if (slate.unreadNotes?.length) slate.unreadNotes = unread(nodeJson?.options?.id);
     }
 
     // Wait for all nodes to finish async creation (SVG elements, connectors, etc.)
@@ -225,7 +248,7 @@ async function deserializeInner(
       }
     }
     if (readyPromises.length > 0) {
-      await Promise.all(readyPromises);
+      await Promise.allSettled(readyPromises);
     }
 
     // Second pass: create relationships (deferred binding — nodes are now fully initialized)
@@ -243,6 +266,7 @@ async function deserializeInner(
       if (!Array.isArray(associations) || associations.length === 0) continue;
 
       for (const assocData of associations) {
+        try {
         const assoc = v1AssociationToV2(assocData);
 
         // Free-floating endpoint (L1b): no child node — render at the point.
@@ -256,6 +280,11 @@ async function deserializeInner(
 
         const childNode =
           nodeMap.get(assoc.childId) || slate.nodes.one(assoc.childId);
+        // A line to a note that couldn't be made is kept as it was read, as that note is.
+        if (!childNode && slate.unreadNotes?.some((n: any) => n?.options?.id === assoc.childId)) {
+          keepLine(parentNode, v2AssociationToV1(assoc));
+          continue;
+        }
 
         if (childNode && parentNode) {
           // Store relationship data on the node for the Relationships system
@@ -281,6 +310,10 @@ async function deserializeInner(
               );
             }
           }
+        }
+        } catch (e) {
+          // a line is on its note's record before it is drawn: one that can't be drawn stays there
+          console.warn("A line could not be drawn:", assocData?.parentId, "->", assocData?.childId, e);
         }
       }
     }
@@ -398,7 +431,9 @@ export function serializeNode(node: any): NodeJSON {
           .map((a: any) => v2AssociationToV1(a))
       );
     }
-  } else if (node.connector) {
+  }
+  if (node.keptLines?.length) associations.push(...node.keptLines.filter((k: any) => !associations.some((a) => sameLine(a, k))));
+  if (!node.relationships && node.connector) {
     // Fallback: serialize from connector
     const connections = node.connector.getConnections();
     for (const conn of connections) {

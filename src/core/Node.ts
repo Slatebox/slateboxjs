@@ -420,6 +420,8 @@ export class Node {
   private _lastClickTime = -1e4;
   private _resolveReady!: () => void;
   private _rejectReady!: (reason?: unknown) => void;
+  /** createAsync failed: the note keeps its options and lines, undrawn (Serialization's load guard). */
+  private _initFailed = false;
   private _destroyed: boolean = false;
   /** Set by remove(): a note removed before it was drawn is never drawn. */
   private _removed: boolean = false;
@@ -564,6 +566,9 @@ export class Node {
       this.finishCreate();
     } catch (error) {
       console.error("NODE_DEBUG: createAsync:", this.id, error);
+      this._initFailed = true;
+      // It still holds its lines, so a save or an undo made from here keeps them.
+      this.relationships ??= new Relationships(this);
       this._rejectReady(error);
     }
   }
@@ -2709,7 +2714,8 @@ export class Node {
     // A note is drawn a moment after it is added. A name given before then (a
     // rename replayed from the room right behind the note itself) is kept and
     // drawn with the note, not dropped.
-    if (!this.svgGroup && !this._removed) {
+    // (So is the name of a note that could not be drawn: it is still the note's.)
+    if ((!this.svgGroup || (this._initFailed && !this.textElement)) && !this._removed) {
       const renamed = this.options.text !== text;
       this.options.text = text;
       if (renamed) this.slate.broadcast?.("onNodeTextChanged", { id: this.id, text });
