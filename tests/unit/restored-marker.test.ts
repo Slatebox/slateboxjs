@@ -31,7 +31,7 @@ async function open(stored: any, room: Y.Doc) {
   const s: any = new Slate(el as any, { id: "s1" } as any); await s.loadJSON(structuredClone(stored), false, true);
   const collab: any = s.collab ?? new Collab(s); s.collab = collab;
   const d = new Y.Doc(); d.clientID = ++client; const map = d.getMap<any>("collabPackages");
-  Object.assign(collab, { doc: d, collabMap: map, clientID: d.clientID, role: "write" }); collab.documentLoaded?.();
+  Object.assign(collab, { doc: d, collabMap: map, clientID: d.clientID, role: "write", joining: true }); collab.documentLoaded?.();
   map.observe((e: any) => { if (!e.transaction.local) collab.applyRemoteChanges(e.keysChanged); });
   const sync = async () => { Y.applyUpdate(room, Y.encodeStateAsUpdate(d, Y.encodeStateVector(room))); Y.applyUpdate(d, Y.encodeStateAsUpdate(room, Y.encodeStateVector(d))); await settle(); };
   await sync(); collab.roomSynced?.(true);
@@ -97,7 +97,7 @@ describe("the room answers before the slate has loaded", () => {
     const s: any = new Slate(el as any, { id: "s1" } as any);
     const collab: any = s.collab ?? new Collab(s); s.collab = collab;
     const d = new Y.Doc(); d.clientID = ++client; const map = d.getMap<any>("collabPackages");
-    Object.assign(collab, { doc: d, collabMap: map, clientID: d.clientID, role });
+    Object.assign(collab, { doc: d, collabMap: map, clientID: d.clientID, role, joining: true });
     map.observe((e: any) => { if (!e.transaction.local) collab.applyRemoteChanges(e.keysChanged); });
     const hear = () => Y.applyUpdate(d, Y.encodeStateAsUpdate(room, Y.encodeStateVector(d)));
     let end = () => {}; s.opening = new Promise<void>((done) => { end = () => { s.opening = null; done(); }; }); hear(); collab.roomSynced(true); await settle(20);

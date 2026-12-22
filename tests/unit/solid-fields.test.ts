@@ -362,7 +362,7 @@ function page(room: Y.Doc, clientID: number, state: { options?: any; notes?: Rec
   };
   const collab: any = new Collab(host);
   // `joins`: it has just opened a stored slate, and the room as it is reaches it now (collabRoom.joinRoom).
-  Object.assign(collab, { doc, collabMap: map, clientID, keeper, joining: !!state.joins });
+  Object.assign(collab, { doc, collabMap: map, clientID, keeper, joining: !!state.joins, synced: true });
   collab.handleRemotePackage = (pkg: any) => {
     if (pkg.type === "onNodeOptionsChanged") Object.assign(notes[pkg.data.id].options, pkg.data.options);
     if (pkg.type === "onNodeResized") Object.assign(notes[pkg.data.id].options, { width: pkg.data.width, height: pkg.data.height });
@@ -629,6 +629,166 @@ describe("notes an undo does not know of", () => {
     await later.sync();
     expect(later.solid("a")).toEqual({ solidThickness: 5 });
     expect(marker(here).t).toBeLessThan(at);
+  });
+});
+
+/**
+ * A slate whose host put an earlier version back while people had it open. Whose clock is slow or fast must not matter:
+ * what was in the room before stays away from the version, and what anyone does after is there, on every screen.
+ */
+describe("a version put back, whatever people's clocks say", () => {
+  let room: Y.Doc;
+  let clock: { mockRestore: () => void } | undefined;
+  const real = Date.now;
+  beforeEach(() => {
+    room = new Y.Doc();
+  });
+  afterEach(() => clock?.mockRestore());
+  /** Do `step` on a computer whose clock is `off` ms off, `later` ms from now. */
+  const on = <T>(off: number, step: () => T, later = 0): T => {
+    clock = vi.spyOn(Date, "now").mockImplementation(() => real() + off + later);
+    try {
+      return step();
+    } finally {
+      clock.mockRestore();
+    }
+  };
+  const words = (from: ReturnType<typeof page>, value: any) => from.collab.send({ type: "onNodeOptionsChanged", data: { id: "a", options: { text: value } } });
+  const textOf = (from: ReturnType<typeof page>, id = "a") => from.host.nodes.one(id)?.options.text;
+  const start = () => ({ notes: { a: { text: "first" } } });
+  /** What the server writes on the slate as it puts the version back (server/slate-versions/core.mjs), and someone opening it. */
+  const putBack = (seen?: number, before = 0) => {
+    const at = Math.max(real(), before + 1);
+    return { id: "s1", t: at, c: 0, k: "restored", all: at, ...(seen !== undefined && { seen }) };
+  };
+  const opens = (id: number, collabBaseline: any, text = "version") => page(room, id, { options: { collabBaseline }, notes: { a: { text } }, joins: true });
+  const sync = async (...pages: Array<ReturnType<typeof page>>) => {
+    for (let i = 0; i < 2; i++) for (const each of pages) await each.sync();
+  };
+
+  describe.each([[-120_000], [-4_000], [0], [4_000], [120_000]])("a teammate's clock %i ms off", (off) => {
+    it("what the room held before stays away; what they type after is there, for those who are here and those who join", async () => {
+      const mate = page(room, 10, start());
+      on(off, () => words(mate, "before"));
+      await sync(mate);
+      const marker = putBack(mate.collab.roomTime?.());
+      const here = opens(20, marker);
+      await sync(here, mate);
+      expect(textOf(here)).toBe("version");
+      on(off, () => words(mate, "typed since"), 1000);
+      await sync(mate, here);
+      expect(textOf(here)).toBe("typed since");
+      // Someone opens the slate before that has been saved: the document they get does not have it yet.
+      const late = opens(30, marker);
+      await sync(late);
+      expect(textOf(late)).toBe("typed since");
+      expect(late.host.emitSlateChange).not.toHaveBeenCalled();
+    });
+
+    it("their undo from before it stays away, and so does the whole old slate their page sends after it", async () => {
+      const mate = page(room, 10, start());
+      on(off, () => undoFrom(mate, [note("a", { text: "old" }), note("gone")], {}, false, []));
+      await sync(mate);
+      const marker = putBack(mate.collab.roomTime?.());
+      const here = opens(20, marker);
+      await sync(here, mate);
+      expect([textOf(here), here.has("gone")]).toEqual(["version", false]);
+      on(off, () => undoFrom(mate, [note("a", { text: "old" }), note("gone")], {}, false, []), 1000);
+      await sync(mate, here);
+      expect([textOf(here), here.has("gone")]).toEqual(["version", false]);
+      const late = opens(30, marker);
+      await sync(late);
+      expect([textOf(late), late.has("gone")]).toEqual(["version", false]);
+      // An undo by someone who has the version is everyone's, the teammate's page too; from then on it has the version.
+      undoFrom(here, [note("a", { text: "undone" })], {}, false, []);
+      await sync(here, mate, late);
+      for (const each of [mate, late]) expect([textOf(each), each.has("gone")]).toEqual(["undone", false]);
+      on(off, () => undoFrom(mate, [note("a", { text: "theirs" })], {}, false, []), 2000);
+      await sync(mate, here, late);
+      for (const each of [here, late]) expect(textOf(each)).toBe("theirs");
+      expect(here.host.options.collabBaseline).toMatchObject({ all: marker.all, seen: marker.seen });
+    });
+
+    it("an older version is put back twice: only what was done after the second is there", async () => {
+      const mate = page(room, 10, start());
+      on(off, () => words(mate, "before"));
+      await sync(mate);
+      const first = putBack(mate.collab.roomTime?.());
+      const between = opens(20, first);
+      await sync(between, mate);
+      words(between, "between");
+      undoFrom(between, [note("a", { text: "between, undone" })], {}, false, []);
+      on(off, () => words(mate, "between, typed"), 500);
+      await sync(between, mate);
+      const second = putBack(Math.max(mate.collab.roomTime?.(), between.collab.roomTime?.()) || undefined, first.all);
+      const here = opens(30, second);
+      await sync(here);
+      expect(textOf(here)).toBe("version");
+      on(off, () => undoFrom(between, [note("a", { text: "of the first" })], {}, false, []), 1000);
+      await sync(between, here);
+      expect(textOf(here)).toBe("version");
+      on(off, () => words(mate, "typed since"), 1500);
+      await sync(mate, here);
+      expect(textOf(here)).toBe("typed since");
+    });
+
+    it("the relay restarts: a page that comes back brings nothing from before it, and what was typed since", async () => {
+      const mate = page(room, 10, start());
+      on(off, () => words(mate, "before"));
+      mate.collab.send({ type: "onNodeAdded", data: { id: "x" } });
+      await sync(mate);
+      const marker = putBack(mate.collab.roomTime?.());
+      on(off, () => mate.collab.send({ type: "onNodeOptionsChanged", data: { id: "b", options: { text: "typed since" } } }), 1000);
+      room = new Y.Doc();
+      const here = page(room, 20, { options: { collabBaseline: marker }, notes: { a: { text: "version" }, b: {} }, joins: true });
+      await sync(here);
+      Y.applyUpdate(room, Y.encodeStateAsUpdate(mate.collab.doc));
+      await sync(here);
+      expect([textOf(here), textOf(here, "b")]).toEqual(["version", "typed since"]);
+    });
+  });
+
+  it("what someone typed while their connection was away is taken when it comes back, older than the room's last change or not", async () => {
+    const [mate, other] = [page(room, 10, start()), page(room, 11, start())];
+    await sync(mate, other);
+    mate.collab.synced = false;
+    on(-120_000, () => words(mate, "typed away"));
+    other.collab.send({ type: "onNodeOptionsChanged", data: { id: "a", options: { width: 200 } } });
+    await sync(other);
+    const here = opens(20, putBack(other.collab.roomTime()));
+    await sync(here);
+    expect(textOf(here)).toBe("version");
+    await sync(mate, here);
+    expect(textOf(here)).toBe("typed away");
+  });
+
+  it("a page says how far the room goes only once it has it, and leaves out what it could not send", async () => {
+    const mate = page(room, 10, { ...start(), joins: true });
+    expect(mate.collab.roomTime()).toBeUndefined();
+    await mate.sync();
+    expect(mate.collab.roomTime()).toBe(0);
+    mate.collab.synced = true;
+    words(mate, "sent");
+    const sent = mate.collab.roomTime();
+    expect(sent).toBeGreaterThan(real() - 1000);
+    mate.collab.synced = false;
+    words(mate, "not sent");
+    expect(mate.collab.roomTime()).toBe(sent);
+    mate.collab.synced = true;
+    expect(mate.collab.roomTime()).toBeGreaterThan(sent);
+  });
+
+  // An older page's save says nothing of the room, so the server cannot say where the room stood (no `seen`).
+  it.each([[-120_000], [-4_000], [0]])("where older pages save too, a teammate %i ms off is still heard by those who are here", async (off) => {
+    const mate = page(room, 10, start());
+    on(off, () => words(mate, "before"), -200);
+    await sync(mate);
+    const here = opens(20, putBack());
+    await sync(here, mate);
+    expect(textOf(here)).toBe("version");
+    on(off, () => words(mate, "typed since"), 1000);
+    await sync(mate, here);
+    expect(textOf(here)).toBe("typed since");
   });
 });
 

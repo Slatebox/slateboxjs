@@ -17,10 +17,14 @@ export const seed = {
   ].map((options) => ({ options: { text: options.id, shape: "rectangle", vectorPath: "rectangle", yPos: 100, width: 160, height: 100, backgroundColor: "#dbeafe", borderWidth: 0, ...options }, relationships: { associations: [] } })),
 };
 
-/** A page on the room with its own copy of the slate, as an app opens one. `older`: on the engine from before 3D. */
-export async function open(browser: Browser, room: string, { older = false, doc = seed as any } = {}): Promise<Client> {
+/**
+ * A page on the room with its own copy of the slate, as an app opens one. `older`: on the engine from before 3D. `clock`:
+ * how far that computer's clock is off, in ms.
+ */
+export async function open(browser: Browser, room: string, { older = false, doc = seed as any, clock = 0 } = {}): Promise<Client> {
   const context = await browser.newContext({ viewport: { width: 1000, height: 700 } });
   const page = await context.newPage();
+  if (clock) await page.addInitScript((off) => { const now = Date.now.bind(Date); Date.now = () => now() + off; }, clock);
   if (older) {
     // The same page, with the engine as it was built then in place of the source. The dev server gives it yjs and
     // y-websocket, which the package leaves to its host.

@@ -18,6 +18,7 @@ import {
   VIEW_ONLY,
   withoutNote,
   Z_ORDER_PACKAGES,
+  type Restored,
   type RoomEntry,
   type Stamp,
 } from "./collabShared";
@@ -363,7 +364,9 @@ export const roomMethods = {
       // nothing about whether they are notes (see rebuildFrom).
       // `solid` says which fields this page knows, so what its slate says of them stands (solidKeep.ts).
       const held = [...this.ownTrades.keys()];
-      const data = { ...(pkg.data as any), solid: KNOWN_FIELDS, ...(held.length && { held }) };
+      // `restored` says which version put back it is built on (see beforeRestore).
+      this.knownBaseline();
+      const data = { ...(pkg.data as any), solid: KNOWN_FIELDS, ...(held.length && { held }), ...(this.restored && { restored: this.restored }) };
       // Fields a copy from the room left out, which this page never had: its own copy lacks them too, and says so, or
       // everyone would drop theirs. A revert takes the style original away for all.
       if (data.action === "style-revert") this.lacking = [];
@@ -400,7 +403,8 @@ export const roomMethods = {
       this.pruneSupersededLineProperty(pkg.data);
     }
 
-    const entry = { ...pkg, clientID: this.clientID, timestamp: this.tick() };
+    // `away`: written while this page did not have the room, so its stamp may be earlier than what the room then held.
+    const entry = { ...pkg, clientID: this.clientID, timestamp: this.tick(), ...(!this.synced && { away: 1 }) };
     const lineId = lineChangeId(pkg);
     if (lineId) this.lineStamps.set(lineId, stampOf(key, entry));
     if (isLabel(pkg)) {
@@ -456,12 +460,12 @@ export const roomMethods = {
     }
     const changes: RoomEntry[] = [];
     let replaced = false;
+    this.knownBaseline();
     for (const key of keys) {
       const pkg: SlatePackage | undefined = this.collabMap.get(key);
       if (!pkg) continue;
       this.sawTime(pkg.timestamp);
-      // From before the host put an earlier version back (options.collabBaseline.all).
-      if (this.slate.options.collabBaseline?.all > pkg.timestamp!) continue;
+      if (this.beforeRestore(pkg, joining)) continue;
       this.keeper?.hear(this, pkg);
       if (pkg.type === REPLACED) {
         replaced = true;
@@ -504,6 +508,26 @@ export const roomMethods = {
       const done = (): Promise<void> | void => (documentChanged && this.heldForRoom.length ? this.layHeld().then(drawn) : drawn());
       return pending ? pending.then(done) : done();
     });
+  },
+
+  /**
+   * Whether this package is from before the version put back that this slate is built on, so it is not drawn over it. People's
+   * clocks differ, so a stamp is not held against the time of the restore where the room's own order can tell instead:
+   *
+   * - A whole-slate replacement says which version put back its slate is built on. One built on an earlier one, or on none,
+   *   would take the restored slate away, whenever it was sent: a page may have been open since before. (One from an engine
+   *   that does not say so goes by its stamp.)
+   * - Any other change is from before when its stamp is within what the room held then (`seen`): every page that had the
+   *   room writes later ones from then on, whatever its clock. One written `away` from the room may be from either side: it is
+   *   taken when it arrives, as the host's store takes that page's save, and not when joining, when the store has it.
+   * - Where the host does not know how far the room went, only what the room holds as this page joins goes by the time of the
+   *   restore. What arrives after that is new: the document this page opened is later than the restore.
+   */
+  beforeRestore(this: any, { type, data, timestamp, away }: any, joining: boolean): boolean {
+    const { all, seen } = (this.restored ?? {}) as Restored;
+    if (!all) return false;
+    if (type === REPLACED) return data?.solid ? !(data.restored?.all >= all) : timestamp < all;
+    return seen === undefined ? joining && timestamp < all : timestamp <= seen && (joining || !away);
   },
 
   // Old clients gave every label edit a separate key. Even an untouched
@@ -580,7 +604,7 @@ export const roomMethods = {
    */
   async rebuildFrom(this: any, replacement: RoomEntry & { stamp: Stamp }, joining = false): Promise<void> {
     // What its page did not know of is kept in it.
-    const { solid, held: theirs } = replacement.pkg.data as any;
+    const { solid, held: theirs, leftOut, restored } = replacement.pkg.data as any;
     const keeper = this.keeper ?? ((!this.toBaseline(replacement.stamp) || !(solid >= KNOWN_FIELDS)) && (await import("./solidKeep").catch(console.warn)));
     await this.slate?.whenBuilt?.();
     if (!this.collabMap || !this.slate) return;
@@ -607,6 +631,7 @@ export const roomMethods = {
       kept.set(id, here ? v2NodeToV1(here.options) : null);
     }
     const saveSolid = keeper && keeper.keepSolid(this, replacement, joining);
+    this.takeRestored(restored);
     this.adoptBaseline(replacement.stamp);
     // The slate is rebuilt from the replacement, and the room's packages are applied on top, in order.
     this.lineStamps.clear();
@@ -619,8 +644,6 @@ export const roomMethods = {
     };
     await apply(replacement.pkg);
     if (!this.collabMap || !this.slate) return;
-    this.keepUnknown?.(before, replacement.pkg.data);
-    const leftOut: unknown = (replacement.pkg.data as any)?.leftOut;
     this.lacking = Array.isArray(leftOut) ? leftOut.filter((name) => typeof name === "string" && (this.slate.options as any)[name] === undefined) : [];
     // Loading the replacement put its own (older) marker back into the options.
     this.adoptBaseline(replacement.stamp);
@@ -635,7 +658,7 @@ export const roomMethods = {
 
     const rest: RoomEntry[] = [];
     this.collabMap.forEach((pkg: SlatePackage, key: string) => {
-      if (!pkg || pkg.type === REPLACED || pkg.type === TRADED) return;
+      if (!pkg || pkg.type === REPLACED || pkg.type === TRADED || this.beforeRestore(pkg, joining)) return;
       rest.push({ key, pkg });
     });
     await this.applySorted(rest);
@@ -676,11 +699,11 @@ export const roomMethods = {
     return stale;
   },
 
-  /** The latest whole-slate replacement the room holds. */
+  /** The latest whole-slate replacement the room holds, of those this slate may take (see beforeRestore). */
   newestReplacement(this: any): (RoomEntry & { stamp: Stamp }) | null {
     let newest: (RoomEntry & { stamp: Stamp }) | null = null;
     this.collabMap?.forEach((pkg: SlatePackage, key: string) => {
-      if (pkg?.type !== REPLACED) return;
+      if (pkg?.type !== REPLACED || this.beforeRestore(pkg, false)) return;
       const stamp = stampOf(key, pkg);
       if (!newest || compareStamps(stamp, newest.stamp) > 0) newest = { key, pkg, stamp };
     });

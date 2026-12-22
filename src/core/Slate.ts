@@ -320,8 +320,9 @@ export interface SlateOptions {
     k?: string;
     /** The document has what an older page's replacement lacked (solidKeep.ts). */
     kept?: 1;
-    /** From a host that put an earlier version back at this time: what the room holds from before it is not applied. */
+    /** From a host that put an earlier version back: what the room holds from before it is not applied (collabShared.ts Restored). */
     all?: number;
+    seen?: number;
   };
   /**
    * The note and card trades the stored slate records (see Collab.NoteTrade), put on the document

@@ -69,6 +69,48 @@ test("a slate stored without its undo marker: the agent's note stays for someone
   await closing([a, late]);
 });
 
+for (const clock of [-120_000, -4_000, 4_000, 120_000]) {
+  test(`an earlier version put back while a page is open whose clock is ${clock / 1000} s off: it stays, and so does what that page types after`, async ({ browser }) => {
+    const room = newRoom();
+    const mate = await open(browser, room, { clock });
+    await type(mate, "before");
+    // As the server stores it (server/slate-versions/core.mjs in the app), from what the page's last save said of the room.
+    const seen = await mate.page.evaluate(() => (window as any).live.collab.roomTime?.());
+    const all = Date.now();
+    const version = structuredClone(seed) as any;
+    version.nodes.push({ ...structuredClone(seed.nodes[2]), options: { ...seed.nodes[2].options, id: "kept", xPos: 80, yPos: 400 } });
+    version.options.collabBaseline = { id: room, t: all, c: 0, k: "restored", all, seen };
+    const here = await open(browser, room, { doc: version });
+    await quiet(here);
+    expect((await said(here)).words).toBe("words");
+    expect(await ids(here)).toEqual(["hole", "kept", "plate", "words"]);
+
+    await type(mate, "typed since");
+    await expect.poll(async () => (await said(here)).words).toBe("typed since");
+    // The document someone opens may have been read before that was saved.
+    const late = await open(browser, room, { doc: version });
+    await expect.poll(async () => (await said(late)).words).toBe("typed since");
+    expect(await saves(late)).toBe(0);
+
+    // The page that was open sends its whole old slate, then drops from the room for a moment.
+    await plan(mate, box("undone", 300, 100));
+    await expect.poll(() => ids(here)).toEqual(["hole", "kept", "plate", "undone", "words"]);
+    expect(await step(mate, "undo")).toBe(true);
+    await mate.page.evaluate(() => (window as any).live.collab.provider.disconnect());
+    await type(mate, "typed away");
+    await mate.page.evaluate(() => (window as any).live.collab.provider.connect());
+    for (const each of [here, late]) await expect.poll(async () => (await said(each)).words).toBe("typed away");
+    for (const each of [here, late]) expect(await ids(each)).toContain("kept");
+
+    // An undo by someone who has the version is everyone's, and keeps what was typed.
+    await plan(here, { kind: "update_nodes", target: { ids: ["plate"] }, changes: { x: 90, y: 300 } });
+    expect(await step(here, "undo")).toBe(true);
+    for (const each of [here, mate, late]) await expect.poll(() => ids(each)).toContain("kept");
+    for (const each of [here, mate, late]) expect((await said(each)).words).toBe("typed away");
+    await closing([mate, here, late]);
+  });
+}
+
 test("a new note made from a hole's handle is not a hole; a copy of one is", async ({ browser }) => {
   const a = await open(browser, newRoom());
   await plan(a, solid("hole", { kind: "cut", depth: 6 }));

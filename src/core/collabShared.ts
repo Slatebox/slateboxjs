@@ -18,6 +18,17 @@ export interface Stamp {
   kept?: 1;
 }
 
+/**
+ * An earlier version a host put back (options.collabBaseline of the document it stored then). What the room held before
+ * it is not drawn over it, whatever people's clocks say (collabRoom.beforeRestore).
+ */
+export interface Restored {
+  /** Which one: a later one is higher. The host's clock, and later than the last whole-slate replacement it knew of. */
+  all: number;
+  /** How far the room went then, in its own stamps, as the pages' saves last said (Collab.roomTime). Absent: not known. */
+  seen?: number;
+}
+
 export function compareStamps(a: Stamp, b: Stamp): number {
   if (a.t !== b.t) return a.t - b.t;
   if (a.c !== b.c) return a.c - b.c;

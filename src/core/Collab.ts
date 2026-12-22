@@ -121,6 +121,7 @@ import {
   VIEW_ONLY,
   withoutNote,
   Z_ORDER_PACKAGES,
+  type Restored,
   type RoomEntry,
   type Stamp,
 } from "./collabShared";
@@ -158,10 +159,14 @@ export class Collab {
   private clock = 0;
   /** The whole-slate replacement this slate was last built on, if any. */
   private baseline: Stamp | null = null;
+  /** The version put back that this slate is built on, if any. */
+  private restored?: Restored;
   /** Packages from the room still being applied, one after the other. */
   private applying: Promise<void> | null = null;
   /** Whether this client has the room: its first exchange with the relay is done. */
   private synced = false;
+  /** This slate is the stored one, just opened: the first exchange with the relay is still to come. */
+  private joining = false;
   /** The newest trade the host has told of, per note (see settleTrades). */
   private trades = new Map<string, NoteTrade>();
   /**
@@ -703,7 +708,10 @@ export class Collab {
         ? { t: marker.t, c: typeof marker.c === "number" ? marker.c : 0, k: marker.k }
         : null;
     // Whatever this client writes next is later than the replacement its document holds.
-    if (fromDocument) this.sawTime(fromDocument.t);
+    if (fromDocument) {
+      this.sawTime(fromDocument.t);
+      this.takeRestored(marker);
+    }
     if (!this.baseline) return fromDocument;
     if (!fromDocument) return this.baseline;
     return compareStamps(fromDocument, this.baseline) > 0 ? fromDocument : this.baseline;
@@ -721,11 +729,33 @@ export class Collab {
     this.absorbLoadedTrades(true);
   }
 
+  /** This slate is built on a version put back, by its document or by someone's replacement of a slate that was. */
+  private takeRestored(marker?: Partial<Restored> | null): void {
+    const { all, seen } = marker ?? {};
+    if (all! > (this.restored?.all ?? 0)) this.restored = { all: all!, ...(seen !== undefined && { seen }) };
+  }
+
+  /**
+   * How far the room goes, in its own stamps: the latest of what this page has had from it and sent to it. The host says
+   * it in every save, so that it knows, when it puts an earlier version back, what the room held before. Undefined until
+   * this page has the room.
+   */
+  public roomTime(): number | undefined {
+    if (!this.collabMap || this.joining) return undefined;
+    let last = 0;
+    // (what it could not send yet is not in the room)
+    this.collabMap.forEach(({ timestamp, away, clientID }: any) => {
+      if (timestamp > last && (this.synced || !away || clientID !== this.clientID)) last = timestamp;
+    });
+    return last;
+  }
+
   private adoptBaseline(stamp: Stamp): void {
+    this.knownBaseline(); // (the document's marker is about to be written over)
     this.baseline = stamp;
     this.sawTime(stamp.t);
     const options = this.slate?.options as any;
-    if (options) options.collabBaseline = { id: options.id, ...stamp };
+    if (options) options.collabBaseline = { id: options.id, ...stamp, ...this.restored };
   }
 
   /**

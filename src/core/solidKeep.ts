@@ -155,7 +155,7 @@ export function keepSolid(collab: any, entry: Entry, joining: boolean): boolean 
   if (!changed) return false;
   entry.pkg = { ...entry.pkg, data: { ...sent, snapshot: JSON.stringify(snapshot) } };
   if (!older || joining) return false;
-  Object.assign(entry.pkg.data as any, { solid: KEPT_OPTIONS.length, kept: [...stays] });
+  Object.assign(entry.pkg.data as any, { solid: KEPT_OPTIONS.length, kept: [...stays], ...(collab.restored && { restored: collab.restored }) });
   entry.stamp.kept = 1;
   collab.lacked = { key: entry.key, ids: lacked };
   // Not when it has left the room meanwhile (a later replacement took its place). A read role writes nothing.
