@@ -6,6 +6,7 @@ import { Atlas, Shelves, type Picture } from "../../src/solid/view/atlas";
 import { axes, between, fitPoints, FLAT, frameOf, lookAt, onLevel, orbit, pan, pivotOn, project, ray, TILT_MAX, zoomAt, type CameraState, type V3 } from "../../src/solid/view/camera";
 import { layWords, readNote } from "../../src/solid/view/notes";
 import { pick } from "../../src/solid/view/pick";
+import { namePlaces, wordsPlace } from "../../src/solid/view/places";
 import { alongPath, makeRibbons, RIBBON_SIZE } from "../../src/solid/view/ribbons";
 import { EDGE, EDGE_SIZE, makeShape } from "../../src/solid/view/shape";
 import { placeSigns, type Sign } from "../../src/solid/view/signs";
@@ -201,5 +202,63 @@ describe("names that stand up", () => {
     const top = (height?: number) => placeSigns([sign("one", 300, 1)], wide, screen, height)[0].top;
     expect(top(19) - top()).toBe(5);
     expect(top()).toBe(top(24));
+  });
+  it("take the first of their places that is free, hang below where told to, and are left out where all are hidden", () => {
+    const at = (id: string, depth: number, spots: Array<{ x: number; y: number; under?: boolean }>, chosen = false): Sign => ({ ...sign(id, 300, depth, chosen), spots: () => spots });
+    const placed = placeSigns([sign("near", 300, 9), at("moves", 5, [{ x: 310, y: 200 }, { x: 500, y: 200 }]), at("hangs", 4, [{ x: 300, y: 200, under: true }]), at("hidden", 3, [])], wide, screen);
+    const by = Object.fromEntries(placed.map((p) => [p.id, p]));
+    expect(Object.keys(by).sort()).toEqual(["hangs", "moves", "near"]);
+    expect(by.moves.left).toBe(460);
+    expect(by.hangs.top).toBeGreaterThan(200);
+    expect(by.near.top).toBeLessThan(200 - 24);
+    // A chosen note's name is there even so.
+    expect(placeSigns([at("hidden", 3, [], true)], wide, screen)).toHaveLength(1);
+  });
+});
+
+describe("where words lie on a note with holes", () => {
+  const size = { w: 400, h: 200 }, words = { x: 0, y: 0, w: 60, h: 12 }, all = () => true;
+  const square = (x: number, y: number, half: number): [number, number][] => [[x - half, y - half], [x + half, y - half], [x + half, y + half], [x - half, y + half]];
+  const meets = (place: { x: number; y: number; k: number }, [x, y, half]: number[]) => Math.abs(place.x - x) < words.w * place.k + half - 1e-9 && Math.abs(place.y - y) < words.h * place.k + half - 1e-9;
+  it("where they were, with no hole under them, even one that touches", () => {
+    expect(wordsPlace(words, size, [], [], all)).toEqual({ x: 0, y: 0, k: 1 });
+    expect(wordsPlace(words, size, [square(0, 50, 38)], [], all)).toEqual({ x: 0, y: 0, k: 1 });
+    expect(wordsPlace(words, size, [square(150, 0, 30)], [], all)).toEqual({ x: 0, y: 0, k: 1 });
+  });
+  it("beside a hole in the middle, the hole small or large, or wholly inside the words", () => {
+    for (const half of [2, 10, 40, 60]) {
+      const place = wordsPlace(words, size, [square(0, 0, half)], [], all)!;
+      expect(place.k).toBe(1);
+      expect(meets(place, [0, 0, half])).toBe(false);
+      expect(Math.abs(place.x) + words.w).toBeLessThanOrEqual(200);
+      expect(Math.abs(place.y) + words.h).toBeLessThanOrEqual(100);
+    }
+  });
+  it("smaller where only that fits, clear of what stands there, on what is there, else nowhere", () => {
+    const tight = wordsPlace(words, size, [square(0, 0, 92)], [], all)!;
+    expect(tight.k).toBeLessThan(1);
+    expect(meets(tight, [0, 0, 92])).toBe(false);
+    const free = wordsPlace(words, size, [square(0, 0, 20)], [], all)!, taken = wordsPlace(words, size, [square(0, 0, 20)], [square(free.x, free.y, 5)], all)!;
+    expect(meets(taken, [free.x, free.y, 5])).toBe(false);
+    expect(wordsPlace(words, size, [square(0, 0, 20)], [], (x) => x < 0)!.x).toBeLessThan(-59);
+    expect(wordsPlace(words, size, [square(0, 0, 300)], [], all)).toBeNull();
+  });
+});
+
+describe("where a part's name can stand", () => {
+  it("over its middle, or at its back when it holds others; always on its own top, and last from its foot", () => {
+    const low: V3 = [100, -300, 8], high: V3 = [500, -100, 48];
+    const one = namePlaces(low, high, false, [0, -1]), holds = namePlaces(low, high, true, [0, -1]);
+    expect(one[0].at).toEqual([300, -200, 48]);
+    expect(holds[0].at).toEqual([300, -100, 48]);
+    for (const { at, under } of [...one, ...holds]) {
+      expect(at[0]).toBeGreaterThanOrEqual(100); expect(at[0]).toBeLessThanOrEqual(500);
+      expect(at[1]).toBeGreaterThanOrEqual(-300); expect(at[1]).toBeLessThanOrEqual(-100);
+      expect(at[2]).toBe(under ? 8 : 48);
+    }
+    // The foot of the side that faces the reader: the front, then the right.
+    expect(one.at(-1)).toMatchObject({ under: true });
+    expect(one.at(-1)!.at[1]).toBeLessThan(-290);
+    expect(namePlaces(low, high, false, [1, 0]).at(-1)!.at[0]).toBeGreaterThan(490);
   });
 });

@@ -154,3 +154,74 @@ test("layers apart are the engine's own layers, one clear above another, and lin
   for (let i = 1; i < tops.length; i++) expect(tops[i].low).toBeGreaterThan(tops[i - 1].high + 50);
   expect((await compare(page, flat, await page.screenshot())).share).toBeGreaterThan(0.05);
 });
+
+/** Each name that is shown: what is behind the foot of its stem, and behind the tag itself, by part. */
+const names = (page: Page) => page.evaluate(async () => {
+  const { harness } = window as any, { view } = harness, { ray } = await import(/* @vite-ignore */ "/src/solid/view/camera.ts" as string);
+  const at = (x: number, y: number) => view.content.hit(ray(view.camera, view.screen, x, y), view.camera.rise)?.id ?? null;
+  return [...view.signs.shown].map(([id, el]: [string, HTMLElement]) => {
+    const [, left, top] = /translate(?:3d)?\(([-\d.]+)px, ?([-\d.]+)px/.exec(el.style.transform)!.map(Number), wide = parseFloat(el.style.width), stem = parseFloat(el.style.getPropertyValue("--sbv-stem")), under = el.hasAttribute("data-under"), high = el.offsetHeight;
+    const x = left + wide / 2;
+    return { id, name: el.textContent, opacity: Number(el.style.opacity), foot: at(x, under ? top - stem : top + high + stem), behind: [0.05, 0.5, 0.95].map((share) => at(left + share * wide, top + high / 2)) };
+  });
+});
+
+for (const angle of ["front", "side"] as const) test(`from the ${angle}, every name stands on its own part and in front of no other`, async ({ page }) => {
+  await open(page, "slate=part");
+  await still(page);
+  await page.evaluate((to) => (window as any).harness.view.view(to), angle);
+  await page.waitForTimeout(300);
+  await still(page);
+  const shown = await names(page);
+  expect(shown.map((one) => one.name)).toContain("Mounting plate");
+  expect(shown.length).toBeGreaterThanOrEqual(3);
+  for (const { id, name, foot, behind } of shown) {
+    expect([name, foot]).toEqual([name, `p:${id}`]);
+    expect([name, behind.filter((one) => one && one !== `p:${id}`)]).toEqual([name, []]);
+  }
+});
+
+test("the words on the notes are gone before the first name comes", async ({ page }) => {
+  await open(page, "slate=part");
+  await still(page);
+  const seen = await page.evaluate(async () => {
+    const { view } = (window as any).harness, scene = view.scene, real = scene.draw.bind(scene), out: Array<[number, number, number]> = [];
+    let words = 0;
+    scene.draw = (s: unknown, reach: unknown, opacity: number) => { words = opacity; return real(s, reach, opacity); };
+    for (let tilt = 50; tilt <= 70; tilt += 0.5) { view.camera = { ...view.camera, tilt }; view.draw(performance.now()); out.push([tilt, words, Math.max(0, ...[...view.signs.shown.values()].map((el: any) => Number(el.style.opacity)))]); }
+    return out;
+  });
+  for (const [tilt, words, name] of seen) expect([tilt, Math.min(words, name)]).toEqual([tilt, 0]);
+  expect(seen[0]).toEqual([50, 1, 0]);
+  expect(seen[seen.length - 1]).toEqual([70, 0, 1]);
+});
+
+test("words lie beside a hole cut through them, and a hole with a name keeps it", async ({ page }) => {
+  await open(page, "slate=part&wait");
+  await page.evaluate(() => {
+    const { harness } = window as any, one = (id: string, x: number, y: number, width: number, height: number, more = {}) => ({ options: { id, text: id, xPos: x, yPos: y, width, height, shape: "rectangle", vectorPath: "rectangle", borderWidth: 0, backgroundColor: "#7c9cc4", fontColor: "#1b1b1b", fontSize: 28, ...more }, relationships: { associations: [] } });
+    harness.slate = { options: { containerStyle: { backgroundColor: "#ffffff" }, space3d: { v: 1, unit: "mm", mmPerUnit: 0.1 } }, nodes: [one("Plate", 200, 200, 600, 400, { solidThickness: 30 }), one("pocket", 400, 300, 200, 200, { text: "Pocket", solidKind: "cut", solidDepth: 12, backgroundColor: "#ffffff" }),
+      one("Ring", 900, 200, 300, 300, { solidThickness: 30 }), one("bore", 904, 204, 292, 292, { text: "", solidKind: "cut", backgroundColor: "#ffffff" })] };
+    harness.mount();
+  });
+  await still(page);
+  await page.waitForTimeout(300);
+  const words = await page.evaluate(() => { const { content } = (window as any).harness.view, at = content.parts.get("Plate").origin; return JSON.parse(content.stuck).filter((s: any) => s.kind === "words").map(({ x, y, w, h }: any) => ({ x: x + at[0], y: -(y + at[1]), w, h })); });
+  // The plate's words, and none for the ring, whose hole takes their place: its name stands in the corner view too.
+  expect(words).toHaveLength(1);
+  const [{ x, y, w, h }] = words;
+  expect(x + w / 2 <= 400 || x - w / 2 >= 600 || y + h / 2 <= 300 || y - h / 2 >= 500).toBe(true);
+  expect(x - w / 2 >= 200 && x + w / 2 <= 800 && y - h / 2 >= 200 && y + h / 2 <= 600).toBe(true);
+  // In the corner view the pocket's name does not cover the plate's words.
+  const covered = await page.evaluate(async () => {
+    const { view } = (window as any).harness, { project } = await import(/* @vite-ignore */ "/src/solid/view/camera.ts" as string), tag = view.signs.shown.get("c:pocket").getBoundingClientRect();
+    return view.content.wordCorners(view.camera.rise).some((corners: any[]) => { const at = corners.map((c) => project(view.camera, view.screen, c)), xs = at.map((p) => p.x), ys = at.map((p) => p.y); return Math.min(...xs) < tag.right && Math.max(...xs) > tag.left && Math.min(...ys) < tag.bottom && Math.max(...ys) > tag.top; });
+  });
+  expect(covered).toBe(false);
+  for (const angle of ["corner", "front"]) {
+    await page.evaluate((to) => (window as any).harness.view.view(to), angle);
+    await page.waitForTimeout(300);
+    await still(page);
+    expect([angle, (await names(page)).filter((one) => one.opacity === 1).map((one) => one.name).sort()]).toEqual([angle, angle === "corner" ? ["Pocket", "Ring"] : ["Plate", "Pocket", "Ring"]]);
+  }
+});

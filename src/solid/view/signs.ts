@@ -1,12 +1,20 @@
 /**
  * Names that stand up. Words lie on their notes; when the view is too low to read them there, each note's name stands
- * above it, facing the reader. Names never lie over one another: a chosen note's name keeps its place first, the rest
- * by how near they are, and one with no room waits.
+ * above it, facing the reader (a hole's name, and one that holes leave no room for, does so at every angle). Names never
+ * lie over one another: a chosen note's name keeps its place first, the rest by how near they are, and one with no room
+ * at any of its places waits.
  */
 import { make, put } from "./css";
 
-export interface Sign { id: string; name: string; color: string; x: number; y: number; depth: number; chosen: boolean }
-export interface Placed extends Sign { left: number; top: number; width: number }
+export interface Sign { id: string; name: string; color: string; x: number; y: number; depth: number; chosen: boolean;
+  /** It is there at every angle. */
+  stays?: boolean;
+  /** Its places, the best first (none: it is out of sight); left out, only x and y. Asked for only when it is its turn. */
+  spots?: () => Spot[];
+}
+/** under: the name hangs below the place. */
+export interface Spot { x: number; y: number; under?: boolean }
+export interface Placed extends Sign, Spot { left: number; top: number; width: number }
 
 export const SIGN = { most: 90, gap: 4, lift: 10 };
 
@@ -19,10 +27,13 @@ export function placeSigns(signs: Sign[], widthOf: (name: string) => number, scr
     .sort((a, b) => Number(b.chosen) - Number(a.chosen) || b.depth - a.depth || (a.id < b.id ? -1 : 1));
   for (const sign of order) {
     if (placed.length >= SIGN.most) break;
-    const width = widthOf(sign.name), one: Placed = { ...sign, width, left: sign.x - width / 2, top: sign.y - SIGN.lift - height };
-    let blocked = placed.find((other) => overlaps(one, other, height));
+    const width = widthOf(sign.name), spots = sign.spots?.() ?? [sign];
+    if (!spots.length && !sign.chosen) continue;
+    const at = ({ x, y, under }: Spot): Placed => ({ ...sign, x, y, under, width, left: x - width / 2, top: under ? y + SIGN.lift : y - SIGN.lift - height });
+    const all = (spots.length ? spots : [sign]).map(at), stops = (one: Placed) => placed.find((other) => overlaps(one, other, height)), one = all.find((each) => !stops(each)) ?? all[0];
+    let blocked = stops(one);
     // A chosen note always has its name: it moves up until it is free.
-    for (let i = 0; blocked && sign.chosen && i < 200; i++) { one.top = blocked.top - height - SIGN.gap - 0.01; blocked = placed.find((other) => overlaps(one, other, height)); }
+    for (let i = 0; blocked && sign.chosen && i < 200; i++) { one.top = blocked.top - height - SIGN.gap - 0.01; blocked = stops(one); }
     if (!blocked) placed.push(one);
   }
   return placed;
@@ -35,7 +46,7 @@ export class Signs {
   private readonly pen: CanvasRenderingContext2D | null;
   constructor(private readonly host: HTMLElement, private readonly height: number) { this.pen = document.createElement("canvas").getContext("2d"); }
 
-  private width = (name: string) => {
+  width = (name: string) => {
     let width = this.widths.get(name);
     if (width === undefined) {
       if (this.pen) this.pen.font = '560 ' + (this.height > 20 ? 12 : 10.5) + 'px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -44,9 +55,9 @@ export class Signs {
     return width;
   };
 
-  draw(signs: Sign[], opacity: number, screen: { width: number; height: number }) {
-    const placed = opacity > 0.02 ? placeSigns(signs, this.width, screen, this.height) : [], now = new Set(placed.map((p) => p.id));
-    this.host.style.opacity = String(opacity);
+  /** opacity: of the names that come and go with the angle; stay: of the others. */
+  draw(signs: Sign[], opacity: number, stay: number, screen: { width: number; height: number }) {
+    const seen = (sign: Sign) => (sign.stays ? stay : opacity), placed = placeSigns(signs.filter((sign) => seen(sign) > 0.02), this.width, screen, this.height), now = new Set(placed.map((p) => p.id));
     for (const [id, el] of this.shown) if (!now.has(id)) { this.shown.delete(id); el.classList.add("sbv-hide"); this.spare.push(el); }
     for (const sign of placed) {
       let el = this.shown.get(sign.id);
@@ -60,8 +71,10 @@ export class Signs {
       if (name.textContent !== sign.name) name.textContent = sign.name;
       (el.firstChild as HTMLElement).style.background = sign.color;
       el.toggleAttribute("data-chosen", sign.chosen);
+      el.toggleAttribute("data-under", Boolean(sign.under));
+      el.style.opacity = String(seen(sign));
       el.style.width = `${sign.width}px`;
-      el.style.setProperty("--sbv-stem", `${Math.max(0, sign.y - sign.top - this.height)}px`);
+      el.style.setProperty("--sbv-stem", `${Math.max(0, sign.under ? sign.top - sign.y : sign.y - sign.top - this.height)}px`);
       el.style.zIndex = sign.chosen ? "1" : "0";
       put(el, sign.left, sign.top);
     }

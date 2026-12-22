@@ -12,6 +12,7 @@ import { Pictures, paintBoard, paintFlat, paintTop, pictureUrls } from "./fills"
 import { cssColor } from "./look";
 import { drawWords, layWords, readNote, type NoteLook, type Words } from "./notes";
 import { insidePolygon, pick, type Hit, type Target } from "./pick";
+import { namePlaces, wordsPlace, type Place } from "./places";
 import { alongPath, flatPath, makeRibbons } from "./ribbons";
 import type { Item, LineItem, SolidScene, Sticker } from "./scene";
 import { makeShape, type Shape } from "./shape";
@@ -121,6 +122,8 @@ export class Content {
     this.space = build.space;
     this.partOfNote.clear();
     this.restingOn.clear();
+    this.lying = new WeakMap();
+    this.homeless.clear();
     for (const part of parts.values()) {
       for (const id of part.noteIds) this.partOfNote.set(id, part);
       if (part.restsOn) this.restingOn.set(part.restsOn, [...(this.restingOn.get(part.restsOn) ?? []), part]);
@@ -375,13 +378,17 @@ export class Content {
         words.push({ key: name, mark: `${this.fonts}${JSON.stringify(said)}`, w, h, scale: near(w + h), paint: (pen) => { pen.translate(pad - said.box.x, pad - said.box.y); drawWords(pen, said); } });
         // The middle of the words, turned with the note about the note's own middle.
         const dx = said.box.x + said.box.w / 2 - look.w / 2, dy = said.box.y + said.box.h / 2 - look.h / 2, r = (look.angle * Math.PI) / 180;
-        const x = look.x + look.w / 2 + dx * Math.cos(r) - dy * Math.sin(r), y = -(look.y + look.h / 2 + dx * Math.sin(r) + dy * Math.cos(r));
-        stickers.push({ key: name, from: "words", sticker: { item, x: x - entry.at[0], y: y - entry.at[1], z: top, w, h, angle: look.angle, kind: "words" } });
+        const lies = part && !entry.ghost ? this.clear(part, look, { x: dx, y: dy, w: w / 2, h: h / 2 }) : { x: dx, y: dy, k: 1 };
+        if (id === part?.id) this.homeless[lies ? "delete" : "add"](id);
+        if (!lies) continue;
+        const x = look.x + look.w / 2 + lies.x * Math.cos(r) - lies.y * Math.sin(r), y = -(look.y + look.h / 2 + lies.x * Math.sin(r) + lies.y * Math.cos(r));
+        stickers.push({ key: name, from: "words", sticker: { item, x: x - entry.at[0], y: y - entry.at[1], z: top, w: w * lies.k, h: h * lies.k, angle: look.angle, kind: "words" } });
       }
     });
     const a = this.words.update(words), b = this.fills.update(fills);
     if (a) this.scene.sheet("uWordSheet", this.words.canvas);
     if (b) this.scene.sheet("uFills", this.fills.canvas);
+    this.laid = stickers.filter(({ from }) => from === "words").map(({ sticker }) => sticker);
     const drawn: Sticker[] = stickers.flatMap(({ sticker, key, from }) => { const slot = (from === "words" ? this.words : this.fills).slots.get(key); return slot ? [{ ...sticker, uv: this.uv(slot) }] : []; });
     const now = JSON.stringify(drawn);
     if (!a && !b && now === this.stuck) return false;
@@ -391,6 +398,33 @@ export class Content {
     return true;
   }
   private stuck = "";
+  private laid: Array<Omit<Sticker, "uv">> = [];
+  /** The corners of all words that lie on notes, where they are now. */
+  wordCorners = (rise: number): V3[][] => this.laid.flatMap(({ item, x, y, z, w, h, angle }) => {
+    const entry = this.entries[item];
+    if (!entry || this.alphaOf(entry) < 0.5) return [];
+    const [ox, oy, oz] = this.placeOf(entry), r = (angle * Math.PI) / 180, cos = Math.cos(r), sin = Math.sin(r);
+    return [[-1, -1, 1, -1, 1, 1, -1, 1]].map((c) => [0, 2, 4, 6].map((i): V3 => { const dx = (c[i] * w) / 2, dy = (c[i + 1] * h) / 2; return [ox + x + dx * cos - dy * sin, oy + y - dx * sin - dy * cos, (oz + z * this.tallOf(entry)) * rise]; }));
+  });
+  /** Parts whose words have nowhere to lie: holes take the place. Their names stand up at every angle. */
+  private homeless = new Set<string>();
+
+  private lying = new WeakMap<NoteLook, ReturnType<typeof wordsPlace>>();
+  /** Where a note's words lie clear of the holes in it (places.ts), worked out once for a note in a build. */
+  private clear(part: Part, look: NoteLook, words: { x: number; y: number; w: number; h: number }) {
+    let lies = this.lying.get(look);
+    if (lies === undefined) this.lying.set(look, (lies = this.findClear(part, look, words)));
+    return lies;
+  }
+  private findClear(part: Part, look: NoteLook, words: { x: number; y: number; w: number; h: number }) {
+    const holes = this.cuts.filter((c) => c.solidIds.includes(part.id)).flatMap((c) => c.regions.map((r) => this.polygon(r.outer)));
+    if (!holes.length) return { x: words.x, y: words.y, k: 1 };
+    const r = (look.angle * Math.PI) / 180, cos = Math.cos(r), sin = Math.sin(r), mx = look.x + look.w / 2, my = -(look.y + look.h / 2);
+    const own = (points: P[]) => points.map(([x, y]): P => [(x - mx) * cos - (y - my) * sin, -(x - mx) * sin - (y - my) * cos]);
+    const standing = (this.restingOn.get(part.id) ?? []).map(({ origin: [x, y], shape: { min, max } }) => own([[x + min[0], y + min[1]], [x + max[0], y + min[1]], [x + max[0], y + max[1]], [x + min[0], y + max[1]]]));
+    const target = [{ id: "", shape: part.shape, at: [mx - part.origin[0], my - part.origin[1], 0].map((v) => -v) as V3, tall: 1 }];
+    return wordsPlace(words, look, holes.map(own), standing, (x, y) => (pick(target, { from: [x * cos - y * sin, -x * sin - y * cos, 1e6], way: [0, 0, -1] })?.point[2] ?? -1) > part.shape.max[2] - 1e-3);
+  }
   private sourceOf = (entry: Entry) => this.notes.get(entry.ghost ? `ghost\n${entry.ghost}\n${entry.part!.id}` : entry.note!.id)?.source ?? "";
 
   /** The words on a line: a small plate in the background's color that faces the reader. */
@@ -409,6 +443,8 @@ export class Content {
 
   // ─── Finding things ────────────────────────────────────────────────
 
+  /** What stands in the way now: → the nearest solid along a line of sight, for many of them in one picture. */
+  sights(rise: number) { const all = [...this.targets()]; return (sight: { from: V3; way: V3 }) => pick(all, sight, rise); }
   private *targets(): Generator<Target> {
     for (const entry of this.entries) if (entry.part && !entry.ghost) yield { id: entry.key, shape: entry.part.shape, at: this.placeOf(entry), tall: this.tallOf(entry), hidden: this.alphaOf(entry) < 0.1 };
   }
@@ -483,14 +519,28 @@ export class Content {
     return out;
   }
 
-  /** Every name that may stand up, and where. */
-  *names(rise = 1): Generator<{ id: string; name: string; color: string; at: V3; chosen: boolean }> {
+  /**
+   * Every name that may stand up, and the places for it (places.ts). own: the entries it is the name of. stays: it stands
+   * at every angle, because there is no top for its words to lie on: a hole's, and a part's that holes leave no room on.
+   */
+  *names(rise: number, eye: P): Generator<{ id: string; name: string; color: string; places: Place[]; own: string[]; chosen: boolean; stays: boolean }> {
     for (const entry of this.entries) {
       const { part } = entry;
       if (!part || entry.ghost || this.alphaOf(entry) < 0.5 || /^Part /.test(part.name)) continue;
-      const [x, y, z] = this.placeOf(entry), { min, max } = part.shape, c = part.color, holds = this.holdsOthers(part);
-      // A frame's name stands at its back edge, clear of what is on it.
-      yield { id: part.id, name: part.name, color: `rgb(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)})`, at: [x + (min[0] + max[0]) / 2, y + (holds ? max[1] : (min[1] + max[1]) / 2), (z + max[2] * this.tallOf(entry)) * rise], chosen: part.noteIds.some((id) => this.selected.has(id)) };
+      const [x, y, z] = this.placeOf(entry), { min, max } = part.shape, c = part.color;
+      yield {
+        id: part.id, name: part.name, color: `rgb(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)})`, own: [entry.key], chosen: part.noteIds.some((id) => this.selected.has(id)), stays: this.homeless.has(part.id),
+        places: namePlaces([x + min[0], y + min[1], z * rise], [x + max[0], y + max[1], (z + max[2] * this.tallOf(entry)) * rise], this.holdsOthers(part), eye),
+      };
+    }
+    for (const cut of this.cuts) {
+      const under = this.parts.get(cut.solidIds[0]), entry = under && this.entries[this.index.get(`p:${under.id}`) ?? -1];
+      if (!cut.name || !entry || this.alphaOf(entry) < 0.5) continue;
+      const [a, b, c] = this.moveOf(entry.layer), z = (this.cutLevel(cut) + c) * rise, rim = cut.regions.flatMap((r) => this.polygon(r.outer)), change = this.changes.get(cut.noteId);
+      const x = rim.map((p) => p[0] + a + (change?.dx ?? 0)), y = rim.map((p) => p[1] + b + (change?.dy ?? 0)), low: V3 = [Math.min(...x), Math.min(...y), z], high: V3 = [Math.max(...x), Math.max(...y), z];
+      // On the rim: the back of it, then its sides, then the front.
+      const [mx, my] = [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2], places: Place[] = [{ at: [mx, high[1], z] }, { at: [high[0], my, z] }, { at: [low[0], my, z] }, { at: [mx, low[1], z] }];
+      yield { id: `c:${cut.noteId}`, name: cut.name, color: "var(--sbv-soft)", places, own: cut.solidIds.map((id) => `p:${id}`), chosen: this.selected.has(cut.noteId), stays: true };
     }
   }
 }

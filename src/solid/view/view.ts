@@ -11,7 +11,8 @@ import { Handles, type HandleKind } from "./handles";
 import { cssColor, lightness, lookOf } from "./look";
 import { Peers } from "./peers";
 import { SolidScene } from "./scene";
-import { Signs } from "./signs";
+import type { Place } from "./places";
+import { SIGN, Signs, type Sign, type Spot } from "./signs";
 
 /** The angles of the buttons. Front and Side look a little down, so that the floor is still a floor. */
 export const ANGLES: Record<ViewName, { turn: number; tilt: number }> = { top: { turn: 0, tilt: 0 }, front: { turn: 0, tilt: 80 }, side: { turn: 90, tilt: 80 }, corner: { turn: 27, tilt: 50 } };
@@ -350,10 +351,11 @@ export class View implements SolidView {
     if (this.wantsPlace) { this.wantsPlace = false; content.place(); this.peers.settle(); }
     if (this.wantsPaint && !more && !this.drag?.started && !this.pinch) { if (++this.wantsPaint > (this.last ? 5 : 1)) this.paint(); else more = true; }
 
-    const s = this.camera, standing = smooth(57, 66, s.tilt) * s.rise;
-    this.scene.draw(s, this.reach, content.plain ? 0 : 1 - standing);
+    // The words that lie on the notes are gone before the first name stands up: one never fades in over the other.
+    const s = this.camera, lying = 1 - smooth(57, 61.5, s.tilt) * smooth(0, 0.5, s.rise), standing = smooth(61.5, 66, s.tilt) * smooth(0.5, 1, s.rise);
+    this.scene.draw(s, this.reach, content.plain ? 0 : lying);
     this.back.style.opacity = String(s.light);
-    this.overlay(standing);
+    this.overlay(standing, lying, !more && !this.drag?.started);
     if (this.peers.draw((p) => project(s, this.screen, p), this.still() ? 1e4 : elapsed, this.screen)) more = true;
     this.root.dataset.state = more || this.drag?.started ? "moving" : "still";
     this.root.dataset.tilt = String(Math.round(s.tilt));
@@ -379,10 +381,40 @@ export class View implements SolidView {
     this.problem("slow");
   }
 
-  private overlay(standing: number) {
-    const { content, camera: s, screen } = this, at = (p: V3) => project(s, screen, p);
-    const names = standing > 0.02 && !content.plain ? [...content.names(s.rise)].map(({ at: p, ...sign }) => ({ ...sign, ...at(p) })) : [];
-    this.signs.draw(names, standing, screen);
+  /** Which of its places each name has, kept while the picture moves. */
+  private stood = new Map<string, number[]>();
+  /** A name's places on the screen, the best first: those on its own part that nothing hides, and of them the ones where it is not in front of another part or of words. */
+  private spots(id: string, places: Place[], own: string[], wide: number, look: ReturnType<Content["sights"]>, words: Array<{ x: number; y: number }[]>): Spot[] {
+    const { camera: s, screen } = this, all = places.map(({ at, under }) => ({ ...project(s, screen, at), under }));
+    let order = this.stood.get(id);
+    if (!order) {
+      const over = (x: number, y: number) => { const hit = look(ray(s, screen, x, y)); return hit && !own.includes(hit.id) ? 1 : 0; };
+      // A few good places are enough to choose from when names stand close.
+      let good = 0;
+      const wrong = all.map(({ x, y, under }) => {
+        if (good > 3 || x < 0 || x > screen.width) return Infinity;
+        const hit = look(ray(s, screen, x, y));
+        if (hit ? !own.includes(hit.id) : !under && !id.startsWith("c:")) return Infinity;
+        const row = y + (under ? 1 : -1) * (SIGN.lift + 12);
+        const covers = [-0.45, 0, 0.45].reduce((sum, share) => sum + over(x + share * wide, row), 0);
+        const on = words.filter((c) => { const xs = c.map((p) => p.x), ys = c.map((p) => p.y); return Math.min(...xs) < x + wide / 2 && Math.max(...xs) > x - wide / 2 && Math.min(...ys) < row + 14 && Math.max(...ys) > row - 14; }).length;
+        if (!covers && !on) good++;
+        return covers + on;
+      });
+      order = wrong.map((_, i) => i).filter((i) => wrong[i] < Infinity).sort((a, b) => wrong[a] - wrong[b] || a - b);
+      this.stood.set(id, order);
+    }
+    return order.map((i) => all[i]);
+  }
+
+  private overlay(standing: number, lying: number, still: boolean) {
+    const { content, camera: s, screen } = this, at = (p: V3) => project(s, screen, p), eye = axes(s).eye;
+    // Looking past every part for every name is for a picture at rest, or a small one.
+    if (still || content.parts.size <= 60) this.stood.clear();
+    const look = content.sights(s.rise), words = lying > 0.02 && !content.plain ? content.wordCorners(s.rise).map((corners) => corners.map(at)) : [];
+    const names = content.plain ? [] : [...content.names(s.rise, [eye[0], eye[1]])].filter((sign) => sign.stays || standing > 0.02)
+      .map(({ places, own, ...sign }): Sign => ({ ...sign, ...at(places[0].at), spots: () => this.spots(sign.id, places, own, this.signs.width(sign.name), look, words) }));
+    this.signs.draw(names, standing, s.rise, screen);
     this.handles.place(this.handlePlace(), screen);
     for (const [id, el] of this.ghostTags) {
       const ghost = content.ghosts.get(id), corners = ghost ? ghost.parts.flatMap((p) => { const [x, y, z] = p.origin, { min, max } = p.shape; return [[x + min[0], y + max[1]], [x + max[0], y + max[1]], [x + min[0], y + min[1]], [x + max[0], y + min[1]]].map(([a, b]) => at([a, b, (z + max[2]) * s.rise])); }) : [];

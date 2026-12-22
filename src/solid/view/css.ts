@@ -17,6 +17,7 @@ font:500 12px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:va
 .sbv-sign i{flex:none;width:8px;height:8px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--sbv-line)}
 .sbv-sign b{font-weight:560;overflow:hidden;text-overflow:ellipsis}
 .sbv-sign::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:var(--sbv-stem,8px);background:var(--sbv-soft);opacity:.55}
+.sbv-sign[data-under]::after{top:auto;bottom:100%}
 .sbv-sign[data-chosen]{background:var(--sbv-accent);color:var(--sbv-on-accent)}
 .sbv-spine{width:0;border-left:1.5px solid var(--sbv-accent)}
 .sbv-tick{height:0;border-top:1.5px dashed var(--sbv-accent);opacity:.65}
