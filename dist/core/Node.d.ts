@@ -214,7 +214,6 @@ export declare class Node {
     private connectionPreview?;
     slate: Slate;
     private isDragging;
-    private wasSelectedBeforeDrag;
     private preDragTransform;
     private preDragPosition;
     /** Pointer travel (world units, each axis) at or under which a press on a note is a click, not a drag. */
@@ -233,6 +232,7 @@ export declare class Node {
     private _lastClickTime;
     private _resolveReady;
     private _rejectReady;
+    /** createAsync failed: the note keeps its options and lines, undrawn (Serialization's load guard). */
     private _initFailed;
     private _destroyed;
     /** Set by remove(): a note removed before it was drawn is never drawn. */
@@ -394,6 +394,13 @@ export declare class Node {
      * this line's ascent), centred text is placed by each line's middle (half of each).
      */
     private applyLineStyles;
+    /**
+     * Each drawn line carries the text's baseline itself. Chromium and Firefox pass dominant-baseline from the text to its
+     * lines; WebKit (Safari on every iPhone, iPad and Mac) does not, so there each line sat on its alphabetic baseline: a
+     * centred label about a third of its size too high, a top-aligned one about 0.8 of it, through its note's top. The
+     * lines' own value is what Chromium already drew from the text, so nothing moves there; it goes into exports with them.
+     */
+    private baselineLines;
     private wrapTextToWidth;
     /**
      * Grow the node's height so wrapped text fits inside it (Miro-style: nodes

@@ -61,6 +61,13 @@ export interface DeserializeLoad {
     /** Only the lines: a note already on the canvas is left where it is, as it is (not re-placed). */
     linesOnly?: boolean;
 }
+/**
+ * This engine reads a slate with the load guard below: a note or line it can't draw is never left out of what a page
+ * saves. The app sends it with each save; an engine without the guard has none. A later guard is 2.
+ */
+export declare const loadGuard = 1;
+/** The notes this slate couldn't make (kept as they were read), but for the one named. */
+export declare const unread: (slate: any, id: unknown) => any[];
 /** Serialize a single Node to the v1-compatible JSON format */
 export declare function serializeNode(node: any): NodeJSON;
 /** Convert JSON node options to v2 NodeOptions */

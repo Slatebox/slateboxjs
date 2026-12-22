@@ -16,7 +16,6 @@ import type { Node } from "./Node";
 export declare class Filters {
     private node;
     private activeFilters;
-    private hidden;
     constructor(node: Node);
     /**
      * Apply a named filter to the node.

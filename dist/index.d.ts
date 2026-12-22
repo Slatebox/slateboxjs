@@ -40,6 +40,7 @@ export { FREE_NODE, GOVERNED_NODE, hitTestNodeBoxes } from './core/DragPolicy';
 export { playNodeEffect, EFFECT_COLORS, EFFECT_ATTR } from './core/effects';
 export type { NodeEffectKind, NodeEffectOptions } from './core/effects';
 export { exportSVG, exportPNG, fontsUsed, exportSVGReport, exportSVGFile, loadExportModes } from './core/Export';
+export { loadGuard } from './core/Serialization';
 export { DEFAULT_NOTE_STYLE } from './core/NoteDefaults';
 export { parseMediaUrl, isMediaUrl, mediaEmbedUrl, mediaLabel, MEDIA_PROVIDERS, MEDIA_FRAME_ORIGINS, MEDIA_NOTE_SIZE } from './operations/media';
 export type { MediaValue, MediaProvider } from './operations/media';
