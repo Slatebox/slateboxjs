@@ -275,13 +275,31 @@ test.describe('a governed card changes only when the workshop agrees', () => {
 
   test('a card caught while it glides to its slot still comes to rest in a slot', async ({ page }) => {
     await open(page)
+    // The next glide stops halfway until it is let go on: a card can be caught there however fast or slow the machine is.
+    await page.evaluate(() => {
+      const w = window as any, now = performance.now.bind(performance), late = 90
+      let from: number | null = null
+      const gliding = () => w.native.slate.nodes.allNodes.some((note: any) => note._glide)
+      performance.now = () => from === null && !gliding() ? now() : Math.min(now(), (from ??= now()) + late)
+      w.glideOn = () => { performance.now = now }
+    })
+    const halfway = async (id: string, from: number, to: number) => {
+      await expect.poll(async () => { const y = (await at(page, id))!.y; return y < from - 10 && y > to + 10 }).toBe(true)
+    }
+    const [first, second, third] = [await slot(page, 'now', 0), await slot(page, 'now', 1), await slot(page, 'now', 2)]
     // Alpha leaves Now, so Beta and Gamma start gliding up one place.
     await drag(page, 'card-alpha', await inLane(page, 'later'), 3)
-    // Beta is caught on the way and dropped on open canvas: refused, back to its (new) slot.
-    await carry(page, 'card-beta', { x: 150, y: 600 }, 3)
+    // Beta is caught on the way and dropped on Later, which is full now: refused, back to its (new) slot.
+    await halfway('card-beta', second.y, first.y)
+    const beforeCarry = (await at(page, 'card-beta'))!
+    await carry(page, 'card-beta', await inLane(page, 'later'), 3)
+    await expect.poll(async () => (await at(page, 'card-beta'))!.x).toBeGreaterThan(beforeCarry.x + 100)
     await page.mouse.up()
+    expect((await journal(page)).refusals).toEqual([{ cardId: 'beta', laneId: 'later', reason: 'It already holds 1 of 1 card.' }])
     // Gamma is only pressed while it glides, and let go once it has arrived.
+    await halfway('card-gamma', third.y, second.y)
     await press(page, 'card-gamma')
+    await page.evaluate(() => (window as any).glideOn())
     await page.waitForTimeout(450)
     await page.mouse.up()
     await page.waitForTimeout(700)

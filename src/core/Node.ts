@@ -414,7 +414,7 @@ export class Node {
   private _governed: GovernedDrag | null = null;
   private _governanceApplied = false;
   /** The animated position() in flight, if any: where it ends, and a way to stop it. */
-  private _glide: { x: number; y: number; cancelled: boolean } | null = null;
+  private _glide: { x: number; y: number } | null = null;
 
   /** Resolves when the node is fully created (SVG elements, connector, relationships, etc.) */
   public ready: Promise<void>;
@@ -2207,7 +2207,6 @@ export class Node {
       const glide = this._glide;
       drag.grabbed = { x: this.options.x ?? 0, y: this.options.y ?? 0 };
       if (glide) {
-        glide.cancelled = true;
         this._glide = null;
         drag.origin = { x: glide.x, y: glide.y };
       } else {
@@ -2440,9 +2439,9 @@ export class Node {
       (startX !== x || startY !== y);
 
     if (canAnimate) {
-      // Where this glide is heading, so a governed drag that catches the note on the
-      // way can stop it (nothing else ever sets `cancelled`).
-      const glide = { x, y, cancelled: false };
+      // Where this glide is heading. Only the newest glide moves the note, and a governed
+      // drag that catches it on the way stops it.
+      const glide = { x, y };
       this._glide = glide;
       // Tween options.x/y and re-apply the group transform each frame. We do NOT
       // use svg.js animate().move(): that animates the shape's CHILDREN in the
@@ -2452,7 +2451,7 @@ export class Node {
       // rotation intact and moves the node in a straight world-space line.
       const t0 = performance.now();
       const step = () => {
-        if (this._destroyed || !this.svgGroup || glide.cancelled) return;
+        if (this._destroyed || !this.svgGroup || this._glide !== glide) return;
         const p = Math.min(1, (performance.now() - t0) / (duration as number));
         // easeInOutQuad
         const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
@@ -2468,7 +2467,7 @@ export class Node {
           this.options.x = x;
           this.options.y = y;
           this.applyPositionAndRotation();
-          if (this._glide === glide) this._glide = null;
+          this._glide = null;
           if (callback) callback();
           this.refreshSelectionDecorations();
         }
