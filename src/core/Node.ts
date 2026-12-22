@@ -1742,6 +1742,10 @@ export class Node {
     this.svgGroup.on("dragstart.node", (event: any) => {
       debugLog("DRAG_DEBUG: Drag started on", this.id);
 
+      // Pressed again before the drag that just ended was settled: this one settles it when it ends (settleAfterDrag).
+      if (this._dragEndTimeoutId !== null) clearTimeout(this._dragEndTimeoutId);
+      this._dragEndTimeoutId = null;
+
       // Raise visually during drag, but DON'T persist/undo it — a plain click is
       // a zero-distance drag, and persisting z-order per click flooded the undo
       // stack (making undo feel broken). Deliberate "bring to front" still persists.
@@ -2334,6 +2338,8 @@ export class Node {
     const rest = () => {
       if (rested || this._destroyed) return;
       rested = true;
+      // Caught again before it came to rest: that press brings them back when it ends.
+      if (this._governed) return;
       // The host may have removed this note while it was gliding to its place.
       if (!this.isOnSlate()) return;
       if (this.svgGroup?.node?.style && this._governanceApplied) {

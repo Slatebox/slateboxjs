@@ -295,6 +295,39 @@ test.describe('a governed card changes only when the workshop agrees', () => {
     }
   })
 
+  for (const when of ['while it glides to its slot', 'in the moment after it came to rest']) for (const moves of [true, false])
+    test(`a card caught ${when} and ${moves ? 'moved' : 'only pressed'} is in the hand until it is let go`, async ({ page }) => {
+      await open(page)
+      const hand = () => page.evaluate(() => {
+        const note = (window as any).native.slate.nodes.one('card-alpha')
+        return { dots: ['top', 'right', 'bottom', 'left'].filter(side => note.connectionHandles?.[side]?.node.getBoundingClientRect().width).length, held: !!note._governed, dragging: note.isDragging as boolean }
+      })
+      // That glide stops halfway, or that moment lasts, until the test goes on: caught then however fast the machine is.
+      await page.evaluate(glides => {
+        const w = window as any, now = performance.now.bind(performance), later = window.setTimeout.bind(window)
+        const alpha = () => w.native.slate.nodes.one('card-alpha')
+        let from: number | null = null
+        if (glides) performance.now = () => from === null && !alpha()._glide ? now() : Math.min(now(), (from ??= now()) + 70)
+        else w.setTimeout = (fn: any, ms?: number, ...rest: any[]) => later(fn, ms === 10 ? 400 : ms, ...rest)
+        w.caughtNow = () => glides ? from !== null && now() > from + 110 : alpha()._dragEndTimeoutId !== null
+        w.goOn = () => { performance.now = now; w.setTimeout = later }
+      }, when.includes('glides'))
+      await drag(page, 'card-alpha', await inLane(page, 'later'), 6)
+      await page.waitForFunction(() => (window as any).caughtNow())
+      await press(page, 'card-alpha')
+      const b = await box(page, 'card-alpha'), x = b.x + b.width / 2, y = b.y + b.height / 2
+      if (moves) await page.mouse.move(x + 60, y + 60, { steps: 3 })
+      expect(await hand()).toEqual({ dots: 0, held: true, dragging: true })
+      await page.waitForTimeout(700)
+      expect(await hand()).toEqual({ dots: 0, held: true, dragging: true })
+      if (moves) await page.mouse.move(x + 30, y + 40, { steps: 3 })
+      await page.evaluate(() => (window as any).goOn())
+      await page.mouse.up()
+      await expect.poll(hand).toEqual({ dots: 4, held: false, dragging: false })
+      const rest = await resting(page, 'card-alpha')
+      expect({ x: rest.x, y: rest.y }).toEqual(await slot(page, 'later', 0))
+    })
+
   test('a card caught while it glides to its slot still comes to rest in a slot', async ({ page }) => {
     await open(page)
     // The next glide stops halfway until it is let go on: a card can be caught there however fast or slow the machine is.
