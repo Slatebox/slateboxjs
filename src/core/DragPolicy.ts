@@ -241,7 +241,7 @@ export function resolveGovernance(
     try {
       claim = policy.governs(node);
     } catch (error) {
-      console.warn("DRAG_POLICY: governs() threw; treating the note as governed", error);
+      console.warn("DRAG_POLICY: governs() threw:", error);
       claim = true;
     }
     if (!claim) continue;

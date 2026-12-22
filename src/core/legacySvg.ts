@@ -24,17 +24,24 @@ type Styled = Element & ElementCSSInlineStyle;
 /**
  * Each <style> rule's declarations, onto the elements it matches: a stronger selector's or a later rule's after the
  * others', an element's own style last of all. The rules are matched and written up to MAX_WORK, far past any drawing's
- * sheet (1,000 class rules over 5,000 shapes); past it, or past MAX_TIME, the shape is not drawn. A rule that looks
- * inside its elements (:has) is left out: no drawing's sheet needs one, and matching it reads the drawing over and over.
+ * sheet (1,000 class rules over 5,000 shapes); past it, or past MAX_TIME, the shape is not drawn.
+ *
+ * A selector is one a drawing's sheet has: a few parts (.cls-1, #id, g .a, rect:not(.b), :nth-child(2n+1)), with nothing
+ * but one plain name, state, attribute or number in a bracket. Any other is left out: what looks at an element's inside or
+ * surroundings from within a bracket (:has, :not(g g)), or in many steps, reads the drawing over and over.
  */
 const MAX_WORK = 4e7;
 const MAX_TIME = 2000;
+const MAX_PARTS = 7;
 function inlineStyles(doc: Document, well: Element): void {
   const rules: [number, string, string][] = [];
   for (const sheet of well.querySelectorAll<SVGStyleElement>("style")) {
     doc.head.append(sheet);
     for (const { selectorText, style } of (sheet.sheet?.cssRules ?? []) as Iterable<CSSStyleRule>) {
-      for (const selector of /:has\(/i.test(selectorText) ? [] : (selectorText?.split(",") ?? [])) {
+      for (const selector of selectorText?.split(",") ?? []) {
+        // (as the browser writes it: one space between parts, \( for a bracket in a name)
+        const bare = selector.replace(/\\.|\([-+\w.#:[\]="]+\)/g, "");
+        if (/:has|[()]/.test(bare) || bare.split(/[ >+~]+/).length > MAX_PARTS) continue;
         // ids, then classes, attributes and states, then names (close enough for a drawing's own sheet)
         const count = (part: string | RegExp) => selector.split(part).length;
         rules.unshift([count("#") * 999 + count(/[.[:]/) * 99 + count(/\b[ >+~]/), selector, style.cssText]);

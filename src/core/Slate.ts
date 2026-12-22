@@ -3396,7 +3396,7 @@ export class Slate {
       try {
         verdict = policy.onFreeDrop?.(node, point, from);
       } catch (error) {
-        console.warn("DRAG_POLICY: onFreeDrop threw; an ordinary move", error);
+        console.warn("DRAG_POLICY: onFreeDrop threw:", error);
       }
       if (verdict === "taken" || verdict === "refused") return verdict;
     }
@@ -3415,7 +3415,7 @@ export class Slate {
       try {
         verdict = policy.onFreeGroupDrop?.(nodes, point, from);
       } catch (error) {
-        console.warn("DRAG_POLICY: onFreeGroupDrop threw; an ordinary move", error);
+        console.warn("DRAG_POLICY: onFreeGroupDrop threw:", error);
       }
       if (verdict === "taken" || verdict === "refused") return verdict;
     }

@@ -2175,7 +2175,7 @@ export class Node {
       try {
         allowed = drag.policy.onStart?.(this, drag.startWorld, gesture) !== false;
       } catch (error) {
-        console.warn("DRAG_POLICY: onStart threw; refusing the drag", error);
+        console.warn("DRAG_POLICY: onStart threw:", error);
         allowed = false;
       }
       if (!allowed) {
@@ -2326,7 +2326,7 @@ export class Node {
         try {
           verdict = drag.policy.onEnd(this, release.point, release.gesture) ?? { accept: false };
         } catch (error) {
-          console.warn("DRAG_POLICY: onEnd threw; refusing the drop", error);
+          console.warn("DRAG_POLICY: onEnd threw:", error);
         }
       } else {
         try {

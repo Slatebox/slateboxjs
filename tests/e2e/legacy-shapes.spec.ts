@@ -74,17 +74,34 @@ test("a sheet with far more to match than any drawing's is not drawn, and the re
 });
 
 test("a drawing of any length is read at once, whatever its sheet's rules are", async ({ page }) => {
-  for (const rule of ["* :has(*)", "* :HAS(*)", "* :h\\61s(*)", "* :is(:has(*))", "g g g", "g ~ g *", ":not(g) > *"]) for (const length of [20_000, 200_000]) {
+  test.setTimeout(120_000);
+  const left = ["* :has(*)", "* :HAS(*)", "* :h\\61s(*)", "* :is(:has(*))", ":not(g g) *", ":is(g > g, g ~ g) *", ":where(g g g) *", ":nth-child(2n+1 of g g) *", ":not(:is(g)) *", "g g g g g g g g", "g > g g > g g > g g > g *"];
+  for (const rule of [...left, "g g g", "g ~ g *", "path ~ path", "path + path ~ path", ":not(g) > *", "g:nth-child(2n+1) *"]) for (const length of [20_000, 200_000]) {
     const sheet = `<style>${`${rule}{fill:red}`.repeat(200)}path{stroke:blue}</style>`;
     const paths = "<path/>".repeat((length - sheet.length - 2800) / 7);
-    const { took, stroke } = await page.evaluate(async (svg: string) => {
+    const { took, stroke, fill } = await page.evaluate(async (svg: string) => {
       const { legacySvg } = await import(/* @vite-ignore */ "/src/core/legacySvg.ts" as string);
       const start = performance.now(), shape = legacySvg(svg);
-      return { took: performance.now() - start, stroke: shape && (shape.querySelector("path") as SVGPathElement).style.stroke };
+      const style = shape && (shape.querySelector("path") as SVGPathElement).style;
+      return { took: performance.now() - start, stroke: style && style.stroke, fill: style && style.fill };
     }, `${sheet}${"<g>".repeat(400)}${paths}${"</g>".repeat(400)}`);
     expect(took, `${rule} at ${length}`).toBeLessThan(2500);
-    if (/has|h\\61s/i.test(rule)) expect(stroke, `${rule}: the other rules are kept`).toBe("blue");
+    if (left.includes(rule)) expect([stroke, fill], `${rule}: it is left out, and the other rules are kept`).toEqual(["blue", ""]);
   }
+});
+
+test("a sheet's ordinary selectors reach their shapes", async ({ page }) => {
+  const drawing = '<g id="Layer_1" class="node top"><g class="a"><rect class="a b cls-1" id="r1" width="9"/><rect class="c" fill="none"/></g></g><path id="Group_(copy)" d="M7 7"/><path id="1a" class="x:y" d="M0 0"/>';
+  const reach: [string, string[]][] = [[".cls-1", ["r1"]], ["#r1", ["r1"]], ["g .a rect.b", ["r1"]], [".a.b", ["r1"]], ["rect:not(.c)", ["r1"]], ["rect:not([fill])", ["r1"]], ["#Layer_1 > g > rect:first-child", ["r1"]], ["rect:nth-child(2n+1)", ["r1"]], [".node.top .a .b", ["r1"]], ['[class="a b cls-1"]', ["r1"]],
+    ["rect.b, path.none", ["r1"]], [":is(.b)", ["r1"]], ["#Group_\\(copy\\)", ["M7 7"]], ["#\\31 a", ["1a"]], [".x\\:y", ["1a"]], ["g:hover, #r1", ["r1"]], ["svg g g rect.cls-1", ["r1"]]];
+  const got = await page.evaluate(async ({ drawing, selectors }: { drawing: string; selectors: string[] }) => {
+    const { legacySvg } = await import(/* @vite-ignore */ "/src/core/legacySvg.ts" as string);
+    return selectors.map((selector) => {
+      const shape = legacySvg(`<svg><style>${selector}{fill:red}</style>${drawing}</svg>`);
+      return [selector, shape && [...shape.querySelectorAll("rect, path")].filter((el: any) => el.style.fill === "red").map((el: any) => el.id || el.getAttribute("d"))];
+    });
+  }, { drawing, selectors: reach.map(([selector]) => selector) });
+  expect(got).toEqual(reach);
 });
 
 test("a drawing's own sheet colors its own shapes", async ({ page }) => {
