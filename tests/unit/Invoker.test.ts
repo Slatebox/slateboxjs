@@ -862,6 +862,23 @@ describe("Invoker", () => {
       expect(mockSlate.options.ai).toBeUndefined();
     });
 
+    it("has its own back before the notes are in place: a load that fails keeps it, and what is typed meanwhile stays", async () => {
+      Object.assign(mockSlate.options, structuredClone(mine));
+      const copy = { snapshot: JSON.stringify({ options: { name: "Undone" }, nodes: [] }), leftOut: ["styleOriginal", "ai", "templatePrompt"] };
+      let seen: unknown;
+      mockSlate.holdUntilLoaded = async (load: Promise<void>) => {
+        await load;
+        seen = mockSlate.options.styleOriginal;
+        mockSlate.options.templatePrompt = "typed just now";
+      };
+      await replace(copy);
+      expect(seen).toEqual(mine.styleOriginal);
+      expect(mockSlate.options.templatePrompt).toBe("typed just now");
+      mockSlate.holdUntilLoaded = () => Promise.reject(new Error("the load failed"));
+      await expect(replace(copy)).rejects.toThrow("the load failed");
+      expect(mockSlate.options.styleOriginal).toEqual(mine.styleOriginal);
+    });
+
     it("a copy without leftOut behaves as before: a style original it lacks is taken away, the rest as sent", async () => {
       Object.assign(mockSlate.options, structuredClone(mine));
       await replace({ snapshot: JSON.stringify({ options: { templatePrompt: "theirs" }, nodes: [] }) });

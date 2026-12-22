@@ -459,8 +459,10 @@ export class Invoker {
     // stores what it had.
     const options: any = this.slate.options, own: any = {}
     for (const key of ([] as string[]).concat(pkg.data.leftOut || [])) own[key] = options[key]
-    await deserialize(snapshot, this.slate, false, true)
+    // (the options are merged before the load first waits: put back at once, they are there for a save during it, or after one that fails)
+    const load = deserialize(snapshot, this.slate, false, true)
     Object.assign(options, own)
+    await load
   }
 
   onSlateShowGridChanged(pkg: SlatePackage) {

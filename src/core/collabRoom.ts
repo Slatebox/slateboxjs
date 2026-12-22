@@ -347,7 +347,16 @@ export const roomMethods = {
       // replacement goes out): until that trade is saved and the room told, the replacement says
       // nothing about whether they are notes (see rebuildFrom).
       const held = [...this.ownTrades.keys()];
-      const data = held.length && pkg.data && typeof pkg.data === "object" ? { ...(pkg.data as any), held } : pkg.data;
+      let data = held.length && pkg.data && typeof pkg.data === "object" ? { ...(pkg.data as any), held } : pkg.data;
+      // Fields a copy from the room left out, which this page never had: its own copy lacks them too, and says so, or
+      // everyone would drop theirs. A revert takes the style original away for all.
+      const sent: any = data;
+      if (sent?.action === "style-revert") this.lacking = [];
+      else if (this.lacking?.length && typeof sent?.snapshot === "string") {
+        const options = JSON.parse(sent.snapshot).options ?? {};
+        const missing = this.lacking.filter((name: string) => !(name in options));
+        if (missing.length) data = { ...sent, leftOut: [...new Set([...(sent.leftOut ?? []), ...missing])] };
+      }
       const entry = { ...pkg, data, clientID: this.clientID, timestamp };
       const write = () => {
         this.pruneBeforeSlateReplacement();
@@ -587,6 +596,8 @@ export const roomMethods = {
       console.warn("COLLAB_DEBUG: The room's replacement could not be applied:", error);
     }
     if (!this.collabMap || !this.slate) return;
+    const leftOut: unknown = (replacement.pkg.data as any)?.leftOut;
+    this.lacking = Array.isArray(leftOut) ? leftOut.filter((name) => typeof name === "string" && (this.slate.options as any)[name] === undefined) : [];
     // Loading the replacement put its own (older) marker back into the options.
     this.adoptBaseline(replacement.stamp);
     this.dropOlderReplacements(replacement);
