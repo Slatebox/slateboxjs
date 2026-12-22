@@ -682,8 +682,8 @@ export class UndoRedo {
         let before: SlateJSON | null = null;
         try {
           before = UndoRedo.capture(this.slate);
-        } catch (e) {
-          before = null;
+        } catch {
+          /* nothing to compare with */
         }
         // A host step leaves the drawing as it was: the slate is rebuilt (and the whole
         // of it sent to the room) only when the drawing itself goes back or forward.
@@ -691,8 +691,8 @@ export class UndoRedo {
         if (step && before) {
           try {
             drawingChanges = diffSlates(before, snapshot) !== null;
-          } catch (e) {
-            drawingChanges = true;
+          } catch {
+            /* not comparable: drawn again */
           }
         }
         if (drawingChanges) {
@@ -704,9 +704,10 @@ export class UndoRedo {
           // A host keeps its own state beside the drawing (a workshop's cards): it hears
           // which notes this step brought back or took away, with what it kept then.
           const was = UndoRedo.noteIds(before), now = UndoRedo.noteIds(snapshot);
+          const removed = [...was].filter((id) => !now.has(id));
           this.slate.restoreUndoHostState?.(host, {
             added: [...now].filter((id) => !was.has(id)),
-            removed: [...was].filter((id) => !now.has(id)),
+            removed,
           });
 
           // A local undo/redo is still a document mutation. Broadcast one
@@ -716,6 +717,7 @@ export class UndoRedo {
           this.slate.broadcast?.("onSlateReplaced", {
             action,
             snapshot: snapshotJSON,
+            removed, // a page keeps a note this one never had (solidKeep.ts)
           });
 
           // The Meteor host persists named snapshots through this callback and
@@ -732,13 +734,13 @@ export class UndoRedo {
             result = await (action === "undo" ? step.undo() : step.redo());
           } catch (e) {
             console.warn("UNDOREDO_DEBUG: host step failed", e);
-            result = { ok: false, message: null as any };
+            result = { ok: false } as any;
           }
           const ok = result === undefined || result === true || (typeof result === "object" && result !== null && result.ok !== false);
-          const message = typeof result === "object" && result !== null && typeof result.message === "string" ? result.message : null;
+          const message = typeof (result as any)?.message === "string" ? (result as any).message : null;
           if (!ok) {
             this.dropStep(step, action);
-            outcome = { action, done: drawingChanges, skipped, message: message ?? (skipped ? OVERWRITTEN_SENTENCE : null) };
+            outcome = { ...outcome, done: drawingChanges, message: message ?? (skipped ? OVERWRITTEN_SENTENCE : null) };
           } else if (message) {
             outcome = { ...outcome, message };
           }

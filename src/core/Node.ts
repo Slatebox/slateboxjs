@@ -11,6 +11,7 @@ import {
 
 import { CULLED, unculled } from "./viewCullHandle";
 import { markHole } from "./solidMark";
+import { SOLID_OPTIONS } from "../operations/keys/solidRules";
 import { isSecondaryPress } from "./secondaryPress";
 import { debugLog } from "./debugLog";
 import "@svgdotjs/svg.draggable.js";
@@ -4778,6 +4779,8 @@ export class Node {
             : this.options.rotate?.rotationAngle) || 0,
       },
     };
+    // What the note is in 3D is its own: a note joined to a hole is not one.
+    for (const key in SOLID_OPTIONS) delete options[key];
 
     return options;
   }

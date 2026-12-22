@@ -282,8 +282,10 @@ const ceilings = {
   // The main entry's room half of Collab (collabRoom.ts): fetched once the page is idle, or by an earlier collab.init()
   // (collabRoomLinkPrefetched.ts; perf/engine-canvas-headroom-1216). Set to its measured size at its first build.
   'collabRoom-*.mjs': { raw: 17485, gzip: 5590 },
-  // The main entry's copy of heldEdits.ts, fetched the same way. Set to its measured size at its first build.
-  'heldEdits-*.mjs': { raw: 6152, gzip: 2505 },
+  // What an undo from the room must not take away (src/core/solidKeep.ts), in both builds. It was under the 2,000 bytes that
+  // need no line; a slate that joins a room fetches it with the room's code.
+  'canvas-solidKeep-*.mjs': { raw: 4820, gzip: 1990 },
+  'solidKeep-*.mjs': { raw: 4860, gzip: 2015 },
   // An artwork note's drawing (the markup parser and sanitizer, fetched the first time an artwork note is drawn) and the
   // portable and designTools export modes (fetched for the first export in a mode): 13,438 / 5,122 and 17,100 / 5,880 at
   // their first build, plus a little.

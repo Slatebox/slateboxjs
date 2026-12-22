@@ -27,6 +27,7 @@ import { mediaNoteSize, readMediaValue, storeMedia } from "./media";
 import { photoNoteSize, readPhotoValue, storePhoto } from "./photo";
 import { inkNote, isInkNote, readInkValue, tidyInkOptions } from "./ink";
 import type { Lists } from "./keys/values";
+import { SOLID_OPTIONS } from "./keys/solidRules";
 import {
   allConnectors,
   box,
@@ -190,7 +191,7 @@ const same = (first: unknown, second: unknown) => JSON.stringify(first) === JSON
  * What a connected note does not take from its source (Node.cloneNodeOptions keeps the rest).
  * It keeps the source's link, as the canvas's connected note does (the owner's decision on P10-8).
  */
-const NOT_COPIED_TO_CONNECTED = ["id", "name", "text", "xPos", "yPos", "x", "y", "isLocked"];
+const NOT_COPIED_TO_CONNECTED = ["id", "name", "text", "xPos", "yPos", "x", "y", "isLocked", ...Object.keys(SOLID_OPTIONS)];
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 /** The bound a point may take (keys/node.ts x and y, keys/values.ts point). */
@@ -404,7 +405,7 @@ export function applyPlanToJSON(input: any, plan: SlateOperationPlan, options: A
           for (const [key, value] of Object.entries(operation.changes!)) {
             if (!NODE_INTENT_KEYS[key]) NODE_KEYS[key].store(node.options, value, lists);
           }
-          keepCustomProportions(node.options, operation.changes!);
+          keepCustomProportions(node.options, operation.changes!, lists.noteMin);
           applied.push(noteId(node));
           if (JSON.stringify(node.options) !== was) entry.changed.push(noteId(node));
         }
@@ -787,13 +788,13 @@ export function applyPlanToJSON(input: any, plan: SlateOperationPlan, options: A
  * (or the height it was given) and the other side follows the outline, as the
  * canvas and shapes.apply size it. A size given with the shape wins.
  */
-function keepCustomProportions(options: Record<string, any>, changes: Record<string, any>): void {
+function keepCustomProportions(options: Record<string, any>, changes: Record<string, any>, least: number): void {
   const shape = changes.shape;
   if (!shape || typeof shape !== "object" || options.shape !== "custom") return;
   if (changes.width !== undefined && changes.height !== undefined) return;
   const aspect = prepareAspect(shape);
   if (!aspect) return;
-  const clamp = (v: number) => Math.round(Math.min(5000, Math.max(2, v)));
+  const clamp = (v: number) => Math.round(Math.min(5000, Math.max(least, v)));
   if (changes.height !== undefined) options.width = clamp(Number(options.height) * aspect);
   else options.height = clamp(Number(options.width || 180) / aspect);
 }

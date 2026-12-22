@@ -1,0 +1,186 @@
+// Nothing a person or an agent saved is lost by opening a slate, or by what a page on an engine from before 3D does: the
+// room's last undo against notes saved since, a hole the older page deletes and takes back, a run it cannot draw.
+//
+// The tests with an older page need SLATEBOX_OLDER_DIST (solid.shared.ts) and are skipped without it.
+import { test, expect } from "@playwright/test";
+import { needsRelay } from "./relay.shared";
+import { closing, doc, ids, newRoom, OLDER, open, plan, run, said, saves, solid, step, type, type Client } from "./solid.shared";
+
+const box = (id: string, x: number, size: number, style?: any) => ({ kind: "add_nodes", count: 1, shape: "rectangle", ids: [id], x, y: 380, width: size, height: size, ...(style && { style }) });
+const HOLE = { solidKind: "cut", solidDepth: 6 };
+const sizeOf = async (client: Client, id: string) => {
+  const { width, height } = (await doc(client)).nodes.find((n: any) => n.options.id === id).options;
+  return [width, height];
+};
+const remove = ({ page }: Client, id: string) =>
+  page.evaluate((id) => {
+    const { live } = window as any;
+    live.removeNode(id);
+    live.undoRedo.forceSnapshot();
+  }, id);
+/** Long enough for a page that has just joined to have taken in the room and to have saved, if it was going to. */
+const quiet = (client: Client) => client.page.waitForTimeout(1500);
+
+test.beforeEach(async () => {
+  test.setTimeout(90_000);
+  await needsRelay();
+});
+
+for (const [name, change, space3d] of [
+  ["", undefined, { v: 1, mmPerUnit: 0.5 }],
+  [", with the real size taken off since", { space3d: null }, null],
+] as const) {
+  test(`someone who joins has the note an agent saved after the last undo${name}; opening saves nothing`, async ({ browser }) => {
+    const room = newRoom();
+    const a = await open(browser, room);
+    await type(a, "typed");
+    expect(await step(a, "undo")).toBe(true);
+    await expect.poll(async () => (await said(a)).words).toBe("words");
+    await run(a, [box("agents", 80, 100), ...(change ? [{ kind: "update_slate", changes: change }] : [])]);
+    const stored = await doc(a);
+    // The server stores a setting taken off as null (native-slate-save.mjs, slate-operations.mjs).
+    if (change) stored.options.space3d = null;
+    const late = await open(browser, room, { doc: stored });
+    await quiet(late);
+    expect(await ids(late)).toEqual(["agents", "hole", "plate", "words"]);
+    expect((await said(late)).space3d).toEqual(space3d);
+    expect(await saves(late)).toBe(0);
+    await closing([a, late]);
+  });
+}
+
+test("a slate stored without its undo marker: the agent's note stays for someone who joins, and what the undo took does not come back", async ({ browser }) => {
+  const room = newRoom();
+  const a = await open(browser, room);
+  await plan(a, box("undone", 300, 100));
+  const before = await doc(a);
+  expect(await step(a, "undo")).toBe(true);
+  await expect.poll(() => ids(a)).toEqual(["hole", "plate", "words"]);
+  await run(a, [box("agents", 80, 100), { kind: "connect_nodes", from: { ids: ["plate"] }, to: { ids: ["agents"] }, ids: ["agents-line"] }]);
+  const stored = await doc(a);
+  stored.options.collabBaseline = null;
+  // Read from the store a moment before the undo's own save landed.
+  stored.nodes.push(before.nodes.find((n: any) => n.options.id === "undone"));
+  const late = await open(browser, room, { doc: stored });
+  await quiet(late);
+  expect(await ids(late)).toEqual(["agents", "hole", "plate", "words"]);
+  expect((await doc(late)).nodes.flatMap((n: any) => n.relationships.associations.map((line: any) => line.id))).toEqual(["agents-line"]);
+  expect(await saves(late)).toBe(0);
+  await closing([a, late]);
+});
+
+test("a new note made from a hole's handle is not a hole; a copy of one is", async ({ browser }) => {
+  const a = await open(browser, newRoom());
+  await plan(a, solid("hole", { kind: "cut", depth: 6 }));
+  await a.page.evaluate(async () => {
+    const { live } = window as any;
+    live.nodes.one("hole").createConnectedNode("bottom");
+    await live.whenBuilt?.();
+  });
+  await expect.poll(async () => (await ids(a)).length).toBe(4);
+  const made = Object.entries((await said(a)).solid).filter(([id]) => !["plate", "hole", "words"].includes(id));
+  expect(made.map(([, fields]) => fields)).toEqual([{}]);
+  await closing([a]);
+});
+
+test.describe("with a page from before 3D", () => {
+  test.skip(!OLDER, "needs SLATEBOX_OLDER_DIST, the dist/ of an engine from before 3D");
+
+  test("after its undo, someone who joins has the note an agent saved since; so do its fields, and a hole taken off since stays off", async ({ browser }) => {
+    const room = newRoom();
+    const [a, older] = [await open(browser, room), await open(browser, room, { older: true })];
+    await plan(a, solid("hole", { kind: "cut", depth: 6 }));
+    await type(older, "older");
+    await expect.poll(async () => (await said(a)).words).toBe("older");
+    expect(await step(older, "undo")).toBe(true);
+    await expect.poll(async () => (await said(a)).words).toBe("words");
+    await expect.poll(async () => (await said(a)).solid.hole).toEqual(HOLE);
+    const byOlder = await doc(older);
+    await older.context.close();
+
+    // What the older page saved, with the agent's note added by the server.
+    await run(a, [box("agents", 80, 100, { solid: { kind: "add", thickness: 3 } })]);
+    byOlder.nodes.push((await doc(a)).nodes.find((n: any) => n.options.id === "agents"));
+    const one = await open(browser, room, { doc: byOlder });
+    await quiet(one);
+    expect(await ids(one)).toEqual(["agents", "hole", "plate", "words"]);
+    expect((await said(one)).solid).toMatchObject({ hole: HOLE, agents: { solidKind: "add", solidThickness: 3 } });
+    expect(await saves(one)).toBe(0);
+
+    await run(a, [solid("hole", null)]);
+    const two = await open(browser, room, { doc: await doc(a) });
+    await quiet(two);
+    expect(await ids(two)).toEqual(["agents", "hole", "plate", "words"]);
+    expect((await said(two)).solid.hole).toEqual({});
+    await closing([a, one, two]);
+  });
+
+  test("a hole it deletes and takes back is a hole again, for those who saw it go, those who joined since, and those who join later", async ({ browser }) => {
+    const room = newRoom();
+    const [a, older] = [await open(browser, room), await open(browser, room, { older: true })];
+    await plan(a, solid("hole", { kind: "cut", depth: 6 }));
+    await type(a, "typed");
+    await expect.poll(async () => (await said(older)).words).toBe("typed");
+    await remove(older, "hole");
+    await expect.poll(() => ids(a)).toEqual(["plate", "words"]);
+    const between = await open(browser, room, { doc: await doc(a) });
+    expect(await step(older, "undo")).toBe(true);
+    for (const each of [a, between]) await expect.poll(async () => (await said(each)).solid.hole).toEqual(HOLE);
+    const late = await open(browser, room, { doc: await doc(older) });
+    await expect.poll(async () => (await said(late)).solid.hole).toEqual(HOLE);
+    // And once more, by its redo and its undo.
+    expect(await step(older, "redo")).toBe(true);
+    for (const each of [a, between, late]) await expect.poll(() => ids(each)).toEqual(["plate", "words"]);
+    expect(await step(older, "undo")).toBe(true);
+    for (const each of [a, between, late]) await expect.poll(async () => (await said(each)).solid.hole).toEqual(HOLE);
+    await closing([a, older, between, late]);
+  });
+
+  test("notes an agent saved that it could not draw stay, whatever it undoes and redoes, with their lines", async ({ browser }) => {
+    const room = newRoom();
+    const [a, older] = [await open(browser, room), await open(browser, room, { older: true })];
+    await type(older, "older");
+    await expect.poll(async () => (await said(a)).words).toBe("older");
+    const saved = [box("bracket", 80, 200, { solid: { kind: "add", thickness: 6 } }), box("bore", 120, 10, { solid: { kind: "cut" } }), { kind: "connect_nodes", from: { ids: ["plate"] }, to: { ids: ["bracket"] }, ids: ["to-bracket"] }];
+    expect(await run(a, saved)).toBe("drawn");
+    expect(await run(older, saved, true)).not.toBe("drawn");
+    for (const which of ["undo", "redo", "undo"] as const) {
+      expect(await step(older, which)).toBe(true);
+      await expect.poll(async () => (await said(a)).words).toBe(which === "undo" ? "words" : "older");
+      await quiet(a);
+      expect(await ids(a)).toEqual(["bore", "bracket", "hole", "plate", "words"]);
+    }
+    expect((await said(a)).solid).toMatchObject({ bracket: { solidKind: "add", solidThickness: 6 }, bore: { solidKind: "cut" } });
+    expect((await doc(a)).nodes.find((n: any) => n.options.id === "plate").relationships.associations.map((line: any) => line.id)).toEqual(["to-bracket"]);
+    // A note it made itself, and one it was seen to delete, still go with its undo and redo.
+    await remove(older, "words");
+    await expect.poll(() => ids(a)).toEqual(["bore", "bracket", "hole", "plate"]);
+    await step(older, "undo");
+    await expect.poll(() => ids(a)).toEqual(["bore", "bracket", "hole", "plate", "words"]);
+    await step(older, "redo");
+    await expect.poll(() => ids(a)).toEqual(["bore", "bracket", "hole", "plate"]);
+    const late = await open(browser, room, { doc: await doc(a) });
+    await quiet(late);
+    expect(await ids(late)).toEqual(["bore", "bracket", "hole", "plate"]);
+    await closing([a, older, late]);
+  });
+
+  test("a hole of 10 units it draws at 20 is still 10 for everyone after its undo", async ({ browser }) => {
+    const room = newRoom();
+    const [a, older] = [await open(browser, room), await open(browser, room, { older: true })];
+    await type(older, "older");
+    await expect.poll(async () => (await said(a)).words).toBe("older");
+    await run(a, [box("bore", 120, 10, { solid: { kind: "cut" } })]);
+    expect(await sizeOf(a, "bore")).toEqual([10, 10]);
+    // What the server keeps of the run for a page like this one.
+    expect(await run(older, [box("bore", 120, 20)], true)).toBe("drawn");
+    expect(await step(older, "undo")).toBe(true);
+    await expect.poll(async () => (await said(a)).words).toBe("words");
+    await quiet(a);
+    expect(await sizeOf(a, "bore")).toEqual([10, 10]);
+    expect((await said(a)).solid.bore).toEqual({ solidKind: "cut" });
+    const late = await open(browser, room, { doc: await doc(older) });
+    await expect.poll(() => sizeOf(late, "bore")).toEqual([10, 10]);
+    await closing([a, older, late]);
+  });
+});

@@ -725,7 +725,7 @@ export class Collab {
     this.baseline = stamp;
     this.sawTime(stamp.t);
     const options = this.slate?.options as any;
-    if (options) options.collabBaseline = { id: options.id, t: stamp.t, c: stamp.c, k: stamp.k };
+    if (options) options.collabBaseline = { id: options.id, ...stamp };
   }
 
   /**

@@ -17,7 +17,9 @@ import { Invoker } from "../../src/core/Invoker";
 import { Keyboard } from "../../src/core/Keyboard";
 import { Slate } from "../../src/core/Slate";
 import { applySlateOperations } from "../../src/core/SlateOperations";
-import { KEPT_OPTIONS } from "../../src/core/solidKeep";
+import * as keeper from "../../src/core/solidKeep";
+
+const { KEPT_OPTIONS } = keeper;
 
 const say = { userMessage: "change the slate" };
 const plan = (...operations: any[]) => ({ message: "Done.", operations });
@@ -69,13 +71,13 @@ describe("plan key solid", () => {
     expect(validatePlan(set("a", { solid: {} }), say).valid).toBe(true);
   });
 
-  it("goes in a new note's style, and copies keep it", () => {
+  it("goes in a new note's style; copies keep it, and a note joined to one does not take it", () => {
     const made = applyPlanToJSON(slate(), plan({ kind: "add_nodes", count: 1, ids: ["n"], shape: "ellipse", width: 2, height: 2, style: { solid: { kind: "cut" } } }), say).slate;
     expect(made.nodes[0].options).toMatchObject({ solidKind: "cut", width: 2, height: 2 });
     const copied = applyPlanToJSON(slate(note("a", ALL)), plan({ kind: "duplicate_nodes", target: { ids: ["a"] }, ids: ["b"] }), say).slate;
     expect(fieldsOf(copied.nodes.find((n: any) => n.options.id === "b")!.options)).toEqual(ALL);
     const joined = applyPlanToJSON(slate(note("a", ALL)), plan({ kind: "add_nodes", count: 1, ids: ["c"], placement: { relativeTo: "a", connect: true, direction: "right" } }), say).slate;
-    expect(fieldsOf(joined.nodes.find((n: any) => n.options.id === "c")!.options)).toEqual(ALL);
+    expect(fieldsOf(joined.nodes.find((n: any) => n.options.id === "c")!.options)).toEqual({});
   });
 
   it("is told to models and to REST, with null allowed for each field", () => {
@@ -345,22 +347,26 @@ describe("on a canvas", () => {
 // ─── In a room with an older page ────────────────────────────────────
 
 /** A page on the room: a slate that is only its options and notes, and the parts of Collab that keep the room. */
-function page(room: Y.Doc, clientID: number, state: { options?: any; notes?: Record<string, any>; readOnly?: boolean } = {}) {
+function page(room: Y.Doc, clientID: number, state: { options?: any; notes?: Record<string, any>; readOnly?: boolean; joins?: boolean } = {}) {
   const doc = new Y.Doc();
   doc.clientID = clientID;
   const map = doc.getMap<any>("collabPackages");
-  let notes: Record<string, any> = Object.fromEntries(Object.entries(state.notes ?? {}).map(([id, options]) => [id, { options: { id, ...options } }]));
+  let notes: Record<string, any> = Object.fromEntries(Object.entries(state.notes ?? {}).map(([id, options]) => [id, { options: { id, ...options }, relationships: { associations: [] } }]));
   const host: any = {
     options: { id: "s1", events: {}, ...state.options },
-    nodes: { one: (id: string) => notes[id] },
+    nodes: { one: (id: string) => notes[id], get allNodes() { return Object.values(notes); } },
+    exportJSON: () => JSON.stringify({ options: { id: "s1" }, nodes: Object.values(notes) }),
     isReadOnly: () => !!state.readOnly,
     emitSlateChange: vi.fn(),
     undoRedo: { beforeRemote: vi.fn(() => null), absorbRemote: vi.fn() },
   };
   const collab: any = new Collab(host);
-  Object.assign(collab, { doc, collabMap: map, clientID });
+  // `joins`: it has just opened a stored slate, and the room as it is reaches it now (collabRoom.joinRoom).
+  Object.assign(collab, { doc, collabMap: map, clientID, keeper, joining: !!state.joins });
   collab.handleRemotePackage = (pkg: any) => {
     if (pkg.type === "onNodeOptionsChanged") Object.assign(notes[pkg.data.id].options, pkg.data.options);
+    if (pkg.type === "onNodeResized") Object.assign(notes[pkg.data.id].options, { width: pkg.data.width, height: pkg.data.height });
+    if (pkg.type === "onNodeDeleted") delete notes[pkg.data.id];
     if (pkg.type === "onSlateSpace3dChanged") mergeSpace3d(host.options, pkg.data.space3d);
     if (pkg.type !== "onSlateReplaced") return;
     const { options, nodes } = JSON.parse(pkg.data.snapshot);
@@ -377,15 +383,26 @@ function page(room: Y.Doc, clientID: number, state: { options?: any; notes?: Rec
       Y.applyUpdate(room, Y.encodeStateAsUpdate(doc, Y.encodeStateVector(room)));
       Y.applyUpdate(doc, Y.encodeStateAsUpdate(room, Y.encodeStateVector(doc)));
       for (let i = 0; i < 20; i++) await new Promise((done) => setTimeout(done, 0));
+      collab.joining = false;
     },
     solid: (id: string) => fieldsOf(notes[id].options),
     has: (id: string) => id in notes,
+    ids: () => Object.keys(notes).sort(),
+    /** A note this page took off: from its own slate, and for the room. */
+    remove: (id: string) => {
+      delete notes[id];
+      collab.send({ type: "onNodeDeleted", data: { id } });
+    },
+    /** A run an agent saved, as every page draws it on its own: nothing of it goes to the room. */
+    drawn: (id: string, options: any = {}) => {
+      notes[id] = { options: { id, ...options }, relationships: { associations: [] } };
+    },
     replacement: () => [...map.values()].find((pkg: any) => pkg.type === "onSlateReplaced"),
   };
 }
 /** An undo as a page sends it; `older` puts it in the room as an engine from before 3D writes it, with no mark. */
-const undoFrom = (from: ReturnType<typeof page>, notes: any[], options: any = {}, older = false) => {
-  const pkg = { type: "onSlateReplaced", data: { action: "undo", snapshot: JSON.stringify({ options: { id: "s1", ...options }, nodes: notes }) } };
+const undoFrom = (from: ReturnType<typeof page>, notes: any[], options: any = {}, older = false, removed?: string[]) => {
+  const pkg = { type: "onSlateReplaced", data: { action: "undo", ...(removed && { removed }), snapshot: JSON.stringify({ options: { id: "s1", ...options }, nodes: notes }) } };
   if (!older) return from.collab.send(pkg);
   for (const key of [...from.map.keys()]) from.map.delete(key);
   from.map.set("old-undo", { ...pkg, clientID: from.collab.clientID, timestamp: 5_000_000_000_000 });
@@ -519,6 +536,123 @@ describe("in a room with a page from before 3D", () => {
     await other.sync();
     await here.sync();
     expect(here.solid("a")).toEqual({ ...ALL, solidThickness: 99 });
+  });
+});
+
+describe("notes an undo does not know of", () => {
+  let room: Y.Doc;
+  beforeEach(() => {
+    room = new Y.Doc();
+  });
+  const two = () => ({ notes: { a: {}, b: {} } });
+  /** The marker of the replacement in the room, as a saved document holds it. */
+  const marker = (from: ReturnType<typeof page>) => {
+    const { timestamp: t, clientID: c } = from.replacement();
+    return { id: "s1", t, c, k: [...from.map.entries()].find(([, pkg]: any) => pkg.type === "onSlateReplaced")![0] };
+  };
+
+  it("someone who joins keeps the note an agent saved after the room's last undo, and not the notes undos took away", async () => {
+    const here = page(room, 10, two());
+    here.remove("b");
+    undoFrom(here, [note("a")], {}, false, ["c"]);
+    undoFrom(here, [note("a")], {}, false, []);
+    await here.sync();
+    expect([...here.replacement().data.removed].sort()).toEqual(["b", "c"]);
+    const late = page(room, 30, { notes: { a: {}, b: {}, c: {}, agents: {} }, joins: true });
+    await late.sync();
+    expect(late.ids()).toEqual(["a", "agents"]);
+    expect(late.host.emitSlateChange).not.toHaveBeenCalled();
+    // A note an undo brings back is not one it took away.
+    undoFrom(here, [note("a"), note("b")], {}, false, []);
+    expect(here.replacement().data.removed).toEqual(["c"]);
+  });
+
+  it("a page before 3D that could not draw a run does not take its notes away by an undo, for those here and those who join; nor a note typed here it had not had", async () => {
+    const [here, old] = [page(room, 10, two()), page(room, 20)];
+    here.drawn("bore", { ...HOLE, width: 10, height: 10 });
+    here.collab.send({ type: "onNodeAdded", data: { id: "typed" } });
+    here.drawn("typed");
+    await here.sync();
+    await old.sync();
+    undoFrom(old, [note("a"), note("b")], {}, true);
+    await old.sync();
+    await here.sync();
+    await here.sync();
+    expect(here.ids()).toEqual(["a", "b", "bore", "typed"]);
+    expect(here.replacement().data.kept).toEqual(["bore", "typed"]);
+    const late = page(room, 30, { ...two(), joins: true });
+    await late.sync();
+    expect(late.ids()).toEqual(["a", "b", "bore", "typed"]);
+    expect(late.solid("bore")).toEqual(HOLE);
+  });
+
+  it("a hole it deletes and takes back is a hole again, here and for someone who joined between", async () => {
+    const [here, old] = [page(room, 10, { notes: { a: {}, b: { ...HOLE } } }), page(room, 20)];
+    old.map.set("gone", { type: "onNodeDeleted", data: { id: "b" }, clientID: 20, timestamp: 1 });
+    await old.sync();
+    await here.sync();
+    expect(here.ids()).toEqual(["a"]);
+    const between = page(room, 11, { notes: { a: { ...ALL } } });
+    await between.sync();
+    undoFrom(old, [note("a"), note("b")], {}, true);
+    await old.sync();
+    for (let i = 0; i < 5; i++) for (const each of [between, here]) await each.sync();
+    for (const each of [here, between]) expect(each.solid("b")).toEqual(HOLE);
+    expect(between.solid("a")).toEqual(ALL);
+  });
+
+  it("a hole of 10 units it sends at 20 stays 10", async () => {
+    const [here, old] = [page(room, 10, { notes: { a: { width: 10, height: 10 }, b: { width: 10, height: 10 } } }), page(room, 20)];
+    undoFrom(old, [note("a", { width: 20, height: 20 }), note("b", { width: 60, height: 60 })], {}, true);
+    await old.sync();
+    await here.sync();
+    const size = (id: string) => [here.host.nodes.one(id).options.width, here.host.nodes.one(id).options.height];
+    // One it made larger is larger.
+    expect([size("a"), size("b")]).toEqual([[10, 10], [60, 60]]);
+  });
+
+  it("after the host puts an earlier version back, nothing in the room from before it is applied", async () => {
+    const here = page(room, 10, two());
+    undoFrom(here, [note("a", ALL)], { space3d: { v: 1, unit: "in" } });
+    here.collab.send({ type: "onNodeOptionsChanged", data: { id: "a", options: { solidThickness: 77 } } });
+    await here.sync();
+    const at = here.replacement().timestamp + 1000;
+    const late = page(room, 30, { options: { space3d: null, collabBaseline: { id: "s1", t: at, c: 0, k: "restored", all: at } }, notes: { a: {}, old: {} }, joins: true });
+    await late.sync();
+    expect(late.ids()).toEqual(["a", "old"]);
+    expect(late.solid("a")).toEqual({});
+    expect(late.host.options.space3d).toBeNull();
+    // What anyone does next is taken.
+    late.collab.send({ type: "onNodeOptionsChanged", data: { id: "a", options: { solidThickness: 5 } } });
+    await late.sync();
+    const later = page(room, 31, { options: { collabBaseline: { id: "s1", t: at, c: 0, k: "restored", all: at } }, notes: { a: {}, old: {} }, joins: true });
+    await later.sync();
+    expect(later.solid("a")).toEqual({ solidThickness: 5 });
+    expect(marker(here).t).toBeLessThan(at);
+  });
+});
+
+describe("the least a plan may make a note", () => {
+  const twenty = { ...say, noteMin: 20 };
+  const sized = (width: number) => plan({ kind: "add_nodes", count: 1, ids: ["n"], shape: "ellipse", width, height: 40 });
+  it("is what the host says, in the check, the schema and the words a model is given; a saved plan is taken as it is", () => {
+    expect(validatePlan(sized(10), say).valid).toBe(true);
+    const refused = validatePlan(sized(10), twenty);
+    expect(refused.valid).toBe(false);
+    expect(refused.errors.join(" ")).toMatch(/width must be a number from 20 to 5000/);
+    expect(validatePlan(set("a", { height: 19 }), twenty).valid).toBe(false);
+    expect(validatePlan(sized(20), twenty).valid).toBe(true);
+    expect(validatePlan(sized(10), { ...twenty, replay: true }).valid).toBe(true);
+    expect(applyPlanToJSON(slate(), sized(10), { ...twenty, replay: true }).slate.nodes[0].options.width).toBe(10);
+    const said = (options?: any) => JSON.stringify([describeOperations(options), slateOperationPlanSchema(options)]);
+    expect(said({ noteMin: 2 })).toBe(said());
+    expect(said({ noteMin: 20 })).not.toBe(said());
+  });
+
+  it("holds for a shape that keeps its proportions", () => {
+    const shape = { name: "Bar", d: "M0 0H100V10H0Z" };
+    const height = (options: any) => applyPlanToJSON(slate(note("a")), set("a", { shape, width: 50 }), options).slate.nodes[0].options.height;
+    expect([height(say), height(twenty)]).toEqual([5, 20]);
   });
 });
 

@@ -53,6 +53,8 @@ export type Lists = {
   fonts: string[];
   animations: string[];
   effects: string[];
+  /** The least width and height of a note (ContractOptions.noteMin). */
+  noteMin: number;
 };
 
 export function isObject(value: unknown): value is Record<string, any> {

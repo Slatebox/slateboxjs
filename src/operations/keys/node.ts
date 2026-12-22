@@ -43,6 +43,8 @@ export const TEXT_LINES_MAX = 50;
 import { NOTE_CONTROLS, NOTE_CONTROL_NAMES } from "./controls";
 export { NOTE_CONTROLS, NOTE_CONTROL_NAMES };
 
+const sizeSpec = (lists?: Lists): ValueSpec => ({ type: "number", min: lists?.noteMin ?? 2, max: 5000 });
+
 export const NODE_KEYS: Record<string, NodeKey> = {
   text: { spec: () => ({ type: "string", maxLength: 10000 }), description: "The note's text.", ...plain("text") },
   shape: {
@@ -94,8 +96,8 @@ export const NODE_KEYS: Record<string, NodeKey> = {
     },
     read: (options) => notePos(options, 0).y,
   },
-  width: { spec: () => ({ type: "number", min: 2, max: 5000 }), description: "Width in canvas units.", ...plain("width") },
-  height: { spec: () => ({ type: "number", min: 2, max: 5000 }), description: "Height in canvas units.", ...plain("height") },
+  width: { spec: sizeSpec, description: "Width in canvas units.", ...plain("width") },
+  height: { spec: sizeSpec, description: "Height in canvas units.", ...plain("height") },
   rotationAngle: {
     spec: () => ({ type: "number", min: -360, max: 360 }),
     description: "Rotation in degrees.",

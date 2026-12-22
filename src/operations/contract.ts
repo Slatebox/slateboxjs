@@ -87,11 +87,16 @@ export const DEFAULT_FONTS: readonly string[] = Object.freeze([
   "Anton", "Space Grotesk", "Fraunces", "Inter",
 ]);
 
-/** What an instance may change about the contract: its own fonts, shapes and limits. */
+/** What an instance may change about the contract: its own fonts, shapes and limits, and the smallest note a plan may make. */
 export interface ContractOptions {
   fonts?: readonly string[];
   shapes?: readonly string[];
   limits?: Partial<Limits>;
+  /**
+   * The least width and height a plan may give a note, 2 unless said (a peg or a hole of a part). A saved plan applied
+   * again (replay) is taken with the sizes it has.
+   */
+  noteMin?: number;
 }
 
 export function contractLists(options: ContractOptions = {}): Lists {
@@ -100,6 +105,7 @@ export function contractLists(options: ContractOptions = {}): Lists {
     fonts: [...(options.fonts ?? DEFAULT_FONTS)],
     animations: Object.keys(getAvailableAnimations()),
     effects: [...EFFECTS],
+    noteMin: options.noteMin ?? 2,
   };
 }
 

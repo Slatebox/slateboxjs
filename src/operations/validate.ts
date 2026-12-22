@@ -90,7 +90,7 @@ function stringList(value: unknown): value is string[] {
 }
 
 export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOperationValidation {
-  const lists = contractLists(options);
+  const lists = contractLists(options.replay ? { ...options, noteMin: undefined } : options);
   const limits = contractLimits(options);
   const userMessage = options.userMessage || "";
   const saved = options.replay;

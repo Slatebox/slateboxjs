@@ -133,9 +133,14 @@ export const roomMethods = {
           .WebsocketProvider;
       Object.assign(this, (await held).heldMethods);
 
+      // What an undo from the room must not take away (solidKeep.ts): in hand before the room is.
+      this.keeper = await import("./solidKeep").catch(console.warn);
+
       // The slate was destroyed while the modules loaded (the page navigated away): nothing to join.
       if (!this.slate?.options) return;
 
+      // Until the first exchange with the relay is done this slate is the stored one, just opened.
+      this.joining = true;
       // Create Y.Doc
       this.doc = new Y.Doc();
       this.clientID = this.doc.clientID;
@@ -165,8 +170,16 @@ export const roomMethods = {
       }
       if (userBaseData) {
         this.userBaseData = userBaseData;
-        for (const [to, from = to] of [["wsUrl", "websocketUrl"], ["wsParams", "websocketParams"], ["refreshWebsocketParams"], ["userName"], ["userColor", "color"], ["personKey"]])
-          this.options[to] = userBaseData[from] || this.options[to];
+        const { websocketUrl: wsUrl, websocketParams: wsParams, refreshWebsocketParams: refresh, userName, color: userColor, personKey } = userBaseData;
+        Object.assign(
+          this.options,
+          wsUrl && { wsUrl },
+          wsParams && { wsParams },
+          typeof refresh === "function" && { refreshWebsocketParams: refresh },
+          userName && { userName },
+          userColor && { userColor },
+          personKey && { personKey: String(personKey) },
+        );
       }
 
       this.useCredentials(this.options.wsParams);
@@ -345,8 +358,6 @@ export const roomMethods = {
     // therefore written without sight of it or after it, and is applied on
     // top of it (see rebuildFrom).
     if (pkg.type === REPLACED) {
-      this.heldForRoom = []; // (an undo before the first sync: the slate it sends has what is held, less what it took back)
-      const timestamp = this.tick();
       // The notes whose trade this person has on its way (an undo of a trade holds it before its
       // replacement goes out): until that trade is saved and the room told, the replacement says
       // nothing about whether they are notes (see rebuildFrom).
@@ -361,12 +372,13 @@ export const roomMethods = {
         const missing = this.lacking.filter((name: string) => !(name in options));
         if (missing.length) data.leftOut = [...new Set([...(data.leftOut ?? []), ...missing])];
       }
-      const entry = { ...pkg, data, clientID: this.clientID, timestamp };
+      const entry = { ...pkg, data, clientID: this.clientID, timestamp: this.tick() };
+      this.keeper?.takenAway(this, data);
       this.inOneStep(() => {
         this.pruneBeforeSlateReplacement();
         this.collabMap.set(key, entry);
       });
-      this.adoptBaseline({ t: timestamp, c: this.clientID, k: key });
+      this.adoptBaseline(stampOf(key, entry));
       // The replacement was drawn from this person's own history, which may predate a trade the
       // room has been told of: this screen does what every other screen does on receiving it
       // (see rebuildFrom), once the host has drawn it.
@@ -390,7 +402,7 @@ export const roomMethods = {
 
     const entry = { ...pkg, clientID: this.clientID, timestamp: this.tick() };
     const lineId = lineChangeId(pkg);
-    if (lineId) this.lineStamps.set(lineId, { t: entry.timestamp, c: this.clientID, k: key });
+    if (lineId) this.lineStamps.set(lineId, stampOf(key, entry));
     if (isLabel(pkg)) {
       this.storeNodeText(key, entry);
     } else if (Z_ORDER_PACKAGES.has(pkg.type)) {
@@ -420,7 +432,7 @@ export const roomMethods = {
    * was not drawn yet and was lost, and a replacement written by one client
    * could land on top of later work by another.
    */
-  applyRemoteChanges(this: any, keys: Iterable<string>, joining = !this.joined): void {
+  applyRemoteChanges(this: any, keys: Iterable<string>, joining = this.joining): void {
     // The slate is still loading: what it is built on, and so what belongs on top of it, is only known once it has.
     // The room's names for the changes are kept meanwhile, each once, so a load that takes long keeps no more than the room
     // itself does. What was in the room as this page joined goes first (a restore's mark is only for those).
@@ -443,17 +455,14 @@ export const roomMethods = {
       return;
     }
     const changes: RoomEntry[] = [];
-    const labelIds = new Set<string>();
     let replaced = false;
-    // An earlier version put back (the app's restore marks the slate so): what the room held from before it, when this
-    // page joins, is not drawn over it. Nothing is passed over once the page is in the room, nor for an undo's mark: a
-    // teammate's clock may run behind, and an edit from just before an undo belongs on top of it.
-    const since = joining ? restoredAt(this.slate?.options) : 0;
     for (const key of keys) {
       const pkg: SlatePackage | undefined = this.collabMap.get(key);
       if (!pkg) continue;
       this.sawTime(pkg.timestamp);
-      if ((pkg.timestamp ?? 0) < since) continue;
+      // From before the host put an earlier version back (options.collabBaseline.all).
+      if (this.slate.options.collabBaseline?.all > pkg.timestamp!) continue;
+      this.keeper?.hear(this, pkg);
       if (pkg.type === REPLACED) {
         replaced = true;
         continue;
@@ -461,7 +470,6 @@ export const roomMethods = {
       // A record that the room was told of a trade changes nothing on the canvas.
       if (pkg.type === TRADED) continue;
       changes.push({ key, pkg });
-      if (isLabel(pkg)) labelIds.add(pkg.data.id);
     }
 
     if (replaced) {
@@ -470,12 +478,10 @@ export const roomMethods = {
       // and from everything else in the room; the packages of this batch are
       // among those, so they are not applied a second time here.
       const newest = this.newestReplacement();
-      const known = this.knownBaseline();
-      const later = newest && (known ? compareStamps(newest.stamp, known) : 1);
-      if (later > 0 || (later === 0 && this.savedWithoutSome(newest.pkg.data))) {
-        this.run(() => this.rebuildFrom(newest, !later));
-        return;
-      }
+      const later = newest && this.toBaseline(newest.stamp);
+      // The one this slate is built on may say more than the slate has (solidKeep.ts takeKept).
+      if (later > 0 || (later === 0 && (newest.pkg.data.kept || /"space3d"/.test(newest.pkg.data.snapshot)))) this.run(() => this.rebuildFrom(newest, joining));
+      if (later > 0) return;
       // Otherwise it lost to the one this slate already holds (two people undid
       // at the same moment, or this client's document was stored after it).
       this.dropOlderReplacements(newest);
@@ -485,13 +491,11 @@ export const roomMethods = {
       this.scheduleTradeFix();
       return;
     }
-    changes.sort(byStamp);
-    const latest = this.latestLabels(labelIds);
     const documentChanged = changes.some(({ pkg }) => !VIEW_ONLY.has(pkg.type));
     this.run(() => {
       const before = documentChanged ? this.beforeRemote() : null;
-      const pending = this.applyInOrder(changes, latest);
-      const drawn = () => {
+      const pending = this.applySorted(changes);
+      const done = () => {
         this.scheduleTradeFix();
         if (documentChanged) this.afterRemote(before);
         // Notes moved, came or went: a view cull indexes them again (core/viewCull.ts).
@@ -500,15 +504,6 @@ export const roomMethods = {
       const done = (): Promise<void> | void => (documentChanged && this.heldForRoom.length ? this.layHeld().then(drawn) : drawn());
       return pending ? pending.then(done) : done();
     });
-  },
-
-  /**
-   * The document this client opened says it holds this replacement: did an older page save it, without the fields that
-   * page does not know? So it is when the slate's own are missing, and it may be when another page had to put some back
-   * (`kept`, solidKeep.ts). The room's copy has them all, and it is taken again.
-   */
-  savedWithoutSome(this: any, { kept, snapshot }: any): boolean {
-    return !this.baseline && (kept || (!this.slate.options.space3d && String(snapshot).includes('"space3d"')));
   },
 
   // Old clients gave every label edit a separate key. Even an untouched
@@ -524,6 +519,12 @@ export const roomMethods = {
       }
     });
     return new Map([...latest].map(([id, entry]) => [id, entry.key]));
+  },
+
+  /** Apply packages in the order they were written (see applyInOrder). */
+  applySorted(this: any, entries: RoomEntry[]): Promise<void> | void {
+    const labels = entries.filter(({ pkg }) => isLabel(pkg)).map(({ pkg }) => pkg.data.id);
+    return this.applyInOrder(entries.sort(byStamp), this.latestLabels(new Set(labels)));
   },
 
   /**
@@ -561,7 +562,7 @@ export const roomMethods = {
         pending = this.applyRoomPackage(pkg);
       } catch (error) {
         // One package that cannot be applied must not take the rest of the room with it.
-        console.warn("COLLAB_DEBUG: A package from the room could not be applied:", pkg.type, error);
+        console.warn("COLLAB_DEBUG: could not apply", pkg.type, error);
       }
       if (pending && typeof (pending as Promise<unknown>).then === "function") {
         const next = () => this.applyInOrder(entries, latestLabel, i + 1);
@@ -577,41 +578,46 @@ export const roomMethods = {
    * they belong on top of it: this client may have applied some of them before,
    * and the replacement has just removed what they did.
    */
-  async rebuildFrom(this: any, replacement: RoomEntry & { stamp: Stamp }, again = false): Promise<void> {
-    // A replacement from a page that knows fewer fields: this page's own values of the others stand in it (solidKeep.ts).
-    const older = !((replacement.pkg.data as any)?.solid >= KNOWN_FIELDS) && (await import("./solidKeep").catch(console.warn));
+  async rebuildFrom(this: any, replacement: RoomEntry & { stamp: Stamp }, joining = false): Promise<void> {
+    // What its page did not know of is kept in it.
+    const { solid, held: theirs } = replacement.pkg.data as any;
+    const keeper = this.keeper ?? ((!this.toBaseline(replacement.stamp) || !(solid >= KNOWN_FIELDS)) && (await import("./solidKeep").catch(console.warn)));
     await this.slate?.whenBuilt?.();
     if (!this.collabMap || !this.slate) return;
     // A newer one may have arrived while this one waited its turn.
-    const known = this.knownBaseline();
-    if (known && compareStamps(replacement.stamp, known) < (again ? 0 : 1)) return;
+    const later = this.toBaseline(replacement.stamp);
+    if (later < 0) return;
+    if (!later) return keeper?.takeKept(this, replacement, joining);
     // This client's own undo is being superseded by someone else's later one.
-    const lostOwn = !!this.baseline && this.baseline.c === this.clientID && this.clientID !== 0;
+    const lostOwn = this.clientID && this.baseline?.c === this.clientID;
     // This client's host was handed a change a moment ago: its save of it was made without this
     // replacement and may land after the replacer's own save of it.
-    const savedWithout = this.hostChangeAt > 0 && Date.now() - this.hostChangeAt < RESAVE_WINDOW_MS;
+    const savedWithout = Date.now() - this.hostChangeAt < RESAVE_WINDOW_MS;
     const before = this.beforeRemote();
     // A traded note whose trade the replacement's writer still had on its way stays as this screen
     // has it: whether it is a note is that trade's to say, once saved (its half follows in the room).
     // So does a note whose trade this person has on its way: the replacement was drawn without it
     // (staging-2 F4: someone's undo reached the trader before its answer, the rebuild drew the note
     // back, and the trader then told the room its note -> card trade left a note).
-    const held = Array.isArray((replacement.pkg.data as any)?.held) ? ((replacement.pkg.data as any).held as unknown[]) : [];
+    const held: unknown[] = Array.isArray(theirs) ? theirs : [];
     const kept = new Map<string, Record<string, any> | null>();
     for (const id of [...held, ...this.ownTrades.keys()]) {
-      if (typeof id !== "string" || kept.has(id)) continue;
+      if (typeof id !== "string") continue;
       const here = this.slate.nodes?.one?.(id);
       kept.set(id, here ? v2NodeToV1(here.options) : null);
     }
-    const saveSolid = older && older.keepSolid(this, replacement);
+    const saveSolid = keeper && keeper.keepSolid(this, replacement, joining);
     this.adoptBaseline(replacement.stamp);
     // The slate is rebuilt from the replacement, and the room's packages are applied on top, in order.
     this.lineStamps.clear();
-    try {
-      await this.handleRemotePackage(replacement.pkg);
-    } catch (error) {
-      console.warn("COLLAB_DEBUG: The room's replacement could not be applied:", error);
-    }
+    const apply = async (pkg: any) => {
+      try {
+        await this.handleRemotePackage(pkg);
+      } catch (error) {
+        console.warn("COLLAB_DEBUG: could not apply", pkg.type, error);
+      }
+    };
+    await apply(replacement.pkg);
     if (!this.collabMap || !this.slate) return;
     this.keepUnknown?.(before, replacement.pkg.data);
     const leftOut: unknown = (replacement.pkg.data as any)?.leftOut;
@@ -621,25 +627,18 @@ export const roomMethods = {
     this.dropOlderReplacements(replacement);
     for (const [id, was] of kept) {
       const here = this.slate.nodes?.one?.(id);
-      try {
-        if (was && !here) await this.handleRemotePackage({ type: "onNodeAdded", data: { id, nodeOptions: [{ ...was, id }] } } as SlatePackage);
-        else if (!was && here) await this.handleRemotePackage({ type: "onNodeDeleted", data: { id, isComment: false } } as SlatePackage);
-      } catch (error) {
-        console.warn("COLLAB_DEBUG: Traded note not kept:", error);
-      }
+      if (was && !here) await apply({ type: "onNodeAdded", data: { id, nodeOptions: [{ ...was, id }] } });
+      else if (!was && here) await apply({ type: "onNodeDeleted", data: { id, isComment: false } });
     }
     // The replacement was drawn from a history that may predate a trade the room has been told of.
     await this.dropRoomCards(new Set(kept.keys()));
 
     const rest: RoomEntry[] = [];
-    const labelIds = new Set<string>();
     this.collabMap.forEach((pkg: SlatePackage, key: string) => {
       if (!pkg || pkg.type === REPLACED || pkg.type === TRADED) return;
       rest.push({ key, pkg });
-      if (isLabel(pkg)) labelIds.add(pkg.data.id);
     });
-    rest.sort(byStamp);
-    await this.applyInOrder(rest, this.latestLabels(labelIds));
+    await this.applySorted(rest);
     // The replacement may hold a note as it was before a trade the room was not told of.
     await this.enforceStaleTrades();
     if (this.heldForRoom.length) await this.layHeld(true);
@@ -657,8 +656,8 @@ export const roomMethods = {
   roomSynced(this: any, synced: boolean): void {
     this.synced = synced;
     if (!synced) return;
+    this.joining = false;
     this.authFailures = 0;
-    this.joined = true;
     this.scheduleTradeFix();
   },
 
@@ -688,11 +687,16 @@ export const roomMethods = {
     return newest;
   },
 
+  /** Where a replacement stands to the one this slate is built on: later (over 0), the same (0) or earlier. */
+  toBaseline(this: any, stamp: Stamp): number {
+    return compareStamps(stamp, this.knownBaseline() ?? { t: -1, c: 0 });
+  },
+
   /** Take replacements that lost to a later one out of the room. */
   dropOlderReplacements(this: any, keep: { key: string } | null): void {
-    const known = this.knownBaseline();
+    if (!this.collabMap) return;
     this.inOneStep(() =>
-      this.dropPackages((pkg: SlatePackage, key: string) => pkg?.type === REPLACED && key !== keep?.key && known && compareStamps(stampOf(key, pkg), known) < 0)
+      this.dropPackages((pkg: SlatePackage, key: string) => pkg?.type === REPLACED && key !== keep?.key && this.toBaseline(stampOf(key, pkg)) < 0)
     );
   },
 

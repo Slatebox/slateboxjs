@@ -313,7 +313,16 @@ export interface SlateOptions {
    * the slate it belongs to and the replacement's place in the room's order.
    * Written by Collab, stored with the document, read again when it is loaded.
    */
-  collabBaseline?: { id?: string; t: number; c: number };
+  collabBaseline?: {
+    id?: string;
+    t: number;
+    c: number;
+    k?: string;
+    /** The document has what an older page's replacement lacked (solidKeep.ts). */
+    kept?: 1;
+    /** From a host that put an earlier version back at this time: what the room holds from before it is not applied. */
+    all?: number;
+  };
   /**
    * The note and card trades the stored slate records (see Collab.NoteTrade), put on the document
    * by the host that loads it. Read once the document is drawn and never stored back: while the

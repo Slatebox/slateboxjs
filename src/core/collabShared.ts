@@ -14,6 +14,8 @@ export interface Stamp {
   t: number;
   c: number;
   k?: string;
+  /** The replacement has what an older page's lacked, and so has a slate built on it (solidKeep.ts). */
+  kept?: 1;
 }
 
 export function compareStamps(a: Stamp, b: Stamp): number {
