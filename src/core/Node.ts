@@ -81,7 +81,8 @@ export interface GovernedDrag {
 
 /** CSS pixels the pointer must travel before a press on a governed note becomes a drag. */
 const GOVERNED_DRAG_THRESHOLD = 4;
-// Panning while a governed note is held near an edge (edgePan.ts) arrives with the first press on such a note.
+// Panning while a governed note is held near an edge (edgePan.ts) is fetched when a note is governed, and on a press on
+// one (the module loads once; a fetch that failed is tried again).
 let edgePan: typeof import("./edgePan") | null = null;
 const loadEdgePan = () => void (edgePan || import("./edgePan").then((m) => (edgePan = m), () => {}));
 
@@ -2104,6 +2105,7 @@ export class Node {
       return;
     }
     this._governanceApplied = true;
+    loadEdgePan();
     const caps = governance.capabilities;
     el.setAttribute(
       "data-governed",
