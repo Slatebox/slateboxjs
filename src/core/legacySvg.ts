@@ -74,18 +74,18 @@ function made(from: Node): Node | string {
 export function legacySvg(svg: unknown, own?: boolean, again = () => {}): SVGGElement | null {
   const reader = own && /image/i.test(svg as string) ? pictureReader(again) : null;
   const sheets = /<style/i.test(svg as string) ? sheetWriter(again) : null;
-  if (reader === undefined || sheets === undefined) return null;
   scope = own ? `sb${++shapes}-` : "";
-  try {
+  if (reader !== undefined && sheets !== undefined) try {
     const doc = document.implementation.createHTMLDocument("");
     const well = doc.createElementNS(NS, "g");
     well.innerHTML = (svg as string).replace(/(?<!-)style(?=\s*=)/gi, "$&\x01");
     sheets?.(well, (svg as string).length);
     const shape = made(well) as SVGGElement;
-    return drawsTooMuch(drawnParts(shape as unknown as SvgPart)) || reader?.markupDrawsTooMuch(shape.outerHTML) ? null : shape;
+    if (!drawsTooMuch(drawnParts(shape as unknown as SvgPart)) && !reader?.markupDrawsTooMuch(shape.outerHTML)) return shape;
   } catch {
-    return null;
+    // (what made refuses is not drawn)
   }
+  return null;
 }
 
 /** A legacy shape's markup written from what legacySvg made, for the ghost; null as legacySvg. */

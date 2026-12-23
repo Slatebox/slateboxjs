@@ -58,14 +58,16 @@ export function drawnParts(root: SvgPart, missing?: Set<string>, work: { left: n
     if ((work.left -= n) < 0) throw 0;
   };
   const index = (part: SvgPart, handed?: Array<[string, string]>) => {
-    spend(4);
+    spend(1);
     around.set(part, handed!);
     for (const [name, value] of part.attrs) {
-      // (with the three times it is looked at below; a picture held in the drawing is long, and quickly read)
-      spend(5 + (name + value).length / 32);
+      // (a picture held in the drawing is long, and quickly read)
+      spend(2 + (name + value).length / 128);
       if (name === "id" && !named.has(value)) named.set(value, part);
       if (handed && PAINT.test(name) && idsIn(value, spend).some(([, read]) => USED.test(named.get(read)?.name!))) {
+        // (the list is longer for every group in a group)
         handed = [...handed, [name, value]];
+        spend(4 * handed.length);
         if (!/^m/.test(name)) any.attrs.push([name, value]);
       }
       if (/context-/i.test(value)) taken = "marker";
@@ -75,7 +77,9 @@ export function drawnParts(root: SvgPart, missing?: Set<string>, work: { left: n
     for (const child of part.children) if ("attrs" in child) index(child, handed);
   };
   const count = (part: SvgPart): number[] => {
-    if (known.has(part)) return known.get(part)!;
+    // (each time it is come to is work: once something was left out it is counted again)
+    spend(6);
+    if (known.get(part)) return known.get(part)!;
     known.set(part, [Infinity, 1, 1]);
     const { name: tag, attrs } = part;
     const sums = [1, /^text/.test(tag) ? 1 + (part.textContent?.length ?? 0) : 1, 1];
@@ -86,10 +90,10 @@ export function drawnParts(root: SvgPart, missing?: Set<string>, work: { left: n
     for (const step of [0, 1, 2]) {
       const [, each, points] = sums;
       [...attrs, ...(USED.test(tag) ? around.get(part)! : [])].forEach(([name, value], at) => {
+        spend(2 + (name + value).length / 128);
         if (/^(d|points)$/.test(name)) sums[2] += step ? 0 : value.length / 2;
         else if (name !== "style" && step === (/href$/.test(name) ? 0 : /^marker/.test(name) ? 1 : 2))
           idsIn(value, spend, !step).forEach(([id, read]) => {
-            spend(3);
             const target = named.get(read);
             if (!target) missing?.add(id);
             // (handed down to what it is drawn with: a browser leaves that out)
@@ -101,8 +105,8 @@ export function drawnParts(root: SvgPart, missing?: Set<string>, work: { left: n
       });
     }
     if (tag === taken) add(any, 2, sums[1]);
-    if (cut) known.delete(part);
-    else known.set(part, sums);
+    // (known by then only if nothing was left out)
+    known.set(part, (!cut && sums) as number[]);
     return sums;
   };
   try {

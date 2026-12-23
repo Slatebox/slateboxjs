@@ -111,6 +111,27 @@ describe("drawnParts", () => {
     expect(icon(dots("a", '<rect fill="url(#b)"/>') + dots("b", '<rect fill="url(#a)"/>') + '<rect fill="url(#a)"/>')).not.toBeLessThan(1e9);
   });
 
+  it("keeps no count that holds only where something was left out", () => {
+    // (#b is met inside #a first, where the group's #a is left out of it; everywhere else it is painted with all of #a)
+    const some = '<rect fill="red" stroke="red"/>'.repeat(40);
+    const used = icon(`<g fill="url(#a)" stroke="url(#b)">${dots("a", some)}${dots("b", '<rect stroke="red"/>')}</g>` + '<rect fill="url(#b)" stroke="red"/>'.repeat(3000));
+    // each of the 3,000 draws itself, the rect in #b, and the 40 it is painted with
+    expect(used).toBeGreaterThanOrEqual(3000 * 42);
+  });
+
+  it("counts coming to a part again as work once something was left out, and a long list for each group in many", () => {
+    // (parts as they are: legacySvg gives none for a drawing it refuses)
+    const part = (name: string, attrs: Record<string, string> = {}, ...children: any[]): any => ({ name, attrs: Object.entries(attrs), children });
+    const many = (n: number, one: () => any) => Array.from({ length: n }, one);
+    const pattern = (id: string) => part("pattern", { id }, part("path"));
+    const group = part("g", { fill: "url(#p)", "marker-end": "url(#k)" }, pattern("p"), part("marker", { id: "k" }, part("path")));
+    // (1,000 times 1,000 comes past the work a count may do; it took minutes for a somewhat larger one)
+    expect(drawnParts(part("g", {}, group, part("g", { id: "s" }, ...many(1000, () => part("rect"))), ...many(1000, () => part("use", { href: "#s" }))))[0]).toBe(1e9);
+    let inner = part("g", {}, ...many(3000, () => part("g", { fill: "url(#p)" }, part("rect"))));
+    for (let i = 0; i < 300; i++) inner = part("g", { fill: "url(#p)", stroke: "url(#p)" }, inner);
+    expect(drawnParts(part("g", {}, pattern("p"), inner))[0]).toBe(1e9);
+  });
+
   it("takes a time that follows the drawing's length", () => {
     const start = performance.now();
     drawn(Array.from({ length: 700 }, (_, i) => dots(`p${i}`, "<rect/>")).join("") + '<g fill="url(#p1)">'.repeat(60) + "<rect/>".repeat(30) + "</g>".repeat(60));
