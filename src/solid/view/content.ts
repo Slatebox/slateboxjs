@@ -530,6 +530,21 @@ export class Content {
     return out;
   }
 
+  private readonly plans = new WeakMap<Shape, P[]>();
+  /** Where the part has something, low and high, as it stands now: an L has nothing at one corner of its box (corners). */
+  rim(part: Part): V3[] {
+    const { shape } = part, { min, max, positions: at } = shape, box = this.corners(new Set(part.noteIds));
+    const [low, high] = [Math.min, Math.max].map((most) => [0, 1, 2].map((i) => most(...box.map((p) => p[i]))));
+    let plan = this.plans.get(shape);
+    if (!plan) {
+      // Each corner once, as shares of the box: the part may be on its way to another place or size.
+      const seen = new Map<string, P>(), share = (i: number, axis: 0 | 1) => (at[i + axis] - min[axis]) / (max[axis] - min[axis] || 1);
+      for (let i = 0; i < at.length; i += 3) seen.set(`${at[i]} ${at[i + 1]}`, [share(i, 0), share(i, 1)]);
+      this.plans.set(shape, (plan = [...seen.values()]));
+    }
+    return plan.flatMap(([x, y]) => [low[2], high[2]].map((z): V3 => [low[0] + x * (high[0] - low[0]), low[1] + y * (high[1] - low[1]), z]));
+  }
+
   /**
    * Every name that may stand up, and the places for it (places.ts). own: the entries it is the name of. stays: it stands
    * at every angle, because there is no top for its words to lie on: a hole's, and a part's that holes leave no room on.

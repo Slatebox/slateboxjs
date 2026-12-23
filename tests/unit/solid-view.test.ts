@@ -246,6 +246,19 @@ describe("the pointer", () => {
       expect(host.querySelector(".sbv-handles")!.classList.contains("sbv-hide")).toBe(true);
     }
   });
+  it("stands the handles at the part itself, not at the corner of its box where an L has nothing", async () => {
+    const { solidEngine } = await import("../../src/solid");
+    const box = (id: string, xPos: number, yPos: number, width: number, height: number) => ({ options: { id, text: id, xPos, yPos, width, height, shape: "rectangle", backgroundColor: "#7a9cc6", groupId: "l" }, relationships: { associations: [] } });
+    const slate = { options: {}, nodes: [box("arm", 200, 100, 100, 500), box("foot", 200, 500, 500, 100)] } as unknown as StoredSlate;
+    const real = solidEngine(), { host, view, at, item } = await mount({ slate }, real);
+    for (let i = 0; i < 40 && !view.content.parts.size; i++) { await new Promise((done) => setTimeout(done, 25)); await settle(); }
+    expect(view.content.parts.size).toBe(1);
+    view.select(["arm", "foot"]);
+    await settle();
+    const [, x] = /translate\((-?[\d.]+)px/.exec((host.querySelector(".sbv-spine") as HTMLElement).style.transform)!, top = 40;
+    expect(Number(x)).toBeCloseTo(at(700, 500, 0).x + 24 - 0.75, 0);
+    expect(at(700, 100, top).x - at(700, 500, top).x).toBeGreaterThan(50);
+  });
   it("moves and zooms with two fingers", async () => {
     const { fire, view, at } = await mount({ phone: true }), half = view.camera.half, held = at(500, 300);
     fire("pointerdown", { x: 400, y: 400 }, { pointerId: 1, pointerType: "touch" });

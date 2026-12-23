@@ -518,7 +518,7 @@ export class View implements SolidView {
       corners = points.map(([x, y]) => [x + move[0], y + move[1], 0]);
       high = top; low = top - this.value("depth");
     } else {
-      corners = this.content.corners(new Set(subject.part!.noteIds));
+      corners = this.content.rim(subject.part!);
       low = Math.min(...corners.map((c) => c[2])); high = Math.max(...corners.map((c) => c[2]));
     }
     const side = (left: boolean) => corners.reduce((best, c) => { const a = dot(c, axes(s).right), b = dot(best, axes(s).right); return left ? (a < b ? c : best) : a > b ? c : best; });
