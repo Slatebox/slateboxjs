@@ -22,17 +22,6 @@ async function openBoard(page: Page, scale = 0.63) {
 
 async function outsideDot(page: Page, offset = 12) {
   const selected = () => page.evaluate(() => (window as any).touchBoard.getSelectedNodes().map((n:any) => n.id))
-  // A WORKAROUND, not wanted behavior: WebKit (Safari) moves the mouse events and click of a tap to the nearest thing
-  // that takes a click, so the read-only tap below lands on rain's resize handle, not on the empty canvas. Rain stays
-  // selected, and while the slate is read-only its plugs are put away; the engine is not told when read-only ends (the
-  // host's isReadOnly callback), so they come back only with a new selection. Start that from nothing, and after the
-  // double-tap time, so the tap that selects rain again is one tap and not a second one that opens its editor.
-  // Only in WebKit: in other browsers the plugs must come back by themselves, and the wait for them below fails if they do not.
-  const webkit = page.context().browser()?.browserType().name() === 'webkit'
-  if (webkit && !(await page.evaluate(() => (window as any).touchBoard.getNode('rain').isConnectionHandlesEnabled()))) {
-    await page.evaluate(() => (window as any).touchBoard.selectNodes([]))
-    await page.waitForTimeout(500)
-  }
   if (!(await selected()).includes('rain')) await page.locator('[data-node-id="rain"]').first().tap()
   await expect.poll(selected).toEqual(['rain'])
   // Hover can keep the previous node's dots visible during the selection change.
@@ -78,6 +67,13 @@ test('off-center touch creates a blank connected child; the same mouse point and
   await page.touchscreen.tap(target.x, target.y)
   expect(await page.evaluate(() => (window as any).touchBoard.getAllNodes().length)).toBe(1)
   await page.evaluate(() => { (window as any).readonly = false })
+  // Browsers give a finger's tap beside a plug to the plug or to the canvas, so the note may still be selected here, with its
+  // plugs put away by read-only (they come with the next selection: the engine is not told that read-only ended). A tap on
+  // the empty canvas, far from the note, lets go of it; after the double-tap time the note is selected anew, plugs and all.
+  await page.touchscreen.tap(300, 300)
+  await expect.poll(() => page.evaluate(() => (window as any).touchBoard.getSelectedNodes().length)).toBe(0)
+  expect(await artwork()).toEqual(before)
+  await page.waitForTimeout(500)
   const tap = await outsideDot(page)
   await page.touchscreen.tap(tap.x, tap.y)
   await nameNewChild(page)
