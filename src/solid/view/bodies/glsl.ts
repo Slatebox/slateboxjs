@@ -52,7 +52,8 @@ void main() {
     float is = smoothstep(.1, .5, t.a);
     if (vOpen > .5) is = mix(t.a, is, max(clamp(fwidth(t.a) * 8., 0., 1.), 1. - smoothstep(.3, .7, n.z))) * (t.a > .95 ? 1. : smoothstep(.1, 1., vRise));
     if (t.a > .02) base = mix(base, sRGBTransferEOTF(vec4(t.rgb / t.a, 1.)).rgb, is); }
-  if (vLine.a > .004) { float soft = fwidth(vRim.x) * .7; base = mix(base, vLine.rgb, vLine.a * (1. - smoothstep(vMark.y - soft, vMark.y + soft, vRim.x)) * smoothstep(.02 + .3 * vRise, .2 + .5 * vRise, n.z)); }
+  // While the slate lies flat the border is its strips' alone (LINES.border): twice drawn, a thin one would be bolder than on the page.
+  if (vLine.a > .004) { float soft = fwidth(vRim.x) * .7; base = mix(base, vLine.rgb, vLine.a * min(1., uLight * 8.) * (1. - smoothstep(vMark.y - soft, vMark.y + soft, vRim.x)) * smoothstep(.02 + .3 * vRise, .2 + .5 * vRise, n.z)); }
   // on: how much of the light has come. bare: not a place for words, which keeps the color it has in 2D whatever it is made of.
   float on = uLight * vRise, bare = 1. - vRim.y;
   vec3 key = normalize(uKey), eye = uEye.w > .5 ? normalize(uEye.xyz - vP) : uEye.xyz;
@@ -115,8 +116,9 @@ void main() {
   if (vKind < 3.5) { LIT_WORDS(c); }`),
 };
 
-/** Edges are for a drawn look and for the exact parts; a body has its own. The border's strips are the half of it that lies outside a flat note. */
+/** Edges are for a drawn look and for the exact parts; a body has its own. The border's strips are the border of a flat note: as high as its body's top, which has a little of its height even then and would hide their inner half. */
 export const LINES = {
   edges: (own: string) => swap(own, "seen = mix(uLight, 1., chosen);", "seen = mix(uLight, 1., chosen); if (noteAt(item, 9).z > .5 && chosen < .5) seen *= uDrawn;"),
-  border: (own: string) => swap(swap(own, "border.a * color.a);", "border.a * color.a * (noteAt(out4.w, 9).z > .5 ? 1. - uLight : 1.));"), "border.a < .004 ||", "border.a < .004 || noteAt(out4.w, 9).z > 9.5 ||").replace("attribute vec3 a, b;", () => `${THIN}uniform float uUnit; attribute vec3 a, b;`).replace("more = itemAt(out4.w, 4);", () => "more = itemAt(out4.w, 4) * THIN(out4.w);"),
+  border: (own: string) => swap(swap(own, "border.a * color.a);", "border.a * color.a * (noteAt(out4.w, 9).z > .5 ? 1. - uLight : 1.));"), "border.a < .004 ||", "border.a < .004 || noteAt(out4.w, 9).z > 9.5 ||").replace("attribute vec3 a, b;", () => `${THIN}uniform float uUnit; attribute vec3 a, b;`).replace("more = itemAt(out4.w, 4);", () => "more = itemAt(out4.w, 4) * THIN(out4.w);")
+    .replace("p = onItem(placeAt(out4.w), p);", () => "vec4 at = placeAt(out4.w); if (gBody.x <= 0.) p.z = max(p.z, gBody.z); p = onItem(at, p);"),
 };

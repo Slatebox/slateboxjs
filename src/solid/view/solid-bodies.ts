@@ -323,7 +323,8 @@ export class Bodies {
     const one = this.worn[i];
     if (!one) return [0, 0, 0, 0, 0, 0, 1, 0];
     const entry = this.view.content.entries[i], { body, angle, x, y } = one.on < 0 ? one : this.carried(one), up = x * Math.sin(angle) + y * Math.cos(angle), along = x * Math.cos(angle) - y * Math.sin(angle);
-    return [body.hinge, up + body.foot, body.shift, one.on < 0 ? body.bend : 0, angle, along + body.mid, one.body.kind === "refused" || (one.body.kind === "piece" && this.standing.has(entry.note!.id)) ? -1 : one.body.material + (one.body.picture !== "whole" ? 0 : one.body.hollow || this.isArt(entry) || !entry.part || effectOf(entry.note!.options) === "blur" ? 20 : 10), entry.note && screenWide(entry.note) ? 1 : 0];
+    // One that stays lying has no use for the third: it says how high its top is there.
+    return [body.hinge, up + body.foot, body.hinge ? body.shift : body.max[2] * (one.thin ?? 1) + one.high, one.on < 0 ? body.bend : 0, angle, along + body.mid, one.body.kind === "refused" || (one.body.kind === "piece" && this.standing.has(entry.note!.id)) ? -1 : one.body.material + (one.body.picture !== "whole" ? 0 : one.body.hollow || this.isArt(entry) || !entry.part || effectOf(entry.note!.options) === "blur" ? 20 : 10), entry.note && screenWide(entry.note) ? 1 : 0];
   }
   /** One that rides along swings about the foot of what carries it. */
   private carried(one: Worn): Worn { const { entries } = this.view.content, on = this.worn[one.on]!, a = entries[one.on].at, b = entries[this.worn.indexOf(one)].at; return { ...on, x: on.x + a[0] - b[0], y: on.y + a[1] - b[1] }; }
