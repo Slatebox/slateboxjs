@@ -535,17 +535,26 @@ export class SolidScene {
   }
   private mapped = Infinity;
 
+  /** The programs of what a frame at this state draws, made beside the page where the browser can: the first frame would wait for them all. */
+  async ready(s: CameraState, reach: { min: V3; max: V3 }) {
+    if (!this.pose(s, reach, 1)) return;
+    const { renderer, scene, camera } = this, seen = scene.children.filter((child) => child instanceof Mesh && child.visible);
+    // A driver that never says it is done is not waited for: the frame makes what is missing.
+    await Promise.race([Promise.all(seen.map((mesh) => renderer.compileAsync(mesh, camera, scene))), new Promise((done) => setTimeout(done, 3000))]);
+  }
+
   /** One frame. `reach`: the box of all that is drawn; `words`: how much the words on the notes show. */
-  draw(s: CameraState, reach: { min: V3; max: V3 }, words: number) {
+  draw(s: CameraState, reach: { min: V3; max: V3 }, words: number) { if (this.pose(s, reach, words)) this.show(); }
+  private pose(s: CameraState, reach: { min: V3; max: V3 }, words: number): boolean {
     const { u, look } = this;
-    if (!look) return;
+    if (!look) return false;
     u.uRise.value = Math.max(1e-4, s.rise);
     u.uLight.value = s.light;
     u.uShadow.value = look.shadow; u.uFloor.value = look.floorShadow;
     u.uWords.value = words;
     this.aim(s, reach);
     this.aimSun(s, reach, look);
-    this.show();
+    return true;
   }
 
   show() { this.renderer.render(this.scene, this.camera); this.frames++; }

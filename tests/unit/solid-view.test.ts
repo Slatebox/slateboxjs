@@ -24,6 +24,7 @@ vi.mock("../../src/solid/view/scene", async (original) => { const { BORDER_V, ED
     moveLines(lines: LineItem[]) { this.lines = lines; }
     setStickers(stickers: Sticker[]) { this.stickers = Object.assign([...stickers], { material: this.stickers.material }); }
     resize(_: unknown, ratio: number) { this.ratio = ratio; this.ratios.push(ratio); }
+    async ready() {}
     draw(s: CameraState) { this.frames++; this.states.push(s); }
     dispose() { this.gone = true; }
     // What a stage uses of it: the shaders it changes, the numbers it sends, and a frame, kept as the camera it was drawn from.

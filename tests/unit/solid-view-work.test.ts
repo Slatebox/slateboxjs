@@ -9,7 +9,7 @@ vi.mock("three", async (original) => ({
   WebGLRenderer: class {
     shadowMap = {}; capabilities = { getMaxAnisotropy: () => 1 }; drawn = 0; size = [0, 0]; ratio = 1;
     setClearColor() {} setPixelRatio(ratio: number) { this.ratio = ratio; } setSize(width: number, height: number) { this.size = [width, height]; }
-    getContext() { return {}; } render() { this.drawn++; } dispose() {} forceContextLoss() {}
+    getContext() { return {}; } render() { this.drawn++; } made: unknown[] = []; async compileAsync(mesh: unknown) { this.made.push(mesh); } dispose() {} forceContextLoss() {}
   },
 }));
 let card = "";
@@ -109,11 +109,15 @@ describe("a sheet of words on the graphics card", () => {
     expect(sent()).not.toBe(first);
     expect(gone).toHaveBeenCalledTimes(1);
   });
-  it("keeps its shadow programs from the first frame to the last", () => {
+  it("makes its programs before the first frame, and keeps them from the first frame to the last", () => {
     // Without a shadow every lit thing has other programs, and making those holds up the move it happens in.
     const scene = new SolidScene({ shadows: 512 }), reach = { min: [0, 0, 0], max: [100, 100, 10] } as any, at = { x: 50, y: 50, z: 0, half: 60, turn: 0, tilt: 0, lens: 0, rise: 1, light: 1, spread: 0 };
     scene.setLook({ key: [0.3, 0.4, 0.9], wall: [1, 1], foot: 1, pocket: 1, hem: 1, shade: [0, 0, 0], rim: [0, 0], shadow: 1, floorShadow: 1 } as any);
     scene.setItems([item()]);
+    // Before the first frame, those of what is seen and no others: nothing here is see-through.
+    void scene.ready({ ...at }, reach);
+    expect((scene.renderer as any).made).toEqual([scene.floor, scene.solid, scene.hem, scene.edges]);
+    expect((scene.renderer as any).drawn).toBe(0);
     const lit = [1, 0, 0.5].map((light) => { scene.draw({ ...at, light }, reach, 1); return [scene.sun.castShadow, scene.floor.visible]; });
     expect(lit).toEqual([[true, true], [true, false], [true, true]]);
   });

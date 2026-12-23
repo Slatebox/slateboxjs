@@ -287,6 +287,9 @@ export class View implements SolidView {
     // Light and shadows are drawn once unseen, so the first frame that moves has nothing left to make ready. Nobody sees
     // this one, so it is not counted.
     this.camera.light = 1;
+    await this.scene.ready(this.camera, this.reach);
+    if (this.gone || this.opened) return;
+    this.camera.light = 1;
     this.scene.frames--;
     this.draw(0);
     this.camera.light = 0;
