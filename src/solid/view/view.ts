@@ -135,6 +135,8 @@ export class View implements SolidView {
 
   readonly work: { main: string[] | "all" | null; ghosts: boolean; busy: boolean; began: number } = { main: null, ghosts: false, busy: false, began: 0 };
   private built = "";
+  /** What every build is asked for: a talk comes near, so its curves are as fine as they are anywhere. */
+  private get coarser() { return !this.presenting && (this.options.phone || this.scene.software) ? { coarse: true } : null; }
 
   refresh(noteIds?: string[]) {
     if (this.gone) return;
@@ -166,7 +168,7 @@ export class View implements SolidView {
           this.work.main = null;
           this.dress();
           // After a suggestion's build the engine compares with that, so it must look at every note.
-          const building = engine.build(changed && this.built === "slate" ? { slate, changed } : { slate });
+          const building = engine.build({ slate, ...(changed && this.built === "slate" && { changed }), ...this.coarser });
           // The first time there is nothing to show until it answers: the words are laid out meanwhile.
           const [build] = await Promise.all([building, this.opened ? null : this.inTurns(this.content.reading(slate))]);
           this.built = "slate";
@@ -184,7 +186,7 @@ export class View implements SolidView {
           this.work.ghosts = false;
           for (const ghost of this.asked) {
             if (this.work.main) break;
-            const build = await this.options.engine.build({ slate: ghost.slate });
+            const build = await this.options.engine.build({ slate: ghost.slate, ...this.coarser });
             this.built = ghost.id;
             if (this.gone) return;
             const parts = this.mirror.take(build);

@@ -18,6 +18,18 @@ const ids = (parts: ViewPart[]) => parts.map((part) => part.id);
 const crossing = () => solidFixtures().find((f) => f.id === "oval-across-edge") ?? solidFixtures().find((f) => f.model.solids.some((s) => s.crossCuts.length))!;
 
 describe("the engine behind the 3D view", () => {
+  it("makes fewer sides to a curve when asked for a coarse build, and keeps the two apart", async () => {
+    const slate = fixture("diagram").slate, round = structuredClone(slate);
+    for (const node of round.nodes) Object.assign(node.options, { shape: "ellipse" });
+    const engine = solidEngine({ kernel: real }), sides = (build: SolidBuild) => build.parts.reduce((sum, { mesh }) => sum + mesh!.indices.length / 3, 0);
+    const fine = await engine.build({ slate: round }), coarse = await engine.build({ slate: round, coarse: true }), again = await engine.build({ slate: round });
+    expect(ids(coarse.parts)).toEqual(ids(fine.parts));
+    expect(sides(coarse)).toBeLessThan(0.7 * sides(fine));
+    // Closed, and no further from the curve than a quarter of a unit.
+    for (const { mesh } of coarse.parts) expect(auditMesh({ positions: Float64Array.from(mesh!.positions), indices: mesh!.indices }).badEdges).toBe(0);
+    coarse.parts.forEach(({ mesh, thickness }, i) => { const area = (m: typeof mesh) => auditMesh({ positions: Float64Array.from(m!.positions), indices: m!.indices }).volume / thickness; expect(Math.abs(1 - area(mesh) / area(fine.parts[i].mesh))).toBeLessThan(0.01); });
+    expect(again.parts.map((part) => part.shape)).toEqual(fine.parts.map((part) => part.shape));
+  });
   it("sends every solid of every fixture as a closed mesh about its own corner", async () => {
     const engine = solidEngine({ kernel: real });
     for (const f of solidFixtures().filter(({ id }) => !/1500|200000/.test(id))) {

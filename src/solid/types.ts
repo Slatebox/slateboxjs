@@ -484,7 +484,7 @@ export type SolidRequest<Options> = { slate: StoredSlate } & ResolveOptions & Op
 
 export interface SolidEngine {
   /** changed: the notes that may differ since the last build; absent, all of them. */
-  build(request: { slate: StoredSlate; changed?: string[] }): Promise<SolidBuild>;
+  build(request: { slate: StoredSlate; changed?: string[]; /** Fewer sides to a curve: for a small screen, or one drawn without a graphics card. */ coarse?: boolean }): Promise<SolidBuild>;
   check(request: SolidRequest<CheckOptions>): Promise<CheckResult>;
   /** Rejects with a SolidRefusal. */
   write(request: SolidRequest<Omit<WriteOptions, "kernel">>): Promise<SolidFile>;

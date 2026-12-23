@@ -456,6 +456,10 @@ describe("keys pressed on a handle", () => {
 });
 
 describe("builds", () => {
+  it("are coarse on a phone and without a graphics card, and nowhere else", async () => {
+    const asked = async (more: Partial<SolidViewOptions>) => { const engine = createStubEngine(simpleModel), build = vi.spyOn(engine, "build"); await mount(more, engine); return build.mock.calls[0][0].coarse; };
+    expect([await asked({}), await asked({ phone: true }), await asked({ phone: true, presenting: { calm: false } } as any)]).toEqual([undefined, true, undefined]);
+  });
   it("keeps the words on a line where the line is, whatever is meshed again", async () => {
     // A pen that draws nothing, so that words have a size.
     const pen: any = new Proxy({}, { get: (_, key) => (key === "measureText" ? (text: string) => ({ width: text.length * 7 }) : () => undefined), set: () => true });
