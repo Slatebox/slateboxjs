@@ -69,14 +69,14 @@ vec4 placeAt(float n) { vec4 at = itemAt(n, 0); return vec4(at.xy, at.zw * uRise
 #define LIT_LINE(c)
 `,
 };
-const SHADOW_V = /* glsl */ `
+export const SHADOW_V = /* glsl */ `
 #include <shadowmap_pars_vertex>
 void shadowAt(vec3 p, vec3 n) {
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
   vDirectionalShadowCoord[0] = directionalShadowMatrix[0] * vec4(p + n * directionalLightShadows[0].shadowNormalBias, 1.);
 #endif
 }`;
-const SHADOW_F = /* glsl */ `
+export const SHADOW_F = /* glsl */ `
 #include <common>
 #include <lights_pars_begin>
 #include <shadowmap_pars_fragment>

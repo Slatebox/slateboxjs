@@ -80,17 +80,19 @@ vec3 roomOn(vec3 dim) { return mix(vec3(1.), mix(dim, vec3(1.), max(vLit, vFloor
 #define LIT(c) c *= roomOn(uDim)
 // Pale words on a dark note stay further out of the dark than the note does. And whatever the light does to a note, its words
 // can be read as well as they were, up to 4.5 to 1: dark words go darker, or, where black is not dark enough, turn pale with the light.
-void lightWords(inout vec4 c, bool picture) {
+// Between the two they are neither, so the change is short: one of them always reaches it.
+// 'shade': what is left of the lamp there, for what they lie on may be in the shadow of a thing above it. They are not shaded themselves.
+void lightWords(inout vec4 c, bool picture, vec3 shade) {
   vec3 was = pow(c.rgb / max(c.a, .01), vec3(2.2)), is = was * roomOn(mix(uDim, vec3(1.), picture ? 0. : uWordLight * smoothstep(.2, .9, dot(c.rgb, vec3(.3, .6, .1)) / max(c.a, .01))));
   if (!picture && vOnto.x > -.5) {
-    float own = shine(was), now = shine(is), on = vOnto.y + .05, least = min(4.5, (max(own, vOnto.x) + .05) / (min(own, vOnto.x) + .05));
-    float gone = vOnto.w < 0. ? 1. - smoothstep(.037, .049, on / least) : (vOnto.z + .05) / least < .05 ? smoothstep(.35, .8, vOnto.w) : 0.;
+    float own = shine(was), now = shine(is), on = vOnto.y * shine(shade) + .05, least = min(4.5, (max(own, vOnto.x) + .05) / (min(own, vOnto.x) + .05));
+    float gone = vOnto.w < 0. ? 1. - smoothstep(.046, .05, on / least) : (vOnto.z + .05) / least < .05 ? smoothstep(.35, .8, vOnto.w) : 0.;
     if (own > vOnto.x) gone = 1.;
     is = mix(is * min(1., max(0., on / least - .05) / max(now, .0001)), mix(is, vec3(1.), clamp((least * on - .05 - now) / (1.0001 - now), 0., 1.)), gone);
   }
   c.rgb = pow(is, vec3(1. / 2.2)) * c.a;
 }
-#define LIT_WORDS(c) lightWords(c, vKind == 1.)
+#define LIT_WORDS(c) lightWords(c, vKind == 1., mix(vec3(1.), uShade, (1. - getShadowMask()) * uFloor))
 // How far the light has come along a line: vAt3 is the place on the line, the front of the light and its strength.
 float runAt() { float ahead = vAt3.y * 1.14 - vAt3.x; return smoothstep(0., .14, ahead) * vAt3.z; }
 #define LIT_LINE(c) { float run = runAt(); c *= mix(vec3(1.), mix(uDim, vec3(1.), max(vLit, run)), uRoom); c = mix(c, uFire + vec3(.2, .16, .06) * uAdded, run * (1. - vFloor)); }
@@ -114,6 +116,12 @@ void main() {
 }`;
 /** The sides of a note with a border are the color of that, as its edge is. */
 export const stageSides = (own: string) => swap(own, "vColor = color;", "vColor = color; { vec4 line = itemAt(item, 3), size = itemAt(item, 4); vColor.rgb = mix(color.rgb, line.rgb, line.a * step(way.z, .5) * step(.01, size.x + size.y)); }");
+
+/** Words know the shadow that falls on them: the view's own shaders with the floor's way to look it up (SHADOW in ../scene.ts), which `LIT_WORDS` asks. */
+export const STAGE_WORDS = {
+  vertex: (own: string, shadow: string) => swap(swap(own, "attribute float kind;", `${shadow}\nattribute float kind;`), "LIT_V(more.y, p);", "LIT_V(more.y, p); shadowAt(p, vec3(0., 0., 1.));"),
+  fragment: (own: string, shadow: string) => swap(own, "uniform sampler2D uWordSheet", `${shadow}\nuniform vec3 uShade; uniform float uFloor;\nuniform sampler2D uWordSheet`),
+};
 
 export const STAGE_FLOOR = {
   /** After the floor's own vertex shader has its place `p`. */

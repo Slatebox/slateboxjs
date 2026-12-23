@@ -15,7 +15,7 @@ import type { Entry, ToDraw } from "./content";
 import type { View } from "./view";
 import { Cast, type Role } from "./stage/cast";
 import { frameFor } from "./stage/frame";
-import { GLOW, LINE_TEXELS, NOTE_TEXELS, STAGE_FLOOR, stageAnswers, stageSides, stageUnder } from "./stage/glsl";
+import { GLOW, LINE_TEXELS, NOTE_TEXELS, STAGE_FLOOR, STAGE_WORDS, stageAnswers, stageSides, stageUnder } from "./stage/glsl";
 import { LOOK_AT, LOOK_SIZE, lookFor, numbersOf } from "./stage/looks";
 import { dataUrl, still } from "./stage/still";
 import { HOPS, LENGTH, REACHED, STAGGER, Tracks, WAITING_LIGHT, WINDOWS, type Kind, type Moving } from "./stage/windows";
@@ -87,6 +87,14 @@ export class Stage {
     const floor = scene.floor.material as ShaderMaterial, line = scene.glassLines.material as ShaderMaterial;
     floor.vertexShader = STAGE_FLOOR.vertex(floor.vertexShader);
     floor.fragmentShader = STAGE_FLOOR.fragment(floor.fragmentShader);
+    for (const mesh of [scene.stickers, scene.glassStickers]) {
+      const words = mesh.material as ShaderMaterial;
+      words.vertexShader = STAGE_WORDS.vertex(words.vertexShader, kit.SHADOW_V);
+      words.fragmentShader = STAGE_WORDS.fragment(words.fragmentShader, kit.SHADOW_F);
+      // The lamp's numbers are the floor's.
+      words.uniforms = { ...floor.uniforms, ...words.uniforms };
+      words.lights = mesh.receiveShadow = true;
+    }
     const hem = scene.hem.material as ShaderMaterial, under = like(hem, stageUnder(hem.vertexShader), hem.fragmentShader);
     under.side = BOTH_SIDES;
     this.under = scene.mesh(under, 2);

@@ -280,3 +280,35 @@ for (const ground of ["light", "dark"] as const) test(`words on notes out of the
   }
   expect(seen).toEqual([]);
 });
+
+for (const width of [1440, 820]) test(`words on the floor can be read in the shadow of a part held up over them, ${width}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: width === 820 ? 1180 : 810 });
+  await open(page, "slate=talk-part");
+  // Where things are is known once the slate is built.
+  await page.evaluate(() => (window as any).harness.view.prepare({ frame: { x: 160, y: 0, width: 1280, height: 720 }, rise: 0, tilt: 0 }, {}));
+  const seen: string[] = [];
+  for (const look of ["day", "dusk", "night", "paper", "drafting"]) {
+    const at = await page.evaluate(async (look) => {
+      const { harness } = window as any, shot = { frame: { x: 160, y: -20, width: 1280, height: 1280 * innerHeight / innerWidth }, rise: 1, tilt: 41, turn: 12, lens: 0.62, look };
+      const all = harness.slate.nodes.map((n: any) => n.options.id);
+      harness.view.cast({ lit: all, up: { flange: 170 } });
+      await harness.view.shot({ ...shot, frame: harness.view.frameFor(shot, { lit: all, up: { flange: 170 } }, { top: 60, right: 40, bottom: 60, left: 40 }) }, { ms: 0 });
+      const { project } = await import("/src/solid/view/camera.ts" as any), { stage, view } = { stage: harness.view.stage, view: harness.view };
+      return project(view.camera, { width: innerWidth, height: innerHeight }, stage.topOf("f:size"));
+    }, look);
+    const shown = await page.screenshot({ path: test.info().outputPath(`${look}.png`) });
+    const contrast = await page.evaluate(async ({ shown, at }) => {
+      const image = new Image(); image.src = `data:image/png;base64,${shown}`; await image.decode();
+      const c = document.createElement("canvas"); c.width = image.width; c.height = image.height; const pen = c.getContext("2d")!; pen.drawImage(image, 0, 0);
+      const { data } = pen.getImageData(Math.round(at.x) - 24, Math.round(at.y) - 8, 48, 16), lights: number[] = [];
+      for (let i = 0; i < data.length; i += 4) lights.push([0.2126, 0.7152, 0.0722].reduce((sum, share, k) => sum + share * (data[i + k] / 255) ** 2.2, 0));
+      lights.sort((a, b) => a - b);
+      // The floor is most of the patch, the letters its darkest or its lightest.
+      const part = (share: number) => lights[Math.floor((lights.length - 1) * share)] + 0.05;
+      return Math.max(part(0.6) / part(0.02), part(0.98) / part(0.4));
+    }, { shown: shown.toString("base64"), at });
+    console.log("words in shadow", width, look, contrast.toFixed(2));
+    if (contrast < 4) seen.push(`${look} ${contrast.toFixed(2)}`);
+  }
+  expect(seen).toEqual([]);
+});

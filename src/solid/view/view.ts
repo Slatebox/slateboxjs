@@ -12,13 +12,13 @@ import { pictureUrls } from "./fills";
 import { Handles, type HandleKind } from "./handles";
 import { cssColor, lightness, lookOf } from "./look";
 import { Peers } from "./peers";
-import { EVERYDAY, ROW, SolidScene } from "./scene";
+import { EVERYDAY, ROW, SHADOW_F, SHADOW_V, SolidScene } from "./scene";
 import type { Place } from "./places";
 import { SIGN, Signs, type Sign, type Spot } from "./signs";
 import type { Stage } from "./solid-stage";
 
 /** What a presentation uses of the view (solid-stage.ts, a file of its own). */
-export const KIT = { angleOf, axes, FLAT, frameOf, lookAt, nearestTurn, project, unitsPerPixel, ZOOM, Atlas, cssColor, pictureUrls, EVERYDAY, ROW };
+export const KIT = { angleOf, axes, FLAT, frameOf, lookAt, nearestTurn, project, unitsPerPixel, ZOOM, Atlas, cssColor, pictureUrls, EVERYDAY, ROW, SHADOW_V, SHADOW_F };
 
 /** What a presentation answers where there is no 3D to be had. */
 export const NO_STAGE = { shot: async (): Promise<void> => {}, prepare: async () => false, snapshot: async (): Promise<Blob> => { throw new Error("no_webgl"); } };
