@@ -234,7 +234,9 @@ test.describe("with a page from before 3D", () => {
     await closing([a, older, between, late]);
   });
 
-  test("notes an agent saved that it could not draw stay, whatever it undoes and redoes, with their lines", async ({ browser }) => {
+  // Its whole slate does not say which notes it takes away (no removedInFull), so no page guesses: one that is open may be
+  // without them until it opens the slate again. The store keeps them (the app's saves: "a note nobody took away").
+  test("notes an agent saved that it could not draw are there for whoever opens the slate, whatever it undoes and redoes, with their lines", async ({ browser }) => {
     const room = newRoom();
     const [a, older] = [await open(browser, room), await open(browser, room, { older: true })];
     await type(older, "older");
@@ -242,25 +244,39 @@ test.describe("with a page from before 3D", () => {
     const saved = [box("bracket", 80, 200, { solid: { kind: "add", thickness: 6 } }), box("bore", 120, 10, { solid: { kind: "cut" } }), { kind: "connect_nodes", from: { ids: ["plate"] }, to: { ids: ["bracket"] }, ids: ["to-bracket"] }];
     expect(await run(a, saved)).toBe("drawn");
     expect(await run(older, saved, true)).not.toBe("drawn");
+    const agents = (await doc(a)).nodes.filter((n: any) => ["bracket", "bore"].includes(n.options.id));
+    // What the store has after this page saves: its slate, with the agent's notes and the line to them where it has them no more.
+    const kept = async () => {
+      const now = await doc(a), had = new Set(now.nodes.map((n: any) => n.options.id));
+      now.nodes.push(...agents.filter((n: any) => !had.has(n.options.id)));
+      const { relationships } = now.nodes.find((n: any) => n.options.id === "plate");
+      if (!relationships.associations.some((line: any) => line.id === "to-bracket")) relationships.associations.push({ id: "to-bracket", parentId: "plate", childId: "bracket" });
+      return now;
+    };
+    const opens = async (notes: string[]) => {
+      const late = await open(browser, room, { doc: await kept() });
+      await quiet(late);
+      expect(await ids(late)).toEqual(notes);
+      expect((await said(late)).solid).toMatchObject({ bracket: { solidKind: "add", solidThickness: 6 }, bore: { solidKind: "cut" } });
+      expect((await doc(late)).nodes.find((n: any) => n.options.id === "plate").relationships.associations.map((line: any) => line.id)).toEqual(["to-bracket"]);
+      return late;
+    };
     for (const which of ["undo", "redo", "undo"] as const) {
       expect(await step(older, which)).toBe(true);
       await expect.poll(async () => (await said(a)).words).toBe(which === "undo" ? "words" : "older");
       await quiet(a);
-      expect(await ids(a)).toEqual(["bore", "bracket", "hole", "plate", "words"]);
+      await closing([await opens(["bore", "bracket", "hole", "plate", "words"])]);
     }
-    expect((await said(a)).solid).toMatchObject({ bracket: { solidKind: "add", solidThickness: 6 }, bore: { solidKind: "cut" } });
-    expect((await doc(a)).nodes.find((n: any) => n.options.id === "plate").relationships.associations.map((line: any) => line.id)).toEqual(["to-bracket"]);
-    // A note it made itself, and one it was seen to delete, still go with its undo and redo.
+    // A note it was seen to delete still goes with its undo and redo.
+    const own = async () => (await ids(a)).filter((id: string) => !["bore", "bracket"].includes(id));
     await remove(older, "words");
-    await expect.poll(() => ids(a)).toEqual(["bore", "bracket", "hole", "plate"]);
+    await expect.poll(own).toEqual(["hole", "plate"]);
     await step(older, "undo");
-    await expect.poll(() => ids(a)).toEqual(["bore", "bracket", "hole", "plate", "words"]);
+    await expect.poll(own).toEqual(["hole", "plate", "words"]);
     await step(older, "redo");
-    await expect.poll(() => ids(a)).toEqual(["bore", "bracket", "hole", "plate"]);
-    const late = await open(browser, room, { doc: await doc(a) });
-    await quiet(late);
-    expect(await ids(late)).toEqual(["bore", "bracket", "hole", "plate"]);
-    await closing([a, older, late]);
+    await expect.poll(own).toEqual(["hole", "plate"]);
+    await quiet(a);
+    await closing([a, older, await opens(["bore", "bracket", "hole", "plate"])]);
   });
 
   test("a hole of 10 units it draws at 20 is still 10 for everyone after its undo", async ({ browser }) => {

@@ -49,6 +49,8 @@ export async function open(browser: Browser, room: string, { older = false, doc 
       w.slate = await new w.Slatebox.slate(
         { container: "slateCanvas", id: room, allowCollaboration: true },
         {
+          // What the server handed over: every note of the document this page was just given (the app's handedOver).
+          onStoredNotes: () => doc.nodes.map((note: any) => note.options.id),
           onInitCollaboration: async () => ({ websocketUrl: ws, websocketParams: {}, userName: "P", color: "#3366ff" }),
           onSlateChanged: () => {},
         },
