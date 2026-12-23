@@ -28,8 +28,7 @@ export function closed(body: Body): Body {
     const area = (at[3 * b] - at[3 * a]) * (at[3 * c + 1] - at[3 * a + 1]) - (at[3 * c] - at[3 * a]) * (at[3 * b + 1] - at[3 * a + 1]);
     if (area < 1e-6) continue;
     const under = (i: number) => twin(i, () => {
-      const one = add(i, at[3 * i], at[3 * i + 1], kind === "paper" ? Math.max(0, at[3 * i + 2] - 2.4) : kind === "relief" ? -0.1 : 0, [0, 0, -127, 127]), o = 2 * (one - count);
-      // Just clear of the foot of every piece of a drawing, whose edges would show on it.
+      const one = add(i, at[3 * i], at[3 * i + 1], kind === "paper" ? Math.max(0, at[3 * i + 2] - 2.4) : 0, [0, 0, -127, 127]), o = 2 * (one - count);
       // The steps of a drawing take their color from beside them; on its back, which is flat, each point has its own.
       if (kind === "relief") for (const k of [0, 1]) { more.pic[o + k] = at[3 * i + k] * 0.99; more.rim[o + k] = k ? 0 : 1e3; }
       return one;
