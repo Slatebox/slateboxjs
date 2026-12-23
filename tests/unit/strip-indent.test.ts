@@ -6,7 +6,7 @@ import MagicString from 'magic-string'
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
 // @ts-expect-error: a plain .mjs build script, no declarations
-import { leanShaderText, withoutIndent, shiftMappings } from '../../scripts/vite-lean-build.mjs'
+import { leanOwnShaders, leanShaderText, withoutIndent, shiftMappings } from '../../scripts/vite-lean-build.mjs'
 
 const run = (code: string) => new Function(code)()
 // magic-string's own map codec, as the build script reads it
@@ -103,5 +103,22 @@ describe('leanShaderText', () => {
     for (const kept of [/#include +<[\w./]+>/g, loops, /\\n#/g]) { expect(count(lean, kept)).toBeGreaterThan(5); expect(count(lean, kept)).toBeGreaterThanOrEqual(count(three, kept)) }
     // Nothing but blanks went.
     expect(lean.replace(/\\[nt]|\s/g, '')).toBe(three.replace(/\\[nt]|\s/g, ''))
+  })
+})
+
+describe('leanOwnShaders', () => {
+  it('takes the lines that are only a comment out of shader text, and nothing else', () => {
+    const code = ['const V = `', '  // Why.', '  vec2 a = b; // stays', '  float c = 1.;`', 'swap("a;", "a;\\n  // Why.\\n  b;")', 'const at = "https://x.org"'].join('\n')
+    expect(leanOwnShaders(code)).toBe(['const V = `', '', '  vec2 a = b; // stays', '  float c = 1.;`', 'swap("a;", "a;\\n  b;")', 'const at = "https://x.org"'].join('\n'))
+  })
+
+  it('leaves every piece the 3D view\'s shaders look for in each other', () => {
+    for (const file of ['scene', 'stage/glsl', 'bodies/glsl', 'scenes/glsl']) {
+      const code = readFileSync(`src/solid/view/${file}.ts`, 'utf8'), lean = leanOwnShaders(code)
+      expect(code.length - lean.length).toBeGreaterThan(100)
+      // Without its comments and blanks each is the same text.
+      const bare = (text: string) => text.replace(/\\n *\/\/ [^"\\\n]*(?=\\n)/g, '').split('\n').filter((line) => !/^\s*(\/\/|$)/.test(line)).join('\n')
+      expect(bare(lean)).toBe(bare(code))
+    }
   })
 })

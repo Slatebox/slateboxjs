@@ -51,6 +51,21 @@ for (const slate of ["kinds-registry", "kinds-looks", "kinds-drawings", "kinds-f
     expect(same).toBeGreaterThan(0.997); expect(far).toBeLessThan(0.0005); }
 });
 
+// The build takes the comments out of the shaders, which are put into each other by their text (scripts/vite-lean-build.mjs, leanShaders).
+test("the built files (npm run build) draw what their source draws, in a talk and in a scene", async ({ page }) => {
+  const seen: Buffer[][] = [];
+  for (const from of ["", "&built"]) {
+    await open(page, `slate=kinds-forms${from}`);
+    seen.push([]);
+    for (const more of [{ turn: 13, tilt: 34, lens: 0.5, rise: 1, look: "night" }, { ...ANGLE, light: { from: 20, high: 35, warmth: 0.8 }, space: { top: "#0b1030", low: "#3a2a5c", pattern: "stars" } }]) {
+      await page.evaluate(async (to) => { const w = window as any; await w.show({ frame: { x: 0, y: 0, width: 1600, height: 1000 }, ...to }); await w.show(w.whole(to)); }, more);
+      seen.at(-1)!.push(await page.screenshot());
+    }
+  }
+  expect(seen[0][0].equals(seen[0][1])).toBe(false);
+  for (const i of [0, 1]) { const { same, far } = await against(page, seen[0][i], seen[1][i]); expect(same).toBeGreaterThan(0.997); expect(far).toBeLessThan(0.0005); }
+});
+
 test("with scenes there a drawing gets up with everything else, and lies flat before and after", async ({ page }) => {
   await open(page, "slate=kinds-drawings");
   const shots = await page.evaluate(async () => { const w = window as any, to = { turn: 13, tilt: 34, lens: 0.5, rise: 1 }; await w.show({ frame: { x: 0, y: 0, width: 1600, height: 1000 }, ...to }); const up = w.whole(to); return [{ frame: up.frame, rise: 0 }, { ...up, rise: 0.3 }]; });

@@ -177,6 +177,14 @@ const SHADER = /^((?:var|const) \w+ = )("(?:[^"\\\n]|\\.)*")(?=[;,]?$)/gm
  */
 export const leanShaderText = (code) => code.replace(SHADER, (all, name, text) => (text.includes('\\n') ? name + text.replace(/\\n(?:\\[nt]| )*/g, '\\n').replace(/\( +/g, '(').replace(/ +\)/g, ')').replace(/, +/g, ',').replace(/ = /g, '=') : all))
 
+/**
+ * Our own shaders without the lines that are only a comment, in the text and, as `\n  // ...`, in a string put into it: to
+ * every other pass they are text. (A code line that is only a comment goes with them, as stripComments would have it.)
+ * The line itself stays, empty, so each line of the map still names its line.
+ * @param {string} code
+ */
+export const leanOwnShaders = (code) => code.replace(/^[ \t]*\/\/.*$/gm, '').replace(/\\n *\/\/ [^"\\\n]*(?=\\n)/g, '')
+
 /** @returns {import('vite').Plugin} */
 export function leanShaders() {
   return {
@@ -184,7 +192,10 @@ export function leanShaders() {
     apply: 'build',
     enforce: 'pre',
     // Only text inside lines goes, so each line of the map still names its line.
-    transform: (code, id) => (/\/three\/build\/three\.\w+\.js$/.test(id) && process.env.SLATEBOX_KEEP_COMMENTS !== '1' ? { code: leanShaderText(code), map: null } : null),
+    transform(code, id) {
+      const lean = /\/three\/build\/three\.\w+\.js$/.test(id) ? leanShaderText : /\/src\/solid\/view\/(?:scene|\w+\/glsl)\.ts$/.test(id) ? leanOwnShaders : null
+      return lean && process.env.SLATEBOX_KEEP_COMMENTS !== '1' ? { code: lean(code), map: null } : null
+    },
   }
 }
 
