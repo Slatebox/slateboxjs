@@ -41,6 +41,7 @@ describe("what a held picture comes to", () => {
     ["a comment and an escape in a style", S(P + '<rect style="f\\69ll/*;*/:u\\72 l(#p)"/>')],
     ["a coded letter", S(P + '<rect fill="url(&#35;p)"/>')],
     ["a named entity", S(P + '<rect fill="&e;"/>', `<!DOCTYPE svg [\n<!ENTITY e "url('#p')">\n<!ENTITY e "none">]>`)],
+    ["a blank's name with a meaning of its own", S(P + '<rect fill="&nbsp;"/>', `<!DOCTYPE svg [<!ENTITY nbsp "url(#p)"><!ENTITY nbsp "none">]>`)],
     ["a use", S(D + '<use href="#d"/>')],
     ["a use by another prefix", S(D + '<use xmlns:q="http://www.w3.org/1999/xlink" xmlns:n="n" n:href="#n" q:href="#d"/>')],
     ["a prefixed drawing", `<s:svg xmlns:s="http://www.w3.org/2000/svg"><s:g id="d">${"<s:g/>".repeat(40)}</s:g><s:use href="#d"/></s:svg>`],
