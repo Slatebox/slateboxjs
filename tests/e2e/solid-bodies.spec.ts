@@ -46,7 +46,7 @@ const compare = (page: Page, a: Buffer, b: Buffer) => page.evaluate(async ({ one
   });
 }, { one: a.toString("base64"), two: b.toString("base64") });
 
-for (const group of ["registry", "menu", "outlines", "paths", "drawings", "pictures", "looks", "lines", "forms", "made"]) for (const dark of [false, true]) test(`${group}, ${dark ? "night" : "day"}: the first frame is the flat slate, every one gets up, and the way back ends where it began`, async ({ page }) => {
+for (const group of ["registry", "menu", "outlines", "paths", "drawings", "pictures", "looks", "lines", "forms", "made"]) for (const dark of [false, true]) test(`${group}, ${dark ? "night" : "day"}: the first frame is the flat slate, every one gets up, and the way back ends where it began`, async ({ page, browserName }) => {
   await open(page, `slate=kinds-${group}&two${dark ? "&dark" : ""}`);
   expect(await lift(page)).toBe(true);
   const first = await page.screenshot({ path: test.info().outputPath("first.png") });
@@ -64,13 +64,16 @@ for (const group of ["registry", "menu", "outlines", "paths", "drawings", "pictu
   // And back, exactly.
   await page.evaluate(() => { const w = window as any; w.play({ frame: w.flat, rise: 0 }); w.at(0.5); w.at(1); });
   const back = await page.screenshot({ path: test.info().outputPath("back.png") });
-  expect((await compare(page, pressed, back)).filter((e: any) => e.near < 1).map((e: any) => e.label)).toEqual([]);
+  // Once it lies, its pictures are drawn again for lying flat: then it is the frame before the lift was asked for, to the pixel.
+  const [asPressed, asFirst] = [await compare(page, pressed, back), await compare(page, first, back)];
+  expect(asPressed.filter((e: any, i: number) => e.near < 1 && asFirst[i].near < 1).map((e: any) => e.label)).toEqual([]);
   // The whole picture within the limits there are for it, and no kind of note much worse than the rest: one that is missing or doubled is.
   await page.evaluate(() => { const { flat, harness } = window as any; harness.slate.boxes = [{ label: "all", ...flat }]; });
   const [all] = await compare(page, first, flat);
   expect(all.near).toBeGreaterThanOrEqual(0.96);
   expect(all.far).toBeLessThan(0.01);
-  expect(each.filter((e: any) => e.near < 0.9 || e.far > 0.03)).toEqual([]);
+  // Safari steps a pattern by whole pixels, and by others in a picture than on the page: the edges of its 48 dots are up to one off.
+  expect(each.filter((e: any) => e.near < 0.9 || e.far > (browserName === "webkit" && e.label === "pattern" ? 0.04 : 0.03))).toEqual([]);
 });
 
 for (const look of ["day", "dusk", "night"]) test(`words out of the light can still be read, ${look}`, async ({ page }) => {

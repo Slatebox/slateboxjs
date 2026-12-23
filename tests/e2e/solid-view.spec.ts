@@ -262,8 +262,8 @@ test.describe("presenting", () => {
       view.cast(cast);
       await view.shot({ ...to, frame: view.frameFor(to, { lit: ["data"] }, margins) }, { ms: 0 });
       const { project } = await import("/src/solid/view/camera.ts" as any), screen = { width: innerWidth, height: innerHeight };
-      // Near a top corner of the note, clear of its words.
-      const spot = (id: string) => { const part = view.content.parts.get(id), [x, y, z] = view.stage.topOf(`p:${id}`), { min, max } = part.shape; const at = project(view.camera, screen, [x, y - (max[1] - min[1]) * 0.38, z]); return { x: Math.round(at.x), y: Math.round(at.y), color: part.color.slice(0, 3).map((c: number) => Math.round(c * 255)) }; };
+      // Clear of its words: near the edge of a plate, and close under the words on a pillow (the two ellipses), which is level there and nowhere else.
+      const spot = (id: string, share = lit.includes(id) ? 0.15 : 0.38) => { const part = view.content.parts.get(id), [x, y, z] = view.stage.topOf(`p:${id}`), { min, max } = part.shape; const at = project(view.camera, screen, [x, y - (max[1] - min[1]) * share, z]); return { x: Math.round(at.x), y: Math.round(at.y), color: part.color.slice(0, 3).map((c: number) => Math.round(c * 255)) }; };
       return Object.fromEntries(["orders", "users", "search", "files", "data"].map((id) => [id, spot(id)]));
     }, margins);
     expect(seen).not.toBeNull();
