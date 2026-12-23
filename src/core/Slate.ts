@@ -495,6 +495,8 @@ export class Slate {
   private _nodeNotifyTimeoutId: ReturnType<typeof setTimeout> | null = null;
   private _liveRegion: HTMLElement | null = null; // Hidden aria-live region for screen readers
   private _announcementsHeld = 0; // >0 while a caller is batching its own announcement
+  private _tick = 0; // counts what happened: announcements and notes added
+  private _saidAt = 0; // the tick of what was announced last
   private _resizeObserver: ResizeObserver | null = null;
   /** Hosts that govern some notes (see DragPolicy.ts). Empty on an ordinary slate. */
   private _dragPolicies: DragPolicy[] = [];
@@ -945,6 +947,7 @@ export class Slate {
    */
   public announce(msg: string): void {
     if (this._announcementsHeld > 0) return;
+    this._saidAt = ++this._tick;
     if (this._liveRegion) {
       // Clear and set to force re-announcement
       this._liveRegion.textContent = "";
@@ -1516,12 +1519,15 @@ export class Slate {
    */
   public addNode(options: Partial<NodeOptions> = {}) {
     const node = this.nodes.add(options);
+    const at = ++this._tick;
     // Notify BirdsEye of the new node after a short delay for rendering
     this._nodeNotifyTimeoutId = setTimeout(() => {
       if (!this._destroyed) this.notifyNodeChanged();
-      // A note created from a connector is announced once by that gesture instead.
-      if (!node.announcedByCreator) {
+      // A note created from a connector is announced once by that gesture instead, and one that came before what was
+      // announced last is not: its news would replace newer news.
+      if (!node.announcedByCreator && this._saidAt < at) {
         this.announce(`Node added: ${node.options.text || "(unnamed)"}`);
+        this._saidAt = at;
       }
     }, 100);
     this.broadcast("onNodeAdded", {
