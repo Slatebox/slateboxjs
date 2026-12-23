@@ -480,7 +480,7 @@ export class View implements SolidView {
 
   private get editable() { return !this.options.readOnly && !this.options.phone; }
 
-  /** The one part or hole the handles are for. */
+  /** The one part or hole the handles are for. A hole with nothing left of what it cuts has no depth to show. */
   private subject(): { part?: Part; cut?: Cut } | null {
     const { content } = this, parts = new Set<Part>(), cuts: Cut[] = [];
     for (const id of content.selected) { const part = content.partOf(id), cut = content.cutOf(id); if (part) parts.add(part); if (cut) cuts.push(cut); }
@@ -500,7 +500,7 @@ export class View implements SolidView {
 
   private showHandles() {
     const subject = this.editable ? this.subject() : null, held = this.drag && this.drag.kind !== "orbit" && this.drag.kind !== "pan" && this.drag.kind !== "move" ? this.drag.kind : null;
-    if (!subject || this.drag?.kind === "move" || (subject.cut && !this.under(subject.cut))) { this.handles.set(null, null); return; }
+    if (!subject || this.drag?.kind === "move") { this.handles.set(null, null); return; }
     const kind = subject.cut ? "depth" : "thickness", value = this.value(kind), base = this.value("base"), through = subject.cut && value >= this.under(subject.cut).thickness - 1e-9;
     this.handles.set({
       kind, value, canRaise: !subject.cut, label: through ? "Through" : this.length(value), baseValue: base, baseLabel: `Raised ${this.length(base)}`,
@@ -903,7 +903,7 @@ export class View implements SolidView {
 
   private describe(id: string): string {
     const { content } = this, part = content.partOf(id), cut = content.cutOf(id);
-    if (cut) return `Hole, ${cut.depth === null ? "all the way through" : `${this.length(cut.depth)} deep`}${cut.solidIds.length ? `, in ${this.under(cut)?.name}` : ", cuts nothing"}`;
+    if (cut) return `Hole, ${cut.depth === null ? "all the way through" : `${this.length(cut.depth)} deep`}${cut.solidIds.length ? `, in ${this.under(cut).name}` : ", with nothing solid around it"}`;
     if (!part) return content.noteOf(id)?.text || "Flat note";
     const { min, max } = part.shape, on = part.restsOn && content.parts.get(part.restsOn)?.name;
     return `${part.name}, ${this.length(max[0] - min[0])} by ${this.length(max[1] - min[1])}, ${this.length(part.thickness)} thick, ${on ? `on top of ${on}` : part.base ? `raised ${this.length(part.base)}` : "on the floor"}`;

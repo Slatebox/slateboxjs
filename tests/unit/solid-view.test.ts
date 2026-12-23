@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixture } from "../fixtures/solid/index.mjs";
 import { note, slate as slateOf } from "../fixtures/solid/build.mjs";
 import { createStubEngine, simpleModel, type StubEngine } from "../harness/solid-view/stubEngine";
+import { resolveSolids } from "../../src/solid/resolve";
 import type { CameraState } from "../../src/solid/view/camera";
 import type { Item, LineItem, Sticker } from "../../src/solid/view/scene";
 import type { SolidEngine, SolidViewOptions, StoredSlate } from "../../src/solid/types";
@@ -366,6 +367,40 @@ describe("handles", () => {
     fire("pointerup", { x: 600, y: 700 });
     expect(on.onEdit.mock.lastCall![0].operations[0]).toEqual({ kind: "update_nodes", target: { ids: ["h"] }, changes: { solid: { depth: null } } });
     expect(view.content.selected.has("h")).toBe(true);
+  });
+  it("goes on drawing when a chosen hole leaves nothing of what it cuts, and turns as it is told", async () => {
+    // A plate with a smaller part on it; the plate, still chosen, is turned into a hole.
+    const made = (more = {}) => slateOf([note("a-boss", 220, 120, 160, 160), note("plate", 0, 0, 600, 400, more)]) as StoredSlate;
+    const slate = made(), { host, view, scene, key, on } = await mount({ slate }, createStubEngine(resolveSolids));
+    view.select(["plate"]);
+    await settle();
+    Object.assign(slate, made({ solidKind: "cut" }));
+    view.refresh();
+    await settle();
+    expect([...view.content.parts.keys()]).toEqual([]);
+    expect(view.content.selected.has("plate")).toBe(true);
+    // No handles, no step from the keyboard, and the view still turns.
+    expect(host.querySelector(".sbv-number")?.closest(".sbv-hide") || !host.querySelector(".sbv-number")).toBeTruthy();
+    key("PageUp");
+    expect(on.onEdit).not.toHaveBeenCalled();
+    const frames = scene.frames;
+    view.view("front");
+    await settle();
+    expect(scene.frames).toBeGreaterThan(frames + 5);
+    expect(view.camera).toMatchObject(ANGLES.front);
+    view.view("top");
+    await settle();
+    expect(view.camera).toMatchObject(ANGLES.top);
+  });
+  it("finds, names and measures a hole by the part that is left when it takes a smaller one away", async () => {
+    // The small part goes whole, and its id sorts first; the base under it is what the hole is in.
+    const slate = slateOf([note("base", 0, 0, 800, 400), note("a-boss", 350, 150, 100, 100), note("h", 300, 100, 200, 200, { solidKind: "cut" })]) as StoredSlate;
+    const { host, view, on, click, at } = await mount({ slate }, createStubEngine(resolveSolids));
+    expect([...view.content.parts.keys()]).toEqual(["base"]);
+    click(at(400, 200, 30));
+    expect(on.onSelect.mock.lastCall).toEqual([["h"]]);
+    await settle();
+    expect(host.querySelector(".sbv-number")!.textContent).toBe("Through");
   });
 });
 

@@ -120,7 +120,8 @@ export class Content {
   /** A whole build of the slate itself: every part it has. */
   setBuild(parts: Map<string, Part>, build: Pick<SolidBuild, "cuts" | "flats" | "lines" | "space" | "layers">) {
     this.parts = parts;
-    this.cuts = build.cuts;
+    // A hole over the whole of a solid leaves nothing of it: what the view asks a hole about is only what is still there.
+    this.cuts = build.cuts.map((cut) => ({ ...cut, solidIds: cut.solidIds.filter((id) => parts.has(id)) }));
     this.flats = build.flats.filter((f) => f.reason !== "hidden" && f.reason !== "comment");
     this.lines = build.lines;
     this.space = build.space;
