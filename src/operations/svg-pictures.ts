@@ -9,15 +9,16 @@
  * have one budget (Budget, spend), and reading stops where it ends. Pure, for the engine and for a server, which reads a
  * long one in steps (…InSteps) and answers others in between.
  */
-import { drawnParts, drawsTooMuch, idsIn, type SvgPart } from "./svg-parts";
+import { MOST_WORK, drawnParts, drawsTooMuch, idsIn, type SvgPart } from "./svg-parts";
 
 /** More than any browser draws. */
 class TooMuch extends Error {}
 
 /** The most parts a drawing may have with the pictures it holds: about ten times the busiest real drawing's. */
 export const MOST_PARTS = 25e4;
-/** The parts there still are for what is read. */
-export type Budget = { parts: number };
+/** What there still is for what is read: its parts, the work of reading them, and that of counting them (svg-parts.ts). */
+export type Budget = { parts: number; work: number; left: number };
+export const budget = (): Budget => ({ parts: MOST_PARTS, work: 2e6, left: MOST_WORK });
 
 /** A text's parts (tags, attributes, declarations, rules) counted roughly, before it is read: each <, =, ; and {. Past most, most + 1. */
 export function roughParts(text: string, most = MOST_PARTS): number {
@@ -127,18 +128,19 @@ const finish = <T>(steps: Steps<T>): T => {
 };
 
 /** A drawing's markup as a tree of parts, with the pictures it holds; null when it holds no element. */
-export const svgTree = (markup: string) => finish(treeInSteps(markup, { parts: MOST_PARTS }));
+export const svgTree = (markup: string) => finish(treeInSteps(markup, budget()));
 function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
   // Each held picture by its address: a part of its own, used where the address stands. (No markup holds \x01.)
   const held = new Map<string, string>();
   const toRead: Array<[text: string, id: string]> = [];
   const defs = part("defs");
-  let work = 2e6, elements = 0;
+  let elements = 0;
   const spend = (cost: number) => {
-    if ((work -= cost) < 0) throw new TooMuch();
+    if ((budget.work -= cost) < 0) throw new TooMuch();
   };
   let step = 0;
   function* read(text: string, scope: string): Steps<Part | null> {
+    spend(text.length / 64);
     if ((budget.parts -= roughParts(text, budget.parts)) < 0) throw new TooMuch();
     const entities: Record<string, string> = Object.assign(Object.create(null), NAMED);
     const plain = (value: string) =>
@@ -149,6 +151,7 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
         return entities[name] ?? all;
       });
     const uses = (address: string): Part[] => {
+      spend(1 + address.length / 64);
       if (!held.has(address)) {
         const inside = heldSvg(address);
         const id = "\x01" + held.size;
@@ -168,6 +171,7 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
     const customId = (name: string) => "\x01v" + scope + name.toLowerCase();
     // What a value paints with: a part of the drawing, or a picture it holds.
     const painted = (name: string, given: string): { attrs: Array<[string, string]>; children: Part[] } => {
+      spend(1 + given.length / 16);
       const value = plainCss(given);
       for (const _ of value.matchAll(/url\(/gi)) spend(8);
       if (/url\(/i.test(value)) spend(value.length / 4);
@@ -217,12 +221,13 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
       const parent = stack[stack.length - 1];
       if (/^<\?xml-stylesheet[^]*(&|a\s*:)/i.test(token)) throw new TooMuch();
       if (/^<!doctype/i.test(token)) {
+        spend(token.length / 4);
         // (an entity that holds markup or another entity, and an attribute given to elements that do not write it)
         for (const [, what, value] of token.matchAll(/<!(ENTITY|ATTLIST)((?:"[^"]*"|'[^']*'|[^<>"'])*)/gi))
           if (/^e/i.test(what)) {
             for (const [, one, two] of value.matchAll(QUOTED)) if (/^\s*%/.test(value) || /[<&%]/.test(one ?? two)) throw new TooMuch();
           } else if (/["']/.test(value.replace(/\sxml(ns(:[^\s"']+)?|:space)\s+(\w+|\([^()"']*\))\s+(#FIXED\s+)?("[^"]*"|'[^']*')/g, ""))) throw new TooMuch();
-        for (const [, key, one, two] of token.matchAll(/<!ENTITY\s+([^\s"'<>]+)\s+(?:"([^"]*)"|'([^']*)')/gi)) entities[key] ??= one ?? two;
+        for (const [, key, one, two] of token.matchAll(/<!ENTITY\s+([^\s"'<>]+)\s+(?:"([^"]*)"|'([^']*)')/gi)) entities[key] ??= (spend(8), one ?? two);
       } else if (name) {
         const tag = local(name);
         // (an element a filter shows is used by it)
@@ -240,7 +245,7 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
             if (!ids.has(value)) ids.set(value, made);
             list("#" + value, made);
             made.attrs.push(["id", scope + value]);
-          } else if (key === "style") for (const one of declared(plainCss(value), spend)) give(made, painted(...one));
+          } else if (key === "style") for (const one of (spend(value.length / 16), declared(plainCss(value), spend))) give(made, painted(...one));
           else if (key === "href" || key === "src") {
             if (tag === "link" && /a\s*:/i.test(value)) throw new TooMuch();
             give(made, linked(value));
@@ -283,7 +288,7 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
         }
         for (const value of [...values, ...(/^(href|d|points)$/.test(name) ? lists.flatMap((list) => list.split(";")) : lists)])
           for (const target of targets) {
-            spend(value.length / 16);
+            spend(1 + value.length / 16);
             if (name === "class") for (const [word] of value.matchAll(/[^\s;]+/g)) list("." + word, target);
             else give(target, name === "href" ? linked(value) : painted(name, value));
           }
@@ -295,6 +300,7 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
     const given: Array<[steps: string[], paint: ReturnType<typeof painted>]> = [];
     for (const sheet of sheets) {
       yield;
+      spend(sheet.length / 16);
       const css = plainCss(sheet);
       if (/@import/i.test(css) && /a\s*:/i.test(css)) throw new TooMuch();
       const heads: string[] = [];
@@ -385,11 +391,11 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
 }
 
 /** Whether a drawing with the pictures it holds comes to more than a browser draws at once. What was read is taken off the budget. */
-export function* markupInSteps(markup: string, budget: Budget = { parts: MOST_PARTS }): Steps<boolean> {
+export function* markupInSteps(markup: string, left = budget()): Steps<boolean> {
   try {
-    const tree = yield* treeInSteps(markup, budget);
+    const tree = yield* treeInSteps(markup, left);
     yield;
-    return !!tree && drawsTooMuch(drawnParts(tree));
+    return !!tree && drawsTooMuch(drawnParts(tree, undefined, left));
   } catch {
     // (deeper, or in more parts, than can be told)
     return true;

@@ -22,7 +22,8 @@
 - An icon (`svgContent`) uses only its own gradients, symbols and other parts. One that pointed at a part of another note, or
   of the page around the slate, no longer shows that part: put the part inside the icon.
 - An SVG picture held in its own address appears a moment after the rest of the slate; `loadJSON()` waits for it.
-- A drawing or an SVG picture has at most 100,000 elements; a larger one is not drawn, and what is stored stays.
+- A drawing or an SVG picture has at most 100,000 elements, and with the pictures it holds at most 250,000 parts (its tags, attributes and
+  style declarations, about ten times the busiest drawing we know); a larger one is not drawn, and what is stored stays.
 
 ### Fixed
 

@@ -75,8 +75,8 @@ const ID_VALUE = /^[A-Za-z_][\w.-]{0,127}$/;
  * and the marks between them. No bracket, quote, colon, backslash, comment, control character or letter from outside ASCII.
  */
 const PLAIN_VALUE = /^[\w \t\r\n#%,.+)/-]*$/;
-/** One attribute and its quoted value, read in place (sticky) so a long document is never copied. */
-const ATTR = /([^\s=/>]+)\s*=\s*("([^"]*)"|'([^']*)')/y;
+/** One attribute and its quoted value, or the tag's end, read in place (sticky) so a long document is never copied. */
+const ATTR = /\s*(?:(\/?>)|([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)'))/y;
 /** Deeper nesting than this is refused: real artwork never comes near it. */
 const MAX_DEPTH = 64;
 /** Raw input over this is refused before it is read (the stored limit applies to the output). */
@@ -160,52 +160,32 @@ function parse(input: string): ArtworkElement {
 
     // An opening tag: its name, then its attributes, until > or />.
     let p = lt + 1;
-    const nameMatch = /^[^\s/>]+/.exec(input.slice(p, p + 200));
-    if (!nameMatch) refuse("Artwork has a tag without a name.");
-    const name = nameMatch![0];
+    const [name] = /^[^\s/>]+/.exec(input.slice(p, p + 200)) ?? refuse("Artwork has a tag without a name.");
     p += name.length;
     if (!ELEMENTS.has(name)) refuse(`Artwork may not contain <${name.slice(0, 40)}>. Allowed: ${ARTWORK_ELEMENTS.join(", ")}.`);
     if (!stack.length && roots.length) refuse("Artwork must be one <svg> element, with nothing before or after it.");
     if (!stack.length && name !== "svg") refuse(`Artwork must start with <svg>, not <${name}>.`);
     if (stack.length >= MAX_DEPTH) refuse(`Artwork nests deeper than ${MAX_DEPTH} levels.`);
-    elementCount += 1;
-    if (elementCount > ARTWORK_LIMITS.maxElements) refuse(`Artwork has more than ${ARTWORK_LIMITS.maxElements} elements.`);
+    if (++elementCount > ARTWORK_LIMITS.maxElements) refuse(`Artwork has more than ${ARTWORK_LIMITS.maxElements} elements.`);
     // Filters cost every viewer a redraw: a few of them, never thousands.
-    if (name.startsWith("fe") || name === "filter") {
-      filterCount += 1;
-      if (filterCount > ARTWORK_LIMITS.maxFilterElements) refuse(`Artwork has more than ${ARTWORK_LIMITS.maxFilterElements} filter elements.`);
-    }
+    if (/^(fe|filter$)/.test(name) && ++filterCount > ARTWORK_LIMITS.maxFilterElements) refuse(`Artwork has more than ${ARTWORK_LIMITS.maxFilterElements} filter elements.`);
 
     const element: ArtworkElement = { name, attrs: [], children: [] };
-    const seen = new Set<string>();
-    let selfClosing = false;
+    let end: string;
     for (;;) {
-      while (p < len && /\s/.test(input[p])) p++;
-      if (p >= len) refuse(`Artwork has a <${name}> tag that never ends.`);
-      if (input[p] === ">") {
-        p++;
-        break;
-      }
-      if (input[p] === "/" && input[p + 1] === ">") {
-        p += 2;
-        selfClosing = true;
-        break;
-      }
       ATTR.lastIndex = p;
-      const attrMatch = ATTR.exec(input);
-      if (!attrMatch) refuse(`Artwork has an attribute on <${name}> without a quoted value.`);
-      const attr = attrMatch![1];
-      const raw = attrMatch![3] ?? attrMatch![4];
-      p += attrMatch![0].length;
-      if (seen.has(attr)) refuse(`Artwork gives <${name}> the attribute ${attr} twice.`);
-      seen.add(attr);
-      element.attrs.push([attr, checkAttribute(name, attr, decode(raw, `${attr} on <${name}>`))]);
+      const read = ATTR.exec(input) ?? refuse(input.slice(p).trim() ? `Artwork has an attribute on <${name}> without a quoted value.` : `Artwork has a <${name}> tag that never ends.`);
+      p = ATTR.lastIndex;
+      const attr = read[2];
+      if ((end = read[1])) break;
+      if (attrOf(element, attr) !== undefined) refuse(`Artwork gives <${name}> the attribute ${attr} twice.`);
+      element.attrs.push([attr, checkAttribute(name, attr, decode(read[3] ?? read[4], `${attr} on <${name}>`))]);
     }
 
     const parent = stack[stack.length - 1];
     if (parent) parent.children.push(element);
     else roots.push(element);
-    if (!selfClosing) stack.push(element);
+    if (!end[1]) stack.push(element);
     at = p;
   }
 

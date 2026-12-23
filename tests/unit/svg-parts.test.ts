@@ -46,7 +46,7 @@ describe("drawnParts", () => {
     expect(line("mid", 100)).toBeGreaterThanOrEqual(3 * 100);
   });
 
-  it("is Infinity for a part drawn with itself, and names the parts that are missing", () => {
+  it("is Infinity for parts drawn with each other, and names the parts that are missing", () => {
     expect(sanitizeArtwork(svg(dots("a", '<rect fill="url(#b)"/>') + dots("b", '<rect fill="url(#a)"/>')))).toMatchObject({ ok: false, drawn: Infinity });
     const missing = new Set<string>();
     expect(drawnParts(parseArtwork(svg('<rect fill="url(#sky)" stroke="#abc"/>'))!, missing)[0]).toBe(2);
@@ -70,6 +70,29 @@ describe("drawnParts", () => {
     expect(icon(`<g fill="url(#p)"><defs>${dots("p")}</defs><rect/></g>`)).toBeLessThan(50);
     expect(icon(`<g marker-end="url(#m)"><marker id="m"><path d="M0 0L5 5"/></marker><path d="M0 0h20"/></g>`)).toBeLessThan(50);
     expect(sanitizeArtwork(svg(dots("p", '<rect fill="url(#p)"/>')))).toMatchObject({ ok: false, drawn: Infinity });
+  });
+
+  it("does a set amount of work at most, and says what is left of it", () => {
+    const tree = parseArtwork(svg(dots("a") + '<g fill="url(#a)"><rect/><rect/></g>'))!;
+    const work = { left: 1000 };
+    expect(drawnParts(tree, undefined, work)).toEqual(drawnParts(tree));
+    const needed = 1000 - work.left;
+    expect(needed).toBeGreaterThan(50);
+    expect(drawnParts(tree, undefined, { left: needed })).toEqual(drawnParts(tree));
+    expect(drawsTooMuch(drawnParts(tree, undefined, { left: needed - 1 }))).toBe(true);
+    // (every paint a group hands to a part inside it is work; a photo in the drawing is little)
+    const inside = (groups: number, parts: number) => {
+      const its = { left: 1e9 };
+      drawnParts(parseArtwork(svg('<g fill="url(#a)">'.repeat(groups) + "<mask/>".repeat(parts) + "</g>".repeat(groups)))!, undefined, its);
+      return 1e9 - its.left;
+    };
+    expect(inside(40, 40) - inside(40, 20)).toBeGreaterThan(40 * 20 * 9);
+    const photo = { name: "image", attrs: [["href", "data:image/png;base64," + "A".repeat(14e6)]] as Array<[string, string]>, children: [] };
+    expect(drawnParts(photo)).toEqual([1, 1]);
+  });
+
+  it("does not count a part that names itself, as no browser draws that", () => {
+    expect(drawn('<mask id="a" mask="url(#a)"><rect/></mask><rect mask="url(#a)"/>')).toBeLessThan(10);
   });
 
   it("takes a time that follows the drawing's length", () => {

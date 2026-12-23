@@ -1,7 +1,7 @@
 // An SVG picture held in its own address is counted as a browser draws it (src/operations/svg-pictures.ts).
 import { describe, expect, it } from "vitest";
 import { drawnParts } from "../../src/operations/svg-parts";
-import { heldSvg, markupDrawsTooMuch, markupInSteps, roughParts, pictureDrawsTooMuch, svgTree } from "../../src/operations/svg-pictures";
+import { heldSvg, markupDrawsTooMuch, markupInSteps, roughParts, pictureDrawsTooMuch, svgTree, budget, type Budget } from "../../src/operations/svg-pictures";
 
 const many = "<g/>".repeat(40) + "<path/>";
 const P = `<pattern id="p">${many}</pattern>`, D = `<defs><g id="d">${many}</g></defs>`, R = '<rect class="a b" id="r"/>';
@@ -112,13 +112,41 @@ describe("what a held picture comes to", () => {
     expect(roughParts('<svg a="1" style="b:c;d:e"><style>x{}</style></svg>')).toBe(8);
     expect(roughParts("<a/>".repeat(50), 10)).toBe(11);
     const inside = S('<rect width="1"/>'.repeat(10)), whole = S(`<image href="${address(inside)}"/>`);
-    const budget = { parts: 100 };
-    for (const _ of markupInSteps(whole, budget));
-    expect(budget.parts).toBe(100 - roughParts(whole) - roughParts(inside));
-    const few = markupInSteps(whole, { parts: roughParts(whole) + roughParts(inside) - 1 });
-    let last = few.next();
-    while (!last.done) last = few.next();
-    expect(last.value).toBe(true);
+    const full = budget(), left = budget();
+    const refused = (its: Partial<Budget>) => {
+      const steps = markupInSteps(whole, Object.assign(left, full, its));
+      let last = steps.next();
+      while (!last.done) last = steps.next();
+      return last.value;
+    };
+    expect(refused({ parts: 100 })).toBe(false);
+    expect(left.parts).toBe(100 - roughParts(whole) - roughParts(inside));
+    expect(refused({ parts: roughParts(whole) + roughParts(inside) - 1 })).toBe(true);
+    // (the work of reading them and of counting them as well, just enough or a little less)
+    for (const name of ["work", "left"] as const) {
+      refused({});
+      const needed = full[name] - left[name];
+      expect(needed).toBeGreaterThan(20);
+      expect(needed).toBeLessThan(full[name] / 100);
+      expect(refused({ [name]: Math.ceil(needed) }), name).toBe(false);
+      expect(refused({ [name]: needed / 2 }), name).toBe(true);
+    }
+  });
+
+  it("takes the reading of every kind of text in a picture off its budget", () => {
+    const needed = (markup: string) => {
+      const left = budget();
+      for (const _ of markupInSteps(markup, left));
+      return budget().work - left.work;
+    };
+    const none = needed(S("")), long = "a".repeat(64000);
+    for (const [name, one] of Object.entries({
+      words: S(`<text>${long}</text>`), attribute: S(`<g x="${long}"/>`), style: S(`<g style="x:${long}"/>`), sheet: S(`<style>${long}</style>`),
+      "document type": `<!DOCTYPE svg [<!ENTITY a "${long}">]>` + S(""), "held picture": S(`<image href="data:image/png;base64,${long}"/>`), animation: S(`<g><set attributeName="x" to="${long}"/></g>`),
+    })) expect(needed(one), name).toBeGreaterThan(none + 900);
+    // (and each animation with nothing to give)
+    const moves = (to: string) => needed(S(`<g><set${' attributeName="class"'.repeat(20)}${` to="${to}"`.repeat(20)}/></g>`));
+    expect(moves("") - none).toBeGreaterThan(20 * 20);
   });
 
   it("stops reading where a drawing's largest size ends", () => {
