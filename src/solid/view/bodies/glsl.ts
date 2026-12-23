@@ -99,7 +99,7 @@ void main() {
   if (!passes(color.a) || fade < .01) { gl_Position = NOWHERE; return; }
   // The canvas lets one see through a note, not through its words.
   if (kind == 0.) color.a /= max(.004, itemAt(more.y, 1).a);
-  vec2 c = position.xy * box.zw; vec3 p, face = vec3(0., 0., 1.); vGraze = vec2(0., 1.);
+  vec2 c = position.xy * box.zw; vec3 p, face = vec3(0., 0., 1.); vec4 on = noteAt(more.y, 6); vGraze = vec2(0., 1.);
   if (kind == 2.) { p = onItem(where, vec3(box.xy, more.x)) + uRight * c.x + uTop * c.y; p += toEye(p) * uLight * (box.z + 2.); }
   else {
     vec2 q = box.xy + vec2(c.x * more.z + c.y * more.w, -c.x * more.w + c.y * more.z); float z = more.x;
@@ -107,10 +107,12 @@ void main() {
     p = onItem(where, vec3(q, z)) + vec3(0., 0., kind == 3. ? .004 : .05);
     if (kind == 0. && gBody.x > 0.) p += toEye(p) * (gBody.w > 0. ? 1.6 : .8) * min(1., where.w);
     face = swung(face, min(1., where.w));
-    if (gBody.x > 0.) { float on = smoothstep(.1, .6, dot(face, normalize(uKey3))); vGraze = gBody.w > 0. ? vec2(.75 - .75 * on, on) : vec2(0., mix(.25, 1., on)); }
+    if (gBody.x > 0. && on.z >= 0.) { float by = smoothstep(.1, .6, dot(face, normalize(uKey3))); vGraze = gBody.w > 0. ? vec2(.75 - .75 * by, by) : vec2(0., mix(.25, 1., by)); }
   }
   vUv = uv4.xy + vec2(position.x + .5, .5 - position.y) * uv4.zw; vFade = fade * color.a; vKind = kind == 3. ? 1. : kind;
-  LIT_V(more.y, p); shadowAt(p + normalize(uKey3) * 6. * step(19.9, gMore.z), face);
+  LIT_V(more.y, p);
+  // Words with no fill that stand are read against the floor behind them.
+  vec3 eye = toEye(p); shadowAt(on.z < 0. && on.x < 0. ? p - eye * p.z / max(eye.z, .1) : p + normalize(uKey3) * 6. * step(19.9, gMore.z), face);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`,
   fragment: (own: string) => swap(own, "vKind == 1. ? texture2D(uFills, vUv) : texture2D(uWordSheet, vUv, -.5); if (c.a < .004) discard; LIT_WORDS(c);",
