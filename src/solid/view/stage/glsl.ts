@@ -107,7 +107,7 @@ void lightWords(inout vec4 c, bool picture, vec3 shade) {
   }
   c.rgb = pow(is, vec3(1. / 2.2)) * c.a;
 }
-#define LIT_WORDS(c) lightWords(c, vKind == 1., mix(vec3(1.), uShade, (1. - getShadowMask()) * uFloor))
+#define LIT_WORDS(c) lightWords(c, vKind == 1., mix(vec3(1.), uShade, (vGraze.x + vGraze.y * (1. - getShadowMask())) * uFloor))
 // How far the light has come along a line: vAt3 is the place on the line, the front of the light and its strength.
 float runAt() { float ahead = vAt3.y * 1.14 - vAt3.x; return smoothstep(0., .14, ahead) * vAt3.z; }
 // A dotted line is a row of round dots: its dash is no length at all.
@@ -130,10 +130,10 @@ void main() {
   vDark = vec2(1., color.a * at.w);
   gl_Position = projectionMatrix * viewMatrix * vec4(at.xy, at.z + .04, 1.);
 }`;
-/** Words know the shadow that falls on them: the view's own shaders with the floor's way to look it up (SHADOW in ../scene.ts), which `LIT_WORDS` asks. */
+/** Words know the shadow that falls on them: the view's own shaders with the floor's way to look it up (SHADOW in ../scene.ts), which `LIT_WORDS` asks. vGraze: how dark it is there without one, and how much one counts (../bodies/glsl.ts, STICKS). It comes before their own text, which the bodies put theirs in the place of. */
 export const STAGE_WORDS = {
-  vertex: (own: string, shadow: string) => swap(swap(own, "attribute float kind;", `${shadow}\nattribute float kind;`), "LIT_V(more.y, p);", "LIT_V(more.y, p); shadowAt(p, vec3(0., 0., 1.));"),
-  fragment: (own: string, shadow: string) => swap(own, "uniform sampler2D uWordSheet", `${shadow}\nuniform vec3 uShade; uniform float uFloor;\nuniform sampler2D uWordSheet`),
+  vertex: (own: string, shadow: string) => swap(swap(own, "uniform float uWords;", `${shadow}\nvarying vec2 vGraze; uniform float uWords;`), "LIT_V(more.y, p);", "LIT_V(more.y, p); vGraze = vec2(0., 1.); shadowAt(p, vec3(0., 0., 1.));"),
+  fragment: (own: string, shadow: string) => swap(own, "uniform sampler2D uWordSheet", `${shadow}\nvarying vec2 vGraze; uniform vec3 uShade; uniform float uFloor;\nuniform sampler2D uWordSheet`),
 };
 
 export const STAGE_FLOOR = {

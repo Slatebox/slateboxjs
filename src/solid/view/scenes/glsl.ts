@@ -47,11 +47,11 @@ void main() {
 
 /** Words and lying pictures: one of each, on the side that is looked at, the right way round and the right way up. */
 export const words = (own: string) => swaps(own, [
-  ["void main() {", "attribute vec2 mid; uniform float uFace;\nvoid main() {"],
+  ["void main() {", "attribute vec2 mid; uniform float uFace;\nvoid main() {\n  bool back = false;"],
   ["if (kind == 3.) color.a /=", "if (kind == 0. && uThrough < 1. && noteAt(more.y, 5).w > .5) color.a = min(.99, color.a / uThrough);\n  if (kind == 3.) color.a /="],
   ["vec2 q = box.xy + vec2(c.x * more.z + c.y * more.w, -c.x * more.w + c.y * more.z); float z = more.x;", /* glsl */ `vec2 right = vec2(more.z, -more.w), over = vec2(more.w, more.z), from = box.xy - mid + right * c.x + over * c.y, up = vec2(sin(gMore.x), cos(gMore.x)); float z = more.x;
     bool drum = gBody.w > 0.; vec3 front = swung(drum ? vec3(-up * cos(gBody.x), sin(gBody.x)) : vec3(0., 0., 1.), min(1., where.w));
-    float see = dot(front, toEye(onItem(where, vec3(mid, 0.)))); bool back = see < 0. && kind < 1.5;
+    float see = dot(front, toEye(onItem(where, vec3(mid, 0.)))); back = see < 0. && kind < 1.5;
     float around = kind > 1.5 ? 1. : (back ? 1. - uFace : uFace) > .5 ? -1. : 1.;
     vec2 q = mid + right * dot(from, right) * (back ? -around : around) + over * dot(from, over) * around;
     // While all of them turn round they are gone for a moment, and on a drum as it shows its side.
@@ -59,6 +59,8 @@ export const words = (own: string) => swaps(own, [
     if (fade < .01) { gl_Position = NOWHERE; return; }
     if (back) z = 0.;`],
   ["z *= sqrt(max(0., 1. - x * x));", "float deep = sqrt(max(0., 1. - x * x)); z *= deep; if (back) { z = -more.x * deep; q += up * gBody.w * cos(gBody.x) * (1. + deep); }"],
+  // No shadow is on a back (surface, above).
+  ["LIT_V(more.y, p);", "LIT_V(more.y, p); if (back) vGraze = vec2(0.);"],
   ["+ vec3(0., 0., kind == 3. ? .004 : .05);", "+ (back ? front * -.05 : vec3(0., 0., kind == 3. ? .004 : .05));"],
 ]);
 
