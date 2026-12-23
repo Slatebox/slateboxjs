@@ -14,6 +14,7 @@
 // dependencyNotices(fileName): the licenses of every npm package a build bundles, in one text file beside the build in
 // dist/ (as the workshops' build does for Dragology: workshops-LICENSE.txt), so the notices never depend on a comment.
 import { parse } from 'acorn'
+import { minify } from 'terser'
 import MagicString from 'magic-string'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -166,118 +167,56 @@ export function stripIndent() {
   }
 }
 
+// What Terser keeps of the comments beside the pure annotations, which it keeps by itself.
+const NOTICES = /^!|@license|@preserve|[@#]__NO_SIDE_EFFECTS__|@vite-ignore|webpack[A-Z]/
+const parsing = module => ({ ecmaVersion: 'latest', sourceType: module ? 'module' : 'script', allowHashBang: true, allowReturnOutsideFunction: !module })
+
 /**
- * The code without the blanks between its tokens (see stripBlanks): every token and every kept comment (the pure
- * annotations, legal notices) stays exactly as it was, in its place; between two of them goes nothing, or one space
- * where the two would otherwise read as one token (`return a`, `a - -b`, `/x/ in y`), or a semicolon where the line
- * break ended a statement (a semicolon the parser inserted), or a newline after a line comment. A semicolon right before
- * a closing brace goes too: the brace ends the statement (one that is a statement of its own, `if(a);`, stays); so do
- * the brackets around an arrow function's one plain parameter (`(a)=>a`), and
- * the empty ones of a `new Map()` that ends there. The result is parsed
- * again and must be the same program, node for node, or the build stops. → { code, at(line, column) → [line, column]:
- * where a place in the old text is in the new } | null (nothing to take out)
- * @param {string} code @param {{ module?: boolean }} [options]
+ * The code as Terser prints it with its renaming and its rewriting off: no blank or mark that changes nothing, every
+ * notice and pure annotation in its place. The result is parsed again and must be the same program, node for node, or
+ * the build stops. A module's import and export statements keep a line of their own and a blank after their first word
+ * (`import {a}from"./b.mjs"`): tools that read a built file's imports by its text (check:budget, the host app's bundle
+ * checks) find them. → { code, map } | null (nothing to take out)
+ * @param {string} code @param {{ module?: boolean, map?: any }} [options] map: the code's own map, moved with the text
  */
-export function withoutBlanks(code, { module = true } = {}) {
-  const sourceType = module ? 'module' : 'script'
-  const options = { ecmaVersion: 'latest', sourceType, allowHashBang: true, allowReturnOutsideFunction: !module }
-  const pieces = []
-  const ended = new Set()
-  const before = parse(code, {
-    ...options,
-    onToken: token => { if (token.end > token.start) pieces.push({ start: token.start, end: token.end, regex: token.type.label === 'regexp', mark: /^[;,:{}()[\]]$/.test(token.type.label) }) },
-    onComment: (block, _text, start, end) => pieces.push({ start, end, line: !block }),
-    onInsertedSemicolon: at => ended.add(at),
+export async function withoutBlanks(code, { module = true, map } = {}) {
+  const lean = await minify(code, {
+    module, compress: false, mangle: false, ecma: 2020, parse: { bare_returns: !module },
+    sourceMap: map ? { content: map, asObject: true } : false,
+    format: { comments: NOTICES, preserve_annotations: true },
   })
-  pieces.sort((a, b) => a.start - b.start)
-  if (!pieces.length) return null
-  // A module's import and export statements keep a line of their own and a blank after their first word
-  // (`import {a} from "./b.mjs"`): tools that read a built file's imports by its text (check:budget, the host app's
-  // bundle checks) find them as before.
-  const statements = new Set(), keywords = new Set()
-  for (const node of before.body) if (/^(Import|Export)/.test(node.type)) { statements.add(node.start); keywords.add(node.start + 6) }
-  const word = c => c !== undefined && /[\w$\\#\u0080-\uffff]/.test(c)
-  const between = (a, b, gap) => {
-    // Side by side in the text (a template literal's parts, `a.b`): they stay so.
-    if (!gap) return ''
-    if (a.line || statements.has(b.start)) return '\n'
-    if (keywords.has(a.end)) return ' '
-    // (Before a closing brace the statement ends anyway.)
-    if (ended.has(a.end) && /[\n\r\u2028\u2029]/.test(gap) && code[b.start] !== '}') return ';'
-    const x = code[a.end - 1], y = code[b.start]
-    if (word(x) && word(y)) return ' '
-    if (a.regex && word(y)) return ' '
-    if ((x === '+' || x === '-') && y === x) return ' '
-    if (x === '/' && (y === '/' || y === '*')) return ' '
-    if (/[0-9]/.test(x) && y === '.') return ' '
-    if ((x === '-' && y === '>') || (x === '<' && code.startsWith('!--', b.start))) return ' '
-    return ''
+  const breaks = []
+  for (const { type, start } of module ? parse(lean.code, parsing(module)).body : []) {
+    if (!/^(Import|Export)/.test(type)) continue
+    if (start) breaks.push([start, '\n'])
+    if (!/\s/.test(lean.code[start + 6])) breaks.push([start + 6, ' '])
   }
-  const byStart = new Map(pieces.map((piece, i) => [piece.start, i]))
-  const markAt = (i, mark) => pieces[i]?.mark && code[pieces[i].start] === mark
-  const empty = new Set()
-  const walk = node => {
-    if (!node || typeof node !== 'object') return
-    if (node.type === 'EmptyStatement') empty.add(node.start)
-    if (node.type === 'ArrowFunctionExpression' && !node.async && node.params.length === 1 && node.params[0].type === 'Identifier') {
-      const param = byStart.get(node.params[0].start)
-      if (pieces[param - 1]?.start === node.start && markAt(param - 1, '(') && markAt(param + 1, ')')) pieces[param - 1].left = pieces[param + 1].left = true
-    }
-    if (node.type === 'NewExpression' && !node.arguments.length && code[node.end - 1] === ')') {
-      const close = byStart.get(node.end - 1)
-      if (markAt(close, ')') && markAt(close - 1, '(') && /[;,:)}\]]/.test(code[pieces[close + 1]?.start]) && pieces[close + 1].mark) pieces[close - 1].left = pieces[close].left = true
-    }
-    for (const key in node) walk(node[key])
-  }
-  walk(before)
-  pieces.forEach((piece, i) => { if (markAt(i, ';') && markAt(i + 1, '}') && !empty.has(piece.start)) piece.left = true })
-  const parts = [code.slice(0, pieces[0].start)]
-  let length = parts[0].length
-  let previous = null
-  for (const piece of pieces) {
-    piece.at = length
-    if (piece.left) continue
-    if (previous) {
-      const gap = between(previous, piece, code.slice(previous.end, piece.start))
-      parts.push(gap)
-      piece.at = length += gap.length
-    }
-    parts.push(code.slice(piece.start, piece.end))
-    length += piece.end - piece.start
-    previous = piece
-  }
-  const last = pieces[pieces.length - 1]
-  const tail = code.slice(last.end)
-  parts.push(/^\s*$/.test(tail) ? (tail.includes('\n') ? '\n' : '') : tail)
-  const out = parts.join('')
-  if (out.length >= code.length) return null
-  const changed = difference(before, parse(out, options))
+  const out = new MagicString(lean.code)
+  for (const [at, gap] of breaks) out.appendLeft(at, gap)
+  const text = out.toString()
+  if (text.length >= code.length) return null
+  const changed = difference(parse(code, parsing(module)), parse(text, parsing(module)))
   if (changed) throw new Error('withoutBlanks changed the program at ' + changed + ': build with SLATEBOX_KEEP_COMMENTS=1 and report it')
-  const starts = text => { const at = [0]; for (let i = text.indexOf('\n'); i !== -1; i = text.indexOf('\n', i + 1)) at.push(i + 1); return at }
-  const oldStarts = starts(code), newStarts = starts(out)
-  const lineOf = (lines, offset) => { let lo = 0, hi = lines.length - 1; while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (lines[mid] <= offset) lo = mid; else hi = mid - 1 } return lo }
-  const at = (line, column) => {
-    const offset = (oldStarts[line] ?? code.length) + column
-    let lo = 0, hi = pieces.length - 1
-    if (offset < pieces[0].start) return [lineOf(newStarts, offset), offset - newStarts[lineOf(newStarts, offset)]]
-    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (pieces[mid].start <= offset) lo = mid; else hi = mid - 1 }
-    const piece = pieces[lo]
-    const moved = piece.at + Math.min(offset - piece.start, piece.end - piece.start)
-    const newLine = lineOf(newStarts, moved)
-    return [newLine, moved - newStarts[newLine]]
-  }
-  return { code: out, at }
+  if (!map) return { code: text }
+  // (Terser leaves out the sources' own text)
+  const { sources, names, mappings } = lean.map
+  return { code: text, map: { ...map, sources, names, sourcesContent: sources.map(source => map.sourcesContent?.[map.sources.indexOf(source)] ?? null), mappings: moveMappings(mappings, lean.code, breaks) } }
 }
 
-/** Where two parsed programs first differ, node for node (their places in the text aside): a path, or null. */
-function difference(a, b, path = 'Program') {
+/** Where two parsed programs first differ, node for node (their places in the text and how a word or a number is typed aside): a path, or null. */
+export function difference(a, b, path = 'Program') {
   if (a === b) return null
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return a !== a && b !== b ? null : path
   if (a instanceof RegExp || b instanceof RegExp) return String(a) === String(b) ? null : path
   if (Array.isArray(a) !== Array.isArray(b)) return path
-  const own = node => Object.keys(node).filter(key => key !== 'start' && key !== 'end' && key !== 'loc' && key !== 'range')
+  // (a block of one statement that declares nothing is that statement)
+  const bare = node => { while (node.type === 'BlockStatement' && node.body.length === 1 && !/Declaration$/.test(node.body[0].type)) node = node.body[0]; return node }
+  if (a.type !== b.type) { a = bare(a); b = bare(b) }
+  // (a template's text as it was typed, `\n` or a line break, can be read by the tag before it and by nothing else)
+  const typed = /\.quasi@\d+\.quasis@\d+\.\d+\.value@\d+$/.test(path)
+  const own = node => Object.keys(node).filter(key => !/^(start|end|loc|range)$/.test(key) && !(key === 'raw' && (node.type === 'Literal' || ('cooked' in node && !typed))))
   const keys = own(a)
-  if (keys.length !== own(b).length) return path + ' (' + keys + ' / ' + own(b) + ')'
+  if (a.type !== b.type || keys.length !== own(b).length) return path + ' (' + (a.type ?? keys) + ' / ' + (b.type ?? own(b)) + ')'
   for (const key of keys) {
     const found = difference(a[key], b[key], path + '.' + key + (a.type ? '@' + a.start : ''))
     if (found) return found
@@ -285,21 +224,31 @@ function difference(a, b, path = 'Program') {
   return null
 }
 
-/** A source map's mappings once withoutBlanks moved the generated text: each segment goes where its place went. */
-export function moveMappings(mappings, at) {
-  const moved = []
+/** A source map's mappings once `breaks` ([offset, text], in order) went into the code: each segment moves with its place. */
+export function moveMappings(mappings, code, breaks) {
+  const moved = [[]]
+  let offset = 0, k = 0, column = 0
+  const lines = code.split('\n')
   decode(mappings).forEach((segments, line) => {
-    for (const segment of segments) {
-      const [newLine, newColumn] = at(line, segment[0])
-      ;(moved[newLine] ??= []).push([newColumn, ...segment.slice(1)])
+    // column: what this line's places move by, since the last line that starts here
+    column = 0
+    const put = to => {
+      for (; k < breaks.length && breaks[k][0] <= to; k++) {
+        if (breaks[k][1] === '\n') { moved.push([]); column = offset - breaks[k][0] } else column += breaks[k][1].length
+      }
     }
+    for (const segment of segments) {
+      put(offset + segment[0])
+      moved[moved.length - 1].push([segment[0] + column, ...segment.slice(1)])
+    }
+    if (line < lines.length) { put(offset + lines[line].length); offset += lines[line].length + 1 }
+    moved.push([])
   })
-  for (let i = 0; i < moved.length; i++) moved[i] = (moved[i] ?? []).sort((x, y) => x[0] - y[0])
   return encode(moved)
 }
 
 /** Names the blank pass in the chunk hashes: change it whenever withoutBlanks writes different bytes. */
-export const BLANKS_PASS = 'slatebox-strip-blanks/2'
+export const BLANKS_PASS = 'slatebox-strip-blanks/3 terser ' + createRequire(import.meta.url)('terser/package.json').version
 
 /**
  * stripBlanks(): the blanks between tokens go too (withoutBlanks), not only those that start a line (stripIndent, which
@@ -319,20 +268,19 @@ export function stripBlanks() {
     augmentChunkHash() {
       if (process.env.SLATEBOX_KEEP_COMMENTS !== '1') return BLANKS_PASS
     },
-    generateBundle(options, bundle) {
+    async generateBundle(options, bundle) {
       if (process.env.SLATEBOX_KEEP_COMMENTS === '1') return
       for (const output of Object.values(bundle)) {
         if (output.type !== 'chunk') continue
-        const lean = withoutBlanks(output.code, { module: options.format === 'es' })
-        if (!lean) continue
-        output.code = lean.code
-        if (output.map) output.map.mappings = moveMappings(output.map.mappings, lean.at)
         const mapFile = bundle[output.fileName + '.map']
-        if (mapFile?.type === 'asset') {
-          const map = JSON.parse(String(mapFile.source))
-          map.mappings = moveMappings(map.mappings, lean.at)
-          mapFile.source = JSON.stringify(map)
-        }
+        const written = mapFile?.type === 'asset' ? JSON.parse(String(mapFile.source)) : null
+        const lean = await withoutBlanks(output.code, { module: options.format === 'es', map: written ?? output.map })
+        if (!lean) continue
+        // (vite's own last line, which names the map, is a comment)
+        const names = /\n\/\/# sourceMappingURL=\S+\s*$/.exec(output.code)?.[0] ?? ''
+        output.code = lean.code + names
+        if (output.map) for (const key of ['sources', 'names', 'sourcesContent', 'mappings']) output.map[key] = lean.map[key]
+        if (written) mapFile.source = JSON.stringify(lean.map)
       }
     },
   }
