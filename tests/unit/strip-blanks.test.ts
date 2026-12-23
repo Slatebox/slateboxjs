@@ -55,6 +55,27 @@ describe('withoutBlanks', () => {
     expect(out.code).toBe('import {a as b}from"./x.mjs";\nexport {b as c};\nexport default function(){return import("./y.mjs")}\n')
   })
 
+  it('takes out a semicolon before a closing brace, and keeps one that is a statement of its own', () => {
+    const code = 'let n = 0; function f() { n++; if (n > 9); } function g() { for (; n < 5; n++); }\nclass C { x = 1; } do { f(); } while (n < 3); g(); switch (n) { case 5: n = 7; }\nreturn [n, new C().x, `${n};}`];'
+    const out = withoutBlanks(code, { module: false })
+    expect(out.code).toBe('let n=0;function f(){n++;if(n>9);}function g(){for(;n<5;n++);}class C{x=1}do{f()}while(n<3);g();switch(n){case 5:n=7}return[n,new C().x,`${n};}`];')
+    expect(run(out.code)).toEqual(run(code))
+  })
+
+  it('takes the brackets off a lone plain parameter of an arrow function, and off no other', () => {
+    const code = 'const f = (a) => a + 1, g = (a, b) => a - b, h = ({ a }) => a, d = (a = 2) => a, r = (...a) => a.length, n = () => 4, k = async (a) => a;\nfunction w() { return (a) => (b) => a * b; }\nreturn [f(1), g(3, 1), h({ a: 5 }), d(), r(1, 2), n(), w()(3)(4), typeof k(1).then, [1, 2].map((x) => ({ x }))]'
+    const out = withoutBlanks(code, { module: false })
+    expect(out.code).toBe('const f=a=>a+1,g=(a,b)=>a-b,h=({a})=>a,d=(a=2)=>a,r=(...a)=>a.length,n=()=>4,k=async(a)=>a;function w(){return a=>b=>a*b}return[f(1),g(3,1),h({a:5}),d(),r(1,2),n(),w()(3)(4),typeof k(1).then,[1,2].map(x=>({x}))]')
+    expect(run(out.code)).toEqual(run(code))
+  })
+
+  it('takes the empty brackets off a new object where the expression ends, and nowhere else', () => {
+    const code = 'const a = new Map(), b = new Map().size, c = [new Set()], d = new (class { x = 1; })(), e = new Set([1]);\nconst f = () => new Date(); let g = new Map()\nreturn [a.size, b, c.length, d.x, e.size, typeof f(), g.size]'
+    const out = withoutBlanks(code, { module: false })
+    expect(out.code).toBe('const a=new Map,b=new Map().size,c=[new Set],d=new(class{x=1}),e=new Set([1]);const f=()=>new Date;let g=new Map();return[a.size,b,c.length,d.x,e.size,typeof f(),g.size]')
+    expect(run(out.code)).toEqual(run(code))
+  })
+
   it('returns null when there is nothing to take out', () => {
     expect(withoutBlanks('a=1;b=2', { module: false })).toBeNull()
   })

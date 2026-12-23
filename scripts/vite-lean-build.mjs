@@ -170,7 +170,10 @@ export function stripIndent() {
  * The code without the blanks between its tokens (see stripBlanks): every token and every kept comment (the pure
  * annotations, legal notices) stays exactly as it was, in its place; between two of them goes nothing, or one space
  * where the two would otherwise read as one token (`return a`, `a - -b`, `/x/ in y`), or a semicolon where the line
- * break ended a statement (a semicolon the parser inserted), or a newline after a line comment. The result is parsed
+ * break ended a statement (a semicolon the parser inserted), or a newline after a line comment. A semicolon right before
+ * a closing brace goes too: the brace ends the statement (one that is a statement of its own, `if(a);`, stays); so do
+ * the brackets around an arrow function's one plain parameter (`(a)=>a`), and
+ * the empty ones of a `new Map()` that ends there. The result is parsed
  * again and must be the same program, node for node, or the build stops. → { code, at(line, column) → [line, column]:
  * where a place in the old text is in the new } | null (nothing to take out)
  * @param {string} code @param {{ module?: boolean }} [options]
@@ -182,7 +185,7 @@ export function withoutBlanks(code, { module = true } = {}) {
   const ended = new Set()
   const before = parse(code, {
     ...options,
-    onToken: token => { if (token.end > token.start) pieces.push({ start: token.start, end: token.end, regex: token.type.label === 'regexp' }) },
+    onToken: token => { if (token.end > token.start) pieces.push({ start: token.start, end: token.end, regex: token.type.label === 'regexp', mark: /^[;,:{}()[\]]$/.test(token.type.label) }) },
     onComment: (block, _text, start, end) => pieces.push({ start, end, line: !block }),
     onInsertedSemicolon: at => ended.add(at),
   })
@@ -210,18 +213,38 @@ export function withoutBlanks(code, { module = true } = {}) {
     if ((x === '-' && y === '>') || (x === '<' && code.startsWith('!--', b.start))) return ' '
     return ''
   }
+  const byStart = new Map(pieces.map((piece, i) => [piece.start, i]))
+  const markAt = (i, mark) => pieces[i]?.mark && code[pieces[i].start] === mark
+  const empty = new Set()
+  const walk = node => {
+    if (!node || typeof node !== 'object') return
+    if (node.type === 'EmptyStatement') empty.add(node.start)
+    if (node.type === 'ArrowFunctionExpression' && !node.async && node.params.length === 1 && node.params[0].type === 'Identifier') {
+      const param = byStart.get(node.params[0].start)
+      if (pieces[param - 1]?.start === node.start && markAt(param - 1, '(') && markAt(param + 1, ')')) pieces[param - 1].left = pieces[param + 1].left = true
+    }
+    if (node.type === 'NewExpression' && !node.arguments.length && code[node.end - 1] === ')') {
+      const close = byStart.get(node.end - 1)
+      if (markAt(close, ')') && markAt(close - 1, '(') && /[;,:)}\]]/.test(code[pieces[close + 1]?.start]) && pieces[close + 1].mark) pieces[close - 1].left = pieces[close].left = true
+    }
+    for (const key in node) walk(node[key])
+  }
+  walk(before)
+  pieces.forEach((piece, i) => { if (markAt(i, ';') && markAt(i + 1, '}') && !empty.has(piece.start)) piece.left = true })
   const parts = [code.slice(0, pieces[0].start)]
   let length = parts[0].length
-  for (let i = 0; i < pieces.length; i++) {
-    const piece = pieces[i]
-    if (i) {
-      const gap = between(pieces[i - 1], piece, code.slice(pieces[i - 1].end, piece.start))
-      parts.push(gap)
-      length += gap.length
-    }
+  let previous = null
+  for (const piece of pieces) {
     piece.at = length
+    if (piece.left) continue
+    if (previous) {
+      const gap = between(previous, piece, code.slice(previous.end, piece.start))
+      parts.push(gap)
+      piece.at = length += gap.length
+    }
     parts.push(code.slice(piece.start, piece.end))
     length += piece.end - piece.start
+    previous = piece
   }
   const last = pieces[pieces.length - 1]
   const tail = code.slice(last.end)
@@ -276,7 +299,7 @@ export function moveMappings(mappings, at) {
 }
 
 /** Names the blank pass in the chunk hashes: change it whenever withoutBlanks writes different bytes. */
-export const BLANKS_PASS = 'slatebox-strip-blanks/1'
+export const BLANKS_PASS = 'slatebox-strip-blanks/2'
 
 /**
  * stripBlanks(): the blanks between tokens go too (withoutBlanks), not only those that start a line (stripIndent, which
