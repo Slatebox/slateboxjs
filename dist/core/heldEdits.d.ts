@@ -50,7 +50,7 @@ export declare const heldMethods: {
      * Nothing is handed to the host again for what it already has, and no words of the room's are: a store that is ahead of the
      * room keeps its own until the next save, as for any page. It is told once when a teammate's deletion won.
      */
-    layHeld(this: any, rebuilt?: boolean): Promise<void>;
+    layHeld(this: any, rebuilt: boolean, joining: boolean): Promise<void>;
     /**
      * A whole slate about to go to the room, with the notes that are gone in `removed`: those the host says it takes away, every
      * note this page had in its history, this person took away before (onTakenAway) or the room says was deleted, and those the

@@ -12,6 +12,7 @@
  * and redone by the host, in the same history as the drawing's steps.
  */
 import { type SlateJSON } from "./Serialization";
+import type { SlateChanges } from "./ownSteps";
 export interface UndoRedoOptions {
     enabled?: boolean;
     maxHistory?: number;
@@ -180,6 +181,12 @@ export declare class UndoRedo {
      * when this slate keeps no history.
      */
     beforeRemote(): SlateJSON | null;
+    /**
+     * What changed on the slate since `before` ({@link beforeRemote}), by name (ownSteps.ts): a host that replaces the whole
+     * slate as a step of its person's own says it with the replacement (`did`), as an undo does. Undefined where no room was
+     * joined.
+     */
+    changesSince(before: SlateJSON | null, now?: SlateJSON | null): SlateChanges | undefined;
     /**
      * Other people's changes were applied to the slate (ordinary edits, or a
      * whole-slate replacement from their undo or redo). Records are whole slates,

@@ -7,8 +7,8 @@ export declare function installRoom(target: {
 }, methods: Record<string, unknown>): void;
 export type RoomMethods = typeof roomMethods;
 export declare const byStamp: (a: RoomEntry, b: RoomEntry) => number;
-/** When the host put an earlier version back that this slate still is (its mark, by the restore), or 0. */
-export declare const restoredAt: (o: any) => number;
+/** Which fields this engine knows, by number: every replacement it sends says so (solidKeep.ts KEPT_OPTIONS). */
+export declare const KNOWN_FIELDS = 2;
 export declare const roomMethods: {
     /** The room itself (init's second half, once the room's code is here): yjs, the host's details, the provider and presence. */
     joinRoom(this: any): Promise<void>;
@@ -36,7 +36,28 @@ export declare const roomMethods: {
      * could land on top of later work by another.
      */
     applyRemoteChanges(this: any, keys: Iterable<string>, joining?: boolean): void;
+    /**
+     * Whether this package is from before the version put back that this slate is built on, so it is not drawn over it. People's
+     * clocks differ, so a stamp is not held against the time of the restore where the room's own order can tell instead:
+     *
+     * - A whole-slate replacement says which version put back its slate is built on. One built on an earlier one, or on none,
+     *   would take the restored slate away, whenever it was sent: a page may have been open since before. (One from an engine
+     *   that does not say so goes by its stamp.) What such a page's step changed itself is still drawn (ownSteps.ts).
+     * - Any other change is from before when its stamp is within what the room held then (`seen`): every page that had the
+     *   room writes later ones from then on, whatever its clock. One written `away` from the room may be from either side: it is
+     *   taken when it arrives, as the host's store takes that page's save, and not when joining, when the store has it.
+     * - Where the host does not know how far the room went, only what the room holds as this page joins goes by the time of the
+     *   restore. What arrives after that is new: the document this page opened is later than the restore.
+     */
+    beforeRestore(this: any, { type, data, timestamp, away }: any, joining: boolean): boolean;
+    /**
+     * Whether the package is drawn on the slate as it stands. A record that the room was told of a trade changes nothing on the
+     * canvas, and a whole slate is what the slate is built from, not on top of it.
+     */
+    goesOnTop(this: any, key: string, pkg: SlatePackage, joining: boolean): boolean;
     latestLabels(this: any, labelIds: Set<string>): Map<string, string>;
+    /** Apply packages in the order they were written (see applyInOrder). */
+    applySorted(this: any, entries: RoomEntry[]): Promise<void> | void;
     /**
      * Apply packages in the given order. Returns nothing when all of them could be
      * applied at once, or a promise when one had to wait for notes to be drawn or
@@ -52,7 +73,7 @@ export declare const roomMethods: {
      */
     rebuildFrom(this: any, replacement: RoomEntry & {
         stamp: Stamp;
-    }): Promise<void>;
+    }, joining?: boolean): Promise<void>;
     /** The room has been synced with (or lost). */
     roomSynced(this: any, synced: boolean): void;
     /**
@@ -61,10 +82,12 @@ export declare const roomMethods: {
      * that lost to a later one. True means skip it; otherwise it becomes the latest.
      */
     staleLineChange(this: any, key: string, pkg: SlatePackage): boolean;
-    /** The latest whole-slate replacement the room holds. */
+    /** The latest whole-slate replacement the room holds, of those this slate may take (see beforeRestore). */
     newestReplacement(this: any): (RoomEntry & {
         stamp: Stamp;
     }) | null;
+    /** Where a replacement stands to the one this slate is built on: later (over 0), the same (0) or earlier. */
+    toBaseline(this: any, stamp: Stamp): number;
     /** Take replacements that lost to a later one out of the room. */
     dropOlderReplacements(this: any, keep: {
         key: string;
@@ -93,12 +116,6 @@ export declare const roomMethods: {
      * decided the winner.
      */
     pruneSupersededLineProperty(this: any, data: any): void;
-    /**
-     * Track this client's pointer over the canvas and broadcast its WORLD
-     * position (via the SVG CTM, so it's pan/zoom-independent) to peers. Remote
-     * clients render it through renderCursor(). Throttled to ~25fps.
-     */
-    setupCursorTracking(this: any): void;
     /** Remove every rendered remote cursor (drops/reconnects, disconnect). */
     clearRemoteCursors(this: any): void;
     /**

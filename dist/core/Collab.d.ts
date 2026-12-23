@@ -72,6 +72,15 @@ export interface CollabUser {
         x: number;
         y: number;
     };
+    /** Which view of the slate they have open, as their page says (updateUserData). */
+    view?: "2d" | "3d";
+    /** The height they are dragging now in 3D, before it is saved. Never stored. */
+    drag?: {
+        ids: string[];
+        thickness?: number;
+        depth?: number;
+        base?: number;
+    };
 }
 export type CollabPackage = SlatePackage;
 /**
@@ -123,10 +132,16 @@ export declare class Collab {
     private clock;
     /** The whole-slate replacement this slate was last built on, if any. */
     private baseline;
+    /** The version put back that this slate is built on, if any. */
+    private restored?;
     /** Packages from the room still being applied, one after the other. */
     private applying;
     /** Whether this client has the room: its first exchange with the relay is done. */
     private synced;
+    /** The slate as it was when this page last lost the room (ownSteps.ts); null while it has it. */
+    private awayFrom?;
+    /** Whether the first exchange with the relay is done: until then this slate is the stored one, just opened. */
+    private joined?;
     /** The newest trade the host has told of, per note (see settleTrades). */
     private trades;
     /**
@@ -192,6 +207,10 @@ export declare class Collab {
     private holding;
     private joinRoom;
     private writeToRoom;
+    /** How far the room goes, for the host's saves (ownSteps.ts): here once a room is joined. */
+    roomTime?: () => number | undefined;
+    /** Draw a teammate's pointer (pointers.ts): here once a room is joined. */
+    renderCursor?: (user: CollabUser) => void;
     private foldHeld?;
     private renewInPlace;
     constructor(slate: Slate, options?: CollabOptions);
@@ -302,7 +321,11 @@ export declare class Collab {
     private writeTrades;
     /** Stamp for a package this client is about to write: later than all it has seen. */
     private tick;
-    private sawTime;
+    /**
+     * What this page writes next is later than this. For a host too: a stored slate that says how far its room had gone
+     * (roomTime below) says it here once it is loaded, since the relay may have dropped the room meanwhile.
+     */
+    sawTime(timestamp: unknown): void;
     /**
      * The replacement this slate is built on: the one this client last applied or
      * wrote, or the one the loaded document says it already holds, whichever is
@@ -319,6 +342,8 @@ export declare class Collab {
      * must not send the clients that load it back to the room's copy.
      */
     documentLoaded(): void;
+    /** This slate is built on a version put back, by its document or by someone's replacement of a slate that was. */
+    private takeRestored;
     private adoptBaseline;
     /**
      * Execute a single collab package using the Invoker.
@@ -334,11 +359,6 @@ export declare class Collab {
      */
     updateUserData(data: Record<string, any>): void;
     updateCursor(x: number, y: number): void;
-    /**
-     * Render a remote cursor on the canvas, reusing its group across updates so
-     * frequent cursor moves don't thrash the DOM.
-     */
-    renderCursor(user: CollabUser): void;
     /**
      * Get all connected collaboration users.
      */

@@ -2,6 +2,30 @@ type XY = {
     x: number;
     y: number;
 };
+type Move = {
+    kind: 'move';
+    end: XY;
+};
+type Cubic = {
+    kind: 'cubic';
+    start: XY;
+    first: XY;
+    second: XY;
+    end: XY;
+};
+type Arc = {
+    kind: 'arc';
+    start: XY;
+    end: XY;
+    center: XY;
+    axisX: XY;
+    axisY: XY;
+    angle: number;
+    sweep: number;
+};
+type Segment = Move | Cubic | Arc;
+/** A path as moves, cubics (a straight line is one with its controls at its ends) and arcs about their middles. */
+export declare function readSegments(path: string): Segment[];
 export declare function pathBBox(path: string): {
     x: number;
     y: number;

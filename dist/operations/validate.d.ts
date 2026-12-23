@@ -14,7 +14,11 @@ export interface ValidateOptions extends ContractOptions {
      * (null for a CONNECTOR_UNSET_KEYS key), as the line was before the edit it takes back set one.
      */
     unset?: boolean;
-    /** A plan the server already carried out, applied again (ApplyOptions.replay): what it took off stays off. */
+    /**
+     * A plan the server already carried out, applied again (ApplyOptions.replay): what it took off stays off. It can be
+     * from a newer version than this page's, so a kind, a field, a key or a field of a key's value that is not known here
+     * is no error: it is taken out of `plan`, which this changes, and the rest is applied.
+     */
     replay?: boolean;
 }
 export declare function validatePlan(plan: any, options?: ValidateOptions): SlateOperationValidation;

@@ -37,11 +37,16 @@ export declare const NOTE_ID_PATTERN: RegExp;
 export declare const CONNECTOR_ID_MAX_LENGTH = 200;
 /** The fonts the Slatebox app offers (its picker list plus the default, Manrope). */
 export declare const DEFAULT_FONTS: readonly string[];
-/** What an instance may change about the contract: its own fonts, shapes and limits. */
+/** What an instance may change about the contract: its own fonts, shapes and limits, and the smallest note a plan may make. */
 export interface ContractOptions {
     fonts?: readonly string[];
     shapes?: readonly string[];
     limits?: Partial<Limits>;
+    /**
+     * The least width and height a plan may give a note, 2 unless said (a peg or a hole of a part). A saved plan applied
+     * again (replay) is taken with the sizes it has.
+     */
+    noteMin?: number;
 }
 export declare function contractLists(options?: ContractOptions): Lists;
 export declare function contractLimits(options?: ContractOptions): Limits;

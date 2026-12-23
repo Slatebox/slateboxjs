@@ -13,6 +13,23 @@ export interface Stamp {
     t: number;
     c: number;
     k?: string;
+    /** The replacement has what an older page's lacked, and so has a slate built on it (solidKeep.ts). */
+    kept?: 1;
+}
+/**
+ * How the key (`k`) of the marker starts that a host stores with an earlier version it put back: `restored_<t>`. One that
+ * says no more than that names its restore by its time.
+ */
+export declare const RESTORED = "restored_";
+/**
+ * An earlier version a host put back (options.collabBaseline of the document it stored then). What the room held before
+ * it is not drawn over it, whatever people's clocks say (collabRoom.beforeRestore).
+ */
+export interface Restored {
+    /** Which one: a later one is higher. The host's clock, and later than the last whole-slate replacement it knew of. */
+    all: number;
+    /** How far the room went then, in its own stamps, as the pages' saves last said (Collab.roomTime). Absent: not known. */
+    seen?: number;
 }
 export declare function compareStamps(a: Stamp, b: Stamp): number;
 export declare const REPLACED = "onSlateReplaced";

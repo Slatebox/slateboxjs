@@ -9,7 +9,7 @@ import { checkPart, isNotePart } from "./part";
 import { checkCite, isNoteCite } from "./cite";
 export { checkPart, isNotePart, checkCite, isNoteCite };
 /** The error sentence for an artwork value (null is allowed: it takes the artwork off), or null. */
-export declare function checkArtwork(value: unknown, label: string): string | null;
+export declare const checkArtwork: (value: unknown, label: string) => string | null;
 /** artwork, role, part, cite. */
 export declare const ARTWORK_KEYS: Record<string, NodeKey>;
 /**

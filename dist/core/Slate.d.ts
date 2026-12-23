@@ -245,6 +245,12 @@ export interface SlateOptions {
         id?: string;
         t: number;
         c: number;
+        k?: string;
+        /** The document has what an older page's replacement lacked (solidKeep.ts). */
+        kept?: 1;
+        /** From a host that put an earlier version back: what the room holds from before it is not applied (collabShared.ts Restored). */
+        all?: number;
+        seen?: number;
     };
     /**
      * The note and card trades the stored slate records (see Collab.NoteTrade), put on the document
@@ -305,6 +311,8 @@ export interface SlateOptions {
         overrides?: Record<string, any>;
         v?: number;
     };
+    /** The slate's real size and 3D (operations slate key space3d); absent, it has none yet. */
+    space3d?: import("../solid/types").Space3d;
     layoutType?: "manual" | "auto";
     disableAutoLayoutOfManuallyPositionedNodes?: boolean;
     nodeOrder?: string[];
@@ -479,6 +487,8 @@ export declare class Slate {
      * Used for state changes: node add/remove, selection changes, zoom changes.
      */
     announce(msg: string, news?: boolean): void;
+    /** Announce a new note: once it is there, or once the gesture that made it is done with it. */
+    announceAdded(node: Node): void;
     /**
      * Run `fn` without live-region announcements, for a caller that will describe the
      * whole action in one announcement of its own.
@@ -588,7 +598,11 @@ export declare class Slate {
     ownStep<T>(change: () => T | Promise<T>): Promise<T>;
     /** True while {@link othersChange} draws someone else's change: nothing it sends is this person's step. */
     drawingOthersChange(): boolean;
-    /** Broadcast types that change the viewport/presence, not document state. */
+    /**
+     * Broadcast types that change the viewport/presence, not document state. One list with the room's, so the two cannot
+     * part. UndoRedo already moved the history pointer before broadcasting REPLACED; recording it again would create a
+     * duplicate step.
+     */
     private static readonly NON_UNDOABLE;
     /** Queue onSlateChanged packages until flushEmits() (v1 collab-init timing). */
     deferEmits(): void;

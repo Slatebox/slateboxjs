@@ -153,6 +153,16 @@ export interface NodeOptions {
     sbPart?: import("../operations/infographic").NotePart | null;
     /** The facts the note shows and their sources (operations key cite; the app reads it, the engine keeps it). */
     cite?: import("../operations/keys/cite").NoteCite | null;
+    /** What the note is in 3D (operations key solid; limits in keys/solidRules.ts). Lengths in slate units; absent is automatic. */
+    solidKind?: "add" | "cut" | "flat";
+    /** How thick it is when it is solid. */
+    solidThickness?: number;
+    /** How deep it goes when it is a hole; absent, all the way through. */
+    solidDepth?: number;
+    /** The height of its underside over the floor; absent, it rests on what holds it. */
+    solidBase?: number;
+    /** How it stands up when presented: at most one word each of body, material and pose ("ball glass"). For showing only. */
+    solidForm?: string;
     /** Provenance of a note drawn by an outside model, written as data-sb-accent ("raster", "svg"). */
     sbAccent?: string | null;
     customRender?: (group: G, options: NodeOptions) => void;

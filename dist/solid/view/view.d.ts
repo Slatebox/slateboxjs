@@ -1,0 +1,247 @@
+import type { Margins, SolidCast, SolidGhost, SolidPeer, SolidShot, SolidView, SolidViewOptions, ViewBox, ViewName, ViewProblem } from "../types";
+import { angleOf, axes, frameOf, lookAt, nearestTurn, project, unitsPerPixel, type CameraState, type Screen } from "./camera";
+import { resolveShapePath, shapePathAt } from "../../core/ShapeRegistry";
+import { Atlas } from "./atlas";
+import { Content } from "./content";
+import { paintFlat, pictureUrls } from "./fills";
+import { parseArtwork } from "../../operations/artwork-sanitize";
+import { cssColor } from "./look";
+import { Pace } from "./pace";
+import { SolidScene } from "./scene";
+/** What a presentation uses of the view (solid-stage.ts, a file of its own). */
+export declare const KIT: {
+    angleOf: typeof angleOf;
+    axes: typeof axes;
+    FLAT: CameraState;
+    frameOf: typeof frameOf;
+    lookAt: typeof lookAt;
+    nearestTurn: typeof nearestTurn;
+    project: typeof project;
+    unitsPerPixel: typeof unitsPerPixel;
+    ZOOM: {
+        min: number;
+        max: number;
+    };
+    Atlas: typeof Atlas;
+    cssColor: typeof cssColor;
+    pictureUrls: typeof pictureUrls;
+    paintFlat: typeof paintFlat;
+    resolveShapePath: typeof resolveShapePath;
+    shapePathAt: typeof shapePathAt;
+    EVERYDAY: import("./scene").Answers;
+    ROW: number;
+    SHADOW_V: string;
+    SHADOW_F: string;
+    Pace: typeof Pace;
+    parseArtwork: typeof parseArtwork;
+};
+/** What a presentation answers where there is no 3D to be had. */
+export declare const NO_STAGE: {
+    shot: () => Promise<void>;
+    prepare: () => Promise<boolean>;
+    snapshot: () => Promise<Blob>;
+};
+/** The angles of the buttons. Front and Side look a little down, so that the floor is still a floor. */
+export declare const ANGLES: Record<ViewName, {
+    turn: number;
+    tilt: number;
+}>;
+/** Past so many solids, words and edges are left out. */
+export declare const MOST: {
+    laptop: number;
+    phone: number;
+};
+export declare class View implements SolidView {
+    readonly options: SolidViewOptions;
+    readonly root: HTMLDivElement;
+    readonly back: HTMLDivElement;
+    private readonly over;
+    private readonly voice;
+    readonly scene: SolidScene;
+    readonly content: Content;
+    private readonly mirror;
+    private readonly handles;
+    private readonly signs;
+    private readonly peers;
+    private readonly ghostTags;
+    private readonly undo;
+    /** For a presentation: only shots move it, and nothing but them is heard. The stage does what is asked of it, once its file is here. */
+    private readonly presenting;
+    private stage;
+    private staged;
+    private readonly calm;
+    camera: CameraState;
+    screen: Screen;
+    private anim;
+    private request;
+    private last;
+    gone: boolean;
+    private opened;
+    private wantsPlace;
+    private wantsPaint;
+    private lost;
+    dead: boolean;
+    private drag;
+    private readonly touches;
+    private pinch;
+    private held;
+    private pointer;
+    private lastTap;
+    private users;
+    private asked;
+    private told;
+    private readonly moving;
+    ratio: number;
+    private slow;
+    private coarse;
+    private rested;
+    private reach;
+    /** The change shown on this screen until the build that holds it arrives. */
+    private waiting;
+    constructor(host: HTMLElement, options: SolidViewOptions);
+    /** What does as a presentation asks, once its file is here. */
+    private acting;
+    readonly work: {
+        main: string[] | "all" | null;
+        ghosts: boolean;
+        busy: boolean;
+        began: number;
+    };
+    private built;
+    /** What every build is asked for: a talk comes near, so its curves are as fine as they are anywhere. */
+    private get coarser();
+    refresh(noteIds?: string[]): void;
+    setGhosts(list: SolidGhost[]): void;
+    /** One build at a time, and changes that come while it runs are gathered into the next. */
+    private run;
+    /** Long work, with a turn for the page every few milliseconds: a tap is answered, and what moves goes on moving. */
+    private inTurns;
+    private size;
+    problem(code: ViewProblem, again?: boolean): void;
+    private afterBuild;
+    /** Whether a presentation has a slate to show. */
+    filled: boolean;
+    private measureReach;
+    /** The slate's own background, and light or dark to go with it. */
+    private dress;
+    private lookName;
+    private lookNow;
+    /** What the page shows behind a slate that sets no background. */
+    private pageColor;
+    private margins;
+    private still;
+    /** A narrow screen has less room to turn a wide slate in. */
+    private angle;
+    /** Where the camera is going, or is. */
+    private get goal();
+    private opening;
+    private open;
+    /** On the way to another place; a newer call takes over from where this one is. */
+    private go;
+    view(name: ViewName): void;
+    fit(): void;
+    /** Where layers were looked at from before they came apart, to go back to. */
+    private angleBefore;
+    frame2d(): ViewBox;
+    setLayers({ spread, hidden, faded }: {
+        spread: number;
+        hidden?: string[];
+        faded?: string[];
+    }): void;
+    shot(to: SolidShot, how?: {
+        ms?: number;
+        feel?: "smooth" | "soft" | "swoop";
+    }): Promise<void>;
+    cast(to: SolidCast): void;
+    prepare(to: SolidShot, cast: SolidCast): Promise<boolean>;
+    frameFor(to: Omit<SolidShot, "frame">, cast: SolidCast, margins: Margins): ViewBox;
+    scenes(): Promise<import("./solid-scenes").Scenes | null>;
+    snapshot(width: number, height: number): Promise<Blob>;
+    /** Something changed: one frame. */
+    invalidate(): void;
+    /** Words or pictures may need drawing again, once things are still. */
+    private repaint;
+    private tick;
+    private paint;
+    private draw;
+    /** Slow frames while something moves: from then on fewer pixels in every move, twice at most, and a small shadow. */
+    private watchSpeed;
+    /** Before a frame: a slow machine draws fewer pixels of what moves, and all of them once it stands still. */
+    private sharpen;
+    private drawnAt;
+    private resize;
+    /** Which of its places each name has, kept while the picture moves. */
+    private stood;
+    /** A name's places on the screen, the best first: those on its own part that nothing hides, and of them the ones where it is not in front of another part or of words. */
+    private spots;
+    private overlay;
+    select(ids: string[]): void;
+    private choose;
+    private get editable();
+    /** The one part or hole the handles are for. A hole with nothing left of what it cuts has no depth to show. */
+    private subject;
+    private value;
+    private under;
+    private length;
+    private showHandles;
+    /** Beside the chosen thing, on the side that is clear of it; nowhere when the camera looks almost straight down. */
+    private handlePlace;
+    /** A step is 5 units, or 1 mm when there is a real size. */
+    private step;
+    private grab;
+    private limit;
+    private dragValue;
+    private preview;
+    /** What was shown while it was only on this screen makes way for what is stored. */
+    private letGo;
+    private edit;
+    private setSolid;
+    private nudge;
+    private typed;
+    /** The notes that move with these: all that are chosen, and each one's group. */
+    private together;
+    private movePlan;
+    private snapped;
+    private moveBy;
+    private listen;
+    private turned;
+    /** The pointer, the wheel and the keys. */
+    private hear;
+    private measure;
+    private spot;
+    private sight;
+    private capture;
+    /** Before turning, the target is put on what is in the middle of the screen, so the slate turns about what is looked at. */
+    private pivot;
+    private reachMiddle;
+    private stop;
+    private down;
+    private move;
+    private up;
+    private cancel;
+    /** Gives up what is being dragged: everything is where it was. */
+    private dropDrag;
+    private tap;
+    private spanOf;
+    private pinchMove;
+    /** As in 2D: scroll moves the slate; with Ctrl, Command or a pinch it comes nearer, about the pointer. */
+    private wheel;
+    private hovering;
+    private invalidateHover;
+    private undoHover;
+    private point;
+    private overNote;
+    private hand;
+    /** Others see this pointer where it is on the slate, whatever it is over. */
+    private tellPointer;
+    private key;
+    private keepInSight;
+    private describe;
+    private announce;
+    setPeers(users: SolidPeer[]): void;
+    private dragged;
+    /** What others are dragging now, shown as they drag it and in their color. → whether anything changed */
+    private peerDrags;
+    private tagGhosts;
+    destroy(): void;
+}

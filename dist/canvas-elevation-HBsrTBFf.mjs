@@ -1,0 +1,2 @@
+const d=["e0","e1","e2","e3","e4"],y=Object.freeze({e0:[],e1:[{dx:0,dy:1,blur:1,opacity:.08},{dx:0,dy:4,blur:6,opacity:.08}],e2:[{dx:0,dy:2,blur:2,opacity:.08},{dx:0,dy:8,blur:12,opacity:.1}],e3:[{dx:0,dy:3,blur:3,opacity:.1},{dx:0,dy:14,blur:20,opacity:.12}],e4:[{dx:0,dy:4,blur:4,opacity:.12},{dx:0,dy:22,blur:32,opacity:.14}]});
+export {y as E,d as a};

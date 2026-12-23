@@ -36,6 +36,8 @@ export interface SlateRead {
     } | null;
     /** The style the slate wears ({id, overrides?, v}), or null. */
     style: Record<string, any> | null;
+    /** The slate's real size and 3D, the fields that are set ({mmPerUnit?, unit?, thickness?}), or null. */
+    space3d: Record<string, any> | null;
     /** The box around every note on the slate, or null when it has none. */
     bounds: {
         x: number;
@@ -59,7 +61,7 @@ export declare function readConnector(association: Record<string, any>): Record<
 /** Read a stored or live slate. Throws OperationPlanError invalid_selection (400) for a selection it cannot apply. */
 export declare function readSlate(input: any, selection?: ReadSelection): SlateRead;
 /** Slate options a document carries. Visibility and the app's own fields stay with the app. */
-export declare const DOCUMENT_OPTION_KEYS: readonly ["id", "name", "description", "enabled", "allowDrag", "followMe", "mindMapMode", "autoResizeNodesBasedOnText", "useLayoutQuadrants", "autoEnableDefaultFilters", "showbirdsEye", "sizeOfbirdsEye", "showMultiSelect", "showZoom", "showUndoRedo", "showStatus", "showLocks", "isTemplate", "basedOnTemplate", "allowCollaboration", "defaultLineColor", "style", "layoutType", "disableAutoLayoutOfManuallyPositionedNodes", "nodeOrder", "viewPort", "containerStyle"];
+export declare const DOCUMENT_OPTION_KEYS: readonly ["id", "name", "description", "enabled", "allowDrag", "followMe", "mindMapMode", "autoResizeNodesBasedOnText", "useLayoutQuadrants", "autoEnableDefaultFilters", "showbirdsEye", "sizeOfbirdsEye", "showMultiSelect", "showZoom", "showUndoRedo", "showStatus", "showLocks", "isTemplate", "basedOnTemplate", "allowCollaboration", "defaultLineColor", "style", "layoutType", "disableAutoLayoutOfManuallyPositionedNodes", "nodeOrder", "viewPort", "containerStyle", "space3d"];
 /**
  * The slate as the engine loads it ({options, nodes, shareId}): what the
  * engine's own serializer writes, without visibility flags, access keys,

@@ -39,20 +39,8 @@ export interface NoteGradient {
     radius?: number;
     stops: GradientStop[];
 }
-/** Elevation presets: e0 is flat; e1 to e4 are two-layer feDropShadow filters, softer and wider as they rise. */
-export declare const ELEVATIONS: readonly ["e0", "e1", "e2", "e3", "e4"];
-export type Elevation = (typeof ELEVATIONS)[number];
-/**
- * The two shadow layers of each preset, in canvas units at zoom 1. Fixed here so the canvas, the
- * portable export, the design-tools flattening and the PPTX writer draw the same shadow.
- * Layer: dx, dy, blur (feDropShadow stdDeviation), opacity of the shadow colour.
- */
-export declare const ELEVATION_LAYERS: Readonly<Record<Elevation, ReadonlyArray<{
-    dx: number;
-    dy: number;
-    blur: number;
-    opacity: number;
-}>>>;
+export { ELEVATIONS, ELEVATION_LAYERS } from "./elevation";
+export type { Elevation } from "./elevation";
 /** A soft coloured glow around a note (operations key `glow`, stored as options.glow). */
 export interface NoteGlow {
     color: string;

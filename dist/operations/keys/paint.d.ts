@@ -6,6 +6,7 @@
  * Pure: no DOM, so the app's server checks and stores these values too.
  */
 import type { NodeKey } from "./node";
+import { type ValueSpec } from "./values";
 import { type NoteGradient } from "../infographic";
 /** The shadow color a note's elevation uses when it sets none. */
 export declare const DEFAULT_SHADOW_COLOR = "#0b1220";
@@ -13,16 +14,16 @@ export declare const GLOW_LIMITS: Readonly<{
     minRadius: 1;
     maxRadius: 60;
 }>;
-/** One gradient stop {offset, color, opacity?}: the error sentence, or null. */
-export declare function checkGradientStop(stop: unknown, label: string): string | null;
 /** A list of 2 to 8 stops in ascending offset order: the first error sentence, or null. */
 export declare function checkGradientStops(stops: unknown, label: string): string | null;
+/** A gradient's stops, on a note or behind it. */
+export declare const stopsSpec: () => ValueSpec;
+/** The turn of a linear gradient, on a note or behind it. */
+export declare const ANGLE: ValueSpec;
 /** A note gradient (or null, which takes it off): the error sentence, or null when it is acceptable. */
 export declare function checkNoteGradient(value: unknown, label: string): string | null;
 /** A glow (or null): the error sentence, or null when it is acceptable. */
-export declare function checkNoteGlow(value: unknown, label: string): string | null;
-/** A gradient stop's JSON Schema (shared with the slate background's gradient.stops). */
-export declare function gradientStopSchema(): Record<string, any>;
+export declare const checkNoteGlow: (value: unknown, label: string) => string | null;
 /** fillGradient, elevation, shadowColor, glow. */
 export declare const PAINT_KEYS: Record<string, NodeKey>;
 export declare const PAINT_KEY_NAMES: string[];

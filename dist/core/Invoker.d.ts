@@ -5,6 +5,12 @@ export declare class Invoker {
     constructor(slate: Slate);
     /** Destroy the invoker, clearing all callback references */
     destroy(): void;
+    /** The note a package is about, when it is on this slate. */
+    private note;
+    /** Set these options of a note to what the package has for them; one it leaves out stays as it is. */
+    private give;
+    /** Slate options a package gives as they are stored, under the same names. */
+    private take;
     onZoom(pkg: SlatePackage): void;
     onNodePositioned(pkg: SlatePackage): void;
     onNodeLinkRemoved(pkg: SlatePackage): void;
@@ -12,8 +18,8 @@ export declare class Invoker {
     onNodeUnlocked(pkg: SlatePackage): void;
     onNodeLocked(pkg: SlatePackage): void;
     /**
-     * A note's plain data, set by chat and exec (operations keys templateCategory and
-     * hiddenControls): only these keys ride on the package; null removes one.
+     * A note's plain data, set by chat and exec (operations keys templateCategory,
+     * hiddenControls and solid): only these keys ride on the package; null removes one.
      */
     onNodeOptionsChanged(pkg: SlatePackage): void;
     onNodeToBack(pkg: SlatePackage): void;
@@ -68,5 +74,7 @@ export declare class Invoker {
     onNodeArtworkChanged(pkg: SlatePackage): void;
     /** The slate's infographic record (slate key infographic): stored as sent, never read by the engine. */
     onSlateInfographicChanged(pkg: SlatePackage): void;
+    /** The slate's real size and 3D (slate key space3d): the changed fields, null for one taken off, or null for all of them. */
+    onSlateSpace3dChanged(pkg: SlatePackage): void;
     onSlateHuddleChanged(pkg: SlatePackage): void;
 }
