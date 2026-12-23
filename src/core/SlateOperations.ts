@@ -231,7 +231,7 @@ export function applySlateOperations(
      * Whose step the plan is in the undo history of the person at this canvas. "others": a run
      * someone else saved, taken into their history so that no undo of theirs takes it away (the
      * default when `send` is false). "own": a change of this person's own that the server already
-     * holds (a Keep, an import), one undo step. Unset with `send`: recorded as this person's edit.
+     * holds (a Keep, an import), one undo step. Unset with `send`: this person's own edit, one step too.
      */
     as?: "own" | "others";
     /**
@@ -280,12 +280,13 @@ export function applySlateOperations(
     }
     return (chain ?? Promise.resolve()).then(() => undefined);
   };
-  const whose = as ?? (send ? null : "others");
+  const packages = batches.flatMap((batch) => batch.packages);
+  // Drawn as one step whichever way it came: a delete drawn on its own is recorded at once, the rest of the plan missing.
+  const whose = as ?? (send ? "own" : "others");
   let applied: Promise<void>;
   if (whose === "others" && typeof engine.othersChange === "function") applied = engine.othersChange(draw);
-  else if (whose === "own" && typeof engine.ownStep === "function") applied = engine.ownStep(draw);
+  else if (whose === "own" && packages.length && typeof engine.ownStep === "function") applied = engine.ownStep(draw);
   else applied = draw();
-  const packages = batches.flatMap((batch) => batch.packages);
   if (send && packages.length) slate.collab.send(packages);
   return {
     message: result.materializedPlan.message,

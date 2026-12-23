@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- A plan drawn with `applySlateOperations` is one undo step, also when it takes notes away and makes them again. One Undo
+  used to stop in the middle of such a plan, with only some of the notes there.
+
 ## [4.3.0] — 2026-12-22
 
 ### Security
