@@ -23,6 +23,8 @@ const texts = (s: any) => Object.fromEntries(json(s).nodes.map((n: any) => [n.op
 const lines = (s: any) => json(s).nodes.flatMap((n: any) => (n.relationships?.associations ?? []).map((a: any) => a.id)).sort();
 const xOf = (s: any, id: string) => json(s).nodes.find((n: any) => n.options.id === id).options.xPos;
 const packages = (room: Y.Doc) => [...room.getMap<any>("collabPackages").values()];
+/** The notes a whole slate in the room names as gone, or null when it does not say that these are all. */
+const named = ({ data }: any): string[] | null => (data.removedInFull ? data.removed : null);
 
 const b64 = (text: string) => Buffer.from(text, "utf8").toString("base64url");
 const token = (role: string) => ({ token: b64(JSON.stringify({ v: 2, pk: "pk", room: "s1", n: "x", role, exp: Math.floor(Date.now() / 1000) + 900 })) + ".c2ln" });
@@ -307,7 +309,7 @@ describe("changed before the page has its room", () => {
       await settle(200);
       say(ana, "b", "Ana on b");
       await ana.exchange();
-      expect(packages(room).filter((p) => p.type === "onSlateReplaced").map((p) => [...p.data.gone].sort())).toEqual([["old", "undone"]]);
+      expect(packages(room).filter((p) => p.type === "onSlateReplaced").map((p) => [...named(p)!].sort())).toEqual([["old", "undone"]]);
       expect(packages(room).filter((p) => p.type === "onNodeDeleted")).toEqual([]);
       const stored = withBen();
       stored.nodes.push(note("old", "Old", 4), note("undone", "Undone", 5));
@@ -323,7 +325,7 @@ describe("changed before the page has its room", () => {
     it("it is in the room again, once, with its line: a teammate who has the slate open sees it, also when two open it together", async () => {
       const room = new Y.Doc();
       const ana = await reads(stored, room);
-      wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(stored), gone: [] });
+      wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(stored), removed: [], removedInFull: true });
       await ana.exchange();
       const from = withBen();
       from.nodes[2].relationships.associations.push(line("ben", "b"));
@@ -358,14 +360,14 @@ describe("changed before the page has its room", () => {
         await ana.exchange();
       }
       expect(packages(room).map((p) => p.type)).toEqual(["onSlateReplaced"]);
-      expect(packages(room)[0].data.gone).toEqual(["ben"]);
+      expect(named(packages(room)[0])).toEqual(["ben"]);
       expect(texts((await reads(withBen(), room)).s)).toEqual({ a: "A", b: "B" });
     });
 
     it("only what the server has just handed over is kept: not a copy kept on the device, nor for a host that does not say", async () => {
       for (const server of [() => null, undefined, () => ["a", "b"]]) {
         const room = new Y.Doc();
-        wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(stored), gone: [] }, 1000);
+        wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(stored), removed: [], removedInFull: true }, 1000);
         const page = await open(withBen(), room, { server: server as any ?? (() => undefined) });
         await page.arrive();
         expect(texts(page.s)).toEqual({ a: "A", b: "B" });
@@ -373,7 +375,7 @@ describe("changed before the page has its room", () => {
       }
     });
 
-    it("a list that is not whole is none, for the next one too: after an older page's, too long, or written before the room was heard", async () => {
+    it("a list that is not whole is none, for the next one too: after an older page's, one that names a single step, too long, or written before the room was heard", async () => {
       const after = async (first: any, before = () => {}) => {
         const room = new Y.Doc();
         if (first) wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(stored), ...first }, 1000);
@@ -385,13 +387,13 @@ describe("changed before the page has its room", () => {
         await ana.s.undoRedo.undo();
         await settle(200);
         await ana.exchange();
-        const [gone] = packages(room).filter((p) => p.type === "onSlateReplaced").map((p) => p.data.gone);
+        const [gone] = packages(room).filter((p) => p.type === "onSlateReplaced").map(named);
         return { gone, next: texts((await reads(withBen(), room)).s) };
       };
       const many = Array.from({ length: 2001 }, (_, i) => `n${i}`);
-      for (const first of [{}, { gone: null }, { gone: many }, { gone: "ben" }]) expect(await after(first)).toEqual({ gone: null, next: { a: "A", b: "B" } });
+      for (const first of [{}, { removed: ["c"] }, { removed: many, removedInFull: true }, { removed: "ben", removedInFull: true }]) expect(await after(first)).toEqual({ gone: null, next: { a: "A", b: "B" } });
       // what is no ordinary id is passed over
-      expect(await after({ gone: ["c", 7, null, "", "x".repeat(129), { id: "a" }] })).toEqual({ gone: ["c"], next: { a: "A", b: "B", ben: "By Ben" } });
+      expect(await after({ removed: ["c", 7, null, "", "x".repeat(129), { id: "a" }], removedInFull: true })).toEqual({ gone: ["c"], next: { a: "A", b: "B", ben: "By Ben" } });
       const room = new Y.Doc();
       const early = await open(stored, room);
       await early.joining;
@@ -399,7 +401,7 @@ describe("changed before the page has its room", () => {
       await settle();
       await early.s.undoRedo.undo();
       await settle(200);
-      expect([...early.provider.doc.getMap("collabPackages").values()].map((p: any) => [p.type, p.data.gone])).toEqual([["onSlateReplaced", null]]);
+      expect([...early.provider.doc.getMap("collabPackages").values()].map((p: any) => [p.type, named(p)])).toEqual([["onSlateReplaced", null]]);
     });
 
     it("an earlier version put back: what the host says it takes away is gone, also for who opens with the old store", async () => {
@@ -411,13 +413,13 @@ describe("changed before the page has its room", () => {
       ana.s.broadcast("onSlateReplaced", { action: "restored", snapshot, removed: ["ben"] });
       await settle();
       await ana.exchange();
-      expect(packages(room).find((p) => p.type === "onSlateReplaced").data.gone).toEqual(["ben"]);
+      expect(named(packages(room).find((p) => p.type === "onSlateReplaced"))).toEqual(["ben"]);
       expect(texts((await reads(withBen(), room)).s)).toEqual({ a: "A", b: "B" });
       // a host that does not say: nobody guesses
       ana.s.broadcast("onSlateReplaced", { action: "restored", snapshot });
       await settle();
       await ana.exchange();
-      expect(packages(room).find((p) => p.type === "onSlateReplaced").data.gone).toBeNull();
+      expect(named(packages(room).find((p) => p.type === "onSlateReplaced"))).toBeNull();
     });
 
     // (roster-reviewer's cases)
@@ -441,6 +443,29 @@ describe("changed before the page has its room", () => {
       for (const { s } of [ana, await reads(withBen(), room), back]) expect(texts(s)).toEqual({ a: "A", b: "B" });
     });
 
+    it("a note added and taken away in one step, by a host that does not say so, is named all the same", async () => {
+      const room = new Y.Doc();
+      const ana = await reads(stored, room);
+      add(ana, "ben", "By Ana");
+      ana.s.broadcast("onSlateReplaced", { action: "style", snapshot: JSON.stringify(stored) });
+      expect(named([...ana.provider.doc.getMap("collabPackages").values()].find((p: any) => p.type === "onSlateReplaced"))).toEqual(["ben"]);
+      await settle();
+      await ana.exchange();
+      expect(texts((await reads(withBen(), room)).s)).toEqual({ a: "A", b: "B" });
+    });
+
+    it("a note deleted offline that a whole slate has after all (a teammate wrote on it since) is not named as gone", async () => {
+      const room = new Y.Doc();
+      const back = await open(withBen(), room, { taken: ["ben", "other"] });
+      await back.arrive();
+      const snapshot = JSON.stringify(withBen());
+      back.s.broadcast("onSlateReplaced", { action: "offline-changes", snapshot, removed: ["ben", "other"] });
+      await settle();
+      await back.exchange();
+      expect(named(packages(room).find((p) => p.type === "onSlateReplaced"))).toEqual(["other"]);
+      expect(texts((await reads(withBen(), room)).s).ben).toBe("By Ben");
+    });
+
     it("an earlier version put back a moment after a step that added a note: the note goes for a teammate too", async () => {
       const room = new Y.Doc();
       const [ana, ben] = [await reads(stored, room), await reads(stored, room)];
@@ -460,7 +485,7 @@ describe("changed before the page has its room", () => {
 
     it("who may only read puts nothing back, not when they may write later either: it may be deleted by then", async () => {
       const room = new Y.Doc();
-      wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(stored), gone: [] }, 1000);
+      wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(stored), removed: [], removedInFull: true }, 1000);
       const reader = await open(withBen(), room, { role: "read" });
       await reader.arrive();
       expect(texts(reader.s)).toEqual({ a: "A", b: "B" });
@@ -487,7 +512,7 @@ describe("changed before the page has its room", () => {
         await ana.s.undoRedo[step]();
         await settle(200);
         await ana.exchange();
-        return packages(room).filter((p) => p.type === "onSlateReplaced").map((p) => p.data.gone);
+        return packages(room).filter((p) => p.type === "onSlateReplaced").map(named);
       };
       expect(await gone("undo")).toEqual([["c"]]);
       expect(await gone("redo")).toEqual([[]]);
@@ -495,7 +520,7 @@ describe("changed before the page has its room", () => {
 
     it("a later whole slate names what an earlier one did, less what is back", async () => {
       const room = new Y.Doc();
-      wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(slateOf({ a: "A", b: "B" })), gone: ["c", "d"] }, 1000);
+      wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(slateOf({ a: "A", b: "B" })), removed: ["c", "d"], removedInFull: true }, 1000);
       const ana = await reads(stored, room);
       add(ana, "d", "D is back");
       await settle();
@@ -506,12 +531,12 @@ describe("changed before the page has its room", () => {
       await settle(200);
       await ana.exchange();
       expect(texts(ana.s)).toEqual({ a: "A", b: "B", d: "D is back" });
-      expect(packages(room).filter((p) => p.type === "onSlateReplaced").map((p) => p.data.gone)).toEqual([["c"]]);
+      expect(packages(room).filter((p) => p.type === "onSlateReplaced").map(named)).toEqual([["c"]]);
     });
 
     it("a note deleted since, and one a whole slate without the list lacks, are not drawn again", async () => {
       const deleted = new Y.Doc();
-      wrote(deleted, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(stored), gone: [] }, 1000);
+      wrote(deleted, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(stored), removed: [], removedInFull: true }, 1000);
       wrote(deleted, "onNodeDeleted", { id: "ben" }, 2000);
       expect(texts((await reads(withBen(), deleted)).s)).toEqual({ a: "A", b: "B" });
       const older = new Y.Doc();
@@ -521,7 +546,7 @@ describe("changed before the page has its room", () => {
 
     it("with changes of the next person's own before the join: each note is there once", async () => {
       const room = new Y.Doc();
-      wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(stored), gone: ["gone"] }, 1000);
+      wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(stored), removed: ["gone"], removedInFull: true }, 1000);
       const cy = await open(withBen(), room);
       add(cy, "cy", "By Cy");
       say(cy, "ben", "Cy on Ben's");
@@ -560,7 +585,7 @@ describe("changed before the page has its room", () => {
 
   it("a note added here that a teammate deleted, whose deletion an undo then took out of the room, stays deleted", async () => {
     const room = new Y.Doc();
-    wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(stored), gone: ["ben"] });
+    wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(stored), removed: ["ben"], removedInFull: true });
     const ben = await open(stored, room);
     add(ben, "ben", "By Ben");
     add(ben, "ben2", "Also by Ben");
@@ -573,7 +598,7 @@ describe("changed before the page has its room", () => {
   it.each([["typed on it", false], ["typed on it", true], ["with it", false], ["with it", true]])("a note that went and came back with a teammate's words, %s (a whole slate in the room: %s): theirs stay, whether this person deleted or reworded it", async (how, whole) => {
     for (const step of ["delete", "type"]) {
       const room = new Y.Doc();
-      if (whole) wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(slateOf({ b: "B" })), gone: ["a"] }, 1000);
+      if (whole) wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(slateOf({ b: "B" })), removed: ["a"], removedInFull: true }, 1000);
       else wrote(room, "onNodeDeleted", { id: "a" }, 1000);
       wrote(room, "onNodeAdded", { id: "a", nodeOptions: note("a", how === "with it" ? "Ana's" : "A", 0).options }, 2000);
       if (how !== "with it") says(room, "a", "Ana's", 3000);

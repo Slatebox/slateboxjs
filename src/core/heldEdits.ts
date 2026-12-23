@@ -26,8 +26,10 @@ const linesOf = (nodes: any[], id: string): any[] => nodes.flatMap((note) => not
 /** A list of notes that are gone names at most this many, each by an id of ordinary length; one that would not is no list. */
 const GONE_MAX = 2000;
 const ordinary = (id: unknown): id is string => typeof id === "string" && id.length > 0 && id.length <= 128;
-/** What a whole slate in the room says is gone (nameGone), or null when it does not say, or not all. */
-const goneOf = (data: any): string[] | null => (Array.isArray(data?.gone) && data.gone.length <= GONE_MAX ? data.gone.filter(ordinary) : null);
+const isList = (list: unknown): list is unknown[] => Array.isArray(list) && list.length <= GONE_MAX;
+/** What a whole slate in the room says is gone (nameGone). Whether that is all there is to say: `removedInFull`. */
+const goneOf = (data: any): string[] => (isList(data?.removed) ? data.removed.filter(ordinary) : []);
+const inFull = (data: any): boolean => data?.removedInFull === true && isList(data.removed);
 
 export const heldMethods = {
   /**
@@ -139,7 +141,7 @@ export const heldMethods = {
       const { type, data, timestamp } = pkg as any;
       if ((timestamp ?? 0) < since) return;
       if (type === "onNodeDeleted") gone.add(data?.id);
-      else if (type === REPLACED) for (const id of goneOf(data) ?? []) gone.add(id);
+      else if (type === REPLACED) for (const id of goneOf(data)) gone.add(id);
       else if (type === "onNodeAdded" || type === "onNodeTextChanged") said.push({ key, pkg });
     });
     // (a note that went and came back has its words with it: the later of the two counts)
@@ -191,32 +193,34 @@ export const heldMethods = {
   },
 
   /**
-   * A whole slate about to go to the room, with the notes that are `gone`: every note this page had in its history, the host
-   * says it takes away (`removed`) or this person took away before (onTakenAway) or the room says was deleted, and those the whole slate before it named, that this one does
-   * not hold. It takes the place of the room's deletions, so nothing else would tell a note someone took away from one its
-   * writer never had.
+   * A whole slate about to go to the room, with the notes that are gone in `removed`: those the host says it takes away, every
+   * note this page had in its history, this person took away before (onTakenAway) or the room says was deleted, and those the
+   * whole slate before it named, that this one does not hold. It takes the place of the room's deletions, so nothing else would
+   * tell a note someone took away from one its writer never had.
    *
-   * `gone` is null where the list would not be whole: the one before had none (an older page wrote it), it would be too long,
-   * an earlier version was put back and the host does not say what that takes away, or this page has not heard the room yet. Whoever reads that does not guess (keepUnknown), and neither do the ones after it.
+   * `removedInFull` says the list is whole. It is not when the one before was not (an older page wrote it, or a host that names
+   * one step only), it would be too long, an earlier version was put back and the host does not say what that takes away, or this
+   * page has not heard the room yet. Whoever reads that does not guess (keepUnknown), and neither do the ones after it.
    */
   nameGone(this: any, data: any): any {
     if (typeof data?.snapshot !== "string") return data;
-    const { undoStack = [], redoStack = [] } = this.slate.undoRedo ?? {};
-    const removed = Array.isArray(data.removed);
-    const gone = new Set<unknown>([...(removed ? data.removed : []), ...(this.slate.options.events?.onTakenAway?.() ?? [])]);
-    let whole = !this.holding && (removed || data.action !== "restored");
+    const { undoStack = [], redoStack = [] } = this.slate.undoRedo ?? {}, says = Array.isArray(data.removed);
+    const gone = new Set<unknown>([...(says ? data.removed : []), ...(this.slate.options.events?.onTakenAway?.() ?? [])]);
+    let whole = !this.holding && (says || data.action !== "restored");
     for (const { nodes } of [...undoStack, ...redoStack]) for (const note of nodes ?? []) gone.add(note.options.id);
-    this.collabMap.forEach(({ type, data: about }: any) => {
+    this.collabMap.forEach(({ type, data: about, clientID }: any) => {
       if (type === "onNodeDeleted") gone.add(about?.id);
+      // (added here in the step that takes it away: no record of the history has it)
+      else if (type === "onNodeAdded" && clientID === this.clientID) for (const note of [about?.nodeOptions].flat()) gone.add(note?.id);
       else if (type === REPLACED) {
-        const named = goneOf(about);
-        if (named) for (const id of named) gone.add(id);
-        else whole = false;
+        for (const id of goneOf(about)) gone.add(id);
+        whole &&= inFull(about);
       }
     });
     for (const note of JSON.parse(data.snapshot).nodes ?? []) gone.delete(note.options.id);
     gone.delete(undefined);
-    return { ...data, gone: whole && gone.size <= GONE_MAX && [...gone].every(ordinary) ? [...gone] : null };
+    const removed = [...gone];
+    return isList(removed) && removed.every(ordinary) ? { ...data, removed, removedInFull: whole } : data;
   },
 
   /**
@@ -230,14 +234,14 @@ export const heldMethods = {
    * So it does for who may only read: held until they may write, it could come back long after someone deleted it.
    */
   keepUnknown(this: any, before: any, data: any): void {
-    const stored = this.holding && before && this.canWriteRoom() && this.slate.options.events?.onStoredNotes?.(), named = goneOf(data);
-    if (!stored || !named) return;
+    const stored = this.holding && before && this.canWriteRoom() && inFull(data) && this.slate.options.events?.onStoredNotes?.();
+    if (!stored) return;
     // (whether a card in play is a note is its trade's to say)
-    const gone = new Set<unknown>([...named, ...(data.held ?? []), ...this.trades.keys(), ...this.ownTrades.keys()]), { nodes } = this.slate;
+    const gone = new Set<unknown>([...goneOf(data), ...(data.held ?? []), ...this.trades.keys(), ...this.ownTrades.keys()]), { nodes } = this.slate;
     this.collabMap.forEach(({ type, data: about }: any) => {
       if (type === "onNodeDeleted") gone.add(about?.id);
       else if (type === TRADED) gone.add(about?.trade);
-      else if (type === REPLACED) for (const id of goneOf(about) ?? []) gone.add(id);
+      else if (type === REPLACED) for (const id of goneOf(about)) gone.add(id);
       // (the room has it after all: as it says)
       else if (type === "onNodeAdded") for (const note of [about?.nodeOptions].flat()) gone.add(note?.id);
     });
