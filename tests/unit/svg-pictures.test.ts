@@ -1,0 +1,88 @@
+// An SVG picture held in its own address is counted as a browser draws it (src/operations/svg-pictures.ts).
+import { describe, expect, it } from "vitest";
+import { drawnParts } from "../../src/operations/svg-parts";
+import { heldSvg, markupDrawsTooMuch, pictureDrawsTooMuch, svgTree } from "../../src/operations/svg-pictures";
+
+const many = "<g/>".repeat(40) + "<path/>";
+const P = `<pattern id="p">${many}</pattern>`, D = `<defs><g id="d">${many}</g></defs>`, R = '<rect class="a b" id="r"/>';
+const S = (inside: string, head = "") => `${head}<svg xmlns="http://www.w3.org/2000/svg">${inside}</svg>`;
+const b64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
+const address = (text: string) => "data:image/svg+xml;base64," + b64(text);
+/** What is drawn again, over the drawing's own parts. */
+const again = (address: string) => {
+  const [drawn, own] = drawnParts(svgTree(heldSvg(address)!)!);
+  return drawn - own;
+};
+const css = (sheet: string, element = R) => S(P + `<style>${sheet}</style>` + element);
+
+describe("the text of a picture held in its address", () => {
+  const svg = S('<path id="é"/>');
+  const wide = (big: boolean) => btoa(Array.from("\ufeff" + svg, (c) => { const n = c.charCodeAt(0), two = [n & 255, n >> 8]; return String.fromCharCode(...(big ? two.reverse() : two)); }).join(""));
+  it.each([
+    ["base64", address(svg)],
+    ["percent-coded", "data:image/svg+xml," + encodeURIComponent(svg)],
+    ["as it is", "data:image/svg+xml," + svg],
+    ["with a charset", "data:image/svg+xml;charset=utf-8;base64," + b64(svg)],
+    ["in Latin-1", "data:image/svg+xml;charset=iso-8859-1;base64," + btoa(svg)],
+    ["in UTF-16", "data:image/svg+xml;base64," + wide(false)],
+    ["in UTF-16, the other way round", "data:image/svg+xml;base64," + wide(true)],
+    ["in capitals, with spaces", " \n DATA:IMAGE/SVG+XML ; CHARSET=UTF-8 ; BASE64 , " + b64(svg).replace(/.{20}/g, "$& \n")],
+  ])("is read %s", (_name, url) => expect(heldSvg(url)!.replace(/^\ufeff/, "")).toBe(svg));
+  it("ends at a # that is not coded", () => expect(heldSvg("data:image/svg+xml,<svg/>#a")).toBe("<svg/>"));
+  it.each(["data:image/png;base64," + b64(svg), "data:text/xml," + svg, "data:," + svg, "https://example.com/a.svg", "/files/a.svg", "blob:x", "data:image/svg+xml;base64,*", "", undefined, 5])("is null for %s", (url) => expect(heldSvg(url)).toBeNull());
+});
+
+describe("what a held picture comes to", () => {
+  it.each<[string, string]>([
+    ["an attribute", S(P + '<rect fill="url(#p)"/>')],
+    ["a style", S(P + '<rect style="fill:url(#p)"/>')],
+    ["a style that is not closed", S(P + '<rect style="fill:url(#p"/>')],
+    ["a comment and an escape in a style", S(P + '<rect style="f\\69ll/*;*/:u\\72 l(#p)"/>')],
+    ["a coded letter", S(P + '<rect fill="url(&#35;p)"/>')],
+    ["a named entity", S(P + '<rect fill="&e;"/>', `<!DOCTYPE svg [<!-- ' ]> --><!ENTITY e "url('#p')">]>`)],
+    ["a use", S(D + '<use href="#d"/>')],
+    ["a use by another prefix", S(D + '<use xmlns:q="http://www.w3.org/1999/xlink" xmlns:n="n" n:href="#n" q:href="#d"/>')],
+    ["a prefixed drawing", `<s:svg xmlns:s="http://www.w3.org/2000/svg"><s:g id="d">${"<s:g/>".repeat(40)}</s:g><s:use href="#d"/></s:svg>`],
+    ...[".a{fill:url(#p)}", "#r{fill:url(#p)}", "rect.b{fill:url(#p)}", "svg>.a{fill:url(#p)}", "[class]{fill:url(#p)}", ":is(.a){fill:url(#p)}", "@media all{.a{fill:url(#p)}}", "svg{color:red;.a{fill:url(#p)}}", ".a{fill:url(#p)", "rect{--x:url(#p)}.a{fill:var(--x)}",
+      "/* ' */.a{fill:url(#p)}", 'g{content:"/*"}.a{fill:url(#p)}/* */', 'g{content:"\\""}.a{fill:url(#p)}g{content:"\\""}', 'g{content:"\n}.a{fill:url(#p)}', 'g{content:"}{"}.a{fill:url(#p)}', "g{mask:url(a'b)}.a{fill:url(#p)}", ".\\61{fill:url(#p)}", "<![CDATA[.a{fill:url(#p)}]]>"].map((sheet): [string, string] => ["the sheet " + sheet, css(sheet)]),
+    ["an animation", S(P + '<rect><set attributeName="fill" to="url(#p)"/></rect>')],
+    ["an animation of another part", S(P + '<rect id="r"/><set href="#r" attributeName="fill" to="url(#p)"/>')],
+    ["an animated link", S(D + '<use><animate attributeName="xlink:href" values="#x;#d"/></use>')],
+    ["an animated class", S(P + '<style>.z{fill:url(#p)}</style><rect><set attributeName="class" to="z"/></rect>')],
+    ["a filter's picture of a part", S(D + '<filter id="f"><feImage href="#d"/></filter><rect filter="url(#f)"/>')],
+  ])("counts %s", (_name, svg) => {
+    expect(again(address(svg))).toBeGreaterThanOrEqual(41);
+    expect(again(address(svg))).toBeLessThan(1000);
+  });
+
+  it("counts a picture in the picture each time it is shown", () => {
+    const inner = address(S(many));
+    const once = again(address(S(`<image href="${inner}"/>`)));
+    expect(once).toBeGreaterThanOrEqual(41);
+    for (const shown of [`<image xlink:href=" ${inner}"/>`.repeat(3), `<g id="i"><image href="${inner}"/></g>` + '<use href="#i"/>'.repeat(2), `<rect style="mask-image:url('${inner}')"/>`.repeat(3), `<style>rect{mask-image:url(${inner})}</style>` + "<rect/>".repeat(3)])
+      expect(again(address(S(shown))), shown.slice(0, 40)).toBeGreaterThanOrEqual(3 * 41);
+    expect(again(address(S(`<image href="${address(S(`<image href="${inner}"/>`))}"/>`)))).toBeGreaterThanOrEqual(41);
+  });
+
+  it("keeps the names of a picture inside apart from the picture's own", () => {
+    const inner = address(S('<g id="d"/><use href="#d"/>'));
+    expect(again(address(S(D + `<image href="${inner}"/>`)))).toBeLessThan(41);
+  });
+
+  it("leaves an ordinary picture alone, and refuses one that comes to too much", () => {
+    const sheet = `<style>.a{fill:url(#g);clip-path:url(#c)}</style><linearGradient id="g"><stop/></linearGradient><clipPath id="c"><rect/></clipPath>`;
+    expect(pictureDrawsTooMuch(address(S(sheet + '<path class="a"/>'.repeat(5000))))).toBe(false);
+    expect(pictureDrawsTooMuch(address(S("<rect/>".repeat(60000))))).toBe(false);
+    const often = (n: number) => S(`<g id="a">${"<rect/>".repeat(n)}</g>` + '<use href="#a"/>'.repeat(n));
+    expect(pictureDrawsTooMuch(address(often(100)))).toBe(false);
+    expect(pictureDrawsTooMuch(address(often(300)))).toBe(true);
+    expect(markupDrawsTooMuch(`<svg><image href="${address(often(300))}"/></svg>`)).toBe(true);
+    expect(pictureDrawsTooMuch("https://example.com/a.svg")).toBe(false);
+  });
+
+  it("reads a long picture in a short time, whatever is in it", () => {
+    const start = performance.now();
+    for (const text of ["<!--", "<a ", '<a "', "<g>", "<!DOCTYPE [", "a", "<text>a"].map((one) => one.repeat(2e5 / one.length)).concat(["(", "{", "a{b:'", "url(", "/*", "\\6", "a{fill:url(#a);", "@import"].map((one) => S(`<style>${one.repeat(2e5 / one.length)}</style>`)))) markupDrawsTooMuch(text);
+    expect(performance.now() - start).toBeLessThan(5000);
+  });
+});

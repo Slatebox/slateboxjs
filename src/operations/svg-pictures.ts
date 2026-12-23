@@ -1,0 +1,311 @@
+/**
+ * An SVG picture held in its own address (data:image/svg+xml,…), read for what it comes to when it is drawn
+ * (svg-parts.ts). The picture is only counted: what is drawn, and what is stored, stays as it was written.
+ *
+ * It is read as a tree of parts. What a browser would add to it is added: a style sheet's paint on every element its
+ * rule may fit, an animation's values on what it moves, and a picture inside it as a part it uses. What can't be told
+ * counts as more, never as less. A picture that is not quite XML may be read wrong here: no browser draws one.
+ * Linear in the picture's length. Pure, for the engine and for a server, which reads a long one in steps (…InSteps) and
+ * answers others in between.
+ */
+import { drawnParts, drawsTooMuch, type SvgPart } from "./svg-parts";
+
+/** More than any browser draws. */
+class TooMuch extends Error {}
+
+type Part = SvgPart & { children: Array<Part | { text: string }> };
+const part = (name: string, attrs: Array<[string, string]> = [], children: Part["children"] = []): Part => ({ name, attrs, children });
+
+// Encodings in which the marks of a tag are written as in plain text.
+const PLAIN = /^(utf-?8|us-ascii|ascii|latin1|iso-8859-\d+|windows-125\d)$/i;
+
+const HEX = /^[0-9a-f]{2}$/i;
+/** The bytes a percent-coded text stands for. */
+function bytesOf(text: string): Uint8Array {
+  const given = new TextEncoder().encode(text);
+  if (!text.includes("%")) return given;
+  let length = 0;
+  for (let i = 0; i < given.length; i++) {
+    const hex = given[i] === 37 ? String.fromCharCode(given[i + 1], given[i + 2]) : "";
+    const coded = hex && HEX.test(hex);
+    given[length++] = coded ? parseInt(hex, 16) : given[i];
+    if (coded) i += 2;
+  }
+  return given.subarray(0, length);
+}
+
+/** The text of an SVG held in its address; null for any other address (a browser draws no SVG under another type). */
+export function heldSvg(address: unknown): string | null {
+  const given = typeof address === "string" ? address.trimStart().replace(/^[\0-\x20]+/, "") : "";
+  if (!/^d\s*a\s*t\s*a\s*:/i.test(given)) return null;
+  const comma = given.indexOf(",");
+  let head = given.slice(0, Math.max(comma, 0)).replace(/[\0-\x20]/g, "");
+  try {
+    head = decodeURIComponent(head);
+  } catch {}
+  if (!/^data:image\/svg\+xml(;|$)/i.test(head)) return null;
+  let bytes = bytesOf(given.slice(comma + 1).replace(/#[^]*/, ""));
+  if (/;base64$/i.test(head))
+    try {
+      const letters = atob(new TextDecoder().decode(bytes));
+      bytes = new Uint8Array(letters.length);
+      for (let i = 0; i < bytes.length; i++) bytes[i] = letters.charCodeAt(i);
+    } catch {
+      return null;
+    }
+  const start = String.fromCharCode(...bytes.subarray(0, 300));
+  const named = [/;charset=["']?([^;"']*)/i.exec(head)?.[1], /^[^<]{0,9}<\?xml[^>]*?encoding\s*=\s*["']([^"']*)/.exec(start)?.[1]].map((name) => name?.trim()).filter(Boolean);
+  const wide = /^\xfe\xff|^\0/.test(start) ? "utf-16be" : /^\xff\xfe|^[^]\0/.test(start) ? "utf-16le" : "";
+  if (!wide && !named.every((name) => PLAIN.test(name!))) throw new TooMuch();
+  return new TextDecoder(wide || named[0] || "utf-8").decode(bytes);
+}
+
+const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+// (each one that is not closed ends with the text, so the text is walked once)
+const TOKEN = /<!--[^]*?(?:-->|$)|<!\[CDATA\[([^]*?)(?:\]\]>|$)|<\?[^]*?(?:\?>|$)|<!DOCTYPE(?:"[^"]*(?:"|$)|'[^']*(?:'|$)|\[(?:"[^"]*(?:"|$)|'[^']*(?:'|$)|<!--[^]*?(?:-->|$)|[^\]"'])*(?:\]|$)|[^>"'[])*(?:>|$)|<\/([^\s<>]+)\s*>|<([^\s<>/!?]+)(?=[\s/>])((?:"[^"<]*"|'[^'<]*'|[^<>"'])*)>|([^<]+)|</gi;
+const ATTRIBUTE = /([^\s=/"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'))?/g;
+const QUOTED = /"([^"]*)"|'([^']*)'/g;
+const local = (name: string) => name.slice(name.indexOf(":") + 1);
+
+const STRING = `"(?:\\\\[^]|[^"\\\\\\n\\r\\f])*(?:"|$)?|'(?:\\\\[^]|[^'\\\\\\n\\r\\f])*(?:'|$)?`;
+const COMMENT = new RegExp(`(${STRING}|url\\(\\s*[^"'\\s)][^)]*)|/\\*[^]*?(?:\\*/|$)`, "gi");
+/** CSS without its comments, and with its escapes read; one that stands for a mark of the sheet's own reads as "[". */
+const plainCss = (css: string) => {
+  if (!/\\|\/\*/.test(css)) return css;
+  return css
+    .replace(COMMENT, (_, kept) => kept ?? " ")
+    .replace(/\\(?:([0-9a-f]{1,6})\s?|([^]))/gi, (_, hex, letter) => {
+      const read = hex ? String.fromCodePoint(Math.min(parseInt(hex, 16), 0x10ffff)) : letter;
+      return /["'(){};\\*.#,\s>+~]/.test(read) ? "[" : read;
+    });
+};
+const BRACKETS = `(?<=url)\\(\\s*(?!["'\\s])[^)]*(?:\\)|$)|\\((?:${STRING}|[^)"'])*(?:\\)|$)`;
+const PIECE = new RegExp(`(?:${STRING}|${BRACKETS}|[^;"'(])+`, "gi");
+const SHEET = new RegExp(`${STRING}|${BRACKETS}|[{};]|[^{};"'(]+`, "gi");
+
+const HOLDS = /^(svg|g|a|switch|symbol|defs|use|pattern|mask|clipPath|marker|filter)$/;
+/** Declarations, each by itself: [property, value]. */
+function declared(css: string, markers: boolean): Array<[string, string]> {
+  const out: Array<[string, string]> = [];
+  for (const [one] of css.matchAll(PIECE)) {
+    const at = one.indexOf(":");
+    const name = one.slice(0, Math.max(at, 0)).trim().toLowerCase();
+    const value = one.slice(at + 1);
+    // (what a custom property points at may be the paint of anything further in, and its markers where one is read for them)
+    const names = /^--/.test(name) ? (!/url\(/i.test(value) ? [] : markers ? ["fill", "marker-start", "marker-mid", "marker-end"] : ["fill"]) : name === "marker" ? ["marker-start", "marker-mid", "marker-end"] : name ? [name] : [];
+    for (const each of names) out.push([each, value]);
+  }
+  return out;
+}
+
+type Steps<T> = Generator<void, T>;
+const finish = <T>(steps: Steps<T>): T => {
+  for (;;) {
+    const { done, value } = steps.next();
+    if (done) return value as T;
+  }
+};
+
+/** A drawing's markup as a tree of parts, with the pictures it holds; null when it holds no element. */
+export const svgTree = (markup: string) => finish(treeInSteps(markup));
+function* treeInSteps(markup: string): Steps<SvgPart | null> {
+  // Each held picture by its address: a part of its own, used where the address stands. (No markup holds \x01.)
+  const held = new Map<string, string>();
+  const toRead: Array<[text: string, id: string]> = [];
+  const defs = part("defs");
+  let work = 2e6;
+  const spend = (cost: number) => {
+    if ((work -= cost) < 0) throw new TooMuch();
+  };
+  let step = 0;
+  function* read(text: string, scope: string): Steps<Part | null> {
+    const entities: Record<string, string> = Object.assign(Object.create(null), NAMED);
+    const plain = (value: string) =>
+      value.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([^\s;&#]+));/gi, (all, ten, hex, name) => {
+        spend(5);
+        if (!name) return String.fromCodePoint(Math.min(ten ? +ten : parseInt(hex, 16), 0x10ffff));
+        spend((entities[name] ?? "").length);
+        return entities[name] ?? all;
+      });
+    const uses = (address: string): Part[] => {
+      if (!held.has(address)) {
+        const inside = heldSvg(address);
+        const id = "\x01" + held.size;
+        held.set(address, inside === null ? "" : id);
+        if (inside !== null) toRead.push([inside, id]);
+      }
+      const id = held.get(address);
+      return id ? [part("use", [["href", "#" + id]])] : [];
+    };
+    const linked = (address: string): { attrs: Array<[string, string]>; children: Part[] } => {
+      const id = /^\s*#(.*\S)/.exec(address)?.[1];
+      return id ? { attrs: [["href", "#" + scope + id]], children: [] } : { attrs: [], children: uses(address) };
+    };
+    // What a value paints with: a part of the drawing, or a picture it holds.
+    const painted = (name: string, given: string): { attrs: Array<[string, string]>; children: Part[] } => {
+      const value = plainCss(given);
+      const children: Part[] = [];
+      if (/a\s*:/i.test(value)) for (const [, bare, one, two] of [[, value], ...value.matchAll(/url\(\s*([^"'\s)][^)]*)|"([^"]*)(?:"|$)|'([^']*)(?:'|$)/gi)]) children.push(...uses((bare ?? one ?? two)!));
+      if (children.length && /^(fill|stroke|marker)/.test(name)) throw new TooMuch();
+      return { attrs: [[name, value.replace(/url\(\s*["']?\s*#/gi, "$&" + scope)]], children };
+    };
+    const give = (to: Part, { attrs, children }: { attrs: Array<[string, string]>; children: Part[] }) => {
+      to.attrs.push(...attrs);
+      to.children.push(...children);
+    };
+
+    const markers = /marker/i.test(text) && /var\(/i.test(text);
+    const all: Part[] = [];
+    const ids = new Map<string, Part>();
+    const index = new Map<string, Part[]>();
+    const list = (key: string, one: Part) => void (index.get(key)?.push(one) ?? index.set(key, [one]));
+    const sheets: string[] = [];
+    const moves: Array<[Part, Array<[string, string]>]> = [];
+    const stack: Part[] = [];
+    let root: Part | null = null;
+
+    for (const [token, cdata, closing, name, attributes, words] of text.matchAll(TOKEN)) {
+      if (++step % 1000 === 0) yield;
+      const parent = stack[stack.length - 1];
+      if (/^<\?xml-stylesheet[^]*(&|a\s*:)/i.test(token)) throw new TooMuch();
+      if (/^<!doctype/i.test(token)) {
+        // (an entity that holds markup or another entity, and an attribute given to elements that do not write it)
+        for (const [, what, value] of token.matchAll(/<!(ENTITY|ATTLIST)((?:"[^"]*"|'[^']*'|[^<>"'])*)/gi))
+          for (const [, one, two] of value.matchAll(QUOTED)) if (/^e/i.test(what) ? /^\s*%/.test(value) || /[<&%]/.test(one ?? two) : /[(#&]|a\s*:\s*i/i.test(one ?? two)) throw new TooMuch();
+        for (const [, key, one, two] of token.matchAll(/<!ENTITY\s+([^\s"'<>]+)\s+(?:"([^"]*)"|'([^']*)')/gi)) entities[key] ??= one ?? two;
+      } else if (name) {
+        const tag = local(name);
+        // (an element a filter shows is used by it)
+        const made = part(tag === "feImage" ? "use" : tag);
+        const attrs: Array<[string, string]> = [];
+        for (const [, key, one, two] of (attributes ?? "").matchAll(ATTRIBUTE)) if (!/^xmlns/.test(key)) attrs.push([local(key), plain(one ?? two ?? "")]);
+        list(tag.toLowerCase(), made);
+        for (const [key, value] of attrs) {
+          if (key === "id") {
+            if (!ids.has(value)) ids.set(value, made);
+            list("#" + value, made);
+            made.attrs.push(["id", scope + value]);
+          } else if (key === "style") for (const one of declared(plainCss(value), markers)) give(made, painted(...one));
+          else if (key === "href" || key === "src") {
+            if (tag === "link" && /a\s*:/i.test(value)) throw new TooMuch();
+            give(made, linked(value));
+          } else if (key === "class") for (const word of value.split(/\s+/)) list("." + word, made);
+          else if (/^(src(set|doc)|imagesrcset)$/i.test(key) && /svg/i.test(value)) throw new TooMuch();
+          else give(made, painted(key, value));
+        }
+        all.push(made);
+        // (an animation gives its values to what it moves)
+        if (/^(set|animate\w*)$/.test(tag)) moves.push([parent ?? made, attrs]);
+        if (parent) parent.children.push(made);
+        else root ??= made;
+        if (!/\/>$/.test(token.slice(-2))) stack.push(made);
+        // (deeper than any drawing)
+        if (stack.length > 2000) throw new TooMuch();
+      } else if (closing) stack.pop();
+      else if (parent && (cdata ?? words)) {
+        const said = cdata ?? plain(words);
+        if (parent.name === "style") sheets.push(said);
+        else if (/^t(ext|span|extPath)$/.test(parent.name)) {
+          spend(stack.length);
+          for (const above of stack) if (/^text/.test(above.name)) above.textContent = (above.textContent ?? "") + said;
+        }
+      }
+    }
+
+    for (const [parent, attrs] of moves) {
+      if (++step % 1000 === 0) yield;
+      const of = (key: string) => attrs.filter(([name]) => name === key).map(([, value]) => value);
+      const named = of("href").map((link) => ids.get(link.trim().slice(1))).filter((one): one is Part => !!one);
+      const targets = named.length ? named : [parent];
+      for (const name of of("attributeName").map((one) => local(one.trim())))
+        for (const value of [...of("to"), ...of("from"), ...of("by"), ...of("values").flatMap((list) => (/^(href|d|points)$/.test(name) ? list.split(";") : [list]))])
+          for (const target of targets)
+            if (name === "class") for (const word of value.split(/[\s;]+/)) list("." + word, target);
+            else give(target, name === "href" ? linked(value) : painted(name, value));
+    }
+
+    // A rule gives its paint to every element its last step may fit; one that can't be told, to all of them.
+    for (const sheet of sheets) {
+      yield;
+      const css = plainCss(sheet);
+      if (/@import/i.test(css) && /a\s*:/i.test(css)) throw new TooMuch();
+      const heads: string[] = [];
+      let said: string[] = [];
+      // (what is still open at the end is closed there)
+      for (const token of [...Array.from(css.matchAll(SHEET), ([one]) => one), ..."}".repeat(css.split("{").length)]) {
+        if (++step % 1000 === 0) yield;
+        if (!/^[{};]$/.test(token) || token === ";") {
+          said.push(token);
+          continue;
+        }
+        // The declarations before a rule inside, or up to the end of this one.
+        const head = token === "{" ? said.splice(said.lastIndexOf(";") + 1).join("").trim() : "";
+        const paints = heads.length ? declared(said.join(""), markers).filter(([name, value]) => /url\(|image-set|path\(/i.test(value) || name === "d") : [];
+        said = [];
+        const rules = heads.filter((one) => !/^@(media|supports|layer|container)\b/i.test(one));
+        if (paints.length && !/^@(font-face|page|property|counter-style)\b/i.test(rules[0] ?? "")) {
+          const steps = rules.length === 1 && !/^@|[:&[(|]/.test(rules[0]) ? rules[0].split(",").map((one) => one.trim().split(/[\s>+~]+/).pop()!) : ["*"];
+          const fits = new Set<Part>();
+          for (const step of steps) {
+            // (every one of its names has to fit: the rarest of them tells)
+            const names = step.match(/[.#]?[^.#*]+/g)?.map((name) => index.get(/^[.#]/.test(name) ? name : name.toLowerCase()) ?? []) ?? [all];
+            const rarest = names.reduce((a, b) => (b.length < a.length ? b : a));
+            spend(rarest.length + 1);
+            for (const one of rarest) fits.add(one);
+          }
+          const given = paints.map((one) => painted(...one));
+          spend(fits.size * given.length);
+          for (const paint of given) {
+            // (a part is never painted with itself: no browser draws that)
+            const its = new Set<unknown>();
+            const add = (one: Part | { text: string }) => {
+              if ("text" in one || its.has(one)) return;
+              spend(1);
+              its.add(one);
+              one.children.forEach(add);
+            };
+            for (const [, id] of paint.attrs[0][1].matchAll(/url\(\s*["']?\s*#([^)"'\s]+)/gi)) if (ids.has(id.slice(scope.length))) add(ids.get(id.slice(scope.length))!);
+            // (where every element has it, none hands it down as well)
+            const each = { ...paint, attrs: paint.attrs.map(([, value]): [string, string] => ["mask", value]) };
+            for (const one of fits) if (!its.has(one)) give(one, steps.includes("*") && HOLDS.test(one.name) ? each : paint);
+          }
+        }
+        if (token === "}") heads.pop();
+        else if (heads.push(head) > 50) throw new TooMuch();
+      }
+    }
+    return root;
+  }
+  const root = yield* read(markup.replace(/\x01/g, ""), "");
+  for (const [inside, id] of toRead) {
+    yield;
+    const tree = yield* read(inside, id + "/");
+    if (tree) defs.children.push(part("g", [["id", id]], [tree]));
+  }
+  return root && part("svg", [], [defs, root]);
+}
+
+/** Whether a drawing with the pictures it holds comes to more than a browser draws at once. */
+export function* markupInSteps(markup: string): Steps<boolean> {
+  try {
+    const tree = yield* treeInSteps(markup);
+    yield;
+    return !!tree && drawsTooMuch(drawnParts(tree));
+  } catch {
+    // (deeper, or in more parts, than can be told)
+    return true;
+  }
+}
+export const markupDrawsTooMuch = (markup: string) => finish(markupInSteps(markup));
+
+/** Whether a picture's address holds an SVG that comes to more than a browser draws at once. */
+export function* pictureInSteps(address: unknown): Steps<boolean> {
+  try {
+    const svg = heldSvg(address);
+    yield;
+    return svg !== null && (yield* markupInSteps(svg));
+  } catch {
+    return true;
+  }
+}
+export const pictureDrawsTooMuch = (address: unknown) => finish(pictureInSteps(address));

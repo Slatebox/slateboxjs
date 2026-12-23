@@ -618,38 +618,42 @@ export class Node {
       // Store reference to nested SVG for later resizing
       this.nestedSvg = this.svgGroup.nested().size(w, h).move(bgX, bgY);
       // made again from what a shape is drawn with, never put in as markup (one that holds anything else is not drawn)
-      const shape = legacySvg(this.options.svgContent, true);
-      if (shape) this.nestedSvg.node.append(...shape.childNodes);
-
-      // Use SVG.js native viewbox method for proper scaling
-      this._svgViewboxTimeoutId = setTimeout(() => {
+      const draw = () => {
         if (this._destroyed || !this.nestedSvg) return;
-        const content = this.nestedSvg.children()[0] as any;
-        if (content) {
-          // Try to get bbox first (laid out for it if the view cull set the note aside: it measures as nothing then)
-          let bb = unculled(this.svgGroup?.node, () => content.bbox());
+        const shape = legacySvg(this.options.svgContent, true, draw);
+        if (shape) this.nestedSvg.node.append(...shape.childNodes);
 
-          // If bbox is invalid, try getting path bounds from the SVG content string
-          if (bb.width <= 0 || bb.height <= 0) {
-            bb = this.calculatePathBounds(this.options.svgContent!, w, h);
+        // Use SVG.js native viewbox method for proper scaling
+        this._svgViewboxTimeoutId = setTimeout(() => {
+          if (this._destroyed || !this.nestedSvg) return;
+          const content = this.nestedSvg.children()[0] as any;
+          if (content) {
+            // Try to get bbox first (laid out for it if the view cull set the note aside: it measures as nothing then)
+            let bb = unculled(this.svgGroup?.node, () => content.bbox());
+
+            // If bbox is invalid, try getting path bounds from the SVG content string
+            if (bb.width <= 0 || bb.height <= 0) {
+              bb = this.calculatePathBounds(this.options.svgContent!, w, h);
+            }
+
+            if (bb.width > 0 && bb.height > 0) {
+              // Use SVG.js native viewbox method to scale content to fit
+              this.nestedSvg.viewbox(bb.x, bb.y, bb.width, bb.height);
+
+              // Custom artwork follows the node's dimensions, so an ordinary
+              // resize can stretch it. ResizeRotate uses Shift to preserve the
+              // node's ratio when that is what the user wants.
+              this.nestedSvg.node.setAttribute("preserveAspectRatio", "none");
+
+            } else {
+              // Fallback: set a reasonable viewbox for typical icon content
+              this.nestedSvg.viewbox(0, 0, 24, 24);
+              this.nestedSvg.node.setAttribute("preserveAspectRatio", "none");
+            }
           }
-
-          if (bb.width > 0 && bb.height > 0) {
-            // Use SVG.js native viewbox method to scale content to fit
-            this.nestedSvg.viewbox(bb.x, bb.y, bb.width, bb.height);
-
-            // Custom artwork follows the node's dimensions, so an ordinary
-            // resize can stretch it. ResizeRotate uses Shift to preserve the
-            // node's ratio when that is what the user wants.
-            this.nestedSvg.node.setAttribute("preserveAspectRatio", "none");
-
-          } else {
-            // Fallback: set a reasonable viewbox for typical icon content
-            this.nestedSvg.viewbox(0, 0, 24, 24);
-            this.nestedSvg.node.setAttribute("preserveAspectRatio", "none");
-          }
-        }
-      }, 10);
+        }, 10);
+      };
+      draw();
     }
 
     // Initialize resize/rotate functionality

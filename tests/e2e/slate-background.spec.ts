@@ -31,6 +31,8 @@ test.describe("slate background color/gradient/image apply (§U8)", () => {
         "data:image/svg+xml;base64," +
         btoa('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="green"/></svg>');
       inv.onSlateBackgroundImageChanged({ data: { bg: { url: img, size: "cover" } } });
+      // (a picture held in its address is read first, then shown)
+      await new Promise((r) => setTimeout(r, 300));
       const image = el.style.backgroundImage;
 
       return { solid, gradient, image };

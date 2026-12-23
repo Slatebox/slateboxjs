@@ -33,6 +33,8 @@ const lazyOrthoRoute = {
     // The infographic note code (role and part attributes, artwork, the type and artwork packages: noteExtras.ts) waits
     // for the first note or package that asks for it: the core's ./noteExtras imports take core/noteExtrasLazy.ts.
     if (source === './noteExtras' && /\/src\/core\/(Node|Invoker|plugPreview)\.ts$/.test(importer ?? '')) return resolve(__dirname, 'src/core/noteExtrasLazy.ts')
+    // The <style> sheets of an older icon wait for the first icon that has one (core/legacySheetsLazy.ts).
+    if (source === './legacySheets' && importer?.endsWith('/src/core/legacySvg.ts')) return resolve(__dirname, 'src/core/legacySheetsLazy.ts')
     // The canvas is a page's only engine: its shapes stay its own (core/sharedRegistriesLocal.ts), not on globalThis.
     if (source === './sharedRegistries' && importer?.endsWith('/src/core/ShapeRegistry.ts')) return resolve(__dirname, 'src/core/sharedRegistriesLocal.ts')
     // A selected note's resize and rotate handles (and the select and resize plugins they draw with) wait for the page

@@ -55,6 +55,7 @@ import { alignPositions, distributePositions, type AlignMode, type LayoutBox, ty
 import { ZoomSlider } from "./ZoomSlider";
 import { plainContainerBackground } from "./containerBackground";
 import { paintBackdrop, withBackgroundGrain } from "./Paint";
+import { picturesShown, shownPicture } from "./heldPictures";
 import { settleLineLayer } from "./lineLayer";
 import { framesBehind, holdsBox, settleFrameLayer } from "./frameLayer";
 import type { Presentation } from "./Presentation";
@@ -1321,7 +1322,7 @@ export class Slate {
     const cs = this.options.containerStyle;
     if (!cs || !this.element) return;
     // The grain comes with the paint code (in the canvas entry, once it is here: then this runs again).
-    const paint = withBackgroundGrain(plainContainerBackground(cs), cs.backgroundGrain, () => this.applyContainerStyle());
+    const paint = withBackgroundGrain(plainContainerBackground({ ...cs, backgroundImage: shownPicture(cs.backgroundImage, () => this.applyContainerStyle()) }), cs.backgroundGrain, () => this.applyContainerStyle());
     const el = this.element;
     el.style.backgroundImage = paint.image;
     el.style.backgroundSize = paint.size;
@@ -3621,6 +3622,7 @@ export class Slate {
     load: { partial?: boolean; linesOnly?: boolean; history?: boolean } = {}
   ): Promise<void> {
     await deserialize(json, this, preserve, skipZoom, { settle: !load.partial, linesOnly: load.linesOnly });
+    await picturesShown;
     if (!load.partial) this.loaded(load.history);
   }
 

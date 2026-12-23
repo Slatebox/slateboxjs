@@ -71,3 +71,15 @@ describe("paintLazy's paper grain", () => {
     expect(calls).toBe(1);
   });
 });
+
+describe("legacySheetsLazy (an icon's style sheets in the canvas entry)", () => {
+  it("asks again once the code is here, and then writes the sheets as every other build does", async () => {
+    const { sheetWriter } = await import("../../src/core/legacySheetsLazy");
+    const { sheetWriter: real } = await import("../../src/core/legacySheets");
+    const again = vi.fn();
+    expect(sheetWriter(again)).toBeUndefined();
+    await vi.waitFor(() => expect(again).toHaveBeenCalledTimes(1));
+    expect(sheetWriter(again)).toBe(real());
+    expect(again).toHaveBeenCalledTimes(1);
+  });
+});

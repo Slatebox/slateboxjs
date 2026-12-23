@@ -369,6 +369,10 @@ const ceilings = {
   // to the measured size.
   'canvas-ownLines-*.mjs': { raw: 2437, gzip: 1240 },
   'ownLines-*.mjs': { raw: 2511, gzip: 1280 },
+  // An SVG picture held in its own address is read before it is drawn (core/heldPictures.ts, operations/svg-pictures.ts):
+  // fetched with the first such picture, so no first load carries it. Set at its first build to the measured size, 2026-12-22.
+  'canvas-svg-pictures-*.mjs': { raw: 7723, gzip: 3756 },
+  'svg-pictures-*.mjs': { raw: 7770, gzip: 3786 },
   // The rule controls a board draws for its editors (library spec §4.3): loaded only when a board shows them.
   // First build 30927 / 9276, plus a little.
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 33,000 / 10,000, measured 42,201 / 12,625; only the kind over its ceiling moved, to the measured size.

@@ -8,6 +8,7 @@
  */
 
 import type { Node } from "./Node";
+import { shownPicture } from "./heldPictures";
 
 /** The longer side of a pattern's box. Not 1: Chrome rounds an SVG picture's size there to whole units, and 1 x 0.4 is nothing. */
 export const PICTURE_UNITS = 64;
@@ -112,7 +113,8 @@ export class Images {
 
   private render(): void {
     const shape = this.node.contentPath ?? this.node.backgroundRect;
-    if (!this.imageUrl || !shape) return;
+    const shown = shape && shownPicture(this.imageUrl, () => this.render());
+    if (!shown) return;
 
     try {
       const defs = this.node.svgGroup.root()?.defs();
@@ -128,7 +130,7 @@ export class Images {
       // words, and took it as the page's LCP (/library/roadmap-bets, 2026-12-14). In units this small, it is never that.
       this.patternElement = defs
         .pattern(1, 1, (add: any) => {
-          add.image(this.imageUrl).attr("preserveAspectRatio", this.preserveAspectRatio ? "xMidYMid meet" : "xMidYMid slice");
+          add.image(shown).attr("preserveAspectRatio", this.preserveAspectRatio ? "xMidYMid meet" : "xMidYMid slice");
         })
         .attr({ patternUnits: "objectBoundingBox", preserveAspectRatio: "none", width: "100%", height: "100%" });
       this.fit();
