@@ -1,7 +1,8 @@
 // Presenting in 3D as it is drawn (src/solid/view/solid-stage.ts), on the real engine in a worker, with the clock in the test's hands.
 import { expect, test, type Page } from "@playwright/test";
 
-test.use({ viewport: { width: 1440, height: 810 }, launchOptions: async ({ browserName }, use) => { await use(browserName === "chromium" ? { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {}); } });
+// One pixel to a pixel of the page: places are read from pictures of it.
+test.use({ viewport: { width: 1440, height: 810 }, deviceScaleFactor: 1, launchOptions: async ({ browserName }, use) => { await use(browserName === "chromium" ? { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {}); } });
 
 const open = async (page: Page, query: string) => {
   page.on("console", (message) => { if (/shader|webgl/i.test(message.text()) && message.type() !== "info") wrong.push(message.text().slice(0, 300)); });
@@ -229,7 +230,7 @@ test("nothing of what a note stands on shines through between it and the dark at
   }, { shown: (await page.screenshot()).toString("base64"), at });
   const now = await sparks();
   // As it was, to know that this sees it.
-  await page.evaluate(() => { const { view } = (window as any).harness, hem = view.scene.hem.material; hem.vertexShader = hem.vertexShader.replace("- away * 1.5 / uUnit", ""); hem.needsUpdate = true; view.stage.draw(performance.now()); });
+  await page.evaluate(() => { const { view } = (window as any).harness, hem = view.scene.hem.material; hem.vertexShader = hem.vertexShader.replace("at.xy -= away * 1.5 / uUnit", "vec2 none = away / uUnit"); hem.needsUpdate = true; view.stage.draw(performance.now()); });
   const was = await sparks();
   console.log("sparks at the feet of notes", { now, was });
   expect(was).toBeGreaterThan(10);

@@ -267,7 +267,7 @@ test.describe("presenting", () => {
       return Object.fromEntries(["orders", "users", "search", "files", "data"].map((id) => [id, spot(id)]));
     }, margins);
     expect(seen).not.toBeNull();
-    const shown = await page.screenshot(), at = (id: string) => page.evaluate(async ({ data, x, y }) => { const image = new Image(); image.src = `data:image/png;base64,${data}`; await image.decode(); const c = document.createElement("canvas"); c.width = image.width; c.height = image.height; const pen = c.getContext("2d")!; pen.drawImage(image, 0, 0); return [...pen.getImageData(x, y, 1, 1).data].slice(0, 3); }, { data: shown.toString("base64"), ...seen![id] });
+    const shown = await page.screenshot({ scale: "css" }), at = (id: string) => page.evaluate(async ({ data, x, y }) => { const image = new Image(); image.src = `data:image/png;base64,${data}`; await image.decode(); const c = document.createElement("canvas"); c.width = image.width; c.height = image.height; const pen = c.getContext("2d")!; pen.drawImage(image, 0, 0); return [...pen.getImageData(x, y, 1, 1).data].slice(0, 3); }, { data: shown.toString("base64"), ...seen![id] });
     const off = (a: number[], b: number[]) => Math.max(...a.map((v, i) => Math.abs(v - b[i]))), sum = (a: number[]) => a[0] + a[1] + a[2];
     for (const id of ["orders", "users"]) expect(off(await at(id), seen![id].color)).toBeLessThanOrEqual(2);
     expect(sum(await at("files"))).toBeLessThan(sum(seen!.files.color) * 0.85);
@@ -335,7 +335,7 @@ test.describe("presenting", () => {
       return [await text(await view.snapshot(1200, 800)), await text(await view.snapshot(1920, 1280))];
     }, margins);
     await still(page);
-    const shown = await page.screenshot(), apart = await compare(page, shown, Buffer.from(same, "base64"));
+    const shown = await page.screenshot({ scale: "css" }), apart = await compare(page, shown, Buffer.from(same, "base64"));
     console.log("a still against the screen", apart);
     expect(apart.share).toBeLessThan(0.01);
     expect(await page.evaluate(async (data) => { const image = new Image(); image.src = `data:image/png;base64,${data}`; await image.decode(); return [image.width, image.height]; }, large)).toEqual([1920, 1280]);

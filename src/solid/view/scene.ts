@@ -136,7 +136,8 @@ void main() {
   vec4 color = inkAt(item);
   if (color.a < .004 || uPass > .5) { gl_Position = NOWHERE; return; }
   // It begins a little under the part: solids are drawn a bit further back than they are, so the last of a wall is not in front of what it stands on.
-  vec4 at = hemAt(item, vec3(hem.xy - away * 1.5 / uUnit, hem.z)); vDark = vec2(hem.w, color.a * at.w);
+  // Not where it floats above that: there the dark goes on under it (stage/glsl.ts).
+  vec4 at = hemAt(item, hem.xyz); at.xy -= away * 1.5 / uUnit * step(onItem(placeAt(item), hem.xyz).z - at.z, .3); vDark = vec2(hem.w, color.a * at.w);
   gl_Position = projectionMatrix * viewMatrix * vec4(at.xy, at.z + .04, 1.);
 }`;
 const HEM_F = /* glsl */ `uniform float uLight, uHem; uniform vec3 uShade; varying vec2 vDark;
