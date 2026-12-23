@@ -348,6 +348,7 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
         last = steps;
         fits.clear();
         for (const one of steps) {
+          spend(1 + one.length / 4);
           // (every one of its names has to fit: the rarest of them tells)
           const names = one.match(/[.#]?[^.#*]+/g)?.map((name) => index.get(/^[.#]/.test(name) ? name : name.toLowerCase()) ?? []) ?? [all];
           const rarest = names.reduce((a, b) => (b.length < a.length ? b : a));
@@ -355,7 +356,7 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
           for (const fit of rarest) fits.add(fit);
         }
       }
-      spend(fits.size);
+      spend(fits.size + steps.length / 16);
       // (a part is never painted with itself: no browser draws that)
       const its = new Set<unknown>();
       const add = (one: Part | { text: string }) => {
@@ -377,7 +378,8 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
       reach(paint.attrs[0][1]);
       // (where every element has it, none hands it down as well)
       const each = { ...paint, attrs: paint.attrs.map(([, value]): [string, string] => ["mask", value]) };
-      for (const one of fits) if (!its.has(one)) give(one, steps.includes("*") && HOLDS.test(one.name) ? each : paint);
+      const every = steps.includes("*");
+      for (const one of fits) if (!its.has(one)) give(one, every && HOLDS.test(one.name) ? each : paint);
     }
     return root;
   }

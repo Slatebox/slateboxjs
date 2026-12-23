@@ -147,6 +147,9 @@ describe("what a held picture comes to", () => {
     // (and each animation with nothing to give)
     const moves = (to: string) => needed(S(`<g><set${' attributeName="class"'.repeat(20)}${` to="${to}"`.repeat(20)}/></g>`));
     expect(moves("") - none).toBeGreaterThan(20 * 20);
+    // (and each name a rule is written for)
+    const rule = (names: number) => needed(S(`<style>${"a,".repeat(names)}g{fill:url(#a)}</style><g/>`));
+    expect(rule(2000) - rule(1000)).toBeGreaterThan(1000);
   });
 
   it("stops reading where a drawing's largest size ends", () => {
