@@ -80,3 +80,29 @@ export function mixed(dark = false): StoredSlate {
     { options: { id: "stroke", ...ink.options, xPos: ink.x, yPos: ink.y, width: ink.width, height: ink.height, text: "" }, relationships: { associations: [] } },
   ], { containerStyle: { backgroundColor: dark ? "#141a28" : "#ffffff" } });
 }
+
+/** `count` notes of the repository's real slates (tests/fixtures), side by side: their own shapes, borders, words, pictures and lines. */
+export async function real(count: number, dark = false): Promise<StoredSlate> {
+  const files = import.meta.glob(["../../fixtures/real-slates/*.json", "../../fixtures/{how-mcp-works,containers}-slate.json"], { import: "default" }) as Record<string, () => Promise<any>>;
+  const order = ["real-slates/workflow", "containers-slate", "real-slates/prod-folded-note-lines", "real-slates/test-overlapping-notes-lines", "how-mcp-works-slate", "real-slates/fishbone"];
+  const all = await Promise.all(order.map(async (name) => { const found = await files[`../../fixtures/${name}.json`](), its = found.slate ?? found, nodes = typeof its.nodes === "string" ? JSON.parse(its.nodes) : its.nodes; return nodes as any[]; }));
+  const nodes: any[] = [], across = count > 300 ? 4 : 2;
+  let x = 0, y = 0, tall = 0;
+  for (let n = 0; nodes.length < count; n++) {
+    const mine = structuredClone(all[n % all.length]).slice(0, count - nodes.length), here = new Set(mine.map((one: any) => String(one.options.id))), own = (id: unknown) => `s${n}-${id}`;
+    const at = (one: any) => [Number(one.options.xPos ?? one.options.x) || 0, Number(one.options.yPos ?? one.options.y) || 0], left = Math.min(...mine.map((one: any) => at(one)[0])), top = Math.min(...mine.map((one: any) => at(one)[1]));
+    if (n && n % across === 0) { x = 0; y += tall + 200; tall = 0; }
+    let wide = 0;
+    for (const one of mine) {
+      const o = one.options, [px, py] = at(one);
+      wide = Math.max(wide, px - left + (o.width || 0)); tall = Math.max(tall, py - top + (o.height || 0));
+      delete o.x; delete o.y;
+      Object.assign(o, { id: own(o.id), xPos: px - left + x, yPos: py - top + y, ...(o.groupId && { groupId: own(o.groupId) }) });
+      const lines = (one.relationships?.associations ?? []).filter((a: any) => here.has(String(a.childId)) && here.has(String(a.parentId ?? "")));
+      one.relationships = { associations: lines.map((a: any) => ({ ...a, id: own(a.id ?? `${a.parentId}-${a.childId}`), parentId: own(a.parentId), childId: own(a.childId) })) };
+      nodes.push(one);
+    }
+    x += wide + 200;
+  }
+  return slate(nodes, { containerStyle: { backgroundColor: dark ? "#141a28" : "#f7f8fb" } });
+}

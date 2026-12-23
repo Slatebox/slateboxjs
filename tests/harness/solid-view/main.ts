@@ -1,17 +1,17 @@
-/** The 3D view on a page of its own, on the real engine in a worker: ?slate=system|part|mixed|many&n=500|<a fixture's id>, &dark, &phone, &readonly, &two (the 2D canvas under it), &bare, &built (dist/solid-view.mjs and solid.mjs, after a build), &stub (the stand-in engine in place of the real one), &present (hidden until harness.view.shot(); &calm: with no motion; &strict: refusing software drawing, as an app does; harness.exact: the notes whose heights are numbers), talk-system|talk-roadmap|talk-part (harness.steps), long-words|pictures|gradient, kinds-<group of kinds.ts>|kinds-many&n=300. */
+/** The 3D view on a page of its own, on the real engine in a worker: ?slate=system|part|mixed|many&n=500|real&n=200|<a fixture's id>, &dark, &phone, &readonly, &two (the 2D canvas under it), &bare, &built (dist/solid-view.mjs and solid.mjs, after a build), &stub (the stand-in engine in place of the real one), &present (hidden until harness.view.shot(); &calm: with no motion; &strict: refusing software drawing, as an app does; harness.exact: the notes whose heights are numbers), talk-system|talk-roadmap|talk-part (harness.steps), long-words|pictures|gradient, kinds-<group of kinds.ts>|kinds-many&n=300. */
 import { solidFixtures } from "../../fixtures/solid/index.mjs";
 import type { mountSolidView as Mount } from "../../../src/solid/view";
 import type { SlateOperationPlan, SolidView, StoredSlate, ViewBox, ViewName } from "../../../src/solid/types";
 import { createStubEngine, simpleModel } from "./stubEngine";
 import { createWorkerEngine } from "./workerEngine";
-import { many, mixed, part, systemMap } from "./slates";
+import { many, mixed, part, real, systemMap } from "./slates";
 import { hard, TALKS } from "./talks";
 import { kinds, manyKinds } from "./kinds";
 
 const asked = new URLSearchParams(location.search), name = asked.get("slate") ?? "system", dark = asked.has("dark");
 const known = solidFixtures().find((f) => f.id === name);
 const talk = TALKS[name]?.();
-let slate: StoredSlate = known ? structuredClone(known.slate) : talk ? talk.slate : /^(long-words|pictures|gradient)$/.test(name) ? hard(name) : name === "kinds-many" ? manyKinds(Number(asked.get("n") ?? 300), dark) : name.startsWith("kinds-") ? kinds(name.slice(6), dark) : name === "part" ? part(dark) : name === "mixed" ? mixed(dark) : name === "many" ? many(Number(asked.get("n") ?? 500), dark) : systemMap(dark);
+let slate: StoredSlate = known ? structuredClone(known.slate) : talk ? talk.slate : /^(long-words|pictures|gradient)$/.test(name) ? hard(name) : name === "kinds-many" ? manyKinds(Number(asked.get("n") ?? 300), dark) : name.startsWith("kinds-") ? kinds(name.slice(6), dark) : name === "part" ? part(dark) : name === "mixed" ? mixed(dark) : name === "real" ? await real(Number(asked.get("n") ?? 200), dark) : name === "many" ? many(Number(asked.get("n") ?? 500), dark) : systemMap(dark);
 const first = JSON.stringify(slate);
 if (known && dark) slate.options = { ...slate.options, containerStyle: { backgroundColor: "#141a28" } };
 document.body.classList.toggle("dark", dark);
