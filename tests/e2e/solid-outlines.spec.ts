@@ -43,14 +43,25 @@ test("a solid's outline is the one the canvas draws", async ({ page }) => {
       while (!holder.querySelector('[data-node-id="n0"]') || !holder.querySelector('[data-node-id="n1"]')) holder = holder.parentElement!;
       const back = (holder as SVGGraphicsElement).getScreenCTM()!.inverse().multiply(shape.getScreenCTM()!), out = back.inverse(), at = (x: number, y: number, m: DOMMatrix) => { const p = new DOMPoint(x, y).matrixTransform(m); return [p.x, p.y]; };
       const long = shape.getTotalLength(), border = Array.from({ length: 240 }, (_, i) => { const p = shape.getPointAtLength((i / 240) * long); return at(p.x, p.y, back); });
+      // The same places asked in the browser's other way: where its fill ends, on the line across the border there. (A
+      // browser may walk a long flat curve in straight pieces: getPointAtLength is then off the curve it draws and fills.)
+      const filled = (x: number, y: number) => shape.isPointInFill(new DOMPoint(x, y));
+      const ends = Array.from({ length: 240 }, (_, i) => {
+        const l = (i / 240) * long, p = shape.getPointAtLength(l), a = shape.getPointAtLength(Math.max(0, l - 0.5)), b = shape.getPointAtLength(Math.min(long, l + 0.5)), size = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = (a.y - b.y) / size, ny = (b.x - a.x) / size;
+        let lo = -0.1, hi = 0.1;
+        const first = filled(p.x + lo * nx, p.y + lo * ny);
+        if (first === filled(p.x + hi * nx, p.y + hi * ny)) return at(p.x, p.y, back);
+        for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (filled(p.x + m * nx, p.y + m * ny) === first) lo = m; else hi = m; }
+        return at(p.x + lo * nx, p.y + lo * ny, back);
+      });
       const xs = border.map((p) => p[0]), ys = border.map((p) => p[1]), x = Math.min(...xs), y = Math.min(...ys), w = Math.max(...xs) - x, h = Math.max(...ys) - y;
       const inside = Array.from({ length: 41 * 41 }, (_, i) => { const p = [x + ((i % 41) + 0.5) / 41 * w, y + (Math.floor(i / 41) + 0.5) / 41 * h], q = at(p[0], p[1], out); return [p[0], p[1], shape.isPointInFill(new DOMPoint(q[0], q[1])) ? 1 : 0]; });
       const on = (px: number, py: number) => { const q = at(px, py, out); return shape.isPointInFill(new DOMPoint(q[0], q[1])); };
-      return { border, inside, astray: either[i].filter(([ix, iy, ox, oy]: number[]) => !on(ix, iy) || on(ox, oy)).length };
+      return { border, ends, inside, astray: either[i].filter(([ix, iy, ox, oy]: number[]) => !on(ix, iy) || on(ox, oy)).length };
     });
   }, { all: notes, either });
 
-  const worst: Record<string, number> = {}, wrong: string[] = [];
+  const worst: Record<string, number> = {}, edge: Record<string, number> = {}, wrong: string[] = [];
   notes.forEach((note: any, i) => {
     const name = `${note.vectorPath ?? note.shape} ${note.fillRule ?? ""} ${note.width}x${note.height} turned ${note.rotate.rotationAngle}`, { regions, problem } = noteOutline(note);
     if (problem) { wrong.push(`${name}: ${problem}`); return; }
@@ -63,9 +74,14 @@ test("a solid's outline is the one the canvas draws", async ({ page }) => {
     const winding = (x: number, y: number) => sides.reduce((sum, [a, b]) => sum + (a[1] <= y !== b[1] <= y && ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0] > x ? (b[1] > a[1] ? 1 : -1) : 0), 0);
     if (drawn[i].inside.some(([x, y, on]) => off([x, -y]) > 0.05 && (winding(x, -y) !== 0) !== Boolean(on))) wrong.push(`${name}: something is filled that is not solid, or the other way round`);
     // Where a path's own loops overlap, some of what is drawn is no border of what is filled.
-    if (!note.vectorPath) for (const [x, y] of drawn[i].border) worst[note.shape] = Math.max(worst[note.shape] ?? 0, off([x, -y]));
+    if (!note.vectorPath) drawn[i].border.forEach(([x, y]: number[], k: number) => {
+      const [ex, ey] = drawn[i].ends[k];
+      worst[note.shape] = Math.max(worst[note.shape] ?? 0, Math.min(off([x, -y]), off([ex, -ey])));
+      // Where its fill ends is the outline of itself, however its own walk along the border came out.
+      edge[note.shape] = Math.max(edge[note.shape] ?? 0, off([ex, -ey]));
+    });
   });
-  if (process.env.SHOW) console.log(JSON.stringify(worst, null, 1), notes.length);
+  if (process.env.SHOW) console.log(JSON.stringify({ worst, edge }), notes.length);
   expect(wrong).toEqual([]);
   // A browser draws an arc as cubics up to 0.027 percent of its radius off: 0.035 at 130, 0.003 on a corner of 10, whose
   // path the canvas also rounds to a thousandth. A solid's arcs are true.
