@@ -49,6 +49,9 @@ describe("what a held picture comes to", () => {
     ["an animation of another part", S(P + '<rect id="r"/><set href="#r" attributeName="fill" to="url(#p)"/>')],
     ["an animated link", S(D + '<use><animate attributeName="xlink:href" values="#x;#d"/></use>')],
     ["an animated class", S(P + '<style>.z{fill:url(#p)}</style><rect><set attributeName="class" to="z"/></rect>')],
+    ["an id with a blank in it", S(D.replace('"d"', '"d e"') + '<use href="#d e"/>')],
+    ["an escaped id", S(P.replace('"p"', '"p q"') + `<rect fill="url('#p\\71')"/><rect fill="url('#p q')"/>`)],
+    ["the paint of what a marker stands on", S(P + '<marker id="m"><rect fill="context-fill"/></marker><g marker-end="url(#m)"><path fill="url(#p)" d="M0 0L1 1"/></g>')],
     ["a filter's picture of a part", S(D + '<filter id="f"><feImage href="#d"/></filter><rect filter="url(#f)"/>')],
   ])("counts %s", (_name, svg) => {
     expect(again(address(svg))).toBeGreaterThanOrEqual(41);

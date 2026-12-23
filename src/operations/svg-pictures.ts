@@ -8,7 +8,7 @@
  * Linear in the picture's length. Pure, for the engine and for a server, which reads a long one in steps (…InSteps) and
  * answers others in between.
  */
-import { drawnParts, drawsTooMuch, type SvgPart } from "./svg-parts";
+import { drawnParts, drawsTooMuch, idsIn, type SvgPart } from "./svg-parts";
 
 /** More than any browser draws. */
 class TooMuch extends Error {}
@@ -92,7 +92,7 @@ function declared(css: string, markers: boolean): Array<[string, string]> {
     const name = one.slice(0, Math.max(at, 0)).trim().toLowerCase();
     const value = one.slice(at + 1);
     // (what a custom property points at may be the paint of anything further in, and its markers where one is read for them)
-    const names = /^--/.test(name) ? (!/url\(/i.test(value) ? [] : markers ? ["fill", "marker-start", "marker-mid", "marker-end"] : ["fill"]) : name === "marker" ? ["marker-start", "marker-mid", "marker-end"] : name ? [name] : [];
+    const names = /^--/.test(name) ? (!/url\(|context-/i.test(value) ? [] : markers ? ["fill", "marker-start", "marker-mid", "marker-end"] : ["fill"]) : name === "marker" ? ["marker-start", "marker-mid", "marker-end"] : name ? [name] : [];
     for (const each of names) out.push([each, value]);
   }
   return out;
@@ -138,13 +138,15 @@ function* treeInSteps(markup: string): Steps<SvgPart | null> {
       return id ? [part("use", [["href", "#" + id]])] : [];
     };
     const linked = (address: string): { attrs: Array<[string, string]>; children: Part[] } => {
-      const id = /^\s*#(.*\S)/.exec(address)?.[1];
+      const id = /^[\0-\x20]*#([^]+)/.exec(address)?.[1];
       return id ? { attrs: [["href", "#" + scope + id]], children: [] } : { attrs: [], children: uses(address) };
     };
     // What a value paints with: a part of the drawing, or a picture it holds.
     const painted = (name: string, given: string): { attrs: Array<[string, string]>; children: Part[] } => {
       const value = plainCss(given);
       const children: Part[] = [];
+      // (an id with a mark written as an escape in it)
+      if (/\\/.test(given) && idsIn(value).some(([id]) => id.includes("["))) throw new TooMuch();
       if (/a\s*:/i.test(value)) for (const [, bare, one, two] of [[, value], ...value.matchAll(/url\(\s*([^"'\s)][^)]*)|"([^"]*)(?:"|$)|'([^']*)(?:'|$)/gi)]) children.push(...uses((bare ?? one ?? two)!));
       if (children.length && /^(fill|stroke|marker)/.test(name)) throw new TooMuch();
       return { attrs: [[name, value.replace(/url\(\s*["']?\s*#/gi, "$&" + scope)]], children };
@@ -240,7 +242,7 @@ function* treeInSteps(markup: string): Steps<SvgPart | null> {
         }
         // The declarations before a rule inside, or up to the end of this one.
         const head = token === "{" ? said.splice(said.lastIndexOf(";") + 1).join("").trim() : "";
-        const paints = heads.length ? declared(said.join(""), markers).filter(([name, value]) => /url\(|image-set|path\(/i.test(value) || name === "d") : [];
+        const paints = heads.length ? declared(said.join(""), markers).filter(([name, value]) => /url\(|image-set|path\(|context-/i.test(value) || name === "d" || (/^(-webkit-)?(mask|clip-path|filter|all)/.test(name) && /inherit/i.test(value))) : [];
         said = [];
         const rules = heads.filter((one) => !/^@(media|supports|layer|container)\b/i.test(one));
         if (paints.length && !/^@(font-face|page|property|counter-style)\b/i.test(rules[0] ?? "")) {
@@ -264,7 +266,7 @@ function* treeInSteps(markup: string): Steps<SvgPart | null> {
               its.add(one);
               one.children.forEach(add);
             };
-            for (const [, id] of paint.attrs[0][1].matchAll(/url\(\s*["']?\s*#([^)"'\s]+)/gi)) if (ids.has(id.slice(scope.length))) add(ids.get(id.slice(scope.length))!);
+            for (const [, id] of idsIn(paint.attrs[0][1])) if (ids.has(id.slice(scope.length))) add(ids.get(id.slice(scope.length))!);
             // (where every element has it, none hands it down as well)
             const each = { ...paint, attrs: paint.attrs.map(([, value]): [string, string] => ["mask", value]) };
             for (const one of fits) if (!its.has(one)) give(one, steps.includes("*") && HOLDS.test(one.name) ? each : paint);

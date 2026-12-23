@@ -1,6 +1,6 @@
 /** What a drawing comes to once each of its parts is counted where it is used (src/operations/svg-parts.ts). */
 import { describe, expect, it } from "vitest";
-import { drawnParts, drawsTooMuch } from "../../src/operations/svg-parts";
+import { drawnParts, drawsTooMuch, idsIn } from "../../src/operations/svg-parts";
 import { parseArtwork, sanitizeArtwork } from "../../src/operations/artwork-sanitize";
 import { artworkMarkup } from "../../src/core/ArtworkDraw";
 import { legacySvg } from "../../src/core/legacySvg";
@@ -34,6 +34,8 @@ describe("drawnParts", () => {
     for (const written of ["url(#a)", "url( #a )", "url('#a')", "URL(#a)", "url(#%61)"]) expect(drawn(dots("a") + `<rect fill="${written}"/>`), written).toBe(8);
     for (const none of ["url(#a%)", "url(#%ff)", "url(#b)", "#a"]) expect(drawn(dots("a") + `<rect fill="${none}"/>`), none).toBe(5);
     expect(icon(dots("a") + '<rect style="fill: url(#a)"/>')).toBe(8);
+    for (const [id, link] of [["a b", "#a b"], ["a b", "#a%20b "], ["a%", "#a%"], ["ab", "#a\nb"], ["a b%", "#a%20b%"], ["a#b", "#a#b"], [" a", "# a"], ["\u00ff", "#%FF"]]) expect(icon(`<g id="${id}"><rect/><rect/></g><use href="${link}"/>`), link).toBe(1 + 3 + 4);
+    expect([`url("#a'b")`, "url('#a b ')", "url(#a%20b)"].map((value) => idsIn(value)[0][1])).toEqual(["a'b", "a b", "a b"]);
   });
 
   it("follows a <use>, with the paint it hands down, and a marker on each point", () => {
@@ -51,10 +53,30 @@ describe("drawnParts", () => {
     expect([...missing]).toEqual(["sky"]);
   });
 
+  it("counts what an element takes over from the group around it", () => {
+    for (const [name, tag] of [["mask", "mask"], ["clip-path", "clipPath"], ["filter", "filter"]])
+      expect(sanitizeArtwork(svg(`<${tag} id="a"/><g ${name}="url(#a)"><rect ${name}="inherit"/></g>`)), name).toMatchObject({ ok: false, message: expect.stringMatching(/too many times/) });
+    expect(sanitizeArtwork(svg('<g fill="red"><rect fill="inherit" clip-rule="inherit"/></g>')).ok).toBe(true);
+    // (a marker on a group stands on the points of a pattern in it, and may take the paint of what it stands on)
+    const line = `<path d="${"L1 1".repeat(100)}"/>`;
+    expect(icon(`<marker id="m"><rect/></marker><g marker-mid="url(#m)">${dots("p", line)}</g><rect fill="url(#p)"/>`)).toBeGreaterThan(2 * 2 * 100);
+    const marked = (fill: string) => icon(dots("p", "<rect/>".repeat(100)) + `<marker id="m"><rect fill="${fill}"/></marker><g marker-mid="url(#m)"><path fill="url(#p)" d="${"L1 1".repeat(100)}"/></g>`);
+    expect(marked("red")).toBeLessThan(1000);
+    expect(marked("context-fill")).toBeGreaterThan(100 * 100);
+    expect(marked("context-fill")).toBeLessThan(5e4);
+  });
+
+  it("is drawn with a pattern or a marker that stands in the group it paints", () => {
+    expect(icon(`<g fill="url(#p)"><defs>${dots("p")}</defs><rect/></g>`)).toBeLessThan(50);
+    expect(icon(`<g marker-end="url(#m)"><marker id="m"><path d="M0 0L5 5"/></marker><path d="M0 0h20"/></g>`)).toBeLessThan(50);
+    expect(sanitizeArtwork(svg(dots("p", '<rect fill="url(#p)"/>')))).toMatchObject({ ok: false, drawn: Infinity });
+  });
+
   it("takes a time that follows the drawing's length", () => {
     const start = performance.now();
     drawn(Array.from({ length: 700 }, (_, i) => dots(`p${i}`, "<rect/>")).join("") + '<g fill="url(#p1)">'.repeat(60) + "<rect/>".repeat(30) + "</g>".repeat(60));
     drawn(`<path d="${"0".repeat(100000)}"/>`);
+    for (const link of ["#a" + " ".repeat(40000) + "b", "#" + "%FF".repeat(14000), "#".repeat(40000)]) for (const value of [link, `url('${link}')`, `url(${link}`]) idsIn(value, value === link);
     expect(performance.now() - start).toBeLessThan(1000);
   });
 });

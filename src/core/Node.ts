@@ -32,7 +32,8 @@ import { refreshNotePaint, removeNotePaint, resizeNotePaint, paintGradientFill, 
 import { Menu } from "./Menu";
 import { resolveShapePath, shapePathAt } from "./ShapeRegistry";
 import { normalizeShapeOptions } from "./vectorPath";
-import { getAvailableAnimations, removeWithAnimationHost, restingScreenCTM } from "./Animations";
+import { getAvailableAnimations, removeWithAnimationHost } from "./Animations";
+import { restingScreenCTM } from "./restingScreen";
 import { shapeTextBox, type ShapeTextBox } from "../shapes";
 
 /** Text boxes measured for raw-path notes that carry none, per path string (memory only). */
