@@ -85,7 +85,7 @@ describe("a drawing that comes to more than is drawn", () => {
   const heavy = (uses: number) => svg(dots("a", "<rect/>".repeat(300)) + '<rect fill="url(#a)"/>'.repeat(uses));
 
   it("starts at 50,000 parts, and later for a drawing that is large itself", () => {
-    expect([drawsTooMuch([50000, 0]), drawsTooMuch([50001, 0]), drawsTooMuch([90000, 9000])]).toEqual([false, true, false]);
+    expect([drawsTooMuch([50000, 0]), drawsTooMuch([50001, 0]), drawsTooMuch([90000, 9000]), drawsTooMuch([100000, 100000]), drawsTooMuch([100001, 100001])]).toEqual([false, true, false, false, true]);
   });
 
   it("is refused with its reason, and one a little lighter is stored as before", () => {

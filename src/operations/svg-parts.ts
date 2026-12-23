@@ -95,5 +95,5 @@ export function drawnParts(root: SvgPart, missing?: Set<string>): [drawn: number
   return [count(root)[0], around.size];
 }
 
-/** Whether a drawing comes to more than a browser draws at once: 50,000 parts, and five times its own elements. */
-export const drawsTooMuch = ([drawn, own]: [number, number]): boolean => !(drawn <= 5e4 + own * 5);
+/** Whether a drawing comes to more than a browser draws at once: 50,000 parts, and five times its own elements, of which it has 100,000 at most. */
+export const drawsTooMuch = ([drawn, own]: [number, number]): boolean => own > 1e5 || drawn > 5e4 + own * 5;

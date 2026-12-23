@@ -5,7 +5,8 @@
  * It is read as a tree of parts. What a browser would add to it is added: a style sheet's paint on every element its
  * rule may fit, an animation's values on what it moves, and a picture inside it as a part it uses. What can't be told
  * counts as more, never as less. A picture that is not quite XML may be read wrong here: no browser draws one.
- * Linear in the picture's length. Pure, for the engine and for a server, which reads a long one in steps (…InSteps) and
+ * Linear in the picture's length, and it keeps no more of it than the largest drawing needs: the drawing and all it holds
+ * have one budget (spend), and reading stops where it ends. Pure, for the engine and for a server, which reads a long one in steps (…InSteps) and
  * answers others in between.
  */
 import { drawnParts, drawsTooMuch, idsIn, type SvgPart } from "./svg-parts";
@@ -84,10 +85,16 @@ const PIECE = new RegExp(`(?:${STRING}|${BRACKETS}|[^;"'(])+`, "gi");
 const SHEET = new RegExp(`${STRING}|${BRACKETS}|[{};]|[^{};"'(]+`, "gi");
 
 const HOLDS = /^(svg|g|a|switch|symbol|defs|use|pattern|mask|clipPath|marker|filter)$/;
+/** A value's addresses: all of it as one, in its brackets, or in its quotes. */
+function* addresses(value: string): Generator<Array<string | undefined>> {
+  yield [, value];
+  yield* value.matchAll(/url\(\s*([^"'\s)][^)]*)|"([^"]*)(?:"|$)|'([^']*)(?:'|$)/gi);
+}
 /** Declarations, each by itself: [property, value]. */
-function declared(css: string, markers: boolean): Array<[string, string]> {
+function declared(css: string, markers: boolean, spend: (cost: number) => void): Array<[string, string]> {
   const out: Array<[string, string]> = [];
   for (const [one] of css.matchAll(PIECE)) {
+    spend(4);
     const at = one.indexOf(":");
     const name = one.slice(0, Math.max(at, 0)).trim().toLowerCase();
     const value = one.slice(at + 1);
@@ -113,7 +120,7 @@ function* treeInSteps(markup: string): Steps<SvgPart | null> {
   const held = new Map<string, string>();
   const toRead: Array<[text: string, id: string]> = [];
   const defs = part("defs");
-  let work = 2e6;
+  let work = 2e6, elements = 0;
   const spend = (cost: number) => {
     if ((work -= cost) < 0) throw new TooMuch();
   };
@@ -144,10 +151,14 @@ function* treeInSteps(markup: string): Steps<SvgPart | null> {
     // What a value paints with: a part of the drawing, or a picture it holds.
     const painted = (name: string, given: string): { attrs: Array<[string, string]>; children: Part[] } => {
       const value = plainCss(given);
+      if (/url\(/i.test(value)) spend(value.length / 4);
       const children: Part[] = [];
       // (an id with a mark written as an escape in it)
       if (/\\/.test(given) && idsIn(value).some(([id]) => id.includes("["))) throw new TooMuch();
-      if (/a\s*:/i.test(value)) for (const [, bare, one, two] of [[, value], ...value.matchAll(/url\(\s*([^"'\s)][^)]*)|"([^"]*)(?:"|$)|'([^']*)(?:'|$)/gi)]) children.push(...uses((bare ?? one ?? two)!));
+      if (/a\s*:/i.test(value)) for (const [, bare, one, two] of addresses(value)) {
+        spend(4);
+        children.push(...uses((bare ?? one ?? two)!));
+      }
       if (children.length && /^(fill|stroke|marker)/.test(name)) throw new TooMuch();
       return { attrs: [[name, value.replace(/url\(\s*["']?\s*#/gi, "$&" + scope)]], children };
     };
@@ -180,18 +191,26 @@ function* treeInSteps(markup: string): Steps<SvgPart | null> {
         // (an element a filter shows is used by it)
         const made = part(tag === "feImage" ? "use" : tag);
         const attrs: Array<[string, string]> = [];
-        for (const [, key, one, two] of (attributes ?? "").matchAll(ATTRIBUTE)) if (!/^xmlns/.test(key)) attrs.push([local(key), plain(one ?? two ?? "")]);
+        // (as many as a drawing may have: drawsTooMuch)
+        if (++elements > 1e5) throw new TooMuch();
+        for (const [, key, one, two] of (attributes ?? "").matchAll(ATTRIBUTE)) {
+          spend(4);
+          if (!/^xmlns/.test(key)) attrs.push([local(key), plain(one ?? two ?? "")]);
+        }
         list(tag.toLowerCase(), made);
         for (const [key, value] of attrs) {
           if (key === "id") {
             if (!ids.has(value)) ids.set(value, made);
             list("#" + value, made);
             made.attrs.push(["id", scope + value]);
-          } else if (key === "style") for (const one of declared(plainCss(value), markers)) give(made, painted(...one));
+          } else if (key === "style") for (const one of declared(plainCss(value), markers, spend)) give(made, painted(...one));
           else if (key === "href" || key === "src") {
             if (tag === "link" && /a\s*:/i.test(value)) throw new TooMuch();
             give(made, linked(value));
-          } else if (key === "class") for (const word of value.split(/\s+/)) list("." + word, made);
+          } else if (key === "class") {
+            spend(value.length / 4);
+            for (const word of value.split(/\s+/)) list("." + word, made);
+          }
           else if (/^(src(set|doc)|imagesrcset)$/i.test(key) && /svg/i.test(value)) throw new TooMuch();
           else give(made, painted(key, value));
         }
@@ -217,6 +236,7 @@ function* treeInSteps(markup: string): Steps<SvgPart | null> {
     for (const [parent, attrs] of moves) {
       if (++step % 1000 === 0) yield;
       const of = (key: string) => attrs.filter(([name]) => name === key).map(([, value]) => value);
+      for (const list of of("values")) spend(list.length / 4);
       const named = of("href").map((link) => ids.get(link.trim().slice(1))).filter((one): one is Part => !!one);
       const targets = named.length ? named : [parent];
       for (const name of of("attributeName").map((one) => local(one.trim())))
@@ -234,7 +254,12 @@ function* treeInSteps(markup: string): Steps<SvgPart | null> {
       const heads: string[] = [];
       let said: string[] = [];
       // (what is still open at the end is closed there)
-      for (const token of [...Array.from(css.matchAll(SHEET), ([one]) => one), ..."}".repeat(css.split("{").length)]) {
+      const tokens = css.matchAll(SHEET);
+      for (let ends = 0; ends < 2; ) {
+        const next = tokens.next();
+        const token = next.done ? "}" : next.value[0];
+        if (next.done && !heads.length) ends++;
+        spend(4);
         if (++step % 1000 === 0) yield;
         if (!/^[{};]$/.test(token) || token === ";") {
           said.push(token);
@@ -242,10 +267,11 @@ function* treeInSteps(markup: string): Steps<SvgPart | null> {
         }
         // The declarations before a rule inside, or up to the end of this one.
         const head = token === "{" ? said.splice(said.lastIndexOf(";") + 1).join("").trim() : "";
-        const paints = heads.length ? declared(said.join(""), markers).filter(([name, value]) => /url\(|image-set|path\(|context-/i.test(value) || name === "d" || (/^(-webkit-)?(mask|clip-path|filter|all)/.test(name) && /inherit/i.test(value))) : [];
+        const paints = heads.length ? declared(said.join(""), markers, spend).filter(([name, value]) => /url\(|image-set|path\(|context-/i.test(value) || name === "d" || (/^(-webkit-)?(mask|clip-path|filter|all)/.test(name) && /inherit/i.test(value))) : [];
         said = [];
         const rules = heads.filter((one) => !/^@(media|supports|layer|container)\b/i.test(one));
         if (paints.length && !/^@(font-face|page|property|counter-style)\b/i.test(rules[0] ?? "")) {
+          spend((rules[0] ?? "").length / 4);
           const steps = rules.length === 1 && !/^@|[:&[(|]/.test(rules[0]) ? rules[0].split(",").map((one) => one.trim().split(/[\s>+~]+/).pop()!) : ["*"];
           const fits = new Set<Part>();
           for (const step of steps) {

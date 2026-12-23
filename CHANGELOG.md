@@ -19,6 +19,10 @@
   a keyboard user.
 - An edit left as it opened (Enter, Escape or a press elsewhere) saves nothing, so it never puts old words back over someone else's newer ones. Enter and Escape that belong to an
   input method (Japanese, Chinese, Korean) no longer close the editor.
+- An icon (`svgContent`) uses only its own gradients, symbols and other parts. One that pointed at a part of another note, or
+  of the page around the slate, no longer shows that part: put the part inside the icon.
+- An SVG picture held in its own address appears a moment after the rest of the slate; `loadJSON()` waits for it.
+- A drawing or an SVG picture has at most 100,000 elements; a larger one is not drawn, and what is stored stays.
 
 ### Fixed
 

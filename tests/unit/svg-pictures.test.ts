@@ -1,12 +1,12 @@
 // An SVG picture held in its own address is counted as a browser draws it (src/operations/svg-pictures.ts).
 import { describe, expect, it } from "vitest";
 import { drawnParts } from "../../src/operations/svg-parts";
-import { heldSvg, markupDrawsTooMuch, pictureDrawsTooMuch, svgTree } from "../../src/operations/svg-pictures";
+import { heldSvg, markupDrawsTooMuch, markupInSteps, pictureDrawsTooMuch, svgTree } from "../../src/operations/svg-pictures";
 
 const many = "<g/>".repeat(40) + "<path/>";
 const P = `<pattern id="p">${many}</pattern>`, D = `<defs><g id="d">${many}</g></defs>`, R = '<rect class="a b" id="r"/>';
 const S = (inside: string, head = "") => `${head}<svg xmlns="http://www.w3.org/2000/svg">${inside}</svg>`;
-const b64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
+const b64 = (text: string) => btoa(Array.from(new TextEncoder().encode(text), (one) => String.fromCharCode(one)).join(""));
 const address = (text: string) => "data:image/svg+xml;base64," + b64(text);
 /** What is drawn again, over the drawing's own parts. */
 const again = (address: string) => {
@@ -76,11 +76,24 @@ describe("what a held picture comes to", () => {
     const sheet = `<style>.a{fill:url(#g);clip-path:url(#c)}</style><linearGradient id="g"><stop/></linearGradient><clipPath id="c"><rect/></clipPath>`;
     expect(pictureDrawsTooMuch(address(S(sheet + '<path class="a"/>'.repeat(5000))))).toBe(false);
     expect(pictureDrawsTooMuch(address(S("<rect/>".repeat(60000))))).toBe(false);
+    // (100,000 elements at most, those of the pictures in it among them)
+    expect(pictureDrawsTooMuch(address(S("<rect/>".repeat(110000))))).toBe(true);
+    const half = (id: string) => `<image id="${id}" href="${address(S(`<g id="${id}"/>` + "<rect/>".repeat(60000)))}"/>`;
+    expect(markupDrawsTooMuch(S(half("a")))).toBe(false);
+    expect(markupDrawsTooMuch(S(half("a") + half("b")))).toBe(true);
     const often = (n: number) => S(`<g id="a">${"<rect/>".repeat(n)}</g>` + '<use href="#a"/>'.repeat(n));
     expect(pictureDrawsTooMuch(address(often(100)))).toBe(false);
     expect(pictureDrawsTooMuch(address(often(300)))).toBe(true);
     expect(markupDrawsTooMuch(`<svg><image href="${address(often(300))}"/></svg>`)).toBe(true);
     expect(pictureDrawsTooMuch("https://example.com/a.svg")).toBe(false);
+  });
+
+  it("stops reading where a drawing's largest size ends", () => {
+    for (const one of ["<g/>", '<g a="" b="" c=""/>', "<style>a{}</style>", '<set to="a"/>', "<text>a</text>"]) {
+      let steps = 0;
+      for (const _ of markupInSteps(S(one.repeat(400000)))) steps++;
+      expect(steps, one).toBeLessThan(400);
+    }
   });
 
   it("reads a long picture in a short time, whatever is in it", () => {
