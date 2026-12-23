@@ -15,6 +15,7 @@ import type { NodeJSON, SlateJSON } from "./Serialization";
 import type { SlateDelta } from "./SlateDelta";
 import type { SlatePackage } from "./SlatePackage";
 import { REPLACED } from "./collabShared";
+import { pointerMethods } from "./pointers";
 
 /** What changed, by name. */
 export interface SlateChanges {
@@ -111,6 +112,7 @@ export function withStep(slate: SlateJSON, data: Fields): SlateJSON {
 }
 
 export const stepMethods = {
+  ...pointerMethods,
   nameChanges,
 
   /**

@@ -254,7 +254,7 @@ export const roomMethods = {
       );
 
       // Broadcast this client's pointer position so peers can show its cursor
-      this.setupCursorTracking();
+      this.setupCursorTracking?.();
 
       // Same-origin peers sync over y-websocket's BroadcastChannel INSIDE the
       // provider constructor — their states can land before the listener
@@ -817,30 +817,6 @@ export const roomMethods = {
       val?.type === "onLinePropertiesChanged" && ["id", "associationId", "prop"].every((key) => val.data?.[key] === data[key]));
   },
 
-  /**
-   * Track this client's pointer over the canvas and broadcast its WORLD
-   * position (via the SVG CTM, so it's pan/zoom-independent) to peers. Remote
-   * clients render it through renderCursor(). Throttled to ~25fps.
-   */
-  setupCursorTracking(this: any): void {
-    const node = this.slate.canvas?.node;
-    if (!node || typeof node.addEventListener !== "function") return;
-    if (this._cursorMoveHandler) return; // already tracking
-    let last = 0;
-    this._cursorMoveHandler = (e: any) => {
-      const now = performance.now();
-      if (now - last < 40) return;
-      last = now;
-      quietly(() => {
-        // canvas.point() maps client coords → SVG user (world) coords
-        const p = this.slate.canvas.point(e.clientX, e.clientY);
-        this.updateCursor(p.x, p.y);
-      });
-    };
-    node.addEventListener("pointermove", this._cursorMoveHandler);
-    this._cursorTrackingNode = node;
-  },
-
   /** Remove every rendered remote cursor (drops/reconnects, disconnect). */
   clearRemoteCursors(this: any): void {
     for (const [, element] of this.cursorElements) quietly(() => element.remove());
@@ -878,7 +854,7 @@ export const roomMethods = {
       }
     }
     for (const u of fresh) {
-      this.renderCursor(u);
+      this.renderCursor?.(u);
     }
   },
 
