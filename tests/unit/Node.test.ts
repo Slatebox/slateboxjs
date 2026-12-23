@@ -12,6 +12,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Node } from "../../src/core/Node";
+import { serializeNode } from "../../src/core/Serialization";
 
 // ---------------------------------------------------------------------------
 // Mock Infrastructure
@@ -600,6 +601,35 @@ describe("Position keeps the selection outline on the note", () => {
     await glideDone();
     expect(node.options.x).toBe(300);
     expect(queueSelectionDecorationRefresh).toHaveBeenCalled();
+  });
+
+  it("is saved where it is going, not where it is on the way", async () => {
+    const { node } = await selectedNode(false);
+    (node as any).relationships = null;
+    (node as any).connector = null;
+    node.position(300, 260, undefined, undefined, 120);
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(node.options.x).not.toBe(300);
+    const { options } = serializeNode(node);
+    expect([options.x, options.y, options.xPos, options.yPos]).toEqual([300, 260, 300, 260]);
+    // The note itself goes on from where it is.
+    expect(node.options.x).not.toBe(300);
+    await glideDone();
+    expect([node.options.x, node.options.y]).toEqual([300, 260]);
+  });
+
+  it("stays at a newer place: the glide to the one before ends there and then", async () => {
+    const { node } = await selectedNode(false);
+    node.position(300, 260, undefined, undefined, 60);
+    node.position(40, 50);
+    expect(serializeNode(node).options).toMatchObject({ x: 40, y: 50, xPos: 40, yPos: 50 });
+    await glideDone();
+    expect([node.options.x, node.options.y]).toEqual([40, 50]);
+    // A shorter glide after a longer one, too.
+    node.position(300, 260, undefined, undefined, 150);
+    node.position(10, 20, undefined, undefined, 30);
+    await glideDone();
+    expect([node.options.x, node.options.y]).toEqual([10, 20]);
   });
 
   it("keeps the outline on a selected note while it glides", async () => {

@@ -2481,6 +2481,9 @@ export class Node {
     const startY = this.options.y ?? y;
     this.options.x = x;
     this.options.y = y;
+    // A new place ends the glide to the one before: left to run, it would carry the note back there.
+    if (this._glide) this._glide.cancelled = true;
+    this._glide = null;
 
     const canAnimate =
       !!duration &&
@@ -2499,9 +2502,9 @@ export class Node {
     }
 
     if (canAnimate) {
-      // Where this glide is heading. Only the newest glide moves the note, and a drag that
-      // catches it on the way stops it.
-      const glide = { x, y, done };
+      // Where this glide is heading: what a save, an undo step and an export keep meanwhile
+      // (serializeNode). A governed drag that catches the note on the way stops it.
+      const glide = { x, y, cancelled: false };
       this._glide = glide;
       // The plug dots a passing pointer brought up do not glide along: left behind, they would take the next press.
       this.releaseConnHover();
@@ -2532,7 +2535,7 @@ export class Node {
           this.options.y = y;
           this.applyPositionAndRotation();
           this._glide = null;
-          done?.();
+          if (callback) callback();
           this.refreshSelectionDecorations();
         }
       };

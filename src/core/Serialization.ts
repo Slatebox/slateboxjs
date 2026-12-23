@@ -403,17 +403,19 @@ async function deserializeInner(
 
 /** Serialize a single Node to the v1-compatible JSON format */
 export function serializeNode(node: any): NodeJSON {
-  const opts = v2NodeToV1(node.options);
+  // A note that glides is kept where it is going: half way is only on the screen (Node.position).
+  const options = node._glide ? { ...node.options, x: node._glide.x, y: node._glide.y } : node.options;
+  const opts = v2NodeToV1(options);
 
   // Ensure position is current
   if (node.svgGroup) {
     try {
       const bbox = node.svgGroup.bbox();
-      opts.xPos = node.options.x ?? bbox.x;
-      opts.yPos = node.options.y ?? bbox.y;
+      opts.xPos = options.x ?? bbox.x;
+      opts.yPos = options.y ?? bbox.y;
     } catch (e) {
-      opts.xPos = node.options.x ?? 0;
-      opts.yPos = node.options.y ?? 0;
+      opts.xPos = options.x ?? 0;
+      opts.yPos = options.y ?? 0;
     }
   }
 
