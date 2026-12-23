@@ -132,6 +132,9 @@ async function rotateSelected(page: Page, id: string, prior: Geometry, delta: nu
 async function exerciseGestures(page: Page, id: string, { image = false, wrapped = false } = {}) {
   await waitForPlugs(page,id);
   await expect.poll(async ()=>(await readGeometry(page,id)).paintedOutlines).toBe(1);
+  // The first picture held in its own address is painted once its reader is here (src/core/heldPictures.ts), a moment
+  // after node.ready. The gestures below need it painted.
+  if (image) await expect.poll(async ()=>(await readGeometry(page,id)).imageFill,{timeout:2000}).toContain("url(");
   const before = await readGeometry(page,id);
   expect(before.outlines).toBe(1);
   expect(before.cornerError).toBeLessThan(3);
