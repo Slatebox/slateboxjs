@@ -6,7 +6,7 @@
 import {
   BufferGeometry, CanvasTexture, CustomBlending, DataTexture, DirectionalLight, DoubleSide, Float32BufferAttribute, FloatType, GreaterDepth, InstancedBufferAttribute, InstancedBufferGeometry,
   Int8BufferAttribute, LessEqualDepth, LinearFilter, LinearMipmapLinearFilter, Mesh, NearestFilter, NoBlending, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera, PerspectiveCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial,
-  Uint32BufferAttribute, UniformsLib, UniformsUtils, Vector2, Vector3, Vector4, VSMShadowMap, WebGLRenderer, type IUniform,
+  Uint32BufferAttribute, UniformsLib, UniformsUtils, Vector2, Vector3, Vector4, VSMShadowMap, WebGLRenderer, type IUniform, type Object3D,
 } from "three";
 import { axes, eyeDistance, unitsPerPixel, type CameraState, type Screen, type V3 } from "./camera";
 import { toLinear, type Look } from "./look";
@@ -538,9 +538,16 @@ export class SolidScene {
   /** The programs of what a frame at this state draws, made beside the page where the browser can: the first frame would wait for them all. */
   async ready(s: CameraState, reach: { min: V3; max: V3 }) {
     if (!this.pose(s, reach, 1)) return;
-    const { renderer, scene, camera } = this, seen = scene.children.filter((child) => child instanceof Mesh && child.visible);
     // A driver that never says it is done is not waited for: the frame makes what is missing.
-    await Promise.race([Promise.all(seen.map((mesh) => renderer.compileAsync(mesh, camera, scene))), new Promise((done) => setTimeout(done, 3000))]);
+    await Promise.race([this.programs(this.scene.children.filter((child) => child instanceof Mesh && child.visible)), new Promise((done) => setTimeout(done, 1000))]);
+  }
+  /** Makes the programs of these. */
+  async programs(what: Object3D[]) {
+    const { renderer, scene, camera } = this, made = Promise.all(what.map((each) => renderer.compileAsync(each, camera, scene)));
+    // Sent off now. What a page asks of its graphics card may lie there until it draws, and nothing is drawn before these are
+    // made: on a quiet page the first picture came a second late.
+    renderer.getContext().flush();
+    await made;
   }
 
   /** One frame. `reach`: the box of all that is drawn; `words`: how much the words on the notes show. */

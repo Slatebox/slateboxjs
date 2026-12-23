@@ -3,13 +3,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EDGE, EDGE_SIZE, makeShape } from "../../src/solid/view/shape";
 import type { Item } from "../../src/solid/view/scene";
+import { FLAT } from "../../src/solid/view/camera";
+import { lookOf } from "../../src/solid/view/look";
 
 vi.mock("three", async (original) => ({
   ...(await original<typeof import("three")>()),
   WebGLRenderer: class {
     shadowMap = {}; capabilities = { getMaxAnisotropy: () => 1 }; drawn = 0; size = [0, 0]; ratio = 1;
     setClearColor() {} setPixelRatio(ratio: number) { this.ratio = ratio; } setSize(width: number, height: number) { this.size = [width, height]; }
-    getContext() { return {}; } render() { this.drawn++; } made: unknown[] = []; async compileAsync(mesh: unknown) { this.made.push(mesh); } dispose() {} forceContextLoss() {}
+    sent = 0; getContext() { return { flush: () => { this.sent = this.made.length; } }; } render() { this.drawn++; } made: unknown[] = []; never = false; async compileAsync(mesh: unknown) { this.made.push(mesh); if (this.never) await new Promise(() => {}); } dispose() {} forceContextLoss() {}
   },
 }));
 let card = "";
@@ -120,5 +122,23 @@ describe("a sheet of words on the graphics card", () => {
     expect((scene.renderer as any).drawn).toBe(0);
     const lit = [1, 0, 0.5].map((light) => { scene.draw({ ...at, light }, reach, 1); return [scene.sun.castShadow, scene.floor.visible]; });
     expect(lit).toEqual([[true, true], [true, false], [true, true]]);
+  });
+  it("sends the programs off as it asks for them, and does not wait long for a driver that never answers", async () => {
+    vi.useFakeTimers();
+    try {
+      const scene = new SolidScene({ shadows: 0 }), renderer = scene.renderer as any, camera = { ...FLAT, light: 1 }, reach = { min: [0, 0, 0] as [number, number, number], max: [1, 1, 1] as [number, number, number] };
+      scene.setLook(lookOf("everyday", false));
+      scene.setItems([item()]);
+      renderer.never = true;
+      let ready = false;
+      void scene.ready(camera, reach).then(() => { ready = true; });
+      // All of them, before anybody waits: nothing else on a quiet page would send them.
+      expect(renderer.made.length).toBeGreaterThan(1);
+      expect(renderer.sent).toBe(renderer.made.length);
+      await vi.advanceTimersByTimeAsync(990);
+      expect(ready).toBe(false);
+      await vi.advanceTimersByTimeAsync(20);
+      expect(ready).toBe(true);
+    } finally { vi.useRealTimers(); }
   });
 });

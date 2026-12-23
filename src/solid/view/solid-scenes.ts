@@ -68,7 +68,7 @@ export class Scenes implements SolidScenes {
     const { stage } = this, { view } = stage, { scene } = view;
     stage.compiled = false;
     this.back.visible = true;
-    await scene.renderer?.compileAsync(scene.scene, scene.camera);
+    if (scene.renderer) await scene.programs([scene.scene]);
     this.back.visible = false;
     if (view.gone || !stage.bodies) return this;
     stage.more = this;

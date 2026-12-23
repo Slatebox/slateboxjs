@@ -596,7 +596,7 @@ export class Stage {
     if (!this.compiled) {
       if (renderer && !view.options.presenting?.still && scene.software) return false;
       this.rehearse(at, cast, sheets, false);
-      await renderer?.compileAsync(scene.scene, scene.camera);
+      if (renderer) await scene.programs([scene.scene]);
       if (off()) return false;
       this.compiled = true;
     }
