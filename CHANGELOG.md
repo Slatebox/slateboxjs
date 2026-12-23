@@ -2,6 +2,38 @@
 
 ## [Unreleased]
 
+### Added
+
+- `slateboxjs/solid`: a slate's notes as solids with thickness, holes and a real size, checked, and written as STEP, DXF,
+  SVG, 3MF, STL, GLB, OBJ and USDZ. It needs no DOM, so it runs in a worker or on a server.
+- `slateboxjs/solid/view`: the same slate in 3D on a page (`mountSolidView`), to turn, choose, move and make thicker, with
+  teammates' pointers and an agent's suggestions. It presents too: `prepare`, `cast` and `shot` lift the notes off the slate,
+  each in a body of its own (a cylinder as a drum, a drawing in relief, a picture as a card), and set them down on the flat
+  slate again. A shot may go round and under the slate and bring its own light and space; notes have their words on both sides.
+- Notes keep `solidKind`, `solidThickness`, `solidDepth`, `solidBase` and `solidForm`, and a slate keeps `space3d`; plans carry
+  them as `solid` and `space3d`. The 2D canvas draws as before. Nothing of 3D is fetched by a page that does not import it,
+  but for a small file that comes with a live room, which keeps an undo from taking these fields away.
+
+### Fixed
+
+- Someone who opens a slate in a room keeps the notes a host saved after the room's last undo. They were gone from that
+  person's screen, and from the slate at their next save, when the host stored the slate without its undo marker
+  (`options.collabBaseline`). It takes a host that answers `onStoredNotes`; an undo says which notes it takes away
+  (`removed` on `onSlateReplaced`), and a host that sends a whole slate of its own should say so too.
+- A host can put an earlier version of a slate back while people have it open: `options.collabBaseline.all` on the document
+  it stores says which restore it is, and `seen` how far the room went then. What the room held before is not drawn over the
+  version, and what people do after is there for everyone, whatever their computers' clocks say. A page that was open before
+  it keeps its edits, and its undo does not take the version away. `slate.collab.roomTime()` gives what a host's save is to
+  say for `seen`; a host that kept it says it to a page that opens the slate with `slate.collab.sawTime()`, so that what
+  the page writes is later even if the relay has dropped the room. The marker's `k` is `restored_` and its time.
+- An undo, a redo or a style says what it changed itself, out of all the slate it holds: `did` on `onSlateReplaced`, by
+  name (the notes added and removed, the options and lines of a note, the slate's options). A host counts those as its
+  person's own change. Where a version was put back, a page that has it draws just those from a page that was open before:
+  a note deleted by mistake and brought back there is back for everyone. A host that replaces the slate as a step of its
+  person's own gets them from `slate.undoRedo.changesSince(before)`, with `before` from `slate.undoRedo.beforeRemote()`.
+- Joining a room takes one round trip for its code, not three. What draws teammates' pointers comes with it, so
+  `slate.collab.renderCursor()` is there once a room is joined.
+
 ## [4.3.1] — 2026-12-23
 
 ### Added
