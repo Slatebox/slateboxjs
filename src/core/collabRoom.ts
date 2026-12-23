@@ -125,17 +125,14 @@ export const roomMethods = {
       // the CONSUMER's bundler resolve the specifiers (a Function()-wrapped
       // import is invisible to bundlers and can never resolve in a browser).
       // Hosts may also inject the modules directly via options.
-      const Y =
-        this.options.Y ||
-        ((await import(/* @vite-ignore */ "yjs" as any)) as any);
-      const WebsocketProvider =
-        this.options.WebsocketProvider ||
-        ((await import(/* @vite-ignore */ "y-websocket" as any)) as any)
-          .WebsocketProvider;
-      Object.assign(this, (await held).heldMethods);
-
-      // What an undo from the room must not take away (solidKeep.ts): in hand before the room is.
-      this.keeper = await import("./solidKeep").catch(console.warn);
+      // Started together, so joining waits for one round trip and not for three. The last is what an undo from the room must
+      // not take away (solidKeep.ts): in hand before the room is.
+      const [Y, { WebsocketProvider }, keeper] = (await Promise.all([
+        this.options.Y || import(/* @vite-ignore */ "yjs" as any),
+        this.options.WebsocketProvider ? this.options : import(/* @vite-ignore */ "y-websocket" as any),
+        import("./solidKeep").catch(console.warn),
+      ])) as any[];
+      this.keeper = keeper;
 
       // The slate was destroyed while the modules loaded (the page navigated away): nothing to join.
       if (!this.slate?.options) return;
