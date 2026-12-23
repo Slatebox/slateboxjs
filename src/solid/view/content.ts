@@ -257,7 +257,7 @@ export class Content {
         shape: part?.shape ?? null, at: this.placeOf(entry), tall: this.tallOf(entry), color: part?.color ?? [0, 0, 0], alpha: this.alphaOf(entry) * (part?.color[3] ?? 1),
         mark: change?.color ?? (chosen ? this.accent : entry.ghost ? ghost : entry.key === this.hover ? this.accent : null), marked: change?.color || chosen ? 1 : 0.5,
         border: part && note?.border && part.noteIds.length === 1 && !/#\d+$/.test(part.id) ? { ...note.border, color: cssColor(note.border.color) } : null,
-        fill: part && note?.rich ? { uv: slot ? this.uv(slot) : [0, 0, 0, 0], x: note.x + note.w / 2 - entry.at[0], y: -(note.y + note.h / 2) - entry.at[1], w: note.w, h: note.h, angle: note.angle } : null,
+        fill: part && note?.rich ? { uv: slot ? this.fills.uv(slot) : [0, 0, 0, 0], x: note.x + note.w / 2 - entry.at[0], y: -(note.y + note.h / 2) - entry.at[1], w: note.w, h: note.h, angle: note.angle } : null,
       };
     });
   }
@@ -335,8 +335,6 @@ export class Content {
 
   // ─── Words, pictures ───────────────────────────────────────────────
 
-  uv = (slot: { x: number; y: number; w: number; h: number }) => { const s = this.words.size; return [slot.x / s, slot.y / s, slot.w / s, slot.h / s]; };
-
   /**
    * Draws words and pictures at the size they have on screen. `scale`: pixels to a unit; `seen`: whether a place is in
    * sight. → whether anything was drawn
@@ -358,7 +356,7 @@ export class Content {
 
   /** What was drawn, each with its place on its sheet. */
   stickersOf({ stickers }: ToDraw, words: Atlas, fills: Atlas): Sticker[] {
-    return stickers.flatMap(({ sticker, key, from }) => { const slot = (from === "words" ? words : fills).slots.get(key); return slot ? [{ ...sticker, uv: this.uv(slot) }] : []; });
+    return stickers.flatMap(({ sticker, key, from }) => { const sheet = from === "words" ? words : fills, slot = sheet.slots.get(key); return slot ? [{ ...sticker, uv: sheet.uv(slot) }] : []; });
   }
 
   /** Every note's words and pictures. `size`: the pixels to a unit it would like, for a thing (and its number) and how far it reaches. */

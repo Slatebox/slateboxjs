@@ -496,15 +496,15 @@ export class SolidScene {
 
   /** The sheet's canvas was drawn on. */
   sheet(which: "uWordSheet" | "uFills", canvas: HTMLCanvasElement) {
-    let texture = this.u[which].value as CanvasTexture | null;
-    if (!texture || texture.image !== canvas) {
-      texture?.dispose();
-      texture = this.u[which].value = this.picture(canvas);
-    }
+    const texture = this.u[which].value = this.picture(canvas, this.u[which].value as CanvasTexture | null);
     texture.needsUpdate = true;
   }
-  picture(canvas: HTMLCanvasElement): CanvasTexture {
+  /** A canvas on the graphics card. `old`: what it was there as, kept unless its size has changed. */
+  picture(canvas: HTMLCanvasElement, old: CanvasTexture | null = null): CanvasTexture {
+    if (old?.image === canvas && old.userData.tall === canvas.height) return old;
+    old?.dispose();
     const texture = new CanvasTexture(canvas);
+    texture.userData.tall = canvas.height;
     texture.flipY = false;
     texture.premultiplyAlpha = true;
     texture.colorSpace = NoColorSpace;

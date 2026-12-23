@@ -200,6 +200,19 @@ describe("the sheet of pictures", () => {
     atlas.update([picture("b")]);
     expect([...atlas.slots.keys()]).toEqual(["b"]);
   });
+  it("is no taller than its rows, since the whole of it goes to the graphics card", () => {
+    const atlas = new Atlas(2048, 1024), some = (n: number) => Array.from({ length: n }, (_, i) => picture(`p${i}`));
+    atlas.update(some(20));
+    // A full sheet, as it always was, is eight times as much.
+    expect([atlas.canvas.width, atlas.canvas.height]).toEqual([2048, 256]);
+    const [first] = atlas.slots.values(), before = { ...first };
+    atlas.update(some(400));
+    expect(atlas.canvas.height).toBe(Math.max(256, 2 ** Math.ceil(Math.log2(Math.max(...[...atlas.slots.values()].map(({ y, h }) => y + h))))));
+    expect(atlas.canvas.height).toBeGreaterThan(256);
+    // What was drawn stays where it is, and its share of the sheet follows.
+    expect(atlas.slots.get("p0")).toEqual(before);
+    expect(atlas.uv(before)).toEqual([before.x / 2048, before.y / atlas.canvas.height, before.w / 2048, before.h / atlas.canvas.height]);
+  });
   it("makes everything smaller rather than leaving something out", () => {
     const atlas = new Atlas(256, 256), all = Array.from({ length: 60 }, (_, i) => picture(`p${i}`, { scale: 1.4 }));
     atlas.update(all);

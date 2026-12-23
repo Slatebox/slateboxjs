@@ -402,9 +402,9 @@ export class Bodies {
       pen.restore();
     }
   }
-  /** Where on the sheet of fills a note's own box is. */
-  uv(i: number, slot: { x: number; y: number; w: number; h: number }): number[] {
-    const one = this.worn[i], [x, y, w, h] = this.view.content.uv(slot);
+  /** Where on the sheet of fills a note's own box is, from where its picture is there. */
+  uv(i: number, [x, y, w, h]: number[]): number[] {
+    const one = this.worn[i];
     if (one?.body.picture !== "whole") return [x, y, w, h];
     const pad = spillOf(drawnAt(this.view.content.entries[i].note!, this.px)), sw = one.w + 2 * pad, sh = one.h + 2 * pad;
     return [x + (pad / sw) * w, y + (pad / sh) * h, (w * one.w) / sw, (h * one.h) / sh];

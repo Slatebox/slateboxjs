@@ -18,12 +18,16 @@ export interface Picture {
 export interface Slot { x: number; y: number; w: number; h: number; scale: number; mark: string; /** Placed, and still to be drawn. */ bare?: boolean }
 
 const GAP = 3;
+/** The least height of a sheet. */
+const LEAST = 256;
 
 /** Places rectangles in rows of about their own height. */
 export class Shelves {
   private rows: Array<{ y: number; h: number; x: number }> = [];
   private end = 0;
   constructor(readonly size: number) {}
+  /** How far down the rows go. */
+  get tall() { return this.end; }
   clear() { this.rows = []; this.end = 0; }
   place(w: number, h: number): { x: number; y: number } | null {
     const wide = w + GAP, tall = Math.ceil((h + GAP) / 4) * 4;
@@ -58,7 +62,8 @@ export class Atlas {
 
   constructor(readonly size: number, private readonly largest: number) {
     this.canvas = document.createElement("canvas");
-    this.canvas.width = this.canvas.height = size;
+    this.canvas.width = size;
+    this.canvas.height = Math.min(size, LEAST);
     this.shelves = new Shelves(size);
     this.pen = this.canvas.getContext("2d");
   }
@@ -96,12 +101,13 @@ export class Atlas {
     for (let share = 1; share > 0.01; share *= 0.75) {
       this.shelves.clear();
       this.slots.clear();
-      this.pen?.clearRect(0, 0, this.size, this.size);
       const tallest = [...pictures].sort((a, b) => b.h * this.scaleOf(b, share) - a.h * this.scaleOf(a, share));
       // Placed first and drawn after, so a sheet that does not fit costs no drawing.
       const placed = tallest.map((p) => [p, this.reserve(p, share)] as const);
       if (placed.some(([, slot]) => !slot)) continue;
       this.share = share;
+      // Clears it, too.
+      this.canvas.height = this.wants(LEAST);
       for (const [p, slot] of placed) this.paint(p, slot!);
       return;
     }
@@ -118,9 +124,27 @@ export class Atlas {
     return Boolean(slot);
   }
 
+  /** Where a slot is, as shares of the sheet. */
+  uv = ({ x, y, w, h }: Pick<Slot, "x" | "y" | "w" | "h">) => { const { width, height } = this.canvas; return [x / width, y / height, w / width, h / height]; };
+
+  /** The height that holds all rows, twice as much at a time. */
+  private wants(tall: number) { while (tall < this.shelves.tall) tall *= 2; return Math.min(this.size, tall); }
+  /** The whole sheet goes to the graphics card when a word on it changes, so it is no taller than it has to be: a sheet of words for 200 notes is an eighth of one that is full. */
+  private grow() {
+    const { canvas, pen } = this, tall = this.wants(canvas.height);
+    if (tall === canvas.height) return;
+    const was = document.createElement("canvas");
+    was.width = canvas.width;
+    was.height = canvas.height;
+    was.getContext("2d")?.drawImage(canvas, 0, 0);
+    canvas.height = tall;
+    pen?.drawImage(was, 0, 0);
+  }
+
   private paint(p: Picture, slot: Slot) {
     this.slots.set(p.key, slot);
     if ((slot.bare = Boolean(this.late?.()))) { this.more = true; return; }
+    this.grow();
     const pen = this.pen;
     if (!pen) return;
     pen.save();

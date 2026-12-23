@@ -96,3 +96,17 @@ describe("the triangles of a frame", () => {
     expect(edges.geometry).toBe(sent[0]);
   });
 });
+
+describe("a sheet of words on the graphics card", () => {
+  it("is another picture there only when the sheet has grown", () => {
+    const scene = new SolidScene({ shadows: 0 }), canvas = document.createElement("canvas"), sent = () => { scene.sheet("uWordSheet", canvas); return scene.u.uWordSheet.value; };
+    canvas.height = 256;
+    const first = sent(), gone = vi.fn();
+    first.addEventListener("dispose", gone);
+    expect(sent()).toBe(first);
+    expect(gone).not.toHaveBeenCalled();
+    canvas.height = 512;
+    expect(sent()).not.toBe(first);
+    expect(gone).toHaveBeenCalledTimes(1);
+  });
+});

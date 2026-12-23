@@ -379,7 +379,7 @@ export class Stage {
     this.joins = content.lines.map(own);
     entries.forEach((entry, i) => {
       const o = i * NOTE_TEXELS * 4, k = NOTE * i, { part, flat } = entry, put = (n: number, a: number, b: number, c: number, d: number) => { at[o + 4 * n] = a; at[o + 4 * n + 1] = b; at[o + 4 * n + 2] = c; at[o + 4 * n + 3] = d; };
-      const worn = this.bodies?.worn[i]?.body.picture, slot = worn === "whole" || (part && entry.note?.rich) ? this.on.fills.slots.get(entry.key) : undefined, uv = slot ? this.bodies?.uv(i, slot) ?? content.uv(slot) : [0, 0, 0, 0], [hinge, foot, shift, bend, angle, middle, made, thin] = this.bodies?.numbers(i) ?? [0, 0, 0, 0, 0, 0, 0, 0];
+      const worn = this.bodies?.worn[i]?.body.picture, slot = worn === "whole" || (part && entry.note?.rich) ? this.on.fills.slots.get(entry.key) : undefined, uv = slot ? this.bodies?.uv(i, this.on.fills.uv(slot)) ?? this.on.fills.uv(slot) : [0, 0, 0, 0], [hinge, foot, shift, bend, angle, middle, made, thin] = this.bodies?.numbers(i) ?? [0, 0, 0, 0, 0, 0, 0, 0];
       const under = content.parts.get((part ? part.restsOn : flat?.restsOn) ?? "");
       for (const n of [0, 1, 2]) put(n, notes.a[k + n], notes.b[k + n], notes.v[k + n], notes.from[k + n]);
       put(3, notes.long[k], notes.long[k + 1], notes.long[k + 2], this.wakes[i] || FOREVER * 2);
@@ -457,7 +457,7 @@ export class Stage {
   /** Draws a sheet for some views. `late`: when to stop and let the page go on; then it is called again. → whether it is done */
   private fill(sheets: Sheets, todo: ToDraw, late?: () => boolean): boolean {
     const { scene } = this.view, words = sheets.words.update(todo.words, late), fills = !sheets.words.more && sheets.fills.update(todo.fills, late);
-    const map = (old: CanvasTexture | null, drawn: boolean, atlas: Atlas) => { const map = old ?? scene.picture(atlas.canvas); if (drawn || !old) map.needsUpdate = true; return map; };
+    const map = (old: CanvasTexture | null, drawn: boolean, atlas: Atlas) => { if (!atlas.slots.size) return old; const map = scene.picture(atlas.canvas, old); if (drawn || !old) map.needsUpdate = true; return map; };
     sheets.wordsMap = map(sheets.wordsMap, words, sheets.words);
     sheets.fillsMap = map(sheets.fillsMap, Boolean(fills), sheets.fills);
     return !sheets.words.more && !sheets.fills.more;
@@ -591,7 +591,7 @@ export class Stage {
       sheets.key = "";
       for (let done = false; !done;) { await this.moment(); if (off()) return false; const until = performance.now() + SLICE_MS; done = this.fill(sheets, todo, () => performance.now() > until); }
       this.lay(sheets, todo, key);
-      for (const map of [sheets.wordsMap!, sheets.fillsMap!]) { await this.moment(); if (off()) return false; renderer?.initTexture(map); }
+      for (const map of [sheets.wordsMap, sheets.fillsMap]) if (map) { await this.moment(); if (off()) return false; renderer?.initTexture(map); }
     }
     if (!this.compiled) {
       if (renderer && !view.options.presenting?.still && scene.software) return false;
