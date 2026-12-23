@@ -96,14 +96,14 @@ test("in the picture a column is as many pixels high as its number, standing and
   await open(page, true);
   const ids = ["bar", "plain", "soft", "ball", "gem"];
   await page.evaluate(() => { const w = window as any; w.harness.view.cast({ exact: true }); return w.harness.view.shot(w.side, { ms: 0 }); });
-  // A slate unit is this many pixels, and a column's own 100 units from front to back are seen a little too.
-  const k = 810 / 1440, up = Math.sin((86 * Math.PI) / 180) * k, deep = (id: string) => (id === "gem" || id === "ball" ? 50 : 100) * Math.cos((86 * Math.PI) / 180) * k;
+  // What a column measures where the camera is now: its height, and its own 100 units from front to back, seen a little too.
+  const pixels = (tall: number) => page.evaluate((tall) => { const { half, tilt } = (window as any).harness.view.camera, a = (tilt * Math.PI) / 180; return ((tall * Math.sin(a) + 100 * Math.cos(a)) * innerHeight) / (2 * half); }, tall);
   const standing = await columns(page, ids);
-  for (const id of ids) expect.soft(Math.abs(standing[id] - TALL[id] * up - deep(id)), `${id}, standing: ${standing[id]} pixels`).toBeLessThan(3);
+  for (const id of ids) expect.soft(Math.abs(standing[id] - await pixels(TALL[id])), `${id}, standing: ${standing[id]} pixels`).toBeLessThan(3);
   await page.evaluate(() => { const w = window as any; w.play({ ...w.side, rise: 0 }); w.at(0.45); });
   const rise = await page.evaluate(() => (window as any).harness.view.stage.noteNow("p:bar").tall), half = await columns(page, ids);
   expect(rise).toBeGreaterThan(0.2); expect(rise).toBeLessThan(0.8);
-  for (const id of ids) expect.soft(Math.abs(half[id] - TALL[id] * rise * up - deep(id)), `${id}, at ${rise.toFixed(2)} of its height: ${half[id]} pixels`).toBeLessThan(3);
+  for (const id of ids) expect.soft(Math.abs(half[id] - await pixels(TALL[id] * rise)), `${id}, at ${rise.toFixed(2)} of its height: ${half[id]} pixels`).toBeLessThan(3);
 });
 
 test("without it a talk plays as it did: lit ones float, others lie low, and forms are forms", async ({ page }) => {
