@@ -45,7 +45,7 @@ vec3 standOn(vec4 where, vec3 p) {
 vec4 placeAt(float n) {
   vec4 on = noteAt(n, 6);
   gBody = noteAt(n, 8); gMore = noteAt(n, 9);
-  if (on.w < .5) return standAt(n);
+  if (on.w < 1.5) return standAt(n);
   // The words on a line: between its two notes.
   vec4 over = noteAt(n, 0), a = standAt(on.x), b = standAt(on.y);
   return vec4(itemAt(n, 0).xy + mix(noteAt(on.x, 5).xy, noteAt(on.y, 5).xy, on.z) * uSpread, mix(a.z + over.x * a.w, b.z + over.y * b.w, on.z), 1.);
@@ -66,7 +66,7 @@ float shine(vec3 c) { return dot(c, vec3(.2126, .7152, .0722)); }
 // A note with no color of its own has the note under it for that, or the floor (-1.: as it is now).
 void wordsOn(float n, vec3 p) {
   vec4 on = noteAt(n, 6); vOnto = vec4(-1.);
-  if (on.w > .5) return;
+  if (on.w > 1.5) return;
   float under = on.z < 0. ? on.x : n;
   if (under > -.5) { float is = noteAt(under, 6).z, dim = shine(uDim), e = exposure(under, p); vOnto = vec4(is, is * mix(1., mix(dim, 1., e), uRoom), is * dim, (1. - e) * uRoom); }
   else { float is = shine(pow(uGround, vec3(2.2))); vOnto = vec4(is, is * mix(1., shine(mix(uFloorDim, uFloorPool, poolAt(vec3(p.xy, 0.)) * max(0., 1. - uSpread))), uRoom), 0., -1.); }

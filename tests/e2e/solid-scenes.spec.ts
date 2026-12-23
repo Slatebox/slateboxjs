@@ -51,6 +51,16 @@ for (const slate of ["kinds-registry", "kinds-looks", "kinds-drawings", "kinds-f
     expect(same).toBeGreaterThan(0.997); expect(far).toBeLessThan(0.0005); }
 });
 
+test("with scenes there a drawing gets up with everything else, and lies flat before and after", async ({ page }) => {
+  await open(page, "slate=kinds-drawings");
+  const shots = await page.evaluate(async () => { const w = window as any, to = { turn: 13, tilt: 34, lens: 0.5, rise: 1 }; await w.show({ frame: { x: 0, y: 0, width: 1600, height: 1000 }, ...to }); const up = w.whole(to); return [{ frame: up.frame, rise: 0 }, { ...up, rise: 0.3 }]; });
+  const before: Buffer[] = [];
+  for (const shot of shots) { await show(page, shot); before.push(await page.screenshot()); }
+  // Drawings that are the same from both sides, which is what a scene's back is told of.
+  expect(await page.evaluate(async () => { const { harness } = window as any, { more } = await harness.view.scenes().then(() => harness.view.stage); return harness.view.content.entries.filter((_: any, i: number) => more.turns(i) > 1).length; })).toBeGreaterThan(3);
+  for (const [i, shot] of shots.entries()) { await show(page, shot); const { same, far } = await against(page, before[i], await page.screenshot()); expect(same).toBeGreaterThan(0.997); expect(far).toBeLessThan(0.0005); }
+});
+
 for (const dark of [false, true]) test(`from flat to under and behind the slate and back, ${dark ? "night" : "day"}: both ends are the flat slate, and nothing jumps on the way`, async ({ page }) => {
   await open(page, "slate=talk-system", undefined, dark ? "#141a28" : undefined);
   expect(await page.evaluate(() => (window as any).harness.view.content.dark)).toBe(dark);

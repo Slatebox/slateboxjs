@@ -401,7 +401,8 @@ export class Stage {
       at.set([notes.a[n + 2], dark, 0, notes.from[n + 2]], p + 8);
       notes.b[n + 2] = dark;
       at.set([Math.min(notes.a[NOTE * a + 3], notes.a[NOTE * b + 3]), Math.min(notes.b[NOTE * a + 3], notes.b[NOTE * b + 3])], p + 17);
-      at.set([a, b, share, 1], p + 24);
+      // 2: the words on a line. Less is what a note shows on its back (turns() in ./solid-scenes.ts).
+      at.set([a, b, share, 2], p + 24);
     });
     this.notesTable.needsUpdate = this.linksTable.needsUpdate = true;
     this.fading = Boolean(entries.some((_, i) => notes.a[NOTE * i + 3] !== notes.b[NOTE * i + 3]) || this.bodies?.glassy || entries.some(({ part }) => part && part.color[3] < 0.996) || this.view.content.lines.some(({ color }) => color[3] < 0.996));
