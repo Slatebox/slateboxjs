@@ -70,7 +70,7 @@ function modeOf(opts: ExportOptions): ExportMode {
 }
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const SAFE_COLOR = /^(#[0-9a-f]{3,8}|[a-z]{3,20}|(rgb|hsl)a?\([\d\s.,%]+\))$/i;
+const SAFE_COLOR = /^(#[0-9a-f]{3,8}|[a-z]{3,20}|(rgb|hsl)a?\([\d\s.,%/]+\))$/i;
 
 /**
  * Draw the containerStyle background (a color, or a two-or-more-stop gradient at its angle, its

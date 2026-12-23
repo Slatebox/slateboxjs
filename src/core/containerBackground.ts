@@ -18,7 +18,7 @@ const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
  * A gradient stop the canvas draws: a color (hex, a name, rgb()/hsl()), optionally at a percent.
  * Anything else is left out, so a stored or sent stop can never add a url() or another layer.
  */
-const SAFE_STOP = /^(#[0-9a-f]{3,8}|[a-z]{3,20}|(rgb|hsl)a?\([\d\s.,%]+\))(\s+\d{1,3}(\.\d+)?%)?$/i;
+const SAFE_STOP = /^(#[0-9a-f]{3,8}|[a-z]{3,20}|(rgb|hsl)a?\([\d\s.,%/]+\))(\s+\d{1,3}(\.\d+)?%)?$/i;
 const DIM_MAX = 0.8;
 
 /** A CSS url() for any stored address: quoted, with the characters that could end it escaped. */

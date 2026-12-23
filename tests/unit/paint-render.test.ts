@@ -383,3 +383,49 @@ describe("slate background: stops, grain, glows", () => {
     expect(bare).not.toContain("data-background-grain");
   });
 });
+
+describe("the forms of a color", () => {
+  const forms = ["#0ea5e9", "navy", "rgb(10,20,30)", "rgb(10 20 30)", "rgb(10%,20%,30%)", "rgba(1,2,3,0.5)", "rgb(10 20 30 / 50%)", "hsl(200 50% 40% / 0.5)"];
+  const odd: any[] = ["not a color", "#0ea5e9;", "red}", "x".repeat(21), "x".repeat(300), "rgb(1,2,3", ["x".repeat(300)], [["not a color"]]];
+
+  it("a note gradient in each color form is drawn", () => {
+    for (const color of forms) {
+      const c = canvas();
+      const node = fakeNote(c, "n1", { fillGradient: { ...gradient, stops: [{ offset: 0, color }, { offset: 1, color: "#ffffff" }] } });
+      refreshNotePaint(node);
+      expect(c.node.querySelector("#sb-g-n1 stop")?.getAttribute("stop-color"), color).toBe(color);
+      expect(node.backgroundRect.attr("fill"), color).toBe("url(#sb-g-n1)");
+    }
+  });
+
+  it("a note gradient with a stop that isn't a plain color falls back to the note's color", () => {
+    for (const color of odd) {
+      const c = canvas();
+      const node = fakeNote(c, "n2", { backgroundColor: "#336699", fillGradient: { ...gradient, stops: [{ offset: 0, color: "#ffffff" }, { offset: 1, color }] } });
+      refreshNotePaint(node);
+      expect(c.node.querySelector("#sb-g-n2"), String(color).slice(0, 20)).toBeNull();
+      expect(node.backgroundRect.attr("fill"), String(color).slice(0, 20)).toBe("#336699");
+    }
+  });
+
+  it("a slate background glow that isn't a plain color is left out; the others are drawn", () => {
+    for (const color of odd) {
+      const c = canvas();
+      paintBackdrop(c, [{ x: 0, y: 0, radius: 10, color, opacity: 0.5 }, { x: 5, y: 5, radius: 10, color: "rgb(10 20 30 / 50%)", opacity: 0.5 }]);
+      const stops = Array.from(c.node.querySelectorAll("[id^='sb-bg-glow-'] stop")).map((s) => s.getAttribute("stop-color"));
+      expect(stops, String(color).slice(0, 20)).toEqual(["rgb(10 20 30 / 50%)", "rgb(10 20 30 / 50%)"]);
+    }
+  });
+
+  it("the slate background gradient takes the same forms as a note, on the canvas and in the export", () => {
+    for (const color of forms) {
+      const cs = { backgroundColor: "#0b1220", backgroundColorAsGradient: true, backgroundGradientType: "linear", backgroundGradientColors: [color, "#ffffff"] };
+      expect(containerBackground(cs).image, color).toContain(color);
+      const c = canvas();
+      c.viewbox(0, 0, 800, 600);
+      const slate: any = { canvas: c, options: { containerStyle: cs }, nodes: { allNodes: [], one: () => undefined } };
+      const doc = new DOMParser().parseFromString(exportSVG(slate).replace(/^<\?xml[^>]*>\s*/, "").replace(/(xmlns="[^"]*")\s+\1/, "$1"), "image/svg+xml");
+      expect(doc.querySelector('[id="sb-export-background"] stop')?.getAttribute("stop-color"), color).toBe(color);
+    }
+  });
+});

@@ -2934,7 +2934,8 @@ export class Node {
     if (this.options.fillGradient && paintGradientFill(this, el)) return;
     if (!el?.fill || !color) return;
     const parts = String(color).split("-").filter(Boolean);
-    if (parts.length >= 2) {
+    // (only a short text is read as two colors)
+    if (parts.length >= 2 && String(color).length < 99) {
       try {
         const grad = (this.svgGroup as any).gradient("linear", (add: any) => {
           add.stop(0, parts[0]);

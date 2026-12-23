@@ -49,6 +49,9 @@ function normalColor(color?: string | null): string {
   return rgb ? rgbToHex(rgb) : DEFAULT_SHADOW_COLOR;
 }
 
+/** A plain color: hex, a name, rgb() or hsl(). Anything else is left out. */
+const SAFE = /^(#[0-9a-f]{3,8}|[a-z]{3,20}|(rgb|hsl)a?\([\d\s.,%/+-]{1,60}\))$/i;
+
 const num = (n: number) => String(Math.round(n * 10000) / 10000);
 
 /**
@@ -147,7 +150,7 @@ const fillTarget = (node: any) => node?.contentPath ?? node?.backgroundRect;
 export function paintGradientFill(node: any, el: any = fillTarget(node)): boolean {
   const gradient = node?.options?.fillGradient as NoteGradient | null | undefined;
   // A note that holds a picture shows the picture; its gradient shows once the picture is taken away (Images.clear).
-  if (!gradient || !el || node.images?.hasImage()) return false;
+  if (!gradient || !el || node.images?.hasImage() || gradient.stops?.some((s) => s?.color != null && !SAFE.test(s.color))) return false;
   const defs = defsOf(canvasOfNode(node));
   if (!defs) return false;
   const id = gradientIdOf(node.id, scopeOfNode(node));
@@ -423,7 +426,7 @@ export function paintBackdrop(canvas: any, glows: BackgroundGlow[] | undefined |
   root.querySelector(`g[${BACKDROP_ATTR}]`)?.remove();
   const old = defsOf(canvas, false);
   if (old) for (const glow of Array.from(old.querySelectorAll('[id^="sb-bg-glow-"]'))) glow.remove();
-  const list = Array.isArray(glows) ? glows.filter((g) => g && [g.x, g.y, g.radius, g.opacity].every((n) => Number.isFinite(n)) && typeof g.color === "string") : [];
+  const list = Array.isArray(glows) ? glows.filter((g) => g && [g.x, g.y, g.radius, g.opacity].every((n) => Number.isFinite(n)) && SAFE.test(g.color)) : [];
   if (!list.length) return;
   const defs = defsOf(canvas);
   if (!defs) return;
