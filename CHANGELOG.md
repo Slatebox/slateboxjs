@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [4.3.1] — 2026-12-23
+
 ### Added
 
 - `onWordsSeen` in a slate's events: tells the engine that a person had certain words of a note before, so that work they did
@@ -27,9 +29,10 @@
 
 ### Fixed
 
-- What you change right after a slate is drawn, before its live connection is there, now stays on the slate and reaches
-  your teammates at once. A note they deleted stays deleted, and words of theirs that you had not seen are kept.
-- A note added on a page that closed before its live connection was there stays for whoever opens the slate next.
+- What you change right after a slate is drawn, before its live connection is there, is kept more often and reaches
+  your teammates sooner. A note they deleted stays deleted, and words of theirs that you had not seen are kept. On a slate
+  that was changed in a page with an earlier version, a note added that early can still go missing.
+- The same goes for a note added on a page that closed before its live connection was there.
 - A plan drawn with `applySlateOperations` is one undo step, also when it takes notes away and makes them again. One Undo
   used to stop in the middle of such a plan, with only some of the notes there.
 - Fitting a slate to the view, and every exported picture, take in the words on lines: words on a line that curved round
