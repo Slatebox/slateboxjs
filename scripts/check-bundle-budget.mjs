@@ -355,8 +355,8 @@ const ceilings = {
   // How tall the words of a note with its own line height are (core/ownLines.ts, from noteSettle.ts): fetched only when
   // such a note is drawn, so no first load carries it (fix/fit-own-line-height-1223, 2026-12-23). Set at its first build
   // to the measured size.
-  'canvas-ownLines-*.mjs': { raw: 2413, gzip: 1238 },
-  'ownLines-*.mjs': { raw: 2487, gzip: 1287 },
+  'canvas-ownLines-*.mjs': { raw: 2437, gzip: 1240 },
+  'ownLines-*.mjs': { raw: 2511, gzip: 1280 },
   // The rule controls a board draws for its editors (library spec §4.3): loaded only when a board shows them.
   // First build 30927 / 9276, plus a little.
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 33,000 / 10,000, measured 42,201 / 12,625; only the kind over its ceiling moved, to the measured size.

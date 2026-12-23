@@ -49,8 +49,9 @@ export function wordsNeed(node: Node): number {
 
 /**
  * Fit the notes drawn before this code came, from the height each was drawn from: they grew by their text's box then
- * (`_fitted` is what that gave), and are measured as above now. A note sized by anyone since keeps that size. Together, a
- * slate's notes at a time: the change is nobody's step, so the undo records are given the new height.
+ * (`_fitted`: what that gave, and gave again in its web font), and are measured as above now. A note sized by anyone since
+ * keeps that size. Together, a slate's notes at a time: the change is nobody's step, so the undo records are given the
+ * new height.
  */
 export function fitOwnLines(node: Node, from?: number): Promise<void> {
   const s: any = (node as any).slate;
@@ -62,7 +63,7 @@ export function fitOwnLines(node: Node, from?: number): Promise<void> {
     const undo = s.undoRedo, records = [...(undo?.undoStack ?? []), ...(undo?.redoStack ?? [])];
     for (const [n, from] of notes) {
       const height = n.options.height;
-      if (!(from && height > from && height === n._fitted)) {
+      if (!(from && height > from && n._fitted.includes(height))) {
         n.centerText();
         continue;
       }
@@ -70,8 +71,8 @@ export function fitOwnLines(node: Node, from?: number): Promise<void> {
       n.fitHeightToText();
       if (n.options.height === height) continue;
       n.svgGroup?.fire?.("transform");
-      // (a record that holds the height it grew to holds this one; it is no step, and still this person's note)
-      for (const record of records) for (const { options } of record.nodes ?? []) if (options.id === n.id && options.height === height) options.height = n.options.height;
+      // (a record that holds a height it grew to holds this one; it is no step, and still this person's note)
+      for (const record of records) for (const { options } of record.nodes ?? []) if (options.id === n.id && n._fitted.includes(options.height)) options.height = n.options.height;
     }
   }));
 }
