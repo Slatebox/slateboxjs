@@ -576,9 +576,10 @@ export class SolidScene {
     // As layers part, hard shadows on each other's words would hide more than they show.
     const share = this.shadows ? Math.max(0, 1 - 2.2 * s.spread) * s.light : 0, floor = this.floor;
     this.sun.shadow.intensity = Math.max(0, 1 - 2.2 * s.spread);
-    this.sun.castShadow = this.shadows && share > 0.001 && this.solid.visible;
-    floor.visible = this.sun.castShadow;
-    if (!this.sun.castShadow) return;
+    // Not switched off when there is no light: without a shadow every lit thing has other programs, to be made in the middle of a move.
+    this.sun.castShadow = this.shadows && this.solid.visible;
+    floor.visible = this.sun.castShadow && share > 0.001;
+    if (!floor.visible) return;
     const seen = s.half * Math.max(1, this.screen.width / this.screen.height) * 1.5, whole = Math.max(reach.max[0] - reach.min[0], reach.max[1] - reach.min[1]) / 2 + (reach.max[2] - reach.min[2]) + 40;
     const size = Math.min(whole * 1.45, 1.3 ** Math.ceil(Math.log(seen) / Math.log(1.3)));
     const all = size >= whole * 1.4, middle = (i: 0 | 1) => (reach.min[i] + reach.max[i]) / 2, snap = size / 4;

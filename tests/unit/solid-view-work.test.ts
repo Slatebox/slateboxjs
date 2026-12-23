@@ -109,4 +109,12 @@ describe("a sheet of words on the graphics card", () => {
     expect(sent()).not.toBe(first);
     expect(gone).toHaveBeenCalledTimes(1);
   });
+  it("keeps its shadow programs from the first frame to the last", () => {
+    // Without a shadow every lit thing has other programs, and making those holds up the move it happens in.
+    const scene = new SolidScene({ shadows: 512 }), reach = { min: [0, 0, 0], max: [100, 100, 10] } as any, at = { x: 50, y: 50, z: 0, half: 60, turn: 0, tilt: 0, lens: 0, rise: 1, light: 1, spread: 0 };
+    scene.setLook({ key: [0.3, 0.4, 0.9], wall: [1, 1], foot: 1, pocket: 1, hem: 1, shade: [0, 0, 0], rim: [0, 0], shadow: 1, floorShadow: 1 } as any);
+    scene.setItems([item()]);
+    const lit = [1, 0, 0.5].map((light) => { scene.draw({ ...at, light }, reach, 1); return [scene.sun.castShadow, scene.floor.visible]; });
+    expect(lit).toEqual([[true, true], [true, false], [true, true]]);
+  });
 });
