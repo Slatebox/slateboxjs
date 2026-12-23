@@ -158,6 +158,8 @@ export function coverOf(pieces: P[][][], base: P[][], w: number, h: number): num
 
 /** Alpha at which something is there. */
 const THERE = 110;
+/** The most outlines of one picture. */
+const MOST = 160;
 /**
  * The outlines of what is drawn on a grid of alpha (0 to 255), as rings in the grid's own places, y down: outer ones and
  * holes told apart by what is round them. `off`: how far a point may be from the true edge.
@@ -176,14 +178,16 @@ export function traced(alpha: ArrayLike<number>, wide: number, tall: number, off
     else if (code === 5) { go(top, left); go(bottom, right); } else { go(right, top); go(left, bottom); }
   }
   const place = (edge: number): P => { const c = Math.floor(edge / 2), i = (c % W) - 1, j = Math.floor(c / W) - 1, a = at(i, j), b = edge % 2 ? at(i, j + 1) : at(i + 1, j), t = (THERE - a) / (b - a || 1); return edge % 2 ? [i, j + t] : [i + t, j]; };
-  const out: P[][] = [];
+  const out: Array<{ ring: P[]; size: number }> = [];
   for (const first of [...next.keys()]) {
     if (!next.has(first)) continue;
     const ring: P[] = [];
     for (let edge: number | undefined = first; edge !== undefined && next.has(edge);) { const to: number = next.get(edge)!; next.delete(edge); ring.push(place(edge)); edge = to; }
-    if (ring.length > 3 && Math.abs(area(ring)) > 6) out.push(simpler(ring, off));
+    const size = Math.abs(area(ring));
+    if (ring.length > 3 && size > 6) out.push({ ring, size });
   }
-  return out.filter((ring) => ring.length > 2);
+  // The largest only, and chosen before anything is worked out: a picture full of dots has thousands.
+  return out.sort((a, b) => b.size - a.size).slice(0, MOST).map(({ ring }) => simpler(ring.length > 1200 ? thinned([...ring, ring[0]], off / 2).slice(0, -1) : ring, off)).filter((ring) => ring.length > 2);
 }
 
 /**
@@ -191,6 +195,7 @@ export function traced(alpha: ArrayLike<number>, wide: number, tall: number, off
  * far round it is drawn. null: nothing is there, or the page may not read it (a picture from a site that keeps it).
  */
 export function cutOut(paint: (pen: CanvasRenderingContext2D) => void, w: number, h: number, pad = 0, thin = false): P[][] | null {
+  if (!(w > 0 && h > 0)) return null;
   const k = Math.min(thin ? 3 : 2, Math.max(thin ? 1 : 0.4, 400 / Math.max(w, h)), 1200 / Math.max(w, h)), wide = Math.ceil((w + 2 * pad) * k) + 2, tall = Math.ceil((h + 2 * pad) * k) + 2, canvas = document.createElement("canvas");
   canvas.width = wide; canvas.height = tall;
   const pen = canvas.getContext("2d", { willReadFrequently: true });
@@ -201,5 +206,5 @@ export function cutOut(paint: (pen: CanvasRenderingContext2D) => void, w: number
   for (let i = 0; i < alpha.length; i++) alpha[i] = data[4 * i + 3];
   // A pixel's number is at its middle.
   const rings = traced(alpha, wide, tall).map((ring) => ring.map(([x, y]): P => [(x + 0.5 - 1) / k - pad - w / 2, h / 2 + pad - (y + 0.5 - 1) / k])), signed = rings.map((ring) => (rings.filter((other) => other !== ring && within(other, ring[0])).length % 2 ? -1 : 1) * Math.sign(area(ring)) < 0 ? [...ring].reverse() : ring);
-  return signed.length ? signed.sort((a, b) => Math.abs(area(b)) - Math.abs(area(a))).slice(0, 160) : null;
+  return signed.length ? signed.sort((a, b) => Math.abs(area(b)) - Math.abs(area(a))) : null;
 }

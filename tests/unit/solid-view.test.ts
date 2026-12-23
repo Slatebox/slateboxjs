@@ -710,6 +710,20 @@ describe("presenting", () => {
     expect([scene.frames, root.style.visibility]).toEqual([1, ""]);
     expect(scene.states[0]).toMatchObject({ x: 550, y: -400, half: 300, turn: 0, tilt: 0, rise: 0, light: 0, lens: 0 });
   });
+  it("raises what somebody put on top of a note along with it, as it does what stands on it", async () => {
+    const engine = createStubEngine(simpleModel), build = engine.build.bind(engine);
+    // Put there by its own height, not resting there: the engine then says what it is over.
+    engine.build = async (request) => { const model = await build(request); return { ...model, parts: model.parts.map((part) => (part.id === "web" ? { ...part, restsOn: undefined, over: "frame" } : part)) }; };
+    const { view, now } = await present({}, engine);
+    view.cast({ up: { frame: 40 } });
+    await view.shot(shot, { ms: 0 });
+    expect(now("frame").foot).toBeCloseTo(40, 0);
+    expect(now("web").foot).toBeCloseTo(48, 0);
+    // And they keep one time on the way down.
+    view.cast({ lit: ["web"] });
+    void view.shot({ ...shot, turn: 0 }, { ms: 400 });
+    for (let i = 0; i < 12; i++) { frame(); expect(now("web").foot - now("frame").foot).toBeCloseTo(8, 0); }
+  });
   it("sets out from its own frame, flat, when the first shot has a way to go", async () => {
     const { scene, view } = await present();
     void view.shot(shot, { ms: 500 });

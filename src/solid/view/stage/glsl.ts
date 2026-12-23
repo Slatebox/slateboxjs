@@ -7,8 +7,8 @@ import type { Answers } from "../scene";
 
 /** To a note: base, height, light (each: from, to, speed, start), their lengths and when a link's light wakes it, that length and how much of it is seen, its layer's move and whether it is a floor to others, what it stands on and how light its own color is, its fill, how it gets up (radians, about which line, how far up its place) and the drum its words bend round, its turn, that drum's middle, what it is made of and whether its border is as wide on the screen at any zoom. */
 export const NOTE_TEXELS = 10;
-/** To a line: its two notes and its heights over them, how far along the light is, how strong it glows, the rest, its dashes (length, gap, from, to), and how far its ends follow a note that gets up. */
-export const LINE_TEXELS = 6;
+/** To a line: its two notes and its heights over them, how far along the light is, how strong it glows, the rest, its dashes (length, gap, from, to), how far its ends follow a note that gets up, and how high it is on a slate that lies flat. */
+export const LINE_TEXELS = 7;
 
 const CURVE = /* glsl */ `
 uniform float uT;
@@ -35,6 +35,8 @@ vec3 swung(vec3 p, float k) {
   float t = gBody.x * k, c = cos(t), s = sin(t); vec2 up = vec2(sin(gMore.x), cos(gMore.x)); float y = dot(p.xy, up);
   return vec3(p.xy + up * (y * c - p.z * s - y), y * s + p.z * c);
 }
+// How high a line is over a note. While the slate lies flat it is where the canvas paints it: over some notes and under others.
+float lineUp(vec4 at, float over, float flat0) { return mix(flat0, at.z + over * at.w, smoothstep(.004, .1, at.w)); }
 // where: placeAt() of the same thing, which says how it stands.
 vec3 standOn(vec4 where, vec3 p) {
   p.z *= where.w;
@@ -48,16 +50,16 @@ vec4 placeAt(float n) {
   if (on.w < 1.5) return standAt(n);
   // The words on a line: between its two notes.
   vec4 over = noteAt(n, 0), a = standAt(on.x), b = standAt(on.y);
-  return vec4(itemAt(n, 0).xy + mix(noteAt(on.x, 5).xy, noteAt(on.y, 5).xy, on.z) * uSpread, mix(a.z + over.x * a.w, b.z + over.y * b.w, on.z), 1.);
+  return vec4(itemAt(n, 0).xy + mix(noteAt(on.x, 5).xy, noteAt(on.y, 5).xy, on.z) * uSpread, mix(lineUp(a, over.x, over.z), lineUp(b, over.y, over.z), on.z) + .02, 1.);
 }
 float lightOn(float n) { vec4 size = noteAt(n, 3), more = noteAt(n, 4); float is = along(noteAt(n, 2), size.z); return is + (1. - is) * along(vec4(0., 1., 0., size.w), more.x); }
 vec4 inkAt(float n) { vec4 ink = itemAt(n, 1), k = noteAt(n, 4); ink.a *= along(vec4(k.y, k.z, 0., k.w), max(1., noteAt(n, 3).z)); return ink; }
 vec4 fillAt(float n) { return noteAt(n, 7); }
-// The dark at its foot lies on what is under it, and is gone when it is well clear of that.
+// The dark at its foot lies on what is under it, and is gone when it is clear of that.
 vec4 hemAt(float n, vec3 p) {
   vec4 where = standAt(n), on = noteAt(n, 6); float level = 0.;
   if (on.x > -.5) { vec4 under = standAt(on.x); level = under.z + on.y * under.w; }
-  return vec4(p.xy + where.xy, level, step(0., noteAt(n, 9).z) * (1. - smoothstep(0., 110., where.z - level)) * (noteAt(n, 8).x > 0. ? 1. - smoothstep(0., .3, where.w) : 1.));
+  return vec4(p.xy + where.xy, level, step(0., noteAt(n, 9).z) * (1. - smoothstep(0., 48., where.z - level)) * (noteAt(n, 8).x > 0. ? 1. - smoothstep(0., .3, where.w) : 1.));
 }
 float exposure(float n, vec3 p) { return max(lightOn(n), noteAt(n, 5).w * max(poolAt(p), uSpread * .8)); }
 vec3 exposed(vec3 c, float n, vec3 p) { return c * mix(vec3(1.), mix(uDim, vec3(1.), exposure(n, p)), uRoom); }
@@ -78,9 +80,9 @@ vec3 edgeAt(vec3 c, float n, vec3 p, vec2 way) {
   return c + uRimColor * uBack * uLight * smoothstep(.1, 1., dot(way, normalize(vec2(-uKey3.x, 1.)))) * (.1 + .3 * max(lightOn(n), .35));
 }
 void endsOf(float n, inout vec4 from, inout vec4 to) {
-  vec4 ends = linkAt(n, 0), more = linkAt(n, 3), up = linkAt(n, 5);
-  if (ends.x > -.5) { vec4 a = standAt(ends.x); from.xyz = vec3(noteAt(ends.x, 5).xy * uSpread + up.xy * min(1., a.w), a.z + (ends.z + more.y * uSpread) * a.w); from.w *= inkAt(ends.x).a; }
-  if (ends.y > -.5) { vec4 b = standAt(ends.y); to.xyz = vec3(noteAt(ends.y, 5).xy * uSpread + up.zw * min(1., b.w), b.z + (ends.w + more.z * uSpread) * b.w); from.w *= inkAt(ends.y).a; }
+  vec4 ends = linkAt(n, 0), more = linkAt(n, 3), up = linkAt(n, 5); float low = linkAt(n, 6).x;
+  if (ends.x > -.5) { vec4 a = standAt(ends.x); from.xyz = vec3(noteAt(ends.x, 5).xy * uSpread + up.xy * min(1., a.w), lineUp(a, ends.z + more.y * uSpread, low)); from.w *= inkAt(ends.x).a; }
+  if (ends.y > -.5) { vec4 b = standAt(ends.y); to.xyz = vec3(noteAt(ends.y, 5).xy * uSpread + up.zw * min(1., b.w), lineUp(b, ends.w + more.z * uSpread, low)); from.w *= inkAt(ends.y).a; }
 }
 #define LIT_V(n, p) vLit = lightOn(n); vFloor = noteAt(n, 5).w; vAt3 = p; wordsOn(n, p)
 float linkLight(float n) { vec4 ends = linkAt(n, 0); return min(ends.x > -.5 ? lightOn(ends.x) : 1., ends.y > -.5 ? lightOn(ends.y) : 1.); }

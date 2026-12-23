@@ -4,11 +4,11 @@
 // registry is not in it: it takes the main build's (scripts/vite-shared-shapes.mjs), so `vite build` runs before it.
 import { defineConfig } from 'vite'
 import { resolve } from 'path'
-import { dependencyNotices, leanShaders, stripBlanks, stripComments } from './scripts/vite-lean-build.mjs'
+import { dependencyNotices, leanReasons, leanShaders, stripBlanks, stripComments } from './scripts/vite-lean-build.mjs'
 import { sharedShapes } from './scripts/vite-shared-shapes.mjs'
 
 export default defineConfig({
-  plugins: [sharedShapes({ root: __dirname, names: ['resolveShapePath', 'shapePathAt'] }), leanShaders(), stripComments(), stripBlanks(), dependencyNotices('solid-view-LICENSE.txt')],
+  plugins: [sharedShapes({ root: __dirname, names: ['resolveShapePath', 'shapePathAt'] }), leanShaders(), leanReasons(), stripComments(), stripBlanks(), dependencyNotices('solid-view-LICENSE.txt')],
   // An outline is read by our own small reader in place of svg.js (src/solid/svgPath.ts), as in vite.solid.config.ts.
   resolve: { alias: { '@svgdotjs/svg.js': resolve(__dirname, 'src/solid/svgPath.ts') } },
   build: {

@@ -115,11 +115,13 @@ export function plate(sheet: Sheet, rings: P[][], { from = 0, to, round, steps, 
     return row;
   });
   if (border > r + 0.01) {
-    const lined = rings.map((ring) => inset(ring, border, careful));
-    if (lined.every(Boolean) && lists.every((list) => sum(lined as P[][], list) > 0)) { const rows = (lined as P[][]).map((points) => sheet.row(points, to, border)); last.forEach((row, i) => sheet.loft(row, rows[i])); last = rows; tops = lined as P[][]; }
+    // Where a ring has no room for all of it the border is narrower there, down to its round edge: the lid itself is never painted as border.
+    const lined = [1, 0.6, 0.25, 0].map((share) => rings.map((ring, i) => inset(ring, r + (border - r) * share, careful) ?? (share ? null : tops![i]))), best = rings.map((_, i) => lined.find((each) => each[i])![i]!), wide = lists.every((list) => sum(best, list) > 0) ? best : tops;
+    const rows = wide.map((points) => sheet.row(points, to, border));
+    last.forEach((row, i) => sheet.loft(row, rows[i])); last = rows; tops = wide;
   }
   // The place for words is a face of its own: it keeps its color to the last bit, and the edge beside it does not.
-  const seats = seat ? tops.map((points, i) => sheet.row(points, to, 1e3, seat)) : last;
+  const seats = seat || border <= r + 0.01 ? tops.map((points, i) => sheet.row(points, to, 1e3, seat)) : last;
   for (const mine of lists) if (!sheet.cap(mine.map((i) => seats[i]), mine.map((i) => tops![i]))) {
     // Nothing without a top is left there. With a sharp edge its top is the outline itself, which can be cut where one moved in can not.
     [sheet.tri.length, sheet.edges.length] = before;

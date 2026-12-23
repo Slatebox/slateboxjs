@@ -198,6 +198,34 @@ export function leanShaders() {
     },
   }
 }
+
+/**
+ * The artwork reader (src/operations/artwork-sanitize.ts) without the sentences that say why it takes a drawing or not: the
+ * first argument of each refuse(). For a build that asks only whether it does (parseArtwork: a tree, or null).
+ * @param {string} code plain JavaScript @returns {string}
+ */
+export function withoutReasons(code) {
+  const out = new MagicString(code)
+  const visit = node => {
+    if (Array.isArray(node)) return node.forEach(visit)
+    if (!node || typeof node.type !== 'string') return
+    if (node.type === 'CallExpression' && node.callee.name === 'refuse') out.overwrite(node.arguments[0].start, node.arguments[0].end, '""')
+    else Object.values(node).forEach(value => typeof value === 'object' && visit(value))
+  }
+  visit(parse(code, { ecmaVersion: 'latest', sourceType: 'module' }))
+  return out.toString()
+}
+
+/** @returns {import('vite').Plugin} */
+export function leanReasons() {
+  return {
+    name: 'slatebox-lean-reasons',
+    apply: 'build',
+    enforce: 'post',
+    transform: (code, id) => (/\/src\/operations\/artwork-sanitize\.ts$/.test(id) ? { code: withoutReasons(code), map: null } : null),
+  }
+}
+
 // What Terser keeps of the comments beside the pure annotations, which it keeps by itself.
 const NOTICES = /^!|@license|@preserve|[@#]__NO_SIDE_EFFECTS__|@vite-ignore|webpack[A-Z]/
 const parsing = module => ({ ecmaVersion: 'latest', sourceType: module ? 'module' : 'script', allowHashBang: true, allowReturnOutsideFunction: !module })

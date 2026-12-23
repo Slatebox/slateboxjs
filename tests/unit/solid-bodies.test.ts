@@ -33,6 +33,28 @@ function sound(body: Body | null, { rings }: Facts) {
   expect(down).toBe(0);
 }
 
+describe("a border stays at the edge", () => {
+  /** The share of a body's top that is painted as border: where a point is less far inside the outline than the border is wide. */
+  const painted = ({ positions: p, normals, indices, rim }: Body, border: number) => {
+    let all = 0, edge = 0;
+    for (let i = 0; i < indices.length; i += 3) {
+      const t = [0, 1, 2].map((k) => indices[i + k]), [a, b, c] = t.map((v) => 3 * v), z = (p[b] - p[a]) * (p[c + 1] - p[a + 1]) - (p[c] - p[a]) * (p[b + 1] - p[a + 1]);
+      if (z <= 0 || normals[4 * t[0] + 2] < 120) continue;
+      all += z; if (t.every((v) => rim[2 * v] < border - 1e-3)) edge += z;
+    }
+    return edge / all;
+  };
+  // A window with a bar thinner than two borders, a comb, a frame, and an outline whose hole nearly touches its side.
+  const TIGHT: Record<string, string> = {
+    window: "M0 0H100V70H0ZM5 10V30H40V10Z", comb: "M0 0H100V100H90V20H80V100H74V20H70V100H60V20H0Z", frame: "M0 0H100V100H0ZM4 4V96H96V4Z", notch: "M0 0H100V100H52V3H48V100H0Z",
+  };
+  for (const [name, d] of Object.entries(TIGHT)) for (const words of [true, false]) it(`${name}${words ? ", with words" : ""}: its top is not painted with it`, () => {
+    const f = facts(d, 180, 180, { border: 8, ...(!words && { words: null }), asked: { body: "slab" } }, /ZM/.test(d)), body = formOf(f)!;
+    sound(body, f);
+    expect(painted(body, 8)).toBeLessThan(0.35);
+  });
+});
+
 describe("every outline gets a body that is whole", () => {
   for (const name of getShapeNames()) for (const [size, w, h] of [["wide", 210, 150], ["square", 170, 170], ["small", 44, 30], ["long", 600, 60]] as const) for (const words of [true, false]) it(`${name}, ${size}${words ? "" : ", no words"}`, () => {
     const def = resolveShapePath(name, name), d = shapePathAt(def, w, h)?.path ?? def!.path, f = facts(d, w, h, { name, ...(words ? { words: { x: 0, y: 0, w: w * 0.4, h: Math.min(20, h * 0.4) } } : { words: null }) }), body = formOf(f);

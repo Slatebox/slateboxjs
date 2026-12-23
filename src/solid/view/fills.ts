@@ -1,5 +1,8 @@
 /** Fills of more than one color, pictures and drawings, painted for the sheet of fills (atlas.ts). */
+import { sheetWriter, type Styled } from "../../core/legacySheets";
+import { parseArtwork } from "../../operations/artwork-sanitize";
 import { linearGradientLine } from "../../operations/keys/paint";
+import { drawnParts, drawsTooMuch, type SvgPart } from "../../operations/svg-parts";
 import { outlineOf, type NoteLook } from "./notes";
 
 /** Pictures by address, loaded once. One its host will not share is null: the note's own color shows. */
@@ -60,12 +63,30 @@ function placePicture(pen: Pen, image: HTMLImageElement, note: NoteLook) {
   pen.drawImage(image, (note.w - iw * k) / 2, (note.h - ih * k) / 2, iw * k, ih * k);
 }
 
+/**
+ * Whether the canvas draws it: an artwork note holds nothing but what it may (core/ArtworkDraw.ts), and an icon no more than
+ * a browser draws at once (core/legacySvg.ts), such as a symbol used ten times in one that is used ten times.
+ */
+function draws(svg: Element, { artwork, svgContent }: Record<string, any>): boolean {
+  if (artwork) return Boolean(parseArtwork(svgContent));
+  const all = svg.cloneNode(true) as Styled;
+  sheetWriter()!(all, svgContent.length);
+  // Counted with what its sheets and its styles say.
+  for (const el of [all, ...all.querySelectorAll<Styled>("*")]) {
+    const { style } = el;
+    if (style) style.cssText = (el.css ?? "") + (el.getAttribute("style") ?? "");
+    Object.assign(el, { name: el.localName, attrs: [...Array.from(el.attributes, ({ name, value }) => [name, value]), ...Array.from(style ?? [], (name) => [name, style.getPropertyValue(name)])] });
+  }
+  return !drawsTooMuch(drawnParts(all as unknown as SvgPart));
+}
+
 /** The address of a note's drawing as a picture on its own: nothing in it can run or fetch. null when it cannot be read. */
 export function artworkUrl(note: NoteLook): string | null {
   const o = note.options;
   if (typeof o.svgContent !== "string" || o.svgContent.length > 400_000 || typeof DOMParser === "undefined") return null;
   const svg = new DOMParser().parseFromString(o.svgContent, "image/svg+xml").documentElement;
   if (svg.nodeName !== "svg" || svg.querySelector("parsererror")) return null;
+  if (!draws(svg, o)) return null;
   const art = o.artwork, tokens = art?.tokens ?? {};
   for (const [slot, attribute] of [["data-sb-token-fill", "fill"], ["data-sb-token-stroke", "stroke"], ["data-sb-token-stop", "stop-color"]]) {
     for (const el of svg.querySelectorAll(`[${slot}]`)) { const color = tokens[el.getAttribute(slot)!]; if (typeof color === "string") el.setAttribute(attribute, color); }

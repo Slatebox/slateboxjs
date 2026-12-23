@@ -3,7 +3,7 @@
  * photo, a dashed border, the lines inside its outline, its shadow or glow), painted once for the sheet of fills. Lying
  * flat it is this picture that is seen, so the first frame of a talk is the flat slate.
  */
-import { ELEVATION_LAYERS } from "../../../operations/infographic";
+import { ELEVATION_LAYERS } from "../../../operations/elevation";
 import { isVideoProvider, MEDIA_HOST_NAMES, mediaClip, type MediaValue } from "../../../operations/media";
 import type { Kit } from "../solid-stage";
 import type { NoteLook } from "../notes";

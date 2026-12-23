@@ -150,10 +150,16 @@ export class Stage {
   // ─── Where everything stands ───────────────────────────────────────
 
   /** The notes of a thing, then of what it stands on, down to the floor. */
-  private chain({ part, flat }: Entry): string[][] {
-    const { parts } = this.view.content, out = flat ? [[flat.noteId]] : [];
-    for (let at = part ?? parts.get(flat?.restsOn ?? ""); at && out.length < 50; at = parts.get(at.restsOn ?? "")) out.push(at.noteIds);
+  private chain(i: number): string[][] {
+    const { entries } = this.view.content, out: string[][] = [];
+    for (let at = i; at >= 0 && out.length < 50; at = this.ground(at)) { const { part, flat } = entries[at]; if (part || flat) out.push(part ? part.noteIds : [flat!.noteId]); }
     return out.length ? out : [[""]];
+  }
+
+  /** What a thing stands on, by its place in the list; -1: the floor. */
+  private ground(i: number): number {
+    const { entries, index } = this.view.content, { part, flat } = entries[i];
+    return this.bodies?.under(i)?.on ?? index.get(`p:${(part ?? flat)?.restsOn}`) ?? -1;
   }
 
   /** Every note's place with a cast, at a rise. */
@@ -162,10 +168,10 @@ export class Stage {
     const at = (i: number, depth = 0): Standing => {
       const known = found.get(i);
       if (known) return known;
-      const entry = entries[i], { part, flat } = entry, role = cast.role(this.chain(entry)), tall = LEAST + (1 - LEAST) * role.tall * (cast.to.exact ? 1 : role.seen) * rise;
-      const under = parts.get((part ? part.restsOn : flat?.restsOn) ?? ""), on = under && index.get(`p:${under.id}`);
+      const entry = entries[i], { part, flat } = entry, role = cast.role(this.chain(i)), tall = LEAST + (1 - LEAST) * role.tall * (cast.to.exact ? 1 : role.seen) * rise;
+      const under = parts.get((part ? part.restsOn : flat?.restsOn) ?? ""), sits = this.bodies?.under(i) ?? (under && { on: index.get(`p:${under.id}`) ?? -1, high: under.thickness });
       let foot = entry.at[2] * (LEAST + (1 - LEAST) * rise);
-      if (under && on !== undefined && depth < 50) { const below = at(on, depth + 1); foot = below.foot - below.role.up * rise + (this.bodies?.rides(i) ? 0 : under.thickness * below.tall); }
+      if (sits && sits.on >= 0 && depth < 50) { const below = at(sits.on, depth + 1); foot = below.foot - below.role.up * rise + (this.bodies?.rides(i) ? 0 : sits.high * below.tall); }
       const stands = { role, tall, foot: foot + role.up * rise + (this.bodies?.lift(i, rise) ?? 0) };
       found.set(i, stands);
       return stands;
@@ -304,7 +310,7 @@ export class Stage {
     const all = this.stand(cast, at.rise), lit = entries.map((_, i) => i).filter((i) => !entries[i].key.startsWith("l:") && all[i].role.seen && !all[i].role.dim), span = [0, 1].map((k) => lit.reduce((sum, i) => sum + entries[i].at[k], 0) / Math.max(1, lit.length));
     const reach = Math.max(1, ...entries.map(({ at: p }) => Math.hypot(p[0] - span[0], p[1] - span[1])));
     // What holds others keeps their time, or they would sink into it. Heights that are numbers all keep one time.
-    const { exact } = cast.to, roots = entries.map((entry) => (exact ? "" : this.chain(entry).at(-1)!.join("\n"))), holding = new Set(entries.flatMap(({ part, flat }) => part?.restsOn ?? flat?.restsOn ?? [])), holds = (i: number) => exact || holding.has(entries[i].part?.id ?? "");
+    const { exact } = cast.to, roots = entries.map((_, i) => (exact ? "" : this.chain(i).at(-1)!.join("\n"))), holding = new Set(entries.map((_, i) => this.ground(i))), holds = (i: number) => exact || holding.has(i);
     const wait = (i: number) => (cast.to.lit && all[i].role.dim && kind === "lift" ? STAGGER * Math.min(1, Math.hypot(entries[i].at[0] - span[0], entries[i].at[1] - span[1]) / reach) : 0);
     const rootWait = new Map<string, number>(), rootMoves = new Set<string>();
     entries.forEach((_, i) => {
@@ -380,12 +386,12 @@ export class Stage {
     entries.forEach((entry, i) => {
       const o = i * NOTE_TEXELS * 4, k = NOTE * i, { part, flat } = entry, put = (n: number, a: number, b: number, c: number, d: number) => { at[o + 4 * n] = a; at[o + 4 * n + 1] = b; at[o + 4 * n + 2] = c; at[o + 4 * n + 3] = d; };
       const worn = this.bodies?.worn[i]?.body.picture, slot = worn === "whole" || (part && entry.note?.rich) ? this.on.fills.slots.get(entry.key) : undefined, uv = slot ? this.bodies?.uv(i, this.on.fills.uv(slot)) ?? this.on.fills.uv(slot) : [0, 0, 0, 0], [hinge, foot, shift, bend, angle, middle, made, thin] = this.bodies?.numbers(i) ?? [0, 0, 0, 0, 0, 0, 0, 0];
-      const under = content.parts.get((part ? part.restsOn : flat?.restsOn) ?? "");
+      const under = content.parts.get((part ? part.restsOn : flat?.restsOn) ?? ""), on = this.bodies?.under(i);
       for (const n of [0, 1, 2]) put(n, notes.a[k + n], notes.b[k + n], notes.v[k + n], notes.from[k + n]);
       put(3, notes.long[k], notes.long[k + 1], notes.long[k + 2], this.wakes[i] || FOREVER * 2);
       put(4, this.wakeLong[i] || 1, notes.a[k + 3], notes.b[k + 3], notes.from[k + 3]);
       put(5, ...this.shift(entry), part && holds.has(part.id) ? 1 : 0);
-      put(6, under ? index.get(`p:${under.id}`) ?? -1 : -1, under?.thickness ?? 0, this.shineOf(entry), this.more?.turns(i) ?? 0);
+      put(6, on?.on ?? (under ? index.get(`p:${under.id}`) ?? -1 : -1), on?.high ?? under?.thickness ?? 0, this.shineOf(entry), this.more?.turns(i) ?? 0);
       put(7, uv[0], uv[1], uv[2], uv[3]);
       put(8, hinge, foot, shift, bend);
       put(9, angle, middle, made, thin);
@@ -394,12 +400,12 @@ export class Stage {
       const o = i * LINE_TEXELS * 4, k = LINK * i, { a, b, over, drawn } = this.joins[i], [za, zb] = [a, b].map((n) => (entries[n] ? this.shift(entries[n])[2] : 0)), apart = a >= 0 && b >= 0 && entries[a].layer !== entries[b].layer;
       to.set([a, b, over[0], over[1], links.a[k], links.b[k], links.v[k], links.from[k], links.a[k + 1], links.b[k + 1], links.v[k + 1], links.from[k + 1]], o);
       // Between layers a line leaves from under the higher note and comes down onto the top of the lower one.
-      to.set([(this.ways[i] || 1) * links.long[k], apart ? (za < zb ? thick(a) : drawn[0]) - over[0] : 0, apart ? (zb < za ? thick(b) : drawn[1]) - over[1] : 0, (this.colorful(line.color) ? -1 : 1) * links.long[k + 1], ...(this.bodies?.link(line, a, b) ?? [])], o + 12);
+      to.set([(this.ways[i] || 1) * links.long[k], apart ? (za < zb ? thick(a) : drawn[0]) - over[0] : 0, apart ? (zb < za ? thick(b) : drawn[1]) - over[1] : 0, (this.colorful(line.color) ? -1 : 1) * links.long[k + 1], ...(this.bodies?.link(line, a, b) ?? [0, 0, 0, 0, 0, 0, 0, 0]), this.bodies?.lines ?? 0], o + 12);
       const label = index.get(`l:${line.id}`);
       if (label === undefined || a < 0 || b < 0) return;
       // Its words go with it, as dark as the darker of its two notes unless the light runs there.
       const p = label * NOTE_TEXELS * 4, dark = links.b[k + 1] ? (links.b[k] ? 1 : 0) : Math.min(notes.b[NOTE * a + 2], notes.b[NOTE * b + 2]), share = Math.min(0.95, Math.max(0.05, content.ends.get(line.id)!.share)), n = NOTE * label;
-      at.set([over[0], over[1], 0, 0], p);
+      at.set([over[0], over[1], this.bodies?.lines ?? 0, 0], p);
       at.set([notes.a[n + 2], dark, 0, notes.from[n + 2]], p + 8);
       notes.b[n + 2] = dark;
       at.set([Math.min(notes.a[NOTE * a + 3], notes.a[NOTE * b + 3]), Math.min(notes.b[NOTE * a + 3], notes.b[NOTE * b + 3])], p + 17);

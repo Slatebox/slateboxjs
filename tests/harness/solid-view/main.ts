@@ -11,7 +11,10 @@ import { kinds, manyKinds } from "./kinds";
 const asked = new URLSearchParams(location.search), name = asked.get("slate") ?? "system", dark = asked.has("dark");
 const known = solidFixtures().find((f) => f.id === name);
 const talk = TALKS[name]?.();
-let slate: StoredSlate = known ? structuredClone(known.slate) : talk ? talk.slate : /^(long-words|pictures|gradient)$/.test(name) ? hard(name) : name === "kinds-many" ? manyKinds(Number(asked.get("n") ?? 300), dark) : name.startsWith("kinds-") ? kinds(name.slice(6), dark) : name === "part" ? part(dark) : name === "mixed" ? mixed(dark) : name === "real" ? await real(Number(asked.get("n") ?? 200), dark) : name === "many" ? many(Number(asked.get("n") ?? 500), dark) : systemMap(dark);
+/** A slate from a file beside the checkout's own (rev-data/), for looking at a real one. */
+const file = name.startsWith("rev-") ? await (await fetch(`/rev-data/${name.slice(4)}.json`)).json() : null;
+if (file && dark) file.options.containerStyle = { backgroundColor: "#141a28" };
+let slate: StoredSlate = file ? file : known ? structuredClone(known.slate) : talk ? talk.slate : /^(long-words|pictures|gradient)$/.test(name) ? hard(name) : name === "kinds-many" ? manyKinds(Number(asked.get("n") ?? 300), dark) : name.startsWith("kinds-") ? kinds(name.slice(6), dark) : name === "part" ? part(dark) : name === "mixed" ? mixed(dark) : name === "real" ? await real(Number(asked.get("n") ?? 200), dark) : name === "many" ? many(Number(asked.get("n") ?? 500), dark) : systemMap(dark);
 const first = JSON.stringify(slate);
 if (known && dark) slate.options = { ...slate.options, containerStyle: { backgroundColor: "#141a28" } };
 document.body.classList.toggle("dark", dark);

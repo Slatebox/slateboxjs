@@ -33,6 +33,8 @@ export interface NoteLook extends Box {
   /** The fill is more than one color: a gradient or a picture. */
   rich: boolean;
   options: Record<string, any>;
+  /** Its box has been made as high as its words. */
+  grown?: boolean;
 }
 
 const num = (value: unknown, fallback: number) => (Number.isFinite(Number(value)) && value !== null && value !== "" ? Number(value) : fallback);
@@ -105,6 +107,8 @@ function higher(): boolean {
 export function layWords(note: NoteLook, pen: Pen | null): Words | null {
   const o = note.options;
   if (!note.text.trim() || o.svgContent || num(o.textOpacity, 1) <= 0) return null;
+  // Words with nothing round them never shrink to a low box: the canvas makes the box as high as they need, downward (Node.fitHeightToText).
+  const bare = !note.grown && !note.border && !note.rich && /^(none|transparent)?$/.test(note.fill) && !isCustom(o);
   const custom = isCustom(o), share = room(String(o.shape || "rectangle"));
   const full: Box = { x: 0, y: 0, w: note.w, h: note.h };
   const area = custom
@@ -143,6 +147,8 @@ export function layWords(note: NoteLook, pen: Pen | null): Words | null {
   if (!shown.length) return null;
   const w = Math.max(...shown.map((l) => l.width)), x0 = left ? x : right ? x - w : x - w / 2;
   const y0 = Math.min(...lines.map((l) => l.y - l.up)), y1 = Math.max(...lines.map((l) => l.y + l.down));
+  const need = Math.ceil(y1 - y0) + 14;
+  if (bare && need > note.h + 1) return layWords({ ...note, h: need, grown: true }, pen);
   // Words that do not fit are drawn smaller, about the edge they stand on (Node.fitTextToNode).
   const fit = Math.max(0.3, Math.min(1, (area.w - 12) / w, (area.h - 10) / (y1 - y0))), k = area.w > 12 && area.h > 10 && fit < 0.999 ? fit : 1;
   const cy = top ? y0 : bottom ? y1 : (y0 + y1) / 2, sx = (v: number) => x + (v - x) * k, sy = (v: number) => cy + (v - cy) * k;
