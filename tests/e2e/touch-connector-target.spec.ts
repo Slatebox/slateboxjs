@@ -27,7 +27,9 @@ async function outsideDot(page: Page, offset = 12) {
   // selected, and while the slate is read-only its plugs are put away; the engine is not told when read-only ends (the
   // host's isReadOnly callback), so they come back only with a new selection. Start that from nothing, and after the
   // double-tap time, so the tap that selects rain again is one tap and not a second one that opens its editor.
-  if (!(await page.evaluate(() => (window as any).touchBoard.getNode('rain').isConnectionHandlesEnabled()))) {
+  // Only in WebKit: in other browsers the plugs must come back by themselves, and the wait for them below fails if they do not.
+  const webkit = page.context().browser()?.browserType().name() === 'webkit'
+  if (webkit && !(await page.evaluate(() => (window as any).touchBoard.getNode('rain').isConnectionHandlesEnabled()))) {
     await page.evaluate(() => (window as any).touchBoard.selectNodes([]))
     await page.waitForTimeout(500)
   }
