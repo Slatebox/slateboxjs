@@ -225,11 +225,14 @@ export declare class Node {
     /** The governed drag in progress on this note (see DragPolicy.ts). */
     private _governed;
     private _governanceApplied;
-    /** The animated position() in flight, if any: where it ends, and a way to stop it. */
+    /** The animated position() in flight, if any: where it ends, and what to tell when it gets there. */
     private _glide;
     /** Resolves when the node is fully created (SVG elements, connector, relationships, etc.) */
     ready: Promise<void>;
     private _lastClickTime;
+    private _lifted;
+    private _doubleAt;
+    private _unlost?;
     private _resolveReady;
     private _rejectReady;
     /** createAsync failed: the note keeps its options and lines, undrawn (Serialization's load guard). */
@@ -472,6 +475,11 @@ export declare class Node {
      * event.detail.event; touch events carry it under touches/changedTouches.
      */
     private pointerFromDragEvent;
+    /**
+     * Where a drag of a note starts (`from`). Until the hand really moves it, that is wherever the note is: a glide, or
+     * someone else, may be moving it, and a press alone leaves it to them. From then on the hand has it, and a glide ends.
+     */
+    private static dragFrom;
     position(x: number, y: number, callback?: () => void, easing?: any, duration?: number): void;
     /** Whether this note is part of its slate's selection. */
     private isSelected;
@@ -534,6 +542,8 @@ export declare class Node {
      * @param backgroundColor - New fill color (or undefined to keep current)
      * @param borderColor     - New stroke color (or undefined to keep current)
      */
+    /** The note's own fill again (a gradient too), once its picture is taken away; its words stay readable on it. */
+    refillShape(): void;
     /**
      * Apply a fill to `el` that may be a solid hex OR a v1-style "colorA-colorB"
      * gradient (slatebox.com stores gradient fills dash-separated). Without this a
@@ -703,8 +713,6 @@ export declare class Node {
      * supplied that callback: a button that could do nothing is not shown.
      */
     showNodeCog(): void;
-    /** Draw a crisp monochrome line-icon (delete/plug/cog) centered at (cx,cy). */
-    static drawToolIcon(g: any, kind: string, cx: number, cy: number, color: string): void;
     hideNodeCog(): void;
     /**
      * Plug drag-to-connect (G3): press the plug and drag — a dashed rubber-band
@@ -760,6 +768,14 @@ export declare class Node {
      * leaving "ghost" dots behind at the old position. Force-hide past the
      * selection pin; drag-end re-anchors them.
      */
+    /** Raises the dragged note to the top of this screen's drawing (a frame holding notes stays under them). */
+    private liftForDrag;
+    /**
+     * Puts a raised note back at its own place: before the next note in the slate's list (the saved order) drawn beside
+     * it, as the list stands now (a teammate may have deleted or reordered notes meanwhile); with none after it, it stays
+     * at the top. A note taken off the slate meanwhile has no place to go back to. The drag's touchcancel listener goes.
+     */
+    private putBack;
     private hideHandlesForDrag;
     private showConnectionHandles;
     private hideConnectionHandles;

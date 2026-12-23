@@ -24,21 +24,16 @@ export interface AnimationDef {
  * does nothing there.
  */
 export declare const ANIMATION_HOST_ATTR = "data-sb-animation-host";
+export declare function isNestedSvg(dom: Element | undefined | null): dom is SVGSVGElement;
 /** The <g> an animated nested <svg> sits in, if any. */
 export declare function animationHostOf(element: any): SVGGElement | null;
 /**
  * Remove a shape element from the canvas together with its animation host (a
- * reshape replaces the element; an empty host must not stay behind).
+ * reshape replaces the element). The host takes the shape with it: SVG.js's own
+ * remove() did not get the shape out of a <g> it had not made, and the old
+ * outline stayed on the note, still moving.
  */
 export declare function removeWithAnimationHost(element: any): void;
-/**
- * The element's screen matrix at rest: what it would be with no node animation
- * running (an animation's frame moves the drawn shape, never the note). Readers
- * that place things from a note (connector ends, the sibling and its preview)
- * use this so a note that is mid-animation, or whose entrance is still
- * playing, is measured where it stands.
- */
-export declare function restingScreenCTM(el: SVGGraphicsElement | null | undefined): DOMMatrix | null;
 export declare function getAvailableAnimations(): Record<string, AnimationDef>;
 export declare function installAnimationStyles(element: any): void;
 export declare function applyAnimation(element: any, name: string): boolean;

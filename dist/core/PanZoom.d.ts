@@ -139,6 +139,8 @@ export declare class PanZoom {
         height: number;
     }, padding?: number, maxZoom?: number): void;
     center(): void;
+    private noteBoxes;
+    private centerOn;
     /** @returns Current zoom level (1 = 100%). */
     getZoom(): number;
     /** @returns Current pan position as { x, y }. */

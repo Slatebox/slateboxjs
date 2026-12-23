@@ -16,7 +16,7 @@ export declare function applySlateOperations(slate: any, plan: SlateOperationPla
      * Whose step the plan is in the undo history of the person at this canvas. "others": a run
      * someone else saved, taken into their history so that no undo of theirs takes it away (the
      * default when `send` is false). "own": a change of this person's own that the server already
-     * holds (a Keep, an import), one undo step. Unset with `send`: recorded as this person's edit.
+     * holds (a Keep, an import), one undo step. Unset with `send`: this person's own edit, one step too.
      */
     as?: "own" | "others";
     /**

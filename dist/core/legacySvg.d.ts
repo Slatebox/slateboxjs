@@ -10,9 +10,13 @@
  * all. An attribute that is not named here is left out, and so is an editor's own element (sodipodi:namedview, rdf:RDF).
  * A <style>'s rules are written onto the elements they match, so a shape's style never reaches the page or another shape.
  */
-/** A legacy shape made again to be drawn; null when its markup holds anything a shape is not drawn with. */
-export declare function legacySvg(svg: unknown): SVGGElement | null;
+/**
+ * A legacy shape made again to be drawn; null when its markup holds anything a shape is not drawn with, or comes to more
+ * than a browser draws at once (svg-parts.ts), the pictures it holds among it. own: gives it ids of its own, as every shape
+ * put in the page has; one whose pictures or sheets can't be read yet is null, and again() is called when they can.
+ */
+export declare function legacySvg(svg: unknown, own?: boolean, again?: () => void): SVGGElement | null;
 /** A legacy shape's markup written from what legacySvg made, for the ghost; null as legacySvg. */
-export declare const legacySvgMarkup: (svg: unknown) => string | null;
+export declare const legacySvgMarkup: (svg: unknown, own?: boolean) => string | null;
 /** Whether a legacy shape's markup holds nothing but a shape. */
 export declare const legacySvgDrawable: (svg: unknown) => boolean;

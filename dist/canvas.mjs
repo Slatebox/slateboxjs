@@ -1,2 +1,2 @@
-import {ab as s,ac as t,ad as T,ae as g,af as i}from"./canvas-canvas-DywjlSf4.mjs";
-export {s as AGENT_PALETTE,t as Slate,T as agentChecklist,g as agentStepText,i as visibleAgents};
+import {af as s,ag as t,ah as g,ai as i,aj as T}from"./canvas-canvas-CjbSxkwu.mjs";
+export {s as AGENT_PALETTE,t as Slate,g as agentChecklist,i as agentStepText,T as visibleAgents};

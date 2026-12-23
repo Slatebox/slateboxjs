@@ -36,6 +36,21 @@ export interface InlineEditOptions {
      * where it was.
      */
     returnFocus?: boolean;
+    /** The note was just made for this edit: left with Escape and nothing in it, it goes away. */
+    fresh?: boolean;
+    /** What the edit started from, when a draft is opened again (see {@link draft}). */
+    since?: InlineStart;
+}
+/**
+ * The note as an edit found it. Someone else may change the note while the box is open: the edit saves
+ * only what was typed since, and a new note is taken away only while nobody else has used it.
+ */
+export interface InlineStart {
+    text: string;
+    /** When a note made for this edit was opened (InlineEditOptions.fresh). */
+    fresh?: number;
+    /** The lines such a note was made with (freshNote.ts). */
+    lines?: string[];
 }
 /** An inline edit in progress: what has been typed so far and where the caret is. */
 export interface InlineDraft {
@@ -45,6 +60,7 @@ export interface InlineDraft {
         end: number;
     } | null;
     returnFocus: boolean;
+    since: InlineStart;
 }
 /**
  * Where the inline editor's text sits in the note: the note's own alignment (Left, Centre, Right;
@@ -56,10 +72,10 @@ export declare function inlineEditorAlignment(options: {
 }): string[];
 export declare class Editor {
     private node;
-    private _inlineEditing;
     private _inlineFO;
     private _inlineDiv;
-    private _returnFocus;
+    /** What a draft carries besides its words (see {@link draft}). */
+    private _kept;
     constructor(node: Node);
     /** Destroy the editor, clearing all references */
     destroy(): void;
@@ -76,7 +92,10 @@ export declare class Editor {
      * Start inline (on-canvas) text editing — Miro-style. Overlays a
      * contenteditable box exactly on the node (inside its group so it tracks
      * pan/zoom/position), pre-filled + all-selected. Enter commits, Shift+Enter
-     * inserts a newline, Escape cancels, blur commits.
+     * inserts a newline, Escape and blur commit too: what was typed is never lost, and
+     * a box left as it opened saves nothing, whatever others did to the note meanwhile
+     * (undo brings the old words back). Escape on an emptied box keeps the old words, and a
+     * `fresh` note left empty with Escape goes away.
      *
      * Commit routes through collab.invoke + collab.send (the same persist/sync path
      * the drawer uses via onNodeTextChanged), so the edit survives reload and syncs
@@ -114,5 +133,4 @@ export declare class Editor {
         y: number;
     };
     private applyText;
-    private autoResize;
 }

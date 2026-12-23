@@ -115,6 +115,11 @@ export interface LinkSelection {
     armed: string | null;
     arm(key: string | null): void;
 }
+/**
+ * Make `button` a button: a click, Enter or Space is `act` (`touch`: by a finger or a pen). `name` is what a press on it
+ * does and to what: drawn again during a press, it is still the button pressed (Slate.ts, followPress).
+ */
+export declare function asButton(button: Element, name: string, act: (touch?: boolean) => void): void;
 /** Draw `shapes` into `group`, replacing what was there. */
 export declare function renderLayerShapes(group: SVGGElement, shapes: LayerShape[], onUnlink?: (cardId: string, waitsOn: string) => void, links?: LinkSelection, onPick?: (key: string) => void): void;
 /**

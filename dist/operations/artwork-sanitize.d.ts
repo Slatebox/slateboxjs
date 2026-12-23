@@ -1,4 +1,5 @@
 export type ArtworkViewBox = [number, number, number, number];
+/** drawn: what the drawing comes to (svg-parts.ts), when that is why it is refused. */
 export type SanitizeResult = {
     ok: true;
     svg: string;
@@ -6,6 +7,7 @@ export type SanitizeResult = {
 } | {
     ok: false;
     message: string;
+    drawn?: number;
 };
 /** One parsed element. Attribute values are decoded (entities resolved). */
 export interface ArtworkElement {

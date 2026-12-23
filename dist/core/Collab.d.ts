@@ -180,10 +180,19 @@ export declare class Collab {
      * is no refusal.
      */
     private renewedInPlace;
-    /** Packages made while the role was read, with the room key each will carry (see send and settleHeld). */
+    /**
+     * Packages made before this page had the room, or while the role was read, with the room key each will carry (see send and
+     * settleHeld). `was`: this person's history up to it, and so the slate as they had it (foldHeld takes what it needs).
+     */
     private heldForRoom;
+    /**
+     * A room was asked for (init) and its first exchange with the relay is still to come: what this person changes is held,
+     * drawn again on top of whatever the room brings, and written to it then (heldEdits.ts).
+     */
+    private holding;
     private joinRoom;
     private writeToRoom;
+    private foldHeld?;
     private renewInPlace;
     constructor(slate: Slate, options?: CollabOptions);
     private _relayRefusedSaid;

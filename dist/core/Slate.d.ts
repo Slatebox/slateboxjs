@@ -1,4 +1,5 @@
 import { Svg } from "@svgdotjs/svg.js";
+import { type Box } from "./wordsExtent";
 import { Node, NodeOptions } from "./Node";
 import type { NodeLinkOptions } from "./Node";
 import { NodesManager } from "./NodesManager";
@@ -47,6 +48,23 @@ export interface SlateEvents {
      * from onInitCollaboration): same contract.
      */
     onRefreshCollaboration?: (reason: "expiring" | "expired" | "refused") => unknown | Promise<unknown>;
+    /**
+     * Whether this person has had these words of this note before, though the slate this page loaded says something else: work
+     * done offline is stored before the room hears of it, so the room's words are then the old ones. Asked as the page joins
+     * its room, only about a note changed before that (heldEdits.ts). Without it such words count as a teammate's, and stay.
+     */
+    onWordsSeen?: (nodeId: string, text: string) => boolean;
+    /**
+     * The ids of the notes the server handed over as this page opened the slate, a moment ago; null when it did not (a copy kept on
+     * the device), or not lately. Asked as the page joins its room. A note among them that a whole slate in the room does not know
+     * then stays: its page closed before it had the room. Without an answer it goes, as the room has it.
+     */
+    onStoredNotes?: () => string[] | null;
+    /**
+     * The ids of the notes this person took away before the page drew the slate (offline, in a page that closed). The page never had
+     * them, so only the host can say so: a whole slate sent to the room names them as gone, and no page that joins puts them back.
+     */
+    onTakenAway?: () => string[];
     onTextPaneRequested?: (node: Node, cb: Function) => void;
     /**
      * A video address was pasted or dropped on the canvas (MediaInput). A host that
@@ -384,6 +402,8 @@ export declare class Slate {
     private _nodeNotifyTimeoutId;
     private _liveRegion;
     private _announcementsHeld;
+    private _tick;
+    private _saidAt;
     private _resizeObserver;
     /** Hosts that govern some notes (see DragPolicy.ts). Empty on an ordinary slate. */
     private _dragPolicies;
@@ -458,7 +478,7 @@ export declare class Slate {
      * Announce a message to screen readers via the hidden aria-live region.
      * Used for state changes: node add/remove, selection changes, zoom changes.
      */
-    announce(msg: string): void;
+    announce(msg: string, news?: boolean): void;
     /**
      * Run `fn` without live-region announcements, for a caller that will describe the
      * whole action in one announcement of its own.
@@ -736,6 +756,8 @@ export declare class Slate {
     resetZoom(): void;
     /** Reset pan position to origin. */
     resetPan(): void;
+    /** The boxes of the words on the slate's lines, for a host that frames the slate itself: a fit holds them as well as the notes. */
+    lineWords(): Required<Box>[];
     /** Zoom/pan to fit all nodes in the viewport. */
     fitToContent(): void;
     /**
@@ -797,6 +819,13 @@ export declare class Slate {
         left: number;
         top: number;
     };
+    /**
+     * A press on a button a board draws on the canvas (`data-press`: what a press on it does, and to what). Drawn again
+     * before the release, the button is another element and the browser gives it no click. The release is that click only
+     * on the same button of the same board, by the same pointer, hardly moved, with no other press in between. A finger's
+     * own click may still follow, on the button drawn since: it is the same press, not a second tap, and goes nowhere.
+     */
+    private followPress;
     private setupSelectionHandling;
     /**
      * Select one or more nodes on the slate.
@@ -836,6 +865,13 @@ export declare class Slate {
     private disableGroupResizeRotate;
     private createGroupResizeRotate;
     private calculateGroupBoundingBox;
+    /**
+     * A note's box as you see it (turned about its middle), not its un-rotated option box: what alignment, the group outline
+     * and the selection frame go by.
+     */
+    private boxOf;
+    /** The notes' rotation-aware box, together. */
+    private extentOf;
     /** Select a single node (convenience wrapper for selectNodes). */
     selectNode(node: Node): void;
     /**
@@ -957,14 +993,6 @@ export declare class Slate {
      * mode: left | centerH | right | top | middle | bottom. Broadcasts onNodesMove
      * so the change persists + syncs to collab. No-op for < 2 nodes.
      */
-    /**
-     * Axis-aligned bounding box of a node in WORLD coords, accounting for its
-     * rotation (the four corners rotated about the node's center). Un-rotated → the
-     * option box; rotated → the tight box enclosing the visually-rotated shape. This
-     * is what alignment, distribution and the group-selection outline must use so
-     * rotated nodes line up by what you SEE, not by their un-rotated option box.
-     */
-    private rotatedBounds;
     alignNodes(mode: string, nodes?: Node[]): void;
     /**
      * Evenly distribute the selected (or given) nodes along an axis so the gaps

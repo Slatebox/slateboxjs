@@ -3,7 +3,7 @@
  * tool generators, slateOperationPlanSchema (JSON Schema) for OpenAPI and
  * model tools, and the applySlateOperations tool the app gives its model.
  */
-import { type ContractOptions, type SlateOperationPlan } from "./contract";
+import { type ContractOptions } from "./contract";
 export declare function describeOperations(options?: ContractOptions): {
     version: number;
     kinds: {
@@ -68,4 +68,3 @@ export declare const SLATE_OPERATION_TOOL: Readonly<{
     parameters: Record<string, any>;
 }>;
 export declare function operationPlanRetryPrompt(errors: string[]): string;
-export declare function naturalOperationFallback(plan: Partial<SlateOperationPlan> | undefined): string;

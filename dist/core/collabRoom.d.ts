@@ -6,6 +6,9 @@ export declare function installRoom(target: {
     prototype: object;
 }, methods: Record<string, unknown>): void;
 export type RoomMethods = typeof roomMethods;
+export declare const byStamp: (a: RoomEntry, b: RoomEntry) => number;
+/** When the host put an earlier version back that this slate still is (its mark, by the restore), or 0. */
+export declare const restoredAt: (o: any) => number;
 export declare const roomMethods: {
     /** The room itself (init's second half, once the room's code is here): yjs, the host's details, the provider and presence. */
     joinRoom(this: any): Promise<void>;
@@ -21,14 +24,6 @@ export declare const roomMethods: {
     giveUpOnRelay(this: any, text: string): void;
     /** Write one package to the room under this key (send(), or held packages once the role turns write). */
     writeToRoom(this: any, pkg: SlatePackage, key: string): void;
-    /**
-     * The role in hand has settled after a renewal. Turned write: the packages held while it was read go to the
-     * room in the order they were made, each under the key it was given when held, and a key the room already
-     * has is not written again (a second settle, or a flush racing a reconnect, writes nothing twice). The
-     * host's save already has them, and a note the room adds that a screen already has is not drawn twice.
-     * `dropIfRead`: the answer to a join (accessChanged) came back without write, so what was held is let go.
-     */
-    settleHeld(this: any, dropIfRead?: boolean): void;
     /**
      * Packages arrived from the room: one edit from a person on the slate, or the
      * whole room when this client joins.
@@ -74,6 +69,10 @@ export declare const roomMethods: {
     dropOlderReplacements(this: any, keep: {
         key: string;
     } | null): void;
+    /** Several writes to the room as one step for everyone else. */
+    inOneStep(this: any, write: () => void): void;
+    /** Take the packages out of the room that `which` picks, in one step. (An empty entry has no type: a whole slate takes it along.) */
+    dropFromRoom(this: any, which: (pkg: any, key: string) => unknown): void;
     storeNodeOrder(this: any, entry: SlatePackage): void;
     storeNodeText(this: any, key: string, entry: SlatePackage): void;
     /**
