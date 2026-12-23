@@ -2225,6 +2225,8 @@ export class Node {
       // ... nor does a note it is carried across show its plug dots (revealConnHandlesOnHover): left showing, they
       // would stay behind when that note glides aside, where the next press meant for it would hit them.
       (this.slate as any)._moving = this;
+      // The drag library sees no move of a note that already followed the pointer, so its dragmove never raises this one.
+      this.liftForDrag();
       this.slate.disableNodeResizeRotate(this);
       // Caught while gliding to a slot (settling after a drop, closing up behind
       // another card): the glide stops here, the note follows the pointer from
