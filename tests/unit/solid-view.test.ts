@@ -16,14 +16,14 @@ vi.mock("../../src/solid/view/scene", async (original) => { const { BORDER_V, ED
     canvas = document.createElement("canvas");
     items: Item[] = []; lines: LineItem[] = [];
     // The list of them, and the mesh a stage takes their shaders from.
-    stickers: any = Object.assign([] as Sticker[], { material: { vertexShader: STICKER_V, fragmentShader: STICKER_F } }); states: CameraState[] = []; drawEdges = true; frames = 0; gone = false; ratio = 0; meshed = 0;
+    stickers: any = Object.assign([] as Sticker[], { material: { vertexShader: STICKER_V, fragmentShader: STICKER_F } }); states: CameraState[] = []; drawEdges = true; frames = 0; gone = false; ratio = 0; ratios: number[] = []; shadow = 0; meshed = 0;
     constructor(public options: { shadows: number }) { if (drawn.fail) throw drawn.fail; drawn.scenes.push(this); }
-    setLook() {} sheet() {} shadowsChanged() {} setRibbons() {}
+    setLook() {} sheet() {} shadowsChanged() {} setRibbons() {} shadowSize(size: number) { this.shadow = size; }
     setItems(items: Item[]) { this.items = items; this.meshed++; }
     moveItems(items = this.items) { this.items = items; }
     moveLines(lines: LineItem[]) { this.lines = lines; }
     setStickers(stickers: Sticker[]) { this.stickers = Object.assign([...stickers], { material: this.stickers.material }); }
-    resize(_: unknown, ratio: number) { this.ratio = ratio; }
+    resize(_: unknown, ratio: number) { this.ratio = ratio; this.ratios.push(ratio); }
     draw(s: CameraState) { this.frames++; this.states.push(s); }
     dispose() { this.gone = true; }
     // What a stage uses of it: the shaders it changes, the numbers it sends, and a frame, kept as the camera it was drawn from.
@@ -927,6 +927,39 @@ describe("trouble", () => {
     for (let round = 0; round < 3; round++) { void view.shot({ frame: { x: round, y: 0, width: 900, height: 600 }, tilt: 30 + round, rise: 1 }, { ms: 3000 }); for (let i = 0; i < 60; i++) frame(50); }
     expect(scene.ratio).toBe(1);
     expect(on.onProblem.mock.calls).toEqual([["slow"]]);
+  });
+  /** Turns for `n` frames of `ms`, and comes to rest. */
+  const turn = (view: any, n: number, ms: number) => { void view.shot({ frame: { x: 0, y: 0, width: 900, height: 600 }, tilt: 20 + Math.random() * 40, rise: 1 }, { ms: n * ms }); for (let i = 0; i < n + 2; i++) frame(ms); };
+  it("sees a machine that takes half a second to a frame, in a few of them", async () => {
+    const { view, scene, on } = await mount();
+    turn(view, 7, 500);
+    expect(on.onProblem.mock.calls).toEqual([["slow"]]);
+    expect(scene.shadow).toBe(512);
+    // Two steps, and no more.
+    turn(view, 30, 500);
+    expect([...new Set(scene.ratios.map((ratio: number) => ratio.toFixed(3)))]).toEqual(["1.000", "0.750", "0.525"]);
+  });
+  it("takes one long wait for what it is, not for a slow machine", async () => {
+    const { view, scene, on } = await mount();
+    for (let round = 0; round < 4; round++) { void view.shot({ frame: { x: round, y: 0, width: 900, height: 600 }, tilt: 30 + round, rise: 1 }, { ms: 1500 }); for (let i = 0; i < 40; i++) frame(i === 9 ? 900 : 16); }
+    expect(on.onProblem).not.toHaveBeenCalled();
+    expect(new Set(scene.ratios).size).toBe(1);
+  });
+  it("draws fewer pixels only while something moves: once it stands still it is as sharp as ever, and then nothing is drawn", async () => {
+    vi.stubGlobal("devicePixelRatio", 2);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { view, scene } = await mount();
+    turn(view, 60, 50);
+    while (frame()) { /* to the last one asked for */ }
+    expect(scene.ratio).toBe(1);
+    const sizes = scene.ratios.length, drawnBefore = scene.frames;
+    vi.advanceTimersByTime(1000);
+    while (frame()) { /* to the last one asked for */ }
+    expect([scene.ratio, scene.frames - drawnBefore, scene.ratios.length - sizes]).toEqual([2, 1, 1]);
+    vi.advanceTimersByTime(5000);
+    expect(frame()).toBe(false);
+    turn(view, 10, 16);
+    expect(scene.ratio).toBe(1);
   });
   it("leaves words and edges out past 500 solids on a phone", async () => {
     const { scene, on } = await mount({ phone: true, slate: slateOf(Array.from({ length: 501 }, (_, i) => note(`n${i}`, (i % 25) * 100, Math.floor(i / 25) * 100, 80, 80, { text: "Words" }))) as StoredSlate });

@@ -287,7 +287,7 @@ export class SolidScene {
     this.renderer.shadowMap.type = VSMShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
     this.sun.castShadow = this.shadows;
-    this.sun.shadow.mapSize.set(options.shadows, options.shadows);
+    this.shadowSize(options.shadows);
     this.sun.shadow.blurSamples = 12;
     this.scene.add(this.sun, this.sun.target);
 
@@ -524,6 +524,16 @@ export class SolidScene {
   }
 
   shadowsChanged() { this.region = ""; }
+  /** Another size of shadow map, never a larger one than it has. */
+  shadowSize(size: number) {
+    const { shadow } = this.sun, to = Math.min(size, this.mapped);
+    if (to === this.mapped) return;
+    shadow.mapSize.set(to, to);
+    for (const name of ["map", "mapPass"] as const) { shadow[name]?.dispose(); shadow[name] = null; }
+    this.mapped = to;
+    this.shadowsChanged();
+  }
+  private mapped = Infinity;
 
   /** One frame. `reach`: the box of all that is drawn; `words`: how much the words on the notes show. */
   draw(s: CameraState, reach: { min: V3; max: V3 }, words: number) {

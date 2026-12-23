@@ -72,12 +72,13 @@ export class Stage {
   /** How far the picture is pulled back in the middle of the move, as a share of its size. */
   swoop = 0;
   clock = FOREVER; private last = 0; private shots = 0; opened = false; lookName: string | undefined;
-  private took: number[] = []; private tired = 0; private measured = false; compiled = false; private queue: Promise<unknown> = Promise.resolve(); private counted = 0;
+  private readonly keeping: InstanceType<Kit["Pace"]>; private tired = 0; private measured = false; compiled = false; private queue: Promise<unknown> = Promise.resolve(); private counted = 0;
   private reach = { min: [0, 0, 0] as V3, max: [1, 1, 1] as V3 };
 
   constructor(readonly view: View, readonly kit: Kit) {
     const { scene, content } = view, { u } = scene;
     this.goal = { ...view.camera };
+    this.keeping = new kit.Pace(SLOW.frames);
     const answers = stageAnswers(kit.ROW), numbers = {
       uNotes: { value: null }, uLinks: { value: null }, uT: { value: FOREVER }, uSpread: { value: 0 }, uRoom: { value: 0 }, uDim: { value: [1, 1, 1] }, uKey3: { value: [0, 0, 1] }, uPool: { value: [0, 0, 1, 1] }, uPoolOn: { value: 0 },
       uBack: { value: 0 }, uRimColor: { value: [1, 1, 1] }, uLineColor: { value: [1, 1, 1] }, uDrawn: { value: 0 }, uFire: { value: [1, 1, 1] }, uWordLight: { value: 0 }, uAdded: { value: 0 }, uGlow: { value: 0 }, uWide: { value: 7 },
@@ -536,7 +537,7 @@ export class Stage {
     }
     this.pose();
     view.scene.show();
-    if (moving && this.last && now > this.last) this.watch(now - this.last);
+    if (moving && this.last && now > this.last) this.keeping.add(now - this.last);
     this.last = this.moving ? now : 0;
     const { dataset } = view.root;
     dataset.state = this.moving ? "moving" : "still";
@@ -550,13 +551,12 @@ export class Stage {
     this.whole.set(N.turn, ((this.goal.turn % 360) + 360) % 360);
     this.view.camera.turn = this.whole.b[N.turn];
     const { view } = this;
-    if (this.took.length < SLOW.frames || this.took.reduce((a, b) => a + b, 0) / this.took.length <= SLOW.ms) return;
-    this.took = [];
-    if (++this.tired === 1) this.smallShadow();
+    if ((this.keeping.frame ?? 0) <= SLOW.ms) return;
+    this.keeping.clear();
+    if (++this.tired === 1) view.scene.shadowSize(512);
     if (this.tired === 2) { view.ratio = 1; view.scene.resize(view.screen, 1); }
     if (this.tired < 3) { this.draw(performance.now()); view.problem("slow"); }
   }
-  private watch(took: number) { if (took < 250) this.took.push(took); if (this.took.length > SLOW.frames) this.took.shift(); }
 
   // ─── Getting ready ─────────────────────────────────────────────────
 
@@ -721,8 +721,6 @@ export class Stage {
     if (!view.work.busy) view.refresh();
     return there;
   }
-
-  private smallShadow() { const { shadow } = this.view.scene.sun; shadow.mapSize.set(512, 512); shadow.map?.dispose(); shadow.map = null; }
 
   /** The graphics are back, and all they held is gone. */
   revived() { this.compiled = false; for (const sheets of [this.front, this.back]) sheets.key = ""; if (this.opened) this.refit(this.goal); }

@@ -13,13 +13,14 @@ import { paintFlat, pictureUrls } from "./fills";
 import { Handles, type HandleKind } from "./handles";
 import { cssColor, lightness, lookOf } from "./look";
 import { Peers } from "./peers";
+import { Pace } from "./pace";
 import { EVERYDAY, ROW, SHADOW_F, SHADOW_V, SolidScene } from "./scene";
 import type { Place } from "./places";
 import { SIGN, Signs, type Sign, type Spot } from "./signs";
 import type { Stage } from "./solid-stage";
 
 /** What a presentation uses of the view (solid-stage.ts, a file of its own). */
-export const KIT = { angleOf, axes, FLAT, frameOf, lookAt, nearestTurn, project, unitsPerPixel, ZOOM, Atlas, cssColor, pictureUrls, paintFlat, resolveShapePath, shapePathAt, EVERYDAY, ROW, SHADOW_V, SHADOW_F };
+export const KIT = { angleOf, axes, FLAT, frameOf, lookAt, nearestTurn, project, unitsPerPixel, ZOOM, Atlas, cssColor, pictureUrls, paintFlat, resolveShapePath, shapePathAt, EVERYDAY, ROW, SHADOW_V, SHADOW_F, Pace };
 
 /** What a presentation answers where there is no 3D to be had. */
 export const NO_STAGE = { shot: async (): Promise<void> => {}, prepare: async () => false, snapshot: async (): Promise<Blob> => { throw new Error("no_webgl"); } };
@@ -30,10 +31,13 @@ export const ANGLES: Record<ViewName, { turn: number; tilt: number }> = { top: {
 const APART = { turn: 14, tilt: 66 };
 /** The longest the first frame waits for pictures. */
 const PICTURES_MS = 500;
+/** The shadow map of a machine that is slow, or has no graphics card: a sixteenth of the pixels, a little softer. */
+const SMALL_SHADOW = 512;
 const OPEN_MS = 450, MOVE_MS = 380, SLOP = 4, STEP_UNITS = 5;
 /** Past so many solids, words and edges are left out. */
 export const MOST = { laptop: 1500, phone: 500 };
-const SLOW = { frames: 30, ms: 33 };
+/** Milliseconds: a frame that takes longer than the first is slow, and longer than the second still is with fewer pixels; and how long it stands still before it is sharp again. */
+const SLOW = { ms: 33, still: 50, rest: 160 };
 
 const smooth = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const round = (v: number) => Math.round(v * 10000) / 10000;
@@ -78,7 +82,7 @@ export class View implements SolidView {
   private drag: Drag | null = null; private readonly touches = new Map<number, { x: number; y: number }>(); private pinch: { x: number; y: number; apart: number } | null = null;
   private held = false; private pointer: { x: number; y: number } | null = null; private lastTap = { at: 0, id: "", x: 0, y: 0 };
   private users: SolidPeer[] = []; private asked: SolidGhost[]; private told = new Set<ViewProblem>();
-  private moving: number[] = []; ratio: number; private slow = false; private reach = { min: [0, 0, 0] as V3, max: [1, 1, 1] as V3 };
+  private readonly moving = new Pace(); ratio: number; private slow = 0; private coarse = false; private rested: ReturnType<typeof setTimeout> | undefined; private reach = { min: [0, 0, 0] as V3, max: [1, 1, 1] as V3 };
   /** The change shown on this screen until the build that holds it arrives. */
   private waiting: { after: number; timer: ReturnType<typeof setTimeout> } | null = null;
 
@@ -87,6 +91,7 @@ export class View implements SolidView {
     this.presenting = Boolean(options.presenting);
     // The shadow is the first sign of the lift, so a phone has one too, a small one, while presenting.
     this.scene = new SolidScene({ shadows: !options.phone ? 2048 : this.presenting ? 512 : 0 });
+    if (this.scene.software && !this.presenting) this.scene.shadowSize(SMALL_SHADOW);
     const style = document.createElement("style");
     style.textContent = CSS;
     const layer = () => make("div", "", this.over);
@@ -391,6 +396,7 @@ export class View implements SolidView {
 
     // The words that lie on the notes are gone before the first name stands up: one never fades in over the other.
     const s = this.camera, lying = 1 - smooth(57, 61.5, s.tilt) * smooth(0, 0.5, s.rise), standing = smooth(61.5, 66, s.tilt) * smooth(0.5, 1, s.rise);
+    this.sharpen(more || Boolean(this.drag?.started));
     this.scene.draw(s, this.reach, content.plain ? 0 : lying);
     this.back.style.opacity = String(s.light);
     this.overlay(standing, lying, !more && !this.drag?.started);
@@ -403,20 +409,33 @@ export class View implements SolidView {
     done?.();
   }
 
-  /** Slow frames while something moves: a coarser picture, once, and never back again. */
+  /** Slow frames while something moves: from then on fewer pixels in every move, twice at most, and a small shadow. */
   private watchSpeed(now: number, moving: boolean) {
-    if (this.slow || !moving || !this.last) return;
-    const took = now - this.last;
-    if (took < 250) this.moving.push(took);
-    if (this.moving.length < SLOW.frames) return;
-    const mean = this.moving.reduce((a, b) => a + b, 0) / this.moving.length;
-    this.moving = [];
-    if (mean <= SLOW.ms) return;
-    this.slow = true;
-    this.ratio = 1;
-    this.scene.resize(this.screen, this.ratio);
-    this.wantsPaint = 1;
+    if (this.slow > 1 || !moving || !this.last) return;
+    this.moving.add(now - this.last);
+    const took = this.moving.frame;
+    if (took === null) return;
+    this.moving.clear();
+    if (took <= (this.slow ? SLOW.still : SLOW.ms)) return;
+    if (!this.slow++) this.scene.shadowSize(SMALL_SHADOW);
     this.problem("slow");
+  }
+  /** Before a frame: a slow machine draws fewer pixels of what moves, and all of them once it stands still. */
+  private sharpen(moving: boolean) {
+    if (!this.slow) return;
+    clearTimeout(this.rested);
+    if (!moving && this.coarse) {
+      // Not at once: a wheel stops between two turns of it.
+      this.rested = setTimeout(() => { this.coarse = false; this.invalidate(); }, SLOW.rest);
+      return;
+    }
+    if (moving) this.coarse = true;
+    this.resize();
+  }
+  private drawnAt = 0;
+  private resize(again = false) {
+    const { ratio, slow } = this, to = this.coarse ? (ratio > 1 ? 1 : 0.75) * (slow > 1 ? 0.7 : 1) : ratio;
+    if (again || to !== this.drawnAt) this.scene.resize(this.screen, (this.drawnAt = to));
   }
 
   /** Which of its places each name has, kept while the picture moves. */
@@ -692,7 +711,7 @@ export class View implements SolidView {
     if (this.anim) this.anim = { ...this.anim, from: { ...this.anim.from, half: this.anim.from.half * k }, to: { ...this.anim.to, half: this.anim.to.half * k } };
     this.camera = { ...this.camera, ...grown };
     this.screen = { width, height };
-    this.scene.resize(this.screen, this.ratio);
+    this.resize(true);
     if (this.stage) this.stage.resized(k);
     else if (this.opened) { this.wantsPaint = 1; this.draw(performance.now()); }
   }
@@ -967,6 +986,7 @@ export class View implements SolidView {
     cancelAnimationFrame(this.request);
     this.undoHover();
     if (this.waiting) clearTimeout(this.waiting.timer);
+    clearTimeout(this.rested);
     for (const undo of this.undo) undo();
     this.content.pictures.clear();
     this.root.remove();
