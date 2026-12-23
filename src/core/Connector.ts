@@ -727,7 +727,7 @@ export class Connector {
       try {
         this.applyEndDrop(connection, which, isPhantom ? null : targetNodeId, point);
       } catch (e) {
-        console.warn("CONNECTOR_DEBUG: Failed to update model:", e);
+        console.warn("CONNECTOR_DEBUG: not updated:", e);
       }
     }, 0);
   }

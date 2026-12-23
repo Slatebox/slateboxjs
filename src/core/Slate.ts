@@ -68,6 +68,7 @@ import { getAvailableAnimations, type AnimationDef } from "./Animations";
 import { loadAllFonts as loadAllFontsForSlate } from "./FontLoader";
 import { isSecondaryPress } from "./secondaryPress";
 import { debugLog } from "./debugLog";
+import { REPLACED, VIEW_ONLY } from "./collabShared";
 // The dev-only pan and zoom readout (opt-in showCoordinates): a chunk of its own in the built entries.
 import { showCoordinates } from "./coordinateReadout";
 import {
@@ -1311,14 +1312,12 @@ export class Slate {
     return this._othersChange > 0;
   }
 
-  /** Broadcast types that change the viewport/presence, not document state. */
-  private static readonly NON_UNDOABLE = new Set<string>([
-    ...VIEW_ONLY,
-    "onSlateChanged",
-    // UndoRedo already moved the history pointer before broadcasting this
-    // authoritative state; recording it again would create a duplicate step.
-    REPLACED,
-  ]);
+  /**
+   * Broadcast types that change the viewport/presence, not document state. One list with the room's, so the two cannot
+   * part. UndoRedo already moved the history pointer before broadcasting REPLACED; recording it again would create a
+   * duplicate step.
+   */
+  private static readonly NON_UNDOABLE = new Set<string>([...VIEW_ONLY, "onSlateChanged", REPLACED]);
 
   /** Queue onSlateChanged packages until flushEmits() (v1 collab-init timing). */
   public deferEmits(): void {

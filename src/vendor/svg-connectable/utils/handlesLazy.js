@@ -32,5 +32,5 @@ export function updateHandles(con, pathData) {
   // No handle can exist before the module is here, so a line that hides them has nothing to remove.
   if (!con.showHandles) return;
   waiting.add(con);
-  loadHandles().then(drawWaiting, (error) => console.warn("[slatebox] a line's end handles could not load", error));
+  loadHandles().then(drawWaiting, (error) => console.warn("SLATE: the line ends could not load", error));
 }
