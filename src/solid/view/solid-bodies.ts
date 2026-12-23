@@ -77,6 +77,9 @@ export class Bodies {
     if (no === undefined) this.refusals.set(o, (no = !Array.isArray(o.artwork?.viewBox) || !parseArtwork(String(o.svgContent))));
     return no;
   }
+  private measured = new Set<string>();
+  /** Whether a thing's height is a number (`presenting.exact`). */
+  private exact({ part, flat }: Entry): boolean { return this.measured.size > 0 && (part?.noteIds ?? [flat?.noteId ?? ""]).some((id) => this.measured.has(id)); }
   /** The notes that are holes in a note, as they are seen while it lies flat. */
   private holes = new Map<string, NoteLook[]>();
   private cutters = (id: string): NoteLook[] => this.holes.get(id) ?? [];
@@ -105,6 +108,9 @@ export class Bodies {
     const { content } = this.view, { entries, notes, ends } = content, real = entries.filter((entry) => !entry.key.startsWith("l:") && !this.isArt(entry)).length + new Set(entries.filter(this.isArt).map((entry) => entry.note!.id)).size;
     this.ready = false;
     this.findHoles();
+    this.measured = new Set(this.view.options.presenting?.exact);
+    // What holds one is one too: its top is where that height begins.
+    for (const entry of entries) if (this.exact(entry)) for (let on = content.parts.get((entry.part ?? entry.flat)?.restsOn ?? ""); on && !on.noteIds.every((id) => this.measured.has(id)); on = content.parts.get(on.restsOn ?? "")) on.noteIds.forEach((id) => this.measured.add(id));
     this.level = Math.max(least, real <= FULL ? 0 : real <= SOME ? 1 : 2);
     this.dashes = new Map(this.view.options.slate.nodes.flatMap((node) => (node.relationships?.associations ?? []).map((a) => [String(a.id ?? `${a.parentId ?? node.options.id}->${a.childId}`), String(a.lineDash)] as const)));
     const linked = new Set<string>(), used = new Map<string, Body>(), worn: Array<Worn | null> = [], first = new Set<string>();
@@ -128,8 +134,10 @@ export class Bodies {
       if (entry.key.startsWith("l:") || !note || flat?.reason === "set" || flat?.reason === "comment") continue;
       if (this.refused(note)) { worn[i] = { body: { ...wordsOnly(0, 0, false), kind: "refused" }, angle: 0, x: 0, y: 0, w: 1, h: 1, on: -1, high: 0 }; continue; }
       const o = note.options, id = note.id, art = this.isArt(entry), several = part ? part.noteIds.length > 1 : false;
-      if (several && part) { worn[i] = { body: this.keep(used, `several|${part.shape.key}|${this.level}`, () => this.together(entry)), angle: 0, x: (part.shape.min[0] + part.shape.max[0]) / 2, y: (part.shape.min[1] + part.shape.max[1]) / 2, w: part.shape.max[0] - part.shape.min[0], h: part.shape.max[1] - part.shape.min[1], on: -1, high: 0 }; yield; continue; }
+      if (several && part && !this.exact(entry)) { worn[i] = { body: this.keep(used, `several|${part.shape.key}|${this.level}`, () => this.together(entry)), angle: 0, x: (part.shape.min[0] + part.shape.max[0]) / 2, y: (part.shape.min[1] + part.shape.max[1]) / 2, w: part.shape.max[0] - part.shape.min[0], h: part.shape.max[1] - part.shape.min[1], on: -1, high: 0 }; yield; continue; }
       const place = { angle: note.angle * RAD, x: note.x + note.w / 2 - entry.at[0], y: -(note.y + note.h / 2) - entry.at[1], w: note.w, h: note.h, on: -1, high: 0 };
+      // One whose height is a number is its exact part: no dome over it, no edge taken off, and it does not get up. What has no height gets none.
+      if (this.exact(entry)) { if (part) worn[i] = { ...place, body: { ...asIs(part.shape), picture: art || several ? "none" : this.pictureOf(note, false) } }; continue; }
       // A drawing is one body: its first piece has it, and the others are drawn with it.
       if (art && first.has(id)) { worn[i] = { ...place, body: { ...wordsOnly(0, 0, false), kind: "piece" } }; continue; }
       if (art) first.add(id);
@@ -184,7 +192,7 @@ export class Bodies {
         const { body } = this.worn[j]!, low = footOf(j);
         const [a, b] = [low[0] + (body.max[2] - high) * LEAST + 0.1 - foot[0], body.hinge ? 0 : low[1] + body.max[2] + 3 - high - foot[1]];
         if (a > 0) { lifts[i][0] += a; foot[0] += a; }
-        if (b > 0) { lifts[i][1] += b; foot[1] += b; }
+        if (b > 0 && !this.exact(entries[i])) { lifts[i][1] += b; foot[1] += b; }
       }
     });
   }

@@ -17,8 +17,8 @@ export class Cast {
 
   /** `chain`: the notes of a thing, then of what it stands on, down to the floor. It goes up with what holds it, unless it has a height of its own. */
   role(chain: string[][]): Role {
-    const [ids] = chain, any = (set: Set<string>) => ids.some((id) => set.has(id)), { up = {} } = this.to;
+    const [ids] = chain, any = (set: Set<string>) => ids.some((id) => set.has(id)), { exact } = this.to, { up = {} } = exact ? {} : this.to;
     const raised = chain.map((each) => each.filter((id) => Number.isFinite(up[id])).map((id) => up[id])).find((each) => each.length);
-    return { dim: !this.lit || any(this.lit) ? 0 : 1, tall: any(this.flat) ? 0 : any(this.low) ? LOW : 1, up: raised ? Math.max(...raised) : 0, seen: any(this.hidden) ? 0 : 1 };
+    return { dim: !this.lit || any(this.lit) ? 0 : 1, tall: any(this.flat) ? 0 : any(this.low) && !exact ? LOW : 1, up: raised ? Math.max(...raised) : 0, seen: any(this.hidden) ? 0 : 1 };
   }
 }

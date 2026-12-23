@@ -69,6 +69,13 @@ describe("how a move feels", () => {
 });
 
 describe("a cast", () => {
+  it("listens to nothing that would change a height when heights are numbers", () => {
+    const cast = new Cast({ lit: ["a"], hidden: ["c"], flat: ["d"], low: ["b"], up: { a: 160 }, exact: true });
+    expect(cast.role([["a"]])).toEqual({ dim: 0, tall: 1, up: 0, seen: 1 });
+    expect(cast.role([["b"], ["a"]])).toEqual({ dim: 1, tall: 1, up: 0, seen: 1 });
+    // Style art stays on the ground, and what is hidden is not drawn.
+    expect([cast.role([["d"]]).tall, cast.role([["c"]]).seen]).toEqual([0, 0]);
+  });
   it("says who is lit, hidden, flat, low and raised; what stands on a raised note goes up with it", () => {
     const cast = new Cast({ lit: ["a", "b"], hidden: ["c"], flat: ["d"], low: ["e"], up: { a: 160, top: 20 }, hops: [["l1"], ["l2"]] });
     expect(cast.role([["a"]])).toEqual({ dim: 0, tall: 1, up: 160, seen: 1 });

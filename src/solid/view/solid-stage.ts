@@ -162,7 +162,7 @@ export class Stage {
     const at = (i: number, depth = 0): Standing => {
       const known = found.get(i);
       if (known) return known;
-      const entry = entries[i], { part, flat } = entry, role = cast.role(this.chain(entry)), tall = LEAST + (1 - LEAST) * role.tall * role.seen * rise;
+      const entry = entries[i], { part, flat } = entry, role = cast.role(this.chain(entry)), tall = LEAST + (1 - LEAST) * role.tall * (cast.to.exact ? 1 : role.seen) * rise;
       const under = parts.get((part ? part.restsOn : flat?.restsOn) ?? ""), on = under && index.get(`p:${under.id}`);
       let foot = entry.at[2] * (LEAST + (1 - LEAST) * rise);
       if (under && on !== undefined && depth < 50) { const below = at(on, depth + 1); foot = below.foot - below.role.up * rise + (this.bodies?.rides(i) ? 0 : under.thickness * below.tall); }
@@ -216,7 +216,7 @@ export class Stage {
 
   // ─── A shot ────────────────────────────────────────────────────────
 
-  stateOf = (to: SolidShot): CameraState => { const at = { ...this.kit.FLAT, ...this.kit.lookAt(to.frame, this.view.screen), ...this.kit.angleOf(to) }; return this.more?.state(to, at) ?? at; };
+  stateOf = (to: SolidShot): CameraState => { const at = { ...this.kit.FLAT, ...this.kit.lookAt(to.frame, this.view.screen), ...this.kit.angleOf(to), ...(to.shadow === false && { share: 0 }) }; return this.more?.state(to, at) ?? at; };
   private flatOf = (at: CameraState): CameraState => ({ ...at, turn: 0, tilt: 0, lens: 0, rise: 0, light: 0, spread: 0 });
   private calm = () => Boolean(this.view.options.presenting?.calm);
   private keyOf = (to: SolidShot, cast: SolidCast) => JSON.stringify([this.counted, to.frame, to.tilt ?? 0, to.lens ?? 0, to.spread ?? 0, to.rise ?? 1, cast.up, cast.hidden, this.view.screen, this.more && to.turn]);
@@ -280,10 +280,10 @@ export class Stage {
     const { kit, view } = this, { to } = cast, on = at.rise > 0 ? 1 : 0, highest = Math.max(0, ...Object.values(to.up ?? {}).filter(Number.isFinite)), held = highest >= 60, singled = Boolean(to.lit?.length);
     const lit = this.corners(cast, { rise: 0, spread: at.spread }, singled ? new Set(to.lit) : undefined), box = lit.length ? lit : [[at.x - at.half, at.y - at.half, 0], [at.x + at.half, at.y + at.half, 0]] as V3[];
     const [x, x2, y, y2] = [0, 1].flatMap((i) => [Math.min(...box.map((p) => p[i])), Math.max(...box.map((p) => p[i]))]), least = at.half * 0.35;
-    const [from, off] = at.spread > 0 ? [120, 24] : held ? [98, 33] : to.hops?.length ? [128, 34] : [135, 30], look = lookFor(this.lookName, view.content.dark, { singled, held });
+    const [from, off] = at.spread > 0 ? [120, 24] : held ? [98, 33] : to.hops?.length ? [128, 34] : [135, 30], look = lookFor(this.lookName, view.content.dark, { singled, held }), { share = look.share } = at;
     // The pool goes on from where it is when the light goes out, and so does the look.
     const lights = on ? [(x + x2) / 2, (y + y2) / 2, Math.max(least, ((x2 - x) / 2) * WIDE + 40), Math.max(least, ((y2 - y) / 2) * WIDE + 40), from, off] : [N.px, N.py, N.prx, N.pry, N.from, N.off].map((i) => this.whole.b[i] || 1);
-    const all = [at.x, at.y, at.half, kit.nearestTurn(this.opened ? this.number(N.turn) : at.turn, at.turn), at.tilt, at.lens, at.spread, on, on, on, ...lights, at.rise, ...(on || !this.whole.b[N.look] ? numbersOf(look) : Array.from(this.whole.b.subarray(N.look, WHOLE)))];
+    const all = [at.x, at.y, at.half, kit.nearestTurn(this.opened ? this.number(N.turn) : at.turn, at.turn), at.tilt, at.lens, at.spread, on, on, on, ...lights, at.rise, ...(on || !this.whole.b[N.look] ? numbersOf({ ...look, share }) : Array.from(this.whole.b.subarray(N.look, WHOLE)))];
     this.more?.whole(all, at, look);
     return all;
   }
@@ -293,21 +293,23 @@ export class Stage {
     const { content } = this.view, { entries } = content, windows = WINDOWS[kind], t = this.clock, whole = this.wholeOf(at, cast), now = ms <= 0;
     // A long way in is one swoop with the lift: the travel does not wait for the light.
     const far = kind === "lift" && Math.max(Math.abs(Math.log2(at.half / before.half)), Math.hypot(at.x - before.x, at.y - before.y) / before.half) > 0.3;
+    // The last step's shadows do not come back for a moment on the way up to a step without any.
+    const bare = at.share === 0 && !this.number(N.shadow);
     whole.forEach((goal, i) => {
       const what = WINDOW_OF[i] ?? this.more?.window(i) ?? "room", [from, to] = what === "travel" && far ? [0, windows.travel[1]] : windows[what];
-      if (now) this.whole.set(i, goal); else this.whole.bend(i, t, goal, from * ms, to * ms);
+      if (now || (bare && i === N.look + LOOK_AT.share)) this.whole.set(i, goal); else this.whole.bend(i, t, goal, from * ms, to * ms);
     });
     if (now) this.whole.set(N.turn, ((at.turn % 360) + 360) % 360);
 
     const all = this.stand(cast, at.rise), lit = entries.map((_, i) => i).filter((i) => !entries[i].key.startsWith("l:") && all[i].role.seen && !all[i].role.dim), span = [0, 1].map((k) => lit.reduce((sum, i) => sum + entries[i].at[k], 0) / Math.max(1, lit.length));
     const reach = Math.max(1, ...entries.map(({ at: p }) => Math.hypot(p[0] - span[0], p[1] - span[1])));
-    // What holds others keeps their time, or they would sink into it.
-    const roots = entries.map((entry) => this.chain(entry).at(-1)!.join("\n")), holds = new Set(entries.flatMap(({ part, flat }) => part?.restsOn ?? flat?.restsOn ?? []));
+    // What holds others keeps their time, or they would sink into it. Heights that are numbers all keep one time.
+    const { exact } = cast.to, roots = entries.map((entry) => (exact ? "" : this.chain(entry).at(-1)!.join("\n"))), holding = new Set(entries.flatMap(({ part, flat }) => part?.restsOn ?? flat?.restsOn ?? [])), holds = (i: number) => exact || holding.has(entries[i].part?.id ?? "");
     const wait = (i: number) => (cast.to.lit && all[i].role.dim && kind === "lift" ? STAGGER * Math.min(1, Math.hypot(entries[i].at[0] - span[0], entries[i].at[1] - span[1]) / reach) : 0);
     const rootWait = new Map<string, number>(), rootMoves = new Set<string>();
     entries.forEach((_, i) => {
       rootWait.set(roots[i], Math.min(rootWait.get(roots[i]) ?? Infinity, wait(i)));
-      if (!now && (this.notes.speedAt(NOTE * i, t) || (holds.has(entries[i].part?.id ?? "") && this.notes.speedAt(NOTE * i + 1, t)))) rootMoves.add(roots[i]);
+      if (!now && (this.notes.speedAt(NOTE * i, t) || (holds(i) && this.notes.speedAt(NOTE * i + 1, t)))) rootMoves.add(roots[i]);
     });
 
     const { hopOf, reached, long } = this.hops(cast.to, ms * (windows.links[1] - windows.links[0])), hopStart = ms * windows.links[0];
@@ -321,7 +323,7 @@ export class Stage {
     });
     const go = (track: Tracks, k: number, value: number, speed: number, goal: number, from: number, to: number) => { if (now) track.set(k, goal); else track.go(k, value, speed, goal, from, to); };
     entries.forEach((_, i) => {
-      const o = NOTE * i, held = rootMoves.has(roots[i]), root = held ? [0, windows.height[1] * ms] : span2("height", rootWait.get(roots[i])), own = holds.has(entries[i].part?.id ?? "") ? root : span2("height", wait(i));
+      const o = NOTE * i, held = rootMoves.has(roots[i]), root = held ? [0, windows.height[1] * ms] : span2("height", rootWait.get(roots[i])), own = holds(i) ? root : span2("height", wait(i));
       const value = this.lightAt(i, t), speed = this.notes.speedAt(o + 2, t) * (1 - this.woken(i, t)) + (1 - this.notes.at(o + 2, t)) * this.woken(i, t, "speedAt");
       go(this.notes, o, this.notes.at(o, t), this.notes.speedAt(o, t), all[i].foot, root[0], root[1]);
       go(this.notes, o + 1, this.notes.at(o + 1, t), this.notes.speedAt(o + 1, t), all[i].tall, own[0], own[1]);

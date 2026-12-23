@@ -25,6 +25,8 @@ export interface CameraState {
   light: number;
   /** 0 as drawn, 1 layers apart. */
   spread: number;
+  /** While presenting: what a shadow takes away, in place of the look's (stage/looks.ts). */
+  share?: number;
 }
 
 export const FLAT: CameraState = { x: 0, y: 0, z: 0, half: 400, turn: 0, tilt: 0, lens: 0, rise: 1, light: 0, spread: 0 };

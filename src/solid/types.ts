@@ -551,6 +551,8 @@ export interface SolidViewOptions {
     calm: boolean;
     /** For pictures only (an export, a test): a browser that draws in software will do, however slow. */
     still?: boolean;
+    /** Notes whose heights are numbers: they stand as their exact parts, whatever form they have. Absent: none. Read at each build. */
+    exact?: readonly string[];
   };
   ghosts?: SolidGhost[];
   onSelect(ids: string[]): void;
@@ -579,6 +581,8 @@ export interface SolidShot {
   /** 0 to 1, as setLayers has it. */
   spread?: number;
   look?: string;
+  /** false: nothing casts a shadow, on the floor or on another note, whatever the look. */
+  shadow?: boolean;
   /** Instead of the look's own light. */
   light?: SolidLight;
   /** What is round the slate, instead of the slate's own background going on for ever. */
@@ -627,6 +631,8 @@ export interface SolidCast {
   hops?: string[][];
   /** Notes that hinge up on their bottom edge. */
   stand?: string[];
+  /** The heights are numbers: nothing is `low` or `up`, and at every moment of a move all notes, hidden ones too, have the same share of their own. */
+  exact?: boolean;
 }
 
 /** Room to leave at the sides of the screen, in pixels. */

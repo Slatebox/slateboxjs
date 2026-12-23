@@ -1,4 +1,4 @@
-/** The 3D view on a page of its own, on the real engine in a worker: ?slate=system|part|mixed|many&n=500|<a fixture's id>, &dark, &phone, &readonly, &two (the 2D canvas under it), &bare, &built (dist/solid-view.mjs and solid.mjs, after a build), &stub (the stand-in engine in place of the real one), &present (hidden until harness.view.shot(); &calm: with no motion; &strict: refusing software drawing, as an app does), talk-system|talk-roadmap|talk-part (harness.steps), long-words|pictures|gradient, kinds-<group of kinds.ts>|kinds-many&n=300. */
+/** The 3D view on a page of its own, on the real engine in a worker: ?slate=system|part|mixed|many&n=500|<a fixture's id>, &dark, &phone, &readonly, &two (the 2D canvas under it), &bare, &built (dist/solid-view.mjs and solid.mjs, after a build), &stub (the stand-in engine in place of the real one), &present (hidden until harness.view.shot(); &calm: with no motion; &strict: refusing software drawing, as an app does; harness.exact: the notes whose heights are numbers), talk-system|talk-roadmap|talk-part (harness.steps), long-words|pictures|gradient, kinds-<group of kinds.ts>|kinds-many&n=300. */
 import { solidFixtures } from "../../fixtures/solid/index.mjs";
 import type { mountSolidView as Mount } from "../../../src/solid/view";
 import type { SlateOperationPlan, SolidView, StoredSlate, ViewBox, ViewName } from "../../../src/solid/types";
@@ -46,7 +46,7 @@ if (asked.has("built")) (await import(/* @vite-ignore */ built + "slateboxjs.mjs
 
 const host = document.getElementById("host")!;
 const options = {
-  get slate() { return slate; }, engine, readOnly: asked.has("readonly"), phone: asked.has("phone"), ...(asked.has("present") && { presenting: { calm: asked.has("calm"), still: !asked.has("strict") } }),
+  get slate() { return slate; }, engine, readOnly: asked.has("readonly"), phone: asked.has("phone"), ...(asked.has("present") && { presenting: { calm: asked.has("calm"), still: !asked.has("strict"), get exact() { return harness.exact; } } }),
   onSelect: heard("select"), onEdit: (plan: SlateOperationPlan, how: { gesture: boolean }) => { heard("edit")(plan, how); if (!asked.has("refuse")) apply(plan); },
   onOpenIn2D: heard("open"), onProblem: heard("problem"), onPointer: (at: any) => { harness.pointer = at; }, onDrag: heard("drag"), onGhost: (id: string, answer: string) => { heard("ghost")(id, answer); view.setGhosts([]); },
 };
