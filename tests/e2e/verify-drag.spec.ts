@@ -15,9 +15,11 @@ test("verify mouse drag works", async ({ page }) => {
   // Move the node to a known, visible position first
   await page.evaluate(() => {
     const slate = (window as any).slate;
-    const node = slate.getAllNodes()[0];
+    const [node, ...others] = slate.getAllNodes();
     // Position the node at a reliable spot within the visible slate area
     node.position(200, 200);
+    // (the page puts its notes at random: none may lie on this one)
+    others.forEach((other: any, k: number) => other.position(700, 450 + k * 150));
   });
   await page.waitForTimeout(100);
 
