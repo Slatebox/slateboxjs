@@ -600,17 +600,15 @@ export interface SolidSpace {
   low?: string;
   /** How much of the slate's own ground lies under the notes, 0 to 1. */
   floor?: number;
+  /** Small stars that go round with the scene, a paper's fine grain, or the lines of a drafting board on the ground. */
+  pattern?: "stars" | "grain" | "grid";
 }
 /** A camera that is free, light and space to set, and moving them by hand. */
 export interface SolidScenes {
   /** The picture as it is now, to begin a drag from. */
   now(): SolidShot;
-  /** Follows a hand: the camera, the light and the space are there at the next frame. Nothing is drawn again and nothing is sent but a few numbers. End with a shot(). */
+  /** Follows a hand: the camera, the light and the space are there at the next frame. Nothing is drawn again and nothing is sent but a few numbers. End with a shot(); where a hand stops is the page's to say. */
   hand(to: SolidShot): void;
-  /** The shot after the hand moved so many pixels: never past straight down or straight up, so never upside down. */
-  orbit(to: SolidShot, dx: number, dy: number): SolidShot;
-  /** Where to land when the hand lets go: flat (rise 0) when it is nearly so, a quarter turn when it is nearly there. */
-  snap(to: SolidShot): SolidShot;
 }
 
 /** Who is in the light while presenting. Used by the next shot(), and kept until it is set again. */
@@ -650,8 +648,8 @@ export interface SolidView {
   fit(): void;
   /** Layers apart, a way of looking: spread 0 is as drawn, 1 is stacked with clear air between. Ids are layers' ids. */
   setLayers(o: { spread: number; hidden?: string[]; faded?: string[] }): void;
-  /** Presenting: frame a place on the slate from an angle. Resolves when it has settled; a newer call takes over from where the last one is. */
-  shot(to: SolidShot, how?: { ms?: number }): Promise<void>;
+  /** Presenting: frame a place on the slate from an angle. Resolves when it has settled; a newer call takes over from where the last one is. feel: smooth (when not said), soft (sets out quickly, lands slowly), swoop (goes back on the way and comes in again). */
+  shot(to: SolidShot, how?: { ms?: number; feel?: "smooth" | "soft" | "swoop" }): Promise<void>;
   /** Presenting: who is lit, hidden, flat and floating. Moves with the next shot. */
   cast(to: SolidCast): void;
   /** Builds pictures, shaders and the shadow map for this shot out of sight. false: it cannot be shown; stay flat. */

@@ -334,7 +334,7 @@ export class View implements SolidView {
     this.invalidate();
   }
 
-  shot(to: SolidShot, how: { ms?: number } = {}): Promise<void> {
+  shot(to: SolidShot, how: { ms?: number; feel?: "smooth" | "soft" | "swoop" } = {}): Promise<void> {
     if (this.stage) return this.stage.shot(to, how);
     if (this.presenting) return this.acting().then((stage) => stage.shot(to, how));
     if (this.gone) return Promise.resolve();

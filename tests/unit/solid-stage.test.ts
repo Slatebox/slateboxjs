@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Cast } from "../../src/solid/view/stage/cast";
 import { GLOW, STAGE_FLOOR, stageAnswers, stageUnder } from "../../src/solid/view/stage/glsl";
 import { LOOK_AT, LOOK_SIZE, LOOKS, lookFor, numbersOf } from "../../src/solid/view/stage/looks";
-import { LENGTH, place, speed, Tracks, WINDOWS, type Kind } from "../../src/solid/view/stage/windows";
+import { back, backSpeed, LENGTH, pace, place, rate, speed, Tracks, WINDOWS, type Kind } from "../../src/solid/view/stage/windows";
 import { LINES, SKIN, STICKS } from "../../src/solid/view/bodies/glsl";
 import { BORDER_V, EDGE_V, FLOOR_F, FLOOR_V, HEM_V, LINE_V, SOLID_F, SOLID_V, STICKER_F, STICKER_V } from "../../src/solid/view/scene";
 
@@ -43,6 +43,28 @@ describe("the windows", () => {
   it("is flat again by .93 of a settle, when the 2D slate comes back, and never moves longer than it says", () => {
     for (const [from, to] of Object.values(WINDOWS.settle)) { expect(to).toBeLessThanOrEqual(0.93); expect(from).toBeLessThan(to); }
     for (const kind of Object.keys(WINDOWS) as Kind[]) { for (const [, to] of Object.values(WINDOWS[kind])) expect(to).toBeLessThanOrEqual(1); expect(1500 + 250 + LENGTH[kind]).toBeLessThanOrEqual(3200); }
+  });
+});
+
+describe("how a move feels", () => {
+  it("starts at the start and ends at the end, and never goes back in time", () => {
+    for (const feel of [undefined, "smooth", "soft", "swoop"] as const) {
+      expect(pace(feel, 0)).toBe(0); expect(pace(feel, 1)).toBe(1);
+      for (let u = 0; u < 1; u += 0.01) { expect(pace(feel, u + 0.01)).toBeGreaterThan(pace(feel, u)); expect((pace(feel, u + 1e-6) - pace(feel, u)) / 1e-6).toBeCloseTo(rate(feel, u), 3); }
+    }
+    expect(pace("soft", 0.3)).toBeGreaterThan(0.45);
+  });
+  it("goes back in the middle of a swoop only, with no jump at either end", () => {
+    for (const u of [-1, 0, 1, 2]) { expect(back(u)).toBe(0); expect(backSpeed(u)).toBe(0); }
+    expect(back(0.5)).toBe(1);
+    for (let u = 0.01; u < 1; u += 0.01) expect((back(u + 1e-6) - back(u - 1e-6)) / 2e-6).toBeCloseTo(backSpeed(u), 3);
+    expect(Math.abs(backSpeed(0.001))).toBeLessThan(0.05);
+  });
+  it("hands on the speed that is seen, whichever clock it was on", () => {
+    const track = new Tracks(1); track.go(0, 0, 0, 100, 0, 1000);
+    const t = pace("soft", 0.3) * 1000, slow = track.speedAt(0, t);
+    track.pace = rate("soft", 0.3) / rate("smooth", 0);
+    expect(track.speedAt(0, t)).toBeCloseTo(slow * rate("soft", 0.3), 9);
   });
 });
 

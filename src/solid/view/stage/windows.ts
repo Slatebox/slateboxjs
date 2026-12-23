@@ -28,14 +28,25 @@ export const place = (a: number, b: number, v: number, u: number) => (u <= 0 ? a
 /** Its speed at u, in the same measure as `v`. */
 export const speed = (a: number, b: number, v: number, u: number) => (u < 0 || u >= 1 ? 0 : (1 - u) ** 2 * ((b - a) * 30 * u * u + v * (1 + 2 * u - 15 * u * u)));
 
+/** How a move feels: what its clock says once a share of its time has gone, and how fast that clock runs. Soft sets out quickly and lands slowly. */
+export type Feel = "smooth" | "soft" | "swoop";
+const SOFT = 1.8;
+export const pace = (feel: Feel | undefined, u: number) => (feel === "soft" ? 1 - Math.max(0, 1 - u) ** SOFT : u);
+export const rate = (feel: Feel | undefined, u: number) => (feel === "soft" ? SOFT * Math.max(0, 1 - u) ** (SOFT - 1) : 1);
+/** A swoop goes back on the way and comes in again: none of it at both ends, all of it in the middle; and its speed. */
+export const back = (u: number) => (u <= 0 || u >= 1 ? 0 : 16 * u * u * (1 - u) ** 2);
+export const backSpeed = (u: number) => (u <= 0 || u >= 1 ? 0 : 32 * u * (1 - u) * (1 - 2 * u));
+
 /** Numbers that move by the curve, each in its own time. The time is in milliseconds since the last press. */
 export class Tracks {
   readonly a: Float64Array; readonly b: Float64Array; readonly v: Float64Array; readonly from: Float64Array; readonly long: Float64Array;
   constructor(readonly count: number) { [this.a, this.b, this.v, this.from, this.long] = [0, 0, 0, 0, 0].map(() => new Float64Array(count)); this.long.fill(1); }
 
   at(i: number, t: number) { return place(this.a[i], this.b[i], this.v[i], (t - this.from[i]) / this.long[i]); }
+  /** How fast the clock they are on runs, against the one they go on to. */
+  pace = 1;
   /** What it covers in a millisecond now. */
-  speedAt(i: number, t: number) { return speed(this.a[i], this.b[i], this.v[i], (t - this.from[i]) / this.long[i]) / this.long[i]; }
+  speedAt(i: number, t: number) { return this.pace * speed(this.a[i], this.b[i], this.v[i], (t - this.from[i]) / this.long[i]) / this.long[i]; }
 
   /** There at once. */
   set(i: number, value: number) { this.a[i] = this.b[i] = value; this.v[i] = 0; this.from[i] = 0; this.long[i] = 1; }

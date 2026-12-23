@@ -170,6 +170,71 @@ test("one scene glides into the next, also when Next is pressed on the way: plac
   expect(ends[0]).toBeCloseTo(170, 3); expect(ends[1]).toBeCloseTo(60, 3); expect(ends[2]).toBe(1);
 });
 
+for (const feel of ["smooth", "soft", "swoop"]) test(`a glide that is ${feel} has no jump in it, in place or in speed, also when Next is pressed on the way`, async ({ page }) => {
+  await open(page, "slate=talk-system");
+  const out = await page.evaluate(async (feel) => {
+    const w = window as any, { view } = w.harness, frame = { x: 20, y: -10, width: 1600, height: 1000 };
+    const scenes = [{ turn: 20, tilt: 40 }, { turn: -60, tilt: 62, frame: { x: 300, y: 100, width: 800, height: 500, z: 20 } }, { turn: 120, tilt: 30 }].map((s) => ({ frame, lens: 0.5, rise: 1, ...s }));
+    for (const s of scenes) await w.show(s);
+    await w.show(scenes[0]);
+    const play = (to: object, feel: string) => { view.stage.last = 0; void view.shot(to, { ms: 1400, feel }); w.began = view.stage.moving.start; w.long = 1400; };
+    const numbers = () => { const c = view.camera; return [c.turn, c.tilt, 100 * Math.log(c.half), (100 * c.x) / 500, 100 * c.lens]; };
+    let at = numbers(), speed: number[] | null = null, place = 0, change = 0, half: number[] = [], turned: number[] = [];
+    // A whole turn more is the same place: the stage counts from 0 again once it is there.
+    const short = (turn: number) => ((((turn + 180) % 360) + 360) % 360) - 180;
+    const step = (u: number) => { w.at(u); const now = numbers(), fast = now.map((v, i) => (i ? v - at[i] : short(v - at[i]))); fast.forEach((v, i) => { place = Math.max(place, Math.abs(v)); if (speed) change = Math.max(change, Math.abs(v - speed[i])); }); at = now; speed = fast; half.push(view.camera.half); turned.push((turned.at(-1) ?? 0) + (turned.length ? fast[0] : 0)); };
+    play(scenes[1], feel); for (let k = 0; k <= 400; k++) step(k / 1000);
+    // Another feel takes over from it, and then it from that one.
+    play(scenes[2], feel === "soft" ? "swoop" : "soft"); for (let k = 1; k <= 300; k++) step(k / 1000);
+    play(scenes[1], feel); for (let k = 1; k <= 1000; k++) step(k / 1000);
+    const end = [view.camera.turn, view.camera.tilt, view.camera.half, view.stage.goal.half];
+    await w.show(scenes[0]); half = []; turned = []; at = numbers(); speed = null;
+    play(scenes[1], feel); for (let k = 0; k <= 1000; k++) step(k / 1000);
+    return { place, change, end, most: Math.max(...half) / Math.max(half[0], half.at(-1)!), middle: (turned[350] - turned[0]) / (turned.at(-1)! - turned[0]), late: (turned[650] - turned[0]) / (turned.at(-1)! - turned[0]) };
+  }, feel);
+  console.log(feel, out);
+  expect(out.place).toBeLessThan(1.2); expect(out.change).toBeLessThan(0.05);
+  expect(((out.end[0] + 540) % 360) - 180).toBeCloseTo(-60, 3); expect(out.end[1]).toBeCloseTo(62, 3); expect(out.end[2]).toBeCloseTo(out.end[3], 6);
+  // A swoop is seen from further back on the way than at either end; a soft one has done most of its way early.
+  if (feel === "swoop") expect(out.most).toBeGreaterThan(1.1); else expect(out.most).toBeLessThan(1.001);
+  if (feel === "soft") expect(out.middle).toBeGreaterThan(0.75); else expect(out.middle).toBeLessThan(0.6);
+});
+
+test("stars, a paper's grain and a drafting board's lines: in the space only, round once in a whole turn, gone with it", async ({ page }) => {
+  await open(page, "slate=talk-system");
+  const top = "#101a3a", shot = await page.evaluate(async () => { const w = window as any, to = { turn: 20, tilt: 40, lens: 0.5, rise: 1, look: "day" }; await w.show({ frame: { x: 0, y: 0, width: 1600, height: 1000 }, ...to }); return w.whole(to); });
+  const picture = async (name: string, to: object) => { await show(page, { ...shot, ...to }); return page.screenshot({ path: test.info().outputPath(`${name}.png`) }); };
+  const plain = await picture("plain", { space: { top, floor: 0 } }), corner = { x: 0, y: 0, width: 230, height: 110 }; // nothing but space there, however it is turned
+  const seen: Record<string, any> = {};
+  for (const pattern of ["stars", "grain", "grid"]) seen[pattern] = await against(page, plain, await picture(pattern, { space: { top, floor: 0, pattern } }));
+  const stars = await picture("stars-again", { space: { top, floor: 0, pattern: "stars" } }), round = await picture("stars-round", { turn: 380, space: { top, floor: 0, pattern: "stars" } }), turned = await picture("stars-turned", { turn: 50, space: { top, floor: 0, pattern: "stars" } }), unturned = await picture("turned", { turn: 50, space: { top, floor: 0 } });
+  const again = await against(page, stars, round), moved = await against(page, stars, turned, corner), still = await against(page, plain, unturned, corner);
+  const out = await picture("nobody knows", { space: { top, floor: 0, pattern: "confetti" } }), unknown = await against(page, plain, out);
+  console.log("patterns", seen, "a whole turn", again, "a part of one", moved, still);
+  expect(seen.stars.far).toBeGreaterThan(0.0002); expect(seen.stars.near).toBeGreaterThan(0.97);
+  expect(seen.grid.near).toBeLessThan(0.97); expect(seen.grid.far).toBeLessThan(0.05);
+  expect(seen.grain.mean).toBeGreaterThan(0.8); expect(seen.grain.near).toBeGreaterThan(0.99);
+  expect(again.near).toBe(1); expect(moved.far).toBeGreaterThan(0.0005); expect(still.near).toBe(1); expect(unknown.same).toBe(1);
+  // And lying flat again there is nothing of it.
+  const flat = { frame: { x: 20, y: -10, width: 1600, height: 1000 }, rise: 0 };
+  await show(page, flat); const before = await page.screenshot();
+  await picture("grid-again", { space: { top, floor: 0, pattern: "grid" } }); await show(page, flat);
+  expect((await against(page, before, await page.screenshot())).near).toBe(1);
+});
+
+test("a wide pool of colored light has no rings", async ({ page }) => {
+  await open(page, "slate=system", [{ ...NOTE, text: "Lit" }]);
+  await show(page, { frame: { x: -500, y: -320, width: 1300, height: 812 }, turn: 0, tilt: 30, rise: 1, look: "dusk", light: { warmth: 1 } }, { lit: ["n"] });
+  const data = (await page.screenshot({ path: test.info().outputPath("pool.png") })).toString("base64");
+  // Along a row of nothing but floor: how many neighbors have the very same color. A picture with steps has long rows of them.
+  const longest = await page.evaluate(async (data) => {
+    const image = new Image(); image.src = `data:image/png;base64,${data}`; await image.decode(); const c = document.createElement("canvas"); c.width = image.width; c.height = image.height; const pen = c.getContext("2d")!; pen.drawImage(image, 0, 0);
+    return [60, 90, 120].map((y) => { const d = pen.getImageData(200, y, 1040, 1).data; let most = 0, now = 0; for (let i = 4; i < d.length; i += 4) { now = [0, 1, 2].every((k) => d[i + k] === d[i - 4 + k]) ? now + 1 : 0; most = Math.max(most, now); } return most; });
+  }, data);
+  console.log("the longest row of one color", longest);
+  for (const row of longest) expect(row).toBeLessThan(16);
+});
+
 test("a hand moves the scene at once, draws nothing again, and lets go into flat", async ({ page }) => {
   await open(page, "slate=talk-system");
   const out = await page.evaluate(async () => {
@@ -179,8 +244,8 @@ test("a hand moves the scene at once, draws nothing again, and lets go into flat
     for (const name of ["texImage2D", "texSubImage2D", "bufferData", "compileShader"]) { const own = gl[name].bind(gl); gl[name] = (...args: any[]) => { sent.push(name); return own(...args); }; }
     let to = scenes.now(), slowest = 0;
     const began = { turn: to.turn, tilt: to.tilt }, seen = [];
-    for (let k = 0; k < 60; k++) { to = scenes.orbit(to, -8, k < 30 ? -6 : 9); const t = performance.now(); scenes.hand(to); slowest = Math.max(slowest, performance.now() - t); stage.draw(performance.now()); seen.push([view.camera.turn, view.camera.tilt]); }
-    const drawn = [...sent], end = scenes.snap(to);
+    for (let k = 0; k < 60; k++) { to = { ...to, turn: to.turn + 2.8, tilt: to.tilt + (k < 30 ? 2.1 : -3.15) }; const t = performance.now(); scenes.hand(to); slowest = Math.max(slowest, performance.now() - t); stage.draw(performance.now()); seen.push([view.camera.turn, view.camera.tilt]); }
+    const drawn = [...sent], end = { ...to, turn: 0, tilt: 0, rise: 0 };
     await view.shot(end, { ms: 0 });
     return { began, seen: [seen[29], seen[59]], drawn, slowest, end, flat: [view.camera.turn, view.camera.tilt, view.camera.rise, view.scene.u.uSpace.value] };
   });
@@ -188,7 +253,7 @@ test("a hand moves the scene at once, draws nothing again, and lets go into flat
   expect(out.began).toEqual({ turn: 340, tilt: 45 });
   for (const [k, [turn, tilt]] of [[424, 108], [508, 13.5]].entries()) { expect(out.seen[k][0]).toBeCloseTo(turn, 3); expect(out.seen[k][1]).toBeCloseTo(tilt, 3); }
   expect(out.drawn).toEqual([]);
-  expect(out.end.rise).toBe(1);
+  expect(out.flat).toEqual([0, 0, 0, 0]);
 });
 
 test("without their file a talk goes on as far as it could before", async ({ page }) => {

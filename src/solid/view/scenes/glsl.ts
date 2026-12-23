@@ -10,7 +10,9 @@ function swap(text: string, from: string, to: string): string {
 }
 const swaps = (text: string, all: ReadonlyArray<readonly [string, string]>) => all.reduce((now, [from, to]) => swap(now, from, to), text);
 
-const ROUND = /* glsl */ `uniform float uSeen, uSpace, uPaper, uThrough; uniform vec3 uSpaceTop, uSpaceLow;
+const ROUND = /* glsl */ `uniform float uSeen, uSpace, uPaper, uThrough; uniform vec3 uSpaceTop, uSpaceLow, uKind;
+`;
+const NOISE = /* glsl */ `float noise(vec2 at) { return fract(sin(dot(at, vec2(12.9898, 78.233))) * 43758.5453); }
 `;
 /** Every vertex shader of the stage. From level on down there is no floor, nor the dark that lies on it. */
 export const everyVertex = (own: string) => {
@@ -64,22 +66,30 @@ export const words = (own: string) => swaps(own, [
   ["+ vec3(0., 0., kind == 3. ? .004 : .05);", "+ (back ? front * -.05 : vec3(0., 0., kind == 3. ? .004 : .05));"],
 ]);
 
-/** The floor: with a space round it, the slate's own ground where the light falls, and nothing past that. */
+/** The floor: with a space round it, the slate's own ground where the light falls, and nothing past that but the lines of a drafting board. Its noise is in how much of the page is seen too, or a pool of colored light shows its steps. */
 export const floor = (own: string) => swaps(own, [
-  ["uniform vec3 uShade, uFloorDim", `${ROUND}uniform vec3 uShade, uFloorDim`],
-  ["gl_FragColor = vec4(max(vec3(0.), uGround * (k - 1. + a) + grain * a), a);", /* glsl */ `gl_FragColor = vec4(max(vec3(0.), uGround * (k - 1. + a) + grain * a), a);
+  ["uniform vec3 uShade, uFloorDim", `${ROUND}${NOISE}float lines(vec2 at) { vec2 w = fwidth(at), d = 1. - smoothstep(.3, 1.2, abs(fract(at - .5) - .5) / w); d *= clamp(1. - 4. * w, 0., 1.); return max(d.x, d.y); }
+uniform vec3 uShade, uFloorDim`],
+  ["gl_FragColor = vec4(max(vec3(0.), uGround * (k - 1. + a) + grain * a), a);", /* glsl */ `float some = min(1., 60. * a);
+  gl_FragColor = vec4(max(vec3(0.), uGround * (k - 1. + a) + grain * some), clamp(a + (noise(gl_FragCoord.yx + 9.) - .5) / 255. * some, 0., 1.));
   float there = poolAt(vec3(vOn.xy, 0.)) * max(0., 1. - uSpread) * uPaper; vec3 dark = pow(mix(vec3(1.), uShade, shade), vec3(1. / 2.2));
   vec3 paper = min(vec3(1.), uGround * pow(mix(vec3(1.), uFloorPool, uRoom), vec3(1. / 2.2)));
-  gl_FragColor = mix(gl_FragColor, vec4(paper * there * dark + grain * there, 1. - (1. - there) * min(dark.r, min(dark.g, dark.b))), uSpace) * uSeen;`],
+  gl_FragColor = mix(gl_FragColor, vec4(paper * there * dark + grain * there, 1. - (1. - there) * min(dark.r, min(dark.g, dark.b))), uSpace) * uSeen;
+  if (uKind.z > 0.) gl_FragColor += (1. - gl_FragColor.a) * uKind.z * uSpace * uSeen * max(.16 * lines(vOn.xy / 40.), .3 * lines(vOn.xy / 200.));`],
 ]);
 
-/** The space: from one color under the horizon to another overhead, turning a little with the camera. */
+/** The space: from one color under the horizon to another overhead, turning a little with the camera. uKind: how much there is of its stars, of a paper's grain and of the lines on the floor. The stars go round once in a whole turn. */
 export const SPACE = {
-  vertex: /* glsl */ `varying float vHigh; uniform float uHigh; void main() { vHigh = position.y + .5 + uHigh; gl_Position = vec4(position.xy * 2., .99999, 1.); }`,
-  fragment: /* glsl */ `precision highp float; ${ROUND}varying float vHigh;
+  vertex: /* glsl */ `varying float vHigh; varying vec2 vSky; uniform float uHigh; uniform vec3 uSky; void main() { vHigh = position.y + .5 + uHigh; vSky = uSky.xy + .5 * position.xy * vec2(uSky.z, 1.); gl_Position = vec4(position.xy * 2., .99999, 1.); }`,
+  fragment: /* glsl */ `precision highp float; ${ROUND}${NOISE}varying float vHigh; varying vec2 vSky;
 void main() {
-  float grain = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;
-  gl_FragColor = vec4(pow(mix(uSpaceLow, uSpaceTop, smoothstep(0., 1., vHigh)), vec3(1. / 2.2)) + grain, 1.) * uSpace;
+  vec3 color = pow(mix(uSpaceLow, uSpaceTop, smoothstep(0., 1., vHigh)), vec3(1. / 2.2)) + (noise(gl_FragCoord.xy) - .5) * (1. + 10. * uKind.y) / 255.;
+  if (uKind.x > 0.) for (float n = 24.; n < 50.; n += 24.) {
+    vec2 at = vSky * n, one = floor(at); one.x = mod(one.x, n);
+    float big = noise(one), wide = .008 + .016 * noise(one + 3.);
+    color += uKind.x * step(.7, big) * (.35 + 2. * (big - .7)) * smoothstep(wide + fwidth(at.y), wide, length(fract(at) - .2 - .6 * vec2(noise(one + 5.), noise(one + 7.))));
+  }
+  gl_FragColor = vec4(color, 1.) * uSpace;
 }`,
 };
 

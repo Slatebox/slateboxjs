@@ -3,7 +3,6 @@
 import { describe, expect, it } from "vitest";
 import { closed, even } from "../../src/solid/view/scenes/back";
 import { depth, everyVertex, floor, surface, words } from "../../src/solid/view/scenes/glsl";
-import { Scenes } from "../../src/solid/view/solid-scenes";
 import { formOf, type Body, type Facts } from "../../src/solid/view/bodies/forms";
 import { LINES, SKIN, STICKS } from "../../src/solid/view/bodies/glsl";
 import { flatPath, type Commands } from "../../src/solid/view/bodies/rings";
@@ -87,17 +86,6 @@ describe("turning over", () => {
 });
 
 describe("a hand", () => {
-  const scenes = Object.create(Scenes.prototype) as Scenes;
-  const frame = { x: 0, y: 0, width: 100, height: 60, z: 12 };
-  it("lands flat when it is nearly flat, and on a quarter turn when it is nearly there", () => {
-    expect(scenes.snap({ frame, turn: 200, tilt: 8, lens: 0.4 })).toMatchObject({ frame: { x: 0, y: 0, width: 100, height: 60 }, rise: 0, turn: 0, tilt: 0, lens: 0 });
-    expect(scenes.snap({ frame, turn: 178, tilt: 40 })).toMatchObject({ turn: 180, tilt: 40 }); expect(scenes.snap({ frame, turn: 30, tilt: 91 })).toMatchObject({ turn: 30, tilt: 90 });
-    expect(scenes.snap({ frame, turn: 171, tilt: 130 })).toMatchObject({ turn: 171, tilt: 130 });
-  });
-  it("goes round without end, and up and down no further than straight above and straight below", () => {
-    expect(scenes.orbit({ frame, turn: 350, tilt: 40 }, -100, 20)).toMatchObject({ frame, turn: 385, tilt: 33 });
-    expect(scenes.orbit({ frame, tilt: 40 }, 0, 1000).tilt).toBe(0); expect(scenes.orbit({ frame, tilt: 40 }, 0, -1000).tilt).toBe(180);
-  });
   it("sees the slate's own up never point down, from straight above to straight below", () => {
     for (let turn = -400; turn <= 400; turn += 25) for (let tilt = 0; tilt <= 180; tilt += 5) {
       const { right, up, eye } = axes({ turn, tilt } as CameraState);

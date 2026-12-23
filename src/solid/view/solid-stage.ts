@@ -20,7 +20,7 @@ import { frameFor } from "./stage/frame";
 import { GLOW, LINE_TEXELS, NOTE_TEXELS, STAGE_FLOOR, STAGE_WORDS, stageAnswers, stageUnder } from "./stage/glsl";
 import { LOOK_AT, LOOK_SIZE, lookFor, numbersOf } from "./stage/looks";
 import { dataUrl, still } from "./stage/still";
-import { HOPS, LENGTH, REACHED, STAGGER, Tracks, WAITING_LIGHT, WINDOWS, type Kind, type Moving } from "./stage/windows";
+import { back, backSpeed, HOPS, LENGTH, pace, rate, REACHED, STAGGER, Tracks, WAITING_LIGHT, WINDOWS, type Feel, type Kind, type Moving } from "./stage/windows";
 
 /** What the view hands over (KIT in view.ts). */
 export type Kit = typeof import("./view").KIT;
@@ -47,7 +47,7 @@ const FOREVER = 1e7, RAD = Math.PI / 180;
 const N = { x: 0, y: 1, half: 2, turn: 3, tilt: 4, lens: 5, spread: 6, shadow: 7, room: 8, pool: 9, px: 10, py: 11, prx: 12, pry: 13, from: 14, off: 15, rise: 16, look: 17 } as const;
 const WHOLE = N.look + LOOK_SIZE;
 /** Room for the numbers of ./solid-scenes.ts, and what asks for that file: a view from behind, from near the floor or from below, a light or a space of its own. */
-const MORE = 12, free = (to: SolidShot) => Boolean(to.light || to.space) || (to.tilt ?? 0) > 50 || Math.cos((to.turn ?? 0) * RAD) < 0.05;
+const MORE = 15, free = (to: SolidShot) => Boolean(to.light || to.space) || (to.tilt ?? 0) > 50 || Math.cos((to.turn ?? 0) * RAD) < 0.05;
 const WINDOW_OF: Moving[] = ["travel", "travel", "travel", "angle", "angle", "angle", "angle", "shadow", "room", "pool", "pool", "pool", "pool", "pool", "shadow", "shadow", "height"];
 /** To a note: its foot, its height, its light and how much of it is seen; to a line: how far the light has run and how strong it is. */
 const NOTE = 4, LINK = 2;
@@ -69,7 +69,9 @@ export class Stage {
   private front: Sheets; private back: Sheets; private on: Sheets;
 
   goal: CameraState; private cast = new Cast(); private wanted: SolidCast | null = null;
-  private moving: { start: number; ms: number; done: () => void } | null = null;
+  private moving: { start: number; ms: number; feel?: Feel; /** The share of its time that has gone. */ gone: number; done: () => void } | null = null;
+  /** How far the picture is pulled back in the middle of the move, as a share of its size. */
+  swoop = 0;
   clock = FOREVER; private last = 0; private shots = 0; opened = false; lookName: string | undefined;
   private took: number[] = []; private tired = 0; private measured = false; compiled = false; private queue: Promise<unknown> = Promise.resolve(); private counted = 0;
   private reach = { min: [0, 0, 0] as V3, max: [1, 1, 1] as V3 };
@@ -221,7 +223,7 @@ export class Stage {
 
   setCast(to: SolidCast) { this.wanted = { ...to }; }
 
-  shot(to: SolidShot, how: { ms?: number } = {}): Promise<void> {
+  shot(to: SolidShot, how: { ms?: number; feel?: Feel } = {}): Promise<void> {
     const { view } = this, turn = ++this.shots;
     if (view.gone || view.dead) return Promise.resolve();
     // There is nothing to see before the first build.
@@ -231,6 +233,13 @@ export class Stage {
     const at = this.stateOf(to), first = !this.opened, kind: Kind = at.rise <= 0 ? "settle" : this.goal.rise <= 0 || first ? "lift" : "move", ms = this.calm() ? 0 : how.ms ?? LENGTH[kind];
     const cast = this.wanted ? new Cast(this.wanted) : this.cast, before = first ? this.flatOf(at) : this.goal;
     this.wanted = null;
+    const was = this.moving, { whole } = this, { feel } = how;
+    if (this.swoop && was) {
+      // What a swoop has put on is a part of where the picture is now, and of how fast it goes.
+      const i = N.half, t = this.clock, half = whole.at(i, t), speed = whole.speedAt(i, t), [much, fast] = this.far();
+      whole.a[i] = whole.b[i] = half * much; whole.v[i] = speed * much + half * fast; whole.from[i] = t; whole.long[i] = 1;
+    }
+    this.swoop = 0;
     this.moving?.done();
     this.moving = null;
     this.lookName = to.look;
@@ -243,15 +252,25 @@ export class Stage {
     this.opened = true;
     this.cast = cast;
     this.goal = at;
-    if (ms <= 0) this.seat(at, cast); else this.set(at, cast, kind, ms, before);
+    if (ms <= 0) this.seat(at, cast); else {
+      // Each feel runs its clock in its own way: what is on its way goes on as fast as it is seen to go.
+      const all = [whole, this.notes, this.links, this.wake], s = view.camera;
+      for (const track of all) track.pace = was ? rate(was.feel, was.gone) / rate(feel, 0) : 1;
+      this.set(at, cast, kind, ms, before);
+      for (const track of all) track.pace = 1;
+      if (feel === "swoop" && kind !== "settle") this.swoop = 0.35 * Math.min(1, Math.abs(Math.log2(at.half / s.half)) + (0.6 * Math.hypot(at.x - s.x, at.y - s.y)) / s.half + (Math.abs(whole.b[N.turn] - s.turn) + Math.abs(at.tilt - s.tilt)) / 120);
+    }
     this.measureReach();
     // The page never shows the view before it is drawn.
-    const going = ms <= 0 ? Promise.resolve() : new Promise<void>((done) => { this.moving = { start: 0, ms, done }; });
+    const going = ms <= 0 ? Promise.resolve() : new Promise<void>((done) => { this.moving = { start: 0, ms, feel, gone: 0, done }; });
     this.clock = ms <= 0 ? FOREVER : 0;
     this.draw(this.last || performance.now());
     view.root.style.visibility = "";
     return going;
   }
+
+  /** What the swoop does to the size of the picture now, and how fast it changes that. */
+  private far(): [much: number, fast: number] { const { moving, swoop } = this, long = 0.8 * (moving?.ms ?? 0), u = long ? this.clock / long : 1; return [1 + swoop * back(u), (swoop * backSpeed(u)) / Math.max(1, long)]; }
 
   /** Everything where it belongs, at once. */
   private seat(at: CameraState, cast: Cast) { this.set(at, cast, "move", 0, at); this.clock = FOREVER; }
@@ -471,7 +490,7 @@ export class Stage {
   /** Puts every number where it is at the clock, and the light and the camera with them. */
   private pose() {
     const { view, kit, whole, clock } = this, { scene, content } = view, { u } = scene, n = (i: number) => whole.at(i, clock), L = N.look, three = (name: keyof typeof LOOK_AT, into: number[]) => { for (const k of [0, 1, 2]) into[k] = n(L + LOOK_AT[name] + k); };
-    const s = view.camera = { x: n(N.x), y: n(N.y), z: this.more?.high() ?? 0, half: n(N.half), turn: n(N.turn), tilt: Math.max(0, n(N.tilt)), lens: Math.max(0, n(N.lens)), rise: n(N.rise), light: n(N.shadow), spread: n(N.spread) };
+    const s = view.camera = { x: n(N.x), y: n(N.y), z: this.more?.high() ?? 0, half: n(N.half) * this.far()[0], turn: n(N.turn), tilt: Math.max(0, n(N.tilt)), lens: Math.max(0, n(N.lens)), rise: n(N.rise), light: n(N.shadow), spread: n(N.spread) };
     const light = s.light, share = n(L + LOOK_AT.share), key: V3 = [Math.sin(n(N.off) * RAD) * Math.cos(n(N.from) * RAD), Math.sin(n(N.off) * RAD) * Math.sin(n(N.from) * RAD), Math.cos(n(N.off) * RAD)];
     u.uT.value = clock; u.uRise.value = 1; u.uSpread.value = s.spread;
     u.uLight.value = light; u.uRoom.value = n(N.room); u.uPoolOn.value = n(N.pool);
@@ -509,8 +528,9 @@ export class Stage {
     let done: (() => void) | null = null;
     if (moving) {
       moving.start ||= now;
-      this.clock = Math.max(0, now - moving.start);
-      if (this.clock >= moving.ms) { this.moving = null; this.clock = FOREVER; done = moving.done; }
+      moving.gone = Math.max(0, now - moving.start) / moving.ms;
+      this.clock = moving.ms * pace(moving.feel, moving.gone);
+      if (moving.gone >= 1) { this.moving = null; this.clock = FOREVER; done = moving.done; }
     }
     this.pose();
     view.scene.show();

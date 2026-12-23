@@ -15,15 +15,16 @@ import { closed, even } from "./scenes/back";
 import { depth, everyVertex, floor, SPACE, surface, words } from "./scenes/glsl";
 
 const RAD = Math.PI / 180;
-/** After the stage's own numbers: how high the target is, the turn at which words turn round, strength, warmth, how much of the space there is, of the ground in it, and its two colors. */
-const M = { high: 0, edge: 1, strength: 2, warmth: 3, space: 4, paper: 5, top: 6, low: 9 } as const;
+/** After the stage's own numbers: how high the target is, the turn at which words turn round, strength, warmth, how much of the space there is, of the ground in it, its two colors, and how much of each pattern. */
+const M = { high: 0, edge: 1, dark: 2, warmth: 3, space: 4, paper: 5, top: 6, low: 9, kind: 12 } as const;
+const KINDS = ["stars", "grain", "grid"] as const;
 const WINDOW: Moving[] = ["travel", "angle", "shadow", "shadow"];
 /** Words turn round as the camera passes the side, over so many degrees; a scene that rests so near to it keeps them whole. */
 const SIDE = 95, BAND = 5, CLEAR = 12;
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v)), smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const share = (v: unknown, otherwise: number, min = 0, max = 1) => (typeof v === "number" && Number.isFinite(v) ? clamp(v, min, max) : otherwise);
 /** How far from straight ahead a turn is, 0 to 180. */
-const away = (turn: number) => Math.abs(((((turn + 180) % 360) + 360) % 360) - 180);
+const round = (turn: number) => ((turn % 360) + 360) % 360, away = (turn: number) => Math.abs(round(turn + 180) - 180);
 const WARM: V3 = [1, 0.8, 0.54], COOL: V3 = [0.72, 0.87, 1.06];
 /** From warm to cool is one curve too: each comes in from white with no corner. */
 const tinge = (v: number) => (v > 0 ? v * v * (2 - v) : 0);
@@ -40,7 +41,7 @@ export class Scenes implements SolidScenes {
   constructor(private readonly stage: Stage) {
     const { scene } = stage.view, { u } = scene;
     this.from = stage.order.WHOLE;
-    const numbers = { uSeen: { value: 1 }, uThrough: { value: 1 }, uSpace: { value: 0 }, uPaper: { value: 1 }, uSpaceTop: { value: [1, 1, 1] }, uSpaceLow: { value: [1, 1, 1] }, uFace: { value: 0 }, uTint: { value: [1, 1, 1] }, uHigh: { value: 0 } };
+    const numbers = { uSeen: { value: 1 }, uThrough: { value: 1 }, uSpace: { value: 0 }, uPaper: { value: 1 }, uSpaceTop: { value: [1, 1, 1] }, uSpaceLow: { value: [1, 1, 1] }, uKind: { value: [0, 0, 0] }, uSky: { value: [0, 0, 1] }, uFace: { value: 0 }, uTint: { value: [1, 1, 1] }, uHigh: { value: 0 } };
     Object.assign(u, numbers);
     const solids = [scene.solid, scene.glass] as Mesh[], stuck = [scene.stickers, scene.glassStickers] as Mesh[];
     // Worked out first: if one of them does not fit, none is changed and the talk goes on as it was.
@@ -57,7 +58,7 @@ export class Scenes implements SolidScenes {
     }));
     for (const { material, vertex, fragment } of made) { material.vertexShader = vertex; material.fragmentShader = fragment; Object.assign(material.uniforms, numbers); material.needsUpdate = true; }
     this.back = scene.mesh(scene.material(SPACE.vertex, SPACE.fragment, 0, { transparent: true, depthWrite: false }), -1, scene.floor.geometry);
-    this.put(M.edge, SIDE); this.put(M.strength, 1); this.put(M.paper, 1);
+    this.put(M.edge, SIDE); this.put(M.dark, 1); this.put(M.paper, 1);
     stage.bodies!.close = (body) => { let one = this.bodies.get(body); if (!one) { this.bodies.set(body, (one = closed(body))); this.bodies.set(one, one); } return one; };
   }
   private put(k: number, value: number) { this.stage.whole.set(this.from + k, value); }
@@ -97,8 +98,9 @@ export class Scenes implements SolidScenes {
     const linear = (color: string) => kit.cssColor(color, [...(view.scene.u.uGround.value as V3), 1]).slice(0, 3).map((c) => c ** 2.2);
     // With none asked for, a camera that sees past the end of the floor finds the floor's own color there.
     const past = on && (space || at.tilt + 17.5 * at.lens > 63), top = past ? (space ? linear(String(space.top)) : linear("").map((c, k) => Math.min(1, c * look.floor[k]))) : [0, 1, 2].map((k) => was(M.top + k)), low = past ? (space?.low ? linear(String(space.low)) : top) : [0, 1, 2].map((k) => was(M.low + k));
-    if (past && !(whole.at(from + M.space, stage.clock) > 0.002)) [...top, ...low].forEach((c, k) => this.put(M.top + k, c));
-    all.push(at.z, edge, on ? share(light?.strength, 1, 0, 2) : was(M.strength), on ? share(light?.warmth, 0, -1, 1) : was(M.warmth), past ? 1 : 0, past ? share(space?.floor, 1) : was(M.paper), ...top, ...low);
+    const kinds = KINDS.map((name, k) => (past ? Number(space?.pattern === name) : was(M.kind + k)));
+    if (past && !(whole.at(from + M.space, stage.clock) > 0.002)) [...top, ...low, ...kinds].forEach((c, k) => this.put(M.top + k, c));
+    all.push(at.z, edge, on ? share(light?.strength, 1, 0, 2) : was(M.dark), on ? share(light?.warmth, 0, -1, 1) : was(M.warmth), past ? 1 : 0, past ? share(space?.floor, 1) : was(M.paper), ...top, ...low, ...kinds);
   }
   window = (i: number): Moving | undefined => WINDOW[i - this.from];
   private n = (k: number) => this.stage.whole.at(this.from + k, this.stage.clock);
@@ -123,7 +125,7 @@ export class Scenes implements SolidScenes {
 
   /** Last of all, before a frame is drawn. */
   pose(s: CameraState) {
-    const { n, stage } = this, { scene } = stage.view, { u } = scene, up = Math.cos(s.tilt * RAD), strength = n(M.strength), warmth = n(M.warmth), color = (k: number) => [n(k), n(k + 1), n(k + 2)].map((c) => Math.max(0, c));
+    const { n, stage } = this, { scene } = stage.view, { u } = scene, up = Math.cos(s.tilt * RAD), strength = n(M.dark), warmth = n(M.warmth), color = (k: number) => [n(k), n(k + 1), n(k + 2)].map((c) => Math.max(0, c));
     const edge = n(M.edge), tint = WARM.map((c, k) => 1 + (c - 1) * tinge(warmth) + (COOL[k] - 1) * tinge(-warmth));
     u.uFace.value = smooth(edge - BAND, edge + BAND, away(s.turn));
     u.uSeen.value = smooth(0, 0.069, up);
@@ -131,13 +133,14 @@ export class Scenes implements SolidScenes {
     if (through < 1 && scene.solid.visible) for (const mesh of [scene.glass, scene.glassDepth, scene.glassStickers]) mesh.visible = true;
     u.uHigh.value = -0.35 * up;
     u.uTint.value = tint;
-    if (warmth) u.uFloorPool.value = u.uFloorPool.value.map((c: number, k: number) => c * tint[k]);
+    u.uFloorPool.value = u.uFloorPool.value.map((c: number, k: number) => c * tint[k]);
     if (strength !== 1) {
       for (const name of ["uShadow", "uFloor"]) u[name].value = Math.min(0.92 * s.light, u[name].value * strength);
       const { x, y } = u.uWall.value, less = (wall: number) => 1 - (1 - wall) * Math.min(1.4, 0.35 + 0.65 * strength);
       u.uWall.value.set(Math.max(0.08, less(x)), less(y)); u.uRim.value.x *= strength; u.uHem.value *= Math.min(1, 0.4 + 0.6 * strength);
     }
-    u.uSpace.value = clamp(n(M.space), 0, 1); u.uPaper.value = n(M.paper); u.uSpaceTop.value = color(M.top); u.uSpaceLow.value = color(M.low);
+    u.uSpace.value = clamp(n(M.space), 0, 1); u.uPaper.value = n(M.paper); u.uSpaceTop.value = color(M.top); u.uSpaceLow.value = color(M.low); u.uKind.value = color(M.kind);
+    u.uSky.value = [s.turn / 360, s.tilt / 600, stage.view.screen.width / Math.max(1, stage.view.screen.height)];
     this.back.visible = u.uSpace.value > 0.001;
     scene.floor.visible &&= u.uSeen.value > 0;
   }
@@ -164,9 +167,9 @@ export class Scenes implements SolidScenes {
   // ─── By hand ───────────────────────────────────────────────────────
 
   now(): SolidShot {
-    const { stage } = this, { N } = stage.order, s = stage.view.camera, { warmth, strength } = M;
+    const { stage } = this, { N } = stage.order, s = stage.view.camera;
     const { space } = (stage.goal as unknown as { scene?: Pick<Scene, "space"> }).scene ?? {}, at = (i: number) => stage.whole.at(i, stage.clock);
-    return { frame: this.frame(s), turn: s.turn, tilt: s.tilt, lens: s.lens, rise: stage.goal.rise, spread: stage.goal.spread, look: stage.lookName, light: { from: ((at(N.from) % 360) + 360) % 360, high: 90 - at(N.off), strength: this.n(strength), warmth: this.n(warmth) }, ...(space && { space }) };
+    return { frame: this.frame(s), turn: s.turn, tilt: s.tilt, lens: s.lens, rise: stage.goal.rise, spread: stage.goal.spread, look: stage.lookName, light: { from: round(at(N.from)), high: 90 - at(N.off), strength: this.n(M.dark), warmth: this.n(M.warmth) }, ...(space && { space }) };
   }
 
   hand(to: SolidShot) {
@@ -176,17 +179,9 @@ export class Scenes implements SolidScenes {
     const at = stage.stateOf({ ...to, rise: stage.goal.rise, spread: stage.goal.spread }), all = Array.from(whole.b.subarray(0, WHOLE)), k = N.look + LOOK_AT.floor;
     [at.x, at.y, at.half, at.turn, at.tilt, at.lens].forEach((value, i) => { all[i] = value; });
     this.whole(all, at, { floor: all.slice(k, k + 3) } as unknown as StageLook);
-    stage.goal = at;
+    stage.goal = at; stage.swoop = 0;
     all.forEach((value, i) => { if (i < N.spread || i === N.from || i === N.off || i >= WHOLE) whole.set(i, value); });
     this.put(M.edge, SIDE);
     view.invalidate();
-  }
-
-  orbit(to: SolidShot, dx: number, dy: number): SolidShot { return { ...to, turn: (to.turn ?? 0) - dx * 0.35, tilt: clamp((to.tilt ?? 0) - dy * 0.35, 0, 180) }; }
-
-  snap(to: SolidShot): SolidShot {
-    const turn = to.turn ?? 0, tilt = to.tilt ?? 0, near = Math.round(turn / 90) * 90;
-    if (tilt <= 9) { const { z: _, ...frame } = to.frame; return { frame, rise: 0, turn: 0, tilt: 0, lens: 0, spread: 0, look: to.look }; }
-    return { ...to, turn: Math.abs(turn - near) <= 4 ? near : turn, tilt: Math.abs(tilt - 90) <= 3 ? 90 : tilt };
   }
 }
