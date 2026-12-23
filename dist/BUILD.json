@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.3.1",
-  "commit": "d44b3f371b521e7573c51034e01a270f9dc65d03",
+  "commit": "16f380a1754e5b27af5018faa5f06b6dc947b71c",
   "branch": "train/solid-whole-engine-1224",
   "dirty": false,
-  "builtAt": "2026-12-23T22:54:56.111Z"
+  "builtAt": "2026-12-23T23:23:44.832Z"
 }

@@ -31,14 +31,16 @@ export interface Pile {
     /** How high over the foot of what it stands on, instead of that one's thickness; and how much more it goes up. */
     sits: number[];
     over: number[];
+    /** How high the slate's lines are while it lies flat: over what is painted before them, under the rest. */
+    lines: number;
 }
 /** Where two things meet, seen from above: the highest place of the lower one there, and the most it is higher than the upper one's top. null: too little to count. */
 export declare function meets(upper: Thing, lower: Thing): {
     high: number;
     need: number;
 } | null;
-/** `things` in the order they are painted; `least`: the share of its height a thing has lying flat. Works in turns. */
-export declare function pile(things: Thing[], least: number): Generator<void, Pile>;
+/** `things` in the order they are painted; `least`: the share of its height a thing has lying flat; `first`: the first one the slate's lines are painted under (-1: they are over all). Works in turns. */
+export declare function pile(things: Thing[], least: number, first?: number): Generator<void, Pile>;
 /** The notes as the canvas paints them, a frame behind what it holds, and the first one that is over the slate's lines (null: the lines are over all of them). */
 export declare function painted(nodes: ReadonlyArray<{
     options: Record<string, any>;
@@ -47,8 +49,6 @@ export declare function painted(nodes: ReadonlyArray<{
     order: string[];
     overLines: string | null;
 };
-/** How high the slate's lines are while it lies flat: under `first`, the first thing they are painted under (-1: over everything). That may lie right on the one before it: then words make room for them, and all that is over it with them, and a body is over them from half its height on. */
-export declare function lineLevel(things: Thing[], flat: number[], first: number, least: number): number;
 export interface Laid {
     x: number;
     y: number;
