@@ -1679,7 +1679,8 @@ export class Slate {
         const notes = [];
         for (const node of all) {
           const element = (node as any).svgGroup?.node as Element | undefined;
-          if (element) notes.push({ element, ...boxOf(node) });
+          // A note someone holds stays on top until it is dropped (Node.liftForDrag), whatever is put right meanwhile.
+          if (element && !(node as any)._lifted) notes.push({ element, ...boxOf(node) });
         }
         if (settleFrameLayer(root, notes)) changed = true;
       }

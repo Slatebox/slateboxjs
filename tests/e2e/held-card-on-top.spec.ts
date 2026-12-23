@@ -53,6 +53,9 @@ for (const board of boards) {
     expect(cards[cards.length - 1], "held").toBe(board.card);
     expect(held.kept, "held").toEqual(before.kept);
     expect(await noteAt(page, to), `over ${over}`).toBe(board.card);
+    // the board puts its frames back behind their cards while the card is still held (as it does when it settles late)
+    await page.evaluate(() => { const w = window as any; [w.native, w.boards, w.axis].find((api) => api?.slate).slate.keepFramesBehind({ list: false }); });
+    expect((await order(page)).drawn, "held while the board settles").toEqual(held.drawn);
     await page.keyboard.press("Escape");
     await page.mouse.up();
     await page.waitForTimeout(500);
