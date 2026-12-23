@@ -5,14 +5,26 @@
  * It is read as a tree of parts. What a browser would add to it is added: a style sheet's paint on every element its
  * rule may fit, an animation's values on what it moves, and a picture inside it as a part it uses. What can't be told
  * counts as more, never as less. A picture that is not quite XML may be read wrong here: no browser draws one.
- * Linear in the picture's length, and it keeps no more of it than the largest drawing needs: the drawing and all it holds
- * have one budget (spend), and reading stops where it ends. Pure, for the engine and for a server, which reads a long one in steps (…InSteps) and
- * answers others in between.
+ * Linear in the picture's length, and it keeps no more of it than the largest drawing needs: a drawing and all it holds
+ * have one budget (Budget, spend), and reading stops where it ends. Pure, for the engine and for a server, which reads a
+ * long one in steps (…InSteps) and answers others in between.
  */
 import { drawnParts, drawsTooMuch, idsIn, type SvgPart } from "./svg-parts";
 
 /** More than any browser draws. */
 class TooMuch extends Error {}
+
+/** The most parts a drawing may have with the pictures it holds: about ten times the busiest real drawing's. */
+export const MOST_PARTS = 25e4;
+/** The parts there still are for what is read. */
+export type Budget = { parts: number };
+
+/** A text's parts (tags, attributes, declarations, rules) counted roughly, before it is read: each <, =, ; and {. Past most, most + 1. */
+export function roughParts(text: string, most = MOST_PARTS): number {
+  let count = 0;
+  for (const sign of "<=;{") for (let at = -1; (at = text.indexOf(sign, at + 1)) >= 0; ) if (++count > most) return count;
+  return count;
+}
 
 type Part = SvgPart & { children: Array<Part | { text: string }> };
 const part = (name: string, attrs: Array<[string, string]> = [], children: Part["children"] = []): Part => ({ name, attrs, children });
@@ -114,8 +126,8 @@ const finish = <T>(steps: Steps<T>): T => {
 };
 
 /** A drawing's markup as a tree of parts, with the pictures it holds; null when it holds no element. */
-export const svgTree = (markup: string) => finish(treeInSteps(markup));
-function* treeInSteps(markup: string): Steps<SvgPart | null> {
+export const svgTree = (markup: string) => finish(treeInSteps(markup, { parts: MOST_PARTS }));
+function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
   // Each held picture by its address: a part of its own, used where the address stands. (No markup holds \x01.)
   const held = new Map<string, string>();
   const toRead: Array<[text: string, id: string]> = [];
@@ -126,6 +138,7 @@ function* treeInSteps(markup: string): Steps<SvgPart | null> {
   };
   let step = 0;
   function* read(text: string, scope: string): Steps<Part | null> {
+    if ((budget.parts -= roughParts(text, budget.parts)) < 0) throw new TooMuch();
     const entities: Record<string, string> = Object.assign(Object.create(null), NAMED);
     const plain = (value: string) =>
       value.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([^\s;&#]+));/gi, (all, ten, hex, name) => {
@@ -151,6 +164,7 @@ function* treeInSteps(markup: string): Steps<SvgPart | null> {
     // What a value paints with: a part of the drawing, or a picture it holds.
     const painted = (name: string, given: string): { attrs: Array<[string, string]>; children: Part[] } => {
       const value = plainCss(given);
+      for (const _ of value.matchAll(/url\(/gi)) spend(8);
       if (/url\(/i.test(value)) spend(value.length / 4);
       const children: Part[] = [];
       // (an id with a mark written as an escape in it)
@@ -160,9 +174,11 @@ function* treeInSteps(markup: string): Steps<SvgPart | null> {
         children.push(...uses((bare ?? one ?? two)!));
       }
       if (children.length && /^(fill|stroke|marker)/.test(name)) throw new TooMuch();
-      return { attrs: [[name, value.replace(/url\(\s*["']?\s*#/gi, "$&" + scope)]], children };
+      return { attrs: [[name, value.replace(/url\(\s*(?:["']\s*)?#/gi, "$&" + scope)]], children };
     };
     const give = (to: Part, { attrs, children }: { attrs: Array<[string, string]>; children: Part[] }) => {
+      spend(4 + children.length);
+      for (const [, value] of attrs) spend(value.length / 16);
       to.attrs.push(...attrs);
       to.children.push(...children);
     };
@@ -171,7 +187,10 @@ function* treeInSteps(markup: string): Steps<SvgPart | null> {
     const all: Part[] = [];
     const ids = new Map<string, Part>();
     const index = new Map<string, Part[]>();
-    const list = (key: string, one: Part) => void (index.get(key)?.push(one) ?? index.set(key, [one]));
+    const list = (key: string, one: Part) => {
+      spend(4);
+      index.get(key)?.push(one) ?? index.set(key, [one]);
+    };
     const sheets: string[] = [];
     const moves: Array<[Part, Array<[string, string]>]> = [];
     const stack: Part[] = [];
@@ -208,8 +227,7 @@ function* treeInSteps(markup: string): Steps<SvgPart | null> {
             if (tag === "link" && /a\s*:/i.test(value)) throw new TooMuch();
             give(made, linked(value));
           } else if (key === "class") {
-            spend(value.length / 4);
-            for (const word of value.split(/\s+/)) list("." + word, made);
+            for (const [word] of value.matchAll(/\S+/g)) list("." + word, made);
           }
           else if (/^(src(set|doc)|imagesrcset)$/i.test(key) && /svg/i.test(value)) throw new TooMuch();
           else give(made, painted(key, value));
@@ -236,14 +254,22 @@ function* treeInSteps(markup: string): Steps<SvgPart | null> {
     for (const [parent, attrs] of moves) {
       if (++step % 1000 === 0) yield;
       const of = (key: string) => attrs.filter(([name]) => name === key).map(([, value]) => value);
-      for (const list of of("values")) spend(list.length / 4);
       const named = of("href").map((link) => ids.get(link.trim().slice(1))).filter((one): one is Part => !!one);
       const targets = named.length ? named : [parent];
-      for (const name of of("attributeName").map((one) => local(one.trim())))
-        for (const value of [...of("to"), ...of("from"), ...of("by"), ...of("values").flatMap((list) => (/^(href|d|points)$/.test(name) ? list.split(";") : [list]))])
-          for (const target of targets)
-            if (name === "class") for (const word of value.split(/[\s;]+/)) list("." + word, target);
+      const values = ["to", "from", "by"].flatMap(of), lists = of("values");
+      for (const name of of("attributeName").map((one) => local(one.trim()))) {
+        spend(values.length + lists.length);
+        for (const list of lists) {
+          spend(list.length / 4);
+          for (let at = 0; (at = list.indexOf(";", at) + 1); ) spend(8);
+        }
+        for (const value of [...values, ...(/^(href|d|points)$/.test(name) ? lists.flatMap((list) => list.split(";")) : lists)])
+          for (const target of targets) {
+            spend(value.length / 16);
+            if (name === "class") for (const [word] of value.matchAll(/[^\s;]+/g)) list("." + word, target);
             else give(target, name === "href" ? linked(value) : painted(name, value));
+          }
+      }
     }
 
     // A rule gives its paint to every element its last step may fit; one that can't be told, to all of them.
@@ -313,10 +339,10 @@ function* treeInSteps(markup: string): Steps<SvgPart | null> {
   return root && part("svg", [], [defs, root]);
 }
 
-/** Whether a drawing with the pictures it holds comes to more than a browser draws at once. */
-export function* markupInSteps(markup: string): Steps<boolean> {
+/** Whether a drawing with the pictures it holds comes to more than a browser draws at once. What was read is taken off the budget. */
+export function* markupInSteps(markup: string, budget: Budget = { parts: MOST_PARTS }): Steps<boolean> {
   try {
-    const tree = yield* treeInSteps(markup);
+    const tree = yield* treeInSteps(markup, budget);
     yield;
     return !!tree && drawsTooMuch(drawnParts(tree));
   } catch {
@@ -327,11 +353,11 @@ export function* markupInSteps(markup: string): Steps<boolean> {
 export const markupDrawsTooMuch = (markup: string) => finish(markupInSteps(markup));
 
 /** Whether a picture's address holds an SVG that comes to more than a browser draws at once. */
-export function* pictureInSteps(address: unknown): Steps<boolean> {
+export function* pictureInSteps(address: unknown, budget?: Budget): Steps<boolean> {
   try {
     const svg = heldSvg(address);
     yield;
-    return svg !== null && (yield* markupInSteps(svg));
+    return svg !== null && (yield* markupInSteps(svg, budget));
   } catch {
     return true;
   }

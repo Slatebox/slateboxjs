@@ -1,7 +1,7 @@
 // An SVG picture held in its own address is counted as a browser draws it (src/operations/svg-pictures.ts).
 import { describe, expect, it } from "vitest";
 import { drawnParts } from "../../src/operations/svg-parts";
-import { heldSvg, markupDrawsTooMuch, markupInSteps, pictureDrawsTooMuch, svgTree } from "../../src/operations/svg-pictures";
+import { heldSvg, markupDrawsTooMuch, markupInSteps, roughParts, pictureDrawsTooMuch, svgTree } from "../../src/operations/svg-pictures";
 
 const many = "<g/>".repeat(40) + "<path/>";
 const P = `<pattern id="p">${many}</pattern>`, D = `<defs><g id="d">${many}</g></defs>`, R = '<rect class="a b" id="r"/>';
@@ -86,6 +86,19 @@ describe("what a held picture comes to", () => {
     expect(pictureDrawsTooMuch(address(often(300)))).toBe(true);
     expect(markupDrawsTooMuch(`<svg><image href="${address(often(300))}"/></svg>`)).toBe(true);
     expect(pictureDrawsTooMuch("https://example.com/a.svg")).toBe(false);
+  });
+
+  it("has one budget for a drawing and the pictures in it, and says what is left of it", () => {
+    expect(roughParts('<svg a="1" style="b:c;d:e"><style>x{}</style></svg>')).toBe(8);
+    expect(roughParts("<a/>".repeat(50), 10)).toBe(11);
+    const inside = S('<rect width="1"/>'.repeat(10)), whole = S(`<image href="${address(inside)}"/>`);
+    const budget = { parts: 100 };
+    for (const _ of markupInSteps(whole, budget));
+    expect(budget.parts).toBe(100 - roughParts(whole) - roughParts(inside));
+    const few = markupInSteps(whole, { parts: roughParts(whole) + roughParts(inside) - 1 });
+    let last = few.next();
+    while (!last.done) last = few.next();
+    expect(last.value).toBe(true);
   });
 
   it("stops reading where a drawing's largest size ends", () => {
