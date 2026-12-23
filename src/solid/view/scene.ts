@@ -240,6 +240,7 @@ export const STICKER_F = /* glsl */ `uniform sampler2D uWordSheet, uFills; varyi
 void main() { vec4 c = vKind == 1. ? texture2D(uFills, vUv) : texture2D(uWordSheet, vUv, -.5); if (c.a < .004) discard; LIT_WORDS(c); gl_FragColor = c * vFade; }`;
 
 type Uniforms = Record<string, IUniform>;
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 
 /** shadows: the size of the shadow map; 0, none. */
 export interface SceneOptions { shadows: number }
@@ -260,6 +261,8 @@ export class SolidScene {
   };
   readonly solid: Mesh; readonly glassDepth: Mesh; readonly glass: Mesh; readonly hem: Mesh; readonly floor: Mesh;
   readonly edges: Mesh; readonly glassEdges: Mesh; readonly border: Mesh; readonly lines: Mesh; readonly behind: Mesh; readonly glassLines: Mesh; readonly stickers: Mesh; readonly glassStickers: Mesh;
+  /** Whether the pictures are drawn without a graphics card. */
+  readonly software: boolean;
   private items: Item[] = [];
   private lineItems: LineItem[] = [];
   private look: Look | null = null;
@@ -275,6 +278,8 @@ export class SolidScene {
     // Its own context, so that none is WebGL 1 and a browser that would draw in software says so.
     const context = this.canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, depth: true, stencil: false, powerPreference: "high-performance" });
     if (!context) throw new Error("no_webgl");
+    const info = context.getExtension("WEBGL_debug_renderer_info");
+    this.software = SOFTWARE.test(String(context.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER)));
     this.renderer = new WebGLRenderer({ canvas: this.canvas, context, alpha: true, antialias: true });
     this.renderer.setClearColor(0, 0);
     this.shadows = options.shadows > 0;
@@ -381,19 +386,17 @@ export class SolidScene {
   private footed: boolean | null = null;
   /** The edges drawn are those of bodies (solid-bodies.ts), until the parts are set again. */
   private dressed = false;
-  private edgesOf(wanted: (kind: number) => boolean): InstancedBufferGeometry {
-    const a: number[] = [], b: number[] = [], out: number[] = [], geometry = strip();
+  private edgesOf(wanted: (kind: number) => boolean): BufferGeometry {
+    const a: number[] = [], b: number[] = [], out: number[] = [];
     this.items.forEach(({ shape }, n) => {
       if (shape) for (let k = 0, { edges } = shape; k < edges.length; k += EDGE_SIZE) if (wanted(edges[k + 8])) {
         a.push(edges[k], edges[k + 1], edges[k + 2]); b.push(edges[k + 3], edges[k + 4], edges[k + 5]); out.push(edges[k + 6], edges[k + 7], edges[k + 8], n);
       }
     });
-    geometry.setAttribute("a", new InstancedBufferAttribute(new Float32Array(a), 3));
-    geometry.setAttribute("b", new InstancedBufferAttribute(new Float32Array(b), 3));
-    geometry.setAttribute("out4", new InstancedBufferAttribute(new Float32Array(out), 4));
-    geometry.instanceCount = out.length / 4;
-    return geometry;
+    return this.strips(a, b, out);
   }
+  /** Lines from a to b; out: the way each faces, its kind and its item. */
+  strips(a: ArrayLike<number>, b: ArrayLike<number>, out: ArrayLike<number>) { return strips({ a: [a, 3], b: [b, 3], out4: [out, 4] }, this.software); }
 
   swap(meshes: Mesh[], geometry: BufferGeometry) {
     for (const old of new Set(meshes.map((mesh) => mesh.geometry))) old.dispose();
@@ -610,5 +613,27 @@ function strip(half?: number): InstancedBufferGeometry {
   const geometry = new InstancedBufferGeometry(), x = half === undefined ? [0, 1] : [-half, half], y = half ?? 1;
   geometry.setAttribute("position", new Float32BufferAttribute([x[0], -y, 0, x[1], -y, 0, x[1], y, 0, x[0], y, 0], 3));
   geometry.setIndex([0, 1, 2, 0, 2, 3]);
+  return geometry;
+}
+
+/**
+ * A square for each of many things, each with numbers of its own. `spread`: every corner has them, in place of one square
+ * drawn many times: drawing in software makes a draw of its own of each of those, and takes ten times as long.
+ */
+function strips(numbers: Record<string, [values: ArrayLike<number>, size: number]>, spread: boolean): BufferGeometry {
+  const one = strip(), [[values, size]] = Object.values(numbers), many = values.length / size;
+  if (!spread) {
+    for (const [name, [values, size]] of Object.entries(numbers)) one.setAttribute(name, new InstancedBufferAttribute(new Float32Array(values), size));
+    one.instanceCount = many;
+    return one;
+  }
+  const geometry = new BufferGeometry(), corner = one.getAttribute("position"), index = one.getIndex()!, spreadOut = (size: number, value: (n: number, k: number, axis: number) => number) => {
+    const out = new Float32Array(many * 4 * size);
+    for (let n = 0, o = 0; n < many; n++) for (let k = 0; k < 4; k++) for (let axis = 0; axis < size; axis++) out[o++] = value(n, k, axis);
+    return new Float32BufferAttribute(out, size);
+  };
+  geometry.setAttribute("position", spreadOut(3, (_, k, axis) => corner.array[3 * k + axis]));
+  for (const [name, [values, size]] of Object.entries(numbers)) geometry.setAttribute(name, spreadOut(size, (n, _, axis) => values[n * size + axis]));
+  geometry.setIndex(new Uint32BufferAttribute(Uint32Array.from({ length: many * 6 }, (_, i) => 4 * Math.floor(i / 6) + index.array[i % 6]), 1));
   return geometry;
 }

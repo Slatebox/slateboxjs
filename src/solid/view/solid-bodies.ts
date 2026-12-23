@@ -306,7 +306,7 @@ export class Bodies {
       v += count;
       if ((since += count) > 12000) { since = 0; yield; }
     }
-    const from = scene.solid.geometry, lined = scene.edges.geometry;
+    const from = scene.solid.geometry;
     if (!from.index || !vertices) return;
     // Made with the view's own classes: a second copy of three is never fetched.
     const kind = (attribute: unknown) => (attribute as BufferAttribute).constructor as new (array: ArrayLike<number>, size: number, normalized?: boolean) => BufferAttribute, F = kind(from.attributes.position), solids = new (from.constructor as new () => BufferGeometry)();
@@ -317,11 +317,8 @@ export class Bodies {
     solids.setAttribute("rim", new F(rim, 2));
     solids.setIndex(new (kind(from.index))(index, 1));
     yield;
-    const strip = lined.clone() as BufferGeometry & { instanceCount: number }, S = kind(lined.attributes.a);
-    strip.setAttribute("a", new S(a, 3)); strip.setAttribute("b", new S(b, 3)); strip.setAttribute("out4", new S(out, 4));
-    strip.instanceCount = lines;
     scene.swap([scene.solid, scene.glass, scene.glassDepth], solids);
-    scene.swap([scene.edges, scene.glassEdges, scene.border], strip);
+    scene.swap([scene.edges, scene.glassEdges, scene.border], scene.strips(a, b, out));
     scene.moveItems();
   }
 

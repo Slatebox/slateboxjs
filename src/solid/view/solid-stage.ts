@@ -40,7 +40,6 @@ const WAIT_MS = 4000;
 const SLICE_MS = 9;
 /** Frames this slow, so many in a row, and the picture is made coarser once things are still; slow after that too, and the talk stays flat. */
 const SLOW = { frames: 10, ms: 33, drawn: 50 };
-const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 const FOREVER = 1e7, RAD = Math.PI / 180;
 
 /** The numbers that are the same for the whole picture, in the order they are kept in; the look's come after them. */
@@ -595,7 +594,7 @@ export class Stage {
       for (const map of [sheets.wordsMap!, sheets.fillsMap!]) { await this.moment(); if (off()) return false; renderer?.initTexture(map); }
     }
     if (!this.compiled) {
-      if (renderer && !view.options.presenting?.still && this.software()) return false;
+      if (renderer && !view.options.presenting?.still && scene.software) return false;
       this.rehearse(at, cast, sheets, false);
       await renderer?.compileAsync(scene.scene, scene.camera);
       if (off()) return false;
@@ -624,10 +623,6 @@ export class Stage {
     return true;
   }
 
-  private software() {
-    const gl = this.view.scene.renderer.getContext(), info = gl.getExtension("WEBGL_debug_renderer_info");
-    return SOFTWARE.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
-  }
   /** What a frame takes, to the last pixel: the quickest of a few, for the first of all waits for the graphics driver to make its programs. */
   private time(frames: number) {
     const { scene } = this.view, gl = scene.renderer.getContext();

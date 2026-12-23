@@ -12,8 +12,9 @@ vi.mock("three", async (original) => ({
     getContext() { return {}; } render() { this.drawn++; } dispose() {} forceContextLoss() {}
   },
 }));
+let card = "";
 const { SolidScene } = await import("../../src/solid/view/scene");
-beforeEach(() => { vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({} as any); });
+beforeEach(() => { card = "A graphics card"; vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ getExtension: () => null, getParameter: () => card } as any); });
 afterEach(() => { vi.restoreAllMocks(); });
 
 /** A block of 1 by 1 by 1: four rims, four corners and four feet. */
@@ -55,7 +56,7 @@ describe("the triangles of a frame", () => {
     scene.setItems(items);
     const own = [scene.edges.geometry, scene.border.geometry], freed: unknown[] = [];
     for (const each of own) each.addEventListener("dispose", () => freed.push(each));
-    const worn = scene.edges.geometry.clone();
+    const worn = scene.strips([0, 0, 0], [1, 0, 0], [0, 0, 0, 0]);
     let gone = 0;
     worn.addEventListener("dispose", () => gone++);
     // As solid-bodies.ts does it: one strip for all three.
@@ -69,6 +70,22 @@ describe("the triangles of a frame", () => {
     scene.setItems(items);
     expect([scene.edges.geometry, scene.glassEdges.geometry, scene.border.geometry].some((each) => each === worn)).toBe(false);
     expect(triangles(scene)).toMatchObject({ edges: 32, border: 16 });
+  });
+  it("draws in software without instances, each of which is a draw of its own there, and as many triangles", () => {
+    const of = () => { const scene = new SolidScene({ shadows: 0 }), border = { color: [0, 0, 0], opacity: 1, inside: 1, outside: 1 }; scene.setItems([item({ border }), item({ border })]); return scene; };
+    const instances = ({ edges, border }: InstanceType<typeof SolidScene>) => [edges, border].map(({ geometry }) => (geometry as { instanceCount?: number }).instanceCount ?? 1);
+    const chip = of();
+    card = "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))";
+    const none = of();
+    expect(instances(chip)).toEqual([16, 8]);
+    expect(instances(none)).toEqual([1, 1]);
+    expect(triangles(none)).toEqual(triangles(chip));
+    // The same edge at each corner of its square as the instance has.
+    for (const name of ["a", "b", "out4"]) {
+      const { array, itemSize } = chip.edges.geometry.getAttribute(name), corners = none.edges.geometry.getAttribute(name).array;
+      for (let i = 0; i < 16 * 4; i++) expect([...corners.slice(i * itemSize, (i + 1) * itemSize)]).toEqual([...array.slice(Math.floor(i / 4) * itemSize, (Math.floor(i / 4) + 1) * itemSize)]);
+    }
+    expect([...none.edges.geometry.index!.array.slice(0, 12)]).toEqual([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
   });
   it("sends no edges again for a move", () => {
     const scene = new SolidScene({ shadows: 0 });
