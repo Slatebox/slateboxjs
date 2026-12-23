@@ -37,6 +37,11 @@ describe('withoutBlanks', () => {
     expect(out.code).not.toContain('said to a reader')
   })
 
+  it('takes the pure annotations out of functions, where no bundler asks for them, and leaves the words around them apart', async () => {
+    const out = await withoutBlanks('export const a = /* @__PURE__ */ new Map(), b = () => { const c = /* @__PURE__ */ new Set(); return /* @__PURE__ */ new Map([[c, "/* @__PURE__ */"]]) };\nexport class D { e() { return /*#__PURE__*/f() } }\nconst f = () => 1;\n')
+    expect(out.code.replace(/\s*(\/\*)\s*(@__PURE__)\s*(\*\/)\s*/g, '$1$2$3')).toBe('export const a=/*@__PURE__*/new Map,b=()=>{const c=new Set;return new Map([[c,"/*@__PURE__*/"]])};\nexport class D{e(){return f()}}const f=()=>1;')
+  })
+
   it('leaves each import and export on a line of its own, for the tools that read them as text', async () => {
     const out = await withoutBlanks('const x = 1; import { a as b } from "./x.mjs";\nimport   "./w.mjs";\nexport * from "./v.mjs";\nexport { b as c, x };\nexport default function  () {  return import( "./y.mjs" ) }\n')
     expect(out.code.split('\n')).toEqual(['const x=1;', 'import {a as b}from"./x.mjs";', 'import "./w.mjs";', 'export *from"./v.mjs";', 'export {b as c,x};', 'export default function(){return import("./y.mjs")}'])

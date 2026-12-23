@@ -172,15 +172,42 @@ const NOTICES = /^!|@license|@preserve|[@#]__NO_SIDE_EFFECTS__|@vite-ignore|webp
 const parsing = module => ({ ecmaVersion: 'latest', sourceType: module ? 'module' : 'script', allowHashBang: true, allowReturnOutsideFunction: !module })
 
 /**
+ * The code with blanks in place of the pure annotations inside functions (every place in the text stays where it was):
+ * they tell a bundler what it may leave out when nobody uses it, which it asks of what a module holds, not of a function's
+ * own variables.
+ * @param {string} code @param {{ module?: boolean }} [options]
+ */
+export function withoutInnerMarks(code, { module = true } = {}) {
+  const marks = [], functions = []
+  const tree = parse(code, { ...parsing(module), onComment(block, text, start, end) { if (block && /^\s*[@#]__PURE__\s*$/.test(text)) marks.push([start, end]) } })
+  if (!marks.length) return code
+  const visit = node => {
+    if (Array.isArray(node)) return node.forEach(visit)
+    if (!node || typeof node.type !== 'string') return
+    // (what a function holds is inside it: no need to look further)
+    if (/Function/.test(node.type)) functions.push([node.start, node.end])
+    else Object.values(node).forEach(value => typeof value === 'object' && visit(value))
+  }
+  visit(tree)
+  let out = '', at = 0
+  for (const [start, end] of marks) {
+    if (!functions.some(([from, to]) => from < start && end < to)) continue
+    out += code.slice(at, start) + ' '.repeat(end - start)
+    at = end
+  }
+  return out + code.slice(at)
+}
+
+/**
  * The code as Terser prints it with its renaming and its rewriting off: no blank or mark that changes nothing, every
- * notice and pure annotation in its place. The result is parsed again and must be the same program, node for node, or
+ * notice in its place, and every pure annotation outside functions. The result is parsed again and must be the same program, node for node, or
  * the build stops. A module's import and export statements keep a line of their own and a blank after their first word
  * (`import {a}from"./b.mjs"`): tools that read a built file's imports by its text (check:budget, the host app's bundle
  * checks) find them. → { code, map } | null (nothing to take out)
  * @param {string} code @param {{ module?: boolean, map?: any }} [options] map: the code's own map, moved with the text
  */
 export async function withoutBlanks(code, { module = true, map } = {}) {
-  const lean = await minify(code, {
+  const lean = await minify(withoutInnerMarks(code, { module }), {
     module, compress: false, mangle: false, ecma: 2020, parse: { bare_returns: !module },
     sourceMap: map ? { content: map, asObject: true } : false,
     format: { comments: NOTICES, preserve_annotations: true },
@@ -248,12 +275,12 @@ export function moveMappings(mappings, code, breaks) {
 }
 
 /** Names the blank pass in the chunk hashes: change it whenever withoutBlanks writes different bytes. */
-export const BLANKS_PASS = 'slatebox-strip-blanks/3 terser ' + createRequire(import.meta.url)('terser/package.json').version
+export const BLANKS_PASS = 'slatebox-strip-blanks/4 terser ' + createRequire(import.meta.url)('terser/package.json').version
 
 /**
  * stripBlanks(): the blanks between tokens go too (withoutBlanks), not only those that start a line (stripIndent, which
- * this replaces where it runs). The names, the pure annotations (so a host's bundler still shakes what it does not use)
- * and the legal notices stay; the program is proved the same at build time. Each map moves with the text, so a stack
+ * this replaces where it runs). The names, the pure annotations outside functions (so a host's bundler still shakes what it does not
+ * use) and the legal notices stay; the program is proved the same at build time. Each map moves with the text, so a stack
  * trace still points at the source line. Off with SLATEBOX_KEEP_COMMENTS=1, with the comments.
  * @returns {import('vite').Plugin}
  */
