@@ -23,6 +23,8 @@
 
 ### Fixed
 
+- A drawing replaced by a photo stays replaced after Undo and Redo, and after the slate is opened again.
+- Changes kept together with "Keep all" are taken back by one Undo, and every note goes back exactly where it was.
 - Slates open more reliably.
 - A double-tap on a note opens it for editing on a phone or tablet also when the taps rest on the glass for a moment or
   the page is busy, and two separate taps or clicks on a busy page are no longer taken for one double-tap: the engine
