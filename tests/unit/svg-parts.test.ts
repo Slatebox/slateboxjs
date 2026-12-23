@@ -97,6 +97,20 @@ describe("drawnParts", () => {
     expect(drawn('<mask id="a" mask="url(#a)"><rect/></mask><rect mask="url(#a)"/>')).toBeLessThan(10);
   });
 
+  it("leaves out what a group hands down to the parts it is drawn with, as a browser does", () => {
+    const both = (inside: string, more = "") => `<g fill="url(#a)" marker-${more || "end"}="url(#k)">${inside}<path d="M0 0h9v9"/></g>`;
+    const marker = '<marker id="k"><path d="M0 0h1"/></marker>';
+    for (const more of ["end", "mid", "start"]) {
+      const inside = icon(both(dots("a") + marker, more));
+      // (counted as more than the same drawing with its pattern and marker outside the group, never as less)
+      expect(inside).toBeGreaterThanOrEqual(icon(dots("a") + marker + both("", more)));
+      expect(drawsTooMuch([inside, 0]), more).toBe(false);
+    }
+    expect(drawsTooMuch([icon(both(dots("a", "<rect/>".repeat(10)) + marker + '<path d="M0 0h9v9h9v9h9"/>'.repeat(5))), 0])).toBe(false);
+    // (parts that name each other are still too much)
+    expect(icon(dots("a", '<rect fill="url(#b)"/>') + dots("b", '<rect fill="url(#a)"/>') + '<rect fill="url(#a)"/>')).not.toBeLessThan(1e9);
+  });
+
   it("takes a time that follows the drawing's length", () => {
     const start = performance.now();
     drawn(Array.from({ length: 700 }, (_, i) => dots(`p${i}`, "<rect/>")).join("") + '<g fill="url(#p1)">'.repeat(60) + "<rect/>".repeat(30) + "</g>".repeat(60));
