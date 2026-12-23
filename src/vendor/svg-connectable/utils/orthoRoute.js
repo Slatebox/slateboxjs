@@ -34,6 +34,21 @@ const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b
 // line reaches (an icon on it). A grouped lane's linked cards still make it a frame (core/lineLayer.ts).
 const holds = (o, i) =>
   o !== i && !o.band && !i.band && !(o.group && o.group === i.group && !i.linked) && o.width * o.height > i.width * i.height && o.x <= i.x && o.y <= i.y && o.x + o.width >= i.x + i.width && o.y + o.height >= i.y + i.height;
+/** Whether a box holds any of `all`, for many boxes of one list: only those that begin within its width are looked at. */
+function holderOf(all) {
+  let sorted;
+  return (b) => {
+    sorted ??= all.filter(Boolean).sort((i, j) => i.x - j.x);
+    let from = 0;
+    for (let to = sorted.length; from < to; ) {
+      const k = (from + to) >> 1;
+      if (sorted[k].x < b.x) from = k + 1;
+      else to = k;
+    }
+    for (; from < sorted.length && sorted[from].x <= b.x + b.width; from++) if (holds(b, sorted[from])) return true;
+    return false;
+  };
+}
 const strictlyIn = (b, x, y) => x > b.x + 1e-6 && x < b.x + b.width - 1e-6 && y > b.y + 1e-6 && y < b.y + b.height - 1e-6;
 
 /** Whether a segment crosses the inside of a box (Liang-Barsky; the box shrunk by inset, so touching an edge is not through). */
@@ -166,16 +181,15 @@ function bandBlockerOf(source, target) {
  * lane), and either end that is a frame itself (a container's line that starts at its frame).
  */
 export function framesOf(boxes, source, target) {
-  const all = [...boxes, source, target];
-  const frames = boxes.filter((b) => b && b !== source && b !== target && b.width > 0 && b.height > 0 && all.some((i) => holds(b, i)));
+  const holdsAny = holderOf([...boxes, source, target]);
+  const frames = boxes.filter((b) => b && b !== source && b !== target && b.width > 0 && b.height > 0 && holdsAny(b));
   for (const end of [source, target]) if (boxes.some((i) => i && holds(end, i))) frames.push(end);
   return frames;
 }
 
 /** The test blockingBoxes applies to each box, for checking a few boxes without filtering them all. */
-function blockerOf(boxes, source, target) {
-  const all = [...boxes, source, target];
-  return (b) => !!b && b.width > 0 && b.height > 0 && !overlaps(b, source) && !overlaps(b, target) && !all.some((i) => holds(b, i));
+function blockerOf(boxes, source, target, holdsAny = holderOf([...boxes, source, target])) {
+  return (b) => !!b && b.width > 0 && b.height > 0 && !overlaps(b, source) && !overlaps(b, target) && !holdsAny(b);
 }
 
 /** The box around boxes. */
@@ -562,7 +576,8 @@ export function orthogonalPoints({ source, target, start, end, c1, c2, curveRadi
   // (the most routeAround considers): a line on a slate of a thousand notes stays well under a
   // millisecond when its usual route is clear (it took about one before), and routing stops growing
   // with the square of the notes.
-  const blocks = blockerOf(boxes, source, target);
+  const holdsAny = holderOf([...boxes, source, target]);
+  const blocks = blockerOf(boxes, source, target, holdsAny);
   // the title bands in the way (few: only frames carry one), and whether a box is a frame (asked only
   // of the boxes a route runs alongside)
   const bandBlocks = bandBlockerOf(source, target);
@@ -571,10 +586,9 @@ export function orthogonalPoints({ source, target, start, end, c1, c2, curveRadi
     const band = bandOf(b);
     if (band && bandBlocks(band)) bands.push(band);
   }
-  const all = [...boxes, source, target];
   const frameCache = new Map();
   const isFrame = (b) => {
-    if (!frameCache.has(b)) frameCache.set(b, b !== source && b !== target && b.width > 0 && b.height > 0 && all.some((i) => holds(b, i)));
+    if (!frameCache.has(b)) frameCache.set(b, b !== source && b !== target && b.width > 0 && b.height > 0 && holdsAny(b));
     return frameCache.get(b);
   };
   // (a caller that filtered the boxes already, blockingBoxes, names the frames itself: framesOf)
