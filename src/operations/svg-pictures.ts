@@ -53,12 +53,14 @@ export function heldSvg(address: unknown): string | null {
   if (!/^d\s*a\s*t\s*a\s*:/i.test(given)) return null;
   const comma = given.indexOf(",");
   let head = given.slice(0, Math.max(comma, 0)).replace(/[\0-\x20]/g, "");
+  // (as it is written: a coded one is no mark)
+  const coded = /;base64$/i.test(head);
   try {
     head = decodeURIComponent(head);
   } catch {}
   if (!/^data:image\/svg\+xml(;|$)/i.test(head)) return null;
   let bytes = bytesOf(given.slice(comma + 1).replace(/#[^]*/, ""));
-  if (/;base64$/i.test(head))
+  if (coded)
     try {
       const letters = atob(new TextDecoder().decode(bytes));
       bytes = new Uint8Array(letters.length);
@@ -103,15 +105,14 @@ function* addresses(value: string): Generator<Array<string | undefined>> {
   yield* value.matchAll(/url\(\s*([^"'\s)][^)]*)|"([^"]*)(?:"|$)|'([^']*)(?:'|$)/gi);
 }
 /** Declarations, each by itself: [property, value]. */
-function declared(css: string, markers: boolean, spend: (cost: number) => void): Array<[string, string]> {
+function declared(css: string, spend: (cost: number) => void): Array<[string, string]> {
   const out: Array<[string, string]> = [];
   for (const [one] of css.matchAll(PIECE)) {
     spend(4);
     const at = one.indexOf(":");
     const name = one.slice(0, Math.max(at, 0)).trim().toLowerCase();
     const value = one.slice(at + 1);
-    // (what a custom property points at may be the paint of anything further in, and its markers where one is read for them)
-    const names = /^--/.test(name) ? (!/url\(|context-/i.test(value) ? [] : markers ? ["fill", "marker-start", "marker-mid", "marker-end"] : ["fill"]) : name === "marker" ? ["marker-start", "marker-mid", "marker-end"] : name ? [name] : [];
+    const names = name === "marker" ? ["marker-start", "marker-mid", "marker-end"] : name ? [name] : [];
     for (const each of names) out.push([each, value]);
   }
   return out;
@@ -161,6 +162,10 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
       const id = /^[\0-\x20]*#([^]+)/.exec(address)?.[1];
       return id ? { attrs: [["href", "#" + scope + id]], children: [] } : { attrs: [], children: uses(address) };
     };
+    // Each custom property is a part of its own, which holds all it is ever given, and is used where it is read.
+    const customs = new Map<string, Part>();
+    let pointing = false;
+    const customId = (name: string) => "\x01v" + scope + name.toLowerCase();
     // What a value paints with: a part of the drawing, or a picture it holds.
     const painted = (name: string, given: string): { attrs: Array<[string, string]>; children: Part[] } => {
       const value = plainCss(given);
@@ -174,7 +179,19 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
         children.push(...uses((bare ?? one ?? two)!));
       }
       if (children.length && /^(fill|stroke|marker)/.test(name)) throw new TooMuch();
-      return { attrs: [[name, value.replace(/url\(\s*(?:["']\s*)?#/gi, "$&" + scope)]], children };
+      const read = value.replace(/url\(\s*(?:["']\s*)?#/gi, "$&" + scope).replace(/(?:var|inherit)\(\s*(--[^\s,)]*)/gi, (_, custom) => {
+        spend(8);
+        if (name === "d") throw new TooMuch();
+        return `url(#${encodeURIComponent(customId(custom))}) `;
+      });
+      if (!/^--/.test(name)) return { attrs: [[name, read]], children };
+      spend(4 + children.length + read.length / 16);
+      if (children.length || /url\(|context-/i.test(value)) pointing = true;
+      let custom = customs.get(name);
+      if (!custom) customs.set(name, (custom = part("mask", [["id", customId(name)], ["marker", ""]])));
+      custom.attrs[1][1] += " " + read;
+      custom.children.push(...children);
+      return { attrs: [], children: [] };
     };
     const give = (to: Part, { attrs, children }: { attrs: Array<[string, string]>; children: Part[] }) => {
       spend(4 + children.length);
@@ -183,7 +200,6 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
       to.children.push(...children);
     };
 
-    const markers = /marker/i.test(text) && /var\(/i.test(text);
     const all: Part[] = [];
     const ids = new Map<string, Part>();
     const index = new Map<string, Part[]>();
@@ -203,7 +219,9 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
       if (/^<!doctype/i.test(token)) {
         // (an entity that holds markup or another entity, and an attribute given to elements that do not write it)
         for (const [, what, value] of token.matchAll(/<!(ENTITY|ATTLIST)((?:"[^"]*"|'[^']*'|[^<>"'])*)/gi))
-          for (const [, one, two] of value.matchAll(QUOTED)) if (/^e/i.test(what) ? /^\s*%/.test(value) || /[<&%]/.test(one ?? two) : /[(#&]|a\s*:\s*i/i.test(one ?? two)) throw new TooMuch();
+          if (/^e/i.test(what)) {
+            for (const [, one, two] of value.matchAll(QUOTED)) if (/^\s*%/.test(value) || /[<&%]/.test(one ?? two)) throw new TooMuch();
+          } else if (/["']/.test(value.replace(/\sxml(ns(:[^\s"']+)?|:space)\s+(\w+|\([^()"']*\))\s+(#FIXED\s+)?("[^"]*"|'[^']*')/g, ""))) throw new TooMuch();
         for (const [, key, one, two] of token.matchAll(/<!ENTITY\s+([^\s"'<>]+)\s+(?:"([^"]*)"|'([^']*)')/gi)) entities[key] ??= one ?? two;
       } else if (name) {
         const tag = local(name);
@@ -222,7 +240,7 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
             if (!ids.has(value)) ids.set(value, made);
             list("#" + value, made);
             made.attrs.push(["id", scope + value]);
-          } else if (key === "style") for (const one of declared(plainCss(value), markers, spend)) give(made, painted(...one));
+          } else if (key === "style") for (const one of declared(plainCss(value), spend)) give(made, painted(...one));
           else if (key === "href" || key === "src") {
             if (tag === "link" && /a\s*:/i.test(value)) throw new TooMuch();
             give(made, linked(value));
@@ -272,7 +290,9 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
       }
     }
 
-    // A rule gives its paint to every element its last step may fit; one that can't be told, to all of them.
+    // A rule gives its paint to every element its last step may fit; one that can't be told, to all of them. (Once all
+    // sheets are read: what a custom property holds may stand further on.)
+    const given: Array<[steps: string[], paint: ReturnType<typeof painted>]> = [];
     for (const sheet of sheets) {
       yield;
       const css = plainCss(sheet);
@@ -293,40 +313,65 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
         }
         // The declarations before a rule inside, or up to the end of this one.
         const head = token === "{" ? said.splice(said.lastIndexOf(";") + 1).join("").trim() : "";
-        const paints = heads.length ? declared(said.join(""), markers, spend).filter(([name, value]) => /url\(|image-set|path\(|context-/i.test(value) || name === "d" || (/^(-webkit-)?(mask|clip-path|filter|all)/.test(name) && /inherit/i.test(value))) : [];
+        const own = heads.length ? declared(said.join(""), spend) : [];
         said = [];
         const rules = heads.filter((one) => !/^@(media|supports|layer|container)\b/i.test(one));
-        if (paints.length && !/^@(font-face|page|property|counter-style)\b/i.test(rules[0] ?? "")) {
-          spend((rules[0] ?? "").length / 4);
-          const steps = rules.length === 1 && !/^@|[:&[(|]/.test(rules[0]) ? rules[0].split(",").map((one) => one.trim().split(/[\s>+~]+/).pop()!) : ["*"];
-          const fits = new Set<Part>();
-          for (const step of steps) {
-            // (every one of its names has to fit: the rarest of them tells)
-            const names = step.match(/[.#]?[^.#*]+/g)?.map((name) => index.get(/^[.#]/.test(name) ? name : name.toLowerCase()) ?? []) ?? [all];
-            const rarest = names.reduce((a, b) => (b.length < a.length ? b : a));
-            spend(rarest.length + 1);
-            for (const one of rarest) fits.add(one);
-          }
-          const given = paints.map((one) => painted(...one));
-          spend(fits.size * given.length);
-          for (const paint of given) {
-            // (a part is never painted with itself: no browser draws that)
-            const its = new Set<unknown>();
-            const add = (one: Part | { text: string }) => {
-              if ("text" in one || its.has(one)) return;
-              spend(1);
-              its.add(one);
-              one.children.forEach(add);
-            };
-            for (const [, id] of idsIn(paint.attrs[0][1])) if (ids.has(id.slice(scope.length))) add(ids.get(id.slice(scope.length))!);
-            // (where every element has it, none hands it down as well)
-            const each = { ...paint, attrs: paint.attrs.map(([, value]): [string, string] => ["mask", value]) };
-            for (const one of fits) if (!its.has(one)) give(one, steps.includes("*") && HOLDS.test(one.name) ? each : paint);
-          }
+        const first = rules[0] ?? "";
+        const property = /^@property\s+(--\S+)/i.exec(first)?.[1].toLowerCase();
+        if (/^@function/i.test(first)) throw new TooMuch();
+        if (property) for (const [name, value] of own) if (name === "initial-value") painted(property, value);
+        if (own.length && !/^@(font-face|page|property|counter-style)\b/i.test(first)) {
+          spend(first.length / 4);
+          const steps = rules.length === 1 && !/^@|[:&[(|]/.test(first) ? first.split(",").map((one) => one.trim().split(/[\s>+~]+/).pop()!) : ["*"];
+          for (const [name, value] of own)
+            if (/url\(|image-set|path\(|context-|var\(|inherit\(/i.test(value) || name === "d" || (/^(-webkit-)?(mask|clip-path|filter|all)/.test(name) && /inherit/i.test(value))) {
+              const paint = painted(name, value);
+              if (paint.attrs.length) given.push([steps, paint]);
+            }
         }
         if (token === "}") heads.pop();
         else if (heads.push(head) > 50) throw new TooMuch();
       }
+    }
+    if (pointing) defs.children.push(...customs.values());
+    let last: string[] | undefined;
+    const fits = new Set<Part>();
+    for (const [steps, paint] of given) {
+      if (++step % 100 === 0) yield;
+      if (steps !== last) {
+        last = steps;
+        fits.clear();
+        for (const one of steps) {
+          // (every one of its names has to fit: the rarest of them tells)
+          const names = one.match(/[.#]?[^.#*]+/g)?.map((name) => index.get(/^[.#]/.test(name) ? name : name.toLowerCase()) ?? []) ?? [all];
+          const rarest = names.reduce((a, b) => (b.length < a.length ? b : a));
+          spend(rarest.length + 1);
+          for (const fit of rarest) fits.add(fit);
+        }
+      }
+      spend(fits.size);
+      // (a part is never painted with itself: no browser draws that)
+      const its = new Set<unknown>();
+      const add = (one: Part | { text: string }) => {
+        if ("text" in one || its.has(one)) return;
+        spend(1);
+        its.add(one);
+        one.children.forEach(add);
+      };
+      const reach = (value: string) => {
+        for (const [, id] of idsIn(value)) {
+          spend(8);
+          const custom = id.startsWith(customId("")) && customs.get(id.slice(customId("").length));
+          const one = custom || ids.get(id.slice(scope.length));
+          if (!one || its.has(one)) continue;
+          add(one);
+          if (custom) reach(custom.attrs[1][1]);
+        }
+      };
+      reach(paint.attrs[0][1]);
+      // (where every element has it, none hands it down as well)
+      const each = { ...paint, attrs: paint.attrs.map(([, value]): [string, string] => ["mask", value]) };
+      for (const one of fits) if (!its.has(one)) give(one, steps.includes("*") && HOLDS.test(one.name) ? each : paint);
     }
     return root;
   }

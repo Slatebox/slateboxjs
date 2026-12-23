@@ -22,6 +22,7 @@ describe("the text of a picture held in its address", () => {
     ["base64", address(svg)],
     ["percent-coded", "data:image/svg+xml," + encodeURIComponent(svg)],
     ["as it is", "data:image/svg+xml," + svg],
+    ["with a mark that is coded", "data:image/svg+xml;x=%3Bbase64," + encodeURIComponent(svg)],
     ["with a charset", "data:image/svg+xml;charset=utf-8;base64," + b64(svg)],
     ["in Latin-1", "data:image/svg+xml;charset=iso-8859-1;base64," + btoa(svg)],
     ["in UTF-16", "data:image/svg+xml;base64," + wide(false)],
@@ -50,6 +51,10 @@ describe("what a held picture comes to", () => {
     ["an animated link", S(D + '<use><animate attributeName="xlink:href" values="#x;#d"/></use>')],
     ["an animated class", S(P + '<style>.z{fill:url(#p)}</style><rect><set attributeName="class" to="z"/></rect>')],
     ["an id with a blank in it", S(D.replace('"d"', '"d e"') + '<use href="#d e"/>')],
+    ["a custom property", S(P + '<g style="--x:url(#p)"><rect fill="var(--x)"/></g>')],
+    ["a custom property in another", S(P + '<g style="--x:url(#p);--Y:var( --x )"><rect style="fill:var(--Y, red)"/></g>')],
+    ["a custom property given further on", css(".a{fill:var(--x)}</style><style>svg{--x:url(#p)}")],
+    ["a custom property's first value", css('@property --x{syntax:"*";inherits:true;initial-value:url(#p)}rect{fill:var(--x)}')],
     ["an escaped id", S(P.replace('"p"', '"p q"') + `<rect fill="url('#p\\71')"/><rect fill="url('#p q')"/>`)],
     ["the paint of what a marker stands on", S(P + '<marker id="m"><rect fill="context-fill"/></marker><g marker-end="url(#m)"><path fill="url(#p)" d="M0 0L1 1"/></g>')],
     ["a filter's picture of a part", S(D + '<filter id="f"><feImage href="#d"/></filter><rect filter="url(#f)"/>')],
@@ -65,6 +70,21 @@ describe("what a held picture comes to", () => {
     for (const shown of [`<image xlink:href=" ${inner}"/>`.repeat(3), `<g id="i"><image href="${inner}"/></g>` + '<use href="#i"/>'.repeat(2), `<rect style="mask-image:url('${inner}')"/>`.repeat(3), `<style>rect{mask-image:url(${inner})}</style>` + "<rect/>".repeat(3)])
       expect(again(address(S(shown))), shown.slice(0, 40)).toBeGreaterThanOrEqual(3 * 41);
     expect(again(address(S(`<image href="${address(S(`<image href="${inner}"/>`))}"/>`)))).toBeGreaterThanOrEqual(41);
+  });
+
+  it("counts a custom property each time it is read", () => {
+    const filter = `<filter id="f">${"<feOffset/>".repeat(40)}</filter>`;
+    expect(again(address(S(`${filter}<g style="--x:url(#f)"><rect style="filter:${"var(--x) ".repeat(5)}"/></g>`)))).toBeGreaterThanOrEqual(5 * 41);
+    expect(again(address(S(`${filter}<g style="--x:url(#f);--y:var(--x) var(--x);--z:var(--y) var(--y)"><rect style="filter:var(--z)"/></g>`)))).toBeGreaterThanOrEqual(4 * 41);
+  });
+
+  it("takes drawings that use custom properties, and document types, as drawings do", () => {
+    const vars = `<style>:root{--main:red;--soft:var(--main);--fill:url(#p);--shade:url(#s)}rect{fill:var(--fill);filter:var(--shade)}path{stroke:var(--soft)}</style>`;
+    const parts = '<pattern id="p"><rect/><path style="fill:var(--main)"/></pattern><filter id="s"><feFlood flood-color="var(--soft)"/></filter>';
+    expect(pictureDrawsTooMuch(address(S(vars + parts + R)))).toBe(false);
+    const type = '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" [<!ENTITY ns_svg "http://www.w3.org/2000/svg"><!ATTLIST svg xmlns:a CDATA #FIXED "http://ns.adobe.com/a/" xml:space (default|preserve) "preserve"><!ATTLIST g kind CDATA #IMPLIED>]>';
+    expect(pictureDrawsTooMuch(address(S(R, type)))).toBe(false);
+    expect(pictureDrawsTooMuch(address(S(R, type.replace("#IMPLIED", '"a"'))))).toBe(true);
   });
 
   it("keeps the names of a picture inside apart from the picture's own", () => {
