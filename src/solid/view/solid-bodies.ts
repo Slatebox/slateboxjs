@@ -384,11 +384,15 @@ export class Bodies {
     return [...(dash === "dashed" ? [wide * 4, wide * 3] : dash === "dotted" ? [0.1, wide * 2.5] : [0, 0]), from, from + long, ...into(a, points[0]), ...into(b, points[points.length - 1])];
   }
 
+  /** Words alone, standing up: they lean to the side they are read from. */
+  leans = ({ body, on }: Worn) => body.kind === "title" && body.hinge > 0 && on < 0;
+  /** The corners asked for are for a look from behind. */
+  behind = false;
   /** The corners of a thing as it stands, from its place: `tall` is the share of its height it has. null: it has no body. */
   corners(i: number, tall: number): V3[] | null {
     const one = this.worn[i];
     if (!one || /piece|refused/.test(one.body.kind)) return one ? [] : null;
-    const { min, max, raw } = one.body, [hinge, foot, shift, bend, angle] = this.numbers(i), k = Math.min(1, Math.max(0, (tall - LEAST) / (1 - LEAST))), cos = Math.cos(hinge * k), sin = Math.sin(hinge * k), ux = Math.sin(angle), uy = Math.cos(angle), c = raw ? 1 : Math.cos(one.angle), s = raw ? 0 : Math.sin(one.angle), out: V3[] = [];
+    const { min, max, raw } = one.body, [hinge, at, shift, bend, way] = this.numbers(i), round = this.behind && this.leans(one), foot = round ? -at - one.h : at, angle = round ? way + Math.PI : way, k = Math.min(1, Math.max(0, (tall - LEAST) / (1 - LEAST))), cos = Math.cos(hinge * k), sin = Math.sin(hinge * k), ux = Math.sin(angle), uy = Math.cos(angle), c = raw ? 1 : Math.cos(one.angle), s = raw ? 0 : Math.sin(one.angle), out: V3[] = [];
     for (const u of [min[0], max[0]]) for (const v of [min[1], max[1]]) for (const z of [Math.min(0, min[2]), max[2] * (one.thin ?? 1)]) {
       const x = u * c + v * s + (raw ? 0 : one.x), y = v * c - u * s + (raw ? 0 : one.y), h = (z + one.high) * tall;
       if (!hinge) { out.push([x, y, h]); continue; }

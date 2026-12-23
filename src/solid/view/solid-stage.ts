@@ -766,7 +766,10 @@ export class Stage {
 
   frameFor(to: Omit<SolidShot, "frame">, cast: SolidCast, margins: Margins): ViewBox {
     this.dress();
-    const { kit, view } = this, who = new Cast(cast), { spread } = kit.angleOf(to), at = { rise: 1, spread }, lit = this.corners(who, at, cast.lit && new Set(cast.lit)), points = lit.length ? lit : this.corners(who, at);
+    const { kit, view, bodies } = this, who = new Cast(cast), { spread } = kit.angleOf(to), at = { rise: 1, spread };
+    if (bodies) bodies.behind = Boolean(this.more?.behind(to));
+    const lit = this.corners(who, at, cast.lit && new Set(cast.lit)), points = lit.length ? lit : this.corners(who, at);
+    if (bodies) bodies.behind = false;
     return points.length ? (free(to as SolidShot) && this.more?.frameFor(points, to, margins)) || frameFor(kit, points, to, view.screen, margins) : view.frame2d();
   }
 

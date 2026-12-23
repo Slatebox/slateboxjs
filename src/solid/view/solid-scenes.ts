@@ -106,9 +106,13 @@ export class Scenes implements SolidScenes {
   private n = (k: number) => this.stage.whole.at(this.from + k, this.stage.clock);
   high = () => this.n(M.high);
 
-  /** What a note shows on its back (surface in scenes/glsl.ts). */
+  /** Whether what stands with nothing round it leans the other way there. */
+  behind = ({ turn = 0 }: Omit<SolidShot, "frame">) => away(turn) > SIDE;
+  /** What a note shows on its back (surface in scenes/glsl.ts); below zero, a title that leans to whoever reads it, by its height. */
   turns(i: number): number {
-    const one = this.stage.bodies?.worn[i], is = one && this.evenOf(one.body);
+    const one = this.stage.bodies?.worn[i];
+    if (one && this.stage.bodies!.leans(one)) return -one.h;
+    const is = one && this.evenOf(one.body);
     return is?.across ? (is.down ? 0.25 : 0.15) + (one!.body.kind === "relief" ? 1 : 0) : 0;
   }
   private evenOf(body: Body) { let is = this.evens.get(body); if (!is) this.evens.set(body, (is = even(body))); return is; }

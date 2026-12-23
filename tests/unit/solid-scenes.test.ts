@@ -109,4 +109,9 @@ describe("the scenes' shaders", () => {
     expect(LINES.edges(EDGE_V)).toBeTruthy();
     expect(() => words("void main() {}")).toThrow(/does not fit/);
   });
+  it("turns a title with nothing under it to whoever reads it, in every shader that places a note", () => {
+    const { vertex } = stageAnswers(1024);
+    for (const own of [SOLID_V, STICKER_V, EDGE_V, BORDER_V, LINE_V, HEM_V, FLOOR_V]) { const text = everyVertex(vertex + own); expect(text).toContain("if (on.w < -.5 && uFace > .5)"); expect(text.match(/uniform float [^;]*uFace/g)).toHaveLength(1); }
+    expect(words(STICKS.vertex(vertex + STICKER_V))).not.toMatch(/uniform float uFace/);
+  });
 });

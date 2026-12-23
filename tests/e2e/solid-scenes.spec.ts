@@ -135,6 +135,36 @@ test("a card that stands has its words on its back, the right way round, in its 
   for (const c of color) for (const [k, want] of [0x2f, 0x6f, 0xed].entries()) expect(Math.abs(c[k] - want)).toBeLessThanOrEqual(2);
 });
 
+for (const [name, tilts] of Object.entries({ behind: [46], "behind, high up and low": [30, 70] })) test(`a title with nothing under it stands to be read from ${name}, as from the front`, async ({ page }) => {
+  await open(page, "slate=system", [{ ...NOTE, h: 90, text: "Quarterly plan", fontSize: 48, backgroundColor: "transparent", fontColor: "#182033" }]);
+  await page.evaluate(() => (window as any).harness.view.scenes());
+  for (const tilt of tilts) {
+    const pictures: Buffer[] = [], frames: number[] = [];
+    for (const turn of [0, 180]) {
+      frames.push(await page.evaluate(async (to) => { const w = window as any; await w.show(w.whole({ ...to, rise: 1, look: "day" })); const shot = w.whole({ ...to, rise: 1, look: "day" }); await w.show(shot); return shot.frame.height; }, { turn, tilt }));
+      pictures.push(await page.screenshot({ path: test.info().outputPath(`${turn}-${tilt}.png`) }));
+    }
+    const same = await against(page, pictures[0], pictures[1]), mirrored = await against(page, pictures[0], pictures[1], null, 1);
+    console.log("a title from behind, tilt", tilt, same, "mirrored", mirrored, frames);
+    expect(Math.abs(frames[1] / frames[0] - 1)).toBeLessThan(0.02);
+    expect(same.near).toBeGreaterThan(0.95); expect(same.far).toBeLessThan(0.02); expect(mirrored.far).toBeGreaterThan(same.far * 3);
+  }
+});
+
+test("a title changes over to the other side while none of its words are there", async ({ page }) => {
+  await open(page, "slate=system", [{ ...NOTE, h: 90, text: "Quarterly plan", fontSize: 48, backgroundColor: "transparent", fontColor: "#182033" }]);
+  await page.evaluate(async () => { const w = window as any, to = { frame: { x: -200, y: -150, width: 800, height: 500 }, tilt: 46, rise: 1, look: "day" }; w.front = { ...to, turn: 0 }; w.rear = { ...to, turn: 180 }; await w.show(w.rear); await w.show(w.front); w.play(w.rear); });
+  const faces: number[] = [], seen: number[] = [];
+  for (let k = 0; k <= 60; k++) {
+    faces.push(await page.evaluate((u) => { const w = window as any; w.at(u); return w.harness.view.scene.u.uFace.value; }, k / 60));
+    const picture = (await page.screenshot(k % 10 ? {} : { path: test.info().outputPath(`${k}.png`) })).toString("base64");
+    seen.push(await page.evaluate(async (data) => { const image = new Image(); image.src = `data:image/png;base64,${data}`; await image.decode(); const c = document.createElement("canvas"); c.width = image.width; c.height = image.height; const pen = c.getContext("2d")!; pen.drawImage(image, 0, 0); const d = pen.getImageData(0, 0, c.width, c.height).data; let dark = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 110) dark++; return dark; }, picture));
+  }
+  console.log("a title turning round: face", faces.map((f) => f.toFixed(2)).join(" "), "dark pixels", seen.join(" "));
+  expect(seen[0]).toBeGreaterThan(1000); expect(seen[60]).toBeGreaterThan(seen[0] * 0.8);
+  faces.forEach((face, k) => { if (Math.abs(face - 0.5) < 0.05) expect(seen[k]).toBe(0); });
+});
+
 test("from below, what lies in a frame is seen through it, with its words", async ({ page }) => {
   const at = { x: 480, y: 270, width: 480, height: 360 }, pictures: Buffer[] = [];
   for (const text of ["One", ""]) {
