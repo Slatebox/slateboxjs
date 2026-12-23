@@ -1,3 +1,4 @@
+import { REPLACED, VIEW_ONLY } from "./collabShared";
 import { Defs, SVG, Svg } from "@svgdotjs/svg.js";
 import { chromeBoxes, extent, lineWords, turnedBox, type Box } from "./wordsExtent";
 import { Node, NodeOptions } from "./Node";
@@ -1290,17 +1291,11 @@ export class Slate {
 
   /** Broadcast types that change the viewport/presence, not document state. */
   private static readonly NON_UNDOABLE = new Set<string>([
-    "onZoom",
-    "onCanvasMove",
-    "onFollowMeChanged",
-    "onSlateFollowMeChanged",
-    "onSlateHuddleChanged",
-    "onCursorMoved",
-    "onPresenceChanged",
+    ...VIEW_ONLY,
     "onSlateChanged",
     // UndoRedo already moved the history pointer before broadcasting this
     // authoritative state; recording it again would create a duplicate step.
-    "onSlateReplaced",
+    REPLACED,
   ]);
 
   /** Queue onSlateChanged packages until flushEmits() (v1 collab-init timing). */

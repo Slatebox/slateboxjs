@@ -3422,34 +3422,14 @@ export class Node {
     width: number,
     height: number
   ): { x: number; y: number; width: number; height: number } {
-    // Try to extract viewBox from SVG if present
-    const viewBoxMatch = svgContent.match(/viewBox=["']([^"']+)["']/);
-    if (viewBoxMatch) {
-      const viewBoxValues = viewBoxMatch[1].split(/\s+/).map(Number);
-      if (viewBoxValues.length === 4) {
-        return {
-          x: viewBoxValues[0],
-          y: viewBoxValues[1],
-          width: viewBoxValues[2],
-          height: viewBoxValues[3],
-        };
-      }
-    }
-
-    // Try to extract width/height attributes from SVG
-    const widthMatch = svgContent.match(/width=["']([^"']+)["']/);
-    const heightMatch = svgContent.match(/height=["']([^"']+)["']/);
-
-    if (widthMatch && heightMatch) {
-      const svgWidth = parseInt(widthMatch[1]);
-      const svgHeight = parseInt(heightMatch[1]);
-      if (!isNaN(svgWidth) && !isNaN(svgHeight)) {
-        return { x: 0, y: 0, width: svgWidth, height: svgHeight };
-      }
-    }
-
-    // Fallback: assume common icon size
-    return { x: 0, y: 0, width: 24, height: 24 };
+    // What it says of itself: its viewBox, else its width and height.
+    const said = (name: string) => svgContent.match(new RegExp(name + `=["']([^"']+)["']`))?.[1];
+    const box = said("viewBox")?.split(/\s+/).map(Number);
+    if (box?.length === 4) return { x: box[0], y: box[1], width: box[2], height: box[3] };
+    let w = parseInt(said("width")!), h = parseInt(said("height")!);
+    // (neither: a common icon's size)
+    if (isNaN(w + h)) w = h = 24;
+    return { x: 0, y: 0, width: w, height: h };
   }
 
   // Selection Management
