@@ -18,6 +18,6 @@ export function mountSolidView(host: HTMLElement, options: SolidViewOptions): So
     options.onProblem("no_webgl");
     const nothing = () => {}, screen = { width: host.clientWidth || 1, height: host.clientHeight || 1 };
     const place = () => options.startView ?? frameOf({ ...FLAT, ...lookAt({ x: 0, y: 0, width: 800, height: 600 }, screen) }, screen);
-    return { ...NO_STAGE, refresh: nothing, setPeers: nothing, setGhosts: nothing, select: nothing, view: nothing, fit: nothing, setLayers: nothing, cast: nothing, frameFor: place, frame2d: place, destroy: nothing };
+    return { ...NO_STAGE, refresh: nothing, setPeers: nothing, setGhosts: nothing, select: nothing, view: nothing, fit: nothing, setLayers: nothing, cast: nothing, scenes: async () => null, frameFor: place, frame2d: place, destroy: nothing };
   }
 }

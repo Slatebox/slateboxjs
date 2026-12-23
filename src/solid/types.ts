@@ -568,8 +568,9 @@ export interface SolidViewOptions {
 
 /** One camera position while presenting. rise 0 is the flat drawing seen from above, as the 2D canvas shows it; 1 is full height. */
 export interface SolidShot {
-  frame: ViewBox;
-  /** Degrees around the slate, and up from straight down (0) to level (90). */
+  /** z: how high over the slate the middle of the picture is, for a camera that looks along it or up at it. */
+  frame: ViewBox & { z?: number };
+  /** Degrees around the slate, and up from straight down (0) past level (90) to straight up from below (180). */
   turn?: number;
   tilt?: number;
   rise?: number;
@@ -578,6 +579,38 @@ export interface SolidShot {
   /** 0 to 1, as setLayers has it. */
   spread?: number;
   look?: string;
+  /** Instead of the look's own light. */
+  light?: SolidLight;
+  /** What is round the slate, instead of the slate's own background going on for ever. */
+  space?: SolidSpace;
+}
+export interface SolidLight {
+  /** Where it comes from, in degrees round the slate: 0 its right side, 90 its top, 180 its left. */
+  from?: number;
+  /** How high it stands: 90 straight over the slate, 25 as low as it goes. */
+  high?: number;
+  /** 0 soft and with no shadow, 1 as the look has it, 2 hard. */
+  strength?: number;
+  /** -1 cool, 0 white, 1 warm. The place of a lit note's words keeps its color. */
+  warmth?: number;
+}
+export interface SolidSpace {
+  /** Colors as in CSS: overhead, and under the horizon (absent: the same). */
+  top: string;
+  low?: string;
+  /** How much of the slate's own ground lies under the notes, 0 to 1. */
+  floor?: number;
+}
+/** A camera that is free, light and space to set, and moving them by hand. */
+export interface SolidScenes {
+  /** The picture as it is now, to begin a drag from. */
+  now(): SolidShot;
+  /** Follows a hand: the camera, the light and the space are there at the next frame. Nothing is drawn again and nothing is sent but a few numbers. End with a shot(). */
+  hand(to: SolidShot): void;
+  /** The shot after the hand moved so many pixels: never past straight down or straight up, so never upside down. */
+  orbit(to: SolidShot, dx: number, dy: number): SolidShot;
+  /** Where to land when the hand lets go: flat (rise 0) when it is nearly so, a quarter turn when it is nearly there. */
+  snap(to: SolidShot): SolidShot;
 }
 
 /** Who is in the light while presenting. Used by the next shot(), and kept until it is set again. */
@@ -624,7 +657,9 @@ export interface SolidView {
   /** Builds pictures, shaders and the shadow map for this shot out of sight. false: it cannot be shown; stay flat. */
   prepare(to: SolidShot, cast: SolidCast): Promise<boolean>;
   /** The frame that holds these notes, with their height and angle, inside the margins. Right once a prepare() has been answered. Also exported as a pure function. */
-  frameFor(to: Omit<SolidShot, "frame">, cast: SolidCast, margins: Margins): ViewBox;
+  frameFor(to: Omit<SolidShot, "frame">, cast: SolidCast, margins: Margins): ViewBox & { z?: number };
+  /** Presenting: what moves a scene by hand, fetched when asked for. null: there is none to be had. */
+  scenes(): Promise<SolidScenes | null>;
   /** The picture on screen now, for a still. */
   snapshot(width: number, height: number): Promise<Blob>;
   /** The 2D view that shows what the 3D view shows, for going back. */

@@ -84,6 +84,9 @@ const ceilings = {
   // The bodies the notes of a presentation get up in (src/solid/view/solid-bodies.ts): fetched by the stage, so never by
   // a slate, an editing 3D view or a talk that stays flat. New 2026-12-22 (feat/solid-shapes-1222): measured at 77,964 / 32,832, plus 2%.
   'solid-bodies-*.mjs': { raw: 79600, gzip: 33500 },
+  // A free camera, both sides of the notes, light and a space to set (src/solid/view/solid-scenes.ts): fetched by the
+  // stage for the first step that asks for any of it, never for a talk without.
+  'solid-scenes-*.mjs': { raw: 16000, gzip: 7200 },
   'solid-kernel-*.mjs': { raw: 56757, gzip: 16400 },
   'manifold.wasm': { raw: 601953 },
   // The code the main entry shares with operations.mjs (the operation contract, its keys and readers) and with
@@ -468,13 +471,13 @@ for (const file of dist.filter(file => /\.(mjs|wasm)$/.test(file) && !covered.ha
 // 3D (slateboxjs/solid, its view and the mesh kernel) is for a page or a worker that asked for it: no other file imports
 // any of them, the two entries do not import each other, and slateboxjs/solid's own parts are the only files that load
 // one another. Of those, only the shared one comes with the entry: the core, the files and the kernel are import()s.
-// The view fetches its stage (presenting) with an import() too, and the stage the bodies its notes stand up as; editing
-// in 3D fetches neither.
+// The view fetches its stage (presenting) with an import() too, and the stage the bodies its notes stand up as and, for a
+// step that asks for it, a free camera with light and a space; editing in 3D fetches none of them.
 const solidParts = /^solid(-(shared|core|files|kernel)-[\w-]{8})?\.mjs$/
 for (const file of dist.filter(file => file.endsWith('.mjs'))) {
   const text = readFileSync(new URL(file, distDir), 'utf8')
   for (const [, target] of text.matchAll(/["']\.\/(solid(?:-[\w-]+)?\.mjs|manifold\.wasm)["']/g)) {
-    const part = file === 'solid-view.mjs' ? /^solid-stage-[\w-]{8}\.mjs$/ : /^solid-stage-[\w-]{8}\.mjs$/.test(file) ? /^solid-bodies-[\w-]{8}\.mjs$/ : null
+    const part = file === 'solid-view.mjs' ? /^solid-stage-[\w-]{8}\.mjs$/ : /^solid-stage-[\w-]{8}\.mjs$/.test(file) ? /^solid-(bodies|scenes)-[\w-]{8}\.mjs$/ : null
     if (part?.test(target) && new RegExp(`import\\(\\s*["']\\./${target.replace('.', '\\.')}`).test(text)) continue
     if (!(solidParts.test(file) && solidParts.test(target) && target !== 'solid.mjs')) problems.push(`${file} imports ${target}: 3D loads on its own (slateboxjs/solid, slateboxjs/solid/view).`)
   }

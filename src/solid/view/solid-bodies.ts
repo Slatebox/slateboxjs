@@ -44,6 +44,8 @@ export class Bodies {
   /** Whether all are made, for the slate as it is. */
   ready = false;
   private known = new Map<string, Body>();
+  /** Gives a body the side nobody sees from above (./solid-scenes.ts). */
+  close: ((body: Body) => Body) | null = null;
   private level = 0;
 
   constructor(private readonly view: View, private readonly kit: Kit) {
@@ -269,6 +271,7 @@ export class Bodies {
     const { scene, content } = this.view, { entries } = content, sum = (what: (body: Body) => number) => this.worn.reduce((all, one) => all + (one ? what(one.body) : 0), 0);
     // A part nobody made a body for is there as it is.
     this.worn.forEach((one, i) => { const { part, note } = entries[i]; if (!one && part) this.worn[i] = { body: asIs(part.shape), angle: 0, x: 0, y: 0, w: note?.w ?? 1, h: note?.h ?? 1, on: -1, high: 0 }; });
+    if (this.close) for (const one of this.worn) if (one) one.body = this.close(one.body);
     const vertices = sum((b) => b.positions.length / 3), triangles = sum((b) => b.indices.length), lines = sum((b) => b.edges.length / 9);
     const position = new Float32Array(vertices * 3), way = new Int8Array(vertices * 4), item = new Float32Array(vertices), pic = new Float32Array(vertices * 2), rim = new Float32Array(vertices * 2), index = new Uint32Array(triangles), a = new Float32Array(lines * 3), b = new Float32Array(lines * 3), out = new Float32Array(lines * 4);
     let v = 0, t = 0, e = 0, since = 0;

@@ -350,6 +350,7 @@ export class View implements SolidView {
   cast(to: SolidCast) { if (this.stage) this.stage.setCast(to); else void this.staged?.then((stage) => stage?.setCast(to)); }
   async prepare(to: SolidShot, cast: SolidCast) { return (await this.acting()).prepare(to, cast); }
   frameFor(to: Omit<SolidShot, "frame">, cast: SolidCast, margins: Margins): ViewBox { return this.stage?.frameFor(to, cast, margins) ?? this.frame2d(); }
+  async scenes() { return (await this.staged)?.scenes() ?? null; }
   async snapshot(width: number, height: number) { return (await this.acting()).snapshot(width, height); }
 
   // ─── Frames ────────────────────────────────────────────────────────

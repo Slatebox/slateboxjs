@@ -14,6 +14,7 @@ import type { CameraState, V3 } from "./camera";
 import type { Entry, ToDraw } from "./content";
 import type { View } from "./view";
 import type { Bodies } from "./solid-bodies";
+import type { Scenes } from "./solid-scenes";
 import { Cast, type Role } from "./stage/cast";
 import { frameFor } from "./stage/frame";
 import { GLOW, LINE_TEXELS, NOTE_TEXELS, STAGE_FLOOR, STAGE_WORDS, stageAnswers, stageUnder } from "./stage/glsl";
@@ -45,6 +46,8 @@ const FOREVER = 1e7, RAD = Math.PI / 180;
 /** The numbers that are the same for the whole picture, in the order they are kept in; the look's come after them. */
 const N = { x: 0, y: 1, half: 2, turn: 3, tilt: 4, lens: 5, spread: 6, shadow: 7, room: 8, pool: 9, px: 10, py: 11, prx: 12, pry: 13, from: 14, off: 15, rise: 16, look: 17 } as const;
 const WHOLE = N.look + LOOK_SIZE;
+/** Room for the numbers of ./solid-scenes.ts, and what asks for that file: a view from behind, from near the floor or from below, a light or a space of its own. */
+const MORE = 12, free = (to: SolidShot) => Boolean(to.light || to.space) || (to.tilt ?? 0) > 50 || Math.cos((to.turn ?? 0) * RAD) < 0.05;
 const WINDOW_OF: Moving[] = ["travel", "travel", "travel", "angle", "angle", "angle", "angle", "shadow", "room", "pool", "pool", "pool", "pool", "pool", "shadow", "shadow", "height"];
 /** To a note: its foot, its height, its light and how much of it is seen; to a line: how far the light has run and how strong it is. */
 const NOTE = 4, LINK = 2;
@@ -55,7 +58,8 @@ interface Sheets { words: Atlas; fills: Atlas; wordsMap: CanvasTexture | null; f
 interface Standing { role: Role; foot: number; tall: number }
 
 export class Stage {
-  private readonly whole = new Tracks(WHOLE);
+  readonly whole = new Tracks(WHOLE + MORE);
+  readonly order = { N, LOOK_AT, WHOLE };
   private notes = new Tracks(0); private links = new Tracks(0);
   /** By note: when a link's light wakes it (0: it does not) and how long that takes. By line: the way the light runs. */
   private wakes = new Float64Array(0); private wakeLong = new Float64Array(0); private ways: number[] = [];
@@ -64,13 +68,13 @@ export class Stage {
   /** On screen, and for the next step; `on` is the one being drawn. */
   private front: Sheets; private back: Sheets; private on: Sheets;
 
-  private goal: CameraState; private cast = new Cast(); private wanted: SolidCast | null = null;
+  goal: CameraState; private cast = new Cast(); private wanted: SolidCast | null = null;
   private moving: { start: number; ms: number; done: () => void } | null = null;
-  private clock = FOREVER; private last = 0; private shots = 0; private opened = false; private lookName: string | undefined;
-  private took: number[] = []; private tired = 0; private measured = false; private compiled = false; private queue: Promise<unknown> = Promise.resolve(); private counted = 0;
+  clock = FOREVER; private last = 0; private shots = 0; opened = false; lookName: string | undefined;
+  private took: number[] = []; private tired = 0; private measured = false; compiled = false; private queue: Promise<unknown> = Promise.resolve(); private counted = 0;
   private reach = { min: [0, 0, 0] as V3, max: [1, 1, 1] as V3 };
 
-  constructor(private readonly view: View, private readonly kit: Kit) {
+  constructor(readonly view: View, readonly kit: Kit) {
     const { scene, content } = view, { u } = scene;
     this.goal = { ...view.camera };
     const answers = stageAnswers(kit.ROW), numbers = {
@@ -116,7 +120,10 @@ export class Stage {
     this.file.catch(() => { view.problem("load_failed"); this.tell(false); });
     if (view.filled) this.changed();
   }
-  private bodies: Bodies | null = null;
+  bodies: Bodies | null = null;
+  /** Scenes the camera is free in, once a shot has asked for one. Without the file a shot is what it was before there were any. */
+  more: Scenes | null = null; private asked = false; private coming: Promise<Scenes | null> | null = null;
+  scenes(): Promise<Scenes | null> { return (this.coming ??= this.file.then(() => import("./solid-scenes")).then(({ Scenes }) => (this.view.gone ? null : new Scenes(this).begin()), () => null).then((more) => { this.asked = true; return more; })); }
   private readonly file: Promise<void>;
   /** All of its notes' bodies now, for a shot nobody prepared. */
   private dress() { if (this.view.filled && this.bodies && !this.bodies.ready) for (const turn of this.bodies.make()) void turn; }
@@ -207,10 +214,10 @@ export class Stage {
 
   // ─── A shot ────────────────────────────────────────────────────────
 
-  private stateOf = ({ frame, ...to }: SolidShot): CameraState => ({ ...this.kit.FLAT, ...this.kit.lookAt(frame, this.view.screen), ...this.kit.angleOf(to) });
+  stateOf = (to: SolidShot): CameraState => { const at = { ...this.kit.FLAT, ...this.kit.lookAt(to.frame, this.view.screen), ...this.kit.angleOf(to) }; return this.more?.state(to, at) ?? at; };
   private flatOf = (at: CameraState): CameraState => ({ ...at, turn: 0, tilt: 0, lens: 0, rise: 0, light: 0, spread: 0 });
   private calm = () => Boolean(this.view.options.presenting?.calm);
-  private keyOf = (to: SolidShot, cast: SolidCast) => JSON.stringify([this.counted, to.frame, to.tilt ?? 0, to.lens ?? 0, to.spread ?? 0, to.rise ?? 1, cast.up, cast.hidden, this.view.screen]);
+  private keyOf = (to: SolidShot, cast: SolidCast) => JSON.stringify([this.counted, to.frame, to.tilt ?? 0, to.lens ?? 0, to.spread ?? 0, to.rise ?? 1, cast.up, cast.hidden, this.view.screen, this.more && to.turn]);
 
   setCast(to: SolidCast) { this.wanted = { ...to }; }
 
@@ -219,6 +226,7 @@ export class Stage {
     if (view.gone || view.dead) return Promise.resolve();
     // There is nothing to see before the first build.
     if (!view.filled || !this.bodies) return this.ready().then((there) => (there && turn === this.shots ? this.shot(to, how) : undefined));
+    if (free(to) && !this.asked) return this.scenes().then(() => (turn === this.shots ? this.shot(to, how) : undefined));
     this.dress();
     const at = this.stateOf(to), first = !this.opened, kind: Kind = at.rise <= 0 ? "settle" : this.goal.rise <= 0 || first ? "lift" : "move", ms = this.calm() ? 0 : how.ms ?? LENGTH[kind];
     const cast = this.wanted ? new Cast(this.wanted) : this.cast, before = first ? this.flatOf(at) : this.goal;
@@ -256,7 +264,9 @@ export class Stage {
     const [from, off] = at.spread > 0 ? [120, 24] : held ? [98, 33] : to.hops?.length ? [128, 34] : [135, 30], look = lookFor(this.lookName, view.content.dark, { singled, held });
     // The pool goes on from where it is when the light goes out, and so does the look.
     const lights = on ? [(x + x2) / 2, (y + y2) / 2, Math.max(least, ((x2 - x) / 2) * WIDE + 40), Math.max(least, ((y2 - y) / 2) * WIDE + 40), from, off] : [N.px, N.py, N.prx, N.pry, N.from, N.off].map((i) => this.whole.b[i] || 1);
-    return [at.x, at.y, at.half, kit.nearestTurn(this.opened ? this.number(N.turn) : at.turn, at.turn), at.tilt, at.lens, at.spread, on, on, on, ...lights, at.rise, ...(on || !this.whole.b[N.look] ? numbersOf(look) : Array.from(this.whole.b.subarray(N.look)))];
+    const all = [at.x, at.y, at.half, kit.nearestTurn(this.opened ? this.number(N.turn) : at.turn, at.turn), at.tilt, at.lens, at.spread, on, on, on, ...lights, at.rise, ...(on || !this.whole.b[N.look] ? numbersOf(look) : Array.from(this.whole.b.subarray(N.look, WHOLE)))];
+    this.more?.whole(all, at, look);
+    return all;
   }
 
   /** Sends everything on its way to a state and a cast. With no time it is there. */
@@ -265,7 +275,7 @@ export class Stage {
     // A long way in is one swoop with the lift: the travel does not wait for the light.
     const far = kind === "lift" && Math.max(Math.abs(Math.log2(at.half / before.half)), Math.hypot(at.x - before.x, at.y - before.y) / before.half) > 0.3;
     whole.forEach((goal, i) => {
-      const what = WINDOW_OF[i] ?? "room", [from, to] = what === "travel" && far ? [0, windows.travel[1]] : windows[what];
+      const what = WINDOW_OF[i] ?? this.more?.window(i) ?? "room", [from, to] = what === "travel" && far ? [0, windows.travel[1]] : windows[what];
       if (now) this.whole.set(i, goal); else this.whole.bend(i, t, goal, from * ms, to * ms);
     });
     if (now) this.whole.set(N.turn, ((at.turn % 360) + 360) % 360);
@@ -354,7 +364,7 @@ export class Stage {
       put(3, notes.long[k], notes.long[k + 1], notes.long[k + 2], this.wakes[i] || FOREVER * 2);
       put(4, this.wakeLong[i] || 1, notes.a[k + 3], notes.b[k + 3], notes.from[k + 3]);
       put(5, ...this.shift(entry), part && holds.has(part.id) ? 1 : 0);
-      put(6, under ? index.get(`p:${under.id}`) ?? -1 : -1, under?.thickness ?? 0, this.shineOf(entry), 0);
+      put(6, under ? index.get(`p:${under.id}`) ?? -1 : -1, under?.thickness ?? 0, this.shineOf(entry), this.more?.turns(i) ?? 0);
       put(7, uv[0], uv[1], uv[2], uv[3]);
       put(8, hinge, foot, shift, bend);
       put(9, angle, middle, made, thin);
@@ -435,6 +445,7 @@ export class Stage {
     const stickers = this.view.content.stickersOf(todo, sheets.words, sheets.fills);
     sheets.places = this.view.scene.stickerSheet(stickers);
     this.bodies?.finish(sheets.places, stickers);
+    this.more?.places(sheets.places, stickers);
     sheets.key = key;
   }
   private toDraw = (size: Parameters<Bodies["toDraw"]>[0]): ToDraw => (this.bodies ?? this.view.content).toDraw(size);
@@ -460,7 +471,7 @@ export class Stage {
   /** Puts every number where it is at the clock, and the light and the camera with them. */
   private pose() {
     const { view, kit, whole, clock } = this, { scene, content } = view, { u } = scene, n = (i: number) => whole.at(i, clock), L = N.look, three = (name: keyof typeof LOOK_AT, into: number[]) => { for (const k of [0, 1, 2]) into[k] = n(L + LOOK_AT[name] + k); };
-    const s = view.camera = { x: n(N.x), y: n(N.y), z: 0, half: n(N.half), turn: n(N.turn), tilt: Math.max(0, n(N.tilt)), lens: Math.max(0, n(N.lens)), rise: n(N.rise), light: n(N.shadow), spread: n(N.spread) };
+    const s = view.camera = { x: n(N.x), y: n(N.y), z: this.more?.high() ?? 0, half: n(N.half), turn: n(N.turn), tilt: Math.max(0, n(N.tilt)), lens: Math.max(0, n(N.lens)), rise: n(N.rise), light: n(N.shadow), spread: n(N.spread) };
     const light = s.light, share = n(L + LOOK_AT.share), key: V3 = [Math.sin(n(N.off) * RAD) * Math.cos(n(N.from) * RAD), Math.sin(n(N.off) * RAD) * Math.sin(n(N.from) * RAD), Math.cos(n(N.off) * RAD)];
     u.uT.value = clock; u.uRise.value = 1; u.uSpread.value = s.spread;
     u.uLight.value = light; u.uRoom.value = n(N.room); u.uPoolOn.value = n(N.pool);
@@ -488,6 +499,7 @@ export class Stage {
     this.under.visible = scene.hem.visible;
     this.glow.geometry = scene.lines.geometry;
     this.glow.visible = scene.lines.visible && this.links.b.some((_, i) => i % LINK === 1 && this.links.a[i] + this.links.b[i] > 0) && !(view.options.phone && this.tired > 0);
+    this.more?.pose(s);
   }
 
   draw(now: number) {
@@ -541,6 +553,7 @@ export class Stage {
   private async getReady(to: SolidShot, cast: Cast): Promise<boolean> {
     const { view, kit } = this, { content, scene } = view, { renderer } = scene, off = () => view.gone || view.dead;
     if (!(await this.ready()) || off() || this.tired > 2) return false;
+    if (free(to)) { await this.scenes(); if (off()) return false; }
     // Asking for them is what fetches them.
     const at = this.stateOf(to), flat = this.flatOf(at), all = () => this.toDraw(this.sizes([at, flat, ...(this.opened ? [this.goal] : [])], [cast, cast, this.cast]));
     all();
@@ -660,7 +673,7 @@ export class Stage {
     if (this.opened) this.refit(this.goal); else if (this.bodies) void this.dressed();
   }
   /** The same step again, at once: another size of window, new words, pictures that have come. */
-  private refit(at: CameraState) {
+  refit(at: CameraState) {
     this.dress();
     const { moving } = this;
     this.moving = null;
@@ -726,7 +739,7 @@ export class Stage {
   frameFor(to: Omit<SolidShot, "frame">, cast: SolidCast, margins: Margins): ViewBox {
     this.dress();
     const { kit, view } = this, who = new Cast(cast), { spread } = kit.angleOf(to), at = { rise: 1, spread }, lit = this.corners(who, at, cast.lit && new Set(cast.lit)), points = lit.length ? lit : this.corners(who, at);
-    return points.length ? frameFor(kit, points, to, view.screen, margins) : view.frame2d();
+    return points.length ? (free(to as SolidShot) && this.more?.frameFor(points, to, margins)) || frameFor(kit, points, to, view.screen, margins) : view.frame2d();
   }
 
   async snapshot(width: number, height: number): Promise<Blob> {
