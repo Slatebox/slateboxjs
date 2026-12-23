@@ -11,22 +11,25 @@ import type { Item, LineItem, Sticker } from "../../src/solid/view/scene";
 import type { SolidEngine, SolidViewOptions, StoredSlate } from "../../src/solid/types";
 
 const drawn = vi.hoisted(() => ({ scenes: [] as any[], fail: null as Error | null }));
-vi.mock("../../src/solid/view/scene", async (original) => { const { EVERYDAY, FLOOR_F, FLOOR_V, HEM_V, LINE_V, ROW, SOLID_V } = await original<typeof import("../../src/solid/view/scene")>(); return { EVERYDAY, ROW,
+vi.mock("../../src/solid/view/scene", async (original) => { const { EVERYDAY, FLOOR_F, FLOOR_V, HEM_V, LINE_V, ROW, SHADOW_F, SHADOW_V, SOLID_V } = await original<typeof import("../../src/solid/view/scene")>(); return { EVERYDAY, ROW, SHADOW_F, SHADOW_V,
   SolidScene: class {
     canvas = document.createElement("canvas");
-    items: Item[] = []; lines: LineItem[] = []; stickers: Sticker[] = []; states: CameraState[] = []; drawEdges = true; frames = 0; gone = false; ratio = 0; meshed = 0;
+    items: Item[] = []; lines: LineItem[] = [];
+    // The list of them, and the mesh a stage takes their shaders from.
+    stickers: Sticker[] & { material: { vertexShader: string; fragmentShader: string } } = Object.assign([], { material: { vertexShader: "attribute float kind; void main() { LIT_V(more.y, p); }", fragmentShader: "uniform sampler2D uWordSheet;" } });
+    states: CameraState[] = []; drawEdges = true; frames = 0; gone = false; ratio = 0; meshed = 0;
     constructor(public options: { shadows: number }) { if (drawn.fail) throw drawn.fail; drawn.scenes.push(this); }
     setLook() {} sheet() {} shadowsChanged() {} setRibbons() {}
     setItems(items: Item[]) { this.items = items; this.meshed++; }
     moveItems(items = this.items) { this.items = items; }
     moveLines(lines: LineItem[]) { this.lines = lines; }
-    setStickers(stickers: Sticker[]) { this.stickers = stickers; }
+    setStickers(stickers: Sticker[]) { this.stickers = Object.assign([...stickers], { material: this.stickers.material }); }
     resize(_: unknown, ratio: number) { this.ratio = ratio; }
     draw(s: CameraState) { this.frames++; this.states.push(s); }
     dispose() { this.gone = true; }
     // What a stage uses of it: the shaders it changes, the numbers it sends, and a frame, kept as the camera it was drawn from.
     u: any = new Proxy({}, { get: (all: any, name) => (all[name] ??= { value: { set() {} } }) });
-    floor = { material: { vertexShader: FLOOR_V, fragmentShader: FLOOR_F }, position: { set() {} }, scale: { set() {} } }; glassLines = { material: { vertexShader: LINE_V, clone: () => ({}) } }; glassStickers = {};
+    floor = { material: { vertexShader: FLOOR_V, fragmentShader: FLOOR_F }, position: { set() {} }, scale: { set() {} } }; glassLines = { material: { vertexShader: LINE_V, clone: () => ({}) } }; glassStickers = Object.assign([], { material: { ...this.stickers.material } });
     sun = { castShadow: false, shadow: { mapSize: { set() {} } } }; solid = { visible: true, material: { vertexShader: SOLID_V } }; hem = { visible: true, material: { vertexShader: HEM_V, clone: () => ({}) } }; behind = {}; edges = {}; glass = { material: { vertexShader: SOLID_V } }; glassDepth = {}; glassEdges = {}; private aimed: any = null;
     scene = { children: [] };
     mesh(material: object) { return { material }; }
