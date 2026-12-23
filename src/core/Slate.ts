@@ -1,4 +1,3 @@
-import { REPLACED, VIEW_ONLY } from "./collabShared";
 import { Defs, SVG, Svg } from "@svgdotjs/svg.js";
 import { chromeBoxes, extent, lineWords, turnedBox, type Box } from "./wordsExtent";
 import { Node, NodeOptions } from "./Node";
@@ -1540,9 +1539,11 @@ export class Slate {
     // Notify BirdsEye of the new node after a short delay for rendering
     this._nodeNotifyTimeoutId = setTimeout(() => {
       if (!this._destroyed) this.notifyNodeChanged();
-      // A note created from a connector is announced once by that gesture instead.
-      if (!node.announcedByCreator) {
+      // A note created from a connector is announced once by that gesture instead, and one that came before what was
+      // announced last is not: its news would replace newer news.
+      if (!node.announcedByCreator && this._saidAt < at) {
         this.announceAdded(node);
+        this._saidAt = at;
       }
     }, 100);
     this.broadcast("onNodeAdded", {

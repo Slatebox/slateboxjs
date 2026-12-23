@@ -89,6 +89,9 @@ const ceilings = {
   'solid-scenes-*.mjs': { raw: 16000, gzip: 7200 },
   'solid-kernel-*.mjs': { raw: 56757, gzip: 16400 },
   'manifold.wasm': { raw: 601953 },
+  // slateboxjs/draw (a drawing from a description): its own build (vite.draw.config.ts), loaded only by a host that asks
+  // for it, taking the sanitizer from ./operations.mjs. Measured before its first release (19,063 raw), plus a little.
+  'draw.mjs': { raw: 19400, gzip: 8050 },
   // The code the main entry shares with operations.mjs (the operation contract, its keys and readers) and with
   // lines.mjs (the line paths): shared chunks of the main build, counted with the main entry in a plain slate.
   // Measured at their first build (175,802 / 50,728 and 18,873 / 6,320), plus a little.
@@ -319,6 +322,8 @@ const ceilings = {
   // measured size at its first build.
   'canvas-ownSteps-*.mjs': { raw: 4130, gzip: 2022 },
   'ownSteps-*.mjs': { raw: 4164, gzip: 2052 },
+  // The main entry's copy of heldEdits.ts, fetched the same way. Set to its measured size at its first build.
+  'heldEdits-*.mjs': { raw: 6152, gzip: 2505 },
   // An artwork note's drawing (the markup parser and sanitizer, fetched the first time an artwork note is drawn) and the
   // portable and designTools export modes (fetched for the first export in a mode): 13,438 / 5,122 and 17,100 / 5,880 at
   // their first build, plus a little.
@@ -490,6 +495,10 @@ for (const file of dist.filter(file => file.endsWith('.mjs'))) {
   if (/WebGLRenderer|\bdocument\.|@svgdotjs/.test(text)) problems.push('solid.mjs or a part of it carries the view, a DOM call or svg.js: it runs in a worker and on a server.')
   for (const part of ['core', 'files', 'kernel']) if (!new RegExp(`import\\(\\s*["']\\.\\/solid-${part}-[\\w-]+\\.mjs["']\\s*\\)`).test(text)) problems.push(`slateboxjs/solid does not load its ${part} on first use (import of ./solid-${part}-<hash>.mjs).`)
   for (const file of dist.filter(file => /^solid.*\.mjs$/.test(file))) if (/occt|OpenCascade/i.test(read(file).toString('utf8'))) problems.push(`${file} carries OpenCascade: it is a test tool and is never shipped.`)
+}
+// The drawing prompt and its checks (slateboxjs/draw) are for a host that draws, never for a page that shows a slate.
+for (const file of dist.filter(file => file.endsWith('.mjs') && file !== 'draw.mjs')) {
+  if (/["']\.\/draw\.mjs["']/.test(readFileSync(new URL(file, distDir), 'utf8'))) problems.push(`${file} imports draw.mjs: it loads on its own (slateboxjs/draw).`)
 }
 
 const importsOf = name => [...read(name).toString('utf8').matchAll(/\bfrom\s*["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']\s*\)/g)].map(match => match[1] ?? match[2])

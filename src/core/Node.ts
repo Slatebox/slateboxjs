@@ -27,7 +27,7 @@ import { Images } from "./Images";
 import type { MediaNote } from "./MediaNote";
 import { loadMediaNote, mediaNoteNow, partsBuiltIn } from "./slateParts";
 import { Editor } from "./Editor";
-import { drawToolPill, PILL_NEUTRAL, PILL_RADIUS, type PillTool } from "./toolPill";
+import { PILL_NEUTRAL, PILL_RADIUS, toolPill, type PillTool } from "./toolPill";
 import { Links } from "./Links";
 import { Filters } from "./Filters";
 import { refreshNotePaint, removeNotePaint, resizeNotePaint, paintGradientFill, contrastColorOf } from "./Paint";
@@ -2483,9 +2483,6 @@ export class Node {
     const startY = this.options.y ?? y;
     this.options.x = x;
     this.options.y = y;
-    // A new place ends the glide to the one before: left to run, it would carry the note back there.
-    if (this._glide) this._glide.cancelled = true;
-    this._glide = null;
 
     const canAnimate =
       !!duration &&
@@ -2504,9 +2501,9 @@ export class Node {
     }
 
     if (canAnimate) {
-      // Where this glide is heading: what a save, an undo step and an export keep meanwhile
-      // (serializeNode). A governed drag that catches the note on the way stops it.
-      const glide = { x, y, cancelled: false };
+      // Where this glide is heading: what a save, an undo step and an export keep meanwhile (serializeNode). Only the
+      // newest glide moves the note, and a drag that catches it on the way stops it.
+      const glide = { x, y, done };
       this._glide = glide;
       // The plug dots a passing pointer brought up do not glide along: left behind, they would take the next press.
       this.releaseConnHover();
@@ -2537,7 +2534,7 @@ export class Node {
           this.options.y = y;
           this.applyPositionAndRotation();
           this._glide = null;
-          if (callback) callback();
+          done?.();
           this.refreshSelectionDecorations();
         }
       };
@@ -3850,7 +3847,7 @@ export class Node {
     // (which sits ~topOffset(35)+radius(8) ≈ 43px above the node top). Without the
     // extra clearance the pill overlaps and covers that top "create relationship"
     // dot on hover.
-    const bar = drawToolPill(container, "node", cx, topY - (PILL_RADIUS + 28 + 36), tools, Node.drawToolIcon);
+    const bar = toolPill(container, "node", cx, topY - (PILL_RADIUS + 28 + 36), tools);
     this._nodeCog = bar;
     try {
       slate.markersContainer?.front?.();

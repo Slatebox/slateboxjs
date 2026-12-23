@@ -73,6 +73,11 @@ try {
     'solid/package.json',
     'solid/view/index.js',
     'solid/view/package.json',
+    'dist/draw.mjs',
+    'dist/draw.cjs',
+    'dist/draw/index.d.ts',
+    'draw/index.js',
+    'draw/package.json',
     'dist/shapes.mjs',
     'dist/shapes.cjs',
     'dist/shapes/index.d.ts',
@@ -152,6 +157,7 @@ import { mountWorkshop } from 'slateboxjs/workshops/mount'
 import { applyPlanToJSON, type SlateOperationPlan } from 'slateboxjs/operations'
 import { SolidRefusal, loadSolids, type SolidEngine, type SolidModel } from 'slateboxjs/solid'
 import { mountSolidView, type SolidView } from 'slateboxjs/solid/view'
+import { drawSvg, drawingPlan, type DrawResult } from 'slateboxjs/draw'
 import { DraggableRenderer, type Draggable, type DragSpecBuilder, produceAmb } from 'slateboxjs/dragology'
 import { Slate as CanvasSlate } from 'slateboxjs/canvas'
 const readOnly: InstanceType<typeof CanvasSlate> = new CanvasSlate(document.createElement('div'), { enabled: false })
@@ -159,6 +165,8 @@ void readOnly.isDrawingLine()
 const toStep = async () => { const { checkSolids, resolveSolids, writeSolids } = await loadSolids(), model: SolidModel = resolveSolids({ options: {}, nodes: [] }); if (checkSolids(model, { for: 'cad' }).ok) return (await writeSolids(model, { format: 'step', name: 'Bracket' })).bytes; throw new SolidRefusal([]) }
 const show = (engine: SolidEngine): SolidView => mountSolidView(document.createElement('div'), { slate: { options: {}, nodes: [] }, engine, readOnly: true, phone: false, onSelect() {}, onEdit() {}, onOpenIn2D() {}, onProblem() {} })
 void [toStep, show]
+const drawn: Promise<DrawResult> = drawSvg({ describe: 'a kite', generate: async (prompt) => prompt })
+void drawn.then((d) => { if (d.ok) { const plan: SlateOperationPlan = drawingPlan(d, { x: 0, y: 0 }); void plan } })
 const fieldNotes = validateWorkshop({
   version: 1, title: 'Sound check', lanes: [{id:'notes', label:'Notes'}, {id:'check', label:'Rehearsal', capacity:2}],
   cards: [{id:'cue', label:'Try a headphone cue', laneId:'notes'}]

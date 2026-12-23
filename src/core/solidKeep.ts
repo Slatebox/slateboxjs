@@ -9,17 +9,18 @@
  *   nothing), and a clear someone means always comes from a page that knows the field. For the others this page's own values stand, for the slate, for every note
  *   on both, and for a note that was here until it was deleted.
  * - Sizes. Such a page draws a note under 20 units at 20 (a saved run is stored for it that way).
- * - Notes. A run an agent saved is drawn by every page itself and is never in the room, so a page may lack notes of one: an
- *   older page could not draw it, or this page opened the stored slate after it. A replacement takes away only what its page
- *   took away (data.removed), and what the room was told of.
+ * - Notes. A run an agent saved is drawn by every page itself and is never in the room, so a page may lack notes of one. A
+ *   replacement whose list of the notes that are gone is whole (data.removedInFull, heldEdits.nameGone) takes away only
+ *   those, and what the room was told of. Without that mark nobody can tell, and the note goes from this screen.
  *
  * A replacement from an older page is then written to the room again with those values and this page's number, under the same
  * key and stamp: a page that joins later starts from it, and every page that has applied it takes only what it did not have
  * (takeKept). `kept` says so, with the ids of the notes put back, and a document that has them says so too
  * (options.collabBaseline.kept).
  *
- * A page that is only now joining has just opened the stored slate: it keeps the same things on its own screen, and neither
- * writes to the room nor has its host save. Fetched as the room is joined (collabRoom.joinRoom).
+ * A page that is only now joining has just opened the stored slate: it keeps the fields and sizes on its own screen, and
+ * neither writes to the room nor has its host save. (Which notes of the stored slate stay is heldEdits.keepUnknown's to say.)
+ * Fetched as the room is joined (collabRoom.joinRoom).
  */
 import type { SlatePackage } from "./SlatePackage";
 import { REPLACED, withoutNote, type RoomEntry, type Stamp } from "./collabShared";
@@ -67,21 +68,6 @@ export function hear(collab: any, pkg: SlatePackage): void {
   (collab.heard ??= []).push({ ...pkg, was: collab.slate.nodes?.one?.(pkg.data?.id)?.options });
 }
 
-/**
- * This page's replacement is about to take the place of what is in the room. The notes that one took away, and those deleted
- * since, go in its `removed` too: someone may open a stored slate that still has them.
- */
-export function takenAway(collab: any, data: any): void {
-  if (!data.removed) return;
-  const before = new Set<string>(data.removed);
-  collab.collabMap.forEach(({ type, data: old }: any) => {
-    for (const id of type === REPLACED ? old.removed ?? [] : type === "onNodeDeleted" ? [old.id] : []) before.add(id);
-  });
-  // One of them that this replacement has is back.
-  const has = new Set((parsed(data.snapshot)?.nodes ?? []).map(idOf));
-  data.removed = [...before].filter((id) => !has.has(id));
-}
-
 /** Whether the room was ever told of note `id`: it was added or deleted there, or a page's own replacement held it. */
 const toldOf = (collab: any, id: string): boolean =>
   heardOf(collab).some((pkg) =>
@@ -119,10 +105,10 @@ export function keepSolid(collab: any, entry: Entry, joining: boolean): boolean 
       if (keep(from, options, fieldsSince(known, "note")) || sides.length) changed = true;
     }
   }
-  // The notes a replacement would take away. Only an undo or a redo is drawn from a history that may lack a note.
+  // The notes a replacement would take away, and does not name: its page never had them.
   const has = new Set((snapshot.nodes ?? []).map(idOf));
   const going = (slate.nodes.allNodes ?? []).filter((note: any) => !has.has(note.options.id));
-  if (going.length && (joining || (known ? sent.removed : /^(un|re)do$/.test(sent.action)))) {
+  if (going.length && !joining && sent.removedInFull === true) {
     const aside = new Set<unknown>([...(sent.removed ?? []), ...(sent.held ?? []), ...(collab.trades?.keys() ?? []), ...(collab.ownTrades?.keys() ?? [])]);
     const now = parsed(slate.exportJSON());
     for (const { options: { id } } of going) if (!aside.has(id) && !collabMap.has("trade:" + id) && !toldOf(collab, id)) stays.add(id);

@@ -62,14 +62,15 @@ export function summarizeSlate(input: any): SlateSummary {
       width: Number(read.width ?? 120),
       height: Number(read.height ?? 80),
       ...Object.fromEntries(WHEN_SET.filter((key) => read[key] && read[key].length !== 0).map((key) => [key, read[key]])),
-      ...(isInkNote(node.options) ? { ink: node.options.ink.tool as "pen" | "highlighter" } : {}),
+      ...(isInkNote(node.options) && { ink: node.options.ink.tool as "pen" | "highlighter" }),
     };
   });
   const connections = allConnectors(slate)
-    .filter(({ association }) => !markers.has(association.parentId) && !markers.has(association.childId))
+    .map(({ association }) => association)
+    .filter((line) => !markers.has(line.parentId) && !markers.has(line.childId))
     .slice(0, 250)
-    .map(({ association }) => {
-      const read = readConnector(association);
+    .map((line) => {
+      const read = readConnector(line);
       return {
         id: read.id,
         from: read.from,

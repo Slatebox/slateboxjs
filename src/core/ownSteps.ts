@@ -152,7 +152,7 @@ export const stepMethods = {
    * this page has the room.
    */
   roomTime(this: any): number | undefined {
-    if (!this.collabMap || this.joining) return undefined;
+    if (!this.collabMap || !this.joined) return undefined;
     let last = 0;
     // (what it could not send yet is not in the room)
     this.collabMap.forEach(({ timestamp, away, clientID }: any) => {

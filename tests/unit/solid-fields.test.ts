@@ -20,6 +20,7 @@ import { Slate } from "../../src/core/Slate";
 import { applySlateOperations } from "../../src/core/SlateOperations";
 import * as keeper from "../../src/core/solidKeep";
 import { stepMethods } from "../../src/core/ownSteps";
+import { heldMethods } from "../../src/core/heldEdits";
 
 const { KEPT_OPTIONS } = keeper;
 
@@ -395,17 +396,20 @@ function page(room: Y.Doc, clientID: number, state: { options?: any; notes?: Rec
   doc.clientID = clientID;
   const map = doc.getMap<any>("collabPackages");
   let notes: Record<string, any> = Object.fromEntries(Object.entries(state.notes ?? {}).map(([id, options]) => [id, { options: { id, ...options }, relationships: { associations: [] } }]));
+  const stored = Object.keys(notes); // (what the server handed over: every note of a page that has just opened the slate)
   const host: any = {
-    options: { id: "s1", events: {}, ...state.options },
+    options: { id: "s1", events: { onStoredNotes: () => stored }, ...state.options },
     nodes: { one: (id: string) => notes[id], get allNodes() { return Object.values(notes); } },
     exportJSON: () => JSON.stringify({ options: { ...host.options, events: undefined }, nodes: Object.values(notes) }),
     isReadOnly: () => !!state.readOnly,
     emitSlateChange: vi.fn(),
-    undoRedo: { beforeRemote: vi.fn(() => null), absorbRemote: vi.fn() },
+    // (what heldEdits puts back is drawn by the slate itself)
+    invoker: { onNodeAdded: ({ data }: any) => [data.nodeOptions].flat().forEach((options: any) => (notes[options.id] = { options, relationships: { associations: [] } })) },
+    undoRedo: { beforeRemote: vi.fn(() => JSON.parse(host.exportJSON())), absorbRemote: vi.fn() },
   };
   const collab: any = new Collab(host);
   // `joins`: it has just opened a stored slate, and the room as it is reaches it now (collabRoom.joinRoom).
-  Object.assign(collab, stepMethods, { doc, collabMap: map, clientID, keeper, joining: !!state.joins, synced: true });
+  Object.assign(collab, stepMethods, heldMethods, { doc, collabMap: map, clientID, keeper, joined: !state.joins, holding: !!state.joins, synced: true });
   collab.handleRemotePackage = (pkg: any) => {
     if (pkg.type === "onNodeOptionsChanged") Object.assign(notes[pkg.data.id].options, pkg.data.options);
     if (pkg.type === "onNodeResized") Object.assign(notes[pkg.data.id].options, { width: pkg.data.width, height: pkg.data.height });
@@ -426,7 +430,10 @@ function page(room: Y.Doc, clientID: number, state: { options?: any; notes?: Rec
       Y.applyUpdate(room, Y.encodeStateAsUpdate(doc, Y.encodeStateVector(room)));
       Y.applyUpdate(doc, Y.encodeStateAsUpdate(room, Y.encodeStateVector(doc)));
       for (let i = 0; i < 20; i++) await new Promise((done) => setTimeout(done, 0));
-      collab.joining = false;
+      if (!collab.joined) {
+        collab.joined = true;
+        collab.roomIsHere();
+      }
     },
     solid: (id: string) => fieldsOf(notes[id].options),
     has: (id: string) => id in notes,
@@ -444,8 +451,8 @@ function page(room: Y.Doc, clientID: number, state: { options?: any; notes?: Rec
   };
 }
 /** An undo as a page sends it; `older` puts it in the room as an engine from before 3D writes it, with no mark. */
-const undoFrom = (from: ReturnType<typeof page>, notes: any[], options: any = {}, older = false, removed?: string[]) => {
-  const pkg = { type: "onSlateReplaced", data: { action: "undo", ...(removed && { removed }), snapshot: JSON.stringify({ options: { id: "s1", ...options }, nodes: notes }) } };
+const undoFrom = (from: ReturnType<typeof page>, notes: any[], options: any = {}, older = false, removed?: string[], removedInFull?: boolean) => {
+  const pkg = { type: "onSlateReplaced", data: { action: "undo", ...(removed && { removed }), ...(removedInFull !== undefined && { removedInFull }), snapshot: JSON.stringify({ options: { id: "s1", ...options }, nodes: notes }) } };
   if (!older) return from.collab.send(pkg);
   for (const key of [...from.map.keys()]) from.map.delete(key);
   from.map.set("old-undo", { ...pkg, clientID: from.collab.clientID, timestamp: 5_000_000_000_000 });
@@ -621,14 +628,14 @@ describe("notes an undo does not know of", () => {
     expect(here.replacement().data.removed).toEqual(["c"]);
   });
 
-  it("a page before 3D that could not draw a run does not take its notes away by an undo, for those here and those who join; nor a note typed here it had not had", async () => {
+  it("a page before 3D that could not draw a run does not take its notes away by an undo that says all it takes away, for those here and those who join; nor a note typed here it had not had", async () => {
     const [here, old] = [page(room, 10, two()), page(room, 20)];
     here.drawn("bore", { ...HOLE, width: 10, height: 10 });
     here.collab.send({ type: "onNodeAdded", data: { id: "typed" } });
     here.drawn("typed");
     await here.sync();
     await old.sync();
-    undoFrom(old, [note("a"), note("b")], {}, true);
+    undoFrom(old, [note("a"), note("b")], {}, true, [], true);
     await old.sync();
     await here.sync();
     await here.sync();
@@ -638,6 +645,23 @@ describe("notes an undo does not know of", () => {
     await late.sync();
     expect(late.ids()).toEqual(["a", "b", "bore", "typed"]);
     expect(late.solid("bore")).toEqual(HOLE);
+  });
+
+  it.each([["no list", undefined, undefined], ["a list that is not all there is", [], false]])("an undo with %s puts no note back here or for those who join: nobody can tell one that is gone from one its page never had", async (_what, removed, full) => {
+    const [here, old] = [page(room, 10, two()), page(room, 20)];
+    here.drawn("agents", { ...HOLE });
+    await here.sync();
+    await old.sync();
+    undoFrom(old, [note("a"), note("b", ALL)], {}, true, removed as any, full);
+    await old.sync();
+    await here.sync();
+    await here.sync();
+    expect(here.ids()).toEqual(["a", "b"]);
+    // (what it does not know of is kept all the same)
+    expect(here.solid("a")).toEqual(fieldsOf(two().notes.a));
+    const late = page(room, 30, { notes: { ...two().notes, agents: { ...HOLE } }, joins: true });
+    await late.sync();
+    expect(late.ids()).toEqual(["a", "b"]);
   });
 
   it("a hole it deletes and takes back is a hole again, here and for someone who joined between", async () => {

@@ -49,9 +49,9 @@ function lineChangeId(pkg: SlatePackage): string | null {
 }
 
 /** A change of a note's words (one of their formatting alone carries no text). */
-const isLabel = (pkg: SlatePackage) => pkg.type === "onNodeTextChanged" && typeof pkg.data?.text === "string";
+const isLabel = (pkg: SlatePackage) => pkg?.type === "onNodeTextChanged" && typeof pkg.data?.text === "string";
 
-const byStamp = (a: RoomEntry, b: RoomEntry) =>
+export const byStamp = (a: RoomEntry, b: RoomEntry) =>
   compareStamps(stampOf(a.key, a.pkg), stampOf(b.key, b.pkg));
 
 /**
@@ -108,42 +108,33 @@ const saysMore = (data: object) => Object.keys(data).some((field) => field !== "
 /** The one room entry that holds the latest z-order. */
 const NODE_ORDER_KEY = "node-order";
 
-/** When the host put an earlier version back that this slate still is (its mark, by the restore), or 0. */
-export const restoredAt = (o: any): number => {
-  const mark = o?.collabBaseline;
-  return mark && mark.id === o.id && /^restored_/.test(mark.k) ? mark.t : 0;
-};
-
 export const roomMethods = {
   /** The room itself (init's second half, once the room's code is here): yjs, the host's details, the provider and presence. */
   async joinRoom(this: any): Promise<void> {
     this.relayGaveUp = false;
     this.renewedInPlace = false;
     this.authFailures = 0;
-    // What this person changes until the room is in hand (heldEdits.ts): asked for beside yjs, here before the room says anything.
-    const held = import("./heldEdits");
-    held.catch(() => {});
     try {
       // Lazy dynamic imports keep yjs optional at install time while letting
       // the CONSUMER's bundler resolve the specifiers (a Function()-wrapped
       // import is invisible to bundlers and can never resolve in a browser).
       // Hosts may also inject the modules directly via options.
-      // Started together, so joining waits for one round trip and not for three. The last is what an undo from the room must
-      // not take away (solidKeep.ts), and what it changed itself (ownSteps.ts): in hand before the room is.
-      const [Y, { WebsocketProvider }, keeper, own] = (await Promise.all([
+      // Started together, so joining waits for one round trip and not for three. The last are what an undo from the room must
+      // not take away (solidKeep.ts), what it changed itself (ownSteps.ts), and what this person changes until the room is in
+      // hand (heldEdits.ts): here before the room says anything.
+      const [Y, { WebsocketProvider }, keeper, own, { heldMethods }] = (await Promise.all([
         this.options.Y || import(/* @vite-ignore */ "yjs" as any),
         this.options.WebsocketProvider ? this.options : import(/* @vite-ignore */ "y-websocket" as any),
         import("./solidKeep").catch(console.warn),
         import("./ownSteps").catch(console.warn),
+        import("./heldEdits"),
       ])) as any[];
       this.keeper = keeper;
-      Object.assign(this, own?.stepMethods);
+      Object.assign(this, own?.stepMethods, heldMethods);
 
       // The slate was destroyed while the modules loaded (the page navigated away): nothing to join.
       if (!this.slate?.options) return;
 
-      // Until the first exchange with the relay is done this slate is the stored one, just opened.
-      this.joining = true;
       // Create Y.Doc
       this.doc = new Y.Doc();
       this.clientID = this.doc.clientID;
@@ -173,16 +164,8 @@ export const roomMethods = {
       }
       if (userBaseData) {
         this.userBaseData = userBaseData;
-        const { websocketUrl: wsUrl, websocketParams: wsParams, refreshWebsocketParams: refresh, userName, color: userColor, personKey } = userBaseData;
-        Object.assign(
-          this.options,
-          wsUrl && { wsUrl },
-          wsParams && { wsParams },
-          typeof refresh === "function" && { refreshWebsocketParams: refresh },
-          userName && { userName },
-          userColor && { userColor },
-          personKey && { personKey: String(personKey) },
-        );
+        for (const [to, from = to] of [["wsUrl", "websocketUrl"], ["wsParams", "websocketParams"], ["refreshWebsocketParams"], ["userName"], ["userColor", "color"], ["personKey"]])
+          this.options[to] = userBaseData[from] || this.options[to];
       }
 
       this.useCredentials(this.options.wsParams);
@@ -365,6 +348,7 @@ export const roomMethods = {
     // therefore written without sight of it or after it, and is applied on
     // top of it (see rebuildFrom).
     if (pkg.type === REPLACED) {
+      this.heldForRoom = []; // (an undo before the first sync: the slate it sends has what is held, less what it took back)
       // The notes whose trade this person has on its way (an undo of a trade holds it before its
       // replacement goes out): until that trade is saved and the room told, the replacement says
       // nothing about whether they are notes (see rebuildFrom).
@@ -381,8 +365,7 @@ export const roomMethods = {
         const missing = this.lacking.filter((name: string) => !(name in options));
         if (missing.length) data.leftOut = [...new Set([...(data.leftOut ?? []), ...missing])];
       }
-      const entry = { ...pkg, data, clientID: this.clientID, timestamp: this.tick(), ...away };
-      this.keeper?.takenAway(this, data);
+      const entry = { ...pkg, data: this.nameGone?.(data) ?? data, clientID: this.clientID, timestamp: this.tick(), ...away };
       this.inOneStep(() => {
         this.pruneBeforeSlateReplacement();
         this.collabMap.set(key, entry);
@@ -441,7 +424,7 @@ export const roomMethods = {
    * was not drawn yet and was lost, and a replacement written by one client
    * could land on top of later work by another.
    */
-  applyRemoteChanges(this: any, keys: Iterable<string>, joining = this.joining): void {
+  applyRemoteChanges(this: any, keys: Iterable<string>, joining = !this.joined): void {
     // The slate is still loading: what it is built on, and so what belongs on top of it, is only known once it has.
     // The room's names for the changes are kept meanwhile, each once, so a load that takes long keeps no more than the room
     // itself does. What was in the room as this page joined goes first (a restore's mark is only for those).
@@ -500,13 +483,13 @@ export const roomMethods = {
     this.run(() => {
       const before = documentChanged ? this.beforeRemote() : null;
       const pending = this.applySorted(changes);
-      const done = () => {
+      const drawn = () => {
         this.scheduleTradeFix();
         if (documentChanged) this.afterRemote(before);
         // Notes moved, came or went: a view cull indexes them again (core/viewCull.ts).
         (this.slate as any)?.viewCull?.refresh();
       };
-      const done = (): Promise<void> | void => (documentChanged && this.heldForRoom.length ? this.layHeld().then(drawn) : drawn());
+      const done = (): Promise<void> | void => (documentChanged && this.heldForRoom.length ? this.layHeld(false, joining).then(drawn) : drawn());
       return pending ? pending.then(done) : done();
     });
   },
@@ -599,10 +582,8 @@ export const roomMethods = {
         // One package that cannot be applied must not take the rest of the room with it.
         console.warn("COLLAB_DEBUG: could not apply", pkg.type, error);
       }
-      if (typeof (pending as any)?.then === "function") {
-        const next = () => this.applyInOrder(entries, latestLabel, i + 1);
-        return (pending as any).then(next, next);
-      }
+      const next = () => this.applyInOrder(entries, latestLabel, i + 1);
+      if (pending) return pending.then(next, next);
     }
   },
 
@@ -655,6 +636,7 @@ export const roomMethods = {
     };
     await apply(replacement.pkg);
     if (!this.collabMap || !this.slate) return;
+    this.keepUnknown?.(before, replacement.pkg.data);
     this.lacking = Array.isArray(leftOut) ? leftOut.filter((name) => typeof name === "string" && (this.slate.options as any)[name] === undefined) : [];
     // Loading the replacement put its own (older) marker back into the options.
     this.adoptBaseline(replacement.stamp);
@@ -674,7 +656,7 @@ export const roomMethods = {
     await this.applySorted(rest);
     // The replacement may hold a note as it was before a trade the room was not told of.
     await this.enforceStaleTrades();
-    if (this.heldForRoom.length) await this.layHeld(true);
+    if (this.heldForRoom.length) await this.layHeld(true, joining);
     this.afterRemote(before);
     this.scheduleTradeFix();
     // The host stored this client's own undo a moment ago, and that save may
@@ -691,8 +673,10 @@ export const roomMethods = {
     this.synced = synced;
     if (!synced) return;
     this.awayFrom = null;
-    this.joining = false;
     this.authFailures = 0;
+    this.joined = true;
+    // Once what came with this first exchange is drawn (after a load: once that is, see applyRemoteChanges).
+    if (this.holding && !this.early) this.run(() => this.roomIsHere());
     this.scheduleTradeFix();
   },
 
@@ -729,26 +713,22 @@ export const roomMethods = {
 
   /** Take replacements that lost to a later one out of the room. */
   dropOlderReplacements(this: any, keep: { key: string } | null): void {
-    this.inOneStep(() =>
-      this.dropPackages((pkg: SlatePackage, key: string) => pkg?.type === REPLACED && key !== keep?.key && this.toBaseline(stampOf(key, pkg)) < 0)
-    );
+    this.dropFromRoom((pkg: SlatePackage, key: string) => pkg.type === REPLACED && key !== keep?.key && this.toBaseline(stampOf(key, pkg)) < 0);
   },
 
-  /** Write to the room so that everyone else sees all of it at once. */
+  /** Several writes to the room as one step for everyone else. */
   inOneStep(this: any, write: () => void): void {
     if (this.doc) this.doc.transact(write);
     else write();
   },
 
-  /** Take the packages `which` names out of the room. */
-  dropPackages(this: any, which: (pkg: any, key: string) => unknown): void {
-    quietly(() => {
-      const keys: string[] = [];
-      this.collabMap.forEach((pkg: any, key: string) => {
-        if (which(pkg, key)) keys.push(key);
-      });
-      for (const key of keys) this.collabMap.delete(key);
+  /** Take the packages out of the room that `which` picks, in one step. (An empty entry has no type: a whole slate takes it along.) */
+  dropFromRoom(this: any, which: (pkg: any, key: string) => unknown): void {
+    const keys: string[] = [];
+    this.collabMap?.forEach((pkg: any, key: string) => {
+      if (which(pkg ?? 0, key)) keys.push(key);
     });
+    if (keys.length) this.inOneStep(() => keys.forEach((key) => this.collabMap.delete(key)));
   },
 
   // The room is replayed on every reload, in no fixed order, on top of the
@@ -758,7 +738,7 @@ export const roomMethods = {
   // (NodesManager.applyOrder) leaves notes added since in their places.
   storeNodeOrder(this: any, entry: SlatePackage): void {
     this.inOneStep(() => {
-      this.dropPackages((old: SlatePackage) => Z_ORDER_PACKAGES.has(old.type));
+      this.dropFromRoom(({ type }: any) => Z_ORDER_PACKAGES.has(type));
       this.collabMap.set(NODE_ORDER_KEY, entry);
     });
   },
@@ -775,11 +755,8 @@ export const roomMethods = {
         if (oldKey === labelKey || old?.type !== "onNodeTextChanged" ||
             old.data?.id !== id || old.data.text === undefined) return;
         const { text: previousText, ...remaining } = old.data;
-        if (saysMore(remaining)) {
-          this.collabMap.set(oldKey, { ...old, data: remaining });
-        } else {
-          this.collabMap.delete(oldKey);
-        }
+        if (saysMore(remaining)) this.collabMap.set(oldKey, { ...old, data: remaining });
+        else this.collabMap.delete(oldKey);
       });
       if (Object.keys(style).length) this.collabMap.set(key, { ...entry, data: { id, ...style } });
       this.collabMap.set(labelKey, { ...entry, data: { id, text } });
@@ -794,13 +771,13 @@ export const roomMethods = {
    * carry data.id; move/batch packages use array data and are left alone.
    */
   pruneNodePackages(this: any, nodeId: string): void {
-    this.dropPackages((val: any) => val?.data?.id === nodeId && val.type !== "onNodeDeleted");
+    this.dropFromRoom(({ type, data }: any) => data?.id === nodeId && type !== "onNodeDeleted");
   },
 
   /** Remove the mutation replay log before installing a full-state baseline. */
   pruneBeforeSlateReplacement(this: any): void {
     // What the room was told of trades stays: the replacement is drawn from a slate that had them.
-    this.dropPackages((val: any) => val?.type !== TRADED);
+    this.dropFromRoom(({ type }: any) => type !== TRADED);
   },
 
   /**
@@ -812,9 +789,8 @@ export const roomMethods = {
    * decided the winner.
    */
   pruneSupersededLineProperty(this: any, data: any): void {
-    if (!data || Array.isArray(data) || data.prop == null) return;
-    this.dropPackages((val: any) =>
-      val?.type === "onLinePropertiesChanged" && ["id", "associationId", "prop"].every((key) => val.data?.[key] === data[key]));
+    if (data?.prop == null) return;
+    this.dropFromRoom(({ type, data: old }: any) => type === "onLinePropertiesChanged" && old && ["id", "associationId", "prop"].every((name) => old[name] === data[name]));
   },
 
   /** Remove every rendered remote cursor (drops/reconnects, disconnect). */

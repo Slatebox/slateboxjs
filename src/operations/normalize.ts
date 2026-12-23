@@ -59,7 +59,7 @@ export function normalizePlan(plan: unknown): NormalizedPlan {
     if (at && isObject(next[at])) {
       for (const field of Object.keys(ALIGN_FIELDS)) {
         const read = alignWord(field, next[at][field]);
-        if (read === undefined) continue;
+        if (!read) continue;
         changes.push(`${prefix} ${at}.${field} ${JSON.stringify(next[at][field])} read as "${read}".`);
         next[at] = { ...next[at], [field]: read };
       }

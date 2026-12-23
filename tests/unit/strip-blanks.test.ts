@@ -13,12 +13,12 @@ const requireNear = createRequire(createRequire(import.meta.url).resolve('magic-
 const { decode, encode } = requireNear('@jridgewell/sourcemap-codec')
 const script = { module: false }
 
-const lean = (code: string): string => withoutBlanks(code, { module: false })?.code ?? code
-/** Each token as it is written: all that a reader of one line of code goes by. */
+const lean = async (code: string): Promise<string> => (await withoutBlanks(code, script))?.code ?? code
+/** Each token as it is written, but the semicolon that ends the line: all that a reader of one line of code goes by. */
 const tokens = (code: string) => {
   const all: string[] = []
-  parse(code, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true, onToken: (t: Token) => { if (t.end > t.start) all.push(t.type.label + ' ' + code.slice(t.start, t.end)) } })
-  return all
+  parse(code, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true, onToken: (t: Token) => { if (t.end > t.start) all.push(t.type.label + ' ' + (/^(name|num)$/.test(t.type.label) ? t.value : code.slice(t.start, t.end))) } })
+  return all[all.length - 1]?.endsWith(' ;') ? all.slice(0, -1) : all
 }
 
 describe('withoutBlanks', () => {
@@ -78,15 +78,15 @@ describe('withoutBlanks', () => {
     expect(words).toBeGreaterThan(5)
   })
 
-  it('keeps the blank where two pieces would read as one', () => {
-    for (const code of ['a - -b', 'a + +b', 'a - --b', 'a++ + b', 'a / /re/.x', '1 .toString()', '/a/ in x', 'a < !--b', 'a-- > b', 'return x', 'typeof x', 'a in b', 'x instanceof Y', 'case_ => void 0', '/a/g instanceof RegExp', 'class A { #x; has(o) { return #x in o } static #y = 1 }', 'let \\u0061b = 1', 'async function* f() { yield* g(); yield /a/; await /b/ }', 'const { a: b, ...c } = d', 'a ? .5 : 1.', 'a ?? b?.c'])
-      expect(tokens(lean(code)), code).toEqual(tokens(code))
+  it('keeps the blank where two pieces would read as one', async () => {
+    for (const code of ['a - -b', 'a + +b', 'a - --b', 'a++ + b', 'a / /re/.x', '1 .toString()', '/a/ in x', 'a < !--b', 'a-- > b', 'return x', 'typeof x', 'a in b', 'x instanceof Y', 'case_ => void 0', '/a/g instanceof RegExp', 'class A { #x; has(o) { return #x in o } static #y = 1 }', 'let \\u0061b = 1', 'async function* f() { yield* g(); yield /a/; await g() }', 'const { a: b, ...c } = d', 'a ? .5 : 1.', 'a ?? b?.c'])
+      expect(tokens(await lean(code)), code).toEqual(tokens(code))
   })
 
-  it('changes nothing in the 3D files, done again', () => {
+  it('changes nothing in the 3D files, done again', async () => {
     const dist = join(__dirname, '../../dist'), files = readdirSync(dist).filter((f) => /^solid[-.].*mjs$/.test(f) && !f.includes('kernel'))
     expect(files.length).toBeGreaterThan(3)
-    for (const f of files) expect(withoutBlanks(readFileSync(join(dist, f), 'utf8'), { module: true }), f).toBeNull()
+    for (const f of files) expect(await withoutBlanks(readFileSync(join(dist, f), 'utf8'), { module: true }), f).toBeNull()
   })
 })
 

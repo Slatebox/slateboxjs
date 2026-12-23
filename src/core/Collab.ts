@@ -168,8 +168,8 @@ export class Collab {
   private synced = false;
   /** The slate as it was when this page last lost the room (ownSteps.ts); null while it has it. */
   private declare awayFrom?: unknown;
-  /** This slate is the stored one, just opened: the first exchange with the relay is still to come. */
-  private joining = false;
+  /** Whether the first exchange with the relay is done: until then this slate is the stored one, just opened. */
+  private declare joined?: boolean;
   /** The newest trade the host has told of, per note (see settleTrades). */
   private trades = new Map<string, NoteTrade>();
   /**
@@ -242,6 +242,8 @@ export class Collab {
   public declare roomTime?: () => number | undefined;
   /** Draw a teammate's pointer (pointers.ts): here once a room is joined. */
   public declare renderCursor?: (user: CollabUser) => void;
+  // (heldEdits.ts: put on this page's Collab as it joins)
+  private foldHeld?: () => RoomEntry[];
   private declare renewInPlace: RoomMethods["renewInPlace"];
 
   constructor(slate: Slate, options: CollabOptions = {}) {
@@ -879,7 +881,7 @@ export class Collab {
     this.isConnected = false;
     this.synced = false;
     // whoever joins again meets what the room holds as they come in, as the first time (applyRemoteChanges)
-    (this as any).joined = false;
+    this.joined = false;
     clearTimeout(this.tradeFixTimer ?? undefined);
     this.tradeFixTimer = null;
     this.applying = null;

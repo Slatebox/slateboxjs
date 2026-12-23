@@ -198,6 +198,9 @@ export function leanShaders() {
     },
   }
 }
+// What Terser keeps of the comments beside the pure annotations, which it keeps by itself.
+const NOTICES = /^!|@license|@preserve|[@#]__NO_SIDE_EFFECTS__|@vite-ignore|webpack[A-Z]/
+const parsing = module => ({ ecmaVersion: 'latest', sourceType: module ? 'module' : 'script', allowHashBang: true, allowReturnOutsideFunction: !module })
 
 /**
  * The code with blanks in place of the pure annotations inside functions (every place in the text stays where it was):

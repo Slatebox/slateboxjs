@@ -12,7 +12,7 @@
  * These are methods of a page's Collab, put on it as the room is joined (collabRoom.joinRoom).
  */
 import type { SlatePackage } from "./SlatePackage";
-import { byStamp, restoredAt } from "./collabRoom";
+import { byStamp } from "./collabRoom";
 import { REPLACED, TRADED, VIEW_ONLY, withoutNote, Z_ORDER_PACKAGES, type RoomEntry } from "./collabShared";
 
 /** Of these, a later one about the same notes says all that an earlier one did. */
@@ -132,16 +132,15 @@ export const heldMethods = {
    * Nothing is handed to the host again for what it already has, and no words of the room's are: a store that is ahead of the
    * room keeps its own until the next save, as for any page. It is told once when a teammate's deletion won.
    */
-  async layHeld(this: any, rebuilt = false): Promise<void> {
+  async layHeld(this: any, rebuilt: boolean, joining: boolean): Promise<void> {
     const nodes = this.slate?.nodes;
     if (!this.foldHeld().length || !nodes?.one) return;
     const gone = new Set<string>(), words = new Map<string, string | undefined>();
-    const since = restoredAt(this.slate.options); // (what is from before it was not drawn: see applyRemoteChanges)
     const said: RoomEntry[] = [];
     // (here and below: an empty entry is passed over, as where the entries are drawn)
     this.collabMap.forEach((pkg: any, key: string) => {
-      const { type, data, timestamp } = pkg ?? {};
-      if ((timestamp ?? 0) < since) return;
+      const { type, data } = pkg ?? {};
+      if (!pkg || this.beforeRestore(pkg, joining)) return; // (from before a version put back: not drawn either)
       if (type === "onNodeDeleted") gone.add(data?.id);
       else if (type === REPLACED) for (const id of goneOf(data)) gone.add(id);
       else if (type === "onNodeAdded" || type === "onNodeTextChanged") said.push({ key, pkg });
