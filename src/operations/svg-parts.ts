@@ -40,14 +40,12 @@ export const idsIn = (value: string, spend: (cost: number) => void, link?: boole
     return [id, idOf(id)];
   });
 
-/** How much a count may read and visit: characters, parts, attributes and ids. Many times the busiest real drawing. */
-export const MOST_WORK = 6e6;
-
 /**
  * [what is drawn, the drawing's own elements]. missing: gets the ids the drawing points at and does not hold. work: what
- * the count may still do; past it, it comes to 1e9.
+ * the count may still do (characters, parts, attributes and ids to read and visit): many times what the busiest real
+ * drawing takes. Past it, it comes to 1e9.
  */
-export function drawnParts(root: SvgPart, missing?: Set<string>, work: { left: number } = { left: MOST_WORK }): [drawn: number, own: number] {
+export function drawnParts(root: SvgPart, missing?: Set<string>, work: { left: number } = { left: 6e6 }): [drawn: number, own: number] {
   const named = new Map<string, SvgPart>();
   // The ids of the paints the groups around each element hand down to it, but for those that draw nothing (a gradient).
   const around = new Map<SvgPart, string[][]>();
@@ -64,7 +62,7 @@ export function drawnParts(root: SvgPart, missing?: Set<string>, work: { left: n
     around.set(part, handed!);
     for (const [name, value] of part.attrs) {
       // (with the three times it is looked at below; a picture held in the drawing is long, and quickly read)
-      spend(5 + value.length / 32);
+      spend(5 + (name + value).length / 32);
       if (name === "id" && !named.has(value)) named.set(value, part);
       if (handed && PAINT.test(name) && /\(/.test(value)) {
         handed = [...handed, ...idsIn(value, spend)].filter(([, read]) => spend(4) || USED.test(named.get(read)?.name!));
@@ -99,7 +97,7 @@ export function drawnParts(root: SvgPart, missing?: Set<string>, work: { left: n
       for (const [name, value] of attrs) {
         if (/^(d|points)$/.test(name)) sums[2] += step ? 0 : value.length / 2;
         else if (name !== "style" && step === (/href$/.test(name) ? 0 : /^marker/.test(name) ? 1 : 2))
-          paint(idsIn(value, spend, !step), step && (step < 2 || PAINT.test(name)) ? sums[name === "marker-mid" ? 2 : 1] : 1);
+          paint(idsIn(value, spend, !step), step === 1 || (step && PAINT.test(name)) ? sums[name === "marker-mid" ? 2 : 1] : 1);
       }
       // (what is handed down to it, on its points as well: a marker may be in it)
       if (step && USED.test(tag)) paint(around.get(part)!, sums[3 - step]);

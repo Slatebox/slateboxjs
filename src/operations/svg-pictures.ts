@@ -18,7 +18,7 @@ class TooMuch extends Error {}
 export const MOST_PARTS = 25e4;
 /** What there still is for what is read: its parts, the work of reading them, and that of counting them (svg-parts.ts). */
 export type Budget = { parts: number; work: number; left: number };
-// (left: MOST_WORK of svg-parts.ts, written here again so that a page's first load carries no name for it)
+// (left: what drawnParts in svg-parts.ts does at most)
 export const budget = (): Budget => ({ parts: MOST_PARTS, work: 2e6, left: 6e6 });
 
 /** A text's parts (tags, attributes, declarations, rules) counted roughly, before it is read: each <, =, ; and {. Past most, most + 1. */
@@ -216,7 +216,8 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
       spend(4);
       index.get(key)?.push(one) ?? index.set(key, [one]);
     };
-    const sheets: string[] = [];
+    // (a browser joins a sheet's texts, whatever stands between them)
+    const sheets = new Map<Part, string>();
     const moves: Array<[Part, Array<[string, string]>]> = [];
     const stack: Part[] = [];
     let root: Part | null = null;
@@ -224,7 +225,7 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
     for (const { 0: token, 1: cdata, 2: closing, 3: name, 4: attributes, 5: words, index: at } of text.matchAll(TOKEN)) {
       if (++step % 1000 === 0) yield;
       const parent = stack[stack.length - 1];
-      if (/^<\?xml-stylesheet[^]*(&|a\s*:)/i.test(token)) throw new TooMuch();
+      if (/^<\?xml-stylesheet[^]*([&#]|a\s*:)/i.test(token)) throw new TooMuch();
       // (any other document type: what it would add to the picture is not known)
       if (token === "<" && text[at + 1] === "!") throw new TooMuch();
       if (/^<!doctype/i.test(token)) {
@@ -268,7 +269,7 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
       } else if (closing) stack.pop();
       else if (parent && (cdata ?? words)) {
         const said = cdata ?? plain(words);
-        if (parent.name === "style") sheets.push(said);
+        if (parent.name === "style") sheets.set(parent, (sheets.get(parent) ?? "") + said);
         else if (/^t(ext|span|extPath)$/.test(parent.name)) {
           spend(stack.length);
           for (const above of stack) if (/^text/.test(above.name)) above.textContent = (above.textContent ?? "") + said;
@@ -300,7 +301,7 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
     // A rule gives its paint to every element its last step may fit; one that can't be told, to all of them. (Once all
     // sheets are read: what a custom property holds may stand further on.)
     const given: Array<[steps: string[], paint: ReturnType<typeof painted>]> = [];
-    for (const sheet of sheets) {
+    for (const sheet of sheets.values()) {
       yield;
       spend(sheet.length / 16);
       const css = plainCss(sheet);
@@ -368,8 +369,8 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
         one.children.forEach(add);
       };
       const reach = (value: string) => {
+        spend(value.length / 16);
         for (const [, id] of idsIn(value, spend)) {
-          spend(8);
           const custom = id.startsWith(customId("")) && customs.get(id.slice(customId("").length));
           const one = custom || ids.get(id.slice(scope.length));
           if (!one || its.has(one)) continue;

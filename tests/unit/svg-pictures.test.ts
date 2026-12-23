@@ -1,6 +1,6 @@
 // An SVG picture held in its own address is counted as a browser draws it (src/operations/svg-pictures.ts).
 import { describe, expect, it } from "vitest";
-import { drawnParts, MOST_WORK } from "../../src/operations/svg-parts";
+import { drawnParts } from "../../src/operations/svg-parts";
 import { heldSvg, markupDrawsTooMuch, markupInSteps, roughParts, pictureDrawsTooMuch, svgTree, budget, type Budget } from "../../src/operations/svg-pictures";
 
 const many = "<g/>".repeat(40) + "<path/>";
@@ -54,6 +54,7 @@ describe("what a held picture comes to", () => {
     ["a custom property", S(P + '<g style="--x:url(#p)"><rect fill="var(--x)"/></g>')],
     ["a custom property in another", S(P + '<g style="--x:url(#p);--Y:var( --x )"><rect style="fill:var(--Y, red)"/></g>')],
     ["a custom property given further on", css(".a{fill:var(--x)}</style><style>svg{--x:url(#p)}")],
+    ...["fill:<!-- a -->url(#p)", "fill:<![CDATA[url(#p)]]>", "<?a b?>fill:url(#p)", "<g/>fill:url(#p)", "fill:url(#<!---->p)"].map((own): [string, string] => ["a sheet in pieces: " + own, css(`rect{${own}}`)]),
     ["a custom property's first value", css('@property --x{syntax:"*";inherits:true;initial-value:url(#p)}rect{fill:var(--x)}')],
     ["an escaped id", S(P.replace('"p"', '"p q"') + `<rect fill="url('#p\\71')"/><rect fill="url('#p q')"/>`)],
     ["the paint of what a marker stands on", S(P + '<marker id="m"><rect fill="context-fill"/></marker><g marker-end="url(#m)"><path fill="url(#p)" d="M0 0L1 1"/></g>')],
@@ -134,7 +135,7 @@ describe("what a held picture comes to", () => {
     expect(roughParts("<a/>".repeat(50), 10)).toBe(11);
     const inside = S('<rect width="1"/>'.repeat(10)), whole = S(`<image href="${address(inside)}"/>`);
     const full = budget(), left = budget();
-    expect(full.left).toBe(MOST_WORK);
+    expect(full.left).toBe(6e6);
     const refused = (its: Partial<Budget>) => {
       const steps = markupInSteps(whole, Object.assign(left, full, its));
       let last = steps.next();
@@ -169,6 +170,14 @@ describe("what a held picture comes to", () => {
     // (and each animation with nothing to give)
     const moves = (to: string) => needed(S(`<g><set${' attributeName="class"'.repeat(20)}${` to="${to}"`.repeat(20)}/></g>`));
     expect(moves("") - none).toBeGreaterThan(20 * 20);
+    // (and what a rule gives, for each element: its name, and the custom property it reads)
+    const given = (name: string, value: string, times: number) => {
+      const left = budget();
+      for (const _ of markupInSteps(S(`<style>${`rect{${name}:url(#a)}`}g{--x:${value} url(#a)}${"rect{fill:var(--x)}".repeat(times)}</style>` + "<rect/>".repeat(times)), left));
+      return budget().work - left.work + budget().left - left.left;
+    };
+    expect(given("marker-" + long, "", 20) - given("marker-", "", 20)).toBeGreaterThan(20 * 2000);
+    expect(given("fill", long, 20) - given("fill", "", 20)).toBeGreaterThan(20 * 2000);
     // (and each name a rule is written for)
     const rule = (names: number) => needed(S(`<style>${"a,".repeat(names)}g{fill:url(#a)}</style><g/>`));
     expect(rule(2000) - rule(1000)).toBeGreaterThan(1000);
