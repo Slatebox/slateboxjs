@@ -9,7 +9,7 @@
  *
  * Its own build entry (vite.draw.config.ts), pure and DOM-free: the canvas never imports it.
  */
-import { parseArtwork, sanitizeArtwork } from "../operations";
+import { drawnParts, parseArtwork, sanitizeArtwork } from "../operations";
 import type { ArtworkElement } from "../operations/artwork-sanitize";
 import { measure } from "./geometry";
 
@@ -216,71 +216,7 @@ export function tidyMarkup(svg: string): string {
   );
 }
 
-const URL_REF = /url\(\s*['"]?#([^)'"\s]+)/g;
-const SHAPES = new Set(["path", "rect", "circle", "ellipse", "line", "polyline", "polygon"]);
-
-/**
- * What painting the drawing comes to once every pattern, mask, clip and filter it points at is followed: a few hundred
- * for a real drawing. Returns null when a reference is missing (named in `missing`) or runs in a circle.
- */
-function paintCost(root: ArtworkElement, missing: Set<string>): number | null {
-  type Paint = { fill?: string; stroke?: string };
-  const defined = new Map<string, { element: ArtworkElement; paint: Paint }>();
-  const attr = (element: ArtworkElement, name: string) => element.attrs.find(([key]) => key === name)?.[1];
-  const paintOf = (element: ArtworkElement, paint: Paint): Paint => ({ fill: attr(element, "fill") ?? paint.fill, stroke: attr(element, "stroke") ?? paint.stroke });
-  const index = (element: ArtworkElement, paint: Paint) => {
-    const id = attr(element, "id");
-    if (id && !defined.has(id)) defined.set(id, { element, paint });
-    const next = paintOf(element, paint);
-    for (const child of element.children) if (!("text" in child)) index(child, next);
-  };
-  index(root, {});
-
-  const known = new Map<string, number>();
-  const open = new Set<string>();
-  let circle = false;
-  const follow = (id: string): number => {
-    const ready = known.get(id);
-    if (ready !== undefined) return ready;
-    const target = defined.get(id);
-    if (!target) {
-      missing.add(id);
-      return 0;
-    }
-    if (open.has(id)) {
-      circle = true;
-      return 0;
-    }
-    open.add(id);
-    const total = Math.min(cost(target.element, target.paint, true), DRAW_LIMITS.maxPaint * 2);
-    open.delete(id);
-    known.set(id, total);
-    return total;
-  };
-  const refs = (value: string | undefined): number => (value ? [...value.matchAll(URL_REF)].reduce((sum, [, id]) => sum + follow(id), 0) : 0);
-  const DEFINES = new Set(["defs", "clipPath", "mask", "pattern", "linearGradient", "radialGradient", "filter"]);
-  function cost(element: ArtworkElement, paint: Paint, used = false): number {
-    if (DEFINES.has(element.name) && !used) {
-      // Not painted where it stands; what it points at is still checked for circles and missing parts.
-      for (const child of element.children) if (!("text" in child)) cost(child, paintOf(element, paint));
-      const id = attr(element, "id");
-      if (id) follow(id);
-      return 0;
-    }
-    const here = paintOf(element, paint);
-    let sum = 1;
-    if (SHAPES.has(element.name)) sum += refs(here.fill) + refs(here.stroke);
-    for (const name of ["clip-path", "mask", "filter"]) sum += refs(attr(element, name));
-    for (const name of ["href", "xlink:href"]) {
-      const to = attr(element, name);
-      if (to?.startsWith("#")) sum += follow(to.slice(1));
-    }
-    for (const child of element.children) if (!("text" in child)) sum += cost(child, here);
-    return Math.min(sum, DRAW_LIMITS.maxPaint * 2);
-  }
-  const total = cost(root, {});
-  return circle || missing.size ? null : total;
-}
+const CIRCLE = "Parts of the drawing point at each other in a circle.";
 
 const each = (element: ArtworkElement, visit: (element: ArtworkElement) => void) => {
   visit(element);
@@ -304,7 +240,7 @@ export function readDrawing(answer: unknown, fallbackTitle = "Drawing"): ReadRes
       : problem("no_svg", "The answer holds no <svg> element.");
 
   const safe = sanitizeArtwork(tidyMarkup(found.svg));
-  if (!safe.ok) return problem("not_allowed", safe.message);
+  if (!safe.ok) return safe.drawn === Infinity ? problem("bad_reference", CIRCLE) : problem(safe.drawn ? "paint_bomb" : "not_allowed", safe.message);
   const root = parseArtwork(safe.svg);
   if (!root) return problem("not_allowed", "The drawing could not be read.");
 
@@ -325,9 +261,8 @@ export function readDrawing(answer: unknown, fallbackTitle = "Drawing"): ReadRes
   if (safe.svg.length > DRAW_LIMITS.maxChars) add("too_long", `The drawing is ${safe.svg.length} characters; use at most 24,000.`);
 
   const missing = new Set<string>();
-  const paint = paintCost(root, missing);
+  const [paint] = drawnParts(root, missing);
   if (missing.size) add("bad_reference", `The drawing points at ${[...missing].slice(0, 3).map((id) => `#${id}`).join(", ")}, which is not in it.`);
-  else if (paint === null) add("bad_reference", "Parts of the drawing point at each other in a circle.");
   else if (paint > DRAW_LIMITS.maxPaint) add("paint_bomb", "The drawing nests patterns, masks or clips too deeply to paint; use plain shapes.");
 
   const seen = measure(root, { x1: x, y1: y, x2: x + w, y2: y + h });

@@ -1,0 +1,79 @@
+/** What a drawing comes to once each of its parts is counted where it is used (src/operations/svg-parts.ts). */
+import { describe, expect, it } from "vitest";
+import { drawnParts, drawsTooMuch } from "../../src/operations/svg-parts";
+import { parseArtwork, sanitizeArtwork } from "../../src/operations/artwork-sanitize";
+import { artworkMarkup } from "../../src/core/ArtworkDraw";
+import { legacySvg } from "../../src/core/legacySvg";
+
+const svg = (inner: string) => `<svg viewBox="0 0 9 9">${inner}</svg>`;
+const drawn = (inner: string) => drawnParts(parseArtwork(svg(inner))!)[0];
+/** The same for an older icon, which is read by the page. */
+const icon = (inner: string) => drawnParts(legacySvg(inner) as any)[0];
+const dots = (id: string, inner = "<rect/><rect/>", more = "") => `<pattern id="${id}"${more}>${inner}</pattern>`;
+
+describe("drawnParts", () => {
+  it("is a plain drawing's own elements", () => {
+    expect(drawnParts(parseArtwork(svg("<g><rect/><path d='M0 0'/></g>"))!)).toEqual([4, 4]);
+  });
+
+  it("adds a pattern, a mask or a clip each time it is used, and nothing for a gradient", () => {
+    // the root, the pattern where it stands (3) and two shapes
+    expect(drawn(dots("a") + "<rect/><rect/>")).toBe(6);
+    expect(drawn(dots("a") + '<rect fill="url(#a)"/><rect stroke="url(#a)"/>')).toBe(12);
+    expect(drawn('<mask id="a"><rect/></mask><rect mask="url(#a)"/><rect mask="url(#a)"/>')).toBe(9);
+    expect(drawn('<clipPath id="a"><rect/></clipPath><g clip-path="url(#a)"><rect/><rect/></g>')).toBe(8);
+    expect(drawn('<linearGradient id="a"><stop/><stop/></linearGradient><rect fill="url(#a)"/>')).toBe(5);
+  });
+
+  it("gives a group's paint to everything in it, and to a pattern that stands in it", () => {
+    expect(drawn(dots("a") + '<g fill="url(#a)"><rect/><rect/></g>')).toBe(1 + 3 + 3 + 3 * 3);
+    expect(drawn(dots("a") + `<g fill="url(#a)">${dots("b")}</g>` + '<rect fill="url(#b)"/>')).toBeGreaterThan(3 * 3 + 3);
+  });
+
+  it("reads a reference however it is written", () => {
+    for (const written of ["url(#a)", "url( #a )", "url('#a')", "URL(#a)", "url(#%61)"]) expect(drawn(dots("a") + `<rect fill="${written}"/>`), written).toBe(8);
+    for (const none of ["url(#a%)", "url(#%ff)", "url(#b)", "#a"]) expect(drawn(dots("a") + `<rect fill="${none}"/>`), none).toBe(5);
+    expect(icon(dots("a") + '<rect style="fill: url(#a)"/>')).toBe(8);
+  });
+
+  it("follows a <use>, with the paint it hands down, and a marker on each point", () => {
+    expect(icon('<g id="a"><rect/><rect/></g><use href="#a"/><use href=" #a"/>')).toBe(1 + 3 + 2 * 4);
+    expect(icon(dots("p") + '<g id="a"><rect/><rect/></g><use href="#a" fill="url(#p)"/>')).toBeGreaterThanOrEqual(1 + 3 + 3 + 4 + 2 * 3);
+    const line = (at: string, points: number) => icon(`<marker id="m"><rect/><rect/></marker><path marker-${at}="url(#m)" d="${"L1 1".repeat(points)}"/>`);
+    expect(line("end", 100)).toBe(line("end", 1));
+    expect(line("mid", 100)).toBeGreaterThanOrEqual(3 * 100);
+  });
+
+  it("is Infinity for a part drawn with itself, and names the parts that are missing", () => {
+    expect(sanitizeArtwork(svg(dots("a", '<rect fill="url(#b)"/>') + dots("b", '<rect fill="url(#a)"/>')))).toMatchObject({ ok: false, drawn: Infinity });
+    const missing = new Set<string>();
+    expect(drawnParts(parseArtwork(svg('<rect fill="url(#sky)" stroke="#abc"/>'))!, missing)[0]).toBe(2);
+    expect([...missing]).toEqual(["sky"]);
+  });
+
+  it("takes a time that follows the drawing's length", () => {
+    const start = performance.now();
+    drawn(Array.from({ length: 700 }, (_, i) => dots(`p${i}`, "<rect/>")).join("") + '<g fill="url(#p1)">'.repeat(60) + "<rect/>".repeat(30) + "</g>".repeat(60));
+    drawn(`<path d="${"0".repeat(100000)}"/>`);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+});
+
+describe("a drawing that comes to more than is drawn", () => {
+  const heavy = (uses: number) => svg(dots("a", "<rect/>".repeat(300)) + '<rect fill="url(#a)"/>'.repeat(uses));
+
+  it("starts at 50,000 parts, and later for a drawing that is large itself", () => {
+    expect([drawsTooMuch([50000, 0]), drawsTooMuch([50001, 0]), drawsTooMuch([90000, 9000])]).toEqual([false, true, false]);
+  });
+
+  it("is refused with its reason, and one a little lighter is stored as before", () => {
+    expect(sanitizeArtwork(heavy(100)).ok).toBe(true);
+    expect(sanitizeArtwork(heavy(300))).toEqual({ ok: false, message: expect.stringMatching(/too many times/), drawn: expect.any(Number) });
+  });
+
+  it("is not drawn from a slate that holds one already", () => {
+    const stored: any = { fit: "meet", align: "xMidYMid", tokens: {}, viewBox: [0, 0, 9, 9], v: 1 };
+    expect(artworkMarkup(heavy(100), "n", stored)).toContain("<pattern");
+    expect(artworkMarkup(heavy(300), "n", stored)).toBeNull();
+  });
+});

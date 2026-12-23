@@ -40,6 +40,8 @@
   `slate.applyLayout()` run once the note is at rest, also when another move replaced the one they were given to.
 - A note that glides away from under the pointer (a card making room in its lane) takes its connection dots off the slate:
   for a moment they stayed where the note had been, and a press there started a line instead of taking the note.
+- Slates open more reliably.
+- Two icons on a slate whose own parts have the same names (a gradient called `a` in both) no longer take each other's colors.
 
 ## [4.3.0] — 2026-12-22
 

@@ -53,7 +53,7 @@
  "core/gpuCamera.ts: write = b": "a box to draw, no markup",
  "core/groupRotate.ts: cursor = ROTATE_CURSOR": "made of this package's own words, colors and numbers",
  "core/legacySvg.ts: cssText = deep(css) ? \"\" : css": "set in that document; made() tests every value it copies",
- "core/legacySvg.ts: name = value": "loadsNothing tests it on the line above",
+ "core/legacySvg.ts: name = own": "loadsNothing tests the value just above, or it is a link to the shape's own part or a picture; only letters and digits are put before an id",
  "core/legacySvg.ts: innerHTML = svg.replace(/(?<!-)style(?=\\s*=)/gi, \"$&\u0001\")": "read in a document of its own, never the page's",
  "core/pathEffects.ts: \"stroke\" = color": "colorOf lets one plain color through",
  "core/pathEffects.ts: \"stroke-width\" = String(Math.max(3, Number(line.getAttribute(\"stroke-width\")) || 3) + 1)": "numbers and markup written here",

@@ -97,6 +97,7 @@ export type {
 
 // E3 to E5 (builder Y): the artwork sanitizer, and the key checks the app's compiler reuses.
 export { sanitizeArtwork, parseArtwork } from "./artwork-sanitize";
+export { drawnParts } from "./svg-parts";
 export type { SanitizeResult, ArtworkViewBox } from "./artwork-sanitize";
 export { readFontWeight } from "./keys/type";
 export { checkArtwork, checkPart } from "./keys/artwork";

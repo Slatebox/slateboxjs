@@ -76,6 +76,26 @@ describe("legacySvg", () => {
     }
   });
 
+  it("gives a shape put in the page ids of its own, and its parts by them", () => {
+    const icon = '<svg><defs><pattern id="a" width="2" height="2"><rect width="1" height="1"/></pattern></defs><path id="b" d="M0 0h9" fill="url(#a)" style="stroke: url(&quot;#a&quot;)"/><use xlink:href="#b"/><path fill="#abc" d="M0 0"/></svg>'.replace("<svg>", '<svg xmlns:xlink="http://www.w3.org/1999/xlink">');
+    const [one, two] = [legacySvg(icon, true)!, legacySvg(icon, true)!];
+    const ids = (shape: Element) => Array.from(shape.querySelectorAll("[id]"), (el) => el.id);
+    expect(ids(one)).toHaveLength(2);
+    expect(new Set([...ids(one), ...ids(two)]).size).toBe(4);
+    const [a, b] = ids(one);
+    expect(one.querySelector("path")!.getAttribute("fill")).toBe(`url(#${a})`);
+    expect(one.querySelector("path")!.getAttribute("style")).toContain(`#${a}`);
+    expect(one.querySelector("use")!.getAttribute("xlink:href")).toBe(`#${b}`);
+    expect(one.querySelectorAll("path")[1].getAttribute("fill")).toBe("#abc");
+  });
+
+  it("draws a shape that uses its parts often, and none that comes to too much", () => {
+    const icon = (uses: number) => `<svg><defs><g id="a">${"<rect/>".repeat(300)}</g></defs>${'<use href="#a"/>'.repeat(uses)}</svg>`;
+    expect(legacySvg(icon(100))).not.toBeNull();
+    expect(legacySvg(icon(300))).toBeNull();
+    expect(legacySvgMarkup(icon(300))).toBeNull();
+  });
+
   it("is null for anything that is not a shape", () => {
     for (const bad of ['<svg onload="x()"/>', "<svg><foreignObject/></svg>", '<svg><animate attributeName="href"/></svg>', '<svg><set attributeName="x"/></svg>', '<svg><feImage href="x"/></svg>', "<math><mi/></math>", "<svg><svg:script>x()</svg:script></svg>"])
       expect(legacySvg(bad), bad).toBeNull();

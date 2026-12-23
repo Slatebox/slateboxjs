@@ -618,7 +618,7 @@ export class Node {
       // Store reference to nested SVG for later resizing
       this.nestedSvg = this.svgGroup.nested().size(w, h).move(bgX, bgY);
       // made again from what a shape is drawn with, never put in as markup (one that holds anything else is not drawn)
-      const shape = legacySvg(this.options.svgContent);
+      const shape = legacySvg(this.options.svgContent, true);
       if (shape) this.nestedSvg.node.append(...shape.childNodes);
 
       // Use SVG.js native viewbox method for proper scaling

@@ -47,7 +47,7 @@ export function previewMarkup(node: any): string | null {
     const part = artworkDrawNow();
     return part ? part.artworkMarkup(svg, String(node.id ?? options.id ?? "note"), options.artwork) : null;
   }
-  return legacySvgMarkup(svg);
+  return legacySvgMarkup(svg, true);
 }
 
 // Legacy svgContent (icons and shapes from before artwork notes): one that holds anything but a shape is not drawn.

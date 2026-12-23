@@ -53,7 +53,7 @@ export function previewMarkup(node: any): string | null {
     void load().catch(() => {});
     return null;
   }
-  return legacySvgMarkup(svg);
+  return legacySvgMarkup(svg, true);
 }
 export function applyTypePackage(slate: Slate, pkg: SlatePackage): void {
   if (extras) return extras.applyTypePackage(slate, pkg);

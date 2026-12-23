@@ -10,11 +10,13 @@
  * the first problem, so a caller sees why its artwork was not stored.
  */
 import { ARTWORK_ELEMENTS, ARTWORK_LIMITS } from "./infographic";
+import { drawnParts, drawsTooMuch } from "./svg-parts";
 import { withoutCalls } from "./svg-value";
 
 export type ArtworkViewBox = [number, number, number, number];
 
-export type SanitizeResult = { ok: true; svg: string; viewBox: ArtworkViewBox } | { ok: false; message: string };
+/** drawn: what the drawing comes to (svg-parts.ts), when that is why it is refused. */
+export type SanitizeResult = { ok: true; svg: string; viewBox: ArtworkViewBox } | { ok: false; message: string; drawn?: number };
 
 /** One parsed element. Attribute values are decoded (entities resolved). */
 export interface ArtworkElement {
@@ -80,9 +82,11 @@ const MAX_DEPTH = 64;
 /** Raw input over this is refused before it is read (the stored limit applies to the output). */
 const MAX_INPUT_CHARS = ARTWORK_LIMITS.maxChars * 2;
 
-class Refusal extends Error {}
-const refuse = (message: string): never => {
-  throw new Refusal(message);
+class Refusal extends Error {
+  drawn?: number;
+}
+const refuse = (message: string, drawn?: number): never => {
+  throw Object.assign(new Refusal(message), { drawn });
 };
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
@@ -207,6 +211,8 @@ function parse(input: string): ArtworkElement {
 
   if (stack.length) refuse(`Artwork never closes <${stack[stack.length - 1].name}>.`);
   if (!roots.length) refuse("Artwork must be one <svg> element, with nothing before or after it.");
+  const parts = drawnParts(roots[0]);
+  if (drawsTooMuch(parts)) refuse("Artwork uses its patterns, masks or clips too many times.", parts[0]);
   return roots[0];
 }
 
@@ -319,7 +325,7 @@ export function sanitizeArtwork(svg: string): SanitizeResult {
     if (out.length > ARTWORK_LIMITS.maxChars) refuse(`Artwork is ${out.length} characters once cleaned; at most ${ARTWORK_LIMITS.maxChars}.`);
     return { ok: true, svg: out, viewBox };
   } catch (error) {
-    if (error instanceof Refusal) return { ok: false, message: error.message };
+    if (error instanceof Refusal) return { ok: false, message: error.message, drawn: error.drawn };
     throw error;
   }
 }

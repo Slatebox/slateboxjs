@@ -11,6 +11,7 @@
  * A <style>'s rules are written onto the elements they match, so a shape's style never reaches the page or another shape.
  */
 
+import { drawnParts, drawsTooMuch, type SvgPart } from "../operations/svg-parts";
 import { deep, loadsNothing } from "../operations/svg-value";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -22,6 +23,7 @@ const NAMES = /^(d|in|orient|order|radius|stdDeviation|baseFrequency|xml:space)$
 // An element's own style is named style\x01 while the browser reads the markup, and is given back once its text was looked at.
 // The words of a shape lose that mark again (made).
 type Styled = Element & ElementCSSInlineStyle & { css?: string };
+type Made = Element & ElementCSSInlineStyle & SvgPart & { children: HTMLCollection };
 
 /**
  * What a shape's <style> sheets say, written onto the elements it is for: a stronger selector's or a later rule's after the
@@ -84,6 +86,11 @@ function inlineStyles(well: Element, length: number): void {
   }
 }
 
+// What the ids of the shape being made start with, so that a part is found in its own shape and never in another note's.
+let scope = "";
+let shapes = 0;
+const scoped = (value: string, link?: boolean) => value.replace(link ? /^\s*#/ : /url\(\s*["']?#/gi, "$&" + scope);
+
 /** A node made again from the names above; "" for one that is left out. Throws for one no shape is drawn with. */
 function made(from: Node): Node | string {
   if (from.nodeType === 3) return from.textContent!.replace(/\x01/g, "");
@@ -92,39 +99,53 @@ function made(from: Node): Node | string {
   // (an editor's own element, sodipodi:namedview; and what is not drawn)
   if (/^(?!svg:)\w+:|^(metadata|style)$/.test(tag)) return "";
   if ((from as Element).namespaceURI !== NS || !TAGS.test(tag)) throw tag;
-  const el = document.createElementNS(NS, tag) as Styled;
+  // (with its name, attributes and styles as they are counted: svg-parts.ts)
+  const el = Object.assign(document.createElementNS(NS, tag), { name: tag, attrs: [] as [string, string][] }) as Element as Made;
   for (const { name, value, namespaceURI } of attributes) {
     const link = /^(xlink:)?href$/.test(name);
     // A picture by its address, or a part of the shape by its id. A link is drawn without its address.
     if (/^on/.test(name) || (link && !/^(\s*((https?|mailto):|data:image\/)|[^:]*$)/i.test(value))) throw name;
     if (name === "style\x01") css += value;
-    if (link ? tag === "image" || (tag !== "a" && /^\s*#/.test(value)) : (NAMES.test(name) || name in from || name in style) && loadsNothing(value)) el.setAttributeNS(namespaceURI, name, value);
+    if (link ? tag === "image" || (tag !== "a" && /^\s*#/.test(value)) : (NAMES.test(name) || name in from || name in style) && loadsNothing(value)) {
+      const own = name === "id" ? scope + value : scoped(value, link);
+      el.setAttributeNS(namespaceURI, name, own);
+      el.attrs.push([name, own]);
+    }
   }
   style.cssText = deep(css) ? "" : css;
   for (const name of Array.from(style)) {
     const value = style.getPropertyValue(name);
-    // (a custom property is read again in every one that names it, so none holds a color-mix())
-    if (loadsNothing(value) && !/^--.*mix/is.test(name + value)) el.style.setProperty(name, value);
+    // (a custom property is read again in every one that names it, so none holds a color-mix() or a part of the shape)
+    if (loadsNothing(value) && !/^--.*(mix|url)/is.test(name + value)) {
+      const own = scoped(value);
+      el.style.setProperty(name, own);
+      el.attrs.push([name, own]);
+    }
   }
   el.append(...Array.from(from.childNodes, made));
   return el;
 }
 
-/** A legacy shape made again to be drawn; null when its markup holds anything a shape is not drawn with. */
-export function legacySvg(svg: unknown): SVGGElement | null {
+/**
+ * A legacy shape made again to be drawn; null when its markup holds anything a shape is not drawn with, or comes to more
+ * than a browser draws at once (svg-parts.ts). own: gives it ids of its own, as every shape put in the page has.
+ */
+export function legacySvg(svg: unknown, own?: boolean): SVGGElement | null {
+  scope = own ? `sb${++shapes}-` : "";
   try {
     const doc = document.implementation.createHTMLDocument("");
     const well = doc.createElementNS(NS, "g");
     well.innerHTML = (svg as string).replace(/(?<!-)style(?=\s*=)/gi, "$&\x01");
     inlineStyles(well, (svg as string).length);
-    return made(well) as SVGGElement;
+    const shape = made(well) as SVGGElement;
+    return drawsTooMuch(drawnParts(shape as unknown as SvgPart)) ? null : shape;
   } catch {
     return null;
   }
 }
 
 /** A legacy shape's markup written from what legacySvg made, for the ghost; null as legacySvg. */
-export const legacySvgMarkup = (svg: unknown): string | null => legacySvg(svg)?.innerHTML ?? null;
+export const legacySvgMarkup = (svg: unknown, own?: boolean): string | null => legacySvg(svg, own)?.innerHTML ?? null;
 
 /** Whether a legacy shape's markup holds nothing but a shape. */
 export const legacySvgDrawable = (svg: unknown): boolean => Boolean(legacySvg(svg));
