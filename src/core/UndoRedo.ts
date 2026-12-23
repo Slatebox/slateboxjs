@@ -71,6 +71,10 @@ export class UndoRedo {
   private undoHost: unknown[] = [];
   private redoHost: unknown[] = [];
   private debounceTimer: any = null;
+  /** The debounceTimer that {@link endOwnStep} started: a change by hand meanwhile starts another. */
+  private ownTimer: any = null;
+  /** What it was to record waits for the rest of its step, being drawn now (an undo meanwhile records it first). */
+  private ownHeld: boolean = false;
   private isRestoring: boolean = false;
   private restoreQueue: Promise<void> = Promise.resolve();
   private pendingRestores: number = 0;
@@ -204,7 +208,7 @@ export class UndoRedo {
 
   /** True while a change of this person's own waits to be recorded. */
   private hasPending(): boolean {
-    return Boolean(this.debounceTimer || this.gestureRecordDue || this.gestureChanged);
+    return Boolean(this.debounceTimer || this.gestureRecordDue || this.gestureChanged || this.ownHeld);
   }
 
   /**
@@ -213,6 +217,25 @@ export class UndoRedo {
    */
   public flushPending(): void {
     if (this.hasPending()) this.forceSnapshot();
+  }
+
+  /**
+   * A change this person made elsewhere is about to be drawn (Slate.ownStep). One drawn just before it and still
+   * waiting to be recorded is the same step (a Keep all arrives as several runs), and its notes may still be on their
+   * way: it is recorded with this one. Any other waiting change is recorded now, as a step of its own.
+   */
+  public beginOwnStep(): void {
+    if (this.debounceTimer && this.debounceTimer === this.ownTimer) {
+      clearTimeout(this.debounceTimer);
+      this.debounceTimer = this.ownTimer = null;
+      this.ownHeld = true;
+    } else this.flushPending();
+  }
+
+  /** That change is drawn: it is recorded after the pause, unless more of the step follows. */
+  public endOwnStep(): void {
+    this.snap();
+    this.ownTimer = this.debounceTimer;
   }
 
   /**
@@ -553,6 +576,7 @@ export class UndoRedo {
   // ─── Private ─────────────────────────────────────────────────────
 
   private takeSnapshot(step: HostStep | null = null): void {
+    this.ownHeld = false;
     let snapshot: SlateJSON;
     try {
       snapshot = UndoRedo.capture(this.slate);

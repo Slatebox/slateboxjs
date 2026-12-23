@@ -1298,14 +1298,14 @@ export class Slate {
    * way, with no pause between them, are one step.
    */
   public async ownStep<T>(change: () => T | Promise<T>): Promise<T> {
-    this.undoRedo?.flushPending?.();
+    this.undoRedo?.beginOwnStep?.();
     this._othersChange++;
     let result: T;
     try {
       result = await change();
     } finally {
       this._othersChange--;
-      this.undoRedo?.snap?.();
+      this.undoRedo?.endOwnStep?.();
     }
     return result;
   }
