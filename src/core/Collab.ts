@@ -906,6 +906,8 @@ export class Collab {
     this.awareness = null;
     this.isConnected = false;
     this.synced = false;
+    // whoever joins again meets what the room holds as they come in, as the first time (applyRemoteChanges)
+    (this as any).joined = false;
     clearTimeout(this.tradeFixTimer ?? undefined);
     this.tradeFixTimer = null;
     this.applying = null;

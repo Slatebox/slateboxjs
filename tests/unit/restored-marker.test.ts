@@ -165,4 +165,19 @@ describe("the room answers before the slate has loaded", () => {
     const p = await early(room); p.collab.disconnect();
     expect([await p.load(), p.collab.early]).toEqual([plan, null]);
   });
+
+  it("a slate that leaves its room and joins it again passes over what is older than a restore, as the first time", async () => {
+    const room = new Y.Doc(); const p = await early(room);
+    expect(await p.load()).toEqual(plan);
+    p.collab.disconnect();
+    // meanwhile: an edit, and then the server puts the version back
+    wrote(room, "onNodeTextChanged", { id: "a", text: "before" }, T - 5000);
+    wrote(room, "onNodeTextChanged", { id: "b", text: "after" }, T + 5000);
+    await p.s.loadJSON(structuredClone(slateOf(plan, restored)), false, true);
+    const d = new Y.Doc(); d.clientID = ++client; const map = d.getMap<any>("collabPackages");
+    Object.assign(p.collab, { doc: d, collabMap: map, clientID: d.clientID });
+    map.observe((e: any) => { if (!e.transaction.local) p.collab.applyRemoteChanges(e.keysChanged); });
+    Y.applyUpdate(d, Y.encodeStateAsUpdate(room)); p.collab.roomSynced(true); await settle(100); await p.collab.whenApplied(); await settle(50);
+    expect(texts(p.s)).toEqual({ a: "A then", b: "after" });
+  });
 });
