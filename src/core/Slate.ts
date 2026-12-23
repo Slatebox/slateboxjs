@@ -113,6 +113,17 @@ export interface SlateEvents {
    * its room, only about a note changed before that (heldEdits.ts). Without it such words count as a teammate's, and stay.
    */
   onWordsSeen?: (nodeId: string, text: string) => boolean;
+  /**
+   * The ids of the notes the server handed over as this page opened the slate, a moment ago; null when it did not (a copy kept on
+   * the device), or not lately. Asked as the page joins its room. A note among them that a whole slate in the room does not know
+   * then stays: its page closed before it had the room. Without an answer it goes, as the room has it.
+   */
+  onStoredNotes?: () => string[] | null;
+  /**
+   * The ids of the notes this person took away before the page drew the slate (offline, in a page that closed). The page never had
+   * them, so only the host can say so: a whole slate sent to the room names them as gone, and no page that joins puts them back.
+   */
+  onTakenAway?: () => string[];
   onTextPaneRequested?: (node: Node, cb: Function) => void;
   /**
    * A video address was pasted or dropped on the canvas (MediaInput). A host that

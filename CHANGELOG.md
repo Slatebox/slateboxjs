@@ -6,6 +6,9 @@
 
 - `onWordsSeen` in a slate's events: tells the engine that a person had certain words of a note before, so that work they did
   offline is not taken for older than what the live room still says.
+- `onStoredNotes` and `onTakenAway` in a slate's events: the notes the server has just handed over, and those this person
+  deleted before the page was drawn (offline). A note whose page closed too early is kept, a deleted one is not. The app
+  release that ships with this version answers all three; without the answers, such a note goes as before.
 
 ### Fixed
 

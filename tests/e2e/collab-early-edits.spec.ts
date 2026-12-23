@@ -30,6 +30,7 @@ async function open(browser: Browser, room: string, store: Store, held = false) 
     const facade = new w.Slatebox.slate(
       { container: 'slateCanvas', id: room, allowCollaboration: false },
       { onInitCollaboration: async () => { await wait; return { websocketUrl: relay, websocketParams: {}, userName: 'x', color: '#3366ff' } },
+        onStoredNotes: () => JSON.parse(load || '{"nodes":[]}').nodes.map((n: any) => n.options.id),
         onSlateChanged: () => w.hostSave(facade.exportJSON()) }
     )
     await facade.init()
@@ -128,8 +129,9 @@ test('a note whose page closed before it had the room is there for whoever opens
     await next.page.waitForTimeout(1000)
     expect(await notes(next.page)).toEqual(all)
     expect(stored(store)).toEqual(all)
+    await expect.poll(() => notes(ana.page), 'and who has the slate open sees it').toEqual(all)
     await slow.letIn()
-    await expect.poll(() => notes(slow.page), 'the undone note goes').toEqual({ A: 'A', B: 'B', later: 'Later' })
+    await expect.poll(() => notes(slow.page), 'the undone note goes').toEqual(all)
     expect([...ana.errors, ...next.errors, ...slow.errors]).toEqual([])
     await next.context.close()
   } finally {

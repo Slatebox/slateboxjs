@@ -12,8 +12,8 @@
  * These are methods of a page's Collab, put on it as the room is joined (collabRoom.joinRoom).
  */
 import type { SlatePackage } from "./SlatePackage";
-import { restoredAt } from "./collabRoom";
-import { REPLACED, VIEW_ONLY, withoutNote, Z_ORDER_PACKAGES, type RoomEntry } from "./collabShared";
+import { byStamp, restoredAt } from "./collabRoom";
+import { REPLACED, TRADED, VIEW_ONLY, withoutNote, Z_ORDER_PACKAGES, type RoomEntry } from "./collabShared";
 
 /** Of these, a later one about the same notes says all that an earlier one did. */
 const LAST_COUNTS = new Set(["onNodesMove", "onNodeTextChanged", "onNodeResized", "onNodeRotated"]);
@@ -22,6 +22,12 @@ const LAST_COUNTS = new Set(["onNodesMove", "onNodeTextChanged", "onNodeResized"
 const added = (data: any): any => [data.nodeOptions].flat()[0] ?? {};
 /** The lines of a slate's notes that start or end at `id`. */
 const linesOf = (nodes: any[], id: string): any[] => nodes.flatMap((note) => note.relationships?.associations ?? []).filter((line) => line.parentId === id || line.childId === id);
+
+/** A list of notes that are gone names at most this many, each by an id of ordinary length; one that would not is no list. */
+const GONE_MAX = 2000;
+const ordinary = (id: unknown): id is string => typeof id === "string" && id.length > 0 && id.length <= 128;
+/** What a whole slate in the room says is gone (nameGone), or null when it does not say, or not all. */
+const goneOf = (data: any): string[] | null => (Array.isArray(data?.gone) && data.gone.length <= GONE_MAX ? data.gone.filter(ordinary) : null);
 
 export const heldMethods = {
   /**
@@ -128,12 +134,18 @@ export const heldMethods = {
     if (!this.foldHeld().length || !nodes?.one) return;
     const gone = new Set<string>(), words = new Map<string, string | undefined>();
     const since = restoredAt(this.slate.options); // (what is from before it was not drawn: see applyRemoteChanges)
-    this.collabMap.forEach(({ type, data, timestamp, clientID }: SlatePackage) => {
+    const said: RoomEntry[] = [];
+    this.collabMap.forEach((pkg: SlatePackage, key: string) => {
+      const { type, data, timestamp } = pkg as any;
       if ((timestamp ?? 0) < since) return;
-      if (type === "onNodeDeleted") gone.add((data as any)?.id);
-      else if (type === REPLACED) for (const id of (data as any)?.gone ?? []) gone.add(id);
-      else if (type === "onNodeTextChanged" && typeof data?.text === "string") words.set(data.id, clientID === this.clientID ? undefined : data.text);
+      if (type === "onNodeDeleted") gone.add(data?.id);
+      else if (type === REPLACED) for (const id of goneOf(data) ?? []) gone.add(id);
+      else if (type === "onNodeAdded" || type === "onNodeTextChanged") said.push({ key, pkg });
     });
+    // (a note that went and came back has its words with it: the later of the two counts)
+    for (const { pkg: { type, data, clientID } } of said.sort(byStamp) as any[])
+      for (const { id, text } of type === "onNodeAdded" ? [data?.nodeOptions].flat().filter(Boolean) : [data])
+        if (typeof text === "string") words.set(id, clientID === this.clientID ? undefined : text);
     // A teammate's words on the note that this person never saw, if any. (Rebuilt: the page has the room's words, else its own.)
     const unseen = (id: string): string | undefined => {
       const now = words.has(id) || !rebuilt ? words.get(id) : nodes.one(id)?.options.text;
@@ -146,7 +158,7 @@ export const heldMethods = {
       const { type } = pkg, data = pkg.data as any;
       if (type === "onNodeDeleted") {
         const text = unseen(data.id);
-        if (text === undefined || gone.has(data.id)) return [{ key, pkg }];
+        if (text === undefined || (gone.has(data.id) && !nodes.one(data.id))) return [{ key, pkg }];
         stays.add(data.id);
         const { note, lines } = this.had?.get(data.id) ?? {};
         if (note && !nodes.one(data.id)) {
@@ -164,9 +176,12 @@ export const heldMethods = {
       if (text !== undefined) {
         const { textLines, ...options } = added(data);
         left = { ...pkg, data: { ...data, nodeOptions: { ...options, text } } };
+        back.push({ type: "onNodeTextChanged", data: { id: data.id, text } });
       }
-      if (left && type === "onNodeTextChanged" && data.text !== undefined && unseen(data.id) !== undefined) {
+      const said = left && type === "onNodeTextChanged" && data.text !== undefined ? unseen(data.id) : undefined;
+      if (said !== undefined) {
         const { text, textLines, ...style } = data;
+        back.push({ type, data: { id: data.id, text: said } });
         left = Object.keys(style).length > 1 ? { ...pkg, data: style } : null;
       }
       return left ? [{ key, pkg: left }] : [];
@@ -176,44 +191,69 @@ export const heldMethods = {
   },
 
   /**
-   * A whole slate about to go to the room, with the notes that are `gone`: every note this page had in its history or the room
-   * says was deleted, and those the whole slate before it named, that this one does not hold. It takes the place of the room's
-   * deletions, so nothing else would tell a note someone took away from one its writer never had.
+   * A whole slate about to go to the room, with the notes that are `gone`: every note this page had in its history, the host
+   * says it takes away (`removed`) or this person took away before (onTakenAway) or the room says was deleted, and those the whole slate before it named, that this one does
+   * not hold. It takes the place of the room's deletions, so nothing else would tell a note someone took away from one its
+   * writer never had.
+   *
+   * `gone` is null where the list would not be whole: the one before had none (an older page wrote it), it would be too long,
+   * an earlier version was put back and the host does not say what that takes away, or this page has not heard the room yet. Whoever reads that does not guess (keepUnknown), and neither do the ones after it.
    */
   nameGone(this: any, data: any): any {
     if (typeof data?.snapshot !== "string") return data;
     const { undoStack = [], redoStack = [] } = this.slate.undoRedo ?? {};
-    const gone = new Set<string>();
+    const removed = Array.isArray(data.removed);
+    const gone = new Set<unknown>([...(removed ? data.removed : []), ...(this.slate.options.events?.onTakenAway?.() ?? [])]);
+    let whole = !this.holding && (removed || data.action !== "restored");
     for (const { nodes } of [...undoStack, ...redoStack]) for (const note of nodes ?? []) gone.add(note.options.id);
     this.collabMap.forEach(({ type, data: about }: any) => {
       if (type === "onNodeDeleted") gone.add(about?.id);
-      else if (type === REPLACED) for (const id of about?.gone ?? []) gone.add(id);
+      else if (type === REPLACED) {
+        const named = goneOf(about);
+        if (named) for (const id of named) gone.add(id);
+        else whole = false;
+      }
     });
     for (const note of JSON.parse(data.snapshot).nodes ?? []) gone.delete(note.options.id);
-    return { ...data, gone: [...gone].filter(Boolean) };
+    gone.delete(undefined);
+    return { ...data, gone: whole && gone.size <= GONE_MAX && [...gone].every(ordinary) ? [...gone] : null };
   },
 
   /**
-   * The slate has just been drawn from a whole slate in the room. A note this page had `before`, which that one neither holds
-   * nor names as gone, and nobody deleted since, is one its writer never had: it goes back with its lines, on this page only,
-   * as the store has it. A whole slate without the list (an older page wrote it) says nothing about such notes: as it was.
+   * The slate has just been drawn from a whole slate in the room, as this page joins it. A note the server handed over a moment
+   * ago, which that whole slate neither holds nor names as gone, and nobody deleted since, is one its writer never had: its page
+   * closed before it had the room. It goes back with its lines, here and (settleHeld) to everyone else, under a name of its
+   * own, so two pages that do this at once put it there once.
+   *
+   * Only as the host says what the server handed over (events.onStoredNotes): a copy kept on a device may be days old, and hold
+   * what was deleted since. Without that, or without a whole list, it is as it was: the note goes.
+   * So it does for who may only read: held until they may write, it could come back long after someone deleted it.
    */
-  async keepUnknown(this: any, before: any, data: any): Promise<void> {
-    if (!before || !Array.isArray(data?.gone)) return;
-    const gone = new Set<string>(data.gone), { nodes } = this.slate;
-    this.collabMap.forEach(({ type, data: about }: any) => type === "onNodeDeleted" && gone.add(about?.id));
-    const back = new Set<string>(), draw: any[] = [];
-    for (const { options: { textLines, ...options } } of before.nodes) if (!gone.has(options.id) && !nodes.one(options.id)) {
+  keepUnknown(this: any, before: any, data: any): void {
+    const stored = this.holding && before && this.canWriteRoom() && this.slate.options.events?.onStoredNotes?.(), named = goneOf(data);
+    if (!stored || !named) return;
+    // (whether a card in play is a note is its trade's to say)
+    const gone = new Set<unknown>([...named, ...(data.held ?? []), ...this.trades.keys(), ...this.ownTrades.keys()]), { nodes } = this.slate;
+    this.collabMap.forEach(({ type, data: about }: any) => {
+      if (type === "onNodeDeleted") gone.add(about?.id);
+      else if (type === TRADED) gone.add(about?.trade);
+      else if (type === REPLACED) for (const id of goneOf(about) ?? []) gone.add(id);
+      // (the room has it after all: as it says)
+      else if (type === "onNodeAdded") for (const note of [about?.nodeOptions].flat()) gone.add(note?.id);
+    });
+    const from = new Set<string>(stored), back = new Set<string>(), keep: RoomEntry[] = [];
+    for (const { options: { textLines, ...options } } of before.nodes) if (from.has(options.id) && !gone.has(options.id) && !nodes.one(options.id)) {
       back.add(options.id);
-      draw.push({ type: "onNodeAdded", data: { id: options.id, nodeOptions: [options] } });
+      keep.push({ key: "kept:" + options.id, pkg: { type: "onNodeAdded", data: { id: options.id, nodeOptions: [options] } } });
     }
     const there = (id: string) => back.has(id) || nodes.one(id);
     for (const { relationships } of before.nodes) for (const line of relationships?.associations ?? [])
-      if ((back.has(line.parentId) || back.has(line.childId)) && there(line.parentId) && there(line.childId)) draw.push({ type: "addRelationship", data: { ...line } });
-    await this.drawHere(draw);
+      if ((back.has(line.parentId) || back.has(line.childId)) && there(line.parentId) && there(line.childId))
+        keep.push({ key: `kept:${line.id ?? line.parentId + ">" + line.childId}`, pkg: { type: "addRelationship", data: { ...line } } });
+    this.heldForRoom.unshift(...keep); // (layHeld draws them, before what this person changed since)
   },
 
-  /** Draw these on this page. They are its person's own, or the store's: the host is not told of them as someone else's. */
+  /** Draw these on this page. The host is not told of them as someone else's: they are its person's own, or it has them. */
   async drawHere(this: any, packages: SlatePackage[]): Promise<void> {
     for (const pkg of packages) {
       await this.slate?.whenBuilt?.();

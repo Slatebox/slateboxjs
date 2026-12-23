@@ -47,7 +47,7 @@ function lineChangeId(pkg: SlatePackage): string | null {
   return typeof id === "string" && id ? id : null;
 }
 
-const byStamp = (a: RoomEntry, b: RoomEntry) =>
+export const byStamp = (a: RoomEntry, b: RoomEntry) =>
   compareStamps(stampOf(a.key, a.pkg), stampOf(b.key, b.pkg));
 
 /**
@@ -596,8 +596,7 @@ export const roomMethods = {
       console.warn("COLLAB_DEBUG: The room's replacement could not be applied:", error);
     }
     if (!this.collabMap || !this.slate) return;
-    await this.keepUnknown?.(before, replacement.pkg.data);
-    if (!this.collabMap || !this.slate) return;
+    this.keepUnknown?.(before, replacement.pkg.data);
     const leftOut: unknown = (replacement.pkg.data as any)?.leftOut;
     this.lacking = Array.isArray(leftOut) ? leftOut.filter((name) => typeof name === "string" && (this.slate.options as any)[name] === undefined) : [];
     // Loading the replacement put its own (older) marker back into the options.
