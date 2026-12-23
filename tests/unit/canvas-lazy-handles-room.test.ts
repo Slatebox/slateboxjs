@@ -122,9 +122,11 @@ describe("collabRoomLinkLazy (the room's half of Collab in the canvas entry)", (
     expect(typeof proto.joinRoom).toBe("function");
     expect(Object.keys(proto)).not.toContain("joinRoom");
     expect(FakeProvider.last?.room).toBe("slate-1");
-    // Joined: a change now goes to the room as well as to the host.
+    // Joined: a change now goes to the room as well as to the host, once the relay has first answered (heldEdits.ts).
     collab.send({ type: "onNodeColorChanged", data: { id: "n1", color: "#000" } } as any);
     const room = (collab as any).doc.getMap("collabPackages");
+    expect(room.size).toBe(0);
+    (collab as any).roomSynced(true);
     expect([...room.values()].some((pkg: any) => pkg.data?.color === "#000")).toBe(true);
     expect(slate.emitSlateChange).toHaveBeenCalledTimes(2);
     collab.destroy();

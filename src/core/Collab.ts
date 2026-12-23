@@ -211,13 +211,22 @@ export class Collab {
    * is no refusal.
    */
   private renewedInPlace = false;
-  /** Packages made while the role was read, with the room key each will carry (see send and settleHeld). */
+  /** Packages made before this page had the room, or while the role was read, with the room key each will carry (see send and settleHeld). */
   private heldForRoom: { key: string; pkg: SlatePackage }[] = [];
+  /**
+   * A room was asked for (init) and its first exchange with the relay is still to come: what this person changes is held,
+   * drawn again on top of whatever the room brings, and written to it then (heldEdits.ts).
+   */
+  private holding = false;
+  /** The slate as it was loaded, before the first change that is held: what this person saw of each note (heldEdits.ts). */
+  private loadedAs?: any;
   // The room's own methods (collabRoom.ts: joining it, writing to it, what it sends back, renewing the relay's token)
   // are put on this class by collabRoomLink.ts: at once in the main entry, when init() first runs in slateboxjs/canvas.
   // None of them runs before a room is joined.
   private declare joinRoom: RoomMethods["joinRoom"];
   private declare writeToRoom: RoomMethods["writeToRoom"];
+  // (heldEdits.ts: put on this page's Collab as it joins)
+  private foldHeld?: () => RoomEntry[];
   private declare renewInPlace: RoomMethods["renewInPlace"];
 
   constructor(slate: Slate, options: CollabOptions = {}) {
@@ -241,9 +250,7 @@ export class Collab {
     if (opts) {
       Object.assign(this.options, opts);
     }
-    this.relayGaveUp = false;
-    this.renewedInPlace = false;
-    this.authFailures = 0;
+    this.holding = true;
 
     // The room's code (collabRoom.ts): part of this module in the main entry, its own chunk in slateboxjs/canvas.
     const ready = roomReady(Collab);
@@ -252,7 +259,7 @@ export class Collab {
         await ready;
       } catch (error) {
         console.error("COLLAB_DEBUG: not started:", error);
-        return;
+        return this.disconnect();
       }
     }
     return this.joinRoom();
@@ -301,22 +308,19 @@ export class Collab {
       return [sent];
     });
 
-    if (this.collabMap && this.canWriteRoom()) {
-      for (const pkg of pkgs) this.writeToRoom(pkg, roomKey(pkg));
-    } else if (this.collabMap && this.role === "read") {
-      // A read role writes nothing to the room. A visitor who has just pressed Join to edit may already
-      // add a note (a phone's Add sheet) before the write token lands: the package reaches the host's save
-      // but not the room, so the people watching would never see it live. Hold it, with the key it will
-      // carry, and write it to the room once the role turns write (see settleHeld).
-      for (const pkg of pkgs) {
-        if (this.heldForRoom.length >= MAX_HELD_FOR_ROOM) break;
-        this.heldForRoom.push({ key: roomKey(pkg), pkg });
+    // Not in the room yet: it is only ever told of what is held here, and its copy of the slate would take away the rest.
+    // (An undo is a whole slate: it goes out at once where it can, and takes back what is held. See foldHeld.)
+    // A read role writes nothing to the room either. A visitor who has just pressed Join to edit may already
+    // add a note (a phone's Add sheet) before the write token lands: the package reaches the host's save
+    // but not the room, so the people watching would never see it live. It is held too, with the key it will
+    // carry, and written to the room once the role turns write (see settleHeld).
+    for (const pkg of pkgs) {
+      const held = this.heldForRoom, key = roomKey(pkg);
+      if (this.collabMap && this.canWriteRoom() && (!this.holding || pkg.type === REPLACED)) this.writeToRoom(pkg, key);
+      else if (this.holding || (this.collabMap && held.length < MAX_HELD_FOR_ROOM)) {
+        this.loadedAs ??= (this.slate as any).undoRedo?.undoStack?.[0];
+        if (!(held.push({ key, pkg }) % MAX_HELD_FOR_ROOM)) this.foldHeld?.();
       }
-    } else {
-      // Normal pre-init / no-server path: still surface to the host below
-      debugLog(
-        "COLLAB_DEBUG: send() before collab init — emitting locally only"
-      );
     }
 
     for (const pkg of pkgs) {
@@ -366,7 +370,7 @@ export class Collab {
     try {
       (this.slate as any)?.undoRedo?.absorbRemote?.(before);
     } catch (error) {
-      console.warn("COLLAB_DEBUG: not updated:", error);
+      console.warn("COLLAB_DEBUG: not applied:", error);
     }
   }
 
@@ -527,9 +531,7 @@ export class Collab {
       this.fromRecord.delete(id);
       if (replace) {
         const removed = this.handleRemotePackage({ type: "onNodeDeleted", data: { id, isComment: false } } as SlatePackage);
-        if (removed && typeof (removed as Promise<unknown>).then === "function") {
-          return (removed as Promise<unknown>).then(() => this.handleRemotePackage(pkg));
-        }
+        if (removed) return removed.then(() => this.handleRemotePackage(pkg));
       }
     } else if (pkg.type === "onNodeDeleted" && typeof data?.traded === "number" && typeof data.id === "string") {
       this.fromRecord.delete(data.id);
@@ -560,7 +562,7 @@ export class Collab {
       try {
         await this.handleRemotePackage({ type: "onNodeDeleted", data: { id, isComment: false } } as SlatePackage);
       } catch (error) {
-        console.warn("COLLAB_DEBUG: not removed:", error);
+        console.warn("COLLAB_DEBUG: not drawn:", error);
       }
     }
   }
@@ -577,8 +579,7 @@ export class Collab {
         const added = this.handleRemotePackage({ type: "onNodeAdded", data: { id, nodeOptions: [{ ...truth, id }] } } as SlatePackage);
         // Then the lines it was joined with as a card, as the server saved them with the trade.
         const join = () => this.joinTradeLines(id);
-        if (added && typeof (added as Promise<unknown>).then === "function") return (added as Promise<unknown>).then(join);
-        return join();
+        return added ? added.then(join) : join();
       }
     } catch (error) {
       console.warn("COLLAB_DEBUG: not drawn:", error);
@@ -591,7 +592,7 @@ export class Collab {
     for (const line of this.tradeLines.get(id) ?? []) {
       try {
         const done = this.handleRemotePackage({ type: "addRelationship", data: { ...line } } as SlatePackage);
-        if (done && typeof (done as Promise<unknown>).then === "function") waits.push(done as Promise<unknown>);
+        if (done) waits.push(done);
       } catch (error) {
         console.warn("COLLAB_DEBUG: not drawn:", error);
       }
@@ -635,15 +636,10 @@ export class Collab {
       for (const id of ids) {
         const trade = this.trades.get(id);
         if (!trade) continue;
-        const changed: [string, SlatePackage | null][] = [];
-        this.collabMap.forEach((pkg: SlatePackage, key: string) => {
-          if (key === tradeKey(id)) return;
-          const rest = withoutNote(pkg, id);
-          if (rest !== pkg) changed.push([key, rest]);
-        });
-        for (const [key, rest] of changed) {
-          if (rest) this.collabMap.set(key, rest);
-          else this.collabMap.delete(key);
+        for (const [key, pkg] of [...this.collabMap] as [string, SlatePackage][]) {
+          const rest = key === tradeKey(id) ? pkg : withoutNote(pkg, id);
+          if (!rest) this.collabMap.delete(key);
+          else if (rest !== pkg) this.collabMap.set(key, rest);
         }
         // A note that became a card is not there, whatever this screen draws (staging-2 F4: a
         // rebuild had drawn it back on the trader's own screen). A card that became a note is the
@@ -656,13 +652,12 @@ export class Collab {
           ? ({ type: "onNodeAdded", data: { id, nodeOptions: { ...options, id }, traded: trade.r } } as SlatePackage)
           : ({ type: "onNodeDeleted", data: { id, isComment: false, traded: trade.r } } as SlatePackage);
         this.fromRecord.delete(id);
-        const key = `${half.type}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
-        this.collabMap.set(key, { ...half, clientID: this.clientID, timestamp: this.tick() });
+        this.collabMap.set(roomKey(half), { ...half, clientID: this.clientID, timestamp: this.tick() });
         // A note's lines follow it into the room, so a client that joins replays them after the note.
         if (options) {
           for (const line of this.tradeLines.get(id) ?? []) {
-            const lineKey = `addRelationship_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
-            this.collabMap.set(lineKey, { type: "addRelationship", data: { ...line }, clientID: this.clientID, timestamp: this.tick() } as any);
+            const join = { type: "addRelationship", data: { ...line }, clientID: this.clientID, timestamp: this.tick() } as SlatePackage;
+            this.collabMap.set(roomKey(join), join);
           }
         }
         this.collabMap.set(tradeKey(id), {
@@ -883,16 +878,7 @@ export class Collab {
    */
   public disconnect(): void {
     // Stop broadcasting local pointer + remove all rendered cursors
-    if (this._cursorMoveHandler && this._cursorTrackingNode) {
-      try {
-        this._cursorTrackingNode.removeEventListener(
-          "pointermove",
-          this._cursorMoveHandler
-        );
-      } catch (_) {
-        /* noop */
-      }
-    }
+    this._cursorTrackingNode?.removeEventListener("pointermove", this._cursorMoveHandler);
     this._cursorMoveHandler = null;
     this._cursorTrackingNode = null;
     if (this._cursorSweepTimer) {
@@ -912,16 +898,15 @@ export class Collab {
       this.provider = null;
       provider.disconnect();
     }
-    if (this.doc) {
-      this.doc.destroy();
-      this.doc = null;
-    }
+    this.doc?.destroy();
+    this.doc = null;
     this.collabMap = null;
     this.heldForRoom = [];
+    this.holding = false;
     this.awareness = null;
     this.isConnected = false;
     this.synced = false;
-    if (this.tradeFixTimer) clearTimeout(this.tradeFixTimer);
+    clearTimeout(this.tradeFixTimer ?? undefined);
     this.tradeFixTimer = null;
     this.applying = null;
     debugLog("COLLAB_DEBUG: Disconnected");
@@ -961,7 +946,7 @@ export class Collab {
   }
 
   private clearRenewTimer(): void {
-    if (this.renewTimer) clearTimeout(this.renewTimer);
+    clearTimeout(this.renewTimer ?? undefined);
     this.renewTimer = null;
   }
 

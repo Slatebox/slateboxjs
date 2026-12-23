@@ -68,6 +68,9 @@ describe('slateboxjs/canvas first load', () => {
       expect(shared).toMatch(new RegExp(`import\\(["']\\./canvas-${part}-[^"']+\\.mjs["']\\)`))
     }
     // The select and resize plugins' handles, and the room's provider and map, arrive with those chunks.
+    // What is changed before the room is there comes with the room's code (heldEdits.ts).
+    expect(readdirSync(dist).some(name => /^canvas-heldEdits-.*\.mjs$/.test(name))).toBe(true)
+    expect(shared).not.toContain('layHeld')
     expect(shared).not.toContain('_selectHandler')
     expect(shared).not.toContain('_resizeHandler')
     expect(shared).not.toContain('collabPackages')
