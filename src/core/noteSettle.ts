@@ -25,7 +25,12 @@ type Size = { width: number; height: number };
 export function noteDrawn(node: Node, height?: number): void {
   const slate = (node as any).slate as Slate | undefined;
   if (!slate) return;
-  if (node.options.height !== height) noteSettled(slate, node, { width: node.options.width || 100, height: height || 0 });
+  const told = () => {
+    if (node.options.height !== height) noteSettled(slate, node, { width: node.options.width || 100, height: height || 0 });
+  };
+  // A note with its own line height is measured by ownLines.ts: fitted once that has come, and only then told.
+  if (node.options.lineHeight != null) void import("./ownLines").then((m) => (m.fitOwnLines(node, height), told()));
+  else told();
   refitWhenFontLoads(slate, node);
 }
 

@@ -36,6 +36,10 @@
   their note and centered ones no longer sit high, on the slate and in its PNG, PDF and SVG exports. Each drawn line now
   carries its text's baseline itself, which Safari needs; Chrome and Edge draw exactly as before, and nothing stored
   changes.
+- A note with its own line height (`lineHeight`, as infographic titles and numbers have) no longer grows taller when a
+  slate is opened, so opening such a slate no longer saves it. Its words are measured as their line height sets them,
+  and never shorter than the ink of their letters, so descenders and accents stay inside the note. Typing still grows the
+  note a line at a time, and a note stored taller keeps its height. Every other note is measured exactly as before.
 
 ## [4.2.1] — 2026-12-22
 
