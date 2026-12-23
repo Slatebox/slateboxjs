@@ -1400,6 +1400,13 @@ export class Slate {
     if (this._applyingRemote > 0) this._applyingRemote--;
   }
 
+  /**
+   * Set by a host that makes the canvas, and joins the room, before it loads the slate's document: done once that is in,
+   * then null again. What the room says meanwhile waits for it however long it takes (whenBuilt gives up on a load after
+   * a while), and one that never comes lets nothing in: it would be drawn on an empty canvas (collabRoom.ts).
+   */
+  declare public opening?: Promise<void> | null;
+
   /** True while a document load is in flight (see holdUntilLoaded). */
   public isLoading(): boolean {
     return this._loadsInFlight.size > 0;

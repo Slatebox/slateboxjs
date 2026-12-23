@@ -1,7 +1,7 @@
 // A page that opens a slate the server put an earlier version back on. The stored slate carries the restore's own marker
 // (options.collabBaseline, k: "restored_<t>", from the app's versions.restore); the room, which outlives the people in it,
 // still holds edits made before the restore. Goes in tests/unit/. No server needed.
-import { it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import * as Y from "yjs";
 import "../../src/vendor/svg-connectable/svg.connectable.js";
 import "../../src/core/mainParts";
@@ -86,4 +86,83 @@ it("a copy of a restored slate, carrying the original's mark, passes over nothin
   wrote(room, "onNodeTextChanged", { id: "a", text: "typed in the copy" }, T - 5000);
   const copy = { ...slateOf({ a: "A then", b: "B then" }, restored), options: { id: "s2", name: "Copy of Plan", collabBaseline: restored } };
   expect(texts((await open(copy, room)).s)).toEqual({ a: "typed in the copy", b: "B then" });
+});
+
+// The host makes the canvas, joins the room, and only then loads the slate (it waits for the slate's faces first). It holds
+// the slate from the start (Slate.opening), and what the room says meanwhile is judged and drawn once it is in.
+describe("the room answers before the slate has loaded", () => {
+  const plan = { a: "A then", b: "B then" }, undone = JSON.stringify(slateOf({ a: "undone", b: "undone" }));
+  async function early(room: Y.Doc, stored: any = slateOf(plan), role = "write") {
+    const el = document.createElement("div"); document.body.appendChild(el);
+    const s: any = new Slate(el as any, { id: "s1" } as any);
+    const collab: any = s.collab ?? new Collab(s); s.collab = collab;
+    const d = new Y.Doc(); d.clientID = ++client; const map = d.getMap<any>("collabPackages");
+    Object.assign(collab, { doc: d, collabMap: map, clientID: d.clientID, role });
+    map.observe((e: any) => { if (!e.transaction.local) collab.applyRemoteChanges(e.keysChanged); });
+    const hear = () => Y.applyUpdate(d, Y.encodeStateAsUpdate(room, Y.encodeStateVector(d)));
+    let end = () => {}; s.opening = new Promise<void>((done) => { end = () => { s.opening = null; done(); }; }); hear(); collab.roomSynced(true); await settle(20);
+    const load = async () => { await s.loadJSON(structuredClone(stored), false, true); end(); await settle(400); await collab.whenApplied(); await settle(50); return texts(s); };
+    return { s, collab, hear, load };
+  }
+
+  for (const role of ["write", "read"]) it(`a teammate's edits are drawn on the loaded slate, in the order they were written (${role})`, async () => {
+    const room = new Y.Doc();
+    wrote(room, "onNodeTextChanged", { id: "a", text: "one" }, T + 1);
+    wrote(room, "onNodeDeleted", { id: "b" }, T + 2);
+    wrote(room, "onNodeAdded", { id: "z", nodeOptions: note("z", "added", 3).options }, T + 3);
+    const p = await early(room, slateOf(plan), role);
+    wrote(room, "onNodeTextChanged", { id: "z", text: "then named" }, T + 4); p.hear(); await settle(5);
+    wrote(room, "onNodeTextChanged", { id: "a", text: "two" }, T + 5); p.hear();
+    expect(texts(p.s)).toEqual({});
+    expect(await p.load()).toEqual({ a: "two", z: "then named" });
+    wrote(room, "onNodeTextChanged", { id: "a", text: "three" }, T + 6); p.hear(); await settle(50);
+    expect(texts(p.s).a).toBe("three");
+  });
+
+  it("edits from before a restore are passed over, those after it are drawn", async () => {
+    const room = new Y.Doc();
+    wrote(room, "onNodeTextChanged", { id: "a", text: "before" }, T - 5000);
+    wrote(room, "onNodeDeleted", { id: "b" }, T - 4000);
+    wrote(room, "onNodeTextChanged", { id: "b", text: "after" }, T + 5000);
+    expect(await (await early(room, slateOf(plan, restored))).load()).toEqual({ a: "A then", b: "after" });
+  });
+
+  it("an undo the loaded slate already holds doesn't take the edits beside it along", async () => {
+    const room = new Y.Doc();
+    wrote(room, "onSlateReplaced", { action: "undo", snapshot: undone }, T - 9000);
+    wrote(room, "onNodeTextChanged", { id: "a", text: "after" }, T + 5000);
+    expect(await (await early(room, slateOf(plan, restored))).load()).toEqual({ a: "after", b: "B then" });
+  });
+
+  it("someone who wrote while this page loaded, with a clock behind the restore, is drawn", async () => {
+    const room = new Y.Doc(); const p = await early(room, slateOf(plan, restored));
+    wrote(room, "onNodeTextChanged", { id: "a", text: "just now" }, T - 60_000); p.hear();
+    expect(await p.load()).toEqual({ a: "just now", b: "B then" });
+  });
+
+  it("a load that takes longer than the wait for a note loses nothing, and keeps each name once", async () => {
+    const room = new Y.Doc(); wrote(room, "onNodeTextChanged", { id: "a", text: "one" }, T + 1);
+    const p = await early(room); const [key] = [...p.collab.collabMap.keys()];
+    for (let i = 0; i < 500; i += 1) p.collab.applyRemoteChanges([key]);
+    expect(p.collab.early.map((some: Set<string>) => some.size)).toEqual([1, 1]);
+    await settle(5600);
+    expect(texts(p.s)).toEqual({});
+    expect(await p.load()).toEqual({ a: "one", b: "B then" });
+  }, 15000);
+
+  it("a load that fails lets nothing in, and one tried again draws all of it", async () => {
+    const room = new Y.Doc(); wrote(room, "onNodeTextChanged", { id: "a", text: "one" }, T + 1);
+    const p = await early(room);
+    await expect(p.s.loadJSON("not a slate")).rejects.toThrow(); await settle(50);
+    expect(texts(p.s)).toEqual({});
+    wrote(room, "onNodeTextChanged", { id: "b", text: "two" }, T + 2); p.hear();
+    expect(await p.load()).toEqual({ a: "one", b: "two" });
+    expect([p.collab.early, p.s.isLoading()]).toEqual([null, false]);
+  });
+
+  it("a page that leaves meanwhile draws nothing", async () => {
+    const room = new Y.Doc(); wrote(room, "onNodeTextChanged", { id: "a", text: "one" }, T + 1);
+    const p = await early(room); p.collab.disconnect();
+    expect([await p.load(), p.collab.early]).toEqual([plan, null]);
+  });
 });

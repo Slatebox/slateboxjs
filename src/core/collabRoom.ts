@@ -439,7 +439,27 @@ export const roomMethods = {
    * was not drawn yet and was lost, and a replacement written by one client
    * could land on top of later work by another.
    */
-  applyRemoteChanges(this: any, keys: Iterable<string>): void {
+  applyRemoteChanges(this: any, keys: Iterable<string>, joining = !this.joined): void {
+    // The slate is still loading: what it is built on, and so what belongs on top of it, is only known once it has.
+    // The room's names for the changes are kept meanwhile, each once, so a load that takes long keeps no more than the room
+    // itself does. What was in the room as this page joined goes first (a restore's mark is only for those).
+    if (this.early || this.slate?.opening || this.slate?.isLoading?.()) {
+      if (!this.early) {
+        const early = (this.early = [new Set<string>(), new Set<string>()]);
+        this.run(async () => {
+          await this.slate?.opening;
+          await this.slate?.whenBuilt?.();
+          this.early = null;
+          // (null: disconnected meanwhile)
+          if (this.collabMap) early.forEach((some, i) => this.applyRemoteChanges(some, !i));
+        });
+      }
+      for (const key of keys) {
+        this.early[+!joining].add(key);
+        this.sawTime(this.collabMap.get(key)?.timestamp);
+      }
+      return;
+    }
     const changes: RoomEntry[] = [];
     const labelIds = new Set<string>();
     let replaced = false;
@@ -447,7 +467,7 @@ export const roomMethods = {
     // page joins, is not drawn over it. Nothing is passed over once the page is in the room, nor for an undo's mark: a
     // teammate's clock may run behind, and an edit from just before an undo belongs on top of it.
     const o = this.slate?.options, mark = o?.collabBaseline;
-    const since = mark && !this.joined && mark.id === o.id && /^restored_/.test(mark.k) ? mark.t : 0;
+    const since = mark && joining && mark.id === o.id && /^restored_/.test(mark.k) ? mark.t : 0;
     for (const key of keys) {
       const pkg: SlatePackage | undefined = this.collabMap.get(key);
       if (!pkg) continue;
