@@ -96,6 +96,7 @@ export interface Plate { from?: number; to: number; round: number; steps: number
  */
 export function plate(sheet: Sheet, rings: P[][], { from = 0, to, round, steps, rim = RIM, border = 0, seat = 0, under = false, careful = true, dip = DIP }: Plate): P[][] | null {
   let r = Math.min(round, (to - from) * 0.95), tops: P[][] | null = null;
+  const before = [sheet.tri.length, sheet.edges.length];
   const lists = grouped(rings), sum = (of: P[][], list: number[]) => list.reduce((all, i) => all + area(of[i]), 0);
   // A thin frame has no room for two round edges: something of its top must be left.
   for (let tries = 0; r && tries < 5 && !tops; tries++) { const made = rings.map((ring) => inset(ring, r, careful)); if (made.every(Boolean) && lists.every((list) => list.length < 2 || sum(made as P[][], list) > 0.2 * sum(rings, list))) tops = made as P[][]; else r /= 2; }
@@ -119,7 +120,11 @@ export function plate(sheet: Sheet, rings: P[][], { from = 0, to, round, steps, 
   }
   // The place for words is a face of its own: it keeps its color to the last bit, and the edge beside it does not.
   const seats = seat ? tops.map((points, i) => sheet.row(points, to, 1e3, seat)) : last;
-  for (const mine of lists) if (!sheet.cap(mine.map((i) => seats[i]), mine.map((i) => tops![i]))) return null;
+  for (const mine of lists) if (!sheet.cap(mine.map((i) => seats[i]), mine.map((i) => tops![i]))) {
+    // Nothing without a top is left there. With a sharp edge its top is the outline itself, which can be cut where one moved in can not.
+    [sheet.tri.length, sheet.edges.length] = before;
+    return r ? plate(sheet, rings, { from, to, round: 0, steps, rim, seat, under, careful, dip }) : null;
+  }
   if (under) for (const mine of lists) sheet.cap(mine.map((i) => sheet.row(rings[i], from, 0)), mine.map((i) => rings[i]), true);
   return tops;
 }

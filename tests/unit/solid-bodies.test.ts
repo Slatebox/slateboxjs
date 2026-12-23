@@ -6,7 +6,7 @@ import { PathArray } from "../../src/solid/svgPath";
 import type { P } from "../../src/solid/types";
 import { askedOf, formOf, linesInside, MATERIAL, type Body, type Facts } from "../../src/solid/view/bodies/forms";
 import { coverOf, Ground, linesOf, relief, traced } from "../../src/solid/view/bodies/relief";
-import { area, boxOf, flatPath, inset, simpler, type Commands } from "../../src/solid/view/bodies/rings";
+import { area, boxOf, flatPath, inset, simpler, within, type Commands } from "../../src/solid/view/bodies/rings";
 import { plate, Sheet } from "../../src/solid/view/bodies/sheet";
 
 const read = (d: string) => new PathArray(d.trim()) as unknown as Commands;
@@ -116,6 +116,18 @@ describe("a plate", () => {
 });
 
 describe("drawings", () => {
+  it("a frame with dots that run into it has a top, all of it", () => {
+    // Read from a picture; moved in for a round edge, it crosses itself and can not be cut.
+    const w = 40, h = 30, wide = w * 4 + 8, tall = h * 4 + 8, alpha = new Uint8Array(wide * tall), near = [0.25, 0.75];
+    for (let j = 0; j < tall; j++) for (let i = 0; i < wide; i++) for (const u of near) for (const v of near) {
+      const x = (i + u) / 4 - 1, y = (j + v) / 4 - 1, edge = Math.min(x, y, w - x, h - y);
+      if (edge > -0.5 && (edge < 0.5 || Math.hypot(((x + 6) % 7) - 3.5, ((y + 6) % 7) - 3.5) < 2.6)) alpha[j * wide + i] += 63;
+    }
+    const rings = traced(alpha, wide, tall).map((ring) => ring.map(([x, y]): P => [x / 2, (tall - y) / 2])), signed = rings.map((ring) => ((rings.filter((other) => other !== ring && within(other, ring[0])).length % 2 ? -1 : 1) * area(ring) < 0 ? [...ring].reverse() : ring)), sheet = new Sheet();
+    expect(rings.length).toBeGreaterThan(15);
+    expect(plate(sheet, signed, { to: 3, round: 1, steps: 1, careful: false })).not.toBeNull();
+    expect(sheet.covers()).toBeCloseTo(signed.reduce((sum, ring) => sum + area(ring), 0), 0);
+  });
   it("a piece that a mask took away is noticed", () => {
     const box = (x: number, s: number): P[] => [[x - s, -s], [x + s, -s], [x + s, s], [x - s, s]];
     expect(coverOf([[box(0, 20)]], [box(0, 20)], 100, 100)).toBeGreaterThan(0.97);
