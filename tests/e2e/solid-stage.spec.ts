@@ -221,11 +221,10 @@ test("nothing of what a note stands on shines through between it and the dark at
   const sparks = async () => page.evaluate(async ({ shown, at }) => {
     const image = new Image(); image.src = `data:image/png;base64,${shown}`; await image.decode();
     const c = document.createElement("canvas"); c.width = image.width; c.height = image.height; const pen = c.getContext("2d")!; pen.drawImage(image, 0, 0);
-    // Places are points of the page; a dense screen (Safari's, here) has more pixels than that.
-    const dense = image.width / innerWidth, high = Math.round(50 * dense); let found = 0;
-    for (const { x, y } of at) for (let i = -30 * dense; i <= 30 * dense; i++) {
-      const { data } = pen.getImageData(Math.round(x * dense) + i, Math.round((y + 14) * dense), 1, high), light = Array.from({ length: high }, (_, k) => 0.3 * data[4 * k] + 0.59 * data[4 * k + 1] + 0.11 * data[4 * k + 2]);
-      for (let k = 2; k < high - 2; k++) if (light[k] - Math.max(light[k - 2], light[k + 2]) > 30) found++;
+    let found = 0;
+    for (const { x, y } of at) for (let i = -30; i <= 30; i++) {
+      const { data } = pen.getImageData(Math.round(x) + i, Math.round(y) + 14, 1, 50), light = Array.from({ length: 50 }, (_, k) => 0.3 * data[4 * k] + 0.59 * data[4 * k + 1] + 0.11 * data[4 * k + 2]);
+      for (let k = 2; k < 48; k++) if (light[k] - Math.max(light[k - 2], light[k + 2]) > 30) found++;
     }
     return found;
   }, { shown: (await page.screenshot()).toString("base64"), at });
