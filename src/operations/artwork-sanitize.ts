@@ -118,16 +118,12 @@ function parse(input: string): ArtworkElement {
 
   while (at < len) {
     const lt = input.indexOf("<", at);
-    const textEnd = lt === -1 ? len : lt;
-    if (textEnd > at) {
-      const raw = input.slice(at, textEnd);
+    const raw = input.slice(at, lt === -1 ? len : lt);
+    if (raw.trim()) {
       const parent = stack[stack.length - 1];
-      if (raw.trim()) {
-        if (!parent) refuse("Artwork must be one <svg> element, with nothing before or after it.");
-        if (!TEXT_ELEMENTS.has(parent!.name)) refuse(`Artwork has words inside <${parent!.name}>; only <title> and <desc> may hold words.`);
-        parent!.children.push({ text: decode(raw, `<${parent!.name}>`) });
-      }
-      at = textEnd;
+      if (!parent) refuse("Artwork must be one <svg> element, with nothing before or after it.");
+      if (!TEXT_ELEMENTS.has(parent!.name)) refuse(`Artwork has words inside <${parent!.name}>; only <title> and <desc> may hold words.`);
+      parent!.children.push({ text: decode(raw, `<${parent!.name}>`) });
     }
     if (lt === -1) break;
 
@@ -159,9 +155,9 @@ function parse(input: string): ArtworkElement {
     }
 
     // An opening tag: its name, then its attributes, until > or />.
-    let p = lt + 1;
-    const [name] = /^[^\s/>]+/.exec(input.slice(p, p + 200)) ?? refuse("Artwork has a tag without a name.");
-    p += name.length;
+    at = lt + 1;
+    const [name] = /^[^\s/>]+/.exec(input.slice(at, at + 200)) ?? refuse("Artwork has a tag without a name.");
+    at += name.length;
     if (!ELEMENTS.has(name)) refuse(`Artwork may not contain <${name.slice(0, 40)}>. Allowed: ${ARTWORK_ELEMENTS.join(", ")}.`);
     if (!stack.length && roots.length) refuse("Artwork must be one <svg> element, with nothing before or after it.");
     if (!stack.length && name !== "svg") refuse(`Artwork must start with <svg>, not <${name}>.`);
@@ -173,9 +169,9 @@ function parse(input: string): ArtworkElement {
     const element: ArtworkElement = { name, attrs: [], children: [] };
     let end: string;
     for (;;) {
-      ATTR.lastIndex = p;
-      const read = ATTR.exec(input) ?? refuse(input.slice(p).trim() ? `Artwork has an attribute on <${name}> without a quoted value.` : `Artwork has a <${name}> tag that never ends.`);
-      p = ATTR.lastIndex;
+      ATTR.lastIndex = at;
+      const read = ATTR.exec(input) ?? refuse(input.slice(at).trim() ? `Artwork has an attribute on <${name}> without a quoted value.` : `Artwork has a <${name}> tag that never ends.`);
+      at = ATTR.lastIndex;
       const attr = read[2];
       if ((end = read[1])) break;
       if (attrOf(element, attr) !== undefined) refuse(`Artwork gives <${name}> the attribute ${attr} twice.`);
@@ -186,7 +182,6 @@ function parse(input: string): ArtworkElement {
     if (parent) parent.children.push(element);
     else roots.push(element);
     if (!end[1]) stack.push(element);
-    at = p;
   }
 
   if (stack.length) refuse(`Artwork never closes <${stack[stack.length - 1].name}>.`);
