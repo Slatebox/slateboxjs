@@ -82,13 +82,14 @@ export class Atlas {
       return !slot || slot.bare || slot.mark !== p.mark || slot.scale < this.scaleOf(p, this.share) * 0.72;
     });
     if (!stale.length) return false;
+    const placed: Array<[Picture, Slot]> = [];
     for (const p of stale) {
-      const slot = this.slots.get(p.key);
-      if (slot?.bare && slot.mark === p.mark) { this.paint(p, slot); continue; }
-      if (this.draw(p, 1)) continue;
-      this.again(pictures);
-      return true;
+      const was = this.slots.get(p.key), slot = was?.bare && was.mark === p.mark ? was : this.reserve(p, 1);
+      if (!slot) { this.again(pictures); return true; }
+      placed.push([p, slot]);
     }
+    this.grow();
+    for (const [p, slot] of placed) this.paint(p, slot);
     return true;
   }
 
@@ -118,12 +119,6 @@ export class Atlas {
     return at && { ...at, w, h, scale, mark: p.mark };
   }
 
-  private draw(p: Picture, share: number): boolean {
-    const slot = this.reserve(p, share);
-    if (slot) this.paint(p, slot);
-    return Boolean(slot);
-  }
-
   /** Where a slot is, as shares of the sheet. */
   uv = ({ x, y, w, h }: Pick<Slot, "x" | "y" | "w" | "h">) => { const { width, height } = this.canvas; return [x / width, y / height, w / width, h / height]; };
 
@@ -144,7 +139,6 @@ export class Atlas {
   private paint(p: Picture, slot: Slot) {
     this.slots.set(p.key, slot);
     if ((slot.bare = Boolean(this.late?.()))) { this.more = true; return; }
-    this.grow();
     const pen = this.pen;
     if (!pen) return;
     pen.save();

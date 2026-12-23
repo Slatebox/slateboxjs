@@ -961,6 +961,18 @@ describe("trouble", () => {
     turn(view, 10, 16);
     expect(scene.ratio).toBe(1);
   });
+  it("gives the page a turn every few notes while it gets ready, however many there are", async () => {
+    // Every look at the clock is 5 ms later: a note or a shape that takes that long.
+    let turns = 0, clock = 0;
+    const { setTimeout: real } = globalThis;
+    vi.stubGlobal("setTimeout", (f: () => void, ms?: number) => { if (!ms) turns++; return real(f, ms); });
+    vi.mocked(performance.now).mockImplementation(() => (clock += 5));
+    const { scene } = await mount({ slate: slateOf(Array.from({ length: 200 }, (_, i) => note(`n${i}`, (i % 20) * 100, Math.floor(i / 20) * 100, 40 + i / 10, 80, { text: "Words" }))) as StoredSlate });
+    for (let i = 0; i < 400 && !scene.items.length; i++) await new Promise((done) => real(done));
+    expect(scene.items.length).toBe(200);
+    // 200 notes read and 200 shapes made, five or so to a turn.
+    expect(turns).toBeGreaterThanOrEqual(60);
+  });
   it("leaves words and edges out past 500 solids on a phone", async () => {
     const { scene, on } = await mount({ phone: true, slate: slateOf(Array.from({ length: 501 }, (_, i) => note(`n${i}`, (i % 25) * 100, Math.floor(i / 25) * 100, 80, 80, { text: "Words" }))) as StoredSlate });
     expect(on.onProblem.mock.calls).toEqual([["too_many"]]);

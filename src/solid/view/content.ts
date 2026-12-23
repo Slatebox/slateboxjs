@@ -94,6 +94,9 @@ export class Content {
     this.readEnds(slate);
   }
 
+  /** The same reading, a note at a time and before there is a build: what read() then finds done it does not do again. */
+  *reading(slate: StoredSlate) { for (const node of slate.nodes) yield this.readOne(String(node.options.id), node); }
+
   private readOne(key: string, node: StoredNode) {
     const source = JSON.stringify(node.options);
     if (this.notes.get(key)?.source === source) return;
@@ -575,13 +578,21 @@ export class Mirror {
   private readonly parts = new Map<string, Part>();
   private shapes = new Map<string, Shape>();
 
+  private shapeOf({ shape: key, mesh }: SolidBuild["parts"][number]): Shape | undefined {
+    const known = this.shapes.get(key);
+    if (known || !mesh) return known;
+    const made = makeShape(key, mesh);
+    this.shapes.set(key, made);
+    return made;
+  }
+  /** The shapes of a build, one at a time: take() then finds them made. */
+  *shaping(build: SolidBuild) { for (const part of build.parts) yield this.shapeOf(part); }
+
   /** → every part of the slate that was built, in the order they were first seen */
   take(build: SolidBuild): Map<string, Part> {
     for (const id of build.removed) this.parts.delete(id);
     for (const sent of build.parts) {
-      const { mesh, shape: key, ...rest } = sent;
-      let shape = this.shapes.get(key);
-      if (!shape && mesh) this.shapes.set(key, (shape = makeShape(key, mesh)));
+      const { mesh: _, shape: key, ...rest } = sent, shape = this.shapeOf(sent);
       if (shape) this.parts.set(sent.id, { ...rest, shape });
     }
     // A shape nobody has now is kept a little while: an undo brings it back.

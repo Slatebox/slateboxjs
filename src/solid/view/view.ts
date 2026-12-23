@@ -33,6 +33,8 @@ const APART = { turn: 14, tilt: 66 };
 const PICTURES_MS = 500;
 /** The shadow map of a machine that is slow, or has no graphics card: a sixteenth of the pixels, a little softer. */
 const SMALL_SHADOW = 512;
+/** How long the page is held at a time by work that can wait. */
+const TURN_MS = 24;
 const OPEN_MS = 450, MOVE_MS = 380, SLOP = 4, STEP_UNITS = 5;
 /** Past so many solids, words and edges are left out. */
 export const MOST = { laptop: 1500, phone: 500 };
@@ -164,8 +166,12 @@ export class View implements SolidView {
           this.work.main = null;
           this.dress();
           // After a suggestion's build the engine compares with that, so it must look at every note.
-          const build = await engine.build(changed && this.built === "slate" ? { slate, changed } : { slate });
+          const building = engine.build(changed && this.built === "slate" ? { slate, changed } : { slate });
+          // The first time there is nothing to show until it answers: the words are laid out meanwhile.
+          const [build] = await Promise.all([building, this.opened ? null : this.inTurns(this.content.reading(slate))]);
           this.built = "slate";
+          if (this.gone) return;
+          await this.inTurns(this.mirror.shaping(build));
           if (this.gone) return;
           const parts = this.mirror.take(build);
           this.content.read(slate, changed);
@@ -196,6 +202,17 @@ export class View implements SolidView {
       this.work.busy = false;
     }
     if (!this.gone && (this.work.main || this.work.ghosts)) void this.run();
+  }
+
+  /** Long work, with a turn for the page every few milliseconds: a tap is answered, and what moves goes on moving. */
+  private async inTurns(work: Iterable<unknown>) {
+    let until = performance.now() + TURN_MS;
+    for (const _ of work) {
+      if (performance.now() < until) continue;
+      await new Promise((done) => setTimeout(done));
+      if (this.gone) return;
+      until = performance.now() + TURN_MS;
+    }
   }
 
   private size(count: number) {
