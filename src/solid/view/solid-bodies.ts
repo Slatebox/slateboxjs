@@ -14,7 +14,7 @@ import type { V3 } from "./camera";
 import type { Entry, ToDraw } from "./content";
 import type { NoteLook } from "./notes";
 import type { Kit } from "./solid-stage";
-import { painted as inOrder, pile, type Thing } from "./stage/pile";
+import { laidOver, lineLevel, painted as inOrder, pile, wordsWith, type Laid, type Thing } from "./stage/pile";
 import type { View } from "./view";
 import { asIs, askedOf, flapsOf, formOf, LEAN, linesInside, MATERIAL, wordsOnly, type Body, type Facts } from "./bodies/forms";
 import { LINES, SKIN, STICKS } from "./bodies/glsl";
@@ -129,15 +129,7 @@ export class Bodies {
       if (row.length > 2 && new Set(tall).size > 2 && Math.max(...tall) > 1.3 * wide && side.every((x, k) => !k || (x - side[k - 1] >= wide && x - side[k - 1] < 3 * wide)) && row.every(clear)) row.forEach((i) => bars.add(i));
     }
     // Words laid over a round thing are its words: it stays a pebble with a flat place for them.
-    this.said = new Map();
-    for (const { flat, note } of entries) {
-      const box = notes.get(note?.id ?? "")?.words?.box;
-      if (!flat || !box || note!.angle || note!.border || note!.options.image || note!.options.svgContent || !/^(none|transparent)?$/.test(note!.fill)) continue;
-      const mx = note!.x + box.x + box.w / 2, my = note!.y + box.y + box.h / 2, under = entries.reduce<NoteLook | null>((best, { part, note: on }) => (part && on && !on.angle && !on.options.svgContent && mx > on.x && mx < on.x + on.w && my > on.y && my < on.y + on.h && (!best || on.w * on.h < best.w * best.h) ? on : best), null);
-      if (!under) continue;
-      const x = note!.x + box.x - under.x, y = note!.y + box.y - under.y, was = this.said.get(under.id) ?? { x, y, x2: x, y2: y };
-      this.said.set(under.id, { x: Math.min(was.x, x), y: Math.min(was.y, y), x2: Math.max(was.x2, x + box.w), y2: Math.max(was.y2, y + box.h) });
-    }
+    this.said = laidOver(entries, notes);
     for (let i = 0; i < entries.length; i++) {
       const entry = entries[i], { part, flat, note } = entry;
       worn.push(null);
@@ -179,17 +171,17 @@ export class Bodies {
   }
   private keep(used: Map<string, Body>, key: string, make: () => Body): Body { const body = this.known.get(key) ?? used.get(key) ?? make(); used.set(key, body); return body; }
 
-  private said = new Map<string, { x: number; y: number; x2: number; y2: number }>();
+  private said = new Map<string, Laid>();
   /** Where the words on a note are, its own and those laid over it, in its box. */
-  private wordsOf(id: string) { const own = this.view.content.notes.get(id)?.words?.box, laid = this.said.get(id), all = own && laid ? { x: Math.min(own.x, laid.x), y: Math.min(own.y, laid.y), x2: Math.max(own.x + own.w, laid.x2), y2: Math.max(own.y + own.h, laid.y2) } : laid; return all ? { x: all.x, y: all.y, w: all.x2 - all.x, h: all.y2 - all.y } : own; }
+  private wordsOf(id: string) { return wordsWith(this.view.content.notes.get(id)?.words?.box, this.said.get(id)); }
   /** The notes that get up: what is dark at the feet of their pieces goes. */
   private standing = new Set<string>();
   /** How everything lies on everything else (stage/pile.ts), by thing. */
-  private lies: Array<{ on: number; sits: number; from: number; over: number } | undefined> = [];
+  private lies: Array<{ on: number; high: number; from: number; over: number } | undefined> = [];
   /** How high the lines are while the slate lies flat: the canvas paints them all in one place. */
   lines = 0;
   /** What a thing stands on, and how high up that. */
-  under(i: number): { on: number; high: number } | null { const at = this.lies[i]; return at && at.on >= 0 ? { on: at.on, high: at.sits } : null; }
+  under(i: number): { on: number; high: number } | null { const at = this.lies[i]; return at && at.on >= 0 ? at : null; }
   /** How much higher than there it is, at this rise. */
   lift(i: number, rise: number): number { const at = this.lies[i]; return at ? at.from + (at.over - at.from) * rise : 0; }
   /** What stays as flat as paper, cut out. */
@@ -201,26 +193,23 @@ export class Bodies {
     return sheet.tri.length ? sheet.skin(1) : null;
   }
   private *pile(): Generator<void> {
-    const { content, options: { slate } } = this.view, { entries, index, parts, notes } = content, { order, overLines: lines } = inOrder(slate.nodes), rank = new Map(order.map((id, i) => [id, i])), bases = new Map(slate.nodes.map(({ options: o }) => [String(o.id), o.solidBase])), painted = (i: number) => rank.get(entries[i].note?.id ?? entries[i].flat?.noteId ?? "") ?? -1;
+    const { content, options: { slate } } = this.view, { entries, index, parts, notes } = content, { order, overLines: lines } = inOrder(slate.nodes), rank = new Map(order.map((id, i) => [id, i])), painted = (i: number) => rank.get(entries[i].note?.id ?? entries[i].flat?.noteId ?? "") ?? -1;
     // A drawing is one thing, whichever of its pieces something lies on.
-    const home = new Map<string, number>();
-    entries.forEach((entry, i) => { if (this.isArt(entry) && !home.has(entry.note!.id)) home.set(entry.note!.id, i); });
-    const placeOf = (id: string | undefined) => { const i = id === undefined ? undefined : index.get(`p:${id}`); return i === undefined ? -1 : this.isArt(entries[i]) ? home.get(entries[i].note!.id)! : i; };
+    const placeOf = (id?: string) => { const i = index.get(`p:${id}`) ?? -1, one = entries[i]; return one && this.isArt(one) ? entries.findIndex(({ note }) => note?.id === one.note!.id) : i; };
     const all = entries.flatMap(({ key }, i) => (key.startsWith("l:") || /piece|refused/.test(this.worn[i]?.body.kind ?? "") ? [] : i)).sort((a, b) => painted(a) - painted(b)), at = new Map(all.map((i, n) => [i, n]));
     const things = all.map((i): Thing => {
-      const { part, flat, note, at: place } = entries[i], one = this.worn[i], raw = !one || one.body.raw, box = content.boxOf(entries[i]), said = notes.get(note?.id ?? "")?.words?.box, ink = said && (one ? one.body.kind === "title" : /^(none|transparent)?$/.test(note!.fill));
-      const body = ink ? { positions: [], indices: [], min: [said.x - note!.w / 2, note!.h / 2 - said.y - said.h, 0], max: [said.x + said.w - note!.w / 2, note!.h / 2 - said.y, 0] } : one?.body ?? this.paper(note) ?? { positions: [], indices: [], min: box.min, max: box.max };
+      const { part, flat, note, at: place } = entries[i], one = this.worn[i], raw = !one || one.body.raw, nothing: number[] = [], box = content.boxOf(entries[i]), said = notes.get(note?.id ?? "")?.words?.box, ink = said && (one ? one.body.kind === "title" : /^(none|transparent)?$/.test(note!.fill));
+      const { angle, x, y } = raw ? { angle: 0, x: 0, y: 0 } : one!, body = ink ? { positions: nothing, indices: nothing, min: [said.x - note!.w / 2, note!.h / 2 - said.y - said.h, 0], max: [said.x + said.w - note!.w / 2, note!.h / 2 - said.y, 0] } : one?.body ?? this.paper(note) ?? { positions: nothing, indices: nothing, ...box };
       // On top of what it is just as high as: somebody put it there.
-      const own = bases.get(note?.id ?? ""), over = parts.get(part?.over ?? ""), top = over ? index.get(`p:${over.id}`) : undefined, on = (part ?? flat)?.restsOn ?? (top !== undefined && Math.abs(entries[top].at[2] + over!.thickness - place[2]) < 1.5 ? over!.id : undefined);
-      return { body, cos: raw ? 1 : Math.cos(one!.angle), sin: raw ? 0 : Math.sin(one!.angle), x: place[0] + (raw ? 0 : one!.x), y: place[1] + (raw ? 0 : one!.y), foot: place[2], tall: part?.thickness ?? 0, on: at.get(placeOf(on)) ?? -1, placed: Number.isFinite(own), stands: Boolean(one && (one.on >= 0 || one.body.hinge)), exact: this.exact(entries[i]) };
+      const over = parts.get(part?.over ?? ""), on = (part ?? flat)?.restsOn ?? (over && Math.abs(over.base + over.thickness - place[2]) < 1.5 ? over.id : undefined);
+      return { body, cos: Math.cos(angle), sin: Math.sin(angle), x: place[0] + x, y: place[1] + y, foot: place[2], tall: part?.thickness ?? 0, on: at.get(placeOf(on)) ?? -1, placed: Number.isFinite(note?.options.solidBase), stands: Boolean(one && (one.on >= 0 || one.body.hinge)), exact: this.exact(entries[i]) };
     });
     const { flat, sits, over } = yield* pile(things, LEAST);
+    this.lines = lineLevel(things, flat, lines === null ? -1 : all.findIndex((i) => painted(i) >= rank.get(lines)!), LEAST);
     this.lies = [];
     all.forEach((i, n) => {
-      const { on, foot } = things[n], first = lines === null ? n === things.length - 1 : entries[i].note?.id === lines;
-      this.lies[i] = { on: on < 0 ? -1 : all[on], sits: sits[n], over: over[n], from: flat[n] - (on < 0 ? foot : flat[on] / LEAST + sits[n]) * LEAST };
-      // Under the first note they are painted under, or on top of everything.
-      if (first) this.lines = lines === null ? flat[n] + things[n].body.max[2] * LEAST + 0.02 : flat[n] - 0.02;
+      const { on, foot } = things[n];
+      this.lies[i] = { on: on < 0 ? -1 : all[on], high: sits[n], over: over[n], from: flat[n] - (on < 0 ? foot : flat[on] / LEAST + sits[n]) * LEAST };
     });
   }
 
@@ -253,15 +242,15 @@ export class Bodies {
   }
   /** One the exact parts leave out: a photo, an outline with no fill, a pen stroke, an outline that crosses itself, words alone. */
   private lying(entry: Entry, how: Parameters<Bodies["facts"]>[1]): Body | null {
-    const note = entry.note!, o = note.options, { w, h } = note, reason = entry.flat!.reason, paint = (pen: CanvasRenderingContext2D) => paintWhole(pen, { ...note, options: { ...o, glow: undefined, elevation: undefined, filters: undefined } }, this.view.content.pictures, this.kit);
+    const note = entry.note!, o = note.options, { w, h } = note, reason = entry.flat!.reason, d = this.path(note) ?? "", paint = (pen: CanvasRenderingContext2D) => paintWhole(pen, { ...note, options: { ...o, glow: undefined, elevation: undefined, filters: undefined } }, this.view.content.pictures, this.kit);
     if (Number(o.opacity ?? 1) <= 0 || effectOf(o) === "blur") return null;
     const shown = o.image || note.border || !/^(none|transparent)?$/.test(note.fill);
     if (!shown) return note.text.trim() ? wordsOnly(w, h, how.stands && Number(o.fontSize) >= 28) : null;
     // Ink that marks other things lies on them.
-    if (o.ink?.tool === "highlighter" || Number(o.opacity ?? 1) < 0.6) return null;
+    if (o.ink?.tool === "highlighter" || Number(o.opacity ?? 1) < 0.6 || d.length > 5e5) return null;
     const thin = reason === "ink" || reason === "no_fill", wide = note.border ? note.border.inside + note.border.outside : 4;
     if (o.image || o.media) {
-      const d = this.path(note), flat = d && d.length < 200_000 ? flatPath(this.read(d)).filter(({ points }) => points.length > 2) : [], all = boxOf(flat.flatMap(({ points }) => points)), box = this.kit.shapePathAt(this.kit.resolveShapePath(o.shape ?? "rectangle", o.vectorPath), w, h) ? [0, 0, w, h] : all;
+      const flat = d && d.length < 2e5 ? flatPath(this.read(d)).filter(({ points }) => points.length > 2) : [], all = boxOf(flat.flatMap(({ points }) => points)), box = this.kit.shapePathAt(this.kit.resolveShapePath(o.shape ?? "rectangle", o.vectorPath), w, h) ? [0, 0, w, h] : all;
       // One that fits inside its box has nothing round it.
       const own = o.imageFit === "contain" && !note.border && !o.media ? cutOut(paint, w, h) : null, rings = own ?? (flat.length === 1 ? [flat[0].points.map(([x, y]): P => [((x - box[0]) / (box[2] - box[0]) - 0.5) * w, (0.5 - (y - box[1]) / (box[3] - box[1])) * h])] : [[[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]] as P[]]);
       return formOf({ ...this.facts(entry, how, rings.map((ring) => (area(ring) < 0 ? ring.reverse() : ring)), 10), image: true, picture: "whole", border: 0 });

@@ -5,7 +5,7 @@ import "../../src/shapes";
 import { PathArray } from "../../src/solid/svgPath";
 import type { P } from "../../src/solid/types";
 import { askedOf, formOf, linesInside, MATERIAL, type Body, type Facts } from "../../src/solid/view/bodies/forms";
-import { coverOf, Ground, linesOf, relief, traced } from "../../src/solid/view/bodies/relief";
+import { coverOf, cutOut, Ground, linesOf, relief, traced } from "../../src/solid/view/bodies/relief";
 import { area, boxOf, flatPath, inset, simpler, within, type Commands } from "../../src/solid/view/bodies/rings";
 import { plate, Sheet } from "../../src/solid/view/bodies/sheet";
 
@@ -155,6 +155,16 @@ describe("drawings", () => {
     expect(coverOf([[box(0, 20)]], [box(0, 20)], 100, 100)).toBeGreaterThan(0.97);
     expect(coverOf([[box(0, 20)]], [box(-20, 20)], 100, 100)).toBeLessThan(0.6);
   });
+  it("a picture of thousands of dots keeps its largest, and is traced before anybody waits", () => {
+    const wide = 1200, alpha = new Uint8Array(wide * wide);
+    for (let j = 0; j < wide; j++) for (let i = 0; i < wide; i++) { const r = i < 600 && j < 600 ? 290 : 0; alpha[j * wide + i] = (r ? Math.hypot(i - 300, j - 300) < r : Math.hypot((i % 8) - 4, (j % 8) - 4) < 3) ? 255 : 0; }
+    const from = performance.now(), rings = traced(alpha, wide, wide), size = (ring: P[]) => Math.abs(ring.reduce((sum, [x, y], i) => { const [u, v] = ring[(i + 1) % ring.length]; return sum + (x * v - u * y) / 2; }, 0));
+    expect(rings).toHaveLength(160);
+    expect(size(rings[0])).toBeGreaterThan(0.97 * Math.PI * 290 ** 2);
+    // Every one of the others was worked out before they were chosen from: 14,000 outlines, and seconds.
+    expect(performance.now() - from).toBeLessThan(2500);
+  });
+  it("a picture with no width has no outline", () => { expect(cutOut(() => {}, -4, 20)).toBeNull(); expect(cutOut(() => {}, 20, 0)).toBeNull(); });
   it("a blob of alpha is traced as an outline, and what is not in it as a hole", () => {
     const wide = 40, alpha = Array.from({ length: wide * wide }, (_, i) => { const d = Math.hypot((i % wide) - 20, Math.floor(i / wide) - 20); return d < 15 && d > 6 ? 255 : 0; }), rings = traced(alpha, wide, wide).sort((a, b) => Math.abs(area(b)) - Math.abs(area(a)));
     expect(rings).toHaveLength(2);

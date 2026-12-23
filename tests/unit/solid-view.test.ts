@@ -6,6 +6,7 @@ import { fixture } from "../fixtures/solid/index.mjs";
 import { note, slate as slateOf } from "../fixtures/solid/build.mjs";
 import { createStubEngine, simpleModel, type StubEngine } from "../harness/solid-view/stubEngine";
 import { resolveSolids } from "../../src/solid/resolve";
+import { line as lineOf, note as noteOf, slate as drawnSlate } from "../harness/solid-view/slates";
 import type { CameraState } from "../../src/solid/view/camera";
 import type { Item, LineItem, Sticker } from "../../src/solid/view/scene";
 import type { SolidEngine, SolidViewOptions, StoredSlate } from "../../src/solid/types";
@@ -723,6 +724,20 @@ describe("presenting", () => {
     view.cast({ lit: ["web"] });
     void view.shot({ ...shot, turn: 0 }, { ms: 400 });
     for (let i = 0; i < 12; i++) { frame(); expect(now("web").foot - now("frame").foot).toBeCloseTo(8, 0); }
+  });
+  it("has the lines where the canvas paints them while it lies flat, though the first note over them is words alone", async () => {
+    const box = (id: string, x: number, more = {}) => noteOf(id, x, 100, 80, 60, { shape: "rectangle", ...more }), words = { shape: "none", vectorPath: "none", backgroundColor: "transparent", text: "Street" };
+    const { stage, view } = await present({ slate: drawnSlate([noteOf("plate", 0, 0, 600, 300, { shape: "rectangle" }), box("words", 20, words), box("a", 150, { lines: [lineOf("a", "b")] }), box("b", 450)]) });
+    await view.shot({ frame: frame2d, rise: 0 }, { ms: 0 });
+    const foot = (key: string) => stage.noteNow(key).foot, plate = stage.noteNow("p:plate"), top = plate.foot + view.content.parts.get("plate")!.thickness * plate.tall;
+    expect(stage.bodies.lines).toBeGreaterThan(top);
+    for (const key of ["f:words", "p:a", "p:b"]) expect(foot(key)).toBeGreaterThan(stage.bodies.lines);
+    // A note that lies right on a frame has no room under it: they are over the frame and under its top.
+    const frame = await present();
+    await frame.view.shot({ frame: frame2d, rise: 0 }, { ms: 0 });
+    const web = frame.now("web"), on = 8 * frame.now("frame").tall;
+    expect(frame.stage.bodies.lines).toBeGreaterThan(on + 0.005);
+    expect(frame.stage.bodies.lines).toBeLessThan(web.foot + frame.view.content.parts.get("web")!.thickness * web.tall - 0.005);
   });
   it("sets out from its own frame, flat, when the first shot has a way to go", async () => {
     const { scene, view } = await present();

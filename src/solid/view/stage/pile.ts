@@ -6,6 +6,8 @@
  */
 import { framesBehind } from "../../../core/frameLayer";
 import { firstNoteOverLines } from "../../../core/lineLayer";
+import type { Entry } from "../content";
+import type { NoteLook, Words } from "../notes";
 
 type Numbers = ArrayLike<number>;
 export interface Thing {
@@ -104,4 +106,38 @@ export function painted(nodes: ReadonlyArray<{ options: Record<string, any>; rel
   const linked = new Set(nodes.flatMap(({ options, relationships }) => (relationships?.associations ?? []).flatMap((a: any) => [String(a.parentId ?? options.id), String(a.childId)])));
   const all = framesBehind(nodes.map(({ options: o }) => ({ id: String(o.id), x: Number(o.x ?? o.xPos ?? 0), y: Number(o.y ?? o.yPos ?? 0), width: Number(o.width ?? 100), height: Number(o.height ?? 60), groupId: o.groupId, linked: linked.has(String(o.id)) })));
   return { order: all.map(({ id }) => id), overLines: firstNoteOverLines(all)?.id ?? null };
+}
+
+/** How high the slate's lines are while it lies flat: under `first`, the first thing they are painted under (-1: over everything). That may lie right on the one before it: then words make room for them, and all that is over it with them, and a body is over them from half its height on. */
+export function lineLevel(things: Thing[], flat: number[], first: number, least: number): number {
+  const at = first < 0 ? things.length - 1 : first, thick = (n: number) => things[n].body.max[2] * least;
+  if (at < 0) return 0;
+  if (first < 0) return flat[at] + thick(at) + 0.02;
+  if (!first || flat[at] - flat[at - 1] - thick(at - 1) >= 0.03) return flat[at] - 0.02;
+  if (thick(at) > 0.008) return flat[at] + Math.min(0.02, thick(at) / 2);
+  for (let n = at; n < flat.length; n++) flat[n] += 0.04;
+  return flat[at] - 0.02;
+}
+
+export interface Laid { x: number; y: number; x2: number; y2: number }
+type Room = { x: number; y: number; w: number; h: number };
+const hasNoFill = ({ fill }: NoteLook) => /^(none|transparent)?$/.test(fill);
+/** By note: where words of others lie on it, in its box. They are its words: the smallest note under their middle has them. */
+export function laidOver(entries: Entry[], notes: Map<string, { words?: Words | null }>): Map<string, Laid> {
+  const said = new Map<string, Laid>();
+  for (const { flat, note } of entries) {
+    const box = notes.get(note?.id ?? "")?.words?.box;
+    if (!flat || !box || note!.angle || note!.border || note!.options.image || note!.options.svgContent || !hasNoFill(note!)) continue;
+    const mx = note!.x + box.x + box.w / 2, my = note!.y + box.y + box.h / 2, under = entries.reduce<NoteLook | null>((best, { part, note: on }) => (part && on && !on.angle && !on.options.svgContent && mx > on.x && mx < on.x + on.w && my > on.y && my < on.y + on.h && (!best || on.w * on.h < best.w * best.h) ? on : best), null);
+    if (!under) continue;
+    const x = note!.x + box.x - under.x, y = note!.y + box.y - under.y, was = said.get(under.id) ?? { x, y, x2: x, y2: y };
+    said.set(under.id, { x: Math.min(was.x, x), y: Math.min(was.y, y), x2: Math.max(was.x2, x + box.w), y2: Math.max(was.y2, y + box.h) });
+  }
+  return said;
+}
+/** A note's own words and those laid over it, as one place. */
+export function wordsWith(own: Room | undefined, laid: Laid | undefined): Room | undefined {
+  if (!laid) return own;
+  const x = Math.min(own?.x ?? laid.x, laid.x), y = Math.min(own?.y ?? laid.y, laid.y);
+  return { x, y, w: Math.max(own ? own.x + own.w : laid.x2, laid.x2) - x, h: Math.max(own ? own.y + own.h : laid.y2, laid.y2) - y };
 }

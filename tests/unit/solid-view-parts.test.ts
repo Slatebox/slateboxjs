@@ -177,6 +177,10 @@ describe("words", () => {
     expect(words.lines.map((l) => l.text).join(" ")).toBe("Where the work waits");
     expect(words.lines[0].color).toBe("#ffffff");
     expect(layWords(readNote(note("a", 0, 0, 90, 80, { text: "  " }) as any), null)).toBeNull();
+    // Words with nothing round them are as large in a low box as in a high one, as on the canvas; in a filled note they shrink.
+    const size = (height: number, more: object) => { const { box } = layWords(readNote(note("a", 0, 0, 300, height, { text: "15 min", fontSize: 40, fontColor: "#111111", borderWidth: 0, ...more }) as any), null)!; return box.h; };
+    expect(size(30, { backgroundColor: "transparent" })).toBeCloseTo(size(200, { backgroundColor: "transparent" }));
+    expect(size(30, { backgroundColor: "#ffcc00" })).toBeLessThan(size(200, { backgroundColor: "#ffcc00" }) * 0.8);
   });
 });
 
