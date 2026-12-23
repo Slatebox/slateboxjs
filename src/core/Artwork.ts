@@ -89,6 +89,7 @@ export function applyArtworkPackage(slate: Slate, pkg: SlatePackage): void {
     node.nestedSvg?.remove?.();
     node.nestedSvg = undefined;
     delete node.options.svgContent;
+    delete node.options.svgString; // its old name (compat.ts), as an undo or a saved slate brings it: left, the next one puts it back
     delete node.options.artwork;
     return;
   }

@@ -44,6 +44,19 @@ describe("artwork key", () => {
     expect(readSlate(cleared.slate, { ids: ["c"] }).nodes[0].artwork).toBeNull();
   });
 
+  it("a drawing saved under its old name too is gone when it is taken off, and does not come back at the next load", () => {
+    const options = optionsOf(applyPlanToJSON(slate(), plan({ kind: "update_nodes", target: { ids: ["a"] }, changes: { artwork: { svg: SCENE } } })), "a");
+    const saved = { ...slate(), nodes: [{ ...note("a"), options: v2NodeToV1(options) }] };
+    expect(saved.nodes[0].options.svgString).toBe(options.svgContent);
+    // on the canvas: loaded, then a picture in its place
+    const node: any = { id: "a", options: v1NodeToV2(saved.nodes[0].options) };
+    applyArtworkPackage({ nodes: { one: () => node } } as any, { type: "onNodeArtworkChanged", data: { id: "a", svgContent: null, artwork: null } } as any);
+    expect(v1NodeToV2(v2NodeToV1(node.options)).svgContent).toBeUndefined();
+    // by a plan
+    const off = optionsOf(applyPlanToJSON(saved, plan({ kind: "update_nodes", target: { ids: ["a"] }, changes: { artwork: null } })), "a");
+    expect(v1NodeToV2(off).svgContent).toBeUndefined();
+  });
+
   it("refuses unsafe markup with the sanitizer's message, and bad fields", () => {
     const bad: Array<[unknown, RegExp]> = [
       [{ svg: `<svg viewBox="0 0 1 1"><script>x</script></svg>` }, /<script>/],

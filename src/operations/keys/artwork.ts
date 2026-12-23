@@ -108,13 +108,14 @@ export const ARTWORK_KEYS: Record<string, NodeKey> = {
     description:
       "Vector artwork that fills the note: {svg, fit?, align?, tokens?}. The markup is checked and kept as drawn; tokens recolor its token slots. null takes it off. Reads give its fit, alignment, tokens, viewBox and size, not the markup.",
     store: (options, value) => {
-      if (value === null) {
+      const clean = value === null ? null : sanitizeArtwork(value.svg);
+      if (clean && !clean.ok) return;
+      delete options.svgString; // the same drawing under its old name (core/compat.ts), as a saved slate may hold it
+      if (!clean) {
         delete options.svgContent;
         delete options.artwork;
         return;
       }
-      const clean = sanitizeArtwork(value.svg);
-      if (!clean.ok) return;
       const stored: StoredArtwork = {
         fit: value.fit ?? "meet",
         align: value.align ?? "xMidYMid",
