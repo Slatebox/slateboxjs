@@ -16,6 +16,6 @@
 import type { Node } from "./Node";
 /**
  * A note was drawn from `height`: when it grew to fit its words as it was drawn (Node.fitHeightToText, which keeps its
- * width), the host is told the size it was drawn from.
+ * width), the host is told the size it was drawn from. `drawn`: the height it had once drawn.
  */
-export declare function noteDrawn(node: Node, height?: number): void;
+export declare function noteDrawn(node: Node, height?: number, drawn?: number): void;

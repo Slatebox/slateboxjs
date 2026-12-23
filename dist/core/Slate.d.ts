@@ -599,6 +599,12 @@ export declare class Slate {
     beginRemoteApply(): void;
     /** Re-enable emitSlateChange after a remote package has been applied. */
     endRemoteApply(): void;
+    /**
+     * Set by a host that makes the canvas, and joins the room, before it loads the slate's document: done once that is in,
+     * then null again. What the room says meanwhile waits for it however long it takes (whenBuilt gives up on a load after
+     * a while), and one that never comes lets nothing in: it would be drawn on an empty canvas (collabRoom.ts).
+     */
+    opening?: Promise<void> | null;
     /** True while a document load is in flight (see holdUntilLoaded). */
     isLoading(): boolean;
     /** A document load started: nothing from the room is applied until it has finished. */
@@ -1001,6 +1007,7 @@ export declare class Slate {
     lockNodes(nodes?: Node[]): void;
     /** Unlock the selected (or given) nodes and their groups. */
     unlockNodes(nodes?: Node[]): void;
+    private setLocked;
     /** True if every given (or selected) node is locked. */
     isSelectionLocked(nodes?: Node[]): boolean;
     /**

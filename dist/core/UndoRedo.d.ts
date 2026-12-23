@@ -64,6 +64,10 @@ export declare class UndoRedo {
     private undoHost;
     private redoHost;
     private debounceTimer;
+    /** The debounceTimer that {@link endOwnStep} started: a change by hand meanwhile starts another. */
+    private ownTimer;
+    /** What it was to record waits for the rest of its step, being drawn now (an undo meanwhile records it first). */
+    private ownHeld;
     private isRestoring;
     private restoreQueue;
     private pendingRestores;
@@ -119,6 +123,14 @@ export declare class UndoRedo {
      * its own. Nothing happens when nothing is waiting.
      */
     flushPending(): void;
+    /**
+     * A change this person made elsewhere is about to be drawn (Slate.ownStep). One drawn just before it and still
+     * waiting to be recorded is the same step (a Keep all arrives as several runs), and its notes may still be on their
+     * way: it is recorded with this one. Any other waiting change is recorded now, as a step of its own.
+     */
+    beginOwnStep(): void;
+    /** That change is drawn: it is recorded after the pause, unless more of the step follows. */
+    endOwnStep(): void;
     /**
      * A pointer gesture began on the canvas (a drag, a resize, a rotation, a line drawn):
      * whatever it changes is one step, recorded by {@link endGesture}. An edit already

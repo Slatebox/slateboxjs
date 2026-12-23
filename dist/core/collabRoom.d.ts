@@ -40,7 +40,7 @@ export declare const roomMethods: {
      * was not drawn yet and was lost, and a replacement written by one client
      * could land on top of later work by another.
      */
-    applyRemoteChanges(this: any, keys: Iterable<string>): void;
+    applyRemoteChanges(this: any, keys: Iterable<string>, joining?: boolean): void;
     latestLabels(this: any, labelIds: Set<string>): Map<string, string>;
     /**
      * Apply packages in the given order. Returns nothing when all of them could be
