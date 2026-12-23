@@ -21,6 +21,9 @@ if (typeof window !== "undefined") {
   (window as any).SVG = SVG;
 }
 
+/** A saved line type → the drawn one (a bezier line, and any other, is drawn curved). */
+const LINE_TYPES: Record<string, string> = { orthogonal: "orthogonal", straight: "straight", linear: "straight" };
+
 export interface ConnectorOptions {
   enabled?: boolean;
   lineContainer?: any; // SVG group for line elements
@@ -227,14 +230,8 @@ export class Connector {
       // Per-connection overrides (from the association record) so a saved line
       // type / curviness / arrows render correctly on create AND after reload.
       const co = connectionOptions as any;
-      const typeMap: Record<string, string> = {
-        // (a bezier line, and any other, is drawn curved)
-        orthogonal: "orthogonal",
-        straight: "straight",
-        linear: "straight",
-      };
       const connType = co.lineType
-        ? typeMap[co.lineType] || "curved"
+        ? LINE_TYPES[co.lineType] || "curved"
         : this.options.type;
       // The default end is the string "null" (no arrow), so a saved arrow falls back to "arrow" past it: before, a
       // saved parent arrow (showParentArrow) read the source default "null" and drew nothing until edited.
@@ -545,14 +542,7 @@ export class Connector {
         // Line type: pane uses bezier/orthogonal; connectable uses
         // straight/curved/orthogonal.
         if ((updates as any).lineType != null && c.setType) {
-          const map: Record<string, string> = {
-            bezier: "curved",
-            curved: "curved",
-            orthogonal: "orthogonal",
-            straight: "straight",
-            linear: "straight",
-          };
-          c.setType(map[(updates as any).lineType] || "curved");
+          c.setType(LINE_TYPES[(updates as any).lineType] || "curved");
         }
         if ((updates as any).lineCurviness != null) {
           // 0..1 bezier bow fraction (NOT the pixel curveRadius).

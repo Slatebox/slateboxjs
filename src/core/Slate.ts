@@ -848,30 +848,13 @@ export class Slate {
     }
 
     // Clear all pending timeouts
-    if (this._birdsEyeTimeoutId !== null) {
-      clearTimeout(this._birdsEyeTimeoutId);
-      this._birdsEyeTimeoutId = null;
-    }
-    if (this._coordDisplayTimeoutId !== null) {
-      clearTimeout(this._coordDisplayTimeoutId);
-      this._coordDisplayTimeoutId = null;
-    }
-    if (this._nodeNotifyTimeoutId !== null) {
-      clearTimeout(this._nodeNotifyTimeoutId);
-      this._nodeNotifyTimeoutId = null;
-    }
-
-    // Clear coordinate polling interval
-    if (this._coordinateIntervalId !== null) {
-      clearInterval(this._coordinateIntervalId);
-      this._coordinateIntervalId = null;
+    for (const timer of ["_birdsEyeTimeoutId", "_coordDisplayTimeoutId", "_nodeNotifyTimeoutId", "_coordinateIntervalId"] as const) {
+      clearTimeout(this[timer]!); // (which stops an interval too)
+      this[timer] = null;
     }
 
     // Remove coordinate display element
-    const coordDisplay = this.element.querySelector("#slate-coordinates") as HTMLElement;
-    if (coordDisplay) {
-      coordDisplay.remove();
-    }
+    this.element.querySelector("#slate-coordinates")?.remove();
 
     // Remove canvas click handler
     this.canvas.off("click");
@@ -884,64 +867,36 @@ export class Slate {
     this._lastPointerDown = null;
 
     // Chain destroy to sub-modules
-    if (this.panZoom) {
-      this.panZoom.destroy();
-    }
-    if (this.birdsEye) {
-      this.birdsEye.disable();
-    }
-    if (this.zoomSlider) {
-      this.zoomSlider.destroy();
-    }
-    if (this.keyboard) {
-      this.keyboard.unbindGlobal();
-    }
-    if (this.mediaInput) {
-      this.mediaInput.destroy();
-    }
-    if (this.contextMenu) {
-      this.contextMenu.disable();
-    }
-    if (this.multiSelection) {
-      this.multiSelection.disable();
-    }
+    this.panZoom?.destroy();
+    this.birdsEye?.disable();
+    this.zoomSlider?.destroy();
+    this.keyboard?.unbindGlobal();
+    this.mediaInput?.destroy();
+    this.contextMenu?.disable();
+    this.multiSelection?.disable();
     for (const [type, handler, target] of this._undoGestureHandlers) target.removeEventListener(type, handler, true);
     this._undoGestureHandlers = [];
     this._undoPointers.clear();
-    if (this.undoRedo) {
-      this.undoRedo.clear();
-    }
-    if (this.collab) {
-      this.collab.disconnect();
-    }
+    this.undoRedo?.clear();
+    this.collab?.disconnect();
     this.camera?.destroy();
     this.viewCull?.destroy();
-    if (this.presentation) {
-      this.presentation.stop();
-    }
-    if (this.grid) {
-      this.grid.hide();
-    }
+    this.presentation?.stop();
+    this.grid?.hide();
 
     // Clear all nodes
-    if (this.nodes) {
-      this.nodes.clear();
-    }
+    this.nodes?.clear();
     // clear() leaves the selection to the replace that follows; nothing follows a destroy, so
     // the notes it took away leave the selection here (their outlines went with clear()).
     this.selectedNodes = [];
     this._hadGroupSelection = false;
 
     // Remove the SVG canvas
-    if (this.canvas) {
-      this.canvas.remove();
-    }
+    this.canvas?.remove();
 
     // Remove live region
-    if (this._liveRegion) {
-      this._liveRegion.remove();
-      this._liveRegion = null;
-    }
+    this._liveRegion?.remove();
+    this._liveRegion = null;
   }
 
   /** The host's hold on the arrow keys (claimArrowKeys), or null when the canvas has them. */
@@ -3081,20 +3036,18 @@ export class Slate {
    * group — disabling drag/resize. Persists via onNodesMove.
    */
   public lockNodes(nodes?: Node[]): void {
-    const targets = this.freeNodes(this.expandToGroups(nodes || this.getSelectedNodes()));
-    if (!targets.length) return;
-    targets.forEach((n) => n.lock());
-    this.broadcast("onNodesMove", {
-      nodeOptions: targets.map((n) => v2NodeToV1(n.options)),
-    });
-    this.updateSelectionResizeRotate();
+    this.setLocked(nodes, "lock");
   }
 
   /** Unlock the selected (or given) nodes and their groups. */
   public unlockNodes(nodes?: Node[]): void {
+    this.setLocked(nodes, "unlock");
+  }
+
+  private setLocked(nodes: Node[] | undefined, step: "lock" | "unlock"): void {
     const targets = this.freeNodes(this.expandToGroups(nodes || this.getSelectedNodes()));
     if (!targets.length) return;
-    targets.forEach((n) => n.unlock());
+    targets.forEach((n) => n[step]());
     this.broadcast("onNodesMove", {
       nodeOptions: targets.map((n) => v2NodeToV1(n.options)),
     });
