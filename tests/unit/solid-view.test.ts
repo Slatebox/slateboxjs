@@ -480,6 +480,24 @@ describe("builds", () => {
     expect(scene.meshed).toBeGreaterThan(meshed);
     expect(words()).toEqual(before);
   });
+  it("takes words off with the parts they were on, and leaves the others where they are, before the view is still", async () => {
+    const pen: any = new Proxy({}, { get: (_, key) => (key === "measureText" ? (text: string) => ({ width: text.length * 7 }) : () => undefined), set: () => true });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(pen);
+    const slate = slateOf([note("extra", 100, 400, 200, 100, { text: "Suggested" }), note("web", 100, 100, 200, 100, { text: "Web" }), note("api", 500, 100, 200, 100, { text: "Api" })]) as StoredSlate;
+    const { view, scene } = await mount({ slate });
+    const words = () => scene.stickers.filter((s: Sticker) => s.kind === "words").map((s: Sticker) => { const { at } = scene.items[s.item]; return [Math.round(at[0] + s.x), Math.round(at[1] + s.y)]; });
+    expect(words()).toEqual([[200, -450], [200, -150], [600, -150]]);
+    // The suggested note goes and another says something else, while the view is on its way elsewhere.
+    view.view("top");
+    slate.nodes.shift();
+    slate.nodes[1].options.text = "Api two";
+    view.refresh();
+    for (let i = 0; i < 12; i++) await Promise.resolve();
+    expect(scene.items).toHaveLength(2);
+    expect(words()).toEqual([[200, -150]]);
+    await settle();
+    expect(words()).toEqual([[200, -150], [600, -150]]);
+  });
   it("gathers the changes of one moment, and those made during a build, into one more", async () => {
     const engine = createStubEngine(simpleModel) as StubEngine, asked: any[] = [], build = engine.build.bind(engine);
     engine.build = (request) => { asked.push(request.changed); return build(request); };

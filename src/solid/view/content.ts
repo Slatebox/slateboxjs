@@ -180,7 +180,14 @@ export class Content {
     for (const key of this.alphas.keys()) if (!this.index.has(key)) this.alphas.delete(key);
     const shapes = entries.map((e) => `${e.key}\n${e.part?.shape.key ?? ""}`).join("\n\n");
     this.setLines();
-    if (shapes !== this.shapesNow) { this.shapesNow = shapes; this.scene.setItems(this.placed()); } else this.scene.moveItems(this.placed());
+    if (shapes !== this.shapesNow) { this.shapesNow = shapes; this.scene.setItems(this.placed()); this.keepWritten(); } else this.scene.moveItems(this.placed());
+  }
+
+  /** Other parts are there: the words and pictures that are still theirs stay on them, and the rest go now and not with the next paint, which waits until the view is still. */
+  private keepWritten() {
+    if (!this.stuck) return;
+    const { words, fills, stickers } = this.toDraw(() => 0), marks = new Map([...words, ...fills].map(({ key, mark }) => [key, mark]));
+    this.stick(stickers.filter(({ key, from }) => this[from].slots.get(key)?.mark === marks.get(key)));
   }
 
   private origin: { x: number; y: number } | null = null;
@@ -347,18 +354,23 @@ export class Content {
     const a = this.words.update(todo.words), b = this.fills.update(todo.fills);
     if (a) this.scene.sheet("uWordSheet", this.words.canvas);
     if (b) this.scene.sheet("uFills", this.fills.canvas);
-    this.laid = todo.stickers.filter(({ from }) => from === "words").map(({ sticker }) => sticker);
-    const drawn = this.stickersOf(todo, this.words, this.fills), now = JSON.stringify(drawn);
-    if (!a && !b && now === this.stuck) return false;
+    if (!this.stick(todo.stickers) && !a && !b) return false;
+    this.place();
+    return true;
+  }
+  /** Lays them on the parts. → whether that changed anything */
+  private stick(stickers: ToDraw["stickers"]): boolean {
+    this.laid = stickers.filter(({ from }) => from === "words").map(({ sticker }) => sticker);
+    const drawn = this.stickersOf({ stickers }, this.words, this.fills), now = JSON.stringify(drawn);
+    if (now === this.stuck) return false;
     this.stuck = now;
     this.scene.setStickers(drawn);
-    this.place();
     return true;
   }
   private stuck = "";
 
   /** What was drawn, each with its place on its sheet. */
-  stickersOf({ stickers }: ToDraw, words: Atlas, fills: Atlas): Sticker[] {
+  stickersOf({ stickers }: Pick<ToDraw, "stickers">, words: Atlas, fills: Atlas): Sticker[] {
     return stickers.flatMap(({ sticker, key, from }) => { const sheet = from === "words" ? words : fills, slot = sheet.slots.get(key); return slot ? [{ ...sticker, uv: sheet.uv(slot) }] : []; });
   }
 
