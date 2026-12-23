@@ -4241,7 +4241,10 @@ export class Node {
     this.connectionHandles.container = this.slate.canvas.group();
     // Made late (when the note first shows its dots), it lands on top of everything: the line ends go back over it, so
     // a line's end sitting on a plug is the line's to grab (WebKit ordered it so, and then the plug took the press).
-    (this.slate as any).markersContainer?.front();
+    // Already on top, they stay where they are and the plugs go in under them: moving them moves every line's ends.
+    const ends = (this.slate as any).markersContainer, plugs = this.connectionHandles.container.node;
+    if (ends && plugs.previousSibling === ends.node) ends.node.before(plugs);
+    else ends?.front();
     // The circles sit just OUTSIDE the node, so moving from node → circle briefly
     // leaves the node's hover region. Keep them alive while the pointer is over
     // the handle container (cancels the hide debounce).
