@@ -80,12 +80,13 @@ export const heldMethods = {
       const { was, pkg: { type } } = one, data: any = one.pkg.data ?? {};
       delete one.was;
       if (!was || !["onNodeTextChanged", "onNodeAdded", "onNodeDeleted"].includes(type)) continue;
+      const id = data.id ?? added(data).id;
       const map: Map<string, { words: Set<string>; note?: any; lines?: any[] }> = (this.had ??= new Map());
-      const had = map.get(data.id) ?? { words: new Set() };
-      map.set(data.id, had);
+      const had = map.get(id) ?? { words: new Set() };
+      map.set(id, had);
       had.words.add((type === "onNodeAdded" ? added(data) : data).text);
       for (const record of was) {
-        const nodes: any[] = record.nodes ?? [], note = nodes.find(({ options }) => options.id === data.id);
+        const nodes: any[] = record.nodes ?? [], note = nodes.find(({ options }) => options.id === id);
         if (note) {
           had.words.add(note.options.text ?? "");
           if (type === "onNodeDeleted") Object.assign(had, { note, lines: linesOf(nodes, data.id) });
@@ -175,11 +176,11 @@ export const heldMethods = {
       for (const id of gone) if (left && !nodes.one(id)) left = withoutNote(left, id);
       if (left !== pkg) theirs = true;
       // (a note this person added, seen by a teammate in the store and written on since)
-      const text = left && type === "onNodeAdded" ? unseen(data.id) : undefined;
+      const text = left && type === "onNodeAdded" ? unseen(added(data).id) : undefined;
       if (text !== undefined) {
         const { textLines, ...options } = added(data);
         left = { ...pkg, data: { ...data, nodeOptions: { ...options, text } } };
-        back.push({ type: "onNodeTextChanged", data: { id: data.id, text } });
+        back.push({ type: "onNodeTextChanged", data: { id: options.id, text } });
       }
       const said = left && type === "onNodeTextChanged" && data.text !== undefined ? unseen(data.id) : undefined;
       if (said !== undefined) {

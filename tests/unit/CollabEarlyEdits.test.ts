@@ -961,6 +961,27 @@ describe("a plan drawn, then one Undo", () => {
     }
   });
 
+  // (a plan's notes come without an id of their own beside their options)
+  it.each([false, true])("before the page has its room: a teammate's words on a note of the plan stay, for who has only an older store too (a whole slate in the room: %s)", async (whole) => {
+    const room = new Y.Doc();
+    if (whole) undo(room, stored);
+    const ben = await open(stored, room);
+    await draw(ben);
+    // (she opened the slate once it was saved with the plan)
+    const ana = await open(json(ben.s), room);
+    await ana.arrive();
+    if (!texts(ana.s).p1) add(ana, "p1", "p1");
+    say(ana, "p1", "Ana's words");
+    await settle();
+    await ana.exchange();
+    await ben.arrive();
+    await ana.exchange();
+    const late = await open(stored, room);
+    await late.arrive();
+    for (const { s } of [ben, ana, late]) expect(texts(s).p1).toBe("Ana's words");
+    expect(ben.saves.filter((one) => one.action === "superseded" && one.texts.p1 !== "Ana's words")).toEqual([]);
+  });
+
   it("with the room: who joins with the store from in between has what the Undo put back, and none of the plan", async () => {
     const room = new Y.Doc();
     const ana = await open(stored, room);
