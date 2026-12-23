@@ -61,6 +61,7 @@
  "core/shapeFilter.ts: \"filter\" = filter": "the filter the shape already wore, checked as it was first written",
  "core/viewCull.ts: sheet = `svg [${CULLED}], svg [${CULLED}] * { display: none !important; }`": "made of this package's own words, colors and numbers",
  "solid/view/fills.ts: attribute = color": "in that same document, seen only as a picture",
+ "solid/view/fills.ts: cssText = (el.css ?? \"\") + (el.getAttribute(\"style\") ?? \"\")": "on a copy in that same document, which has no page and loads nothing: only counted (drawsTooMuch), never drawn or written out",
  "solid/view/fills.ts: parseFromString = o.svgContent": "a document of its own that is never put in the page: written out again as the data: address of a picture, where nothing runs or fetches",
  "solid/view/fills.ts: src = url": "a note's own picture by address, as the canvas loads it, or its drawing as a data: address, in which nothing runs or fetches",
  "solid/view/handles.ts: innerHTML = `<svg viewBox=\"0 0 14 14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-line": "numbers and markup written here",
