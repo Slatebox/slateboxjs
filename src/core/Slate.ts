@@ -107,6 +107,12 @@ export interface SlateEvents {
    * from onInitCollaboration): same contract.
    */
   onRefreshCollaboration?: (reason: "expiring" | "expired" | "refused") => unknown | Promise<unknown>;
+  /**
+   * Whether this person has had these words of this note before, though the slate this page loaded says something else: work
+   * done offline is stored before the room hears of it, so the room's words are then the old ones. Asked as the page joins
+   * its room, only about a note changed before that (heldEdits.ts). Without it such words count as a teammate's, and stay.
+   */
+  onWordsSeen?: (nodeId: string, text: string) => boolean;
   onTextPaneRequested?: (node: Node, cb: Function) => void;
   /**
    * A video address was pasted or dropped on the canvas (MediaInput). A host that

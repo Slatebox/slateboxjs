@@ -181,6 +181,8 @@ describe("a read role", () => {
         }),
       }),
     );
+    provider.emit("sync", true); // (the relay's first answer: nothing is written before it)
+    await settle();
     await vi.advanceTimersByTimeAsync(13 * 60 * 1000 + 1000);
     expect(refresh).toHaveBeenCalledWith("expiring");
     expect(collab.getRole()).toBe("write");
@@ -206,6 +208,8 @@ describe("renewing the token", () => {
         }),
       }),
     );
+    provider.emit("sync", true); // (the relay's first answer: nothing is written before it)
+    await settle();
     expect(collab.isReadOnlyRole()).toBe(true);
     await collab.accessChanged();
     expect(refresh).toHaveBeenCalledWith("access-changed");

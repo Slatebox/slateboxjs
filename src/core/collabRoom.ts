@@ -357,7 +357,7 @@ export const roomMethods = {
         const missing = this.lacking.filter((name: string) => !(name in options));
         if (missing.length) data = { ...sent, leftOut: [...new Set([...(sent.leftOut ?? []), ...missing])] };
       }
-      const entry = { ...pkg, data, clientID: this.clientID, timestamp };
+      const entry = { ...pkg, data: this.nameGone?.(data) ?? data, clientID: this.clientID, timestamp };
       const write = () => {
         this.pruneBeforeSlateReplacement();
         this.collabMap.set(key, entry);
@@ -430,7 +430,7 @@ export const roomMethods = {
           this.early = null;
           // (null: disconnected meanwhile)
           if (this.collabMap) early.forEach((some, i) => this.applyRemoteChanges(some, !i));
-          if (this.joined) this.run(() => this.settleHeld());
+          if (this.joined) this.run(() => this.roomIsHere());
         });
       }
       for (const key of keys) {
@@ -596,6 +596,8 @@ export const roomMethods = {
       console.warn("COLLAB_DEBUG: The room's replacement could not be applied:", error);
     }
     if (!this.collabMap || !this.slate) return;
+    await this.keepUnknown?.(before, replacement.pkg.data);
+    if (!this.collabMap || !this.slate) return;
     const leftOut: unknown = (replacement.pkg.data as any)?.leftOut;
     this.lacking = Array.isArray(leftOut) ? leftOut.filter((name) => typeof name === "string" && (this.slate.options as any)[name] === undefined) : [];
     // Loading the replacement put its own (older) marker back into the options.
@@ -642,7 +644,7 @@ export const roomMethods = {
     this.authFailures = 0;
     this.joined = true;
     // Once what came with this first exchange is drawn (after a load: once that is, see applyRemoteChanges).
-    if (this.holding && !this.early) this.run(() => this.settleHeld());
+    if (this.holding && !this.early) this.run(() => this.roomIsHere());
     this.scheduleTradeFix();
   },
 

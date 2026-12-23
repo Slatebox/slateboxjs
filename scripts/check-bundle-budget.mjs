@@ -212,7 +212,7 @@ const ceilings = {
   'canvas-collabRoom-*.mjs': { raw: 17317, gzip: 5519 },
   // What a person changes before their page has the room, or while it may only read it (heldEdits.ts): fetched beside yjs
   // as the page joins, never by a page's first load. Set to its measured size at its first build (fix/early-edits-1223).
-  'canvas-heldEdits-*.mjs': { raw: 3000, gzip: 1419 },
+  'canvas-heldEdits-*.mjs': { raw: 4875, gzip: 2046 },
   // Its parts that wait for a person or a request: the line tool, and the bird's-eye view.
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 7,000 / 2,600, the measured size.
   'canvas-LineTool-*.mjs': { raw: 5608, gzip: 2152 },
@@ -276,7 +276,7 @@ const ceilings = {
   // (collabRoomLinkPrefetched.ts; perf/engine-canvas-headroom-1216). Set to its measured size at its first build.
   'collabRoom-*.mjs': { raw: 17485, gzip: 5590 },
   // The main entry's copy of heldEdits.ts, fetched the same way. Set to its measured size at its first build.
-  'heldEdits-*.mjs': { raw: 3028, gzip: 1445 },
+  'heldEdits-*.mjs': { raw: 4903, gzip: 2073 },
   // An artwork note's drawing (the markup parser and sanitizer, fetched the first time an artwork note is drawn) and the
   // portable and designTools export modes (fetched for the first export in a mode): 13,438 / 5,122 and 17,100 / 5,880 at
   // their first build, plus a little.

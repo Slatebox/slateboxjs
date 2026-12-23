@@ -2,8 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- `onWordsSeen` in a slate's events: tells the engine that a person had certain words of a note before, so that work they did
+  offline is not taken for older than what the live room still says.
+
 ### Fixed
 
+- What you change right after a slate is drawn, before its live connection is there, now stays on the slate and reaches
+  your teammates at once. A note they deleted stays deleted, and words of theirs that you had not seen are kept.
+- A note added on a page that closed before its live connection was there stays for whoever opens the slate next.
 - A plan drawn with `applySlateOperations` is one undo step, also when it takes notes away and makes them again. One Undo
   used to stop in the middle of such a plan, with only some of the notes there.
 
@@ -31,8 +39,6 @@
 - A drawing replaced by a photo stays replaced after Undo and Redo, and after the slate is opened again.
 - Changes kept together with "Keep all" are taken back by one Undo, and every note goes back exactly where it was.
 - Slates open more reliably.
-- What you change right after a slate is drawn, before its live connection is there, now stays on the slate and reaches
-  your teammates at once. A note they deleted stays deleted, and words of theirs that you had not seen are kept.
 - A double-tap on a note opens it for editing on a phone or tablet also when the taps rest on the glass for a moment or
   the page is busy, and two separate taps or clicks on a busy page are no longer taken for one double-tap: the engine
   goes by when the finger, pen or mouse touched and lifted, not by when its own code ran.

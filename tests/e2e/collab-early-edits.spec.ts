@@ -96,3 +96,43 @@ for (const edited of [false, true]) test(`a note added before the page has its r
     await Promise.all([ana, ben].map((one) => one.context.close()))
   }
 })
+
+test('a note whose page closed before it had the room is there for whoever opens the slate next; what was undone is not', async ({ browser }) => {
+  test.setTimeout(90_000)
+  const room = 'early-closed-' + Math.random().toString(36).slice(2)
+  const store: Store = { json: '' }
+  const ana = await open(browser, room, store)
+  await add(ana.page, 'taken', 'Taken back')
+  await expect.poll(() => stored(store)).toEqual({ A: 'A', B: 'B', taken: 'Taken back' })
+  // (someone opened the slate now, with the note that is about to be undone, and is slow to have the room)
+  const slow = await open(browser, room, { ...store }, true)
+  await ana.page.evaluate(async () => {
+    const { undoRedo } = (window as any).slate
+    undoRedo.flushPending();
+    (window as any).slate.undo()
+    await undoRedo.whenRestored()
+  })
+  await add(ana.page, 'later', 'Later')
+  await expect.poll(() => stored(store)).toEqual({ A: 'A', B: 'B', later: 'Later' })
+  // The store does not always say which whole slate of the room it has.
+  const unmarked = JSON.parse(store.json)
+  delete unmarked.options.collabBaseline
+  store.json = JSON.stringify(unmarked)
+  const ben = await open(browser, room, store, true)
+  await add(ben.page, 'ben', 'By Ben')
+  const all = { A: 'A', B: 'B', later: 'Later', ben: 'By Ben' }
+  await expect.poll(() => stored(store)).toEqual(all)
+  await ben.context.close()
+  try {
+    const next = await open(browser, room, store)
+    await next.page.waitForTimeout(1000)
+    expect(await notes(next.page)).toEqual(all)
+    expect(stored(store)).toEqual(all)
+    await slow.letIn()
+    await expect.poll(() => notes(slow.page), 'the undone note goes').toEqual({ A: 'A', B: 'B', later: 'Later' })
+    expect([...ana.errors, ...next.errors, ...slow.errors]).toEqual([])
+    await next.context.close()
+  } finally {
+    await Promise.all([ana, slow].map((one) => one.context.close()))
+  }
+})

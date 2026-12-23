@@ -211,15 +211,16 @@ export class Collab {
    * is no refusal.
    */
   private renewedInPlace = false;
-  /** Packages made before this page had the room, or while the role was read, with the room key each will carry (see send and settleHeld). */
-  private heldForRoom: { key: string; pkg: SlatePackage }[] = [];
+  /**
+   * Packages made before this page had the room, or while the role was read, with the room key each will carry (see send and
+   * settleHeld). `was`: this person's history up to it, and so the slate as they had it (foldHeld takes what it needs).
+   */
+  private heldForRoom: { key: string; pkg: SlatePackage; was?: any[] }[] = [];
   /**
    * A room was asked for (init) and its first exchange with the relay is still to come: what this person changes is held,
    * drawn again on top of whatever the room brings, and written to it then (heldEdits.ts).
    */
   private holding = false;
-  /** The slate as it was loaded, before the first change that is held: what this person saw of each note (heldEdits.ts). */
-  private loadedAs?: any;
   // The room's own methods (collabRoom.ts: joining it, writing to it, what it sends back, renewing the relay's token)
   // are put on this class by collabRoomLink.ts: at once in the main entry, when init() first runs in slateboxjs/canvas.
   // None of them runs before a room is joined.
@@ -318,8 +319,7 @@ export class Collab {
       const held = this.heldForRoom, key = roomKey(pkg);
       if (this.collabMap && this.canWriteRoom() && (!this.holding || pkg.type === REPLACED)) this.writeToRoom(pkg, key);
       else if (this.holding || (this.collabMap && held.length < MAX_HELD_FOR_ROOM)) {
-        this.loadedAs ??= (this.slate as any).undoRedo?.undoStack?.[0];
-        if (!(held.push({ key, pkg }) % MAX_HELD_FOR_ROOM)) this.foldHeld?.();
+        if (!(held.push({ key, pkg, was: (this.slate as any).undoRedo?.undoStack?.slice() }) % 50)) this.foldHeld?.();
       }
     }
 

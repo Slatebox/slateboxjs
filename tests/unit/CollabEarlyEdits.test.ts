@@ -40,7 +40,7 @@ const says = (room: Y.Doc, id: string, text: string, at?: number) => wrote(room,
 const undo = (room: Y.Doc, slate: any, at?: number) => wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(slate) }, at);
 
 /** One browser: the slate it loaded from the store, its room asked for and not there yet. */
-async function open(stored: any, room: Y.Doc, { clientID = ++last, role = "write", ask = async () => {} }: { clientID?: number; role?: string; ask?: () => Promise<void> } = {}) {
+async function open(stored: any, room: Y.Doc, { clientID = ++last, role = "write", ask = async () => {}, seen }: { clientID?: number; role?: string; ask?: () => Promise<void>; seen?: (id: string, text: string) => boolean } = {}) {
   let provider: any = null;
   class Provider {
     awareness = { setLocalStateField() {}, on() {}, getStates: () => new Map() };
@@ -56,6 +56,7 @@ async function open(stored: any, room: Y.Doc, { clientID = ++last, role = "write
   const el = document.createElement("div");
   document.body.appendChild(el);
   const s: any = new Slate(el as any, { id: "s1", events: {
+    ...(seen && { onWordsSeen: seen }),
     onSlateChanged: (pkg: any) => { saves.push({ type: pkg.type, action: pkg.data?.action, texts: texts(s) }); },
     onInitCollaboration: async () => { await ask(); return { websocketParams: token(role), refreshWebsocketParams: async () => ({ websocketParams: token("write") }) }; },
   } } as any);
@@ -134,9 +135,228 @@ describe("changed before the page has its room", () => {
       say(ben, "b", "Ben on b");
       await ben.arrive();
       expect(texts(ben.s)).toEqual({ a: "Ana's newer words", b: "Ben on b" });
-      expect(ben.saves.at(-1)).toMatchObject({ action: "superseded", texts: { a: "Ana's newer words", b: "Ben on b" } });
       expect(room.getMap<any>("collabPackages").get("node-text:a").data.text).toBe("Ana's newer words");
     }
+  });
+
+  it("a note added here that a teammate saw in the store and wrote on keeps their words, for whoever comes later too", async () => {
+    for (const whole of [false, true]) {
+      const room = new Y.Doc();
+      if (whole) undo(room, stored, 1000);
+      says(room, "ben", "Ana on Ben's note", 2000);
+      const ben = await open(stored, room);
+      add(ben, "ben", "By Ben");
+      await ben.arrive();
+      const later = await open(stored, room);
+      await later.arrive();
+      for (const { s } of [ben, later]) expect(texts(s)).toEqual({ a: "A", b: "B", ben: "Ana on Ben's note" });
+    }
+  });
+
+  // After work offline the app stores it first and tells the room after, so the next page loads words the room does not have
+  // yet: the room's are the old ones, and only the host knows that this person had them before.
+  describe("with the store ahead of the room after work offline", () => {
+    const mine = slateOf({ a: "Written offline", b: "B" });
+    const seen = (id: string, text: string) => id === "a" && text === "Before";
+    const start = async (whole: boolean, knows = true) => {
+      const room = new Y.Doc();
+      if (whole) undo(room, slateOf({ a: "Before", b: "B" }), 1000);
+      says(room, "a", "Before", 2000);
+      return { room, ben: await open(mine, room, knows ? { seen } : {}) };
+    };
+
+    it.each([false, true])("the room's old words are not saved over the newest (a whole slate in the room: %s)", async (whole) => {
+      const { room, ben } = await start(whole);
+      say(ben, "a", "The newest");
+      await settle();
+      await ben.arrive();
+      expect(texts(ben.s).a).toBe("The newest");
+      expect(ben.saves.map((one) => one.texts.a).filter((text) => text !== "The newest")).toEqual([]);
+      const ana = await open(mine, room);
+      await ana.arrive();
+      expect(texts(ana.s).a).toBe("The newest");
+    });
+
+    it.each([false, true])("a note they deleted does not come back (a whole slate in the room: %s)", async (whole) => {
+      const { room, ben } = await start(whole);
+      ben.s.removeNode("a");
+      await settle();
+      await ben.arrive();
+      expect(texts(ben.s)).toEqual({ b: "B" });
+      expect(ben.saves.map((one) => one.texts.a).filter(Boolean)).toEqual([]);
+      const ana = await open(slateOf({ b: "B" }), room);
+      await ana.arrive();
+      expect(texts(ana.s)).toEqual({ b: "B" });
+    });
+
+    it("with a host that does not know, the page shows the room's words and saves none of them", async () => {
+      for (const step of ["type", "delete"]) {
+        const { ben } = await start(false, false);
+        if (step === "type") say(ben, "a", "The newest");
+        else ben.s.removeNode("a");
+        await settle();
+        const before = ben.saves.length;
+        await ben.arrive();
+        expect(texts(ben.s).a).toBe("Before");
+        expect(ben.saves.slice(before)).toEqual([]);
+      }
+    });
+  });
+
+  it("with nothing to tell what this person saw, a teammate's words stay", async () => {
+    const room = new Y.Doc();
+    says(room, "a", "Ana's words");
+    const ben = await open(stored, room);
+    ben.s.undoRedo.undoStack.length = 0;
+    say(ben, "a", "Ben's words");
+    await ben.arrive();
+    expect(texts(ben.s).a).toBe("Ana's words");
+  });
+
+  it("older words and an older move in the room, and no whole slate: this person's page and its saves keep theirs", async () => {
+    const room = new Y.Doc();
+    says(room, "a", "A", 1000);
+    wrote(room, "onNodesMove", { nodes: [{ id: "a", x: 5, y: 10 }], dur: 0 }, 2000);
+    const ben = await open(stored, room);
+    say(ben, "a", "Ben's words");
+    ben.s.getNode("a").position(700, 10);
+    ben.s.broadcast("onNodesMove", { nodes: [{ id: "a", x: 700, y: 10 }], dur: 0 });
+    await ben.arrive();
+    expect([texts(ben.s).a, xOf(ben.s, "a")]).toEqual(["Ben's words", 700]);
+    add(ben, "next", "Next");
+    await settle();
+    expect(ben.saves.at(-1)?.texts).toEqual({ a: "Ben's words", b: "B", next: "Next" });
+  });
+
+  it.each(["before", "after"])("the room answers %s the slate has finished opening", async (when) => {
+    const room = new Y.Doc();
+    undo(room, stored, 1000);
+    says(room, "b", "Ana on b", 2000);
+    const ben = await open(stored, room);
+    let opened = () => {};
+    ben.s.opening = new Promise<void>((ok) => { opened = () => { ben.s.opening = null; ok(); }; });
+    add(ben, "ben", "By Ben");
+    if (when === "after") opened();
+    const arriving = ben.arrive();
+    await settle();
+    if (when === "before") {
+      expect(packages(room).filter((p) => p.type === "onNodeAdded")).toEqual([]);
+      add(ben, "ben2", "By Ben, still opening");
+      opened();
+    }
+    await arriving;
+    await settle(200);
+    await ben.exchange();
+    const all = { a: "A", b: "Ana on b", ben: "By Ben", ...(when === "before" && { ben2: "By Ben, still opening" }) };
+    expect(texts(ben.s)).toEqual(all);
+    const ana = await open(stored, room);
+    await ana.arrive();
+    expect(texts(ana.s)).toEqual(all);
+  });
+
+  it.each(["write", "read"])("a pass renewed before the room's first answer writes nothing yet, and a teammate's words still win then (the first one: %s)", async (role) => {
+    const room = new Y.Doc();
+    says(room, "a", "Ana's newer words");
+    const ben = await open(stored, room, { clientID: 2 ** 31, role });
+    say(ben, "a", "Ben's words");
+    add(ben, "ben", "By Ben");
+    await ben.joining;
+    await ben.s.collab.accessChanged();
+    expect(ben.provider.doc.getMap("collabPackages").size).toBe(0);
+    await ben.arrive();
+    expect(texts(ben.s)).toEqual({ a: "Ana's newer words", b: "B", ben: "By Ben" });
+    expect(packages(room).filter((p) => p.type === "onNodeAdded").map((p) => p.data.id)).toEqual(["ben"]);
+  });
+
+  it("a deletion counts only as the last word on a note, and not from before a version that was put back", async () => {
+    const at = Date.now() - 60_000;
+    const back = new Y.Doc();
+    wrote(back, "onNodeDeleted", { id: "a" }, at - 5000);
+    const one = await open(slateOf({ a: "A", b: "B" }, { collabBaseline: { id: "s1", t: at, c: 0, k: `restored_${at}` } }), back);
+    say(one, "a", "Ben's words");
+    await one.arrive();
+    expect(texts(one.s).a).toBe("Ben's words");
+    const again = new Y.Doc();
+    wrote(again, "onNodeDeleted", { id: "a" }, 1000);
+    wrote(again, "onNodeAdded", { id: "a", nodeOptions: note("a", "A", 0).options }, 2000);
+    const two = await open(stored, again);
+    say(two, "a", "Ben's words");
+    await two.arrive();
+    expect(texts(two.s).a).toBe("Ben's words");
+  });
+
+  // A page that closed before it had the room: its note is in the store, and the room never heard of it.
+  describe("opened after a page that closed before it had the room", () => {
+    const withBen = () => slateOf({ a: "A", b: "B", ben: "By Ben" }, {}, { ben: [line("ben", "a")] });
+    const reads = async (from: any, room: Y.Doc) => {
+      const page = await open(from, room);
+      await page.arrive();
+      return page;
+    };
+
+    it("the note stays, with its line, where the room holds a whole slate that never had it; what was undone or deleted does not come back", async () => {
+      const room = new Y.Doc();
+      const ana = await reads(slateOf({ a: "A", b: "B", old: "Old" }), room);
+      ana.s.removeNode("old");
+      await settle();
+      add(ana, "undone", "Undone");
+      await settle();
+      await ana.s.undoRedo.undo();
+      await settle(200);
+      say(ana, "b", "Ana on b");
+      await ana.exchange();
+      expect(packages(room).filter((p) => p.type === "onSlateReplaced").map((p) => [...p.data.gone].sort())).toEqual([["old", "undone"]]);
+      expect(packages(room).filter((p) => p.type === "onNodeDeleted")).toEqual([]);
+      const stored = withBen();
+      stored.nodes.push(note("old", "Old", 4), note("undone", "Undone", 5));
+      const next = await reads(stored, room);
+      expect(texts(next.s)).toEqual({ a: "A", b: "Ana on b", ben: "By Ben" });
+      expect(lines(next.s)).toEqual(["ben->a"]);
+      expect(next.saves.filter((one) => !one.texts.ben)).toEqual([]);
+      add(next, "more", "More");
+      await settle();
+      expect(next.saves.at(-1)?.texts).toEqual({ a: "A", b: "Ana on b", ben: "By Ben", more: "More" });
+    });
+
+    it("a later whole slate names what an earlier one did, less what is back", async () => {
+      const room = new Y.Doc();
+      wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(slateOf({ a: "A", b: "B" })), gone: ["c", "d"] }, 1000);
+      const ana = await reads(stored, room);
+      add(ana, "d", "D is back");
+      await settle();
+      ana.s.undoRedo.flushPending(); // (a step of its own)
+      say(ana, "a", "Ana on a");
+      await settle();
+      await ana.s.undoRedo.undo();
+      await settle(200);
+      await ana.exchange();
+      expect(texts(ana.s)).toEqual({ a: "A", b: "B", d: "D is back" });
+      expect(packages(room).filter((p) => p.type === "onSlateReplaced").map((p) => p.data.gone)).toEqual([["c"]]);
+    });
+
+    it("a note deleted since, and one a whole slate without the list lacks, are not drawn again", async () => {
+      const deleted = new Y.Doc();
+      wrote(deleted, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(stored), gone: [] }, 1000);
+      wrote(deleted, "onNodeDeleted", { id: "ben" }, 2000);
+      expect(texts((await reads(withBen(), deleted)).s)).toEqual({ a: "A", b: "B" });
+      const older = new Y.Doc();
+      undo(older, stored, 1000);
+      expect(texts((await reads(withBen(), older)).s)).toEqual({ a: "A", b: "B" });
+    });
+
+    it("with changes of the next person's own before the join: each note is there once", async () => {
+      const room = new Y.Doc();
+      wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(stored), gone: ["gone"] }, 1000);
+      const cy = await open(withBen(), room);
+      add(cy, "cy", "By Cy");
+      say(cy, "ben", "Cy on Ben's");
+      cy.s.removeNode("b");
+      await cy.arrive();
+      expect(json(cy.s).nodes.map((n: any) => n.options.text).sort()).toEqual(["A", "By Cy", "Cy on Ben's"]);
+      const saved = json(cy.s);
+      const ana = await reads(saved, room);
+      expect(json(ana.s).nodes.map((n: any) => n.options.text).sort()).toEqual(["A", "By Cy", "Cy on Ben's"]);
+    });
   });
 
   it("words typed in several goes are one person's: the last ones stay", async () => {
@@ -161,6 +381,17 @@ describe("changed before the page has its room", () => {
     expect(texts(ben.s)).toEqual({ b: "B" });
     expect(ben.saves.at(-1)).toMatchObject({ action: "superseded", texts: { b: "B" } });
     expect(packages(room).map((p) => p.type)).toEqual(["onNodeDeleted", "onNodeDeleted"]);
+  });
+
+  it("a note added here that a teammate deleted, whose deletion an undo then took out of the room, stays deleted", async () => {
+    const room = new Y.Doc();
+    wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(stored), gone: ["ben"] });
+    const ben = await open(stored, room);
+    add(ben, "ben", "By Ben");
+    add(ben, "ben2", "Also by Ben");
+    await ben.arrive();
+    expect(texts(ben.s)).toEqual({ a: "A", b: "B", ben2: "Also by Ben" });
+    expect(packages(room).filter((p) => p.type === "onNodeAdded").map((p) => p.data.id)).toEqual(["ben2"]);
   });
 
   it("a deletion reaches the room; not where a teammate wrote on the note since, which is drawn again with its lines", async () => {
@@ -259,6 +490,60 @@ describe("changed before the page has its room", () => {
     expect(ben.saves.filter((one) => one.type === "onNodeAdded")).toHaveLength(1);
   });
 
+  // (roster-reviewer's cases)
+  it.each([false, true])("two effects, or two facts, of one note set one after the other both count (a whole slate in the room: %s)", async (whole) => {
+    const room = new Y.Doc();
+    if (whole) undo(room, stored);
+    const ben = await open(stored, room);
+    const make = (pkg: any) => { ben.s.collab.exe(pkg); ben.s.collab.send(pkg); };
+    const now = () => { const { filters, sbRole, sbPart } = json(ben.s).nodes.find((n: any) => n.options.id === "a").options; return { filters, sbRole, sbPart }; };
+    for (const apply of ["vect", "text"]) make({ type: "onNodeEffectChanged", data: { id: "a", filter: { apply, id: "dropShadow" } } });
+    for (const options of [{ sbRole: "title" }, { sbPart: "p1" }]) make({ type: "onNodeOptionsChanged", data: { id: "a", options } });
+    const before = now();
+    await ben.arrive();
+    expect(packages(room).filter((p) => /Effect|Options/.test(p.type)).map((p) => p.data.filter?.apply ?? Object.keys(p.data.options)[0])).toEqual(["vect", "text", "sbRole", "sbPart"]);
+    expect(now()).toEqual(before);
+  });
+
+  it("this person's own earlier words, which a teammate saw in the store before an undo, are nobody else's", async () => {
+    const room = new Y.Doc();
+    const ben = await open(stored, room);
+    say(ben, "a", "one");
+    say(ben, "a", "one two");
+    undo(room, slateOf({ a: "one", b: "B" }));
+    await ben.arrive();
+    expect(texts(ben.s).a).toBe("one two");
+  });
+
+  it("words this person read while they waited, and then changed, were seen", async () => {
+    const room = new Y.Doc();
+    says(room, "a", "Ana's newer words");
+    const ben = await open(stored, room);
+    await ben.joining;
+    say(ben, "b", "Ben on b");
+    Y.applyUpdate(ben.provider.doc, Y.encodeStateAsUpdate(room));
+    await settle();
+    await ben.s.collab.whenApplied();
+    expect(texts(ben.s).a).toBe("Ana's newer words");
+    say(ben, "a", "Ben, having read Ana");
+    wrote(room, "onNodesMove", { nodes: [{ id: "b", x: 400, y: 10 }], dur: 0 }); // (and something new comes with the answer)
+    await ben.arrive();
+    expect([texts(ben.s).a, room.getMap<any>("collabPackages").get("node-text:a").data.text]).toEqual(["Ben, having read Ana", "Ben, having read Ana"]);
+  });
+
+  it("words typed with the room, and more once the page may only read, are one person's when it may write again", async () => {
+    const room = new Y.Doc();
+    const ben = await open(stored, room);
+    await ben.arrive();
+    say(ben, "a", "typed live");
+    await settle();
+    ben.s.collab.role = "read";
+    say(ben, "a", "typed live, and more");
+    await ben.s.collab.accessChanged();
+    await ben.exchange();
+    expect([texts(ben.s).a, room.getMap<any>("collabPackages").get("node-text:a").data.text]).toEqual(["typed live, and more", "typed live, and more"]);
+  });
+
   it("a long wait with many changes: the room gets where they ended, and nothing is left out", async () => {
     const room = new Y.Doc();
     undo(room, stored);
@@ -302,6 +587,23 @@ describe("changed before the page has its room", () => {
     await guest.s.collab.accessChanged();
     await guest.exchange();
     expect(packages(room).map((p) => p.data.id)).toEqual(["guest"]);
+  });
+
+  it("someone who may only view and undoes: their whole slate never goes out, also once they may write", async () => {
+    const room = new Y.Doc();
+    const guest = await open(stored, room, { role: "read" });
+    add(guest, "taken", "Taken back");
+    await settle();
+    await guest.arrive();
+    await guest.s.undoRedo.undo();
+    await settle(200);
+    add(guest, "guest", "By a guest");
+    await settle();
+    await guest.exchange();
+    expect(packages(room)).toEqual([]);
+    await guest.s.collab.accessChanged();
+    await guest.exchange();
+    expect(packages(room).map((p) => [p.type, p.data.id])).toEqual([["onNodeAdded", "guest"]]);
   });
 
   it("an earlier version put back: words in the room from before it are nobody's newer ones", async () => {

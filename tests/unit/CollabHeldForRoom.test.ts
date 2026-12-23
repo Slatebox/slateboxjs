@@ -51,6 +51,9 @@ async function connect(events: Record<string, any>): Promise<{ collab: Collab; p
   const collab = new Collab(slate, { Y, WebsocketProvider: FakeProvider });
   (collab as any).setupCursorTracking = vi.fn();
   await collab.init({ roomName: "slate-1" });
+  // The relay's first answer, which a page that may only read gets too: until then nothing is written (heldEdits.ts).
+  FakeProvider.last!.emit("sync", true);
+  await settle();
   return { collab, provider: FakeProvider.last!, slate };
 }
 
