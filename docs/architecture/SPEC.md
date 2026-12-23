@@ -1,14 +1,14 @@
 # SlateboxJS architecture
 
-The MIT-licensed SVG canvas engine behind Slatebox, the open-source whiteboard for teams and agents.
+The MIT-licensed drawing engine behind Slatebox, the open-source whiteboard for teams and agents.
 
-This file is kept by the Living architecture recipe from Slatebox/slateboxjs as of 3870521. Edits people make on the architecture slates are kept on the next update.
+This file is kept by the Living architecture recipe from Slatebox/slateboxjs as of 1792332. Edits people make on the architecture slates are kept on the next update.
 
 ## System context
 
 Who uses it:
 
-- **Developers**: People who build on it from their own code.
+- **Developers**: People who build on SlateboxJS from their own code.
 
 ## Containers
 
@@ -16,16 +16,15 @@ The parts that run or ship, each on its own.
 
 | Part | What it does | Technology |
 | --- | --- | --- |
-| [Board handling](https://app.slatebox.com/canvas/163866e85d?ref=github-arch&utm_campaign=slatebox.slateboxjs) | The code that handles boards. |   |
-| [Main engine](https://app.slatebox.com/canvas/8ff0038f57?ref=github-arch&utm_campaign=slatebox.slateboxjs) | The main code that powers the engine. |   |
-| [Keys and shapes](https://app.slatebox.com/canvas/b96fbcd2e9?ref=github-arch&utm_campaign=slatebox.slateboxjs) | The code that handles keys and shapes. |   |
-| [Operation handling](https://app.slatebox.com/canvas/a3e0748768?ref=github-arch&utm_campaign=slatebox.slateboxjs) | The main code that handles operations. |   |
-| Public interface | The code that lets other people use the system from outside. |   |
-| [Workshops and darkroom](https://app.slatebox.com/canvas/1d86eb9d25?ref=github-arch&utm_campaign=slatebox.slateboxjs) | The code that handles workshops and the darkroom. |   |
+| [Board handling](https://app.slatebox.com/canvas/163866e85d?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the code that handles boards in the system. |   |
+| [Keys and shape handling](https://app.slatebox.com/canvas/b96fbcd2e9?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the code that handles keys and shapes in the system. |   |
+| [Operations and drawing](https://app.slatebox.com/canvas/df3ae61ec1?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the code that handles operations and drawing in the system. |   |
+| [Main public interface](https://app.slatebox.com/canvas/c795534836?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the main public-facing code in the core of the system. |   |
+| [Workshops and darkroom](https://app.slatebox.com/canvas/1d86eb9d25?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the code that handles workshops and the darkroom in the system. |   |
 
 ### Board handling
 
-The code that handles boards. 5 components.
+Contains the code that handles boards in the system. 5 components.
 
 - **Axis**: Code in src/boards: axis.ts, axisKit.ts and budgetKit.tsx and 1 more.
 - **Grid kit**: Code in src/boards: grid.ts, gridKit.tsx and launchPlanKit.tsx and 1 more.
@@ -33,26 +32,9 @@ The code that handles boards. 5 components.
 - **Shared**: Code in src/boards: pipelineKit.tsx and shared.ts.
 - **Still**: Code in src/boards: ruleControlsLayer.ts and still.ts.
 
-### Main engine
+### Keys and shape handling
 
-The main code that powers the engine. 12 components.
-
-- **Node**: Code in src/core: Animations.ts, Camera.ts and CardLook.ts and 17 more.
-- **Slate**: Code in src/core: Artwork.ts, BirdsEye.ts and Grid.ts and 17 more.
-- **Main parts**: Code in src/core: ContextMenu.ts, Export.ts and MediaNote.ts and 6 more.
-- **Collab**: Code in src/core: Collab.ts, RoomToken.ts and collabRoom.ts and 4 more.
-- **View cull handle**: Code in src/core: Comments.ts, Connector.ts and LineEnds.ts and 3 more.
-- **Slate lines**: Code in src/core: PathGeometry.ts, ShapeRegistry.ts and lineLayer.ts and 3 more.
-- **Paint**: Code in src/core: Paint.ts, SlateOperations.ts and SlatePackage.ts and 3 more.
-- **Note extras**: Code in src/core: Typography.ts, legacySvg.ts and noteExtras.ts and 3 more.
-- **Defs scope**: Code in src/core: ArtworkDraw.ts, MediaInput.ts and defsScope.ts and 3 more.
-- **Debug log**: Code in src/core: FontLoader.ts, PanZoom.ts and coordinateReadout.ts and 2 more.
-- **Group**: Code in src/core: RotateKnob.ts, groupRotate.ts and groupRotateLazy.ts and 2 more.
-- **Agent**: Code in src/core: AgentPresence.ts, AgentSuggestions.ts and agentPresenceText.ts and 1 more.
-
-### Keys and shapes
-
-The code that handles keys and shapes. 5 components.
+Contains the code that handles keys and shapes in the system. 5 components.
 
 - **Artwork**: Code in src: artwork.ts, cite.ts and controls.ts and 2 more.
 - **Values**: Code in src: connector.ts, selector.ts and values.ts.
@@ -60,51 +42,67 @@ The code that handles keys and shapes. 5 components.
 - **Type**: Code in src: type.ts.
 - **Index**: Code in src: index.ts. Folders: `src/shapes`.
 
-### Operation handling
+### Operations and drawing
 
-The main code that handles operations. 5 components.
+Contains the code that handles operations and drawing in the system. 5 components.
 
-- **Contract**: Code in src/operations: apply-json.ts, contract.ts and describe.ts and 4 more.
-- **Infographic**: Code in src/operations: artwork-sanitize.ts, index.ts and infographic.ts and 3 more.
-- **Ink**: Code in src/operations: ink-note.ts, ink.ts and summarize.ts.
-- **Read**: Code in src/operations: media.ts and read.ts.
-- **Photo**: Code in src/operations: photo.ts and validate.ts.
+- **Apply JSON**: Code in src: apply-json.ts, contract.ts and layout.ts and 4 more.
+- **Errors**: Code in src: describe.ts, errors.ts and fallback.ts and 4 more.
+- **Artwork sanitize**: Code in src: geometry.ts, index.ts and artwork-sanitize.ts and 3 more. Folders: `src/draw`.
+- **Ink**: Code in src: ink-note.ts, ink.ts and summarize.ts.
+- **Photo**: Code in src: photo.ts and validate.ts.
+
+### Main public interface
+
+Contains the main public-facing code in the core of the system. 12 components.
+
+- **Public API**: Exports the public canvas entry points and compatibility facade used by library consumers.
+- **Drawing tools**: Provides ink, line, and path tools for creating freehand and structured drawing.
+- **Shapes and artwork**: Defines shape registries, artwork rendering, card appearance, animations, and visual filters.
+- **Editor interaction**: Handles core editing, keyboard and menu input, dragging, connections, invocation, and links.
+- **Selection and rotation**: Manages selection rotation controls and group rotation handles.
+- **Camera and navigation**: Controls camera, pan and zoom, birds-eye view, grid, coordinate readout, and view culling.
+- **Collaboration rooms**: Supports real-time collaboration rooms, room tokens, room links, and comments.
+- **Agent presence**: Shows agent presence, suggestions, presence text, and note positioning.
+- **Media and notes**: Handles images, media input and notes, note defaults, held pictures, and plug previews.
+- **Export and presentation**: Exports slate content, fonts, and filtered shapes and presents the result for viewing.
+- **Legacy SVG support**: Maintains legacy SVG sheet and package compatibility, SVG definitions, and artwork storage.
+- **Core assembly and debug**: Assembles the main slate parts and provides debug logging and word extent measurements.
 
 ### Workshops and darkroom
 
-The code that handles workshops and the darkroom. 12 components.
+Contains the code that handles workshops and the darkroom in the system. 11 components.
 
-- **Learn**: Code in src/workshops: axis.ts, axisScale.ts and layerAnim.ts and 7 more.
-- **Model**: Code in src/workshops: OfflineHandoffBoard.tsx, StartupWorkshopBoard.tsx and boardSpecs.tsx and 6 more.
-- **Hiring plan**: Code in src/workshops: calendar.ts, hiringPlan.ts and launchPlan.ts and 5 more.
-- **Fit lanes**: Code in src/workshops: MoonGalleryBoard.tsx, NativeMapSurface.tsx and ReleasePlan.tsx and 5 more. Folders: `src/workshops/darkroom`.
-- **Native**: Code in src/workshops: appearance.ts, boardChrome.ts and boardLayer.ts and 4 more.
-- **Nest**: Code in src/workshops: learnKinds.ts, nest.ts and nestPlus.ts and 3 more.
-- **Edits**: Code in src/workshops: behavior.ts, behaviourSaves.ts and catalog.ts and 2 more.
-- **Dragology candidates**: Code in src/workshops: boardDrawing.tsx, dragologyCandidates.tsx and mount.ts.
-- **Grid**: Code in src/workshops: grid.ts, gridGeometry.ts and gridQr.ts.
-- **Kinds**: Code in src/workshops: budget.ts, kinds.ts and pipeline.ts.
-- **Listening**: Code in src/workshops: ListeningRoomBoard.tsx, listeningAudio.ts and listeningRoom.ts.
-- **Rule controls**: Code in src/workshops: controls.ts, laneHeader.ts and ruleControls.ts.
+- **Learning and quizzes**: Provides learning boards, hooks, models and quiz logic for workshop exercises.
+- **Listening room**: Provides the listening room board with audio playback and room state logic.
+- **Gallery and maps**: Shows the moon gallery and native map surface with their map paths.
+- **Offline handoff**: Handles offline handoff boards and saving behavior for later use.
+- **Planning boards**: Provides hiring, launch and release planning with calendars, numbers, budgets and pipelines.
+- **Startup workshop**: Defines the startup workshop board, its specification, model and entry point.
+- **Board rendering**: Renders board appearance, chrome, layers, drawing, axes, animation and grids.
+- **Drag and drop**: Provides drag candidates, drop cues and lane fitting for board interactions.
+- **Rules and nesting**: Defines nesting, ordering, rules, samples and controls used across boards.
+- **Edits and catalog**: Handles editing behavior, catalog entries, naming and shared kinds.
+- **Focus darkroom**: Contains the focus darkroom board and its separate model. Folders: `src/workshops/darkroom`.
 
 ## How the parts talk
 
-- Developers → Public interface: import it (npm)
+- Developers → Main public interface: import it (npm)
 
 Main links between components:
 
-- Artwork → Infographic
+- Apply JSON → Artwork
+- Apply JSON → Paint
+- Apply JSON → Photo
+- Apply JSON → Values
+- Artwork → Artwork sanitize
+- Axis → Board rendering
 - Axis → Grid kit
-- Axis → Learn
-- Axis → Model
-- Axis → Native
 - Axis → Shared
-- Collab → Paint
-- Collab → Slate
-- Contract → Artwork
-- Contract → Paint
-- Contract → Photo
-- Contract → Values
+- Axis → Startup workshop
+- Board rendering → Drag and drop
+- Board rendering → Edits and catalog
+- Board rendering → Learning and quizzes
 
 ## Not drawn
 

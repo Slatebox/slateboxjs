@@ -2,34 +2,34 @@
 
 Up: [Containers](../containers.md)
 
-Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Keys and shapes
+Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Keys and shape handling
 
-# Keys and shapes: components
+# Keys and shape handling: components
 
-The code that handles keys and shapes.
+Contains the code that handles keys and shapes in the system.
 
 [Open the live slate](https://app.slatebox.com/canvas/b96fbcd2e9): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
-  ga_hsbaadlsaq6k["Main engine<br>12 components"]
-  subgraph ga_jfk46tkcde45["Keys and shapes"]
+  subgraph ga_jfk46tkcde45["Keys and shape handling"]
     ga_45fg3u6wqxcf[/"Paint"/]
     ga_6daxivcqmvwh["Index"]
     ga_j2st3pv2anrk[/"Artwork"/]
     ga_yeo5aapabzmz[/"Type"/]
     ga_yt6lzg77ri5q[/"Values"/]
   end
-  ga_wacdoyqydfut[/"Operation handling<br>5 components"/]
-  ga_hsbaadlsaq6k -->|"uses"| ga_45fg3u6wqxcf
-  ga_hsbaadlsaq6k -->|"uses"| ga_j2st3pv2anrk
-  ga_wacdoyqydfut -->|"uses"| ga_j2st3pv2anrk
-  ga_wacdoyqydfut -->|"uses"| ga_yt6lzg77ri5q
+  ga_tknkfh2dvxdi["Main public interface<br>12 components"]
+  ga_zjover6fjmgs[/"Operations and drawing<br>5 components"/]
+  ga_tknkfh2dvxdi -->|"uses"| ga_45fg3u6wqxcf
+  ga_tknkfh2dvxdi -->|"uses"| ga_j2st3pv2anrk
+  ga_zjover6fjmgs -->|"uses"| ga_j2st3pv2anrk
+  ga_zjover6fjmgs -->|"uses"| ga_yt6lzg77ri5q
 ```
 
-As of Slatebox/slateboxjs @ 3870521.
+As of Slatebox/slateboxjs @ 1792332.
 
-Keys and shapes: The code that handles keys and shapes. Each part links to its folder on GitHub.
+Keys and shape handling: Contains the code that handles keys and shapes in the system. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 

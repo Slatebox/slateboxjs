@@ -6,7 +6,7 @@ Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Board ha
 
 # Board handling: components
 
-The code that handles boards.
+Contains the code that handles boards in the system.
 
 [Open the live slate](https://app.slatebox.com/canvas/163866e85d): click through, drill in and change it on the canvas.
 
@@ -19,7 +19,7 @@ flowchart LR
     ga_pxf354pphte5["Axis"]
     ga_u5mk4pbqzt4z["Nest"]
   end
-  ga_yzfai3hcxpxl["Workshops and darkroom<br>12 components"]
+  ga_yzfai3hcxpxl["Workshops and darkroom<br>11 components"]
   ga_aiw56dguwfbm -->|"uses"| ga_gv7havarar6d
   ga_aiw56dguwfbm -->|"uses"| ga_yzfai3hcxpxl
   ga_pxf354pphte5 -->|"uses"| ga_aiw56dguwfbm
@@ -27,9 +27,9 @@ flowchart LR
   ga_pxf354pphte5 -->|"uses"| ga_yzfai3hcxpxl
 ```
 
-As of Slatebox/slateboxjs @ 3870521.
+As of Slatebox/slateboxjs @ 1792332.
 
-Board handling: The code that handles boards. Each part links to its folder on GitHub.
+Board handling: Contains the code that handles boards in the system. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 
