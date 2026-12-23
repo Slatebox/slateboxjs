@@ -31,15 +31,20 @@ test("a note's Node added never replaces what was announced after the note came;
     slate.addNode({ text: "two", x: 300, y: 300 });
     await wait(700);
     const two = region(), heardTwo = heard.splice(0);
+    // a note selected as it comes (a double-click on the canvas, a pasted link): both are told, its arrival last
+    slate.selectNodes([slate.addNode({ text: "picked", x: 500, y: 300 })]);
+    await wait(700);
+    const picked = region(), heardPicked = heard.splice(0);
     // many notes at once, as an agent adds them: the last is what stays
     for (let k = 0; k < 30; k += 1) slate.addNode({ text: "n" + k, x: 100 + k * 20, y: 450 });
     await wait(900);
-    return { first, order, alone, heardAlone, two, heardTwo, many: region() };
+    return { first, order, alone, heardAlone, two, heardTwo, picked, heardPicked, many: region() };
   });
   expect(said).toEqual({
     first: "newer", order: ["newer"],
     alone: "Node added: alone", heardAlone: ["Node added: alone"],
     two: "Node added: two", heardTwo: ["Node added: one", "Node added: two"],
+    picked: "Node added: picked", heardPicked: ["Node selected: picked", "Node added: picked"],
     many: "Node added: n29",
   });
 });

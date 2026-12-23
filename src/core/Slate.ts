@@ -945,9 +945,10 @@ export class Slate {
    * Announce a message to screen readers via the hidden aria-live region.
    * Used for state changes: node add/remove, selection changes, zoom changes.
    */
-  public announce(msg: string): void {
+  public announce(msg: string, news = true): void {
     if (this._announcementsHeld > 0) return;
-    this._saidAt = ++this._tick;
+    // What is selected is no news that a note's arrival replaces: "Node added" may still follow it.
+    if (news) this._saidAt = ++this._tick;
     if (this._liveRegion) {
       // Clear and set to force re-announcement
       this._liveRegion.textContent = "";
@@ -2168,13 +2169,7 @@ export class Slate {
 
     // Announce selection change
     const count = this.selectedNodes.length;
-    if (count === 0) {
-      this.announce("No nodes selected");
-    } else if (count === 1) {
-      this.announce(`Node selected: ${this.selectedNodes[0].options.text || "(unnamed)"}`);
-    } else {
-      this.announce(`${count} nodes selected`);
-    }
+    this.announce(count === 0 ? "No nodes selected" : count === 1 ? `Node selected: ${this.selectedNodes[0].options.text || "(unnamed)"}` : `${count} nodes selected`, false);
 
     // v1 contract: multi-node selections notify the host (group toolbar etc.)
     if (count > 1) {
