@@ -169,6 +169,29 @@ describe("drawnParts", () => {
   });
 });
 
+describe("how long words and lines are", () => {
+  const long = (n: number) => "h1v1".repeat(n / 4);
+
+  it("counts nothing for what is drawn once, however long", () => {
+    expect(drawn(`<path d="M0 0${long(1e5)}"/>`)).toBe(2);
+    expect(icon(`<text>${"a".repeat(1e5)}</text><path d="M0 0${long(1e5)}"/>`)).toBe(icon('<text>a</text><path d="M0 0"/>'));
+  });
+
+  it("counts 128 letters, or characters of a line, as one part each time they are drawn again", () => {
+    const part = (name: string, attrs: Record<string, string> = {}, textContent = ""): any => ({ name, attrs: Object.entries(attrs), children: [], textContent });
+    const of = (first: any, times: number) => drawnParts({ name: "svg", attrs: [], children: [first, ...Array.from({ length: times }, () => part("use", { href: "#a" }))] });
+    expect(of(part("text", { id: "a" }, "a".repeat(128)), 2)).toEqual([6 + 2, 4]);
+    expect(of(part("path", { id: "a", d: "z".repeat(384) }), 1)).toEqual([4 + 3, 3]);
+    expect(drawsTooMuch(of(part("text", { id: "a" }, "a".repeat(64000)), 120))).toBe(true);
+    expect(drawsTooMuch(of(part("text", { id: "a" }, "a".repeat(64000)), 80))).toBe(false);
+  });
+
+  it("counts the line in a pattern, a mask or a clip for each shape it is used on", () => {
+    const uses = (tag: string, name: string, times: number) => sanitizeArtwork(svg(`<${tag} id="a"><path d="M0 0${long(8e4)}"/></${tag}>` + `<rect ${name}="url(#a)"/>`.repeat(times))).ok;
+    for (const [tag, name] of [["pattern", "fill"], ["mask", "mask"], ["clipPath", "clip-path"]]) expect([uses(tag, name, 60), uses(tag, name, 100)], tag).toEqual([true, false]);
+  });
+});
+
 describe("a drawing that comes to more than is drawn", () => {
   const heavy = (uses: number) => svg(dots("a", "<rect/>".repeat(300)) + '<rect fill="url(#a)"/>'.repeat(uses));
 

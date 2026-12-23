@@ -187,7 +187,7 @@ function parse(input: string): ArtworkElement {
   if (stack.length) refuse(`Artwork never closes <${stack[stack.length - 1].name}>.`);
   if (!roots.length) refuse("Artwork must be one <svg> element, with nothing before or after it.");
   const parts = drawnParts(roots[0]);
-  if (drawsTooMuch(parts)) refuse("Artwork uses its patterns, masks or clips too many times.", parts[0]);
+  if (drawsTooMuch(parts)) refuse("Artwork draws parts too many times.", parts[0]);
   return roots[0];
 }
 
