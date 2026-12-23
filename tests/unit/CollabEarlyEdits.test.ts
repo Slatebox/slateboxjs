@@ -40,6 +40,11 @@ function wrote(room: Y.Doc, type: string, data: any, timestamp = Date.now(), key
   Y.applyUpdate(room, Y.encodeStateAsUpdate(d, Y.encodeStateVector(room)));
 }
 const says = (room: Y.Doc, id: string, text: string, at?: number) => wrote(room, "onNodeTextChanged", { id, text }, at, `node-text:${id}`);
+/** Entries no page of ours writes: empty ones, ones that are no object, ones without what their kind needs. */
+const hollow = (room: Y.Doc) => {
+  [null, 7, "x", true, [], {}].forEach((value, i) => room.getMap<any>("collabPackages").set(`hollow-${i}`, value));
+  for (const type of ["onNodeTextChanged", "onNodeAdded", "onNodeDeleted"]) wrote(room, type, null);
+};
 const undo = (room: Y.Doc, slate: any, at?: number) => wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(slate) }, at);
 
 /** One browser: the slate it loaded from the store, its room asked for and not there yet. */
@@ -350,8 +355,7 @@ describe("changed before the page has its room", () => {
     it("empty entries in the room are passed over: a note is kept, what was changed before the join stays, and an undo reaches everyone", async () => {
       const room = new Y.Doc();
       wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(stored), removed: [], removedInFull: true });
-      room.getMap<any>("collabPackages").set("empty", null);
-      wrote(room, "onNodeTextChanged", null);
+      hollow(room);
       const ana = await open(withBen(), room);
       add(ana, "ana", "By Ana");
       await ana.arrive();
@@ -361,7 +365,7 @@ describe("changed before the page has its room", () => {
       await settle();
       await ana.s.undoRedo.undo();
       await settle(200);
-      room.getMap<any>("collabPackages").set("empty", null);
+      hollow(room);
       await ana.exchange();
       expect(texts((await reads(stored, room)).s)).toEqual({ a: "A", b: "B", ben: "By Ben", ana: "By Ana" });
     });
@@ -854,6 +858,53 @@ describe("changed before the page has its room", () => {
     say(ben, "a", "Ben's words");
     await ben.arrive();
     expect(texts(ben.s).a).toBe("Ben's words");
+  });
+});
+
+describe("entries in the room that say nothing", () => {
+  const stored = slateOf({ a: "A", b: "B" });
+
+  it("everyone else still draws, saves, undoes and joins", async () => {
+    const room = new Y.Doc();
+    const ana = await open(stored, room), ben = await open(stored, room);
+    await ana.arrive();
+    await ben.arrive();
+    hollow(room);
+    // (an older page's words, under a name of their own and with their color: moved to the note's one entry by the next words)
+    wrote(room, "onNodeTextChanged", { id: "b", text: "Older words", fontColor: "#ff0000" }, Date.now() - 1000);
+    for (const page of [ana, ben]) await page.exchange();
+    expect(texts(ben.s)).toEqual({ a: "A", b: "Older words" });
+
+    say(ana, "a", "Ana's words");
+    say(ana, "b", "Ana on b");
+    add(ana, "ana", "By Ana");
+    await settle();
+    expect(ana.saves.at(-1)!.texts).toEqual({ a: "Ana's words", b: "Ana on b", ana: "By Ana" });
+    for (const page of [ana, ben]) await page.exchange();
+    expect(texts(ben.s)).toEqual({ a: "Ana's words", b: "Ana on b", ana: "By Ana" });
+
+    say(ben, "a", "Ben's words");
+    ben.s.removeNode("ana");
+    await settle();
+    expect(ben.saves.at(-1)!.texts).toEqual({ a: "Ben's words", b: "Ana on b" });
+    for (const page of [ben, ana]) await page.exchange();
+    expect(texts(ana.s)).toEqual({ a: "Ben's words", b: "Ana on b" });
+
+    const late = await open(stored, room);
+    await late.arrive();
+    expect(texts(late.s)).toEqual({ a: "Ben's words", b: "Ana on b" });
+    expect(json(late.s).nodes.find((n: any) => n.options.id === "b").options.fontColor).toBe("#ff0000");
+
+    const empty = () => [...room.getMap<any>("collabPackages")].filter(([, value]) => value === null);
+    expect(empty()).toHaveLength(1);
+    await ben.s.undoRedo.undo();
+    await settle(200);
+    const undone = texts(ben.s);
+    expect(undone.ana).toBe("By Ana");
+    for (const page of [ben, ana, late]) await page.exchange();
+    for (const { s } of [ana, late]) expect(texts(s)).toEqual(undone);
+    // (a whole slate takes the place of what the room held, these too)
+    expect(empty()).toEqual([]);
   });
 });
 

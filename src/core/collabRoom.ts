@@ -503,7 +503,7 @@ export const roomMethods = {
   latestLabels(this: any, labelIds: Set<string>): Map<string, string> {
     const latest = new Map<string, { key: string; timestamp: number }>();
     if (labelIds.size) this.collabMap.forEach((pkg: SlatePackage, key: string) => {
-      if (pkg.type !== "onNodeTextChanged" || typeof pkg.data?.text !== "string" || !labelIds.has(pkg.data.id)) return;
+      if (pkg?.type !== "onNodeTextChanged" || typeof pkg.data?.text !== "string" || !labelIds.has(pkg.data.id)) return;
       const previous = latest.get(pkg.data.id);
       const timestamp = pkg.timestamp ?? 0;
       if (!previous || timestamp > previous.timestamp || (timestamp === previous.timestamp && key > previous.key)) {
@@ -685,11 +685,11 @@ export const roomMethods = {
     else write();
   },
 
-  /** Take the packages out of the room that `which` picks, in one step. */
+  /** Take the packages out of the room that `which` picks, in one step. (An empty entry has no type: a whole slate takes it along.) */
   dropFromRoom(this: any, which: (pkg: any, key: string) => unknown): void {
     const keys: string[] = [];
     this.collabMap?.forEach((pkg: any, key: string) => {
-      if (pkg && which(pkg, key)) keys.push(key);
+      if (which(pkg ?? 0, key)) keys.push(key);
     });
     if (keys.length) this.inOneStep(() => keys.forEach((key) => this.collabMap.delete(key)));
   },
@@ -716,14 +716,12 @@ export const roomMethods = {
       // Preserve formatting from older clients' combined text-and-style
       // packets when migrating their accumulated label changes.
       this.collabMap.forEach((old: SlatePackage, oldKey: string) => {
-        if (oldKey === labelKey || old.type !== "onNodeTextChanged" ||
+        if (oldKey === labelKey || old?.type !== "onNodeTextChanged" ||
             old.data?.id !== id || old.data.text === undefined) return;
         const { text: previousText, ...remaining } = old.data;
-        if (Object.keys(remaining).some(field => field !== "id")) {
-          this.collabMap.set(oldKey, { ...old, data: remaining });
-        } else {
-          this.collabMap.delete(oldKey);
-        }
+        // (more than the note's id)
+        if (Object.keys(remaining).length > 1) this.collabMap.set(oldKey, { ...old, data: remaining });
+        else this.collabMap.delete(oldKey);
       });
       if (Object.keys(style).length) this.collabMap.set(key, { ...entry, data: { id, ...style } });
       this.collabMap.set(labelKey, { ...entry, data: { id, text } });
