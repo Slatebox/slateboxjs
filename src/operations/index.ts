@@ -40,10 +40,10 @@ export {
   slateOperationPlanSchema,
   SLATE_OPERATION_TOOL,
   operationPlanRetryPrompt,
-  naturalOperationFallback,
   operationFieldsByKind,
   operationsDescription,
 } from "./describe";
+export { naturalOperationFallback } from "./fallback";
 export { NODE_KEYS, NODE_INTENT_KEYS, NODE_STYLE_KEYS, BORDER_STYLES, EFFECTS } from "./keys/node";
 export { alignPositions, distributePositions, rotatedBounds, tidyPositions, treePositions } from "./layout";
 export type { AlignMode, DistributeAxis, LayoutBox, Position } from "./layout";

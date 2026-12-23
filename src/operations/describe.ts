@@ -262,12 +262,3 @@ export function operationPlanRetryPrompt(errors: string[]): string {
   const lines = [...groupPlanErrors(errors).map((group) => group.message), ...planErrorHints(errors)];
   return `Call applySlateOperations again with a safe, valid plan. ${lines.join(" ")}`;
 }
-
-export function naturalOperationFallback(plan: Partial<SlateOperationPlan> | undefined): string {
-  if (typeof plan?.message === "string" && plan.message.trim()) return plan.message.trim();
-  const count = (plan?.operations || []).reduce(
-    (total, operation: any) => total + (operation.kind === "add_nodes" ? operation.count || 0 : 1),
-    0,
-  );
-  return `Done — I applied ${count} ${count === 1 ? "change" : "changes"} to the slate.`;
-}
