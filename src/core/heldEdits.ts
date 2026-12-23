@@ -137,8 +137,9 @@ export const heldMethods = {
     const gone = new Set<string>(), words = new Map<string, string | undefined>();
     const since = restoredAt(this.slate.options); // (what is from before it was not drawn: see applyRemoteChanges)
     const said: RoomEntry[] = [];
-    this.collabMap.forEach((pkg: SlatePackage, key: string) => {
-      const { type, data, timestamp } = pkg as any;
+    // (here and below: an empty entry is passed over, as where the entries are drawn)
+    this.collabMap.forEach((pkg: any, key: string) => {
+      const { type, data, timestamp } = pkg ?? {};
       if ((timestamp ?? 0) < since) return;
       if (type === "onNodeDeleted") gone.add(data?.id);
       else if (type === REPLACED) for (const id of goneOf(data)) gone.add(id);
@@ -146,7 +147,7 @@ export const heldMethods = {
     });
     // (a note that went and came back has its words with it: the later of the two counts)
     for (const { pkg: { type, data, clientID } } of said.sort(byStamp) as any[])
-      for (const { id, text } of type === "onNodeAdded" ? [data?.nodeOptions].flat().filter(Boolean) : [data])
+      for (const { id, text } of [type === "onNodeAdded" ? data?.nodeOptions : data].flat().filter(Boolean))
         if (typeof text === "string") words.set(id, clientID === this.clientID ? undefined : text);
     // A teammate's words on the note that this person never saw, if any. (Rebuilt: the page has the room's words, else its own.)
     const unseen = (id: string): string | undefined => {
@@ -208,7 +209,8 @@ export const heldMethods = {
     const gone = new Set<unknown>([...(says ? data.removed : []), ...(this.slate.options.events?.onTakenAway?.() ?? [])]);
     let whole = !this.holding && (says || data.action !== "restored");
     for (const { nodes } of [...undoStack, ...redoStack]) for (const note of nodes ?? []) gone.add(note.options.id);
-    this.collabMap.forEach(({ type, data: about, clientID }: any) => {
+    this.collabMap.forEach((pkg: any) => {
+      const { type, data: about, clientID } = pkg ?? {};
       if (type === "onNodeDeleted") gone.add(about?.id);
       // (added here in the step that takes it away: no record of the history has it)
       else if (type === "onNodeAdded" && clientID === this.clientID) for (const note of [about?.nodeOptions].flat()) gone.add(note?.id);
@@ -238,7 +240,8 @@ export const heldMethods = {
     if (!stored) return;
     // (whether a card in play is a note is its trade's to say)
     const gone = new Set<unknown>([...goneOf(data), ...(data.held ?? []), ...this.trades.keys(), ...this.ownTrades.keys()]), { nodes } = this.slate;
-    this.collabMap.forEach(({ type, data: about }: any) => {
+    this.collabMap.forEach((pkg: any) => {
+      const { type, data: about } = pkg ?? {};
       if (type === "onNodeDeleted") gone.add(about?.id);
       else if (type === TRADED) gone.add(about?.trade);
       else if (type === REPLACED) for (const id of goneOf(about)) gone.add(id);

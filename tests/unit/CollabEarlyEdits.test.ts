@@ -7,6 +7,7 @@ import * as Y from "yjs";
 import "../../src/vendor/svg-connectable/svg.connectable.js";
 import "../../src/core/mainParts";
 import { Slate } from "../../src/core/Slate";
+import { applySlateOperations } from "../../src/core/SlateOperations";
 
 beforeEach(() => {
   for (const k of ["log", "warn", "error"] as const) vi.spyOn(console, k).mockImplementation(() => {});
@@ -344,6 +345,25 @@ describe("changed before the page has its room", () => {
       for (const page of [ana, ...two]) await page.exchange();
       for (const { s } of two) expect(texts(s)).toEqual({ a: "A" });
       expect(texts((await reads(from, room)).s).ben).toBeUndefined();
+    });
+
+    it("empty entries in the room are passed over: a note is kept, what was changed before the join stays, and an undo reaches everyone", async () => {
+      const room = new Y.Doc();
+      wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(stored), removed: [], removedInFull: true });
+      room.getMap<any>("collabPackages").set("empty", null);
+      wrote(room, "onNodeTextChanged", null);
+      const ana = await open(withBen(), room);
+      add(ana, "ana", "By Ana");
+      await ana.arrive();
+      expect(texts(ana.s)).toEqual({ a: "A", b: "B", ben: "By Ben", ana: "By Ana" });
+      ana.s.undoRedo.flushPending();
+      ana.s.removeNode("b");
+      await settle();
+      await ana.s.undoRedo.undo();
+      await settle(200);
+      room.getMap<any>("collabPackages").set("empty", null);
+      await ana.exchange();
+      expect(texts((await reads(stored, room)).s)).toEqual({ a: "A", b: "B", ben: "By Ben", ana: "By Ana" });
     });
 
     it("what someone deleted does not come back after two undos, each of which cleared the room", async () => {
@@ -834,5 +854,78 @@ describe("changed before the page has its room", () => {
     say(ben, "a", "Ben's words");
     await ben.arrive();
     expect(texts(ben.s).a).toBe("Ben's words");
+  });
+});
+
+// (a plan is one step of the history: SlateOperations.ts. This one takes b away and brings two notes with a line)
+describe("a plan drawn, then one Undo", () => {
+  const stored = slateOf({ a: "A", b: "B" }, {}, { a: [line("a", "b")] });
+  const plan = {
+    message: "Laid out again.",
+    operations: [
+      { kind: "delete_nodes", target: { ids: ["b"] } },
+      ...["p1", "p2"].map((id, i) => ({ kind: "add_nodes", count: 1, ids: [id], shape: "rectangle", text: id, x: 10 + 300 * i, y: 300, width: 200, height: 80 })),
+      { kind: "connect_nodes", from: { ids: ["p1"] }, to: { ids: ["p2"] }, ids: ["p1->p2"] },
+    ],
+  } as any;
+  const draw = async (page: any) => {
+    await applySlateOperations(page.s, structuredClone(plan), {}).applied;
+    await settle(300);
+    expect(Object.keys(texts(page.s)).sort()).toEqual(["a", "p1", "p2"]);
+  };
+  const back = async (page: any) => { await page.s.undoRedo.undo(); await page.s.undoRedo.whenRestored(); await settle(300); };
+
+  it("before the page has its room: it neither comes back nor takes anything from the others", async () => {
+    const room = new Y.Doc();
+    const ana = await open(stored, room);
+    await ana.arrive();
+    add(ana, "ana", "By Ana");
+    await settle();
+    await ana.exchange();
+    const ben = await open(stored, room);
+    await draw(ben);
+    await back(ben);
+    expect(texts(ben.s)).toEqual({ a: "A", b: "B" });
+    await ben.arrive();
+    await ana.exchange();
+    const late = await open(stored, room);
+    await late.arrive();
+    for (const { s } of [ben, ana, late]) {
+      expect(texts(s)).toEqual({ a: "A", b: "B", ana: "By Ana" });
+      expect(lines(s)).toEqual(["a->b"]);
+    }
+  });
+
+  it("before the page has its room, and not undone: everyone has it, once", async () => {
+    const room = new Y.Doc();
+    const ana = await open(stored, room);
+    await ana.arrive();
+    const ben = await open(stored, room);
+    await draw(ben);
+    await ben.arrive();
+    await ana.exchange();
+    for (const { s } of [ben, ana]) {
+      expect(json(s).nodes.map((n: any) => n.options.id).sort()).toEqual(["a", "p1", "p2"]);
+      expect(lines(s)).toEqual(["p1->p2"]);
+    }
+  });
+
+  it("with the room: who joins with the store from in between has what the Undo put back, and none of the plan", async () => {
+    const room = new Y.Doc();
+    const ana = await open(stored, room);
+    await ana.arrive();
+    await draw(ana);
+    const between = json(ana.s);
+    await ana.exchange();
+    await back(ana);
+    await ana.exchange();
+    expect([...named(packages(room).find((p) => p.type === "onSlateReplaced"))!].sort()).toEqual(["p1", "p2"]);
+    const late = await open(between, room);
+    await late.arrive();
+    await ana.exchange();
+    for (const { s } of [late, ana]) {
+      expect(texts(s)).toEqual({ a: "A", b: "B" });
+      expect(lines(s)).toEqual(["a->b"]);
+    }
   });
 });
