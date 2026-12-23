@@ -9,7 +9,7 @@
  * have one budget (Budget, spend), and reading stops where it ends. Pure, for the engine and for a server, which reads a
  * long one in steps (…InSteps) and answers others in between.
  */
-import { MOST_WORK, drawnParts, drawsTooMuch, idsIn, type SvgPart } from "./svg-parts";
+import { drawnParts, drawsTooMuch, idsIn, type SvgPart } from "./svg-parts";
 
 /** More than any browser draws. */
 class TooMuch extends Error {}
@@ -18,7 +18,8 @@ class TooMuch extends Error {}
 export const MOST_PARTS = 25e4;
 /** What there still is for what is read: its parts, the work of reading them, and that of counting them (svg-parts.ts). */
 export type Budget = { parts: number; work: number; left: number };
-export const budget = (): Budget => ({ parts: MOST_PARTS, work: 2e6, left: MOST_WORK });
+// (left: MOST_WORK of svg-parts.ts, written here again so that a page's first load carries no name for it)
+export const budget = (): Budget => ({ parts: MOST_PARTS, work: 2e6, left: 6e6 });
 
 /** A text's parts (tags, attributes, declarations, rules) counted roughly, before it is read: each <, =, ; and {. Past most, most + 1. */
 export function roughParts(text: string, most = MOST_PARTS): number {
@@ -76,11 +77,12 @@ export function heldSvg(address: unknown): string | null {
   return new TextDecoder(wide || named[0] || "utf-8").decode(bytes);
 }
 
-const NAMED: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
-// (each one that is not closed ends with the text, so the text is walked once)
-const TOKEN = /<!--[^]*?(?:-->|$)|<!\[CDATA\[([^]*?)(?:\]\]>|$)|<\?[^]*?(?:\?>|$)|<!DOCTYPE(?:"[^"]*(?:"|$)|'[^']*(?:'|$)|\[(?:"[^"]*(?:"|$)|'[^']*(?:'|$)|<!--[^]*?(?:-->|$)|[^\]"'])*(?:\]|$)|[^>"'[])*(?:>|$)|<\/([^\s<>]+)\s*>|<([^\s<>/!?]+)(?=[\s/>])((?:"[^"<]*"|'[^'<]*'|[^<>"'])*)>|([^<]+)|</gi;
+// (nbsp: an element of the page's is written with it)
+const NAMED: Record<string, string> = { nbsp: "\xa0", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+// (each one that is not closed ends with the text, so the text is walked once. A document type is read in the forms drawing
+// programs write: its name and address, and entities that stand for plain text.)
+const TOKEN = /<!--[^]*?(?:-->|$)|<!\[CDATA\[([^]*?)(?:\]\]>|$)|<\?[^]*?(?:\?>|$)|<!DOCTYPE\s+svg(?:\s+(?:PUBLIC\s+["']-\/\/W3C\/\/DTD SVG [^"'&<]*["']|SYSTEM)\s+(?:"[^"]*"|'[^']*'))?\s*(?:\[(?:\s|<!ENTITY\s+[\w.:-]+\s+(?:"[^"<&%]*"|'[^'<&%]*')\s*>)*\]\s*)?>|<\/([^\s<>]+)\s*>|<([^\s<>/!?]+)(?=[\s/>])((?:"[^"<]*"|'[^'<]*'|[^<>"'])*)>|([^<]+)|</gi;
 const ATTRIBUTE = /([^\s=/"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'))?/g;
-const QUOTED = /"([^"]*)"|'([^']*)'/g;
 const local = (name: string) => name.slice(name.indexOf(":") + 1);
 
 const STRING = `"(?:\\\\[^]|[^"\\\\\\n\\r\\f])*(?:"|$)?|'(?:\\\\[^]|[^'\\\\\\n\\r\\f])*(?:'|$)?`;
@@ -144,11 +146,14 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
     if ((budget.parts -= roughParts(text, budget.parts)) < 0) throw new TooMuch();
     const entities: Record<string, string> = Object.assign(Object.create(null), NAMED);
     const plain = (value: string) =>
-      value.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([^\s;&#]+));/gi, (all, ten, hex, name) => {
+      value.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([^\s;&#]+));/gi, (_, ten, hex, name) => {
         spend(5);
         if (!name) return String.fromCodePoint(Math.min(ten ? +ten : parseInt(hex, 16), 0x10ffff));
-        spend((entities[name] ?? "").length);
-        return entities[name] ?? all;
+        const its = entities[name];
+        // (one that is not told: a browser may leave it out)
+        if (its === undefined) throw new TooMuch();
+        spend(its.length);
+        return its;
       });
     const uses = (address: string): Part[] => {
       spend(1 + address.length / 64);
@@ -177,7 +182,7 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
       if (/url\(/i.test(value)) spend(value.length / 4);
       const children: Part[] = [];
       // (an id with a mark written as an escape in it)
-      if (/\\/.test(given) && idsIn(value).some(([id]) => id.includes("["))) throw new TooMuch();
+      if (/\\/.test(given) && idsIn(value, spend).some(([id]) => id.includes("["))) throw new TooMuch();
       if (/a\s*:/i.test(value)) for (const [, bare, one, two] of addresses(value)) {
         spend(4);
         children.push(...uses((bare ?? one ?? two)!));
@@ -216,28 +221,25 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
     const stack: Part[] = [];
     let root: Part | null = null;
 
-    for (const [token, cdata, closing, name, attributes, words] of text.matchAll(TOKEN)) {
+    for (const { 0: token, 1: cdata, 2: closing, 3: name, 4: attributes, 5: words, index: at } of text.matchAll(TOKEN)) {
       if (++step % 1000 === 0) yield;
       const parent = stack[stack.length - 1];
       if (/^<\?xml-stylesheet[^]*(&|a\s*:)/i.test(token)) throw new TooMuch();
+      // (any other document type: what it would add to the picture is not known)
+      if (token === "<" && text[at + 1] === "!") throw new TooMuch();
       if (/^<!doctype/i.test(token)) {
         spend(token.length / 4);
-        // (an entity that holds markup or another entity, and an attribute given to elements that do not write it)
-        for (const [, what, value] of token.matchAll(/<!(ENTITY|ATTLIST)((?:"[^"]*"|'[^']*'|[^<>"'])*)/gi))
-          if (/^e/i.test(what)) {
-            for (const [, one, two] of value.matchAll(QUOTED)) if (/^\s*%/.test(value) || /[<&%]/.test(one ?? two)) throw new TooMuch();
-          } else if (/["']/.test(value.replace(/\sxml(ns(:[^\s"']+)?|:space)\s+(\w+|\([^()"']*\))\s+(#FIXED\s+)?("[^"]*"|'[^']*')/g, ""))) throw new TooMuch();
-        for (const [, key, one, two] of token.matchAll(/<!ENTITY\s+([^\s"'<>]+)\s+(?:"([^"]*)"|'([^']*)')/gi)) entities[key] ??= (spend(8), one ?? two);
+        for (const [, key, one, two] of token.matchAll(/<!ENTITY\s+(\S+)\s+(?:"([^"]*)"|'([^']*)')/gi)) entities[key] ??= (spend(8), one ?? two);
       } else if (name) {
         const tag = local(name);
         // (an element a filter shows is used by it)
         const made = part(tag === "feImage" ? "use" : tag);
         const attrs: Array<[string, string]> = [];
-        // (as many as a drawing may have: drawsTooMuch)
+        // (only a plain id names a part. As many as a drawing may have: drawsTooMuch)
         if (++elements > 1e5) throw new TooMuch();
         for (const [, key, one, two] of (attributes ?? "").matchAll(ATTRIBUTE)) {
           spend(4);
-          if (!/^xmlns/.test(key)) attrs.push([local(key), plain(one ?? two ?? "")]);
+          if (!/^xmlns/.test(key)) attrs.push([/:id$/.test(key) ? key : local(key), plain(one ?? two ?? "")]);
         }
         list(tag.toLowerCase(), made);
         for (const [key, value] of attrs) {
@@ -366,7 +368,7 @@ function* treeInSteps(markup: string, budget: Budget): Steps<SvgPart | null> {
         one.children.forEach(add);
       };
       const reach = (value: string) => {
-        for (const [, id] of idsIn(value)) {
+        for (const [, id] of idsIn(value, spend)) {
           spend(8);
           const custom = id.startsWith(customId("")) && customs.get(id.slice(customId("").length));
           const one = custom || ids.get(id.slice(scope.length));
@@ -397,7 +399,8 @@ export function* markupInSteps(markup: string, left = budget()): Steps<boolean> 
   try {
     const tree = yield* treeInSteps(markup, left);
     yield;
-    return !!tree && drawsTooMuch(drawnParts(tree, undefined, left));
+    // (a picture with marks in it, but no element that can be told)
+    return tree ? drawsTooMuch(drawnParts(tree, undefined, left)) : markup.includes("<");
   } catch {
     // (deeper, or in more parts, than can be told)
     return true;

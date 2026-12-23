@@ -1,6 +1,6 @@
 // An SVG picture held in its own address is counted as a browser draws it (src/operations/svg-pictures.ts).
 import { describe, expect, it } from "vitest";
-import { drawnParts } from "../../src/operations/svg-parts";
+import { drawnParts, MOST_WORK } from "../../src/operations/svg-parts";
 import { heldSvg, markupDrawsTooMuch, markupInSteps, roughParts, pictureDrawsTooMuch, svgTree, budget, type Budget } from "../../src/operations/svg-pictures";
 
 const many = "<g/>".repeat(40) + "<path/>";
@@ -40,7 +40,7 @@ describe("what a held picture comes to", () => {
     ["a style that is not closed", S(P + '<rect style="fill:url(#p"/>')],
     ["a comment and an escape in a style", S(P + '<rect style="f\\69ll/*;*/:u\\72 l(#p)"/>')],
     ["a coded letter", S(P + '<rect fill="url(&#35;p)"/>')],
-    ["a named entity", S(P + '<rect fill="&e;"/>', `<!DOCTYPE svg [<!-- ' ]> --><!ENTITY e "url('#p')">]>`)],
+    ["a named entity", S(P + '<rect fill="&e;"/>', `<!DOCTYPE svg [\n<!ENTITY e "url('#p')">\n<!ENTITY e "none">]>`)],
     ["a use", S(D + '<use href="#d"/>')],
     ["a use by another prefix", S(D + '<use xmlns:q="http://www.w3.org/1999/xlink" xmlns:n="n" n:href="#n" q:href="#d"/>')],
     ["a prefixed drawing", `<s:svg xmlns:s="http://www.w3.org/2000/svg"><s:g id="d">${"<s:g/>".repeat(40)}</s:g><s:use href="#d"/></s:svg>`],
@@ -57,6 +57,7 @@ describe("what a held picture comes to", () => {
     ["a custom property's first value", css('@property --x{syntax:"*";inherits:true;initial-value:url(#p)}rect{fill:var(--x)}')],
     ["an escaped id", S(P.replace('"p"', '"p q"') + `<rect fill="url('#p\\71')"/><rect fill="url('#p q')"/>`)],
     ["the paint of what a marker stands on", S(P + '<marker id="m"><rect fill="context-fill"/></marker><g marker-end="url(#m)"><path fill="url(#p)" d="M0 0L1 1"/></g>')],
+    ["a part whose name another attribute has as well", S('<g xml:id="p"/><g xmlns:y="y" y:id="p"/>' + P + '<rect fill="url(#p)"/>')],
     ["a filter's picture of a part", S(D + '<filter id="f"><feImage href="#d"/></filter><rect filter="url(#f)"/>')],
   ])("counts %s", (_name, svg) => {
     expect(again(address(svg))).toBeGreaterThanOrEqual(41);
@@ -78,13 +79,33 @@ describe("what a held picture comes to", () => {
     expect(again(address(S(`${filter}<g style="--x:url(#f);--y:var(--x) var(--x);--z:var(--y) var(--y)"><rect style="filter:var(--z)"/></g>`)))).toBeGreaterThanOrEqual(4 * 41);
   });
 
-  it("takes drawings that use custom properties, and document types, as drawings do", () => {
-    const vars = `<style>:root{--main:red;--soft:var(--main);--fill:url(#p);--shade:url(#s)}rect{fill:var(--fill);filter:var(--shade)}path{stroke:var(--soft)}</style>`;
-    const parts = '<pattern id="p"><rect/><path style="fill:var(--main)"/></pattern><filter id="s"><feFlood flood-color="var(--soft)"/></filter>';
-    expect(pictureDrawsTooMuch(address(S(vars + parts + R)))).toBe(false);
-    const type = '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" [<!ENTITY ns_svg "http://www.w3.org/2000/svg"><!ATTLIST svg xmlns:a CDATA #FIXED "http://ns.adobe.com/a/" xml:space (default|preserve) "preserve"><!ATTLIST g kind CDATA #IMPLIED>]>';
-    expect(pictureDrawsTooMuch(address(S(R, type)))).toBe(false);
-    expect(pictureDrawsTooMuch(address(S(R, type.replace("#IMPLIED", '"a"'))))).toBe(true);
+  const W3 = 'PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"', shapes = '<rect class="a" width="9" height="9"/><path class="b" d="M0 0h9"/>'.repeat(200);
+  it.each<[string, string]>([
+    ["a plain document type", S(shapes, `<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n<!DOCTYPE svg ${W3}>\n`)],
+    ["SVG 1.0's document type, in single quotes", S(shapes, "<!DOCTYPE svg PUBLIC '-//W3C//DTD SVG 20010904//EN' 'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>")],
+    ["a document type by its address only", S(shapes, '<!DOCTYPE svg SYSTEM "svg11.dtd" >')],
+    ["Illustrator's namespaces as entities", `<!DOCTYPE svg ${W3} [\n\t<!ENTITY ns_extend "http://ns.adobe.com/Extensibility/1.0/">\n\t<!ENTITY ns_ai "http://ns.adobe.com/AdobeIllustrator/10.0/">\n\t<!ENTITY ns_svg "http://www.w3.org/2000/svg">\n]>\n<svg xmlns:x="&ns_extend;" xmlns:i="&ns_ai;" xmlns="&ns_svg;" i:viewOrigin="0 9" x:note="&ns_ai;"><g i:layer="yes" i:rgbTrio="#4F00">${shapes}</g></svg>`],
+    ["Illustrator's styles as entities", S('<g style="&st0;">' + shapes + '</g><path style="&st1;" d="M0 0h9"/>', '<!DOCTYPE svg [ <!ENTITY st0 "fill:#231F20;stroke:none;"> <!ENTITY st1 "fill:none;stroke:#fff;"> ]>')],
+    ["Inkscape's own attributes", S(`<sodipodi:namedview xmlns:sodipodi="s" id="base" sodipodi:cy="9"/><defs id="defs4"><linearGradient id="g1"><stop id="s1"/></linearGradient><linearGradient id="g2" href="#g1"/></defs><g xmlns:inkscape="i" inkscape:label="Layer 1" id="layer1" style="fill:url(#g2)">${shapes}</g>`)],
+    ["a theme's colors", css(`:root{--fg:#123;--bg:var(--page,#fff);--line:color-mix(in srgb,var(--fg) 40%,var(--bg))}.a{fill:var(--fg)}.b{stroke:var(--line)}`, shapes)],
+    ["a theme's colors, and others in the dark", css(`svg{--ink:#111}@media (prefers-color-scheme:dark){svg{--ink:#eee}}.a{fill:var(--ink)}.b{stroke:var(--ink)}`, shapes)],
+    ["a gradient, a clip and an arrow in custom properties", S(`<style>svg{--sky:url(#g);--end:url(#k)}.a{fill:var(--sky)}.b{marker-end:var(--end)}</style><linearGradient id="g"><stop/></linearGradient><marker id="k"><path d="M0 0"/></marker>${shapes}`)],
+    ["a pattern and a shadow in custom properties", S(`<style>:root{--main:red;--soft:var(--main);--fill:url(#p);--shade:url(#s)}.a{fill:var(--fill);filter:var(--shade)}.b{stroke:var(--soft)}</style><pattern id="p"><rect/><path style="fill:var(--main)"/></pattern><filter id="s"><feFlood flood-color="var(--soft)"/></filter>${shapes}`)],
+  ])("takes an ordinary drawing with %s", (_name, svg) => {
+    expect(again(address(svg))).toBeGreaterThanOrEqual(0);
+    expect(pictureDrawsTooMuch(address(svg))).toBe(false);
+  });
+
+  it("takes a document type only in the forms drawing programs write", () => {
+    const typed = (inside: string, name = "svg") => pictureDrawsTooMuch(address(S("<g/>", `<!DOCTYPE ${name}${inside && ` [${inside}]`}>`)));
+    expect(typed("")).toBe(false);
+    expect(typed(' <!ENTITY a "b"> ')).toBe(false);
+    for (const other of ['<!ATTLIST g kind CDATA "a">', "<!ATTLIST g kind CDATA #IMPLIED>", "<!ELEMENT g ANY>", '<!NOTATION a SYSTEM "a">', '<!ENTITY % a "b">', '<!ENTITY a "&#38;">', '<!ENTITY a SYSTEM "b">', "<!-- a -->", "<?a b?>", "%a;", "a"]) expect(typed(other), other).toBe(true);
+    for (const name of ["html", 'svg PUBLIC "-//W3C//DTD XHTML 1.1//EN" "a"', "svg a"]) expect(typed("", name), name).toBe(true);
+    // (an entity nobody told of, and a text with marks but no element)
+    expect(pictureDrawsTooMuch(address(S('<g fill="&a;"/>')))).toBe(true);
+    expect([pictureDrawsTooMuch(address("<")), pictureDrawsTooMuch(address(""))]).toEqual([true, false]);
+    expect(markupDrawsTooMuch("<svg><text>a&nbsp;b</text></svg>")).toBe(false);
   });
 
   it("keeps the names of a picture inside apart from the picture's own", () => {
@@ -113,6 +134,7 @@ describe("what a held picture comes to", () => {
     expect(roughParts("<a/>".repeat(50), 10)).toBe(11);
     const inside = S('<rect width="1"/>'.repeat(10)), whole = S(`<image href="${address(inside)}"/>`);
     const full = budget(), left = budget();
+    expect(full.left).toBe(MOST_WORK);
     const refused = (its: Partial<Budget>) => {
       const steps = markupInSteps(whole, Object.assign(left, full, its));
       let last = steps.next();

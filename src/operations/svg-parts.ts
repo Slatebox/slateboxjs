@@ -33,10 +33,10 @@ const idOf = (link: string) => {
 };
 
 /** The ids a value's url()s point at, or a link's (as written, and as a browser reads it). spend: what each costs to read. */
-export const idsIn = (value: string, link?: boolean, spend?: (cost: number) => void) =>
+export const idsIn = (value: string, spend: (cost: number) => void, link?: boolean) =>
   Array.from(value.matchAll(link ? /#([^]+)/g : /url\(\s*(?:"\s*#([^"]+)|'\s*#([^']+)|#([^)]+))/gi), ([, a, b, c]) => {
     const id = a ?? b ?? c;
-    spend?.(20 + id.length);
+    spend(12 + id.length / 2);
     return [id, idOf(id)];
   });
 
@@ -49,35 +49,32 @@ export const MOST_WORK = 6e6;
  */
 export function drawnParts(root: SvgPart, missing?: Set<string>, work: { left: number } = { left: MOST_WORK }): [drawn: number, own: number] {
   const named = new Map<string, SvgPart>();
-  // The ids of the paints the groups around each element hand down to it, read once where they are written.
+  // The ids of the paints the groups around each element hand down to it, but for those that draw nothing (a gradient).
   const around = new Map<SvgPart, string[][]>();
   // What is drawn in all; the elements (and letters) a paint is handed down to; the points a marker may stand on.
   const known = new Map<SvgPart, number[]>();
   // Every paint there is, for a marker that takes the paint of what it stands on.
   const any: SvgPart = { name: "g", attrs: [], children: [] };
   let taken: string;
-  const spend = (n: number) => {
+  const spend = (n: number): undefined => {
     if ((work.left -= n) < 0) throw 0;
   };
-  const inside = (part: SvgPart) => Array.from(part.children).filter((child): child is SvgPart => "attrs" in child);
-
-  const index = (part: SvgPart, handed: string[][]) => {
-    spend(9);
-    around.set(part, handed);
+  const index = (part: SvgPart, handed?: string[][]) => {
+    spend(4);
+    around.set(part, handed!);
     for (const [name, value] of part.attrs) {
-      // (a picture held in the drawing is long, and quickly read)
-      spend(9 + value.length / 8);
+      // (with the three times it is looked at below; a picture held in the drawing is long, and quickly read)
+      spend(5 + value.length / 32);
       if (name === "id" && !named.has(value)) named.set(value, part);
-      if (PAINT.test(name) && /\(/.test(value)) {
-        handed = handed.concat(idsIn(value, false, spend));
-        spend(handed.length * 4);
+      if (handed && PAINT.test(name) && /\(/.test(value)) {
+        handed = [...handed, ...idsIn(value, spend)].filter(([, read]) => spend(4) || USED.test(named.get(read)?.name!));
         if (!/^m/.test(name)) any.attrs.push([name, value]);
       }
       if (/context-/i.test(value)) taken = "marker";
       // (drawn anew for each element)
       if (ANEW.test(name) && /inherit/i.test(value)) spend(1e9);
     }
-    for (const child of inside(part)) index(child, handed);
+    for (const child of part.children) if ("attrs" in child) index(child, handed);
   };
   const count = (part: SvgPart): number[] => {
     const ready = known.get(part);
@@ -85,33 +82,35 @@ export function drawnParts(root: SvgPart, missing?: Set<string>, work: { left: n
     known.set(part, [Infinity, 1, 1]);
     const { name: tag, attrs } = part;
     const sums = [1, /^text/.test(tag) ? 1 + (part.textContent?.length ?? 0) : 1, 1];
-    const add = (more: number[], ...times: number[]) => times.forEach((n, i) => (sums[i] += n * more[i]));
-    for (const child of inside(part)) add(count(child), 1, 1, 1);
+    // (all three of what a link shows, two for a marker, the first for a paint)
+    const add = (more: number[], step: number, on: number) => more.forEach((n, i) => i + step < 3 && (sums[i] += n * on));
+    for (const child of part.children) if ("attrs" in child) add(count(child), 0, 1);
     // The points and what a link shows first, then the markers on them, and last the paint of all that.
     for (const step of [0, 1, 2]) {
       const paint = (found: string[][], on: number) => {
         for (const [id, read] of found) {
-          spend(9);
+          spend(3);
           const target = named.get(read);
           if (!target) missing?.add(id);
           // (a part that names itself: a browser leaves that out)
-          else if (target !== part && (tag === "use" || USED.test(target.name))) add(count(target), ...[[1, 1, 1], [on, on], [on]][step]);
+          else if (target !== part && (tag === "use" || USED.test(target.name))) add(count(target), step, on);
         }
       };
       for (const [name, value] of attrs) {
-        spend(1);
         if (/^(d|points)$/.test(name)) sums[2] += step ? 0 : value.length / 2;
         else if (name !== "style" && step === (/href$/.test(name) ? 0 : /^marker/.test(name) ? 1 : 2))
-          paint(idsIn(value, !step, spend), step < 2 || PAINT.test(name) ? sums[name === "marker-mid" ? 2 : 1] : 1);
+          paint(idsIn(value, spend, !step), step && (step < 2 || PAINT.test(name)) ? sums[name === "marker-mid" ? 2 : 1] : 1);
       }
       // (what is handed down to it, on its points as well: a marker may be in it)
       if (step && USED.test(tag)) paint(around.get(part)!, sums[3 - step]);
     }
-    if (tag === taken) add(count(any), sums[1]);
+    if (tag === taken) add(count(any), 2, sums[1]);
     known.set(part, sums);
     return sums;
   };
   try {
+    // (once for the names, and again for what is handed down)
+    index(root);
     index(root, []);
     return [count(root)[0], around.size];
   } catch {

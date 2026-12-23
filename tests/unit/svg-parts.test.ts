@@ -35,7 +35,7 @@ describe("drawnParts", () => {
     for (const none of ["url(#a%)", "url(#%ff)", "url(#b)", "#a"]) expect(drawn(dots("a") + `<rect fill="${none}"/>`), none).toBe(5);
     expect(icon(dots("a") + '<rect style="fill: url(#a)"/>')).toBe(8);
     for (const [id, link] of [["a b", "#a b"], ["a b", "#a%20b "], ["a%", "#a%"], ["ab", "#a\nb"], ["a b%", "#a%20b%"], ["a#b", "#a#b"], [" a", "# a"], ["\u00ff", "#%FF"]]) expect(icon(`<g id="${id}"><rect/><rect/></g><use href="${link}"/>`), link).toBe(1 + 3 + 4);
-    expect([`url("#a'b")`, "url('#a b ')", "url(#a%20b)"].map((value) => idsIn(value)[0][1])).toEqual(["a'b", "a b", "a b"]);
+    expect([`url("#a'b")`, "url('#a b ')", "url(#a%20b)"].map((value) => idsIn(value, () => {})[0][1])).toEqual(["a'b", "a b", "a b"]);
   });
 
   it("follows a <use>, with the paint it hands down, and a marker on each point", () => {
@@ -81,12 +81,14 @@ describe("drawnParts", () => {
     expect(drawnParts(tree, undefined, { left: needed })).toEqual(drawnParts(tree));
     expect(drawsTooMuch(drawnParts(tree, undefined, { left: needed - 1 }))).toBe(true);
     // (every paint a group hands to a part inside it is work; a photo in the drawing is little)
-    const inside = (groups: number, parts: number) => {
+    const inside = (groups: number, parts: number, paint = "<mask") => {
       const its = { left: 1e9 };
-      drawnParts(parseArtwork(svg('<g fill="url(#a)">'.repeat(groups) + "<mask/>".repeat(parts) + "</g>".repeat(groups)))!, undefined, its);
+      drawnParts(parseArtwork(svg(`${paint} id="a"/>` + '<g fill="url(#a)">'.repeat(groups) + "<mask/>".repeat(parts) + "</g>".repeat(groups)))!, undefined, its);
       return 1e9 - its.left;
     };
-    expect(inside(40, 40) - inside(40, 20)).toBeGreaterThan(40 * 20 * 9);
+    expect(inside(10, 40) - inside(10, 20)).toBeGreaterThan(10 * 20 * 6);
+    // (a gradient draws nothing, so it is not walked again for each part)
+    expect(inside(10, 40, "<linearGradient") - inside(10, 20, "<linearGradient")).toBeLessThan(10 * 20);
     const photo = { name: "image", attrs: [["href", "data:image/png;base64," + "A".repeat(14e6)]] as Array<[string, string]>, children: [] };
     expect(drawnParts(photo)).toEqual([1, 1]);
   });
@@ -99,7 +101,7 @@ describe("drawnParts", () => {
     const start = performance.now();
     drawn(Array.from({ length: 700 }, (_, i) => dots(`p${i}`, "<rect/>")).join("") + '<g fill="url(#p1)">'.repeat(60) + "<rect/>".repeat(30) + "</g>".repeat(60));
     drawn(`<path d="${"0".repeat(100000)}"/>`);
-    for (const link of ["#a" + " ".repeat(40000) + "b", "#" + "%FF".repeat(14000), "#".repeat(40000)]) for (const value of [link, `url('${link}')`, `url(${link}`]) idsIn(value, value === link);
+    for (const link of ["#a" + " ".repeat(40000) + "b", "#" + "%FF".repeat(14000), "#".repeat(40000)]) for (const value of [link, `url('${link}')`, `url(${link}`]) idsIn(value, () => {}, value === link);
     expect(performance.now() - start).toBeLessThan(1000);
   });
 });
