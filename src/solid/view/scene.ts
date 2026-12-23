@@ -341,12 +341,11 @@ export class SolidScene {
   /** The items and their shapes. Only when a shape came, went or changed. */
   setItems(items: Item[]) {
     this.items = items;
-    let vertices = 0, indices = 0, edges = 0, hems = 0, hemIndices = 0;
-    for (const { shape } of items) if (shape) { vertices += shape.positions.length / 3; indices += shape.indices.length; edges += shape.edges.length / EDGE_SIZE; hems += shape.hem.length / 4; hemIndices += shape.hemIndices.length; }
+    let vertices = 0, indices = 0, hems = 0, hemIndices = 0;
+    for (const { shape } of items) if (shape) { vertices += shape.positions.length / 3; indices += shape.indices.length; hems += shape.hem.length / 4; hemIndices += shape.hemIndices.length; }
     const at = new Float32Array(vertices * 3), way = new Int8Array(vertices * 4), item = new Float32Array(vertices), index = new Uint32Array(indices);
     const hem = new Float32Array(hems * 4), away = new Float32Array(hems * 2), hemItem = new Float32Array(hems), hemIndex = new Uint32Array(hemIndices);
-    const a = new Float32Array(edges * 3), b = new Float32Array(edges * 3), out = new Float32Array(edges * 4);
-    let v = 0, i = 0, e = 0, h = 0, j = 0;
+    let v = 0, i = 0, h = 0, j = 0;
     items.forEach(({ shape }, n) => {
       if (!shape) return;
       const count = shape.positions.length / 3, soft = shape.hem.length / 4;
@@ -358,10 +357,6 @@ export class SolidScene {
       for (let k = 0; k < soft; k += 2) { const o = 4 * k, x = shape.hem[o + 4] - shape.hem[o], y = shape.hem[o + 5] - shape.hem[o + 1], size = Math.hypot(x, y) || 1; away[2 * (h + k)] = x / size; away[2 * (h + k) + 1] = y / size; }
       for (let k = 0; k < shape.hemIndices.length; k++) hemIndex[j++] = shape.hemIndices[k] + h;
       h += soft;
-      for (let k = 0; k < shape.edges.length; k += EDGE_SIZE, e++) {
-        for (const axis of [0, 1, 2]) { a[3 * e + axis] = shape.edges[k + axis]; b[3 * e + axis] = shape.edges[k + 3 + axis]; }
-        out[4 * e] = shape.edges[k + 6]; out[4 * e + 1] = shape.edges[k + 7]; out[4 * e + 2] = shape.edges[k + 8]; out[4 * e + 3] = n;
-      }
     });
     const solids = new BufferGeometry();
     solids.setAttribute("position", new Float32BufferAttribute(at, 3));
@@ -375,18 +370,35 @@ export class SolidScene {
     hemmed.setAttribute("item", new Float32BufferAttribute(hemItem, 1));
     hemmed.setIndex(new Uint32BufferAttribute(hemIndex, 1));
     this.swap([this.hem], hemmed);
-    const lined = strip();
-    lined.setAttribute("a", new InstancedBufferAttribute(a, 3));
-    lined.setAttribute("b", new InstancedBufferAttribute(b, 3));
-    lined.setAttribute("out4", new InstancedBufferAttribute(out, 4));
-    lined.instanceCount = edges;
-    this.swap([this.edges, this.glassEdges, this.border], lined);
+    // A border is drawn on rims and nothing else.
+    this.swap([this.border], this.edgesOf((kind) => kind === EDGE.rim));
+    this.footed = null;
+    this.dressed = false;
     this.moveItems();
   }
 
+  /** Whether the edges have the parts' feet among them: only a chosen part shows its own. */
+  private footed: boolean | null = null;
+  /** The edges drawn are those of bodies (solid-bodies.ts), until the parts are set again. */
+  private dressed = false;
+  private edgesOf(wanted: (kind: number) => boolean): InstancedBufferGeometry {
+    const a: number[] = [], b: number[] = [], out: number[] = [], geometry = strip();
+    this.items.forEach(({ shape }, n) => {
+      if (shape) for (let k = 0, { edges } = shape; k < edges.length; k += EDGE_SIZE) if (wanted(edges[k + 8])) {
+        a.push(edges[k], edges[k + 1], edges[k + 2]); b.push(edges[k + 3], edges[k + 4], edges[k + 5]); out.push(edges[k + 6], edges[k + 7], edges[k + 8], n);
+      }
+    });
+    geometry.setAttribute("a", new InstancedBufferAttribute(new Float32Array(a), 3));
+    geometry.setAttribute("b", new InstancedBufferAttribute(new Float32Array(b), 3));
+    geometry.setAttribute("out4", new InstancedBufferAttribute(new Float32Array(out), 4));
+    geometry.instanceCount = out.length / 4;
+    return geometry;
+  }
+
   swap(meshes: Mesh[], geometry: BufferGeometry) {
-    meshes[0].geometry.dispose();
+    for (const old of new Set(meshes.map((mesh) => mesh.geometry))) old.dispose();
     for (const mesh of meshes) mesh.geometry = geometry;
+    if (meshes[0] === this.edges) this.dressed = true;
   }
 
   /** The same items in the same order, their numbers changed. */
@@ -410,6 +422,8 @@ export class SolidScene {
     this.glass.visible = this.glassDepth.visible = solids > 0 && glass;
     this.edges.visible = solids > 0 && this.drawEdges;
     this.glassEdges.visible = this.edges.visible && glass;
+    const footed = items.some((it) => it.mark && it.marked > 0.7);
+    if (this.edges.visible && !this.dressed && footed !== this.footed) { this.footed = footed; this.swap([this.edges, this.glassEdges], this.edgesOf((kind) => footed || kind !== EDGE.foot)); this.dressed = false; }
     this.stickers.visible = this.stickerCount > 0;
     this.glassStickers.visible = this.stickerCount > 0 && glass;
     this.shadowsChanged();
