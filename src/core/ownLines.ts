@@ -48,20 +48,36 @@ export function wordsNeed(node: Node): number {
 }
 
 /**
- * Fit a note drawn before this code came, from the height it was drawn from (`from`): it grew by its text's box then,
- * and is measured as above now.
+ * Fit the notes drawn before this code came, from the height each was drawn from: they grew by their text's box then
+ * (`_fitted` is what that gave), and are measured as above now. A note sized by anyone since keeps that size. Together, a
+ * slate's notes at a time: the change is nobody's step, so the undo records are given the new height.
  */
-export function fitOwnLines(node: Node, from?: number): void {
-  const n: any = node;
-  if (n._removed || !n.textElement || n.nestedSvg) return;
-  const height = n.options.height;
-  if (from && height > from) n.setSize(n.options.width || 100, from);
-  n.centerText();
-  n.fitHeightToText();
-  if (n.options.height !== height) n.svgGroup?.fire?.("transform");
+export function fitOwnLines(node: Node, from?: number): Promise<void> {
+  const s: any = (node as any).slate;
+  (s._ownLines ??= []).push([node, from]);
+  return (s._ownLinesDue ??= Promise.resolve().then(() => {
+    s._ownLinesDue = null;
+    const notes = s._ownLines.splice(0).filter(([n]: any) => !n._byLines && !n._removed && n.textElement && !n.nestedSvg);
+    if (s._destroyed || !notes.length) return;
+    const undo = s.undoRedo, records = [...(undo?.undoStack ?? []), ...(undo?.redoStack ?? [])];
+    for (const [n, from] of notes) {
+      const height = n.options.height;
+      if (!(from && height > from && height === n._fitted)) {
+        n.centerText();
+        continue;
+      }
+      n.setSize(n.options.width || 100, from);
+      n.fitHeightToText();
+      if (n.options.height === height) continue;
+      n.svgGroup?.fire?.("transform");
+      // (a record that holds the height it grew to holds this one; it is no step, and still this person's note)
+      for (const record of records) for (const { options } of record.nodes ?? []) if (options.id === n.id && options.height === height) options.height = n.options.height;
+    }
+  }));
 }
 
-// Node's own fitting, for such a note, reads its text's box as tall as its words need (less the 14 it adds itself).
+// Node's own fitting, for such a note, reads its text's box as tall as its words need (less the 14 it adds itself), about
+// the same middle: centred words shrunk to fit stay centred.
 const P: any = Node.prototype;
 for (const name of ["fitHeightToText", "fitTextToNode"]) {
   const before = P[name];
@@ -69,10 +85,13 @@ for (const name of ["fitHeightToText", "fitTextToNode"]) {
     const text = this.textElement?.node;
     const need = text && this.options.lineHeight != null ? wordsNeed(this) : 1 / 0;
     if (!(need < 1 / 0)) return before.call(this);
-    const box = text.getBBox;
-    text.getBBox = function () {
-      const b = box.call(this);
-      return { x: b.x, y: b.y, width: b.width, height: need - 14 };
+    this._byLines = true;
+    const align = this.options.textYAlign;
+    text.getBBox = () => {
+      // (read once: a note that grows lays its words out again, and they are measured anew)
+      delete text.getBBox;
+      const { x, y, width, height } = text.getBBox();
+      return { x, y: y + (height + 14 - need) * (align === "top" || align === "bottom" ? 0 : 0.5), width, height: need - 14 };
     };
     try {
       return before.call(this);

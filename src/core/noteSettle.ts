@@ -20,16 +20,17 @@ type Size = { width: number; height: number };
 
 /**
  * A note was drawn from `height`: when it grew to fit its words as it was drawn (Node.fitHeightToText, which keeps its
- * width), the host is told the size it was drawn from.
+ * width), the host is told the size it was drawn from. `drawn`: the height it had once drawn.
  */
-export function noteDrawn(node: Node, height?: number): void {
+export function noteDrawn(node: Node, height?: number, drawn?: number): void {
   const slate = (node as any).slate as Slate | undefined;
   if (!slate) return;
   const told = () => {
     if (node.options.height !== height) noteSettled(slate, node, { width: node.options.width || 100, height: height || 0 });
   };
-  // A note with its own line height is measured by ownLines.ts: fitted once that has come, and only then told.
-  if (node.options.lineHeight != null) void import("./ownLines").then((m) => (m.fitOwnLines(node, height), told()));
+  // A note with its own line height is measured by ownLines.ts: fitted once that has come (or cannot), and only then told.
+  (node as any)._fitted = drawn;
+  if (node.options.lineHeight != null) void import("./ownLines").then((m) => m.fitOwnLines(node, height)).catch(() => {}).then(told);
   else told();
   refitWhenFontLoads(slate, node);
 }
@@ -132,6 +133,7 @@ function refitText(slate: Slate, node: Node): void {
   const height = n.options.height;
   n.fitHeightToText();
   if (n.options.height !== height) noteSettled(slate, node, { width: n.options.width || 100, height: height || 0 });
+  if (n.options.height !== height) n._fitted = n.options.height;
   // Drawn a while ago, its lines are already drawn: they follow the note's new size, as on a resize.
   if (n.options.height !== height) n.svgGroup?.fire?.("transform");
 }

@@ -1189,9 +1189,10 @@ export class Node {
     this.centerText();
     const height = this.options.height;
     this.fitHeightToText();
+    const drawn = this.options.height;
     // Grown to fit its words as it was drawn: told to the host (events.onNotesSettled); drawn before its web font
     // loaded: fitted again once it has. That code (core/noteSettle.ts) is its own chunk, fetched when a note is first drawn.
-    import("./noteSettle").then((m) => m.noteDrawn(this, height), () => {});
+    import("./noteSettle").then((m) => m.noteDrawn(this, height, drawn), () => {});
   }
 
   /**
