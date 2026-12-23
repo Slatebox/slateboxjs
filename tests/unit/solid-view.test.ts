@@ -466,6 +466,16 @@ describe("builds", () => {
     expect(scene.items.length).toBe(5);
     expect(host.querySelector(".sbv-ghost")).toBeNull();
   });
+  it("a suggestion writes the words of what is new or changed, not a second time what the slate says already", async () => {
+    const slate = diagram(), next = structuredClone(slate);
+    next.nodes.push(note("new", 400, 420, 160, 80, { text: "Cache" }) as any);
+    Object.assign(next.nodes[1].options, { solidThickness: 90 });
+    const { view, scene } = await mount({ slate }, createStubEngine(simpleModel)), words = () => scene.stickers.filter((s: Sticker) => s.kind === "words").length, had = words();
+    view.setGhosts([{ id: "s1", label: "Thicker", slate: next, noteIds: ["new", "web"] }]);
+    await settle();
+    expect(scene.items.length).toBe(7);
+    expect(words()).toBe(had + 1);
+  });
   it("says when the engine cannot build, and builds the whole slate next time", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const engine = createStubEngine(simpleModel), build = engine.build.bind(engine);

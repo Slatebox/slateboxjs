@@ -30,6 +30,9 @@ export interface ToDraw { words: Picture[]; fills: Picture[]; stickers: Array<{ 
 const WAITING = 0.42;
 export const GHOST_COLOR = { light: "#6d28d9", dark: "#a78bfa" };
 
+type Written = { look: NoteLook; words: Words | null };
+const sameWords = (a: Written | undefined, b: Written) => Boolean(a) && [a!, b].map(({ look: { x, y, w, h, angle }, words }) => JSON.stringify([x, y, w, h, angle, words])).every((one, _, all) => one === all[0]);
+
 export class Content {
   parts = new Map<string, Part>();
   cuts: Cut[] = [];
@@ -385,6 +388,8 @@ export class Content {
       for (const id of ids) {
         const key = entry.ghost ? `ghost\n${entry.ghost}\n${id}` : id, one = this.notes.get(key), said = one?.words;
         if (!one || !said) continue;
+        // A suggestion that leaves a note's face as it is: the note has its words already, clear of the holes.
+        if (entry.ghost && sameWords(this.notes.get(id), one)) continue;
         const { look } = one, pad = 3, w = said.box.w + 2 * pad, h = said.box.h + 2 * pad, name = `${entry.key}\n${id}`;
         words.push({ key: name, mark: `${this.fonts}${JSON.stringify(said)}`, w, h, scale: near(w + h), paint: (pen) => { pen.translate(pad - said.box.x, pad - said.box.y); drawWords(pen, said); } });
         // The middle of the words, turned with the note about the note's own middle.
