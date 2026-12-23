@@ -5,7 +5,7 @@
  */
 import { triangulate } from "../../triangulate";
 import type { P } from "../../types";
-import { area, inset, RIM, within, type V } from "./rings";
+import { area, inset, RIM, shifted, within, type V } from "./rings";
 
 /** A finished surface, in the note's own frame: from its middle, y up, before its turn. */
 export interface Skin {
@@ -101,7 +101,7 @@ export function plate(sheet: Sheet, rings: P[][], { from = 0, to, round, steps, 
   for (let tries = 0; r && tries < 5 && !tops; tries++) { const made = rings.map((ring) => inset(ring, r, careful)); if (made.every(Boolean) && lists.every((list) => list.length < 2 || sum(made as P[][], list) > 0.2 * sum(rings, list))) tops = made as P[][]; else r /= 2; }
   if (!tops) { r = 0; tops = rings; }
   let last = rings.map((ring) => {
-    const dips = inset(ring, dip, careful) ?? inset(ring, DIP, careful) ?? tops![rings.indexOf(ring)] ?? ring, below = sheet.row(ring, from, 0, 0, dips);
+    const dips = inset(ring, dip, careful) ?? inset(ring, DIP, careful) ?? (r ? tops![rings.indexOf(ring)] : shifted(ring, Math.min(dip, DIP))), below = sheet.row(ring, from, 0, 0, dips);
     let row = sheet.row(ring, to - r, 0, 0, dips);
     sheet.loft(below, row);
     for (let s = 1; r && s <= steps; s++) {

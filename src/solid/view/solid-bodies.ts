@@ -231,7 +231,7 @@ export class Bodies {
     const rings = cutOut(paint, w, h, Math.ceil(wide) + 1, thin);
     if (!rings) return null;
     const [left, low, right, top] = boxOf(rings.flat()), narrow = Math.min(right - left, top - low);
-    if (!thin) return formOf({ ...this.facts(entry, how, rings, Math.max(2, Math.min(40, narrow))), path: null, picture: "whole", border: 0, dip: note.border ? Math.min(wide + 2, 0.2 * narrow) : undefined });
+    if (!thin) return formOf({ ...this.facts(entry, how, rings, Math.max(2, Math.min(40, narrow))), path: null, picture: "whole", border: 0, dip: note.border ? Math.max(0.5, 0.4 * wide) : undefined });
     const made = formOf({ ...this.facts(entry, how, rings, Math.min(10, Math.max(2.5, wide * 1.4))), path: null, picture: "whole", border: 0, words: null, free: false, asked: { body: "slab", material: how.asked.material } });
     return made && { ...made, kind: "rib", seat: 0 };
   }

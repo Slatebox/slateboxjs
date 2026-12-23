@@ -95,14 +95,18 @@ export function simpler(ring: P[], off: number): P[] {
   return out.length > 2 ? out : ring;
 }
 
+const waysOf = (ring: P[]) => ring.map((p, i): P => { const q = ring[(i + 1) % ring.length], s = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / s, (q[1] - p[1]) / s]; });
+
+/** Every point moved in by so much, whatever becomes of the outline: enough to look up a color there, not to build on. */
+export const shifted = (ring: P[], by: number, ways = waysOf(ring)) => ring.map((p, i): P => {
+  const a = ways[(i + ring.length - 1) % ring.length], b = ways[i], x = -a[1] - b[1], y = a[0] + b[0], s = Math.max(0.35, (x * x + y * y) / 2);
+  return [p[0] + (x / s) * by, p[1] + (y / s) * by];
+});
+
 /** A ring moved `by` into its material, point for point; null where it would fold over itself or meet its other side. */
 export function inset(ring: P[], by: number, careful = true): P[] | null {
   if (!by) return ring;
-  const n = ring.length, ways = ring.map((p, i): P => { const q = ring[(i + 1) % n], s = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / s, (q[1] - p[1]) / s]; });
-  const out = ring.map((p, i): P => {
-    const a = ways[(i + n - 1) % n], b = ways[i], x = -a[1] - b[1], y = a[0] + b[0], s = Math.max(0.35, (x * x + y * y) / 2);
-    return [p[0] + (x / s) * by, p[1] + (y / s) * by];
-  });
+  const n = ring.length, ways = waysOf(ring), out = shifted(ring, by, ways);
   for (let i = 0; i < n; i++) { const p = out[i], q = out[(i + 1) % n]; if ((q[0] - p[0]) * ways[i][0] + (q[1] - p[1]) * ways[i][1] < 0) return null; }
   // A narrow place: a point that comes nearer to a far side than half of what is left.
   if (careful && n < 400) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {

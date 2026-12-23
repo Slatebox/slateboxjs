@@ -106,6 +106,13 @@ describe("a plate", () => {
     plate(sheet, [box(0, 0, 50)], { to: 20, round: 0, steps: 1, dip: 7 });
     for (let i = 0; i < 8; i++) expect(Math.max(Math.abs(sheet.pic[2 * i]), Math.abs(sheet.pic[2 * i + 1]))).toBeCloseTo(43);
   });
+  it("has it even where its outline has steps too small to be moved in, as one read from a picture has", () => {
+    const sheet = new Sheet(), ring: P[] = box(0, 0, 50);
+    ring.splice(1, 0, [0, -50], [0, -50.3], [0.3, -50.3], [0.3, -50]);
+    expect(inset(ring, 1.2, false)).toBeNull();
+    plate(sheet, [ring], { to: 20, round: 0, steps: 1, dip: 0.8 });
+    for (let i = 0; i < 2 * ring.length; i++) expect(Math.max(Math.abs(sheet.pic[2 * i]), Math.abs(sheet.pic[2 * i + 1]))).toBeLessThan(49.6);
+  });
 });
 
 describe("drawings", () => {
