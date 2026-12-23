@@ -47,7 +47,7 @@ test.describe("the first frame is the flat slate", () => {
       harness.two.canvas.viewbox(view.x, view.y, view.width, view.height);
       two.style.visibility = "visible";
       if (roll) { two.style.transform = `rotate(${roll}deg)`; }
-      document.getElementById("host")!.style.display = "none";
+      document.getElementById("host")!.style.visibility = "hidden";
     }, { view, roll });
     if (roll) {
       // Past the corners of the turned canvas there is nothing to compare with.
@@ -56,7 +56,7 @@ test.describe("the first frame is the flat slate", () => {
     }
     const keep = (name: string) => ({ path: test.info().outputPath(`${name}.png`) }), two = await page.screenshot(keep("flat"));
     let first = three;
-    if (roll) { await page.evaluate(() => { document.getElementById("two")!.style.visibility = "hidden"; document.getElementById("host")!.style.display = ""; }); first = await page.screenshot(keep("first")); }
+    if (roll) { await page.evaluate(() => { document.getElementById("two")!.style.visibility = "hidden"; document.getElementById("host")!.style.visibility = "visible"; }); first = await page.screenshot(keep("first")); }
     const inside = roll ? middles.filter(([x, y]: number[]) => x > width * 0.31 && x < width * 0.69 && y > height * 0.31 && y < height * 0.69) : middles;
     const { near, far, places } = await against(page, first, two, inside);
     console.log(`first frame, ${name}, ${size}: ${(near * 100).toFixed(2)}% within 8, ${(far * 100).toFixed(2)}% over 48, ${places.filter((p) => p.patch > 8).length} of ${places.length} middles off`);
