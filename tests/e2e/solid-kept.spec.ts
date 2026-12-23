@@ -111,6 +111,55 @@ for (const clock of [-120_000, -4_000, 4_000, 120_000]) {
   });
 }
 
+test("an undo on a page that was open before a version was put back takes back only its own step, for everyone who has the version", async ({ browser }) => {
+  const room = newRoom();
+  const mate = await open(browser, room);
+  await type(mate, "before");
+  const seen = await mate.page.evaluate(() => (window as any).live.collab.roomTime());
+  const all = Math.max(Date.now(), seen + 1);
+  const version = structuredClone(seed) as any;
+  version.options.name = "Then";
+  version.options.collabBaseline = { id: room, t: all, c: 0, k: `restored_${all}`, all, seen };
+  version.nodes[0].options.text = "plate then";
+  const here = await open(browser, room, { doc: version });
+  await quiet(here);
+  const look = async (client: Client) => { const { options, nodes } = await doc(client); return [options.name, Object.fromEntries(nodes.map(({ options: o }: any) => [o.id, `${o.text} ${Math.round(o.xPos)},${Math.round(o.yPos)}`]))]; };
+  const plate = "plate then 80,100", hole = "hole 440,100";
+  const both = async (notes: any) => { for (const each of [here, await open(browser, room, { doc: version })]) { await expect.poll(() => look(each)).toEqual(["Then", notes]); if (each !== here) await closing([each]); } };
+
+  // A note deleted by mistake, words typed over, a note moved: each taken back.
+  await remove(mate, "hole");
+  await both({ plate, words: "words 700,100" });
+  expect(await step(mate, "undo")).toBe(true);
+  await both({ plate, hole, words: "words 700,100" });
+  await type(mate, "by mistake");
+  await expect.poll(async () => (await said(here)).words).toBe("by mistake");
+  expect(await step(mate, "undo")).toBe(true);
+  await both({ plate, hole, words: "before 700,100" });
+  expect(await step(mate, "redo")).toBe(true);
+  await both({ plate, hole, words: "by mistake 700,100" });
+  await plan(mate, { kind: "update_nodes", target: { ids: ["hole"] }, changes: { x: 500, y: 420 } });
+  await both({ plate, hole: "hole 500,420", words: "by mistake 700,100" });
+  expect(await step(mate, "undo")).toBe(true);
+  await both({ plate, hole, words: "by mistake 700,100" });
+
+  // Away from the room: words typed, and the undo of a move after them. Both are there once it is back.
+  const link = (on: boolean) => mate.page.evaluate((on) => { const { provider } = (window as any).live.collab; if (on) provider.connect(); else provider.disconnect(); }, on);
+  await link(false);
+  await type(mate, "typed away");
+  await plan(mate, { kind: "update_nodes", target: { ids: ["hole"] }, changes: { x: 500, y: 420 } });
+  expect(await step(mate, "undo")).toBe(true);
+  await link(true);
+  await both({ plate, hole, words: "typed away 700,100" });
+
+  // The version's own undo is everyone's, and has all of it.
+  await plan(here, { kind: "update_nodes", target: { ids: ["hole"] }, changes: { x: 90, y: 300 } });
+  expect(await step(here, "undo")).toBe(true);
+  for (const each of [here, mate]) await expect.poll(() => look(each)).toEqual(["Then", { plate, hole, words: "typed away 700,100" }]);
+  expect(await saves(here)).toBeGreaterThan(0);
+  await closing([mate, here]);
+});
+
 test("a new note made from a hole's handle is not a hole; a copy of one is", async ({ browser }) => {
   const a = await open(browser, newRoom());
   await plan(a, solid("hole", { kind: "cut", depth: 6 }));

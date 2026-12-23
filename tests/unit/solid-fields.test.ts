@@ -18,6 +18,7 @@ import { Keyboard } from "../../src/core/Keyboard";
 import { Slate } from "../../src/core/Slate";
 import { applySlateOperations } from "../../src/core/SlateOperations";
 import * as keeper from "../../src/core/solidKeep";
+import { stepMethods } from "../../src/core/ownSteps";
 
 const { KEPT_OPTIONS } = keeper;
 
@@ -355,14 +356,14 @@ function page(room: Y.Doc, clientID: number, state: { options?: any; notes?: Rec
   const host: any = {
     options: { id: "s1", events: {}, ...state.options },
     nodes: { one: (id: string) => notes[id], get allNodes() { return Object.values(notes); } },
-    exportJSON: () => JSON.stringify({ options: { id: "s1" }, nodes: Object.values(notes) }),
+    exportJSON: () => JSON.stringify({ options: { ...host.options, events: undefined }, nodes: Object.values(notes) }),
     isReadOnly: () => !!state.readOnly,
     emitSlateChange: vi.fn(),
     undoRedo: { beforeRemote: vi.fn(() => null), absorbRemote: vi.fn() },
   };
   const collab: any = new Collab(host);
   // `joins`: it has just opened a stored slate, and the room as it is reaches it now (collabRoom.joinRoom).
-  Object.assign(collab, { doc, collabMap: map, clientID, keeper, joining: !!state.joins, synced: true });
+  Object.assign(collab, stepMethods, { doc, collabMap: map, clientID, keeper, joining: !!state.joins, synced: true });
   collab.handleRemotePackage = (pkg: any) => {
     if (pkg.type === "onNodeOptionsChanged") Object.assign(notes[pkg.data.id].options, pkg.data.options);
     if (pkg.type === "onNodeResized") Object.assign(notes[pkg.data.id].options, { width: pkg.data.width, height: pkg.data.height });
@@ -824,6 +825,122 @@ describe("a version put back, whatever people's clocks say", () => {
     const undone = opens(30, { id: "s1", t: at + 1, c: 7, k: "onSlateReplaced_1" });
     await sync(undone);
     expect(undone.collab.restored).toBeUndefined();
+  });
+
+  // A page that was open when the version was put back holds the slate from before it. Its undo sends all of that, and names
+  // what it changed itself (UndoRedo.restore): that is its person's own change since, which their host stores.
+  describe("the undo of a page that was open before it", () => {
+    const old = (a: any, ...more: any[]) => [note("a", a), note("b", { text: "b, before" }), ...more];
+    const undoes = (from: ReturnType<typeof page>, notes: any[], did: any, removed: string[] = []) =>
+      from.collab.send({ type: "onSlateReplaced", data: { action: "undo", removed, did: { added: [], removed: [], changed: [], options: [], ...did }, snapshot: JSON.stringify({ options: { id: "s1", name: "Before" }, nodes: notes }) } });
+    const texts = (from: ReturnType<typeof page>) => Object.fromEntries(from.ids().map((id) => [id, textOf(from, id)]));
+    const world = async () => {
+      const mate = page(room, 10, { notes: { a: { text: "first" }, b: { text: "b, before" }, old: { text: "old" } } });
+      words(mate, "before");
+      await sync(mate);
+      const marker = putBack(mate.collab.roomTime());
+      const opened = (id: number, more: any = {}) => page(room, id, { options: { collabBaseline: marker, name: "Version" }, notes: { a: { text: "version" }, b: { text: "b, version" }, c: { text: "c" } }, joins: true, ...more });
+      const here = opened(20);
+      await sync(here, mate);
+      return { mate, here, opened, marker };
+    };
+
+    it("puts back what it took back for everyone who has the version, and nothing else it holds", async () => {
+      const { mate, here, opened } = await world();
+      words(mate, "by mistake");
+      await sync(mate, here);
+      expect(texts(here)).toEqual({ a: "by mistake", b: "b, version", c: "c" });
+      undoes(mate, old({ text: "before", width: 7 }), { changed: [{ id: "a", keys: ["text"], lines: [] }] });
+      await sync(mate, here);
+      const now = { a: "before", b: "b, version", c: "c" };
+      expect([texts(here), here.host.nodes.one("a").options.width, here.host.options.name]).toEqual([now, undefined, "Version"]);
+      expect(here.host.options.collabBaseline).toMatchObject({ k: expect.stringMatching(/^restored_/) });
+      expect(here.host.undoRedo.absorbRemote).toHaveBeenCalled();
+      expect(here.host.emitSlateChange).not.toHaveBeenCalled();
+      // Someone opens the slate before that undo is saved.
+      const late = opened(30);
+      await sync(late);
+      expect(texts(late)).toEqual(now);
+    });
+
+    it("a note it deleted comes back, with its lines; one it made goes; and its redo does the same again", async () => {
+      const { mate, here } = await world();
+      const line = { id: "l", parentId: "c", childId: "b" };
+      const withLine = { ...note("c", { text: "c, before" }), relationships: { associations: [line, { id: "other", parentId: "c", childId: "a" }] } };
+      mate.collab.send({ type: "onNodeDeleted", data: { id: "b" } });
+      await sync(mate, here);
+      expect(here.ids()).toEqual(["a", "c"]);
+      undoes(mate, [...old({ text: "before" }), withLine], { added: ["b"], changed: [{ id: "c", keys: [], lines: ["l"] }] });
+      await sync(mate, here);
+      expect(texts(here)).toEqual({ a: "version", b: "b, before", c: "c" });
+      expect(here.host.nodes.one("c").relationships.associations).toEqual([line]);
+      undoes(mate, [note("a", { text: "before" }), note("c")], { removed: ["b"] }, ["b"]);
+      await sync(mate, here);
+      expect(here.ids()).toEqual(["a", "c"]);
+    });
+
+    it("a note the version does not have comes whole, a setting of the slate and an order as they are there", async () => {
+      const { mate, here } = await world();
+      undoes(mate, [note("b", { text: "b, before" }), note("a", { text: "before" }), note("old", { text: "old", xPos: 5 })],
+        { changed: [{ id: "old", keys: ["xPos", "yPos"], lines: [] }], options: ["name", "description"], order: 1 });
+      await sync(mate, here);
+      expect(texts(here)).toEqual({ a: "version", b: "b, version", c: "c", old: "old" });
+      expect(here.host.nodes.allNodes.map((each: any) => each.options.id)).toEqual(["b", "a", "old", "c"]);
+      expect(here.host.options.name).toBe("Before");
+    });
+
+    it("someone who opens the slate once it is saved does not draw it again over what an agent changed since", async () => {
+      const { mate, here, opened, marker } = await world();
+      undoes(mate, old({ text: "undone" }), { changed: [{ id: "a", keys: ["text"], lines: [] }] });
+      await sync(mate, here);
+      const { t, c, k } = mate.host.options.collabBaseline;
+      const late = page(room, 30, { options: { collabBaseline: { id: "s1", t, c, k, all: marker.all, seen: marker.seen } }, notes: { a: { text: "an agent's" } }, joins: true });
+      await sync(late);
+      expect(textOf(late)).toBe("an agent's");
+      // One with a later undo beside it, made without sight of it, has both.
+      here.map.forEach((pkg: any, key: string) => pkg.type === "onSlateReplaced" && here.map.set(key, { ...pkg, timestamp: pkg.timestamp + 5000 }));
+      undoFrom(here, [note("a", { text: "version" }), note("b", { text: "undone here" })], {}, false, []);
+      const beside = page(room, 40, { options: { collabBaseline: marker }, notes: { a: { text: "version" }, b: { text: "b, version" } } });
+      undoes(mate, old({ text: "undone again" }), { changed: [{ id: "a", keys: ["text"], lines: [] }] });
+      Y.applyUpdate(room, Y.encodeStateAsUpdate(here.collab.doc));
+      await sync(beside, mate, beside);
+      expect(texts(beside)).toEqual({ a: "undone again", b: "undone here" });
+    });
+
+    it("made away from the room, it says all its person did since it was lost", async () => {
+      const { mate, here } = await world();
+      const all = { added: [], removed: [], changed: [{ id: "a", keys: ["text"], lines: [] }, { id: "b", keys: ["text"], lines: [] }], options: [] };
+      const before = { nodes: [] };
+      mate.host.undoRedo.beforeRemote.mockReturnValue(before);
+      mate.host.undoRedo.changesSince = vi.fn(() => all);
+      mate.collab.roomSynced(false);
+      words(mate, "typed away");
+      const at = here.collab.roomTime();
+      on(-300_000, () => undoes(mate, [note("a", { text: "typed away" }), note("b", { text: "undone away" })], { changed: [{ id: "b", keys: ["text"], lines: [] }] }));
+      expect(mate.host.undoRedo.changesSince).toHaveBeenCalledWith(before);
+      expect(mate.collab.roomTime()).toBeLessThanOrEqual(at);
+      // (what the host is handed is that step alone)
+      expect(mate.host.emitSlateChange.mock.calls.at(-1)[1].did.changed.map(({ id }: any) => id)).toEqual(["b"]);
+      mate.collab.roomSynced(true);
+      await sync(mate, here);
+      expect(texts(here)).toEqual({ a: "typed away", b: "undone away", c: "c" });
+      undoes(mate, [note("a", { text: "back" }), note("b", { text: "undone away" })], { changed: [{ id: "a", keys: ["text"], lines: [] }] });
+      expect(mate.host.undoRedo.changesSince).toHaveBeenCalledTimes(1);
+      await sync(mate, here);
+      expect(textOf(here)).toBe("back");
+    });
+
+    it("says anything at all of what it changed: nothing breaks, and the version stays", async () => {
+      const { mate, here } = await world();
+      const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+      for (const did of [true, "x", { added: 5, changed: {}, options: "name" }, { changed: [{ id: "zz", keys: ["text"] }, { id: "a", keys: ["id", "collabBaseline", 4], lines: 7 }], removed: ["b"], added: ["nobody"], options: ["collabBaseline", "id"] }]) {
+        mate.collab.send({ type: "onSlateReplaced", data: { action: "undo", removed: [], did, snapshot: JSON.stringify({ options: { id: "other", collabBaseline: null }, nodes: old({ text: "before" }) }) } });
+        await sync(mate, here);
+        expect(texts(here)).toEqual({ a: "version", b: "b, version", c: "c" });
+        expect([here.host.options.id, here.host.options.collabBaseline.k.slice(0, 9)]).toEqual(["s1", "restored_"]);
+      }
+      warned.mockRestore();
+    });
   });
 
   // An older page's save says nothing of the room, so the server cannot say where the room stood (no `seen`).

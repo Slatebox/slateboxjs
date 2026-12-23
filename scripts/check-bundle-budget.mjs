@@ -286,6 +286,10 @@ const ceilings = {
   // need no line; a slate that joins a room fetches it with the room's code.
   'canvas-solidKeep-*.mjs': { raw: 4820, gzip: 1990 },
   'solidKeep-*.mjs': { raw: 4860, gzip: 2015 },
+  // What an undo changed itself (src/core/ownSteps.ts), in both builds: a new chunk, fetched with the one above as a slate
+  // joins a room. Set to its measured size at its first build.
+  'canvas-ownSteps-*.mjs': { raw: 2908, gzip: 1451 },
+  'ownSteps-*.mjs': { raw: 2942, gzip: 1477 },
   // An artwork note's drawing (the markup parser and sanitizer, fetched the first time an artwork note is drawn) and the
   // portable and designTools export modes (fetched for the first export in a mode): 13,438 / 5,122 and 17,100 / 5,880 at
   // their first build, plus a little.

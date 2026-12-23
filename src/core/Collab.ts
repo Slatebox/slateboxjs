@@ -166,6 +166,8 @@ export class Collab {
   private applying: Promise<void> | null = null;
   /** Whether this client has the room: its first exchange with the relay is done. */
   private synced = false;
+  /** The slate as it was when this page last lost the room (ownSteps.ts); null while it has it. */
+  private declare awayFrom?: unknown;
   /** This slate is the stored one, just opened: the first exchange with the relay is still to come. */
   private joining = false;
   /** The newest trade the host has told of, per note (see settleTrades). */
@@ -236,8 +238,8 @@ export class Collab {
   // None of them runs before a room is joined.
   private declare joinRoom: RoomMethods["joinRoom"];
   private declare writeToRoom: RoomMethods["writeToRoom"];
-  // (heldEdits.ts: put on this page's Collab as it joins)
-  private foldHeld?: () => RoomEntry[];
+  /** How far the room goes, for the host's saves (ownSteps.ts): here once a room is joined. */
+  public declare roomTime?: () => number | undefined;
   private declare renewInPlace: RoomMethods["renewInPlace"];
 
   constructor(slate: Slate, options: CollabOptions = {}) {
@@ -654,25 +656,22 @@ export class Collab {
         // A note that became a card is not there, whatever this screen draws (staging-2 F4: a
         // rebuild had drawn it back on the trader's own screen). A card that became a note is the
         // note as this screen draws it (moves made before the answer), else as the server saved it.
-        const here = trade.as === "card" ? null : this.slate?.nodes?.one?.(id);
-        const truth = trade.as === "card" ? null : this.tradeTruth.get(id);
-        const options = here ? v2NodeToV1(here.options) : truth;
+        const here = this.slate?.nodes?.one?.(id);
+        const options = trade.as === "card" ? null : here ? v2NodeToV1(here.options) : this.tradeTruth.get(id);
         // `traded`: this is the room's half of trade r (see applyRoomPackage).
         const half: SlatePackage = options
           ? ({ type: "onNodeAdded", data: { id, nodeOptions: { ...options, id }, traded: trade.r } } as SlatePackage)
           : ({ type: "onNodeDeleted", data: { id, isComment: false, traded: trade.r } } as SlatePackage);
         this.fromRecord.delete(id);
-        this.collabMap.set(roomKey(half), { ...half, clientID: this.clientID, timestamp: this.tick() });
+        const put = (pkg: any, key = roomKey(pkg)) => this.collabMap.set(key, { ...pkg, clientID: this.clientID, timestamp: this.tick() });
+        put(half);
         // A note's lines follow it into the room, so a client that joins replays them after the note.
         if (options) {
           for (const line of this.tradeLines.get(id) ?? []) {
-            const join = { type: "addRelationship", data: { ...line }, clientID: this.clientID, timestamp: this.tick() } as SlatePackage;
-            this.collabMap.set(roomKey(join), join);
+            put({ type: "addRelationship", data: { ...line } });
           }
         }
-        this.collabMap.set(tradeKey(id), {
-          type: TRADED, data: { trade: id, r: trade.r, as: trade.as }, clientID: this.clientID, timestamp: this.tick(),
-        });
+        put({ type: TRADED, data: { trade: id, r: trade.r, as: trade.as } }, tradeKey(id));
       }
     };
     try {
@@ -738,22 +737,7 @@ export class Collab {
   private takeRestored(marker?: Partial<Restored & Stamp> | null): void {
     const { seen, k, t, all = k?.startsWith?.(RESTORED) ? t : 0 } = marker ?? {};
     this.sawTime(seen);
-    if (all! > (this.restored?.all ?? 0)) this.restored = { all: all!, ...(seen !== undefined && { seen }) };
-  }
-
-  /**
-   * How far the room goes, in its own stamps: the latest of what this page has had from it and sent to it. The host says
-   * it in every save, so that it knows, when it puts an earlier version back, what the room held before. Undefined until
-   * this page has the room.
-   */
-  public roomTime(): number | undefined {
-    if (!this.collabMap || this.joining) return undefined;
-    let last = 0;
-    // (what it could not send yet is not in the room)
-    this.collabMap.forEach(({ timestamp, away, clientID }: any) => {
-      if (timestamp > last && (this.synced || !away || clientID !== this.clientID)) last = timestamp;
-    });
-    return last;
+    if (all! > (this.restored?.all ?? 0)) this.restored = { all: all!, seen };
   }
 
   private adoptBaseline(stamp: Stamp): void {
@@ -907,7 +891,7 @@ export class Collab {
         color: /^#?\w+$/.exec(text(user?.color))?.[0] ?? "#999",
         key: text(user?.key) || undefined,
         cursor: Number.isFinite(cursor?.x) && Number.isFinite(cursor?.y) ? cursor : undefined,
-        view: ["2d", "3d"].includes(user?.view) ? user.view : undefined,
+        view: /^[23]d$/.test(user?.view) ? user.view : undefined,
         drag: Array.isArray(user?.drag?.ids) ? user.drag : undefined,
       });
     });

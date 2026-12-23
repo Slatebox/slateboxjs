@@ -1,4 +1,4 @@
-// What a page fetches to join a slate's room is fetched at once: each part waits here for the other two to have been asked for.
+// What a page fetches to join a slate's room is fetched at once: each part waits here for the others to have been asked for.
 import { expect, it, vi } from "vitest";
 
 const asked = vi.hoisted(() => {
@@ -10,7 +10,7 @@ const asked = vi.hoisted(() => {
     how,
     async part(name: string) {
       names.add(name);
-      if (names.size === 3) all("together");
+      if (names.size === 4) all("together");
       how[name] = await Promise.race([together, new Promise<string>((resolve) => setTimeout(resolve, 1500, "waited for alone"))]);
     },
   };
@@ -18,15 +18,17 @@ const asked = vi.hoisted(() => {
 vi.mock("yjs", async (original) => { await asked.part("yjs"); return original(); });
 vi.mock("y-websocket", async () => { await asked.part("y-websocket"); return { WebsocketProvider: class { constructor() { throw new Error("no relay here"); } } }; });
 vi.mock("../../src/core/solidKeep", async (original) => { await asked.part("solidKeep"); return original(); });
+vi.mock("../../src/core/ownSteps", async (original) => { await asked.part("ownSteps"); return original(); });
 
-it("yjs, y-websocket and what keeps an undo from taking too much away are asked for together, and are there before the room is joined", async () => {
+it("yjs, y-websocket and the two parts that read an undo are asked for together, and are there before the room is joined", async () => {
   const { Collab } = await import("../../src/core/Collab");
   const failed = vi.spyOn(console, "error").mockImplementation(() => {});
   let keeperAtJoin: unknown;
   const collab: any = new Collab({ options: { id: "s1", events: { onInitCollaboration: async () => { keeperAtJoin = collab.keeper; } } } } as any);
   await collab.init();
-  expect(asked.how).toEqual({ yjs: "together", "y-websocket": "together", solidKeep: "together" });
+  expect(asked.how).toEqual({ yjs: "together", "y-websocket": "together", solidKeep: "together", ownSteps: "together" });
   expect(keeperAtJoin).toHaveProperty("keepSolid");
+  expect(collab.roomTime).toBeTypeOf("function");
   expect(String(failed.mock.calls[0]?.[1])).toContain("no relay here");
   failed.mockRestore();
 });

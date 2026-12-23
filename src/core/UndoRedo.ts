@@ -13,6 +13,7 @@
  */
 
 import { serialize, deserialize, type SlateJSON } from "./Serialization";
+import type { SlateChanges } from "./ownSteps";
 import { applyDelta, diffSlates, type SlateDelta } from "./SlateDelta";
 
 export interface UndoRedoOptions {
@@ -472,6 +473,15 @@ export class UndoRedo {
   }
 
   /**
+   * What changed on the slate since `before` ({@link beforeRemote}), by name (ownSteps.ts): a host that replaces the whole
+   * slate as a step of its person's own says it with the replacement (`did`), as an undo does. Undefined where no room was
+   * joined.
+   */
+  public changesSince(before: SlateJSON | null, now: SlateJSON | null = this.beforeRemote()): SlateChanges | undefined {
+    return before && now ? (this.slate.collab as any)?.nameChanges?.(diffSlates(before, now), before, now) : undefined;
+  }
+
+  /**
    * Other people's changes were applied to the slate (ordinary edits, or a
    * whole-slate replacement from their undo or redo). Records are whole slates,
    * so going back to one would put back the slate as this person recorded it and
@@ -718,6 +728,7 @@ export class UndoRedo {
             action,
             snapshot: snapshotJSON,
             removed, // a page keeps a note this one never had (solidKeep.ts)
+            did: this.changesSince(before, snapshot), // out of all the snapshot holds (ownSteps.ts)
           });
 
           // The Meteor host persists named snapshots through this callback and

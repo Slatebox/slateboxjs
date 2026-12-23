@@ -26,7 +26,7 @@ import {
 /** Put the room's methods on the class, as its own methods are (not enumerable). Once is enough. */
 export function installRoom(target: { prototype: object }, methods: Record<string, unknown>): void {
   for (const [name, value] of Object.entries(methods)) {
-    if (Object.prototype.hasOwnProperty.call(target.prototype, name)) continue;
+    if (name in target.prototype) continue;
     Object.defineProperty(target.prototype, name, { value, writable: true, configurable: true, enumerable: false });
   }
 }
@@ -102,6 +102,9 @@ function quietly(step: () => void): void {
   }
 }
 
+/** Whether a package's data says anything beside which note it is about. */
+const saysMore = (data: object) => Object.keys(data).some((field) => field !== "id");
+
 /** The one room entry that holds the latest z-order. */
 const NODE_ORDER_KEY = "node-order";
 
@@ -126,13 +129,15 @@ export const roomMethods = {
       // import is invisible to bundlers and can never resolve in a browser).
       // Hosts may also inject the modules directly via options.
       // Started together, so joining waits for one round trip and not for three. The last is what an undo from the room must
-      // not take away (solidKeep.ts): in hand before the room is.
-      const [Y, { WebsocketProvider }, keeper] = (await Promise.all([
+      // not take away (solidKeep.ts), and what it changed itself (ownSteps.ts): in hand before the room is.
+      const [Y, { WebsocketProvider }, keeper, own] = (await Promise.all([
         this.options.Y || import(/* @vite-ignore */ "yjs" as any),
         this.options.WebsocketProvider ? this.options : import(/* @vite-ignore */ "y-websocket" as any),
         import("./solidKeep").catch(console.warn),
+        import("./ownSteps").catch(console.warn),
       ])) as any[];
       this.keeper = keeper;
+      Object.assign(this, own?.stepMethods);
 
       // The slate was destroyed while the modules loaded (the page navigated away): nothing to join.
       if (!this.slate?.options) return;
@@ -262,6 +267,7 @@ export const roomMethods = {
       this.provider.on("status", (event: any) => {
         this.isConnected = event.status === "connected";
         if (!this.isConnected) {
+          this.keepAway?.();
           this.synced = false;
           // WS dropped: every rendered remote cursor is now unverifiable
           // state. Wipe them (ghost-cursor class, F1); reconnect re-renders
@@ -350,6 +356,9 @@ export const roomMethods = {
     // by everyone (see screenTraded): the room is told first, so this package comes after.
     for (const id of this.staleTradesIn(pkg)) this.tellRoomOfTrade(id);
 
+    // `away`: written while this page did not have the room, so its stamp may be earlier than what the room then held.
+    const away = !this.synced && { away: 1 };
+
     // A full-state replacement (undo/redo) supersedes every package this
     // client has seen: they leave the room in the same step that puts the
     // replacement in. Whatever is in the room beside a replacement was
@@ -363,7 +372,7 @@ export const roomMethods = {
       const held = [...this.ownTrades.keys()];
       // `restored` says which version put back it is built on (see beforeRestore).
       this.knownBaseline();
-      const data = { ...(pkg.data as any), solid: KNOWN_FIELDS, ...(held.length && { held }), ...(this.restored && { restored: this.restored }) };
+      const data = { ...(pkg.data as any), solid: KNOWN_FIELDS, ...(held.length && { held }), ...(this.restored && { restored: this.restored }), ...this.awayStep?.() };
       // Fields a copy from the room left out, which this page never had: its own copy lacks them too, and says so, or
       // everyone would drop theirs. A revert takes the style original away for all.
       if (data.action === "style-revert") this.lacking = [];
@@ -372,7 +381,7 @@ export const roomMethods = {
         const missing = this.lacking.filter((name: string) => !(name in options));
         if (missing.length) data.leftOut = [...new Set([...(data.leftOut ?? []), ...missing])];
       }
-      const entry = { ...pkg, data, clientID: this.clientID, timestamp: this.tick() };
+      const entry = { ...pkg, data, clientID: this.clientID, timestamp: this.tick(), ...away };
       this.keeper?.takenAway(this, data);
       this.inOneStep(() => {
         this.pruneBeforeSlateReplacement();
@@ -400,8 +409,7 @@ export const roomMethods = {
       this.pruneSupersededLineProperty(pkg.data);
     }
 
-    // `away`: written while this page did not have the room, so its stamp may be earlier than what the room then held.
-    const entry = { ...pkg, clientID: this.clientID, timestamp: this.tick(), ...(!this.synced && { away: 1 }) };
+    const entry = { ...pkg, clientID: this.clientID, timestamp: this.tick(), ...away };
     const lineId = lineChangeId(pkg);
     if (lineId) this.lineStamps.set(lineId, stampOf(key, entry));
     if (isLabel(pkg)) {
@@ -462,15 +470,11 @@ export const roomMethods = {
       const pkg: SlatePackage | undefined = this.collabMap.get(key);
       if (!pkg) continue;
       this.sawTime(pkg.timestamp);
-      if (this.beforeRestore(pkg, joining)) continue;
-      this.keeper?.hear(this, pkg);
-      if (pkg.type === REPLACED) {
-        replaced = true;
-        continue;
+      if (!this.beforeRestore(pkg, joining)) {
+        this.keeper?.hear(this, pkg);
+        if (pkg.type === REPLACED) replaced = true;
       }
-      // A record that the room was told of a trade changes nothing on the canvas.
-      if (pkg.type === TRADED) continue;
-      changes.push({ key, pkg });
+      if (this.goesOnTop(key, pkg, joining)) changes.push({ key, pkg });
     }
 
     if (replaced) {
@@ -513,7 +517,7 @@ export const roomMethods = {
    *
    * - A whole-slate replacement says which version put back its slate is built on. One built on an earlier one, or on none,
    *   would take the restored slate away, whenever it was sent: a page may have been open since before. (One from an engine
-   *   that does not say so goes by its stamp.)
+   *   that does not say so goes by its stamp.) What such a page's step changed itself is still drawn (ownSteps.ts).
    * - Any other change is from before when its stamp is within what the room held then (`seen`): every page that had the
    *   room writes later ones from then on, whatever its clock. One written `away` from the room may be from either side: it is
    *   taken when it arrives, as the host's store takes that page's save, and not when joining, when the store has it.
@@ -525,6 +529,15 @@ export const roomMethods = {
     if (!all) return false;
     if (type === REPLACED) return data?.solid ? !(data.restored?.all >= all) : timestamp < all;
     return seen === undefined ? joining && timestamp < all : timestamp <= seen && (joining || !away);
+  },
+
+  /**
+   * Whether the package is drawn on the slate as it stands. A record that the room was told of a trade changes nothing on the
+   * canvas, and a whole slate is what the slate is built from, not on top of it.
+   */
+  goesOnTop(this: any, key: string, pkg: SlatePackage, joining: boolean): boolean {
+    if (pkg.type === REPLACED || this.beforeRestore(pkg, joining)) return this.onlyItsStep?.(key, pkg, joining);
+    return pkg.type !== TRADED;
   },
 
   // Old clients gave every label edit a separate key. Even an untouched
@@ -575,19 +588,20 @@ export const roomMethods = {
       if (isLabel(pkg) && latestLabel.get(pkg.data.id) !== key) {
         // Not the node's current label: only the formatting it carried applies.
         const { text, ...style } = pkg.data;
-        if (!Object.keys(style).some(field => field !== "id")) continue;
+        if (!saysMore(style)) continue;
         pkg = { ...pkg, data: style };
       }
       let pending: Promise<unknown> | void = undefined;
       try {
-        pending = this.applyRoomPackage(pkg);
+        // (of a whole slate, only its own step comes here: see beforeRestore)
+        pending = pkg.type === REPLACED ? this.drawStep(pkg) : this.applyRoomPackage(pkg);
       } catch (error) {
         // One package that cannot be applied must not take the rest of the room with it.
         console.warn("COLLAB_DEBUG: could not apply", pkg.type, error);
       }
-      if (pending && typeof (pending as Promise<unknown>).then === "function") {
+      if (typeof (pending as any)?.then === "function") {
         const next = () => this.applyInOrder(entries, latestLabel, i + 1);
-        return (pending as Promise<unknown>).then(next, next);
+        return (pending as any).then(next, next);
       }
     }
   },
@@ -655,8 +669,7 @@ export const roomMethods = {
 
     const rest: RoomEntry[] = [];
     this.collabMap.forEach((pkg: SlatePackage, key: string) => {
-      if (!pkg || pkg.type === REPLACED || pkg.type === TRADED || this.beforeRestore(pkg, joining)) return;
-      rest.push({ key, pkg });
+      if (pkg && this.goesOnTop(key, pkg, joining)) rest.push({ key, pkg });
     });
     await this.applySorted(rest);
     // The replacement may hold a note as it was before a trade the room was not told of.
@@ -674,8 +687,10 @@ export const roomMethods = {
 
   /** The room has been synced with (or lost). */
   roomSynced(this: any, synced: boolean): void {
+    if (!synced) this.keepAway?.();
     this.synced = synced;
     if (!synced) return;
+    this.awayFrom = null;
     this.joining = false;
     this.authFailures = 0;
     this.scheduleTradeFix();
@@ -714,7 +729,6 @@ export const roomMethods = {
 
   /** Take replacements that lost to a later one out of the room. */
   dropOlderReplacements(this: any, keep: { key: string } | null): void {
-    if (!this.collabMap) return;
     this.inOneStep(() =>
       this.dropPackages((pkg: SlatePackage, key: string) => pkg?.type === REPLACED && key !== keep?.key && this.toBaseline(stampOf(key, pkg)) < 0)
     );
@@ -728,7 +742,6 @@ export const roomMethods = {
 
   /** Take the packages `which` names out of the room. */
   dropPackages(this: any, which: (pkg: any, key: string) => unknown): void {
-    if (!this.collabMap) return;
     quietly(() => {
       const keys: string[] = [];
       this.collabMap.forEach((pkg: any, key: string) => {
@@ -762,9 +775,11 @@ export const roomMethods = {
         if (oldKey === labelKey || old?.type !== "onNodeTextChanged" ||
             old.data?.id !== id || old.data.text === undefined) return;
         const { text: previousText, ...remaining } = old.data;
-        // (more than the note's id)
-        if (Object.keys(remaining).length > 1) this.collabMap.set(oldKey, { ...old, data: remaining });
-        else this.collabMap.delete(oldKey);
+        if (saysMore(remaining)) {
+          this.collabMap.set(oldKey, { ...old, data: remaining });
+        } else {
+          this.collabMap.delete(oldKey);
+        }
       });
       if (Object.keys(style).length) this.collabMap.set(key, { ...entry, data: { id, ...style } });
       this.collabMap.set(labelKey, { ...entry, data: { id, text } });
@@ -779,10 +794,7 @@ export const roomMethods = {
    * carry data.id; move/batch packages use array data and are left alone.
    */
   pruneNodePackages(this: any, nodeId: string): void {
-    this.dropPackages((val: any) => {
-      const d: any = val?.data;
-      return d && !Array.isArray(d) && d.id === nodeId && val.type !== "onNodeDeleted";
-    });
+    this.dropPackages((val: any) => val?.data?.id === nodeId && val.type !== "onNodeDeleted");
   },
 
   /** Remove the mutation replay log before installing a full-state baseline. */
@@ -801,13 +813,8 @@ export const roomMethods = {
    */
   pruneSupersededLineProperty(this: any, data: any): void {
     if (!data || Array.isArray(data) || data.prop == null) return;
-    this.dropPackages((val: any) => {
-      const d: any = val?.data;
-      return (
-        val?.type === "onLinePropertiesChanged" && d && !Array.isArray(d) &&
-        d.id === data.id && d.associationId === data.associationId && d.prop === data.prop
-      );
-    });
+    this.dropPackages((val: any) =>
+      val?.type === "onLinePropertiesChanged" && ["id", "associationId", "prop"].every((key) => val.data?.[key] === data[key]));
   },
 
   /**
@@ -821,8 +828,7 @@ export const roomMethods = {
     if (this._cursorMoveHandler) return; // already tracking
     let last = 0;
     this._cursorMoveHandler = (e: any) => {
-      const now =
-        typeof performance !== "undefined" ? performance.now() : +new Date();
+      const now = performance.now();
       if (now - last < 40) return;
       last = now;
       quietly(() => {
