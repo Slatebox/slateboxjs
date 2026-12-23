@@ -18,6 +18,17 @@ const ids = (parts: ViewPart[]) => parts.map((part) => part.id);
 const crossing = () => solidFixtures().find((f) => f.id === "oval-across-edge") ?? solidFixtures().find((f) => f.model.solids.some((s) => s.crossCuts.length))!;
 
 describe("the engine behind the 3D view", () => {
+  it("needs no mesh kernel for a database, whose lid is drawn over its body: the kernel is 226 KB more to fetch", async () => {
+    const body = "M0 14A50 14 0 0 1 100 14L100 86A50 14 0 0 1 0 86Z", lid = "M0 14A50 14 0 0 1 100 14A50 14 0 0 1 0 14Z", plain = fixture("diagram").slate;
+    const drawn = (vectorPath: string) => ({ ...plain, nodes: [{ ...plain.nodes[0], options: { id: "d", xPos: 0, yPos: 0, width: 180, height: 192, shape: "custom", vectorPath, fillRule: "nonzero", text: "" } }] }) as StoredSlate;
+    const kernel = vi.fn(real), engine = solidEngine({ kernel }), volume = async (path: string) => { const { parts } = await engine.build({ slate: drawn(path) }); return parts.map(({ mesh }) => auditMesh({ positions: Float64Array.from(mesh!.positions), indices: mesh!.indices })); };
+    const [alone] = await volume(body);
+    for (const path of [body + lid, lid + body, body + lid + lid]) expect(await volume(path)).toEqual([{ ...alone, volume: expect.closeTo(alone.volume, 0) }]);
+    expect(kernel).not.toHaveBeenCalled();
+    // One that lies in it and goes the other way round is still a hole.
+    const [holed] = await volume(`${body}M40 40L40 60L60 60L60 40Z`);
+    expect(holed.volume / alone.volume).toBeCloseTo(1 - 0.04 / ((0.72 + 2 * Math.PI * 0.5 * 0.14 / 2)), 2);
+  });
   it("makes fewer sides to a curve when asked for a coarse build, and keeps the two apart", async () => {
     const slate = fixture("diagram").slate, round = structuredClone(slate);
     for (const node of round.nodes) Object.assign(node.options, { shape: "ellipse" });

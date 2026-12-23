@@ -538,7 +538,10 @@ function cutLoops(loops: Loop[], rule: "nonzero" | "evenodd"): Region[] | null {
   // Those that run one way are regions, which may overlap; joined where that can be.
   const main = loops.reduce((sum, loop) => sum + loopArea(loop), 0) < 0 ? -1 : 1, sorted: [Region[][], Region[][]] = [[], []];
   for (const loop of loops) sorted[loopArea(loop) * main > 0 ? 0 : 1].push([{ outer: loopArea(loop) > 0 ? loop : reverseLoop(loop), holes: [] }]);
-  const { whole, loose } = together(sorted[0]), out = [...whole, ...loose.flat()];
+  // One that lies in another and shares its border (a database's lid, drawn over its body) adds nothing to fill. Left
+  // beside it, it is an overlap that only the mesh kernel can take. Not with holes about: one may be over the first alone.
+  const outlines = sorted[1].length ? sorted[0] : sorted[0].filter((one, i) => !sorted[0].some((other, k) => k !== i && holds(other, one) && (k < i || !holds(one, other))));
+  const { whole, loose } = together(outlines), out = [...whole, ...loose.flat()];
   // Holes that are clear of everything, each in one outline, are still that outline's.
   for (const hole of sorted[1]) {
     const met = out.filter((region) => meets([region], hole));
