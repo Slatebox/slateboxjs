@@ -125,7 +125,14 @@ test("an undo on a page that was open before a version was put back takes back o
   await quiet(here);
   const look = async (client: Client) => { const { options, nodes } = await doc(client); return [options.name, Object.fromEntries(nodes.map(({ options: o }: any) => [o.id, `${o.text} ${Math.round(o.xPos)},${Math.round(o.yPos)}`]))]; };
   const plate = "plate then 80,100", hole = "hole 440,100";
-  const both = async (notes: any) => { for (const each of [here, await open(browser, room, { doc: version })]) { await expect.poll(() => look(each)).toEqual(["Then", notes]); if (each !== here) await closing([each]); } };
+  // For the page that has the version, and for one that opens the slate as it was stored just before this step was.
+  let stored = version;
+  const both = async (notes: any) => {
+    const late = await open(browser, room, { doc: stored });
+    for (const each of [here, late]) await expect.poll(() => look(each)).toEqual(["Then", notes]);
+    await closing([late]);
+    stored = await doc(here);
+  };
 
   // A note deleted by mistake, words typed over, a note moved: each taken back.
   await remove(mate, "hole");
