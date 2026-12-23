@@ -47,8 +47,9 @@ export const idsIn = (value: string, spend: (cost: number) => void, link?: boole
  */
 export function drawnParts(root: SvgPart, missing?: Set<string>, work: { left: number } = { left: 6e6 }): [drawn: number, own: number] {
   const named = new Map<string, SvgPart>();
-  // The paints the groups around each element hand down to it, but for those that draw nothing (a gradient).
-  const around = new Map<SvgPart, Array<[string, string]>>();
+  // For each element its letters, read once (the page puts them together each time they are asked for), and the paints the
+  // groups around it hand down to it, but for those that draw nothing (a gradient).
+  const around = new Map<SvgPart, [number, Array<[string, string]>?]>();
   // What is drawn in all; the elements (and letters) a paint is handed down to; the points a marker may stand on.
   const known = new Map<SvgPart, number[]>();
   // Every paint there is, for a marker that takes the paint of what it stands on.
@@ -59,7 +60,7 @@ export function drawnParts(root: SvgPart, missing?: Set<string>, work: { left: n
   };
   const index = (part: SvgPart, handed?: Array<[string, string]>) => {
     spend(1);
-    around.set(part, handed!);
+    around.set(part, [(handed && /^text/.test(part.name) && part.textContent?.length) || 0, handed]);
     for (const [name, value] of part.attrs) {
       // (a picture held in the drawing is long, and quickly read)
       spend(2 + (name + value).length / 128);
@@ -82,14 +83,15 @@ export function drawnParts(root: SvgPart, missing?: Set<string>, work: { left: n
     if (known.get(part)) return known.get(part)!;
     known.set(part, [Infinity, 1, 1]);
     const { name: tag, attrs } = part;
-    const sums = [1, /^text/.test(tag) ? 1 + (part.textContent?.length ?? 0) : 1, 1];
+    const [words, handed] = around.get(part) ?? [0];
+    const sums = [1, 1 + words, 1];
     // (all three of what a link shows, two for a marker, the first for a paint)
     const add = (more: SvgPart, step: number, on: number) => count(more).forEach((n, i) => i + step < 3 && (sums[i] += n * on));
     for (const child of part.children) if ("attrs" in child) add(child, 0, 1);
     // The points and what a link shows first, then the markers on them, and last the paint of all that.
     for (const step of [0, 1, 2]) {
       const [, each, points] = sums;
-      [...attrs, ...(USED.test(tag) ? around.get(part)! : [])].forEach(([name, value], at) => {
+      [...attrs, ...((USED.test(tag) && handed) || [])].forEach(([name, value], at) => {
         spend(2 + (name + value).length / 128);
         if (/^(d|points)$/.test(name)) sums[2] += step ? 0 : value.length / 2;
         else if (name !== "style" && step === (/href$/.test(name) ? 0 : /^marker/.test(name) ? 1 : 2))

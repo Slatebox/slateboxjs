@@ -132,6 +132,34 @@ describe("drawnParts", () => {
     expect(drawnParts(part("g", {}, pattern("p"), inner))[0]).toBe(1e9);
   });
 
+  it("reads the words of a text once, however often it is drawn", () => {
+    const part = (name: string, attrs: Record<string, string> = {}, ...children: any[]): any => ({ name, attrs: Object.entries(attrs), children });
+    const read = (times: number) => {
+      let reads = 0;
+      const words = Object.defineProperty(part("text", { id: "t" }), "textContent", { get: () => (reads++, "words") });
+      const group = part("g", { fill: "url(#p)", "marker-end": "url(#k)" }, part("pattern", { id: "p" }, part("path")), part("marker", { id: "k" }, part("path")));
+      const [drawn] = drawnParts(part("g", {}, group, words, ...Array.from({ length: times }, () => part("use", { href: "#t", fill: "url(#p)" }))));
+      return [reads, drawn];
+    };
+    const [few, little] = read(1), [many, much] = read(500);
+    expect([few, many]).toEqual([1, 1]);
+    // (and each of its letters may be painted for itself)
+    expect(much - little).toBeGreaterThan(499 * 5);
+  });
+
+  it("reads the words of texts inside each other once for each text", () => {
+    let reads = 0;
+    const text = (...children: any[]): any => Object.defineProperty({ name: "text", attrs: [], children }, "textContent", { get: () => (reads++, "words") });
+    let all = text();
+    for (let i = 1; i < 400; i++) all = text(all);
+    all.attrs.push(["id", "t"]);
+    const part = (name: string, attrs: Record<string, string> = {}, ...children: any[]): any => ({ name, attrs: Object.entries(attrs), children });
+    const group = part("g", { fill: "url(#p)", "marker-end": "url(#k)" }, part("pattern", { id: "p" }, part("path")), part("marker", { id: "k" }, part("path")));
+    const [drawn] = drawnParts(part("g", {}, group, all, ...Array.from({ length: 50 }, () => part("use", { href: "#t" }))));
+    expect(reads).toBe(400);
+    expect(drawn).toBeGreaterThan(50 * 400);
+  });
+
   it("takes a time that follows the drawing's length", () => {
     const start = performance.now();
     drawn(Array.from({ length: 700 }, (_, i) => dots(`p${i}`, "<rect/>")).join("") + '<g fill="url(#p1)">'.repeat(60) + "<rect/>".repeat(30) + "</g>".repeat(60));
