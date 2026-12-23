@@ -731,7 +731,8 @@ describe("presenting", () => {
     await view.shot({ frame: frame2d, rise: 0 }, { ms: 0 });
     const foot = (key: string) => stage.noteNow(key).foot, plate = stage.noteNow("p:plate"), top = plate.foot + view.content.parts.get("plate")!.thickness * plate.tall;
     expect(stage.bodies.lines).toBeGreaterThan(top);
-    for (const key of ["f:words", "p:a", "p:b"]) expect(foot(key)).toBeGreaterThan(stage.bodies.lines);
+    expect(foot("f:words")).toBeGreaterThan(stage.bodies.lines);
+    for (const id of ["a", "b"]) expect(foot(`p:${id}`) + view.content.parts.get(id)!.thickness * stage.noteNow(`p:${id}`).tall).toBeGreaterThan(stage.bodies.lines + 0.005);
     // A note that lies right on a frame has no room under it: they are over the frame and under its top.
     const frame = await present();
     await frame.view.shot({ frame: frame2d, rise: 0 }, { ms: 0 });

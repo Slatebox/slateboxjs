@@ -29,6 +29,8 @@ export interface Pile {
   flat: number[];
   /** How high over the foot of what it stands on, instead of that one's thickness; and how much more it goes up. */
   sits: number[]; over: number[];
+  /** How high the slate's lines are while it lies flat: over what is painted before them, under the rest. */
+  lines: number;
 }
 
 /** Cells across a body, and the gap between what is over something and that. */
@@ -75,30 +77,36 @@ export function meets(upper: Thing, lower: Thing): { high: number; need: number 
   return cells && cells * f.dx * f.dy >= LITTLE * Math.min(a.covers, b.covers) ? { high, need } : null;
 }
 
-/** `things` in the order they are painted; `least`: the share of its height a thing has lying flat. Works in turns. */
-export function* pile(things: Thing[], least: number): Generator<void, Pile> {
-  const flat: number[] = [], sits: number[] = [], over: number[] = [], feet: number[] = [], reach = (t: Thing) => Math.hypot(Math.max(-t.body.min[0], t.body.max[0]), Math.max(-t.body.min[1], t.body.max[1]));
-  let level = 0, work = 0;
+/** `things` in the order they are painted; `least`: the share of its height a thing has lying flat; `first`: the first one the slate's lines are painted under (-1: they are over all). Works in turns. */
+export function* pile(things: Thing[], least: number, first = -1): Generator<void, Pile> {
+  const flat: number[] = [], sits: number[] = [], over: number[] = [], feet: number[] = [], thick = (n: number) => things[n].body.max[2] * least;
+  const boxes = things.map(({ body: { min, max }, cos, sin, x, y }) => { const us = [min[0], max[0]].flatMap((a) => [a * cos - min[1] * sin, a * cos - max[1] * sin]), vs = [min[0], max[0]].flatMap((a) => [a * sin + min[1] * cos, a * sin + max[1] * cos]); return [x + Math.min(...us), y + Math.min(...vs), x + Math.max(...us), y + Math.max(...vs)]; });
+  let top = 0, room = 0.02, work = 0;
   for (let n = 0; n < things.length; n++) {
-    const mine = things[n], on = things[mine.on], r = reach(mine);
-    // A hair over everything before it, unless that is what it stands on.
-    if (n && !(on && mine.on === n - 1 && on.body.max[2] >= 1)) level += APART;
-    flat.push(level);
-    level += mine.body.max[2] * least;
+    const mine = things[n], on = things[mine.on], box = boxes[n], near = (k: number) => { const other = boxes[k]; return other[0] <= box[2] && other[2] >= box[0] && other[1] <= box[3] && other[3] >= box[1]; };
+    if (n % 60 === 59) yield;
     sits.push(on ? on.tall : 0);
     over.push(0);
     if (on && !mine.stands && !mine.exact) { const found = meets(mine, on); if (found) sits[n] = found.high; }
+    // Lying flat: a hair over what it lies on and what comes before it there. Only what is on top of it has to be that of a height that is a number.
+    let level = on && mine.on < n ? flat[mine.on] + sits[n] * least + (on.body.max[2] < 1 ? APART : 0) : mine.foot * least;
+    for (let k = 0; k < n; k++) if (k !== mine.on && near(k)) level = Math.max(level, flat[k] + thick(k) + (mine.exact ? 2 * APART - thick(n) : APART));
+    // The lines are all in one place, over whatever comes before `first`. What stands right on that has its own height to be seen over them.
+    if (first > 0 && n >= first) {
+      if (on && mine.on < first && thick(n) > 0.008) { room = Math.min(room, thick(n) / 2); level = Math.max(level, top); } else level = Math.max(level, top + APART);
+    } else top = Math.max(top, level + thick(n));
+    flat.push(level);
     let foot = on ? (feet[mine.on] ?? on.foot) + sits[n] : mine.foot;
     if (!mine.stands && !mine.exact) for (let k = 0; k < n; k++) {
       const other = things[k];
-      if (k === mine.on || other.on === n || other.stands || feet[k] + other.body.max[2] <= foot || (mine.placed && mine.foot + mine.tall <= other.foot + other.tall + 0.01) || Math.hypot(other.x - mine.x, other.y - mine.y) > r + reach(other)) continue;
+      if (k === mine.on || other.on === n || other.stands || feet[k] + other.body.max[2] <= foot || (mine.placed && mine.foot + mine.tall <= other.foot + other.tall + 0.01) || !near(k)) continue;
       if (++work % 60 === 0) yield;
       const found = meets(mine, other), up = found ? feet[k] + found.need + (mine.body.indices.length ? GAP : 0.3) - foot : 0;
       if (up > 0) { over[n] += up; foot += up; }
     }
     feet.push(foot);
   }
-  return { flat, sits, over };
+  return { flat, sits, over, lines: first ? top + room : -0.02 };
 }
 
 /** The notes as the canvas paints them, a frame behind what it holds, and the first one that is over the slate's lines (null: the lines are over all of them). */
@@ -106,17 +114,6 @@ export function painted(nodes: ReadonlyArray<{ options: Record<string, any>; rel
   const linked = new Set(nodes.flatMap(({ options, relationships }) => (relationships?.associations ?? []).flatMap((a: any) => [String(a.parentId ?? options.id), String(a.childId)])));
   const all = framesBehind(nodes.map(({ options: o }) => ({ id: String(o.id), x: Number(o.x ?? o.xPos ?? 0), y: Number(o.y ?? o.yPos ?? 0), width: Number(o.width ?? 100), height: Number(o.height ?? 60), groupId: o.groupId, linked: linked.has(String(o.id)) })));
   return { order: all.map(({ id }) => id), overLines: firstNoteOverLines(all)?.id ?? null };
-}
-
-/** How high the slate's lines are while it lies flat: under `first`, the first thing they are painted under (-1: over everything). That may lie right on the one before it: then words make room for them, and all that is over it with them, and a body is over them from half its height on. */
-export function lineLevel(things: Thing[], flat: number[], first: number, least: number): number {
-  const at = first < 0 ? things.length - 1 : first, thick = (n: number) => things[n].body.max[2] * least;
-  if (at < 0) return 0;
-  if (first < 0) return flat[at] + thick(at) + 0.02;
-  if (!first || flat[at] - flat[at - 1] - thick(at - 1) >= 0.03) return flat[at] - 0.02;
-  if (thick(at) > 0.008) return flat[at] + Math.min(0.02, thick(at) / 2);
-  for (let n = at; n < flat.length; n++) flat[n] += 0.04;
-  return flat[at] - 0.02;
 }
 
 export interface Laid { x: number; y: number; x2: number; y2: number }

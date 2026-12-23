@@ -38,10 +38,34 @@ describe("How things lie on one another in a presentation", () => {
     expect(placed(31)).toBeCloseTo(50.3 - 31, 0);
     expect(run([thing(ball), thing(paper(30, 30), { exact: true, tall: 0 })]).over[1]).toBe(0);
   });
-  it("lying flat, all of each is over everything painted before it, also over the one it stands on", () => {
-    const things = [thing(ball), thing(ball, { on: 0 }), thing(slab, { x: 500 }), thing(paper(9, 9), { on: 1 })], { flat } = run(things);
+  it("lying flat, all of each is over whatever was painted before it there, also over the one it stands on", () => {
+    const things = [thing(ball), thing(ball, { on: 0 }), thing(slab, { x: 40 }), thing(paper(9, 9), { on: 1 })], { flat } = run(things);
     const top = (n: number) => flat[n] + things[n].body.max[2] * LEAST;
-    for (let n = 1; n < things.length; n++) { expect(flat[n]).toBeGreaterThanOrEqual(top(n - 1)); if (things[n].on !== n - 1) expect(flat[n]).toBeGreaterThan(top(n - 1) + 0.01); }
+    expect(flat[1]).toBeCloseTo(top(0), 6);
+    expect(flat[2]).toBeGreaterThan(top(1) + 0.01);
+    expect(flat[3]).toBeGreaterThan(top(2) + 0.01);
+  });
+  it("lying flat, a thing is not over what it lies nowhere near: many high ones side by side add up to nothing", () => {
+    const tall = { ...ball, max: [50, 50, 1000] as [number, number, number] }, row = (more: Partial<Thing>) => run(Array.from({ length: 30 }, (_, i) => thing(tall, { x: 200 * i, ...more }))).flat;
+    expect(row({})).toEqual(Array(30).fill(0));
+    // A height that is a number is the same number on every frame of the way up.
+    expect(row({ exact: true, foot: 4000 })).toEqual(Array(30).fill(4000 * LEAST));
+  });
+  it("one that stands on something painted after it has its place, and the other is over it", () => {
+    const { flat, lines } = run([thing(slab, { on: 1 }), thing(slab)]);
+    expect(flat[0]).toBe(0);
+    expect(flat[1]).toBeGreaterThan(12 * LEAST);
+    expect(lines).toBeGreaterThan(flat[1] + 12 * LEAST);
+  });
+  it("the lines lie flat over what is painted before them and under the rest, wherever that is", () => {
+    const things = [thing(slab), thing(paper(60, 20), { on: 0 }), thing(slab, { on: 0 }), thing(paper(60, 20), { x: 900 }), thing(slab, { x: 900 })], turns = pile(things, LEAST, 1);
+    let next = turns.next(); while (!next.done) next = turns.next();
+    const { flat, lines } = next.value, thick = 12 * LEAST;
+    expect(lines).toBeGreaterThan(thick + 0.005);
+    for (const n of [1, 3, 4]) expect(flat[n]).toBeGreaterThan(lines + 0.005);
+    // Right on the slab it keeps that height, and is over the lines from half its own on.
+    expect(flat[2] + thick).toBeGreaterThan(lines + 0.005);
+    expect(run([thing(slab)]).lines).toBeGreaterThan(thick);
   });
   it("a body is measured where it is: its ground, its top, and nothing in its corners", () => {
     expect(meets(thing(paper(2, 2), { x: 49, y: 49 }), thing(ball))).toBeNull();

@@ -14,7 +14,7 @@ import type { V3 } from "./camera";
 import type { Entry, ToDraw } from "./content";
 import type { NoteLook } from "./notes";
 import type { Kit } from "./solid-stage";
-import { laidOver, lineLevel, painted as inOrder, pile, wordsWith, type Laid, type Thing } from "./stage/pile";
+import { laidOver, painted as inOrder, pile, wordsWith, type Laid, type Thing } from "./stage/pile";
 import type { View } from "./view";
 import { asIs, askedOf, flapsOf, formOf, LEAN, linesInside, MATERIAL, wordsOnly, type Body, type Facts } from "./bodies/forms";
 import { LINES, SKIN, STICKS } from "./bodies/glsl";
@@ -204,8 +204,8 @@ export class Bodies {
       const over = parts.get(part?.over ?? ""), on = (part ?? flat)?.restsOn ?? (over && Math.abs(over.base + over.thickness - place[2]) < 1.5 ? over.id : undefined);
       return { body, cos: Math.cos(angle), sin: Math.sin(angle), x: place[0] + x, y: place[1] + y, foot: place[2], tall: part?.thickness ?? 0, on: at.get(placeOf(on)) ?? -1, placed: Number.isFinite(note?.options.solidBase), stands: Boolean(one && (one.on >= 0 || one.body.hinge)), exact: this.exact(entries[i]) };
     });
-    const { flat, sits, over } = yield* pile(things, LEAST);
-    this.lines = lineLevel(things, flat, lines === null ? -1 : all.findIndex((i) => painted(i) >= rank.get(lines)!), LEAST);
+    const { flat, sits, over, lines: level } = yield* pile(things, LEAST, lines === null ? -1 : all.findIndex((i) => painted(i) >= rank.get(lines)!));
+    this.lines = level;
     this.lies = [];
     all.forEach((i, n) => {
       const { on, foot } = things[n];
