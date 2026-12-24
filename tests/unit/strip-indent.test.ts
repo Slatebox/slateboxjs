@@ -6,7 +6,7 @@ import MagicString from 'magic-string'
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
 // @ts-expect-error: a plain .mjs build script, no declarations
-import { leanOwnShaders, leanShaderText, withoutIndent, shiftMappings } from '../../scripts/vite-lean-build.mjs'
+import { leanOwnShaders, leanShaderText, withoutShaders, withoutIndent, shiftMappings } from '../../scripts/vite-lean-build.mjs'
 
 const run = (code: string) => new Function(code)()
 // magic-string's own map codec, as the build script reads it
@@ -78,6 +78,27 @@ describe('withoutIndent', () => {
       })
     })
     expect(checked).toBeGreaterThan(40)
+  })
+})
+
+describe('withoutShaders', () => {
+  const three = readFileSync(createRequire(import.meta.url).resolve('three').replace('three.cjs', 'three.module.js'), 'utf8')
+  const asked = /const SHADERS = (\[[^\]]*\])/.exec(readFileSync('vite.solid-view.config.ts', 'utf8'))![1].match(/\w+/g)!
+  const textOf = (code: string, name: string) => { const own = new RegExp(`^\\t${name}: ([\\w$]+)`, 'm').exec(code)![1].replace('$', '\\$'); return new RegExp(`^(?:var|const) ${own} = "(.*)";$`, 'm').exec(code)![1] }
+  it('keeps every text the view can ask for, whole, with all it includes', () => {
+    const lean = withoutShaders(three, asked), seen = new Set<string>()
+    const own = ['scene.ts', 'stage/glsl.ts', 'bodies/glsl.ts'].flatMap((file) => [...readFileSync(`src/solid/view/${file}`, 'utf8').matchAll(/#include <(\w+)>/g)].map(([, name]) => name))
+    expect(own.length).toBeGreaterThan(5)
+    const go = (name: string) => { if (seen.has(name)) return; seen.add(name); const text = textOf(lean, name); expect(text, name).toBe(textOf(three, name)); expect(text, name).not.toBe(''); for (const [, more] of text.matchAll(/#include <(\w+)>/g)) go(more) }
+    ;[...own, ...asked].forEach(go)
+    // Its own code asks for two by name, before every shader.
+    for (const [, name] of three.matchAll(/ShaderChunk\[ '(\w+)' \]/g)) expect(seen).toContain(name)
+    expect(textOf(lean, 'meshphysical_frag')).toBe('')
+    expect(three.length - lean.length).toBeGreaterThan(80000)
+    expect(lean.split('\n').length).toBe(three.split('\n').length)
+  })
+  it('refuses a text the library does not have, so that a new release of it is noticed', () => {
+    expect(() => withoutShaders(three, ['no_such_text'])).toThrow('no_such_text')
   })
 })
 

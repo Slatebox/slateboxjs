@@ -7,8 +7,11 @@ import { resolve } from 'path'
 import { dependencyNotices, leanReasons, leanShaders, stripBlanks, stripComments } from './scripts/vite-lean-build.mjs'
 import { sharedShapes } from './scripts/vite-shared-shapes.mjs'
 
+// What the view's own shaders include, what three puts before every shader, and what it draws a shadow with.
+const SHADERS = ['common', 'lights_pars_begin', 'shadowmap_pars_vertex', 'shadowmap_pars_fragment', 'shadowmask_pars_fragment', 'colorspace_fragment', 'colorspace_pars_fragment', 'tonemapping_pars_fragment', 'depth_vert', 'depth_frag']
+
 export default defineConfig({
-  plugins: [sharedShapes({ root: __dirname, names: ['resolveShapePath', 'shapePathAt'] }), leanShaders(), leanReasons(), stripComments(), stripBlanks(), dependencyNotices('solid-view-LICENSE.txt')],
+  plugins: [sharedShapes({ root: __dirname, names: ['resolveShapePath', 'shapePathAt'] }), leanShaders(SHADERS), leanReasons(), stripComments(), stripBlanks(), dependencyNotices('solid-view-LICENSE.txt')],
   // An outline is read by our own small reader in place of svg.js (src/solid/svgPath.ts), as in vite.solid.config.ts.
   resolve: { alias: { '@svgdotjs/svg.js': resolve(__dirname, 'src/solid/svgPath.ts') } },
   build: {

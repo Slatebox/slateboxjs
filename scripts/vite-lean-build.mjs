@@ -185,8 +185,30 @@ export const leanShaderText = (code) => code.replace(SHADER, (all, name, text) =
  */
 export const leanOwnShaders = (code) => code.replace(/^[ \t]*\/\/.*$/gm, '').replace(/\\n *\/\/ [^"\\\n]*(?=\\n)/g, '')
 
-/** @returns {import('vite').Plugin} */
-export function leanShaders() {
+/**
+ * A graphics library's shader texts without those nothing can ask for: only `asked`, and what those include in turn, keep
+ * their words. The rest are for materials that are not in the build (shiny, physical, cartoon, points), but one table
+ * names them all, so a bundler keeps them. An empty text keeps its line, so each line of the map still names its line.
+ * @param {string} code @param {string[]} asked names in the library's table of texts
+ */
+export function withoutShaders(code, asked) {
+  const texts = new Map([...code.matchAll(TEXT)].map(([, , name, text]) => [name, text])), kept = new Set()
+  const table = new Map([...(/const ShaderChunk = \{([^}]*)\}/.exec(code)?.[1] ?? '').matchAll(/(\w+): ([\w$]+)/g)].map(([, name, text]) => [name, text]))
+  const keep = name => {
+    const own = table.get(name)
+    if (!own || !texts.has(own)) throw new Error(`The graphics library has no shader text "${name}".`)
+    if (kept.has(own)) return
+    kept.add(own)
+    for (const [, more] of texts.get(own).matchAll(/#include <(\w+)>/g)) keep(more)
+  }
+  asked.forEach(keep)
+  const named = new Set(table.values())
+  return code.replace(TEXT, (all, start, name) => (named.has(name) && !kept.has(name) ? `${start}""` : all))
+}
+const TEXT = /^((?:var|const) ([\w$]+) = )("(?:[^"\\\n]|\\.)*")(?=;?$)/gm
+
+/** @param {string[]} [asked] the shader texts of the library that the build uses; left out, all of them stay @returns {import('vite').Plugin} */
+export function leanShaders(asked) {
   return {
     name: 'slatebox-lean-shaders',
     apply: 'build',
@@ -194,7 +216,7 @@ export function leanShaders() {
     // Only text inside lines goes, so each line of the map still names its line.
     transform(code, id) {
       const lean = /\/three\/build\/three\.\w+\.js$/.test(id) ? leanShaderText : /\/src\/solid\/view\/(?:scene|\w+\/glsl)\.ts$/.test(id) ? leanOwnShaders : null
-      return lean && process.env.SLATEBOX_KEEP_COMMENTS !== '1' ? { code: lean(code), map: null } : null
+      return lean && process.env.SLATEBOX_KEEP_COMMENTS !== '1' ? { code: lean(asked && id.endsWith('/three.module.js') ? withoutShaders(code, asked) : code), map: null } : null
     },
   }
 }
