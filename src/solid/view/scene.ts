@@ -4,9 +4,9 @@
  * or layers coming apart sends a few numbers and no triangles. Nothing here decides anything; index.ts does.
  */
 import {
-  BufferGeometry, CanvasTexture, CustomBlending, DataTexture, DirectionalLight, DoubleSide, Float32BufferAttribute, FloatType, GreaterDepth, InstancedBufferAttribute, InstancedBufferGeometry,
-  Int8BufferAttribute, LessEqualDepth, LinearFilter, LinearMipmapLinearFilter, Mesh, NearestFilter, NoBlending, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera, PerspectiveCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial,
-  Uint32BufferAttribute, UniformsLib, UniformsUtils, Vector2, Vector3, Vector4, VSMShadowMap, WebGLRenderer, type IUniform, type Object3D,
+  BufferGeometry, CanvasTexture, CustomBlending, DataTexture, DirectionalLight, DoubleSide, Float32BufferAttribute, EqualStencilFunc, FloatType, GreaterDepth, GreaterEqualStencilFunc, GreaterStencilFunc, InstancedBufferAttribute, InstancedBufferGeometry,
+  Int8BufferAttribute, LessEqualDepth, LinearFilter, LinearMipmapLinearFilter, Mesh, NearestFilter, NoBlending, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, OrthographicCamera, PerspectiveCamera, PlaneGeometry, ReplaceStencilOp, RGBAFormat, Scene, ShaderMaterial,
+  Uint32BufferAttribute, UniformsLib, UniformsUtils, Vector2, Vector3, Vector4, VSMShadowMap, WebGLRenderer, ZeroStencilOp, type IUniform, type Object3D,
 } from "three";
 import { axes, eyeDistance, unitsPerPixel, type CameraState, type Screen, type V3 } from "./camera";
 import { toLinear, type Look } from "./look";
@@ -51,8 +51,8 @@ bool passes(float a) { return a > .004 && (uPass < .5 ? a > .996 : a <= .996); }
 vec3 onItem(vec4 where, vec3 p) { p.z *= where.w; return p + where.xyz; }
 vec3 toEye(vec3 p) { return uEye.w > .5 ? normalize(uEye.xyz - p) : uEye.xyz; }
 // Of notes as high as each other (SolidScene.show): the time at which an item's rim and words are drawn, and that at which it is painted again, over what lies under it.
-bool inTurn(float n) { return uLayer < -.5 || uPass > .5 || mod(itemAt(n, 4).w, 32.) == uLayer; }
-bool again(float n) { return uLayer < .5 || uPass > .5 || floor(itemAt(n, 4).w / 32.) == uLayer; }
+bool inTurn(float n) { return uLayer < -.5 || mod(itemAt(n, 4).w, 32.) == uLayer; }
+bool again(float n) { return uLayer < .5 - uPass || floor(itemAt(n, 4).w / 32.) == uLayer; }
 #define NOWHERE vec4(2., 2., 2., 1.)
 `;
 
@@ -104,8 +104,6 @@ void main() {
   shadowAt(p, way.xyz);
   LIT_V(item, p);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
-  // A see-through one is not painted again: it is the least bit nearer than what it lies over, or further than what lies over it.
-  gl_Position.z -= itemAt(item, 7).w * step(.5, uPass) * 4e-6 * gl_Position.w;
 }`;
 export const SOLID_F = /* glsl */ `
 precision highp float;
@@ -293,7 +291,7 @@ export class SolidScene {
 
   constructor(options: SceneOptions) {
     // Its own context, so that none is WebGL 1 and a browser that would draw in software says so.
-    const context = this.canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, depth: true, stencil: false, powerPreference: "high-performance" });
+    const context = this.canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, depth: true, stencil: true, powerPreference: "high-performance" });
     if (!context) throw new Error("no_webgl");
     const info = context.getExtension("WEBGL_debug_renderer_info");
     this.software = SOFTWARE.test(String(context.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER)));
@@ -434,7 +432,6 @@ export class SolidScene {
       put(4, it.border?.inside ?? 0, it.border?.outside ?? 0, it.afloat ?? 0, (it.under ? Math.min(it.front ?? 0, times - 1) : times) + 32 * (it.over ? Math.min(it.front ?? 0, times) : 0));
       put(5, ...(it.fill?.uv ?? [0, 0, 0, 0]));
       if (it.fill) { const f = it.fill, r = (f.angle * Math.PI) / 180; put(6, f.x, f.y, f.w, f.h); put(7, Math.cos(r), Math.sin(r), f.bare ? 1 : 0, 0); }
-      data[(n * ITEM_TEXELS + 7) * 4 + 3] = it.over ? Math.min(8, it.front ?? 0) : it.under ? -1 : 0;
     });
     this.u.uItems.value.needsUpdate = true;
     const glass = items.some((it) => it.alpha > 0.004 && it.alpha <= 0.996), solids = this.solid.geometry.index?.count ?? 0;
@@ -599,28 +596,73 @@ export class SolidScene {
    * Of two tops in one plane the graphics card cannot tell which is in front. So where there are some, it is told how far
    * everything is, once. Then all is painted, and the notes that lie over others are painted again over the rims and words
    * of those, one after the other as on the canvas. Nothing is moved for it: what stands before them all hides them as ever.
+   *
+   * What is seen through can be painted only once. So the one in front comes first, and each place keeps a number (in the
+   * stencil) that says who has it: twice its time where a solid note was painted again, one more where a see-through one
+   * was. Nothing that belongs under it is painted there any more. What only shades or rims a solid thing is not seen
+   * through one that is clearly before it (128), as where all is drawn at once.
    */
   show() {
     const { renderer, scene, camera, times, u } = this;
     this.frames++;
     if (!times || !this.solid.visible) { renderer.render(scene, camera); return; }
-    const depth = this.depths(), solid = this.solid.material as ShaderMaterial, glass = [this.glassDepth, this.glass].map((mesh) => mesh.material as ShaderMaterial);
-    const drawn = scene.children.filter((child) => child !== depth && child instanceof Mesh && child.visible), each = [this.solid, this.border, this.edges, this.stickers] as Object3D[];
+    const depth = this.depths(), solid = this.solid.material as ShaderMaterial, through = this.glassDepth.material as ShaderMaterial;
+    const drawn = scene.children.filter((child) => child !== depth && child instanceof Mesh && child.visible), each = [this.solid, this.border, this.edges, this.stickers] as Object3D[], late = [this.glassDepth, this.glass, this.glassLines, this.glassEdges, this.glassStickers] as Object3D[];
+    const render = (which: (child: Object3D) => boolean) => { for (const child of drawn) child.visible = which(child); renderer.render(scene, camera); };
+    const seen = drawn.includes(this.glass), clear = { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 60, depthWrite: false, stencilWrite: true }, hidden = drawn.filter((child) => child !== this.solid && !late.includes(child) && ((child as Mesh).material as ShaderMaterial).transparent) as Mesh[];
+    for (const mesh of hidden) Object.assign(mesh.material, { stencilWrite: seen, stencilFunc: EqualStencilFunc, stencilFuncMask: 128 });
     // (corners are rounded to a part of a pixel, so one plane is a little less one plane the more it is seen from the side)
-    Object.assign(solid, { depthWrite: false, polygonOffsetUnits: -30 });
-    for (const material of glass) Object.assign(material, BACK);
+    Object.assign(solid, { depthWrite: false, polygonOffsetUnits: -30, stencilWriteMask: 127, stencilZPass: ReplaceStencilOp });
     for (let time = 0; time <= times; time++) {
       u.uLayer.value = time;
       // Painted again it is as near as it truly is: the walls of what it covers end in its own plane, and their last row is under it.
-      solid.polygonOffsetFactor = time ? 0 : 0.9;
+      Object.assign(solid, { polygonOffsetFactor: time ? 0 : 0.9, stencilWrite: time > 0, stencilRef: 2 * time });
       renderer.autoClear = !time;
       depth.visible = !time;
-      for (const child of drawn) child.visible = each.includes(child) || (child === this.floor ? !time : time === times);
-      renderer.render(scene, camera);
+      if (seen && !time) {
+        // (the light's picture is made in the first of these, and has soft edges only if the floor is there)
+        (this.floor.material as ShaderMaterial).colorWrite = false;
+        render((child) => child === this.solid || child === this.floor);
+        (this.floor.material as ShaderMaterial).colorWrite = true;
+        u.uLayer.value = -1;
+        Object.assign(through, clear, { stencilRef: 128, stencilZPass: ReplaceStencilOp });
+        renderer.autoClear = depth.visible = false;
+        render((child) => child === this.glassDepth);
+        u.uLayer.value = 0;
+        render((child) => child === this.floor || (child !== this.solid && each.includes(child)));
+      } else render((child) => each.includes(child) || (child === this.floor ? !time : time === times && !late.includes(child)));
+    }
+    if (drawn.some((child) => late.includes(child))) {
+      const only = (mesh: Mesh) => render((child) => child === mesh), mine = { stencilWrite: true, stencilFunc: GreaterEqualStencilFunc };
+      if (seen) {
+        u.uLayer.value = -1;
+        // From here on everything is as far as it truly is. Where one is clearly before a solid note, that one's number says nothing about it.
+        Object.assign(depth.material, { polygonOffset: false });
+        depth.visible = true;
+        render(() => false);
+        Object.assign(depth.material, { polygonOffset: true });
+        depth.visible = false;
+        Object.assign(through, clear, { stencilZPass: ZeroStencilOp });
+        only(this.glassDepth);
+        Object.assign(through, { polygonOffset: false, depthWrite: true, stencilWrite: false });
+        only(this.glassDepth);
+        for (let time = times; time >= 0; time--) {
+          u.uLayer.value = time;
+          Object.assign(this.glass.material, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -32, stencilWrite: true, stencilFunc: GreaterStencilFunc, stencilRef: 2 * time + 1, stencilZPass: ReplaceStencilOp });
+          only(this.glass);
+        }
+      }
+      if (drawn.includes(this.glassLines)) only(this.glassLines);
+      for (let time = 0; time <= times; time++) {
+        u.uLayer.value = time;
+        for (const mesh of [this.glassEdges, this.glassStickers]) Object.assign(mesh.material, mine, { stencilRef: 2 * time + 1 });
+        render((child) => child === this.glassEdges || child === this.glassStickers);
+      }
     }
     for (const child of drawn) child.visible = true;
-    for (const material of glass) material.polygonOffset = false;
-    Object.assign(solid, BACK, { depthWrite: true });
+    for (const mesh of [this.glass, this.glassEdges, this.glassStickers]) Object.assign(mesh.material, { stencilWrite: false, polygonOffset: false });
+    for (const mesh of hidden) (mesh.material as ShaderMaterial).stencilWrite = false;
+    Object.assign(solid, BACK, { depthWrite: true, stencilWrite: false });
     renderer.autoClear = true;
     u.uLayer.value = -1;
   }

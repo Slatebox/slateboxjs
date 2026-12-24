@@ -24,7 +24,7 @@
   written as its own numbers in the same step. (A larger note pushed under small ones at their height carries them, and they
   come down when it is pulled away.) With layers apart, no other layer moves either. Of two notes as high as each other, the
   one painted later is seen where they share a place, and one in somebody's hand before all; what stands before them hides
-  them both.
+  them both. That goes for see-through notes, too: the one in front shows whole, without the rims and words of one under it.
 - Notes keep `solidKind`, `solidThickness`, `solidDepth`, `solidBase` and `solidForm`, and a slate keeps `space3d`; plans carry
   them as `solid` and `space3d`. The 2D canvas draws as before. Nothing of 3D is fetched by a page that does not import it,
   but for a small file that comes with a live room, which keeps an undo from taking these fields away.

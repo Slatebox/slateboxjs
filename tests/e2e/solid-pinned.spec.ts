@@ -179,3 +179,37 @@ test("the note in front is one color from edge to edge: no line where a note und
   expect(read).toBeGreaterThan(5000);
   expect(wrong).toEqual([]);
 });
+
+// (found by the same reader: tilted, wedges of one see-through note stood in the other, with the rims of what it covers)
+test("of see-through notes as high as each other the one in front shows whole, and no rim or word of one under it", async ({ page }) => {
+  test.setTimeout(120_000);
+  const player = new Player(page), wrong: string[] = [], forty = (id: string, x: number, y: number, fill: string, more: object = {}) => box(id, x, y, { w: 200, h: 130, thickness: 40, fill, ...more });
+  let read = 0;
+  await player.start();
+  for (const [what, clear] of [["all see-through", ["a", "b", "word", "front"]], ["a solid one before see-through ones", ["a", "b", "word"]], ["a see-through one between solid ones", ["b"]]] as const) {
+    // On the way down the front one: the end of the first note, a long one with words that lies half under it, and the edge of the second.
+    await player.open({ notes: [forty("a", 0, 0, "#ffc53d"), forty("b", 60, 150, "#2f6fed"), box("word", 50, 45, { w: 200, h: 70, thickness: 40, fill: "#f2715a", text: "WWWWWWWWWWWWW", ink: "#000000" }), forty("front", 40, 60, "#12a594")], lines: [] });
+    await page.evaluate(async (clear) => {
+      const { harness } = window as any;
+      harness.view.destroy();
+      for (const node of harness.slate.nodes) node.options.opacity = clear.includes(node.options.id) ? 0.5 : 1;
+      harness.mount();
+      while (!harness.view.opened || !harness.view.content.entries?.length) await new Promise((done) => setTimeout(done, 50));
+      await new Promise((done) => setTimeout(done, 1200));
+    }, clear as readonly string[]);
+    for (const tilt of [0, 30, 45, 62, 74]) for (const turn of [0, 25, 90, 200, 320]) for (const half of [120, 260, 700]) {
+      const { many, other }: { many: number; other: number } = await page.evaluate(([tilt, turn, half]) => {
+        const { harness: { view }, play } = window as any;
+        view.camera = { ...view.camera, tilt, turn, half, x: 140, y: -125, z: 40 };
+        view.content.place();
+        return play.across("front", 105, [-70, -180]);
+      }, [tilt, turn, half] as const);
+      read += many;
+      if (other) wrong.push(`${what}, tilt ${tilt}, turn ${turn}, ${half * 2} units high: ${other} of ${many} pixels have another color`);
+    }
+    await page.evaluate(() => { const { view } = (window as any).harness; view.camera = { ...view.camera, tilt: 45, turn: 25, half: 260 }; view.content.place(); view.draw(performance.now()); });
+    await page.screenshot({ path: test.info().outputPath(`${what.replace(/\W+/g, "-")}.png`) });
+  }
+  expect(read).toBeGreaterThan(8000);
+  expect(wrong).toEqual([]);
+});
