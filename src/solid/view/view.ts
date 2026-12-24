@@ -126,7 +126,7 @@ export class View implements SolidView {
 
     this.content = new Content(this.scene, options.phone, () => { if (this.opened || this.presenting) this.repaint(); });
     this.content.talk = this.mirror.talk = this.presenting;
-    if (!this.presenting) this.back.after((this.grid = new Grid(options.phone, Boolean(options.grid), () => this.content.corners(), () => this.content.space)).canvas);
+    if (!this.presenting) this.back.after((this.grid = new Grid(options.phone, this.scene.software, Boolean(options.grid), () => this.content.corners(), () => this.content.space)).canvas);
     this.signs = new Signs(layer(), options.phone ? 19 : 24);
     this.handles = new Handles(layer(), { grab: (kind, event) => this.grab(kind, event), nudge: (kind, steps, large) => this.nudge(kind, steps, large), typed: (kind, text) => this.typed(kind, text) });
     this.peers = new Peers(layer(), (x, y) => this.content.surfaceAt(x, y, this.camera.rise));
@@ -466,12 +466,13 @@ export class View implements SolidView {
     this.back.style.opacity = String(s.light);
     this.overlay(standing, lying, !more && !this.drag?.started);
     if (this.peers.draw((p) => project(s, this.screen, p), this.still() ? 1e4 : elapsed, this.screen)) more = true;
-    if (this.grid?.draw(s, this.screen, this.slow ? 1 : this.ratio, elapsed, this.still())) more = true;
+    // (it may have a few frames more to go than the picture, which rests without waiting for them)
+    const lines = this.grid?.draw(s, this.screen, this.drawnAt || this.ratio, elapsed, this.still() || this.slow > 0);
     this.root.dataset.state = more || this.rising || this.drag?.started ? "moving" : "still";
     this.root.dataset.tilt = String(Math.round(s.tilt));
     this.watchSpeed(now, more || Boolean(this.drag?.started));
     this.last = more || this.drag ? now : 0;
-    if (more) this.invalidate();
+    if (more || lines) this.invalidate();
     done?.();
   }
 

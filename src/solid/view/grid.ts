@@ -62,7 +62,7 @@ class Turns { at = -1; seen = 0;
 
 export class Grid {
   readonly canvas = document.createElement("canvas");
-  private readonly pen = this.canvas.getContext("2d");
+  private readonly pen: CanvasRenderingContext2D | null;
   private wanted: boolean; private shown = 0;
   /** The box of all that is drawn, asked for again once something has moved. */
   private box: { min: V3; max: V3 } | null = null; private stale = true;
@@ -74,8 +74,10 @@ export class Grid {
   private ink: Rgb = [0, 0, 0]; private strong = { line: 0, fifth: 0, arrow: 0, number: 0 };
   private last = "";
 
-  constructor(private readonly phone: boolean, on: boolean, private readonly corners: () => V3[], private readonly space: () => SolidModel["space"]) {
+  /** `software`: there is no graphics chip. Then lines are drawn in memory, twice as fast as by what stands in for one, and in as few frames as can be. */
+  constructor(private readonly phone: boolean, private readonly software: boolean, on: boolean, private readonly corners: () => V3[], private readonly space: () => SolidModel["space"]) {
     this.wanted = on;
+    this.pen = this.canvas.getContext("2d", { willReadFrequently: software });
     this.canvas.setAttribute("aria-hidden", "true");
     this.canvas.style.pointerEvents = "none";
   }
@@ -98,6 +100,7 @@ export class Grid {
   draw(s: CameraState, screen: Screen, ratio: number, ms: number, calm: boolean): boolean {
     const { pen, canvas } = this;
     if (!pen) return false;
+    calm ||= this.software;
     let more = false;
     const goal = Number(this.wanted);
     if (this.shown !== goal) { this.shown = calm ? goal : goal ? Math.min(1, this.shown + ms / 200) : Math.max(0, this.shown - ms / 140); more = this.shown !== goal; }

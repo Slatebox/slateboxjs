@@ -26,8 +26,8 @@ beforeEach(() => { drawn = { lines: [], words: [], clears: 0 }; vi.spyOn(HTMLCan
 const box = (x0: number, x1: number, y0: number, y1: number, top: number): V3[] => [0, top].flatMap((z) => [x0, x1].flatMap((x) => [y0, y1].map((y): V3 => [x, y, z])));
 const units: SolidModel["space"] = { mmPerUnit: null, unit: "mm", thickness: null };
 const look = (more: Partial<CameraState> = {}): CameraState => ({ ...FLAT, x: 300, y: -200, half: 400, light: 1, turn: 27, tilt: 60, ...more });
-function made({ points = box(0, 600, -400, 0, 190), space = units, on = true, phone = false, color = "#ffffff" } = {}) {
-  const now = { points, space }, grid = new Grid(phone, on, () => now.points, () => now.space);
+function made({ points = box(0, 600, -400, 0, 190), space = units, on = true, phone = false, software = false, color = "#ffffff" } = {}) {
+  const now = { points, space }, grid = new Grid(phone, software, on, () => now.points, () => now.space);
   grid.dress(slate([]), color);
   return { grid, now, draw: (s = look(), ms = 16, calm = true) => grid.draw(s, screen, 1, ms, calm) };
 }
@@ -133,6 +133,17 @@ describe("the grid of the 3D view", () => {
     draw(look(), 16, true);
     expect((grid as any).sides[0]).toBeLessThanOrEqual(-900);
     expect(draw(look(), 16, true)).toBe(false);
+  });
+
+  it("without a graphics chip draws in memory, and changes in one frame", () => {
+    const { grid, now, draw } = made({ software: true });
+    expect(vi.mocked(HTMLCanvasElement.prototype.getContext).mock.lastCall).toEqual(["2d", { willReadFrequently: true }]);
+    draw(look(), 16, false);
+    now.points = box(-900, 600, -400, 0, 190); grid.moved();
+    expect(draw(look(), 16, false)).toBe(false);
+    expect((grid as any).sides[0]).toBeLessThanOrEqual(-900);
+    made();
+    expect(vi.mocked(HTMLCanvasElement.prototype.getContext).mock.lastCall).toEqual(["2d", { willReadFrequently: false }]);
   });
 
   it("draws nothing without light, in perspective, on an empty slate and when it is off, and no more than a few hundred lines ever", () => {
