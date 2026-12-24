@@ -130,6 +130,11 @@ export declare class Content {
     cutOf: (noteId: string) => Cut | undefined;
     /** A whole build of the slate itself: every part it has. */
     setBuild(parts: Map<string, Part>, build: Pick<SolidBuild, "cuts" | "flats" | "lines" | "space" | "layers">): void;
+    private layers;
+    /** How far each note's layer is moved when layers are apart. While they are, it stays: whatever is moved, by whomever, no other note goes anywhere, and the note itself is where the hand let go of it. */
+    private stays;
+    /** Layers are about to come apart: from where the slate has them now. */
+    partLayers(): void;
     private setLayers;
     private corner;
     setGhost(ghost: SolidGhost, parts: Part[], lines: SolidLine[]): void;
@@ -163,6 +168,7 @@ export declare class Content {
     kept: (ids: string[], dx: number, dy: number, to?: Map<string, number>) => Map<string, Kept>;
     private changeOf;
     private moveOf;
+    private moveOfEntry;
     private placeOf;
     /** Where each note comes in the slate's order of painting. */
     private ranks;
@@ -198,9 +204,9 @@ export declare class Content {
     private front;
     /**
      * Of tops in one plane the graphics card cannot tell which is in front, and tears the place they share. No height is
-     * changed for it: what the canvas paints later is in front here, too, and what is in somebody's hand before all.
-     * What lies higher over one of them comes along, so that it is never behind it. Boxes are enough to go by: a number too
-     * many does no harm.
+     * changed for it: what the canvas paints later is painted later here, too (scene.ts, show), and what is in somebody's
+     * hand last. What lies higher over one of them comes with it. Boxes are enough to go by: a number too many does no harm.
+     * `over`, `under`: whether an entry itself lies over another in its plane, or under one.
      */
     private fronts;
     private items;
