@@ -58,7 +58,7 @@ export function buildGuideIndex(boxes: GuideBox[]): GuideIndex {
 }
 
 /** The first stop at or above `v` (binary search). */
-const lowerBound = (stops: Float64Array, v: number): number => {
+export const lowerBound = (stops: Float64Array, v: number): number => {
   let lo = 0;
   let hi = stops.length;
   while (lo < hi) {
@@ -201,6 +201,15 @@ function begin(node: any): Session {
   return s;
 }
 
+/** Whether the slate's own color is a dark one. */
+export const darkSlate = (slate: any): boolean => {
+  const bg = slate.options?.containerStyle?.backgroundColor;
+  return /^#[0-9a-f]{3,6}$/i.test(bg || "") && whiteOrBlack(bg) === "#ffffff";
+};
+
+/** A guide reads on any background: magenta on a light slate (apart from the selection's blue), pink on a dark one. */
+export const guideColor = (dark: boolean): string => (dark ? "#ff6fae" : "#e5177b");
+
 function draw(slate: any, s: Session, lines: GuideLine[], zoom: number): void {
   if (!lines.length && !s.group) return;
   if (!s.group) {
@@ -209,9 +218,7 @@ function draw(slate: any, s: Session, lines: GuideLine[], zoom: number): void {
     s.group = canvas.group().attr({ "pointer-events": "none", "data-sb-guides": "" });
   }
   s.group.front?.();
-  const bg = slate.options?.containerStyle?.backgroundColor;
-  // A guide reads on any background: magenta on a light slate (apart from the selection's blue), pink on a dark one.
-  const color = /^#[0-9a-f]{3,6}$/i.test(bg || "") && whiteOrBlack(bg) === "#ffffff" ? "#ff6fae" : "#e5177b";
+  const color = guideColor(darkSlate(slate));
   const w = 1 / zoom;
   lines.slice(0, 6).forEach((ln, i) => {
     let el = s.lines[i];

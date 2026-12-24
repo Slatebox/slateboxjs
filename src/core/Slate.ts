@@ -2318,7 +2318,7 @@ export class Slate {
     if (!this.selectedNodes.includes(node)) {
       // Select the node (which will enable its resize/rotate)
       this.selectNodes([node], false);
-    }
+    } else this.queueSelectionDecorationRefresh(); // (unlocked while selected: its handles come back)
   }
 
   /** Disable resize/rotate for a specific node. */

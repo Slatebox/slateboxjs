@@ -77,12 +77,24 @@
   browser's own and broke text on a path.
 - `slateboxjs/canvas` fetches Optimize Layout the first time it is asked for, so the notes move a moment later.
 
+- Guides while a note, or several, is turned by its rotate button, in the look of the drag guides: a dashed line through its
+  middle at 0, 45, 90 degrees and so on (with Shift at each 15), one on both notes where it is parallel or square to
+  another turned note in view, and one where an edge lines up. With `viewPort.snapToObjects` a pointer at speed is held
+  within 3 degrees of them; going slowly reaches every degree, and Alt or `viewPort.alignmentGuides: false` turns them off.
+- Two clicks or taps on the rotate button set a note to 0 degrees, as one undo step. Several notes turned as one are turned
+  back as one, so a row is a row again; notes tilted one by one are set upright where they stand. The 0 key does it too
+  (as Home does), and a selection's button now takes the arrow keys as one note's does.
+
 ### Fixed
 
 - A board's card let go is seen where it lands. The last card of a column went behind the board's columns until something
   else on the board was drawn again.
 - Bottom-aligned words with their own line height that must shrink to fit a custom shape stay on the shape's bottom edge
   again, and no longer reach past the shape.
+- Several notes turned as one reach everybody with their angles. Teammates saw them move and stay upright until they opened
+  the slate again.
+- A click on the rotate button no longer turns the note by a degree. A teammate's turn past 180 degrees goes the short way.
+- A locked note shows no resize or rotate handles when it is selected again, and could be turned and resized by them.
 - Someone who opens a slate in a room keeps the notes a host saved after the room's last undo. They were gone from that
   person's screen, and from the slate at their next save, when the host stored the slate without its undo marker
   (`options.collabBaseline`). It takes a host that answers `onStoredNotes`; an undo says which notes it takes away

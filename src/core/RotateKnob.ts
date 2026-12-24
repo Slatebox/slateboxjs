@@ -10,14 +10,40 @@
  * Every size here is in screen pixels: the overlay lives in the root SVG, whose
  * viewBox carries the zoom, so sizes are divided by the root's screen scale and the
  * knob looks the same at every zoom.
+ *
+ * What a turn shows and what two clicks on the knob do (guides, the angle beside the pointer, straightening) is
+ * turning.ts, a chunk of its own that the knob fetches the first time a pointer or the keyboard comes to it.
  */
 
 type Pt = [number, number];
+type XY = { x: number; y: number };
 
 // The knob's size table and the zoom relayout live in knobBasics.ts: the slate reads them from the start, while this
 // module waits with a selected note's handles (core/resizeRotateLazy.ts in slateboxjs/canvas).
 import { KNOB_HIDE_BELOW, KNOB_HIT, KNOB_HIT_SMALL, KNOB_OFFSET, KNOB_OFFSET_SMALL, KNOB_SIZE, KNOB_SIZE_SMALL, KNOB_SMALL_BELOW } from "./knobBasics";
 export { KNOB_HIDE_BELOW, KNOB_HIT, KNOB_HIT_SMALL, KNOB_OFFSET, KNOB_OFFSET_SMALL, KNOB_SIZE, KNOB_SIZE_SMALL, KNOB_SMALL_BELOW, relayoutRotateKnobs } from "./knobBasics";
+
+type Turning = typeof import("./turning");
+let turning: Turning | null = null;
+/** Run `fn` with turning.ts: now when it is here, else once it lands. Without it a note still turns, with no guides. */
+export function withTurning(fn?: (m: Turning) => void): void {
+  if (turning) return fn?.(turning);
+  import("./turning").then((m) => fn?.((turning = m)), () => {});
+}
+
+/** Whether this person may turn `node` now: not on a view-only slate, not a locked note, nor one its host holds. */
+export const mayTurn = (slate: any, node: any): boolean =>
+  !slate?.isReadOnly?.() && !slate?.isCommentOnly?.() && !node.options?.isLocked && slate?.capabilitiesOf?.(node)?.canRotate !== false;
+
+/** Say a knob's angle to a screen reader: a slider that has the focus reads out its value when it changes. */
+export function sayAngle(el: Element, angle: number): void {
+  const a = Math.round(normalizeAngle(angle));
+  el.setAttribute("aria-valuemin", "-180");
+  el.setAttribute("aria-valuemax", "180");
+  el.setAttribute("aria-valuenow", String(a));
+  el.setAttribute("aria-valuetext", `${a} degrees`);
+}
+
 /** Shift snaps to this step (tldraw, Excalidraw and FigJam all use 15°). */
 export const SHIFT_STEP = 15;
 /** On touch the angle sticks to a right angle when this close to it. */
@@ -50,6 +76,13 @@ export interface RotationSnap {
   coarse?: boolean;
 }
 
+/** The angle a rotate gesture's pointer asks for, before any snap (see rotationFromPointer). */
+export function pointerAngle(startAngle: number, centre: XY, grab: XY, p: XY): number {
+  const from = Math.atan2(grab.y - centre.y, grab.x - centre.x);
+  const to = Math.atan2(p.y - centre.y, p.x - centre.x);
+  return startAngle + ((to - from) * 180) / Math.PI;
+}
+
 /**
  * The note's absolute angle for a pointer position during a rotate gesture.
  *
@@ -60,14 +93,12 @@ export interface RotationSnap {
  */
 export function rotationFromPointer(
   startAngle: number,
-  centre: { x: number; y: number },
-  grab: { x: number; y: number },
-  p: { x: number; y: number },
+  centre: XY,
+  grab: XY,
+  p: XY,
   snap: RotationSnap = {},
 ): number {
-  const from = Math.atan2(grab.y - centre.y, grab.x - centre.x);
-  const to = Math.atan2(p.y - centre.y, p.x - centre.x);
-  return snapAngle(startAngle + ((to - from) * 180) / Math.PI, snap);
+  return snapAngle(pointerAngle(startAngle, centre, grab, p), snap);
 }
 
 /** Apply the snap rules to a raw angle, and normalise it. */
@@ -136,7 +167,7 @@ export function chooseKnobSide(clearAt: (side: KnobSide) => number, of: number):
  * (the slate's own drawing). A host panel over the canvas, the bird's-eye view, or
  * the canvas clipped under a panel beside it, makes a point not clear.
  */
-export function clearPoints(points: { x: number; y: number }[], canvas: Element | null | undefined): number {
+export function clearPoints(points: XY[], canvas: Element | null | undefined): number {
   if (typeof document === "undefined" || typeof document.elementFromPoint !== "function" || !canvas) return points.length;
   const vw = window.innerWidth || 0;
   const vh = window.innerHeight || 0;
@@ -229,6 +260,7 @@ export function createRotateKnob(group: any) {
   el.style.filter = "drop-shadow(0 1px 2px rgba(0,0,0,.28))";
   el.setAttribute("data-rotate-knob", "");
   el.setAttribute("aria-label", "Rotate");
+  el.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "title")).textContent = "Drag to rotate. Double-click to straighten.";
   const paint = () => {
     const state = el.getAttribute("data-state");
     const knob = el.querySelector("circle");
@@ -238,7 +270,15 @@ export function createRotateKnob(group: any) {
     icon?.setAttribute("stroke", state ? "#fff" : BLUE);
   };
   (el as any).__paintKnob = paint;
+  // The system's own double click counts too, for a person whose clicks are set slower than ours (tapped, turning.ts).
+  // Nothing under the knob hears of it.
+  el.addEventListener("dblclick", (e) => {
+    e.stopPropagation();
+    (el as any).__twice = true;
+  });
+  el.addEventListener("focus", () => withTurning());
   el.addEventListener("pointerenter", () => {
+    withTurning();
     if (el.getAttribute("data-state") !== "active") el.setAttribute("data-state", "hover");
     paint();
     (group as any).__relayout?.();
@@ -323,49 +363,8 @@ function knobSide(el: SVGGElement, points: Pt[], s: number, m: KnobMetrics): Kno
   }
 }
 
-/**
- * A small dark pill beside the pointer that shows the live angle while rotating.
- * A fixed-position div outside the SVG, so it is immune to zoom and never exported.
- */
-export class AngleReadout {
-  private el: HTMLDivElement | null = null;
-
-  /**
-   * @param coarse - a finger: the pill goes above the touch point, where the hand
-   *                 does not cover it (a mouse: below and to the right)
-   */
-  show(angle: number, clientX: number, clientY: number, coarse = false) {
-    if (typeof document === "undefined") return;
-    if (!this.el) {
-      const el = document.createElement("div");
-      el.className = "slatebox-rotate-readout";
-      el.setAttribute("aria-hidden", "true");
-      el.style.cssText =
-        "position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;" +
-        "padding:3px 8px;border-radius:999px;background:#1b1f1d;color:#fff;" +
-        "font:600 12px/16px system-ui,-apple-system,'Segoe UI',sans-serif;" +
-        "font-variant-numeric:tabular-nums;box-shadow:0 2px 6px rgba(0,0,0,.3);white-space:nowrap";
-      document.body.appendChild(el);
-      this.el = el;
-    }
-    this.el.textContent = `${Math.round(angle)}°`;
-    const w = this.el.offsetWidth || 40;
-    const h = this.el.offsetHeight || 22;
-    const vw = window.innerWidth || 0;
-    const vh = window.innerHeight || 0;
-    const x = Math.max(4, Math.min(coarse ? clientX - w / 2 : clientX + 24, vw - w - 4));
-    const y = Math.max(4, Math.min(coarse ? clientY - 56 - h : clientY + 24, vh - h - 4));
-    this.el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
-  }
-
-  hide() {
-    this.el?.remove();
-    this.el = null;
-  }
-}
-
 /** Client coordinates of a mouse or touch event (touch end uses changedTouches). */
-export function clientPoint(ev: any): { x: number; y: number } | null {
+export function clientPoint(ev: any): XY | null {
   const t = ev?.touches?.[0] ?? ev?.changedTouches?.[0];
   const src = t ?? ev;
   const x = src?.clientX, y = src?.clientY;

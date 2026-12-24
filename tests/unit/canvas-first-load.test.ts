@@ -82,7 +82,9 @@ describe('slateboxjs/canvas first load', () => {
       expect(readdirSync(dist).some(name => new RegExp(`^canvas-${part}-.*\\.mjs$`).test(name))).toBe(true)
       expect(shared).toMatch(new RegExp(`import\\(["']\\./canvas-${part}-[^"']+\\.mjs["']\\)`))
     }
-    // The knob's drawing and angle readout (RotateKnob.ts) are the chunk the knob shares with a note's handles.
+    // The knob's drawing (RotateKnob.ts) is the chunk the knob shares with a note's handles; the guides, the angle beside
+    // the pointer and straightening (turning.ts) come when a pointer reaches a knob.
+    expect(readdirSync(dist).some(name => /^canvas-turning-.*\.mjs$/.test(name))).toBe(true)
     expect(readdirSync(dist).some(name => /^canvas-RotateKnob-.*\.mjs$/.test(name))).toBe(true)
     expect(shared).not.toContain('svg_select_handle_rot_knob')
     expect(shared).not.toContain('slatebox-rotate-readout')
