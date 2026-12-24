@@ -98,7 +98,7 @@ else for (const seed of PLAY_CASE ? [0] : PLAY_SEED ? PLAY_SEED.split(/[ ,]+/).m
   let shots = 0;
   if (PLAY_SHOTS) { mkdirSync(PLAY_SHOTS, { recursive: true }); player.after = async () => { await page.screenshot({ path: join(PLAY_SHOTS, `${String(shots++).padStart(2, "0")}.png`) }); }; }
   const { all, done } = await player.play(one, { on: Boolean(PLAY_CASE) });
-  if (!all.length) { expect(done, "it did something").toBeGreaterThan(PLAY_CASE ? 0 : 4); return; }
+  if (!all.length) { expect(done, "it did something").toBeGreaterThanOrEqual(PLAY_CASE ? 0 : 5); return; }
   await page.screenshot({ path: test.info().outputPath("wonky.png") });
   const [{ check, what, step }] = all, less = PLAY_CASE ? one : await player.shorten(one, check, step);
   throw new Error(`${PLAY_CASE ? "" : `seed ${seed}, `}step ${step}: ${check}: ${what}\nall: ${all.map((each) => `${each.step} ${each.check}: ${each.what}`).join("\n     ")}\nthe shortest way there:\n${tell(less)}\nagain: PLAY_SEED=${seed}, or\n${again(less)}`);

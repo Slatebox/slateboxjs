@@ -17,9 +17,9 @@ export class Player {
   after?: () => Promise<unknown>;
   /** Where the slate in 3D is in the window. */
   room = { left: 0, top: 0, right: 1200, bottom: 800 };
-  constructor(readonly page: Page) {
+  constructor(readonly page: Page, /** What such a page says anyway. */ private readonly usual = /^$/) {
     page.on("pageerror", (error) => this.wrong.push(error.message.slice(0, 300)));
-    page.on("console", (message) => { if (message.type() === "error" || (message.type() === "warning" && /shader|webgl|could not/i.test(message.text()))) this.wrong.push(message.text().slice(0, 300)); });
+    page.on("console", (message) => { if (!this.usual.test(message.text()) && (message.type() === "error" || (message.type() === "warning" && /shader|webgl|could not/i.test(message.text())))) this.wrong.push(message.text().slice(0, 300)); });
   }
   async start() {
     await this.page.goto("/tests/harness/solid-view/index.html?bare&wait");
@@ -42,15 +42,17 @@ export class Player {
   }
   /** Only this note is chosen, whatever was. */
   private async choose(id: string, touch = false) {
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       const [chosen, many] = await this.page.evaluate((id) => { const s = (window as any).harness.view.content.selected; return [s.has(id), s.size]; }, id);
       if (chosen && many === 1) return true;
+      // (from far away a finger beside a small note meets the arrows of the last one, as the browser helps it to: then this can't be done)
+      if (i === 3) break;
       if (chosen) { await this.page.evaluate(() => (window as any).harness.view.root.focus()); await this.page.keyboard.press("Escape"); }
       if (!(await this.tap(id, { touch }))) return false;
       // Two taps on one place are a double-click, which opens the note in 2D.
       await this.page.evaluate(() => { (window as any).harness.view.lastTap = { at: 0, id: "", x: 0, y: 0 }; });
     }
-    return true;
+    return false;
   }
 
   // What a page has its own way for: the walk in the real app (play-walk.mjs) has others.
