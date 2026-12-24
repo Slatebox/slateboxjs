@@ -29,7 +29,8 @@ vec4 linkAt(float n, int k) { int i = int(n + .5) * ${LINE_TEXELS} + k; return t
 // Where a note is now: its middle, its foot, and how much of its height it has.
 vec4 standAt(float n) { vec4 size = noteAt(n, 3); return vec4(itemAt(n, 0).xy, along(noteAt(n, 0), size.x), along(noteAt(n, 1), size.y)) + vec4(noteAt(n, 5).xyz * uSpread, 0.); }
 vec4 gBody = vec4(0.), gMore = vec4(0.);
-// A thing that stands swings up about its own foot line, further with every bit of its height.
+// A thing that stands swings up about its own foot line, further with every bit of its height; with the little it has lying flat (LEAST in ../solid-bodies.ts) not at all, or the far end of a large picture is over what lies on it.
+float upright(float w) { return clamp((w - .002) / .998, 0., 1.); }
 vec3 swung(vec3 p, float k) {
   if (gBody.x <= 0.) return p;
   float t = gBody.x * k, c = cos(t), s = sin(t); vec2 up = vec2(sin(gMore.x), cos(gMore.x)); float y = dot(p.xy, up);
@@ -40,7 +41,7 @@ float lineUp(vec4 at, float over, float flat0) { return mix(flat0, at.z + over *
 // where: placeAt() of the same thing, which says how it stands.
 vec3 standOn(vec4 where, vec3 p) {
   p.z *= where.w;
-  if (gBody.x > 0.) { float k = min(1., where.w); vec2 up = vec2(sin(gMore.x), cos(gMore.x)); p.xy -= up * gBody.y; p = swung(p, k); p.xy += up * (gBody.y + gBody.z * k); }
+  if (gBody.x > 0.) { float k = upright(where.w); vec2 up = vec2(sin(gMore.x), cos(gMore.x)); p.xy -= up * gBody.y; p = swung(p, k); p.xy += up * (gBody.y + gBody.z * k); }
   return p + where.xyz;
 }
 #define onItem(where, p) standOn(where, p)

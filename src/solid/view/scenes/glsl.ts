@@ -31,7 +31,7 @@ export const everyVertex = (own: string) => {
 
 /** The surface: its back has the light and the colors of its front. vTurns: .25 where the back is the front turned over, .15 where only left for right, else the front seen through, as cut from paper; 1 more for a drawing in relief, whose front stays as it lies. Its walls go with the side that is looked at. */
 export const surface = {
-  vertex: (own: string) => swaps(own, [["void main() {", "flat varying float vTurns; varying float vSee;\nvoid main() {"], ["vRim = rim;", "vRim = rim; vTurns = noteAt(item, 6).w; vSee = dot(swung(vec3(0., 0., 1.), min(1., where.w)), toEye(p));"]]),
+  vertex: (own: string) => swaps(own, [["void main() {", "flat varying float vTurns; varying float vSee;\nvoid main() {"], ["vRim = rim;", "vRim = rim; vTurns = noteAt(item, 6).w; vSee = dot(swung(vec3(0., 0., 1.), upright(where.w)), toEye(p));"]]),
   fragment: (own: string) => swaps(own, [
     ["void main() {\n  vec3 n = normalize(vN), now = normalize(vNow), base = vColor.rgb;", /* glsl */ `flat varying float vTurns; varying float vSee; uniform float uFace; uniform vec3 uTint;
 vec4 paint(vec2 at) { return texture2D(uFills, vUv.xy + at * vUv.zw); }
@@ -52,7 +52,7 @@ export const words = (own: string) => swaps(own, [
   ["void main() {", "attribute vec2 mid; uniform float uFace;\nvoid main() {\n  bool back = false;"],
   ["if (kind == 3.) color.a /=", "if (kind == 0. && uThrough < 1. && noteAt(more.y, 5).w > .5) color.a = min(.99, color.a / uThrough);\n  if (kind == 3.) color.a /="],
   ["vec2 q = box.xy + vec2(c.x * more.z + c.y * more.w, -c.x * more.w + c.y * more.z); float z = more.x;", /* glsl */ `vec2 right = vec2(more.z, -more.w), over = vec2(more.w, more.z), from = box.xy - mid + right * c.x + over * c.y, up = vec2(sin(gMore.x), cos(gMore.x)); float z = more.x;
-    bool drum = gBody.w > 0.; vec3 front = swung(drum ? vec3(-up * cos(gBody.x), sin(gBody.x)) : vec3(0., 0., 1.), min(1., where.w));
+    bool drum = gBody.w > 0.; vec3 front = swung(drum ? vec3(-up * cos(gBody.x), sin(gBody.x)) : vec3(0., 0., 1.), upright(where.w));
     float see = dot(front, toEye(onItem(where, vec3(mid, 0.)))); back = see < 0. && kind < 1.5;
     float around = kind > 1.5 ? 1. : (back ? 1. - uFace : uFace) > .5 ? -1. : 1.;
     vec2 q = mid + right * dot(from, right) * (back ? -around : around) + over * dot(from, over) * around;

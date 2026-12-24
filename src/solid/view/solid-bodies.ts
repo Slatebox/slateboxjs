@@ -373,7 +373,7 @@ export class Bodies {
   corners(i: number, tall: number): V3[] | null {
     const one = this.worn[i];
     if (!one || /piece|refused/.test(one.body.kind)) return one ? [] : null;
-    const { min, max, raw } = one.body, [hinge, foot, shift, , angle] = this.numbers(i), k = Math.min(1, tall), cos = Math.cos(hinge * k), sin = Math.sin(hinge * k), ux = Math.sin(angle), uy = Math.cos(angle), c = raw ? 1 : Math.cos(one.angle), s = raw ? 0 : Math.sin(one.angle), out: V3[] = [];
+    const { min, max, raw } = one.body, [hinge, foot, shift, , angle] = this.numbers(i), k = Math.min(1, Math.max(0, (tall - LEAST) / (1 - LEAST))), cos = Math.cos(hinge * k), sin = Math.sin(hinge * k), ux = Math.sin(angle), uy = Math.cos(angle), c = raw ? 1 : Math.cos(one.angle), s = raw ? 0 : Math.sin(one.angle), out: V3[] = [];
     for (const u of [min[0], max[0]]) for (const v of [min[1], max[1]]) for (const z of [Math.min(0, min[2]), max[2] * (one.thin ?? 1)]) {
       const x = u * c + v * s + (raw ? 0 : one.x), y = v * c - u * s + (raw ? 0 : one.y), h = (z + one.high) * tall;
       if (!hinge) { out.push([x, y, h]); continue; }

@@ -30,7 +30,7 @@ void main() {
   if (whole && color.a < .996) color.a *= smoothstep(.01, .09, where.w);
   if (!passes(color.a)) { gl_Position = NOWHERE; return; }
   vec3 p = onItem(where, position);
-  vN = way.xyz; vNow = swung(way.xyz, min(1., where.w)); vUp = way.w; vColor = color; vP = p; vRim = rim; vAt = pic; vUv = fillAt(item);
+  vN = way.xyz; vNow = swung(way.xyz, upright(where.w)); vUp = way.w; vColor = color; vP = p; vRim = rim; vAt = pic; vUv = fillAt(item);
   vMark = vec2(mark.a > .1 && mark.a < .75 ? 1. : 0., (size.x + size.y * uLight) * THIN(item));
   vLine = itemAt(item, 3); vLine.a *= step(.01, size.x + size.y) * step(vUv.z, 0.);
   // The small steps of a drawing do not darken each other.
@@ -106,7 +106,7 @@ void main() {
     if (gBody.w > 0. && kind == 0.) { float x = (dot(q, vec2(cos(gMore.x), -sin(gMore.x))) - gMore.y) / gBody.w; z *= sqrt(max(0., 1. - x * x)); face = vec3(cos(gMore.x) * x, -sin(gMore.x) * x, sqrt(max(0., 1. - x * x))); }
     p = onItem(where, vec3(q, z)) + vec3(0., 0., kind == 3. ? .004 : .05);
     if (kind == 0. && gBody.x > 0.) p += toEye(p) * (gBody.w > 0. ? 1.6 : .8) * min(1., where.w);
-    face = swung(face, min(1., where.w));
+    face = swung(face, upright(where.w));
     if (gBody.x > 0. && on.z >= 0.) { float by = smoothstep(.1, .6, dot(face, normalize(uKey3))); vGraze = gBody.w > 0. ? vec2(.75 - .75 * by, by) : vec2(0., mix(.25, 1., by)); }
   }
   vUv = uv4.xy + vec2(position.x + .5, .5 - position.y) * uv4.zw; vFade = fade * color.a; vKind = kind == 3. ? 1. : kind;

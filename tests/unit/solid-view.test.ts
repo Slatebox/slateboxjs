@@ -740,6 +740,14 @@ describe("presenting", () => {
     expect(frame.stage.bodies.lines).toBeGreaterThan(on + 0.005);
     expect(frame.stage.bodies.lines).toBeLessThan(web.foot + frame.view.content.parts.get("web")!.thickness * web.tall - 0.005);
   });
+  it("has what will stand up lie wholly flat before that: the far end of a large picture is not over what lies on it", async () => {
+    const photo = noteOf("photo", 0, 0, 780, 546, { shape: "rectangle", image: "data:image/png;base64,iVBORw0KGgo=", imageFit: "cover", solidKind: "add", solidThickness: 60 }), { stage, view } = await present({ slate: drawnSlate([photo]) });
+    await view.shot({ frame: frame2d, rise: 0 }, { ms: 0 });
+    const i = view.content.index.get("p:photo")!, { body } = stage.bodies.worn[i], { tall } = stage.noteNow("p:photo"), tops = (share: number) => Math.max(...stage.bodies.corners(i, share).map((p: number[]) => p[2]));
+    expect(body.hinge).toBeGreaterThan(1);
+    expect(tops(tall)).toBeCloseTo(body.max[2] * tall, 6);
+    expect(tops(1)).toBeGreaterThan(400);
+  });
   it("sets out from its own frame, flat, when the first shot has a way to go", async () => {
     const { scene, view } = await present();
     void view.shot(shot, { ms: 500 });
