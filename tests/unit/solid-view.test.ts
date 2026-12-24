@@ -533,6 +533,45 @@ describe("what the flat slate shows, seen in 3D", () => {
     expect(topOf(item("high"))).toBeGreaterThan(topOf(item("low")) + 1);
     spy.mockRestore();
   });
+  describe("a smart component's board, which is no note", () => {
+    const board = (title: string, box: object | null, more = {}) => ({ model: { kind: "workshop", workshop: { title } }, ...(box && { box }), ...more });
+    const withBoards = (notes = [note("a", 0, 0, 100, 100)], more = {}) => ({ ...slateOf(notes, null), creative: board("Retro", { x: 200, y: 0, width: 700, height: 450 }), boards: { b2: board("Votes", { x: 1000, y: 100, width: 300, height: 200 }), b3: board("Plan", null, { origin: { x: 0, y: 600 } }) }, ...more }) as unknown as StoredSlate;
+    /** Where each lies: its middle on the slate, its size, and how high. */
+    const boards = (scene: any) => ([...scene.stickers as Sticker[]]).filter(({ item }) => !scene.items[item].shape).map(({ item, w, h }) => { const [x, y, z] = scene.items[item].at; return { x, y: -y, w, h, z }; });
+    it("lies where the canvas draws it, the first and every further one, each under its own title and in view", async () => {
+      const said: string[] = [], pen: any = new Proxy({}, { get: (_, key) => (key === "measureText" ? (text: string) => ({ width: text.length * 7 }) : key === "fillText" ? (text: string) => said.push(text) : () => undefined), set: () => true });
+      vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(pen);
+      const { scene, view } = await mount({ slate: withBoards() }, createStubEngine(resolveSolids));
+      // (the last says no size, so it has a usual one at its own place)
+      expect(boards(scene)).toEqual([{ x: 550, y: 225, w: 700, h: 450, z: 0 }, { x: 1150, y: 200, w: 300, h: 200, z: 0 }, { x: 320, y: 800, w: 640, h: 400, z: 0 }]);
+      for (const title of ["Retro", "Votes", "Plan"]) expect(said).toContain(title);
+      view.view("top");
+      await settle();
+      const { x, y, width, height } = view.frame2d();
+      expect(x).toBeLessThan(0);
+      expect(x + width).toBeGreaterThan(1300);
+      expect(y + height).toBeGreaterThan(1000);
+    });
+    it("lies on a note that holds it, and a small note in its place stands through it", async () => {
+      penned();
+      const { scene, item } = await mount({ slate: withBoards([note("frame", 150, -50, 900, 600), note("small", 300, 100, 60, 60, { backgroundColor: "#ffcc00" })], { boards: {} }) }, createStubEngine(resolveSolids));
+      expect(boards(scene)[0].z).toBeCloseTo(topOf(item("frame")), 3);
+      expect(topOf(item("small"))).toBeGreaterThan(boards(scene)[0].z + 1);
+    });
+    it("is not chosen or moved here: a drag on it turns the slate, and two quick taps open it in 2D", async () => {
+      penned();
+      const { view, on, at, drag, click } = await mount({ slate: withBoards() }, createStubEngine(resolveSolids)), here = at(550, 225), turn = view.camera.turn;
+      drag(here, { x: here.x + 60, y: here.y })();
+      await settle();
+      expect(view.camera.turn).not.toBeCloseTo(turn);
+      now += 1000;
+      const again = at(550, 225);
+      click(again);
+      expect(view.content.selected.size).toBe(0);
+      click(again);
+      expect([on.onSelect.mock.calls, on.onEdit.mock.calls, on.onDrag.mock.calls.filter(([what]) => what), on.onOpenIn2D.mock.calls]).toEqual([[], [], [], [["main"]]]);
+    });
+  });
   it("has a border's dashes, and the lines it has inside the outline, painted on the note's top", async () => {
     const dashes: number[][] = [];
     const pen: any = new Proxy({}, { get: (_, key) => (key === "setLineDash" ? (dash: number[]) => dashes.push(dash) : key === "measureText" ? () => ({ width: 7 }) : key === "getTransform" ? () => ({ a: 1, b: 0 }) : () => undefined), set: () => true });
@@ -575,6 +614,20 @@ describe("what the flat slate shows, seen in 3D", () => {
     // (a look at all of them for one name alone is 4,000 or more)
     expect(looked.at).toBeGreaterThan(0);
     expect(looked.at).toBeLessThan(150000);
+  });
+  it("keeps the names where no rule of the page reaches them, with styles of their own, and they follow the hand", async () => {
+    penned();
+    const { view, root, drag } = await mount({ phone: true, slate: slateOf([note("a", 0, 0, 200, 200, { text: "A" }), note("b", 400, 0, 200, 200, { text: "B" })]) as StoredSlate });
+    await Promise.all([view.shot({ frame: { x: -200, y: -200, width: 1000, height: 700 }, turn: 20, tilt: 70, rise: 1, lens: 0 }, { ms: 0 }), settle()]);
+    await settle();
+    expect(document.querySelector(".sbv-sign")).toBe(null);
+    const tree = [...root.querySelectorAll("*")].map((el) => el.shadowRoot).find(Boolean)!, places = () => [...tree.querySelectorAll<HTMLElement>(".sbv-sign:not(.sbv-hide)")].map((el) => [el.textContent, el.style.transform]).sort(), before = places();
+    expect([before.map(([name]) => name), tree.querySelector("style")!.textContent!.includes(".sbv-sign{"), tree.host.hasAttribute("data-phone"), root.querySelector("style")!.textContent!.includes(".sbv-sign")]).toEqual([["A", "B"], true, true, false]);
+    const up = drag({ x: 600, y: 700 }, { x: 700, y: 700 });
+    frame();
+    expect(places().map(([name, at], i) => [name, at === before[i][1]])).toEqual([["A", false], ["B", false]]);
+    up();
+    await settle();
   });
   it("has the words that can be read of a very large slate, and only those", async () => {
     penned();

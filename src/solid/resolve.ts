@@ -36,6 +36,8 @@ import { sharing, TOO_MUCH, within as limited } from "./work";
 export const AUTO_THICKNESS = 40;
 const EVEN = 1e-6;
 const even = (a: number, b: number) => Math.abs(a - b) <= EVEN;
+/** The box a host says a board fills, if it does. */
+const boxOn = ({ box }: Record<string, any> = {}): Flat["box"] => { const { x, y, width, height } = box ?? {}; return [x, y, width, height].every(Number.isFinite) && width > 0 && height > 0 ? { x, y, width, height } : undefined; };
 
 interface Note {
   id: string;
@@ -507,7 +509,8 @@ function resolved(slate: StoredSlate, options: ResolveOptions): SolidModel {
     flats.push({ noteId: note.id, reason: note.reason!, z, ...(note.words && { name: note.words }), ...(on && left.has(on) ? { restsOn: on } : {}) });
   }
   flats.sort((a, b) => order.get(a.noteId)! - order.get(b.noteId)!);
-  if (!wanted) for (const { id } of slateBoards(slate)) flats.push({ noteId: id, reason: "board", z: 0 });
+  // (where a board is and how large, only the canvas that draws it knows: a host puts it on the board's record)
+  if (!wanted) for (const { id } of slateBoards(slate)) { const box = boxOn(id === "main" ? slate.creative : slate.boards?.[id]); flats.push({ noteId: id, reason: "board", z: 0, ...(box && { box }) }); }
 
   for (const { solid, notes: own } of drafts) for (const { id } of own) heightOf.set(id, solid.base);
   for (const { noteId, reason, z } of flats) if (reason !== "hidden" && reason !== "not_exportable") heightOf.set(noteId, z);

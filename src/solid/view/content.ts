@@ -215,16 +215,17 @@ export class Content {
     this.stick(stickers.filter(({ key, from }) => this[from].slots.get(key)?.mark === marks.get(key)));
   }
 
-  private origin: { x: number; y: number } | null = null;
-  title = "";
-  readBoards(slate: StoredSlate) {
-    const at = slate.options.workshopOrigin;
-    this.origin = Number.isFinite(at?.x) && Number.isFinite(at?.y) ? at : null;
-    this.title = String(slate.creative?.model?.workshop?.title ?? "Smart component");
+  private slate: StoredSlate | null = null;
+  readBoards(slate: StoredSlate) { this.slate = slate; }
+  /** What the slate says of a board, which is no note: its first one has a place of its own in it. */
+  private boardOf({ noteId }: Flat): { title: string; at?: { x: number; y: number } } {
+    const main = noteId === "main", record = main ? this.slate?.creative : this.slate?.boards?.[noteId];
+    return { title: String(record?.model?.workshop?.title || "Smart component"), at: main ? this.slate?.options.workshopOrigin : record?.origin };
   }
   boardBox = (flat: Flat) => {
     if (flat.box) return { x: flat.box.x, y: flat.box.y, w: flat.box.width, h: flat.box.height };
-    return flat.reason === "board" && flat.noteId === "main" && this.origin ? { ...this.origin, w: 640, h: 400 } : null;
+    const at = flat.reason === "board" ? this.boardOf(flat).at : undefined;
+    return Number.isFinite(at?.x) && Number.isFinite(at?.y) ? { x: at!.x, y: at!.y, w: 640, h: 400 } : null;
   };
 
   // ─── Where everything is now ───────────────────────────────────────
@@ -347,6 +348,14 @@ export class Content {
       }
       if (sheet) { const foot = parts[0].base + this.lift(parts[0]), high = highest(spread(note!, whole, ink).filter(([x, y]) => !parts.some((part) => covers(part, x, y))), foot); if (high > foot) this.raised.set(sheet, high - foot); }
       for (const part of parts) under.add(part, boxOf(part));
+    }
+    // A board is drawn over the notes, whatever their order: it lies on what is under most of it, and a small note in its place stands through it.
+    for (const { flat, note, key } of own) {
+      const box = flat && !note && this.boardBox(flat);
+      if (!box) continue;
+      const places = Array.from({ length: 81 }, (_, i): P => [box.x + (box.w * ((i % 9) + 0.5)) / 9, -(box.y + (box.h * (Math.floor(i / 9) + 0.5)) / 9)]);
+      const high = [...under.round([box.x, -box.y - box.h, box.x + box.w, -box.y])].filter((part) => places.filter(([x, y]) => covers(part, x, y)).length > 40).reduce((most, part) => Math.max(most, topOf(part)), flat.z);
+      if (high > flat.z) this.raised.set(key, high - flat.z);
     }
   }
 
@@ -506,8 +515,8 @@ export class Content {
       if (flat && !note) {
         const box = this.boardBox(flat);
         if (!box) return;
-        const key = entry.key;
-        fills.push({ key, mark: `${this.title}${under}${box.w}x${box.h}`, w: box.w, h: box.h, scale: near(box.w + box.h), paint: (pen) => paintBoard(pen, box.w, box.h, this.title, this.dark) });
+        const { key } = entry, { title } = this.boardOf(flat);
+        fills.push({ key, mark: `${title}${under}${box.w}x${box.h}`, w: box.w, h: box.h, scale: near(box.w + box.h), paint: (pen) => paintBoard(pen, box.w, box.h, title, this.dark) });
         stickers.push({ key, from: "fills", sticker: { item, x: 0, y: 0, z: 0, w: box.w, h: box.h, angle: 0, kind: "fill" } });
         return;
       }
@@ -623,7 +632,7 @@ export class Content {
   /** The nearest solid along a line of sight. */
   hit = (sight: { from: V3; way: V3 }, rise = 1): Hit | null => pick(this.targets(), sight, rise);
 
-  /** What a person points at: a hole, a part or a flat note. */
+  /** What a person points at: a hole, a part, a flat note or a board. */
   find(sight: { from: V3; way: V3 }, rise = 1): Found | null {
     const hit = this.hit(sight, rise);
     const level = (z: number): { x: number; y: number; t: number } | null => {
@@ -638,11 +647,12 @@ export class Content {
     }
     let flat: Found | null = null;
     for (const entry of this.entries) {
-      if (!entry.flat || !entry.note || this.hidden.has(entry.layer)) continue;
+      const size = entry.flat && (entry.note ?? this.boardBox(entry.flat));
+      if (!entry.flat || !size || this.hidden.has(entry.layer)) continue;
       const place = this.placeOf(entry), at = level(place[2]);
       if (!at) continue;
-      const r = (entry.note.angle * Math.PI) / 180, x = at.x - place[0], y = -(at.y - place[1]), u = x * Math.cos(r) + y * Math.sin(r), v = -x * Math.sin(r) + y * Math.cos(r);
-      if (Math.abs(u) <= entry.note.w / 2 && Math.abs(v) <= entry.note.h / 2) flat = { ids: [entry.flat.noteId], flat: entry.flat, point: [at.x, at.y, place[2] * rise], key: entry.key };
+      const r = ((entry.note?.angle ?? 0) * Math.PI) / 180, x = at.x - place[0], y = -(at.y - place[1]), u = x * Math.cos(r) + y * Math.sin(r), v = -x * Math.sin(r) + y * Math.cos(r);
+      if (Math.abs(u) <= size.w / 2 && Math.abs(v) <= size.h / 2) flat = { ids: [entry.flat.noteId], flat: entry.flat, point: [at.x, at.y, place[2] * rise], key: entry.key };
     }
     if (flat) return flat;
     const entry = hit && this.entries[this.index.get(hit.id) ?? -1];

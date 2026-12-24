@@ -788,10 +788,11 @@ export class View implements SolidView {
     if (this.drag) return;
     const found = this.content.find(this.sight(at), this.camera.rise), base = { pointer: event.pointerId, x: at.x, y: at.y, started: false, ids: found?.ids ?? [], found: found ?? undefined };
     const chosen = Boolean(found?.ids.some((id) => this.content.selected.has(id)));
-    let kind: Drag["kind"] = "orbit";
+    // (a board is no note, and is moved in 2D)
+    let kind: Drag["kind"] = "orbit"; const note = found && this.content.noteOf(found.ids[0]);
     if (event.button === 1 || (this.held && event.button === 0)) kind = "pan";
     // A frame that is not chosen is where people put the pointer to turn the slate; one that is chosen moves.
-    else if (event.button === 0 && found && this.editable && !(this.content.noteOf(found.ids[0])?.options.isLocked) && (chosen || (!touch && !(found.part && this.content.holdsOthers(found.part))))) kind = "move";
+    else if (event.button === 0 && found && this.editable && note && !note.options.isLocked && (chosen || (!touch && !(found.part && this.content.holdsOthers(found.part))))) kind = "move";
     if (event.button === 1) event.preventDefault();
     this.drag = { kind, ...base };
     if (kind === "move") this.drag.from = [found!.point[0], found!.point[1], found!.point[2]];
@@ -870,7 +871,7 @@ export class View implements SolidView {
     this.lastTap = { at: again ? 0 : now, id, x: drag.x, y: drag.y };
     if (again) { this.options.onOpenIn2D(id); return; }
     const { selected } = this.content;
-    if (!found) { if (selected.size && !event.shiftKey) this.choose([]); return; }
+    if (!found || !this.content.noteOf(id)) { if (selected.size && !event.shiftKey) this.choose([]); return; }
     if (!event.shiftKey) { this.choose(found.ids); return; }
     const all = found.ids.every((one) => selected.has(one));
     this.choose(all ? [...selected].filter((one) => !found.ids.includes(one)) : [...new Set([...selected, ...found.ids])]);

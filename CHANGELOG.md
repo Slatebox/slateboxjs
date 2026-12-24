@@ -10,6 +10,8 @@
   teammates' pointers and an agent's suggestions. It presents too: `prepare`, `cast` and `shot` lift the notes off the slate,
   each in a body of its own (a cylinder as a drum, a drawing in relief, a picture as a card), and set them down on the flat
   slate again. A shot may go round and under the slate and bring its own light and space; notes have their words on both sides.
+  A board lies as a plate under its name: a host says where it draws one with a `box` (`x`, `y`, `width`, `height`) on
+  `creative` or `boards.<id>`, which is not stored.
 - Notes keep `solidKind`, `solidThickness`, `solidDepth`, `solidBase` and `solidForm`, and a slate keeps `space3d`; plans carry
   them as `solid` and `space3d`. The 2D canvas draws as before. Nothing of 3D is fetched by a page that does not import it,
   but for a small file that comes with a live room, which keeps an undo from taking these fields away.
