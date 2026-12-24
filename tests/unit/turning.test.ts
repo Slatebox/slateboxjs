@@ -132,6 +132,24 @@ describe("a selection set to 0 degrees", () => {
     expect(uprightPlaces(mixed, { x: 100, y: 50 })?.by).toBe(0);
   });
 
+  it("a note that was not turned with the others keeps its place, and so do they: upright, or leaning another way", () => {
+    const c = { x: 330, y: 210 };
+    const pair = turnedBy([note(200, 180, 0, 120), note(340, 180, 0, 120)], c, 25);
+    const spots = (notes: TurnedNote[]) => notes.map(({ x, y }) => ({ x, y }));
+    expect(uprightPlaces(pair, c)!.by).toBeCloseTo(-25);
+    for (const lone of [note(560, 180, 0, 120), note(520, 340, 0, 120), note(60, 350, 0, 120), note(560, 180, 10, 120)]) {
+      const all = [...pair, lone];
+      expect(uprightPlaces(all, { x: 400, y: 200 })).toEqual({ by: 0, places: spots(all) });
+    }
+  });
+
+  it("two notes each turned to the same angle by hand stay where they are: alike is not together", () => {
+    for (const deg of [20, 45, 90, -135]) {
+      const two = [note(80, 120, deg, 120), note(560, 350, deg, 120)];
+      expect(uprightPlaces(two, { x: 380, y: 265 })).toEqual({ by: 0, places: two.map(({ x, y }) => ({ x, y })) });
+    }
+  });
+
   it("nothing for notes that are there already", () => {
     expect(uprightPlaces([note(0, 0), note(5, 5, 360)], { x: 0, y: 0 })).toBeNull();
   });

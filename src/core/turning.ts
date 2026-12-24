@@ -315,9 +315,9 @@ function linedUp(notes: TurnedNote[], places: Pt[]): number {
  * notes came to be turned. Notes turned together (a group, a row of cards) are one thing that was turned: setting each
  * upright where it stands would leave its arrangement slanted, the cards in a staircase. So the selection is turned back
  * as one, and what was a row is a row again. Notes tilted one by one stand where someone put them: each is set upright in
- * its place. Together means: more than half share the angle, and turned back they line up with one another at least as
- * well as they would in their places (two cards tilted side by side by hand line up as they stand). `sure`: they were
- * turned with this very button just now, so there is nothing to work out.
+ * its place. A note that never turned with the others must not be swung about by them, so together takes proof: every note
+ * has the same angle (one that is upright, or leans another way, says otherwise), and turned back they line up with one
+ * another better than where they stand. Angles alone prove nothing: the guides make it easy to turn two notes alike.
  */
 export function uprightPlaces(notes: TurnedNote[], pivot: Pt, sure = false): { by: number; places: Pt[] } | null {
   if (notes.every((n) => !normalizeAngle(n.angle))) return null;
@@ -328,7 +328,8 @@ export function uprightPlaces(notes: TurnedNote[], pivot: Pt, sure = false): { b
     const c = revolve({ x: n.x + n.width / 2, y: n.y + n.height / 2 }, pivot, by);
     return { x: c.x - n.width / 2, y: c.y - n.height / 2 };
   });
-  return sure || linedUp(notes, back) >= linedUp(notes, here) ? { by, places: back } : { by: 0, places: here };
+  const alike = notes.every((n) => off(n.angle, -by) <= 0.5);
+  return sure || (alike && linedUp(notes, back) > linedUp(notes, here)) ? { by, places: back } : { by: 0, places: here };
 }
 
 /** What a selection was last turned about, for as long as it lies as that turn left it: turning it back meets the start. */

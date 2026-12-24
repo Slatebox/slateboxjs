@@ -396,6 +396,46 @@ test("notes tilted one by one are each set upright where they stand", async ({ p
   expect(await sent(page)).toEqual(["onNodeRotated", "onNodeRotated"]);
 });
 
+test("an upright note picked together with a turned pair keeps its place, and one undo brings the angles back", async ({ page }) => {
+  await open(page, [{ id: "A", x: 160, y: 180, width: 120, height: 60 }, { id: "B", x: 300, y: 180, width: 120, height: 60 }, { id: "C", x: 520, y: 180, width: 120, height: 60 }]);
+  await select(page, "A", "B");
+  await turn(page, 25, { quick: false });
+  await page.mouse.up();
+  await page.waitForTimeout(700);
+  const start = await spots(page), leaning = await angles(page);
+  expect([Math.round(leaning.A), Math.round(leaning.B), leaning.C]).toEqual([25, 25, 0]);
+  await select(page, "A", "B", "C");
+  await shot(page, "pair-and-upright-before");
+  await doubleClick(page);
+  await page.waitForTimeout(800);
+  expect(await spots(page)).toEqual(start);
+  expect(await angles(page)).toEqual({ A: 0, B: 0, C: 0 });
+  await shot(page, "pair-and-upright-after");
+  await page.evaluate(() => (window as any).slate.undoRedo.undo());
+  await rest(page);
+  expect(await spots(page)).toEqual(start);
+  expect(await angles(page)).toEqual(leaning);
+});
+
+test("two notes each turned to 45 degrees by hand are set upright where they stand", async ({ page }) => {
+  await open(page, [{ id: "A", x: 80, y: 120, width: 120, height: 60 }, { id: "B", x: 560, y: 350, width: 120, height: 60 }]);
+  const start = await spots(page);
+  for (const id of ["A", "B"]) {
+    await select(page, id);
+    await turn(page, 44);
+    await page.mouse.up();
+    await rest(page);
+  }
+  expect(await angles(page)).toEqual({ A: 45, B: 45 });
+  await select(page, "A", "B");
+  await shot(page, "alike-before");
+  await doubleClick(page);
+  await rest(page);
+  expect(await spots(page)).toEqual(start);
+  expect(await angles(page)).toEqual({ A: 0, B: 0 });
+  await shot(page, "alike-after");
+});
+
 test("the group's knob from the keyboard: 1 and 15 degrees, 0 straightens, one step per key", async ({ page }) => {
   await open(page, ROW);
   await select(page, ...ROW.map((n) => n.id));
