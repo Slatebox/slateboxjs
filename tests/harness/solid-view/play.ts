@@ -141,7 +141,7 @@ function stripes(f: Frame, how: string, held?: Set<string>, every?: Array<{ fron
       if (front.ids.some((id) => harness.view.content.selected.has(id)) && ![[rim, 0], [-rim, 0], [0, rim], [0, -rim]].every(([dx, dy]) => covers(front, x + dx, y + dy))) continue;
       const hit = harness.view.content.hit(sight(s), 1);
       if (!hit || Math.abs(hit.point[2] - a.high[2]) > 0.05) continue;
-      if (!picture) { const { canvas } = harness.view.scene, flat = document.createElement("canvas"); flat.width = canvas.width; flat.height = canvas.height; const paper = flat.getContext("2d", { willReadFrequently: true })!; paper.drawImage(canvas, 0, 0); picture = { flat, data: paper.getImageData(0, 0, flat.width, flat.height).data }; }
+      if (!picture) { const { canvas } = harness.view.scene, flat = document.createElement("canvas"); flat.width = canvas.width; flat.height = canvas.height; const paper = flat.getContext("2d", { willReadFrequently: true })!; paper.drawImage(canvas, 0, 0); picture = { flat, data: paper.getImageData(0, 0, flat.width, flat.height).data }; if (!picture.data.some((v) => v)) wonky("the picture could not be read", 1, `the canvas is blank ${held ? "during" : "after"} "${how}"`); }
       const n = pixelOf(picture.flat, s), is = plain(picture.data.subarray(n, n + 3)), [near, far] = [ours, other].map((c) => Math.hypot(...is.map((v, k) => v - c[k])));
       // (letters, a rim and an arrow have colors of their own)
       if (near < 0.06 && near < far) one++; else if (far < 0.06 && far < near) { two++; torn.push([Math.round(s.x), Math.round(s.y)]); }
@@ -276,6 +276,8 @@ async function truth() {
 /** The picture against the stored slate. */
 async function compare(f: Frame, how: string) {
   const { parts, flats } = await truth(), apart = f.cam.spread > 0;
+  // (drawn again: the canvas keeps its picture only until the task that drew it ends)
+  harness.view.draw(performance.now());
   stripes(f, how);
   for (const [id, t] of parts) {
     const b = f.bodies.get(id);

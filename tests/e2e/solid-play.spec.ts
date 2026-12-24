@@ -50,7 +50,8 @@ named("a cylinder that is dragged halfway over a thick note does not become as t
 // (found by random play, on the base: the shared place is torn between both colors, and jumps with every move)
 const STRIPES = ({ check }: Wonky) => check === "two colors in one place", high = (thickness?: number) => ({ w: 200, h: 130, ...(thickness && { thickness }) });
 named("a note that is dragged over another as high as it lies wholly over it", { slate: { notes: [box("b", 300, 0, { ...high(), fill: "#2f6fed" }), box("a", 0, 0, high())], lines: [] }, steps: [over("a", 230, 40)] }, STRIPES);
-named("two notes that both have the number 40 are not torn where they overlap", { slate: { notes: [box("a", 0, 0, high(40)), box("b", 120, 50, { ...high(40), fill: "#2f6fed" })], lines: [] }, steps: [{ do: "pan", path: [[30, 10]] }] }, STRIPES);
+// (which places are torn depends on the graphics card: so from several sides)
+named("two notes that both have the number 40 are not torn where they overlap", { slate: { notes: [box("a", 0, 0, high(40)), box("b", 120, 50, { ...high(40), fill: "#2f6fed" })], lines: [] }, steps: [{ do: "pan", path: [[30, 10]] }, ...[[33, 20], [120, 62], [250, 45], [0, 5]].map(([turn, tilt]): Step => ({ do: "turn", turn, tilt })), { do: "zoom", at: [0.5, 0.5], dy: 150, times: 3 }] }, STRIPES);
 named("a small note on the floor stays there when a raised one is dragged over it", { slate: { notes: [box("a", 420, 130, { w: 135, h: 135, shape: "circle" }), box("b", 330, 440, { w: 640, h: 620, base: 160, fill: "#2f6fed" })], lines: [] }, steps: [over("b", -85, -340)] }, ({ check }) => /jumps|others/.test(check));
 
 // ─── Random play ─────────────────────────────────────────────────────
