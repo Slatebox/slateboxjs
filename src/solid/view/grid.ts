@@ -237,8 +237,9 @@ export class Grid {
     const edge = this.numbers.at, end = this.corner(edge), onX = end[0] === fx && !(end[1] === fy && wx < wy), other: P2 = onX ? [fx, y0 + y1 - end[1]] : [x0 + x1 - end[0], fy], seen = (onX ? wx : wy) * this.numbers.seen * all;
     if (seen > 0.02) {
       const tall = Math.abs(Z[1]), wall = vec([other[0] - end[0], other[1] - end[1], 0]), left = wall[0] >= 0 ? -1 : 1;
+      const there = (z: number) => smooth(0.3, 0.5, shareAt(height, z));
       for (const [every, part] of ways) for (let n = Math.ceil(low / rise / every - 1e-6); n * every < top / rise + 2 * size; n++) {
-        const much = part * smooth(0.1, 0.5, shareAt(height, n * every)) * smooth(28, 44, s.tilt) * seen * (n % 2 ? smooth(ROOM, ROOM + 4, every * tall) : 1);
+        const much = part * there(n * every) * smooth(28, 44, s.tilt) * seen * (n % 2 ? Math.max(smooth(ROOM, ROOM + 4, every * tall), n === 1 ? 1 - there(2 * every) : 0) : 1);
         if (!n || much < 0.02) continue;
         const text = numberText((n * every) / one) + name, half = pen.measureText(text).width / 2, [x, y] = at([...end, n * every * rise]);
         // Beside the wall; or on its line, as far along as the picture begins.

@@ -98,6 +98,12 @@ describe("the grid of the 3D view", () => {
     }
   });
 
+  it("numbers the one line there is on a low slate seen from far", () => {
+    const { draw } = made({ points: box(0, 1400, -900, 0, 60), phone: true });
+    draw(look({ half: 1500, x: 700, y: -450 }));
+    expect(heights().map(({ text }) => text)).toEqual(["200"]);
+  });
+
   it("counts in the slate's own unit once it has a real size", () => {
     for (const [space, words] of [[{ mmPerUnit: 0.5, unit: "mm", thickness: null }, / mm$/], [{ mmPerUnit: 0.5, unit: "in", thickness: null }, / in$/]] as Array<[SolidModel["space"], RegExp]>) {
       const { draw } = made({ space }), s = look();
