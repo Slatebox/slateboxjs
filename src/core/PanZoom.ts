@@ -361,64 +361,31 @@ export class PanZoom {
   }
 
   private createZoomControls(): void {
-    // Create controls container
-    this.controlsContainer = document.createElement('div')
-    this.controlsContainer.className = 'svg-pan-zoom-controls'
+    const controls = (this.controlsContainer = document.createElement('div'))
+    controls.className = 'svg-pan-zoom-controls'
+    controls.style.position = 'absolute'
+    controls.style.zIndex = '100'
+    // 'top-left' and the others name the two edges it stands 10px from
+    for (const edge of (this.options.controlsPosition || 'top-left').split('-')) controls.style[edge as 'top' | 'left'] = '10px'
 
-    // Position the container
-    const position = this.options.controlsPosition || 'top-left'
-    this.controlsContainer.style.position = 'absolute'
-    this.controlsContainer.style.zIndex = '100'
-
-    switch (position) {
-      case 'top-left':
-        this.controlsContainer.style.top = '10px'
-        this.controlsContainer.style.left = '10px'
-        break
-      case 'top-right':
-        this.controlsContainer.style.top = '10px'
-        this.controlsContainer.style.right = '10px'
-        break
-      case 'bottom-left':
-        this.controlsContainer.style.bottom = '10px'
-        this.controlsContainer.style.left = '10px'
-        break
-      case 'bottom-right':
-        this.controlsContainer.style.bottom = '10px'
-        this.controlsContainer.style.right = '10px'
-        break
+    const button = (sign: string, title: string, press: () => void) => {
+      const el = document.createElement('button')
+      el.textContent = sign
+      el.title = title
+      el.addEventListener('click', press)
+      controls.appendChild(el)
     }
-
-    // Create zoom in button
-    const zoomInBtn = document.createElement('button')
-    zoomInBtn.textContent = '+'
-    zoomInBtn.title = 'Zoom In'
-    zoomInBtn.addEventListener('click', () => this.zoomIn())
-    this.controlsContainer.appendChild(zoomInBtn)
-
-    // Create zoom out button
-    const zoomOutBtn = document.createElement('button')
-    zoomOutBtn.textContent = '−'  // Using minus sign character
-    zoomOutBtn.title = 'Zoom Out'
-    zoomOutBtn.addEventListener('click', () => this.zoomOut())
-    this.controlsContainer.appendChild(zoomOutBtn)
-
-    // Create reset button
-    const resetBtn = document.createElement('button')
-    resetBtn.textContent = '⟲'  // Reset icon
-    resetBtn.title = 'Reset View'
-    resetBtn.addEventListener('click', () => this.reset())
-    this.controlsContainer.appendChild(resetBtn)
+    button('+', 'Zoom In', () => this.zoomIn())
+    button('−', 'Zoom Out', () => this.zoomOut()) // the minus sign
+    button('⟲', 'Reset View', () => this.reset())
 
     // Add to slate element
-    this.slate.element.appendChild(this.controlsContainer)
+    this.slate.element.appendChild(controls)
   }
 
   private removeZoomControls(): void {
-    if (this.controlsContainer && this.controlsContainer.parentNode) {
-      this.controlsContainer.parentNode.removeChild(this.controlsContainer)
-      this.controlsContainer = null
-    }
+    this.controlsContainer?.remove()
+    this.controlsContainer = null
   }
 
   public enable() {
