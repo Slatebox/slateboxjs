@@ -148,7 +148,7 @@ describe("opening", () => {
     expect(scene.frames - before).toBeLessThan(8);
   });
   it("has a grid to work against under the picture when asked for one, never while presenting, and draws nothing more at rest", async () => {
-    const papers = (root: HTMLElement) => [...root.children].filter((e) => e.tagName === "CANVAS"), { scene, root, view } = await mount({ grid: true }), before = scene.frames;
+    const papers = (root: HTMLElement) => [...root.children].filter((e) => e.tagName === "CANVAS" && (e as HTMLElement).style.display !== "none"), { scene, root, view } = await mount({ grid: true }), before = scene.frames;
     expect(papers(root)).toHaveLength(2);
     expect(papers(root)[1]).toBe(scene.canvas);
     expect((papers(root)[0] as HTMLElement).style.pointerEvents).toBe("none");

@@ -65,7 +65,7 @@ test("the grid lies under the picture and leaves it as it was, and rests when no
   /** What the scene itself draws, and how much there is on the canvas under it. */
   const both = () => page.evaluate(() => {
     const { view } = (window as any).harness, scene = view.scene.canvas as HTMLCanvasElement, under = view.back.nextElementSibling as HTMLCanvasElement;
-    view.scene.draw(view.camera, view.content.spread);
+    view.scene.draw(view.camera, view.reach, 0);
     const data = under.getContext("2d")!.getImageData(0, 0, under.width, under.height).data;
     let lines = 0;
     for (let i = 3; i < data.length; i += 4) if (data[i]) lines++;
@@ -88,17 +88,18 @@ test("a presentation has no grid, and its pictures are the same to the byte whet
   const made = async (query: string) => {
     await open(page, `slate=system&present&wait${query}`);
     return page.evaluate(async () => {
+      (window as any).harness.mount();
       const { view } = (window as any).harness, to = { turn: 20, tilt: 62, lens: 0 }, shot = { ...to, frame: { x: 0, y: 0, width: 1400, height: 1000 } };
       await view.prepare(shot, {});
       await view.shot(shot, { ms: 0 });
       view.setGrid(true);
       await new Promise((done) => setTimeout(done, 400));
       const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", await (await view.snapshot(1200, 800)).arrayBuffer()))].join();
-      return { hash, canvases: document.querySelectorAll(".sbv canvas").length };
+      return { hash, grid: Boolean(view.grid) };
     });
   };
   const plain = await made("");
-  expect(plain.canvases).toBe(1);
+  expect(plain.grid).toBe(false);
   expect(await made("&grid")).toEqual(plain);
 });
 
