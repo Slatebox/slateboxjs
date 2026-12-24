@@ -241,9 +241,9 @@ export class Bodies {
     const own = (loops: P[][]) => loops.map((ring) => ring.map(([x, y]): P => { const u = x - mx, v = y - my; return [u * cos - v * sin, u * sin + v * cos]; })), { body } = part!, rings = own(ringsOfShape(shape));
     if (!rings.length) return null;
     if (!body) return formOf(this.facts(entry, how, rings, thickness));
-    // A drawing gets up from its picture. A body chosen for another outline is that body from the start.
-    const drawn = formOf(this.facts(entry, how, own(body.outline), body.flat));
-    return drawn?.kind === "drum" || !body.chosen ? drawn : formOf({ ...this.facts(entry, { ...how, asked: { ...how.asked, body: "slab" } }, rings, thickness), path: null, picture: note!.rich ? "top" : "none" });
+    // It gets up from its picture, which it is again at the end. Where the picture is the foot (a square that is a box), it is as high as it stands on the slate.
+    const outline = own(body.outline), size = (rings: P[][]) => rings.reduce((sum, ring) => sum + area(ring), 0), drawn = formOf(this.facts(entry, how, outline, body.flat));
+    return drawn?.kind === "drum" || !body.chosen || Math.abs(size(outline) / size(rings) - 1) > 0.01 ? drawn : formOf({ ...this.facts(entry, { ...how, asked: { ...how.asked, body: "slab" } }, rings, thickness), path: null, picture: note!.rich ? "top" : "none" });
   }
   /** One the exact parts leave out: a photo, an outline with no fill, a pen stroke, an outline that crosses itself, words alone. */
   private lying(entry: Entry, how: Parameters<Bodies["facts"]>[1]): Body | null {

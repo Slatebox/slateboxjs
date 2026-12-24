@@ -206,7 +206,8 @@ function readNotes(slate: StoredSlate, issues: Map<string, Issue[]>): Note[] {
 /** The smallest unit whose outline goes round `regions`. sorted: smallest first. */
 const holderOf = (regions: Region[], area: number, sorted: Unit[], self?: Unit) => sorted.find((unit) => unit !== self && unit.area > area && holds(unit.regions, regions));
 
-function stack(solids: Note[], { thickness: slateThickness, mmPerUnit }: SolidModel["space"], texts: Note[], cuts: Note[]): Unit[] {
+/** sized: the slate has a real size of its own. One that is only asked about lays nothing flat that is seen standing. */
+function stack(solids: Note[], { thickness: slateThickness, sized }: { thickness: number | null; sized: boolean }, texts: Note[], cuts: Note[]): Unit[] {
   const alone = (notes: Note[]): Unit => {
     const regions = notes.length > 1 ? notes.flatMap((note) => note.regions) : notes[0].regions;
     return { id: notes[0].id, notes, regions, area: notes.length > 1 ? flatArea(regions, []) : notes[0].area, holding: false };
@@ -251,7 +252,7 @@ function stack(solids: Note[], { thickness: slateThickness, mmPerUnit }: SolidMo
     if (!chosen) {
       const drawn = pictured(options)?.kind;
       if (!drawn) return flat;
-      const why = mmPerUnit !== null ? "size" : (note.thickness ?? slateThickness) !== null ? "thickness" : cuts.some((cut) => relate(note.regions, cut.regions).overlap) ? "hole" : unit.holding || partOfHolder(unit) ? "card" : undefined;
+      const why = sized ? "size" : (note.thickness ?? slateThickness) !== null ? "thickness" : cuts.some((cut) => relate(note.regions, cut.regions).overlap) ? "hole" : unit.holding || partOfHolder(unit) ? "card" : undefined;
       if (why) { note.keeps = { kind: drawn, why, form: withBody(drawn, options.solidForm) }; return flat; }
     }
     const stands = standingOf(options, chosen, note.regions);
@@ -442,7 +443,7 @@ const MOST_WORK = 1e8;
 function resolved(slate: StoredSlate, options: ResolveOptions): SolidModel {
   const space = spaceOf(slate, options.space), issues = new Map<string, Issue[]>(), wanted = options.ids && new Set(options.ids.map(String));
   const every = readNotes(slate, issues), order = new Map(every.map((note, i) => [note.id, i]));
-  const sorted = [...every].sort(byId), units = stack(sorted.filter(({ kind }) => kind === "add"), space, sorted.filter(({ kind, words, reason }) => kind === "flat" && words && reason !== "hidden" && reason !== "not_exportable"), sorted.filter(({ kind }) => kind === "cut")).sort((a, b) => a.area - b.area || byId(a, b));
+  const sorted = [...every].sort(byId), units = stack(sorted.filter(({ kind }) => kind === "add"), { thickness: space.thickness, sized: hasRealSize(slate.options?.space3d as Space3d | undefined) }, sorted.filter(({ kind, words, reason }) => kind === "flat" && words && reason !== "hidden" && reason !== "not_exportable"), sorted.filter(({ kind }) => kind === "cut")).sort((a, b) => a.area - b.area || byId(a, b));
   const notes = wanted ? every.filter(({ id }) => wanted.has(id)) : every, chosen = new Set(notes);
   const solidNotes = sorted.filter((note) => note.kind === "add" && chosen.has(note));
 

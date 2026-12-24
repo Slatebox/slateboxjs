@@ -89,6 +89,9 @@ describe("what keeps the outline", () => {
     const { solids } = resolveSolids(free(cylinder("a", 0, 0, 100, 130, { groupId: "g" }), note("icon", 40, 50, 20, 20, { groupId: "g" })));
     expect(solids.map(({ id, body, base }) => [id, body?.kind, base])).toEqual([["a", "drum", 0], ["icon", undefined, solids[0].thickness]]);
   });
+  it("not a real size that is only asked about: the file is what is seen", () => {
+    expect(resolveSolids(free(cylinder()), { space: { mmPerUnit: 1 } }).solids[0]).toMatchObject({ body: { kind: "drum" }, thickness: solid(free(cylinder())).thickness });
+  });
   it("a real size leaves the slate's model as it was before there were bodies", () => {
     const { keeps, ...rest } = solid(real(cylinder()));
     expect(keeps?.form).toBe("drum");

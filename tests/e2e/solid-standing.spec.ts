@@ -52,6 +52,7 @@ test("a hand gives a cylinder a height: it stays round, one undo is enough, and 
 
 test("a cylinder is taken hold of where it is seen, and a note with words that is let go on it leaves it standing", async ({ page }) => {
   await open(page, "owner");
+  await page.evaluate(() => (window as any).harness.apply({ operations: [{ kind: "update_nodes", target: { ids: ["a"] }, changes: { width: 40, height: 26 } }] })); await still(page);
   const spot = (id: string) => page.evaluate((id) => { const { view } = (window as any).harness, { x: ox, y: oy } = view.content.parts.get(id).origin, part = view.content.parts.get(id), all = view.content.corners(new Set([id])) as number[][]; void ox; void oy; const mid = [0, 1].map((i) => (Math.min(...all.map((p) => p[i])) + Math.max(...all.map((p) => p[i]))) / 2), s = view.camera, t = (s.turn * Math.PI) / 180, k = (s.tilt * Math.PI) / 180, p = [mid[0] - s.x, mid[1] - s.y, part.base + part.thickness - s.z], scale = innerHeight / 2 / s.half; return [innerWidth / 2 + (p[0] * Math.cos(t) + p[1] * Math.sin(t)) * scale, innerHeight / 2 - (-p[0] * Math.sin(t) * Math.cos(k) + p[1] * Math.cos(t) * Math.cos(k) + p[2] * Math.sin(k)) * scale]; }, id);
   await page.evaluate(() => (window as any).harness.view.view("top")); await still(page);
   const [ax, ay] = await spot("a"), [x, y] = await spot("db");
