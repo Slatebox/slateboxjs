@@ -8,9 +8,9 @@
  */
 import { getShape, resolveShapePath } from "../core/ShapeRegistry";
 import { type BodyKind, bodyWord, isLid } from "./body";
-import { boxLoop, loopArea, loopBounds } from "./geom";
+import { boxLoop, flattenLoop, loopArea, loopBounds } from "./geom";
 import { noteBox, noteMatrix, placeAll, readPath } from "./profile";
-import type { Loop, Region } from "./types";
+import type { Loop, P, Region } from "./types";
 
 export interface Standing { kind: BodyKind; /** Its foot, in the note's place. */ regions: Region[]; high: number }
 /** What a drawing shows. lid: half the height of a cylinder's lid; front: where the front of a box begins. Both shares of the drawing's height. */
@@ -65,10 +65,20 @@ export function chosenBody(options: Record<string, any>): BodyKind | null | unde
   return word === undefined ? undefined : word === "drum" || word === "box" ? word : null;
 }
 
-/** The body that a drawing shows, for one that lies no wider than WIDEST; or `chosen`, on any outline. */
-export function standingOf(options: Record<string, any>, chosen?: BodyKind): Standing | null {
+/** Whether an outline is one figure that never turns inwards: a cylinder can stand for it. A gear's teeth and a star's points are the thing itself, and a word an older talk gave it does not take them away. */
+function isPlain(regions: Region[]): boolean {
+  if (regions.length !== 1 || regions[0].holes.length) return false;
+  const points = flattenLoop(regions[0].outer, 0.5).sort((a, b) => a[0] - b[0] || a[1] - b[1]), side = (all: P[]) => all.reduce<P[]>((hull, p) => { while (hull.length > 1 && turn(hull[hull.length - 2], hull[hull.length - 1], p) <= 0) hull.pop(); hull.push(p); return hull; }, []);
+  const hull = [...side(points).slice(0, -1), ...side([...points].reverse()).slice(0, -1)];
+  return Math.abs(loopArea(regions[0].outer)) > 0.97 * Math.abs(hull.reduce((sum, [x, y], i) => { const [u, v] = hull[(i + 1) % hull.length]; return sum + (x * v - u * y) / 2; }, 0));
+}
+const turn = (a: P, b: P, c: P) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+
+/** The body that a drawing shows, for one that lies no wider than WIDEST; or `chosen`, on its outline. */
+export function standingOf(options: Record<string, any>, chosen?: BodyKind, outline: Region[] = []): Standing | null {
   const { width: w, height: h } = noteBox(options), picture = pictured(options), kind = chosen ?? picture?.kind;
   if (!kind || !(w > 0 && h > 0) || (!chosen && w > WIDEST * h)) return null;
+  if (chosen === "drum" && picture?.kind !== "drum" && !isPlain(outline)) return null;
   const short = Math.min(w, h), m = noteMatrix(options), put = (outer: Loop) => placeAll([{ outer, holes: [] }], m);
   if (kind === "box") return { kind, regions: put(boxLoop(0, 0, w, h)), high: picture?.kind === "box" ? h * (1 - picture.front) : short };
   const r = short / 2, x = w / 2, y = h / 2, regions = put([{ k: "A", a: [x + r, y], b: [x - r, y], c: [x, y], r, ccw: true }, { k: "A", a: [x - r, y], b: [x + r, y], c: [x, y], r, ccw: true }]);

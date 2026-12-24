@@ -106,7 +106,15 @@ describe("a body somebody chose", () => {
     const holed = solid(real(cylinder("a", 0, 0, 100, 130, form), note("hole", 40, 55, 20, 20, { solidKind: "cut", shape: "circle" })));
     expect(volumeOf(holed)).toBeCloseTo((Math.PI * 2500 - Math.PI * 100) * high, 3);
   });
-  it("is a cylinder or a box on any outline, and slab is the flat outline of a drawn one", () => {
+  it("leaves a gear its teeth and a star its points: a talk's word for them does not make them a round post", () => {
+    const gear = `M${Array.from({ length: 32 }, (_, i) => { const r = i % 4 < 2 ? 50 : 38, t = (i * Math.PI) / 16; return `${50 + r * Math.cos(t)} ${50 + r * Math.sin(t)}`; }).join("L")}Z`;
+    for (const shape of [gear, "star", FLAT.cloud]) {
+      const plain = solid(free(note("a", 0, 0, 120, 120, { shape }))), talk = solid(free(note("a", 0, 0, 120, 120, { shape, solidForm: "drum metal" })));
+      expect([talk.body, talk.thickness, talk.regions]).toEqual([undefined, plain.thickness, plain.regions]);
+    }
+    for (const shape of ["circle", "ellipse", "hexagon", "roundedrectangle"]) expect([shape, solid(free(note("a", 0, 0, 120, 120, { shape, solidForm: "drum" }))).body?.kind]).toEqual([shape, "drum"]);
+  });
+  it("is a cylinder or a box on a plain outline, and slab is the flat outline of a drawn one", () => {
     expect(solid(free(note("a", 0, 0, 160, 90, { solidForm: "drum glass" })))).toMatchObject({ body: { kind: "drum", chosen: true }, thickness: 90 });
     expect(solid(free(note("a", 0, 0, 160, 90, { shape: "triangle", solidForm: "box" })))).toMatchObject({ body: { kind: "box", chosen: true }, thickness: 90 });
     for (const solidForm of ["slab", "ball", "slab glass"]) { const s = solid(free(cylinder("a", 0, 0, 100, 130, { solidForm }))); expect([s.body, s.keeps, s.thickness]).toEqual([undefined, undefined, 40]); }

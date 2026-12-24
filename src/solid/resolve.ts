@@ -254,7 +254,7 @@ function stack(solids: Note[], { thickness: slateThickness, mmPerUnit }: SolidMo
       const why = mmPerUnit !== null ? "size" : (note.thickness ?? slateThickness) !== null ? "thickness" : cuts.some((cut) => relate(note.regions, cut.regions).overlap) ? "hole" : unit.holding || partOfHolder(unit) ? "card" : undefined;
       if (why) { note.keeps = { kind: drawn, why, form: withBody(drawn, options.solidForm) }; return flat; }
     }
-    const stands = standingOf(options, chosen);
+    const stands = standingOf(options, chosen, note.regions);
     if (!stands) return flat;
     note.body = { kind: stands.kind, chosen: Boolean(chosen), outline: note.regions, flat, foot: stands.regions };
     return note.thickness ?? slateThickness ?? stands.high;

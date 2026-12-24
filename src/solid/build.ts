@@ -68,7 +68,7 @@ export function solidBuilder(kernel?: () => Promise<Kernel>): SolidEngine["build
       const drawn = await draw(model, solid, issues, coarse);
       if (!drawn) continue;
       const { id, noteIds, groupId, name, color, base, thickness, auto, restsOn, over, body } = solid, { mesh, ...at } = drawn;
-      const part: ViewPart = { id, noteIds, groupId, name, color, base, thickness, auto, restsOn, over, ...(body && { body: bodyOf(body, at.origin) }), ...at }, old = before.get(id);
+      const part: ViewPart = { id, noteIds, groupId, name, color, base, thickness, auto, restsOn, over, body: body && bodyOf(body, at.origin), ...at }, old = before.get(id);
       now.set(id, part);
       // Asked for all of it, it sends all of it: whoever asks may be new, or have seen another slate in between.
       if (!changed || old?.shape !== part.shape) parts.push({ ...part, mesh });
