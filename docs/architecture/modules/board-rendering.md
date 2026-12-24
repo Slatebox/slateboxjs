@@ -24,3 +24,5 @@ flowchart LR
 As of Slatebox/slateboxjs @ 893ddd9.
 
 Board rendering: Provides learning boards with axes, scales, hooks and animated layers for workshops. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
+
+Icons from Noun Project (public domain): Server by YOSHA.
