@@ -438,6 +438,8 @@ export class Node {
   // drawing however the drag ends (putBack); _lifted is its element while raised. _doubleAt: the pointerup path's last
   // double click (its event's time), so the browser's own for the same two clicks is not taken a second time.
   private _lifted: any;
+  /** Drawn at the very back whatever its place in the slate's list (a board's column): no note is put back under it. */
+  public atBack?: boolean;
   private _doubleAt = -1e4;
   private _unlost?: () => void;
   private _resolveReady!: () => void;
@@ -4509,13 +4511,15 @@ export class Node {
    * Puts a raised note back at its own place: before the next note in the slate's list (the saved order) drawn beside
    * it, as the list stands now (a teammate may have deleted or reordered notes meanwhile); with none after it, it stays
    * at the top. A note taken off the slate meanwhile has no place to go back to. The drag's touchcancel listener goes.
+   * A note drawn at the back out of the list's order (atBack) says nothing of this one's place: before a board's next
+   * column, a card would be behind all of them.
    */
   private putBack(): void {
     const el = this._lifted, p = el?.parentNode, s: any = this.slate, all = p && s.nodes.allNodes, i = all?.indexOf(this);
     this._unlost?.();
     if (s?._moving === this) s._moving = null;
     this._lifted = null;
-    const next = p && i >= 0 && all.slice(i + 1).map((n: any) => n.svgGroup?.node).find((n: any) => n?.parentNode === p);
+    const next = p && i >= 0 && all.slice(i + 1).map((n: any) => !n.atBack && n.svgGroup?.node).find((n: any) => n?.parentNode === p);
     if (next) p.insertBefore(el, next);
   }
 

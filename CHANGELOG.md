@@ -31,6 +31,8 @@
 
 ### Fixed
 
+- A board's card let go is seen where it lands. The last card of a column went behind the board's columns until something
+  else on the board was drawn again.
 - Someone who opens a slate in a room keeps the notes a host saved after the room's last undo. They were gone from that
   person's screen, and from the slate at their next save, when the host stored the slate without its undo marker
   (`options.collabBaseline`). It takes a host that answers `onStoredNotes`; an undo says which notes it takes away

@@ -2852,6 +2852,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
       const start = arrival && how.animate !== false && !prefersReducedMotion() ? { ...v1, xPos: arrival.x, yPos: arrival.y } : v1
       const node = slate.nodes.add(v1NodeToV2(start))
       owned.set(id, node)
+      node.atBack = behind(id)
       drawn.set(id, { ...start })
       if (node.ready) waiting.push(node.ready.then(() => {
         if (owned.get(id) !== node) return
