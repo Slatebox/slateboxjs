@@ -1,4 +1,6 @@
+import { withBody } from "../body";
 import { SolidRefusal } from "../refusal";
+import { resolveSolids } from "../resolve";
 import type { Issue, SlateOperation, SolidFields, Space3d, StoredSlate } from "../types";
 import { hasRealSize, numberText, SOLID_LIMITS } from "../units";
 import { oneLine, say } from "../words";
@@ -10,7 +12,8 @@ const FIELDS = [["thickness", "solidThickness", SOLID_LIMITS.thickness], ["depth
 /**
  * The operations that give a slate a new real size. keep "thickness": every set thickness, depth and base is changed so
  * it measures the same in real life. "proportions": only the scale changes, so they grow with the drawing. Notes that
- * change alike share one operation. Throws SolidRefusal when a length would leave the range that can be stored: it would
+ * change alike share one operation. With a real size a drawing of a cylinder or a box is its outline again, so what stands
+ * as one now is written down as chosen: a new size changes no body. Throws SolidRefusal when a length would leave the range that can be stored: it would
  * measure something else than it says.
  */
 export function rescaleOperations(slate: StoredSlate, next: Space3d, { keep }: { keep: "thickness" | "proportions" }): SlateOperation[] {
@@ -34,6 +37,11 @@ export function rescaleOperations(slate: StoredSlate, next: Space3d, { keep }: {
     const key = JSON.stringify(solid), set = alike.get(key) ?? { solid, ids: [] };
     set.ids.push(options.id);
     alike.set(key, set);
+  }
+  if (!hasRealSize(now) && hasRealSize(next)) for (const { body, noteIds: [id] } of resolveSolids(slate).solids) if (body && !body.chosen) {
+    const form = withBody(body.kind, slate.nodes.find(({ options }) => String(options.id) === id)?.options.solidForm), set = alike.get(form) ?? { solid: { form }, ids: [] };
+    set.ids.push(id);
+    alike.set(form, set);
   }
   if (refused.length) throw new SolidRefusal(refused);
   for (const { solid, ids } of alike.values()) for (let i = 0; i < ids.length; i += NOTES) operations.push({ kind: "update_nodes", target: { ids: ids.slice(i, i + NOTES) }, changes: { solid } });

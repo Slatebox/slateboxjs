@@ -80,6 +80,19 @@ export interface AutoFlags {
   thickness: boolean;
 }
 
+/** What a note stands as in place of its outline pulled up (standing.ts). drum: a cylinder. */
+export interface SolidBody {
+  kind: "drum" | "box";
+  /** Somebody chose it; else its drawing shows it. */
+  chosen: boolean;
+  /** The note's outline, as drawn. */
+  outline: Region[];
+  /** How thick that would be without the body. */
+  flat: number;
+  /** Where the body stands: the regions before any hole. */
+  foot: Region[];
+}
+
 export interface Solid {
   id: string;
   noteIds: string[];
@@ -92,6 +105,10 @@ export interface Solid {
   crossCuts: CrossCut[];
   base: number;
   thickness: number;
+  /** It stands as a body: `regions` is that body's foot, not the note's outline. */
+  body?: SolidBody;
+  /** Its drawing shows a body, and it keeps its outline: the slate has a real size, its thickness is set, a hole lies over it, or it is a card for other notes. */
+  keeps?: { kind: "drum" | "box"; why: "size" | "thickness" | "hole" | "card"; /** The `solidForm` that makes it stand. */ form: string };
   /** Its notes could not be joined exactly, so `regions` may overlap or lie a hair apart. */
   unjoined?: boolean;
   auto: AutoFlags;
@@ -140,7 +157,11 @@ export interface SolidFields {
   thickness?: number | null;
   depth?: number | null;
   base?: number | null;
-  /** How it stands up while it is presented: at most one word of each (slab dome ball gem drum puff paper panel relief; matte glossy glass metal glow; stands lies). Nothing in a file or a measure. */
+  /**
+   * Its body, what that is made of and whether it gets up: at most one word of each (slab dome ball gem drum box puff paper
+   * panel relief; matte glossy glass metal glow; stands lies). slab is its flat outline, drum a cylinder: these and box are
+   * so in 3D, in files and in a talk. All others are for a talk only.
+   */
   form?: string | null;
 }
 
@@ -312,6 +333,10 @@ export interface CheckedPart {
   thickness: number;
   volume: number;
   auto: AutoFlags;
+  /** outline: the note's outline pulled up. */
+  shape: "outline" | "cylinder" | "box";
+  /** Its drawing shows a body, but it keeps its outline: why, and what makes it stand. */
+  stands?: { shape: "cylinder" | "box"; message: string; operations: SlateOperation[] };
 }
 
 /** A format no file can be made in as the slate is, and the first reason why. */
@@ -454,6 +479,8 @@ export interface ViewPart {
   auto: AutoFlags;
   restsOn?: string;
   over?: string;
+  /** It stands as a body. outline: the note's own outline, without its holes, from the part's origin; flat: how thick that would be. */
+  body?: Pick<SolidBody, "kind" | "chosen" | "flat"> & { outline: P[][] };
   /** Where the mesh's own 0, 0, 0 stands. A move changes only this. */
   origin: [number, number, number];
   /** Names the mesh: the same words, the same mesh. */

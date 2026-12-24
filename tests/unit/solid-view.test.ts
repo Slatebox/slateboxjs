@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixture } from "../fixtures/solid/index.mjs";
 import { note, slate as slateOf } from "../fixtures/solid/build.mjs";
+import { DRAWN } from "../fixtures/solid/drawings";
 import { createStubEngine, simpleModel, type StubEngine } from "../harness/solid-view/stubEngine";
 import { solidEngine } from "../../src/solid/engine";
 import { resolveSolids } from "../../src/solid/resolve";
@@ -1055,7 +1056,7 @@ describe("what the flat slate shows, seen in 3D", () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(pen);
     vi.stubGlobal("Path2D", class { addPath() {} rect() {} roundRect() {} moveTo() {} lineTo() {} closePath() {} });
     const CAN = "M0 14A50 14 0 0 1 100 14L100 86A50 14 0 0 1 0 86ZM0 14A50 14 0 0 1 100 14A50 14 0 0 1 0 14";
-    const { item, scene } = await mount({ slate: slateOf([note("plain", 0, 0, 100, 100, { borderWidth: 2 }), note("dashed", 200, 0, 100, 100, { borderWidth: 2, borderStyle: "dashed" }), note("can", 400, 0, 100, 100, { text: "Store", borderWidth: 2, shape: "custom", vectorPath: CAN })], null) as StoredSlate }, createStubEngine(resolveSolids));
+    const { item, scene } = await mount({ slate: slateOf([note("plain", 0, 0, 100, 100, { borderWidth: 2 }), note("dashed", 200, 0, 100, 100, { borderWidth: 2, borderStyle: "dashed" }), note("can", 400, 0, 100, 100, { text: "Store", borderWidth: 2, shape: "custom", vectorPath: CAN, solidForm: "slab" })], null) as StoredSlate }, createStubEngine(resolveSolids));
     expect([item("plain").fill, item("plain").border !== null]).toEqual([null, true]);
     expect([item("dashed").fill !== null, item("dashed").border]).toEqual([true, null]);
     // The near rim is inside the outline: it is on a sheet over the top, and round it. The band along the edge stays.
@@ -1757,5 +1758,35 @@ describe("trouble", () => {
     expect(queue.size).toBe(0);
     window.dispatchEvent(new KeyboardEvent("keyup", { key: " " }));
     expect(on.onProblem).not.toHaveBeenCalled();
+  });
+});
+
+describe("a cylinder that stands by itself", () => {
+  const db = (more = {}) => slateOf([note("db", 0, 0, 200, 260, { shape: DRAWN.cylinder, text: "Orders", ...more })], null) as StoredSlate;
+  const solid = (on: any) => on.onEdit.mock.lastCall![0];
+  it("is chosen as one with the first height a key gives it, in the same change, and never again", async () => {
+    const { view, key, on } = await mount({ slate: db({ solidForm: "metal" }) }, createStubEngine(resolveSolids)), high = view.content.parts.get("db")!.thickness;
+    view.select(["db"]);
+    key("PageUp");
+    expect(solid(on).message).toBe("Set the height");
+    expect(solid(on).operations).toEqual([{ kind: "update_nodes", target: { ids: ["db"] }, changes: { solid: { thickness: expect.any(Number), form: "drum metal" } } }]);
+    expect(solid(on).operations[0].changes.solid.thickness).toBeGreaterThan(high);
+    const chosen = await mount({ slate: db({ solidForm: "drum" }) }, createStubEngine(resolveSolids));
+    chosen.view.select(["db"]);
+    chosen.key("PageUp");
+    expect(solid(chosen.on).operations[0].changes.solid).toEqual({ thickness: expect.any(Number) });
+  });
+  it("is raised without a choice: that does not lay it flat", async () => {
+    const slate = db({ solidBase: 50 }), [one] = resolveSolids(slate).solids;
+    expect(one).toMatchObject({ base: 50, body: { kind: "drum", chosen: false } });
+  });
+  it("has no sheet of its drawing on its lid, and its words lie on the lid or stand beside it", async () => {
+    const { view } = await mount({ slate: db({ borderWidth: 2, borderColor: "#112233" }) }, createStubEngine(resolveSolids)), { content } = view as any, entry = content.entries.find((each: any) => each.key === "p:db");
+    expect(content.sheetOf(entry)).toBe("");
+    const one = content.notes.get("db"), lid = content.onLid(one.look, one.words, "drum");
+    expect(lid).toBe(one.words);
+    const long = { ...one.words, box: { x: 2, y: 100, w: 196, h: 40 } }, laid = content.onLid({ ...one.look, text: "Orders of every customer" }, long, "drum");
+    if (laid) expect(Math.max(...[laid.box.x, laid.box.x + laid.box.w].flatMap((x) => [laid.box.y, laid.box.y + laid.box.h].map((y) => Math.hypot(x - 100, y - 130))))).toBeLessThanOrEqual(100);
+    expect(content.onLid(one.look, long, "box")).toBe(long);
   });
 });

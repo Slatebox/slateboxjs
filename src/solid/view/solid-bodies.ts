@@ -238,8 +238,12 @@ export class Bodies {
     const { part, note } = entry, { shape, thickness } = part!, angle = note!.angle * RAD, cos = Math.cos(angle), sin = Math.sin(angle), mx = note!.x + note!.w / 2 - entry.at[0], my = -(note!.y + note!.h / 2) - entry.at[1];
     if (this.pocketed(part!)) return { ...asIs(shape), picture: this.pictureOf(note!, false) };
     // Out of its turn: a tilted cylinder is a cylinder.
-    const rings = ringsOfShape(shape).map((ring) => ring.map(([x, y]): P => { const u = x - mx, v = y - my; return [u * cos - v * sin, u * sin + v * cos]; }));
-    return rings.length ? formOf(this.facts(entry, how, rings, thickness)) : null;
+    const own = (loops: P[][]) => loops.map((ring) => ring.map(([x, y]): P => { const u = x - mx, v = y - my; return [u * cos - v * sin, u * sin + v * cos]; })), { body } = part!, rings = own(ringsOfShape(shape));
+    if (!rings.length) return null;
+    if (!body) return formOf(this.facts(entry, how, rings, thickness));
+    // A drawing gets up from its picture. A body chosen for another outline is that body from the start.
+    const drawn = formOf(this.facts(entry, how, own(body.outline), body.flat));
+    return drawn?.kind === "drum" || !body.chosen ? drawn : formOf({ ...this.facts(entry, { ...how, asked: { ...how.asked, body: "slab" } }, rings, thickness), path: null, picture: note!.rich ? "top" : "none" });
   }
   /** One the exact parts leave out: a photo, an outline with no fill, a pen stroke, an outline that crosses itself, words alone. */
   private lying(entry: Entry, how: Parameters<Bodies["facts"]>[1]): Body | null {

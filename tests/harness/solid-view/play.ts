@@ -35,7 +35,7 @@ export function storedSlate(spec: any) {
     if (d) { const made: any = prepareShape({ name: each.shape, d, fillRule: "nonzero" }); if (made.ok) storeCustomShape(shape as any, made.shape); else Object.assign(shape, { shape: d, vectorPath: d }); }
     return note(each.id, each.x, each.y, each.w, each.h, {
       ...shape, text: each.text ?? "", backgroundColor: each.fill, fontColor: each.ink, fontSize: 15, ...(each.top && { textYAlign: "top" }), ...(each.group && { groupId: each.group }), ...(each.locked && { isLocked: true }),
-      ...(each.border && { borderWidth: each.border, borderColor: "#1f3b2d" }), ...(each.angle && { rotate: { rotationAngle: each.angle } }), ...(each.base !== undefined && { solidBase: each.base }), ...(each.thickness !== undefined && { solidThickness: each.thickness }),
+      ...(each.border && { borderWidth: each.border, borderColor: "#1f3b2d" }), ...(each.angle && { rotate: { rotationAngle: each.angle } }), ...(each.base !== undefined && { solidBase: each.base }), ...(each.thickness !== undefined && { solidThickness: each.thickness }), ...(each.form && { solidForm: each.form }),
       ...(each.cut && { solidKind: "cut", solidDepth: null }), lines: spec.lines.filter((l: any) => l.from === each.id).map((l: any, i: number) => ({ ...line(l.from, l.to, { lineType: l.type, ...(l.label && { label: l.label }) }), id: `${l.from}-${l.to}-${i}` })),
     });
   });

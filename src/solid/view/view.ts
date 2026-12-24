@@ -7,6 +7,7 @@ import {
 } from "./camera";
 import { shapePathAt } from "../../core/ShapeRegistry";
 import { shapeOf } from "./notes";
+import { withBody } from "../body";
 import { Atlas } from "./atlas";
 import { Content, GHOST_COLOR, Mirror, type Change, type Found, type Part } from "./content";
 import { CSS, make, put } from "./css";
@@ -712,8 +713,10 @@ export class View implements SolidView {
   }
 
   private setSolid(kind: HandleKind, ids: string[], value: number | null, gesture: boolean) {
-    const words = { thickness: "Set the thickness", depth: "Set the depth of the hole", base: "Raise the note" }[kind];
-    this.edit(value === null && kind === "base" ? "Rest the note on what holds it" : words, [{ kind: "update_nodes", target: { ids }, changes: { solid: { [kind]: value } } }], gesture);
+    // The first height a body gets is also the choice of it: with a number of its own it would be its outline again.
+    const body = kind === "thickness" ? this.subject()?.part?.body : undefined, form = value !== null && body && !body.chosen ? withBody(body.kind, this.content.noteOf(ids[0])?.options.solidForm) : undefined;
+    const words = { thickness: body ? "Set the height" : "Set the thickness", depth: "Set the depth of the hole", base: "Raise the note" }[kind];
+    this.edit(value === null && kind === "base" ? "Rest the note on what holds it" : words, [{ kind: "update_nodes", target: { ids }, changes: { solid: { [kind]: value, ...(form && { form }) } } }], gesture);
   }
 
   private nudge(kind: HandleKind, steps: number | null, large: boolean) {
@@ -1107,7 +1110,7 @@ export class View implements SolidView {
     if (cut) return `Hole, ${cut.depth === null ? "all the way through" : `${this.length(cut.depth)} deep`}${cut.solidIds.length ? `, in ${this.under(cut).name}` : ", with nothing solid around it"}`;
     if (!part) return content.noteOf(id)?.text || "Flat note";
     const { min, max } = part.shape, on = part.restsOn && content.parts.get(part.restsOn)?.name;
-    return `${part.name}, ${this.length(max[0] - min[0])} by ${this.length(max[1] - min[1])}, ${this.length(part.thickness)} thick, ${on ? `on top of ${on}` : part.base ? `raised ${this.length(part.base)}` : "on the floor"}`;
+    return `${part.name}, ${this.length(max[0] - min[0])} by ${this.length(max[1] - min[1])}, ${this.length(part.thickness)} ${part.body ? "high" : "thick"}, ${on ? `on top of ${on}` : part.base ? `raised ${this.length(part.base)}` : "on the floor"}`;
   }
 
   private announce(text: string) { this.voice.textContent = text; }

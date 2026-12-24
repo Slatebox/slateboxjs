@@ -17,6 +17,8 @@ export function dice(seed) {
 export const SHAPES = {
   rectangle: null, roundedrectangle: null, ellipse: null, circle: null, diamond: null, triangle: null, star: null, octagon: null, hexagon: null, sticky: null,
   cylinder: "M0 14A50 14 0 0 1 100 14V86A50 14 0 0 1 0 86ZM0 14A50 14 0 0 1 100 14A50 14 0 0 1 0 14Z",
+  disk: "M0 12A50 12 0 0 1 100 12V48A50 12 0 0 1 0 48ZM0 12A50 12 0 0 1 100 12A50 12 0 0 1 0 12Z",
+  node: "M0 20L80 20L80 100L0 100ZM0 20L20 0L100 0L80 20ZM80 20L100 0L100 80L80 100Z",
   bucket: "M0 10A50 10 0 0 1 100 10L86 90A36 10 0 0 1 14 90ZM0 10A50 10 0 0 1 100 10A50 10 0 0 1 0 10Z",
   cloud: "M18 84H82A18 18 0 0 0 88 49A24 24 0 0 0 58 22A26 26 0 0 0 16 42A21 21 0 0 0 18 84Z",
   gateway: "M0 16H74V0L100 50L74 100V84H0Z",
@@ -24,6 +26,16 @@ export const SHAPES = {
   arrow: "M13 4.828V8H4v8h9v3.172L21.172 12 13 4.828z",
 };
 const PAPERS = [["#2f6fed", "#ffffff"], ["#12a594", "#ffffff"], ["#ffc53d", "#33260a"], ["#f2715a", "#ffffff"], ["#7c5cf0", "#ffffff"], ["#8fd3f4", "#182033"], ["#f7b7d2", "#3b1230"]];
+
+/** The same slate, with half of its notes standing as cylinders and boxes: as they are drawn, or chosen for any outline (solidForm). What is not so stays as the seed has it. */
+export function standing(seed, slate) {
+  const { chance, one } = dice(seed * 6007 + 3);
+  return { ...slate, notes: slate.notes.map((each) => {
+    if (each.id === "frame" || each.cut || each.fill === "transparent" || !chance(0.55)) return each;
+    const { thickness, ...rest } = each, own = chance(0.25) && thickness !== undefined ? { thickness } : {};
+    return chance(0.7) ? { ...rest, ...own, shape: one(["cylinder", "cylinder", "disk", "node"]) } : { ...rest, ...own, form: one(["drum", "box", "drum glass"]) };
+  }) };
+}
 
 /** A slate of 2 to 12 notes. */
 export function slateOf(seed) {

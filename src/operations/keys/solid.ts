@@ -11,7 +11,7 @@ import type { ValueSpec } from "./values";
 
 type Rules = typeof SPACE3D;
 /** The words of `form`, at most one of each list: the body, what it is made of, whether it gets up. */
-export const FORM_WORDS = ["slab, dome, ball, gem, drum, puff, paper, panel, relief", "matte, glossy, glass, metal, glow", "stands, lies"];
+export const FORM_WORDS = ["slab, dome, ball, gem, drum, box, puff, paper, panel, relief", "matte, glossy, glass, metal, glow", "stands, lies"];
 const FORM_TOLD = `at most one word of each: ${FORM_WORDS.join("; ")}`;
 /** The words of `value` in the order of their lists; null when one is unknown, or two are from one list. */
 export const formInOrder = (value: any): string | null => {
@@ -22,7 +22,7 @@ export const formInOrder = (value: any): string | null => {
 const FORM: ValueSpec = {
   type: "custom",
   check: (value, label) => (value === null || formInOrder(value) ? null : `${label} must be ${FORM_TOLD}; or null.`),
-  schema: { type: ["string", "null"], description: `When presented only; ${FORM_TOLD}. As in "ball glass".` },
+  schema: { type: ["string", "null"], description: `${FORM_TOLD[0].toUpperCase()}${FORM_TOLD.slice(1)}. As in "ball glass". slab is the flat outline, drum a cylinder, box a box: in 3D, in files and in a talk. The others show in a talk only.` },
 };
 /** solidKind is `kind` in a plan. */
 const planKey = (option: string) => option.slice(5).toLowerCase();

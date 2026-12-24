@@ -15,8 +15,8 @@ export const SOLID_OPTIONS: Record<string, Rule> = {
   solidThickness: LENGTH,
   solidDepth: LENGTH,
   solidBase: [-5000, 5000],
-  // How the note stands up while it is presented: its body, what it is made of, and whether it gets up. For showing only:
-  // no part file, no check and no measure reads it. One string, so that a choice arrives whole. A plan takes only the words
+  // The note's body, what it is made of, and whether it gets up in a talk. A cylinder, a box and the flat outline are so in
+  // files, checks and measures too; the rest is for showing only. One string, so that a choice arrives whole. A plan takes only the words
   // of keys/solid.ts; from the room any short words are kept, so a page that knows more of them loses none to one that does not.
   solidForm: /^[a-z ]{3,40}$/,
 };

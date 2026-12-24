@@ -74,8 +74,8 @@ const text = (n: number) => String(Math.round(n * 1000) / 1000);
 export function partOf(solid: Solid): ViewPart {
   const { origin, mesh } = meshSolid(solid);
   const shape = `${text(solid.thickness)}|${Array.from(mesh.positions, text).join()}`;
-  const { id, noteIds, groupId, name, color, base, thickness, auto, restsOn, over } = solid;
-  return { id, noteIds, groupId, name, color, base, thickness, auto, restsOn, ...(over && { over }), origin, shape, mesh };
+  const { id, noteIds, groupId, name, color, base, thickness, auto, restsOn, over, body } = solid;
+  return { id, noteIds, groupId, name, color, base, thickness, auto, restsOn, ...(over && { over }), ...(body && { body: { kind: body.kind, chosen: body.chosen, flat: body.flat, outline: body.outline.map(({ outer }) => flattenLoop(outer, 0.25).map(([x, y]): [number, number] => [x - origin[0], y - origin[1]])) } }), origin, shape, mesh };
 }
 
 export interface StubEngine extends SolidEngine { builds: number }

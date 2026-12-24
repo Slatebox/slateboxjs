@@ -3,9 +3,11 @@
 // what the view writes put into the slate as it is stored.
 import { describe, expect, it } from "vitest";
 import { note, slate as slateOf } from "../fixtures/solid/build.mjs";
+import { DRAWN } from "../fixtures/solid/drawings";
 import { line } from "../harness/solid-view/slates";
 import { dice } from "../harness/solid-view/playbook.mjs";
 import { createStubEngine } from "../harness/solid-view/stubEngine";
+import { flattenLoop } from "../../src/solid/geom";
 import { resolveSolids } from "../../src/solid/resolve";
 import { Mirror } from "../../src/solid/view/content";
 import { kept, type Kept } from "../../src/solid/view/drop";
@@ -18,12 +20,13 @@ const plain = (...notes: any[]) => slateOf(notes, null) as StoredSlate;
 /** Lets notes go so far away (y down, as stored). → what is written beside their place, and the slate with it */
 async function drop(slate: StoredSlate, ids: string[], x: number, y: number, to?: Map<string, number>) {
   const build = await createStubEngine(resolveSolids).build({ slate }), notes = new Map(slate.nodes.map((node) => [String(node.options.id), readNote(node)])), linked = new Set(slate.nodes.flatMap((node) => (node.relationships?.associations ?? []).flatMap((a: any) => [String(a.parentId), String(a.childId)])));
-  const written = kept({ parts: new Mirror().take(build).values(), flats: build.flats, noteOf: (id) => notes.get(id), linked, even: build.space.thickness !== null }, ids, x, -y, to), after = structuredClone(slate);
+  const written = kept({ parts: new Mirror().take(build).values(), flats: build.flats, noteOf: (id) => notes.get(id), cuts: build.cuts.map(({ noteId, regions }) => ({ id: noteId, loops: regions.map(({ outer }) => flattenLoop(outer, 0.25)) })), linked, even: build.space.thickness !== null }, ids, x, -y, to), after = structuredClone(slate);
   for (const { options } of after.nodes) {
     const own: Kept = { ...written.get(String(options.id)), ...(to?.has(options.id) && { base: to.get(options.id) }) };
     if (ids.includes(options.id)) { options.xPos += x; options.yPos += y; }
     if (own.base === null) delete options.solidBase; else if (own.base !== undefined) options.solidBase = own.base;
     if (own.thickness !== undefined) options.solidThickness = own.thickness;
+    if (own.form !== undefined) options.solidForm = own.form;
   }
   return { written: Object.fromEntries(written), after };
 }
@@ -140,4 +143,27 @@ it("is taken by the plans as it is written: the notes' places and the others' nu
   const slate = plain(note("small", 0, 0, 100, 100, BARE), note("high", 400, 0, 400, 300, { ...BARE, solidBase: 159 }));
   const result = applyPlanToJSON(slate, { message: "Move the note", operations: [{ kind: "update_nodes", target: { ids: ["high"] }, changes: { x: -150, y: -100 } }, { kind: "update_nodes", target: { ids: ["small"] }, changes: { solid: { base: 0, thickness: 40 } } }] } as any) as any;
   expect(result.slate.nodes[0].options).toMatchObject({ solidBase: 0, solidThickness: 40 });
+});
+
+describe("a cylinder that stands by itself", () => {
+  const cylinder = (id: string, x: number, more = {}) => note(id, x, 0, 200, 260, { ...BARE, shape: DRAWN.cylinder, ...more }), high = resolveSolids(plain(cylinder("db", 0))).solids[0].thickness;
+  const body = (slate: StoredSlate) => { const { body: is, thickness } = resolveSolids(slate).solids.find(({ id }) => id === "db")!; return [is?.kind, thickness]; };
+  it("still stands, and as high, when a note with words is let go on it, or a hole", async () => {
+    for (const other of [note("in", 500, 100, 60, 40, WORDS), note("in", 500, 100, 60, 40, { ...BARE, solidKind: "cut" })]) {
+      const { written, after } = await drop(plain(cylinder("db", 0, { solidForm: "metal" }), other), ["in"], -430, 0);
+      expect(written.db).toMatchObject({ form: "drum metal" });
+      expect(body(after)).toEqual(["drum", high]);
+    }
+  });
+  it("still stands when it is let go under a hole", async () => {
+    expect(body((await drop(plain(cylinder("db", 0), note("in", 570, 100, 60, 40, { ...BARE, solidKind: "cut" })), ["db"], 500, 0)).after)).toEqual(["drum", high]);
+  });
+  it("is written nothing when it is moved beside others, and a chosen one never", async () => {
+    expect((await drop(plain(cylinder("db", 0), note("b", 500, 0, 100, 100, WORDS)), ["db"], 100, 30)).written).toEqual({});
+    expect((await drop(plain(cylinder("db", 0, { solidForm: "drum" }), note("in", 500, 100, 60, 40, WORDS)), ["in"], -430, 0)).written.db).toBeUndefined();
+  });
+  it("goes by its outline, not by its foot: what is let go on its corner is on it as in 2D", async () => {
+    const { after } = await drop(plain(cylinder("db", 0), note("in", 500, 60, 24, 24, BARE)), ["in"], -494, 0);
+    expect(heights(after).in[0]).toBeCloseTo(high, 6);
+  });
 });

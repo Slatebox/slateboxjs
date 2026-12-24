@@ -283,7 +283,7 @@ export class Content {
   }
   /** What the slate must be told when notes are let go so far from where they were, or it would change more than their place (drop.ts). `to`: the heights a hand gave them. */
   kept = (ids: string[], dx: number, dy: number, to?: Map<string, number>): Map<string, Kept> =>
-    kept({ parts: this.parts.values(), flats: this.flats, noteOf: this.noteOf, linked: new Set([...this.ends.values()].flatMap(({ from, to }) => [from, to])), even: this.space.thickness !== null }, ids, dx, dy, to);
+    kept({ parts: this.parts.values(), flats: this.flats, noteOf: this.noteOf, cuts: this.cuts.map((cut) => ({ id: cut.noteId, loops: cut.regions.map(({ outer }) => this.polygon(outer)) })), linked: new Set([...this.ends.values()].flatMap(({ from, to }) => [from, to])), even: this.space.thickness !== null }, ids, dx, dy, to);
   private changeOf(part: Part): Change | undefined {
     if (this.changes.size) for (const id of part.noteIds) { const change = this.changes.get(id); if (change) return change; }
     return undefined;
@@ -322,7 +322,7 @@ export class Content {
   /** The dashes of a border that is painted on the solid's top (strokeOf). */
   private dashed = ({ part, note }: Entry) => (part && note?.border && !this.talk && strokeOf(note)?.length ? strokeOf(note) : null);
   /** The sheet of a drawing whose lines, words and shades lie on its pieces and round them; and of a shape with lines inside its outline, or past its pieces: a can's rim, a page's fold. */
-  private sheetOf = ({ part, note, key }: Entry) => (part && note && !this.talk && (inked(note.options) || (part.noteIds.length === 1 && strokeOf(note)?.length === 0)) ? plainId(key) : "");
+  private sheetOf = ({ part, note, key }: Entry) => (part && note && !this.talk && !part.body && (inked(note.options) || (part.noteIds.length === 1 && strokeOf(note)?.length === 0)) ? plainId(key) : "");
 
   /**
    * Has everything over what it is painted over, where that would lie in one plane with it: a solid whose thickness is
@@ -645,14 +645,15 @@ export class Content {
         const plain = part ? `rgb(${part.color.slice(0, 3).map((c) => Math.round(c * 255)).join()})` : "";
         fills.push({
           key: entry.key, mark: `${this.fonts}${loaded}${this.sourceOf(entry)}`, w, h, scale: near(note.w + note.h),
-          paint: (pen) => { pen.translate(pad, pad); if (part) paintTop(pen, note, this.pictures, plain, dashed); else paintFlat(pen, note, this.pictures); },
+          paint: (pen) => { pen.translate(pad, pad); if (part) paintTop(pen, note, this.pictures, plain, dashed, part.body?.kind); else paintFlat(pen, note, this.pictures); },
         });
         if (flat) stickers.push({ key: entry.key, from: "fills", sticker: { item, x: 0, y: 0, z: 0, w, h, angle: note.angle, kind: "fill" } });
       }
       if (this.plain && this.talk) return;
       const ids = part ? (/#\d+$/.test(part.id) ? [] : part.noteIds) : [flat!.noteId];
       for (const id of ids) {
-        const key = entry.ghost ? `ghost\n${entry.ghost}\n${id}` : id, one = this.notes.get(key), said = one?.words;
+        const key = entry.ghost ? `ghost\n${entry.ghost}\n${id}` : id, one = this.notes.get(key), body = part?.body, said = one?.words && body ? this.onLid(one.look, one.words, body.kind) : one?.words;
+        if (one?.words && !said && id === part?.id) this.homeless.add(id);
         if (!one || !said) continue;
         // A suggestion that leaves a note's face as it is: the note has its words already, clear of the holes.
         if (entry.ghost && sameWords(this.notes.get(id), one)) continue;
@@ -672,6 +673,22 @@ export class Content {
     if (!this.talk) { const rank = (item: number) => this.rankOf(this.entries[item]); stickers.sort((a, b) => { const [p, q] = [rank(a.sticker.item), rank(b.sticker.item)]; return p < q ? -1 : p > q ? 1 : 0; }); }
     return { words, fills, stickers };
   }
+  private lids = new WeakMap<Words, { kind: string; words: Words | null }>();
+  /** A note's words on the top of its body: as in 2D where they have room there, else wrapped to it; null when they would be too small to read. */
+  private onLid(look: NoteLook, words: Words, kind: string): Words | null {
+    let known = this.lids.get(words);
+    if (known?.kind !== kind) {
+      const { w, h } = look, r = Math.min(w, h) / 2, fits = ({ box }: Words, room: number) => kind !== "drum" || [box.x, box.x + box.w].every((x) => [box.y, box.y + box.h].every((y) => Math.hypot(x - w / 2, y - h / 2) <= r * room));
+      let own: Words | null = words;
+      if (!fits(words, 0.96)) {
+        own = layWords({ ...look, options: { ...look.options, textXAlign: "center", textYAlign: "center", textOffset: undefined, textInset: undefined } }, this.pen, { x: w / 2 - 0.8 * r, y: h / 2 - 0.5 * r, w: 1.6 * r, h: r });
+        if (own && (!fits(own, 1) || own.box.h / own.lines.length < 0.6 * (words.box.h / words.lines.length))) own = null;
+      }
+      this.lids.set(words, (known = { kind, words: own }));
+    }
+    return known!.words;
+  }
+
   private laid: Array<Omit<Sticker, "uv">> = [];
   /** The corners of all words that lie on notes, where they are now. */
   wordCorners = (rise: number): V3[][] => this.laid.flatMap(({ item, x, y, z, w, h, angle }) => {

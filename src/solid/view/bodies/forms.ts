@@ -1,16 +1,16 @@
 /**
  * What a note turns into when it stands up while presenting, worked out from its own outline: a round one a pebble or a
  * ball, a star or a diamond a cut stone, a cloud a cushion, a cylinder a drum that gets up, a card a card. Nobody has to
- * choose, and `solidForm` is for who wants another. The exact part (its thickness, its files) never changes: this is only
- * how it is shown. Sizes are in slate units, in the note's own frame: from its middle, y up, before its turn. Pure.
+ * choose, and `solidForm` is for who wants another. The exact part never changes: this is only how it is shown. (A cylinder
+ * and a box are that in the exact part, too: standing.ts.) Sizes are in slate units, in the note's own frame: from its middle, y up, before its turn. Pure.
  */
+import { BODIES, isLid } from "../../body";
 import type { P } from "../../types";
 import type { Shape } from "../shape";
 import { area, bends, boxOf, boxy, cornersOf, curved, finer, flatPath, INNER, inset, middleOf, nearest, simpler, starred, toward, within, type Commands, type Matrix, type V } from "./rings";
 import { plate, Sheet, type Skin } from "./sheet";
 
 export const MATERIAL = { matte: 1, glossy: 2, glass: 3, metal: 4, glow: 5 } as const;
-export const BODIES = ["slab", "dome", "ball", "gem", "drum", "puff", "paper", "panel", "relief"] as const;
 /** A note's `solidForm`, read. */
 export interface Asked { body?: string; material?: keyof typeof MATERIAL; pose?: string }
 export function askedOf(form: unknown): Asked {
@@ -165,7 +165,7 @@ export function formOf(facts: Facts): Body | null {
   const glossy = { material: MATERIAL.glossy }, stands = facts.free && asked.pose !== "lies" ? LEAN.card : 0;
 
   const inner = outs.length === 1 && (!holding || facts.carries) ? linesInside(facts) : [], ellipse = (r: P[]) => { const [a, b, d, e] = boxOf(r); return Math.abs(area(r) / ((d - a) * (e - b)) - Math.PI / 4) < 0.03; };
-  const auto = !asked.body, lid = auto || asked.body === "drum" ? inner.find((r) => { const [a, b, d, e] = boxOf(r); return Math.abs(a - x0) < 0.02 * w && Math.abs(d - x1) < 0.02 * w && Math.abs(e - y1) < 0.04 * h && e - b < 0.6 * h && ellipse(r); }) : undefined;
+  const auto = !asked.body, lid = auto || asked.body === "drum" ? inner.find((r) => { const [a, b, d, e] = boxOf(r); return isLid((a - x0) / w, (y1 - e) / h, (d - x0) / w, (y1 - b) / h, Math.abs(area(r) / ((d - a) * (e - b)))); }) : undefined;
   if (holding && !lid) return slab("tray", Math.min(5, T / 2));
   if (facts.bar && auto) return slab("bar", Math.min(5, s * 0.07), Math.min(T, s * 0.8), { hinge: LEAN.bar, foot: y0 });
   if (asked.body === "slab") return slab();

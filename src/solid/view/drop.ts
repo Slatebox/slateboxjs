@@ -6,15 +6,18 @@
 import type { Flat, P } from "../types";
 import type { Part } from "./content";
 import type { NoteLook } from "./notes";
+import { withBody } from "../body";
 import { insidePolygon } from "./pick";
 import type { Shape } from "./shape";
 import { oneLine } from "../words";
 
 /** For one note: the numbers it is to have from now on; null takes its own height away. */
-export interface Kept { base?: number | null; thickness?: number }
+export interface Kept { base?: number | null; thickness?: number; /** The body that stands there, now by choice: by itself it would be its outline again. */ form?: string }
 export interface Slate {
   parts: Iterable<Part>;
   flats: Flat[];
+  /** The outlines of the holes, by note. */
+  cuts?: Array<{ id: string; loops: P[][] }>;
   noteOf(id: string): NoteLook | undefined;
   /** Whether a line begins or ends at a note. */
   linked: Set<string>;
@@ -22,6 +25,7 @@ export interface Slate {
   even: boolean;
 }
 
+const areaOf = (loop: P[]) => loop.reduce((sum, [x, y], i) => { const [a, b] = loop[(i + 1) % loop.length]; return sum + (x * b - a * y) / 2; }, 0);
 const rings = new WeakMap<Shape, { loops: P[][]; area: number }>();
 /** The outlines of a part's foot, without its holes, and what they hold: the soft strip round the foot follows them (shape.ts). */
 function ringOf(shape: Shape) {
@@ -33,7 +37,7 @@ function ringOf(shape: Shape) {
   while (next.size) {
     const loop: P[] = [];
     for (let [at] = next.keys(), to = next.get(at); to !== undefined; to = next.get(at)) { loop.push([hem[4 * at], hem[4 * at + 1]]); next.delete(at); at = to; }
-    const area = loop.reduce((sum, [x, y], i) => { const [a, b] = loop[(i + 1) % loop.length]; return sum + (x * b - a * y) / 2; }, 0);
+    const area = areaOf(loop);
     if (area > 0) { ring.loops.push(loop); ring.area += area; }
   }
   rings.set(shape, ring);
@@ -58,7 +62,7 @@ export function kept(slate: Slate, ids: string[], dx: number, dy: number, to = n
     return made;
   };
   for (const part of slate.parts) {
-    const { loops, area } = ringOf(part.shape), [x, y] = part.origin, here = loops.map((loop) => loop.map(([a, b]): P => [a + x, b + y])), drawn = /#\d+$/.test(part.id), whole = drawn && drawings.get(part.noteIds[0]);
+    const { loops, area } = part.body ? { loops: part.body.outline, area: part.body.outline.reduce((sum, loop) => sum + areaOf(loop), 0) } : ringOf(part.shape), [x, y] = part.origin, here = loops.map((loop) => loop.map(([a, b]): P => [a + x, b + y])), drawn = /#\d+$/.test(part.id), whole = drawn && drawings.get(part.noteIds[0]);
     if (whole) {
       const { box } = whole;
       for (const [a, b] of here.flat()) { box[0] = Math.min(box[0], a); box[1] = Math.min(box[1], b); box[2] = Math.max(box[2], a); box[3] = Math.max(box[3], b); }
@@ -128,6 +132,13 @@ export function kept(slate: Slate, ids: string[], dx: number, dy: number, to = n
 
   // ─── How thick each one is ─────────────────────────────────────────
 
+  const body = (each: Thing) => (each.parts[0].body?.chosen === false ? each.parts[0].body : undefined), stay = (each: Thing) => put(each, { form: withBody(body(each)!.kind, notes(each.ids)[0]?.solidForm) });
+  // A hole that comes over a body goes into it, and does not turn it back into its outline.
+  for (const each of solid) if (body(each)) for (const { id, loops } of slate.cuts ?? []) {
+    const by = Number(hand.has(id)) - Number(each.mine), at = loops.map((loop) => loop.map(([x, y]): P => [x + by * dx, y + by * dy]));
+    if (by && at.some((loop) => loop.some(([x, y]) => each.loops.some((own) => insidePolygon(own, x, y)))) || (by && each.loops.some((own) => own.some(([x, y]) => at.some((loop) => insidePolygon(loop, x, y)))))) stay(each);
+  }
+
   if (slate.even) return out;
   /** 1: a card, for something that says something is on it; 2: a part of what holds it; 0: by itself. */
   const kinds = (on: (each: Thing) => Thing | undefined) => {
@@ -137,6 +148,6 @@ export function kept(slate: Slate, ids: string[], dx: number, dy: number, to = n
     return (each: Thing) => (cards.has(each) ? 1 : each.group && !each.tied && notes(on(each)?.ids ?? []).some(({ groupId }) => groupId === each.group) ? 2 : 0);
   };
   const was = kinds(({ on }) => on);
-  for (const now of [kinds(after), kinds(holders(WHOLE))]) for (const each of solid) if (now(each) !== was(each) && each.parts.every(({ auto }) => auto.thickness)) put(each, { thickness: each.thick });
+  for (const now of [kinds(after), kinds(holders(WHOLE))]) for (const each of solid) if (now(each) !== was(each) && !each.parts[0].body?.chosen && each.parts.every(({ auto }) => auto.thickness)) { put(each, { thickness: each.thick }); if (body(each)) stay(each); }
   return out;
 }

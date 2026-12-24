@@ -162,8 +162,8 @@ export function inkOf(note: NoteLook, pictures: Pictures): P[] | null {
   return found;
 }
 
-/** The whole of a solid's top, corner to corner: the part's own outline cuts it. `under` is its plain color. */
-export function paintTop(pen: Pen, note: NoteLook, pictures: Pictures, under: string, dash?: number[] | null) {
+/** The whole of a solid's top, corner to corner: the part's own outline cuts it. `under` is its plain color; `body`: whose edge a dashed border runs along, when that is not the note's outline. */
+export function paintTop(pen: Pen, note: NoteLook, pictures: Pictures, under: string, dash?: number[] | null, body?: "drum" | "box") {
   pen.fillStyle = under;
   pen.fillRect(0, 0, note.w, note.h);
   pen.save();
@@ -176,7 +176,9 @@ export function paintTop(pen: Pen, note: NoteLook, pictures: Pictures, under: st
     const { color, opacity, inside, outside } = note.border, longer = (inside + outside) / (Number(note.options.borderWidth) || 1) * (outside ? 1 : 2);
     pen.globalAlpha = opacity; pen.strokeStyle = color; pen.lineWidth = 2 * (inside + outside) + 2;
     pen.setLineDash(dash.map((n) => n * longer));
-    pen.stroke(outlineOf(note));
+    const edge = body ? new Path2D() : outlineOf(note);
+    if (body === "drum") edge.arc(note.w / 2, note.h / 2, Math.min(note.w, note.h) / 2, 0, 2 * Math.PI); else if (body) edge.rect(0, 0, note.w, note.h);
+    pen.stroke(edge);
   }
 }
 
