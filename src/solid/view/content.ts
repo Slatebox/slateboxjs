@@ -439,14 +439,52 @@ export class Content {
     return Math.min(1, gap / 2);
   }
 
+  /** Before how many others each entry is, of those whose tops lie in one plane with its own. */
+  private front: ArrayLike<number> = [];
+  /**
+   * Of tops in one plane the graphics card cannot tell which is in front, and tears the place they share. No height is
+   * changed for it: what the canvas paints later is in front here, too, and what is in somebody's hand before all.
+   * What lies higher over one of them comes along, so that it is never behind it. Boxes are enough to go by: a number too
+   * many does no harm.
+   */
+  private fronts(places: V3[]): ArrayLike<number> {
+    const { entries } = this, many = entries.length, out = new Uint8Array(many);
+    if (this.talk) return out;
+    const box = new Float64Array(many * 4), top = new Float64Array(many), order = new Float64Array(many), all: number[] = [];
+    entries.forEach((entry, i) => {
+      const { part, flat, ghost } = entry, [x, y, z] = places[i];
+      if (!part && !flat) return;
+      const { min, max } = this.boxOf(entry), change = ghost ? undefined : part ? this.changeOf(part) : this.changes.get(flat!.noteId), rank = this.rankOf(entry);
+      box.set([x + min[0], y + min[1], x + max[0], y + max[1]], 4 * i);
+      top[i] = Math.round((z + (part ? part.thickness * this.tallOf(entry) : 0)) * 50);
+      order[i] = (flat ? 4e9 : 0) + (change?.dx !== undefined || change?.dy !== undefined ? 2e9 : 0) + Math.min(rank, 1e9);
+      all.push(i);
+    });
+    // Pairs that share a place, from left to right; each is kept with the one in front.
+    const before = (a: number, b: number) => top[a] - top[b] || order[a] - order[b] || a - b, under = new Map<number, number[]>();
+    all.sort((a, b) => box[4 * a] - box[4 * b]);
+    for (let i = 0; i < all.length; i++) {
+      const a = all[i], right = box[4 * a + 2], low = box[4 * a + 1], high = box[4 * a + 3];
+      for (let j = i + 1; j < all.length && box[4 * all[j]] < right; j++) {
+        const b = all[j];
+        if (box[4 * b + 1] >= high || box[4 * b + 3] <= low) continue;
+        const [below, over] = before(a, b) < 0 ? [a, b] : [b, a], list = under.get(over);
+        if (list) list.push(below); else under.set(over, [below]);
+      }
+    }
+    for (const i of [...under.keys()].sort(before)) for (const low of under.get(i)!) out[i] = Math.max(out[i], Math.min(250, out[low] + (top[low] === top[i] && !entries[i].flat ? 1 : 0)));
+    return out;
+  }
+
   private items(): Item[] {
     const ghost = cssColor(this.dark ? GHOST_COLOR.dark : GHOST_COLOR.light);
-    return this.entries.map((entry) => {
+    const places = this.entries.map((entry) => this.placeOf(entry)), front = (this.front = this.fronts(places));
+    return this.entries.map((entry, i) => {
       const { part, note } = entry, chosen = Boolean(part && !entry.ghost && part.noteIds.some((id) => this.selected.has(id)));
       const change = part && !entry.ghost ? this.changeOf(part) : undefined, sheet = this.sheetOf(entry), dashed = this.dashed(entry), painted = part && (sheet || dashed || note?.rich), slot = painted ? this.fills.slots.get(sheet || entry.key) : undefined;
-      const at = this.placeOf(entry);
+      const at = places[i];
       return {
-        shape: part?.shape ?? null, at, afloat: this.afloat(entry, at[2]), tall: this.tallOf(entry), color: part?.color ?? [0, 0, 0], alpha: this.alphaOf(entry) * (part?.color[3] ?? 1),
+        shape: part?.shape ?? null, at, afloat: this.afloat(entry, at[2]), front: front[i], tall: this.tallOf(entry), color: part?.color ?? [0, 0, 0], alpha: this.alphaOf(entry) * (part?.color[3] ?? 1),
         mark: change?.color ?? (chosen ? this.accent : entry.ghost ? ghost : entry.key === this.hover ? this.accent : null), marked: change?.color || chosen ? 1 : 0.5,
         border: part && note?.border && !dashed && part.noteIds.length === 1 && !/#\d+$/.test(part.id) ? { ...note.border, color: cssColor(note.border.color) } : null,
         fill: painted && note ? { uv: slot ? this.fills.uv(slot) : [0, 0, 0, 0], x: note.x + note.w / 2 - entry.at[0], y: -(note.y + note.h / 2) - entry.at[1], w: note.w, h: note.h, angle: note.angle, bare: Boolean(sheet) } : null,
@@ -677,7 +715,7 @@ export class Content {
     return (x: number, y: number, sight: { from: V3; way: V3 }) => pick((near ?? all()).at(x, y), sight, rise);
   }
   private *targets(): Generator<Target> {
-    for (const entry of this.entries) if (entry.part && !entry.ghost) yield { id: entry.key, shape: entry.part.shape, at: this.placeOf(entry), tall: this.tallOf(entry), hidden: this.alphaOf(entry) < 0.1 };
+    for (const [i, entry] of this.entries.entries()) if (entry.part && !entry.ghost) yield { id: entry.key, shape: entry.part.shape, at: this.placeOf(entry), tall: this.tallOf(entry), front: this.front[i], hidden: this.alphaOf(entry) < 0.1 };
   }
 
   /** The nearest solid along a line of sight. */

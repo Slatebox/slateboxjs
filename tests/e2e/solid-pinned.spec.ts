@@ -107,3 +107,27 @@ test("a raised note has no shade in the air round its foot, as if it stood there
   expect(low, "what stands on the floor has one").toBeGreaterThan(0.02);
   expect({ middle: middle.toFixed(3), high: high.toFixed(3) }).toEqual({ middle: "0.000", high: "0.000" });
 });
+
+// Two notes as high as each other share the plane of their tops, and where they line up that of a side: the graphics card
+// can't tell which is in front, and tears what they share in stripes of both.
+test("notes as high as each other show one color where they lie over each other, from every side and from near and far", async ({ page }) => {
+  test.setTimeout(120_000);
+  const player = new Player(page), wrong: string[] = [], forty = (id: string, x: number, y: number, fill: string) => box(id, x, y, { w: 200, h: 130, thickness: 40, fill });
+  let places = 0;
+  await player.start();
+  await player.open({ notes: [forty("a", 0, 0, "#ffc53d"), forty("b", 120, 50, "#2f6fed"), forty("c", 40, 90, "#12a594")], lines: [] });
+  for (const held of [null, "a"]) for (const tilt of [0, 20, 45, 62, 80]) for (const turn of [0, 33, 120]) for (const half of [150, 400, 1500]) {
+    const seen: Array<{ front: string; back: string; one: number; two: number }> = await page.evaluate(([held, tilt, turn, half]) => {
+      const { harness: { view }, play } = window as any;
+      // (somebody else has it in the hand: what is drawn is the same as for one's own)
+      view.setPeers(held ? [{ id: "p1", name: "Ada", color: "#ff0000", cursor: { x: -9000, y: 0 }, drag: { ids: [held], dx: 0, dy: 0 } }] : []);
+      view.camera = { ...view.camera, tilt, turn, half };
+      view.content.place();
+      return play.torn(held ? [held] : undefined);
+    }, [held, tilt, turn, half] as const);
+    for (const { front, back, one, two } of seen) { places += one; if (two > 0.01 * (one + two)) wrong.push(`${held ? "in a hand, " : ""}tilt ${tilt}, turn ${turn}, ${half * 2} units high: ${back} shows through ${front} on ${two} of ${one + two} places`); }
+  }
+  await page.screenshot({ path: test.info().outputPath("at-the-end.png") });
+  expect(places, "places that could be read").toBeGreaterThan(20_000);
+  expect(wrong).toEqual([]);
+});

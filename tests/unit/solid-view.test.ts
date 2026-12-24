@@ -518,6 +518,36 @@ describe("turning in several strokes", () => {
   });
 });
 
+describe("tops in one plane", () => {
+  const high = { solidThickness: 40 };
+  it("are painted in the slate's order, with what is in a hand in front, and no height is another", async () => {
+    const slate = slateOf([note("a", 0, 0, 200, 100, high), note("b", 100, 40, 200, 100, high), note("c", 250, 60, 200, 100, high), note("alone", 0, 400, 100, 100, high), note("on", 270, 80, 20, 20), note("higher", 60, 60, 60, 60, { solidBase: 90, solidThickness: 40 })], null) as StoredSlate, { view, item, at, drag } = await mount({ slate }, createStubEngine(resolveSolids)), front = (...ids: string[]) => ids.map((id) => item(id).front);
+    expect(front("a", "b", "c", "alone")).toEqual([0, 1, 2, 0]);
+    // What stands on one of them, or is higher over it, is not behind it.
+    expect(item("on").front).toBeGreaterThanOrEqual(2);
+    expect(item("higher").front).toBeGreaterThanOrEqual(1);
+    const tall = ["a", "b", "c"].map((id) => [item(id).at[2], item(id).tall]);
+    expect(tall).toEqual([[0, 1], [0, 1], [0, 1]]);
+    // A click takes the one that is seen.
+    expect(view.content.hit({ from: [150, -70, 1000], way: [0, 0, -1] })!.id).toBe("p:b");
+    view.camera = { ...view.camera, tilt: 40, turn: 0 };
+    const from = at(20, 20, 40);
+    drag(from, at(40, 25, 40)); await settle();
+    expect(item("a").front).toBeGreaterThan(item("b").front!);
+    expect(view.content.hit({ from: [170, -75, 1000], way: [0, 0, -1] })!.id).toBe("p:a");
+    expect(["a", "b", "c"].map((id) => [item(id).at[2], item(id).tall])).toEqual(tall);
+  });
+  it("are the same for somebody else, whose hand it is not", async () => {
+    const slate = slateOf([note("a", 0, 0, 200, 100, high), note("b", 100, 40, 200, 100, high)], null) as StoredSlate, { view, item } = await mount({ slate }, createStubEngine(resolveSolids));
+    view.setPeers([{ id: "p1", name: "Ada", color: "#ff0000", cursor: { x: 0, y: 0 }, drag: { ids: ["a"], dx: 10, dy: 0 } }]);
+    await settle();
+    expect(item("a").front).toBeGreaterThan(item("b").front!);
+    view.setPeers([]);
+    await settle();
+    expect([item("a").front, item("b").front]).toEqual([0, 1]);
+  });
+});
+
 describe("the dark round a note's foot", () => {
   it("is there where it stands on something, fades with the first two units it is raised, and is not in the air", async () => {
     const slate = slateOf([note("floor", 0, 0, 100, 100), note("a", 200, 0, 100, 100, { solidBase: 1 }), note("b", 400, 0, 100, 100, { solidBase: 200 }), note("frame", 0, 300, 600, 400), note("on", 50, 350, 100, 100), note("hangs", 250, 350, 100, 100, { solidBase: 45 }), note("low", 400, 350, 100, 100, { solidBase: 40 })], null) as StoredSlate, { view, item, at, drag } = await mount({ slate }, createStubEngine(resolveSolids)), dark = (...ids: string[]) => ids.map((id) => item(id).afloat);

@@ -29,6 +29,8 @@ export interface Item {
   fill: { uv: number[]; x: number; y: number; w: number; h: number; angle: number; bare?: boolean } | null;
   /** How little of the dark round its foot there is: 0 where it stands on something, 1 in the air. */
   afloat?: number;
+  /** Before how many others whose tops lie in one plane with its own it is (content.ts, fronts). */
+  front?: number;
 }
 
 /** A picture lying on an item, or (stands) facing the camera. x, y: its middle from the item's origin, y up. */
@@ -42,12 +44,22 @@ export const ROW = 1024;
 
 const HEAD = /* glsl */ `
 precision highp float; precision highp sampler2D;
-uniform sampler2D uItems; uniform float uRise, uPass, uLight; uniform vec4 uEye; uniform vec2 uScreen;
+uniform sampler2D uItems; uniform float uRise, uPass, uLight, uAhead, uFronts; uniform vec4 uEye; uniform vec2 uScreen;
 vec4 itemAt(float n, int k) { int i = int(n + .5) * ${ITEM_TEXELS} + k; return texelFetch(uItems, ivec2(i % ${ROW}, i / ${ROW}), 0); }
 // Solid things are drawn in the first pass, see-through ones in the second.
 bool passes(float a) { return a > .004 && (uPass < .5 ? a > .996 : a <= .996); }
 vec3 onItem(vec4 where, vec3 p) { p.z *= where.w; return p + where.xyz; }
 vec3 toEye(vec3 p) { return uEye.w > .5 ? normalize(uEye.xyz - p) : uEye.xyz; }
+// Two tops, or two walls, in one plane would be torn in stripes of both: the one in front is some pixels nearer to the eye, along the line of sight, so that nothing but its depth is another.
+// A top by enough to have the words and the rim of the other under it, a wall by less, or it would come over the top before it.
+// A line lies on all of them, and is pulled by more (uFronts).
+#define WALL .35
+vec3 ahead(float n, vec3 p, float share) {
+  float front = itemAt(n, 4).w;
+  if (front < .5) return p;
+  vec3 eye = toEye(p);
+  return p + eye * (.1 / max(eye.z, .1) + uAhead * min(6., length(eye.xy) / max(eye.z, .15))) * share * (min(front, 4.) + 1. - pow(.5, max(front - 4., 0.)));
+}
 #define NOWHERE vec4(2., 2., 2., 1.)
 `;
 
@@ -97,7 +109,7 @@ void main() {
   vAt = vec2(dot(q, vec2(turn.x, -turn.y)) / max(box.z, 1e-6) + .5, dot(q, vec2(-turn.y, -turn.x)) / max(box.w, 1e-6) + .5);
   shadowAt(p, way.xyz);
   LIT_V(item, p);
-  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+  gl_Position = projectionMatrix * viewMatrix * vec4(ahead(item, p, way.z > .9 && way.w > .99 ? 1. : WALL), 1.);
 }`;
 export const SOLID_F = /* glsl */ `
 precision highp float;
@@ -140,7 +152,7 @@ void main() {
   // It begins a little under the part: solids are drawn a bit further back than they are, so the last of a wall is not in front of what it stands on.
   // Not where it floats above that: there the dark goes on under it (stage/glsl.ts).
   vec4 at = hemAt(item, hem.xyz); at.xy -= away * 1.5 / uUnit * step(onItem(placeAt(item), hem.xyz).z - at.z, .3); vDark = vec2(hem.w, color.a * at.w * (1. - itemAt(item, 4).z));
-  gl_Position = projectionMatrix * viewMatrix * vec4(at.xy, at.z + .04, 1.);
+  gl_Position = projectionMatrix * viewMatrix * vec4(ahead(item, vec3(at.xy, at.z + .04), 1.), 1.);
 }`;
 const HEM_F = /* glsl */ `uniform float uLight, uHem; uniform vec3 uShade; varying vec2 vDark;
 void main() { float a = vDark.x * vDark.x * uHem * uLight * vDark.y; gl_FragColor = vec4(uShade * .5 * a, a); }`;
@@ -157,6 +169,8 @@ void main() {
   float want = kind == ${EDGE.rim}. ? 1.5 * uUnit : .9 * uUnit, wide = clamp(want, 1., 2.) + chosen * 2.2, thin = min(1., max(want, .45));
   // Pulled towards the eye, so that the half of it that lies over the top is not under the top.
   vec3 m = onItem(where, a), n = onItem(where, b), eye = toEye(m), pull = eye * ((wide * .5 + .6) / uUnit * min(6., length(eye.xy) / max(eye.z, .15)) + .02);
+  float share = kind == ${EDGE.rim}. || kind == ${EDGE.slot}. ? 1. : WALL;
+  m = ahead(item, m, share); n = ahead(item, n, share);
   vec4 p = projectionMatrix * viewMatrix * vec4(m + pull, 1.), q = projectionMatrix * viewMatrix * vec4(n + pull, 1.);
   vec2 along = (q.xy / q.w - p.xy / p.w) * uScreen; float size = length(along); along = size > 1e-4 ? along / size : vec2(1., 0.);
   // Ends run on into the next one, but not where two see-through ones would make a dot.
@@ -196,7 +210,7 @@ void main() {
   p.xy += out4.xy * (position.y > 0. ? outside : -more.x - more.y * uLight) + along * (position.x * 2. - 1.) * outside;
   p = onItem(placeAt(out4.w), p);
   vColor = vec4(litAt(border.rgb, out4.w, p), border.a * color.a);
-  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+  gl_Position = projectionMatrix * viewMatrix * vec4(ahead(out4.w, p, 1.), 1.);
 }`;
 
 export const LINE_V = /* glsl */ `
@@ -216,7 +230,7 @@ void main() {
   p += way * frame.z + side * frame.w;
   // Pulled towards the eye, so that no half of the strip is under the plate it lies on.
   // A steep one goes through the plate, and is not.
-  p += eye * uLight * (.3 + (color.w + 2. / uUnit) * min(6., length(eye.xy) / max(eye.z, .15))) * (1. - smoothstep(.06, .3, abs(way.z)));
+  p += eye * uLight * (.3 + uFronts * .2 / max(eye.z, .1) + (color.w + 2. / uUnit + uFronts * uAhead) * min(6., length(eye.xy) / max(eye.z, .15))) * (1. - smoothstep(.06, .3, abs(way.z)));
   vColor = vec4(color.rgb, from.w); vAcross = end.x == 0. ? sign(frame.w) : 0.;
   LINE_LIT(end.y, at.z, p);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
@@ -240,7 +254,7 @@ void main() {
   else p = onItem(placeAt(more.y), vec3(box.xy + vec2(c.x * more.z + c.y * more.w, -c.x * more.w + c.y * more.z), more.x)) + vec3(0., 0., .05);
   vUv = uv4.xy + vec2(position.x + .5, .5 - position.y) * uv4.zw; vFade = fade * color.a; vKind = kind;
   LIT_V(more.y, p);
-  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+  gl_Position = projectionMatrix * viewMatrix * vec4(ahead(more.y, p, 1.), 1.);
 }`;
 export const STICKER_F = /* glsl */ `uniform sampler2D uWordSheet, uFills; varying vec2 vUv; varying float vFade; flat varying float vKind;
 void main() { vec4 c = vKind == 1. ? texture2D(uFills, vUv) : texture2D(uWordSheet, vUv, -.5); if (c.a < .004) discard; LIT_WORDS(c); gl_FragColor = c * vFade; }`;
@@ -261,7 +275,7 @@ export class SolidScene {
   private readonly deepCamera = new PerspectiveCamera();
   readonly sun = new DirectionalLight(0xffffff, 1);
   readonly u: Uniforms = {
-    uItems: { value: null }, uLines: { value: null }, uRise: { value: 1 }, uLight: { value: 0 }, uEye: { value: new Vector4(0, 0, 1, 0) }, uScreen: { value: new Vector2(1, 1) }, uPixel: { value: 1 }, uUnit: { value: 1 },
+    uItems: { value: null }, uLines: { value: null }, uRise: { value: 1 }, uLight: { value: 0 }, uEye: { value: new Vector4(0, 0, 1, 0) }, uScreen: { value: new Vector2(1, 1) }, uPixel: { value: 1 }, uUnit: { value: 1 }, uAhead: { value: 0 }, uFronts: { value: 0 },
     uKey: { value: new Vector3() }, uWall: { value: new Vector2() }, uFoot: { value: 1 }, uPocket: { value: 1 }, uShadow: { value: 0 }, uFloor: { value: 0 }, uShade: { value: new Vector3() }, uHem: { value: 0 }, uRim: { value: new Vector2() },
     uFills: { value: null }, uWordSheet: { value: null }, uWords: { value: 1 }, uRight: { value: new Vector3() }, uTop: { value: new Vector3() },
   };
@@ -420,11 +434,12 @@ export class SolidScene {
       put(1, ...lin(it.color), it.alpha);
       put(2, ...(it.mark ? lin(it.mark) : [0, 0, 0]), it.mark ? it.marked : 0);
       put(3, ...(it.border ? lin(it.border.color) : [0, 0, 0]), it.border?.opacity ?? 0);
-      put(4, it.border?.inside ?? 0, it.border?.outside ?? 0, it.afloat ?? 0);
+      put(4, it.border?.inside ?? 0, it.border?.outside ?? 0, it.afloat ?? 0, it.front ?? 0);
       put(5, ...(it.fill?.uv ?? [0, 0, 0, 0]));
       if (it.fill) { const f = it.fill, r = (f.angle * Math.PI) / 180; put(6, f.x, f.y, f.w, f.h); put(7, Math.cos(r), Math.sin(r), f.bare ? 1 : 0, 0); }
     });
     this.u.uItems.value.needsUpdate = true;
+    this.u.uFronts.value = Math.min(5, items.reduce((most, it) => Math.max(most, it.front ?? 0), 0));
     const glass = items.some((it) => it.alpha > 0.004 && it.alpha <= 0.996), solids = this.solid.geometry.index?.count ?? 0;
     this.solid.visible = this.hem.visible = solids > 0;
     this.border.visible = solids > 0 && items.some((it) => it.border);
@@ -576,6 +591,8 @@ export class SolidScene {
   aim(s: CameraState, reach: { min: V3; max: V3 }) {
     const { u, screen } = this, { right, up, eye } = axes(s), upp = unitsPerPixel(s, screen);
     u.uUnit.value = 1 / upp;
+    // (solids are drawn a pixel further back than they are, and a rim is pulled by up to two)
+    u.uAhead.value = 4 * upp;
     u.uRight.value.set(...right); u.uTop.value.set(...up);
 
     let radius = 1;

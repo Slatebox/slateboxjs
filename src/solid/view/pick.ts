@@ -7,6 +7,8 @@ export interface Target {
   shape: Shape;
   at: V3;
   tall: number;
+  /** Of tops in one plane the one with the most is seen, and picked. */
+  front?: number;
   /** A part that cannot be seen cannot be picked. */
   hidden?: boolean;
 }
@@ -16,14 +18,18 @@ type Sight = { from: V3; way: V3 };
 
 /** The nearest part along a line of sight. `rise` scales every height, as the picture has it. */
 export function pick(targets: Iterable<Target>, sight: Sight, rise = 1): Hit | null {
-  let best: Hit | null = null;
+  let best: Hit | null = null, front = 0;
+  /** So near to each other two tops in one plane are along this line. */
+  const level = 0.03 / Math.max(0.05, Math.abs(sight.way[2]));
   for (const target of targets) {
     if (target.hidden) continue;
     const k = Math.max(1e-6, target.tall * rise), { shape, at } = target;
     // Into the part's own frame, where its mesh is as it was made.
     const from: V3 = [sight.from[0] - at[0], sight.from[1] - at[1], (sight.from[2] - at[2] * rise) / k], way: V3 = [sight.way[0], sight.way[1], sight.way[2] / k];
-    if (!throughBox(from, way, shape.min, shape.max, best?.distance ?? Infinity)) continue;
-    const found = throughMesh(from, way, shape, best?.distance ?? Infinity);
+    const own = target.front ?? 0, limit = (best?.distance ?? Infinity) + Math.sign(own - front) * level;
+    if (!throughBox(from, way, shape.min, shape.max, limit)) continue;
+    const found = throughMesh(from, way, shape, limit);
+    if (found) front = own;
     if (found) best = { id: target.id, distance: found.t, up: found.up, point: [sight.from[0] + sight.way[0] * found.t, sight.from[1] + sight.way[1] * found.t, sight.from[2] + sight.way[2] * found.t] };
   }
   return best;

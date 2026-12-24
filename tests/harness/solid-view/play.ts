@@ -111,23 +111,44 @@ function* placesOf(b: Body): Generator<P3> {
   for (let i = 0; i < points.length; i += 3) for (const k of [1, 0.5]) { const x = at[0] + points[i], y = at[1] + points[i + 1]; yield [mx + (x - mx) * k, my + (y - my) * k, at[2] + points[i + 2] * b.stretch]; }
 }
 
-/** Two tops of different colors that lie in one plane, with nothing over them: the graphics card can't tell which is in front, and they flicker in stripes. `held`: only what is in the hand against the rest. */
-function stripes(f: Frame, how: string, held?: Set<string>) {
-  const { parts } = harness.view.content, all = [...f.bodies.values()].filter((b) => b.kind === "solid" && b.alpha > 0.95 && parts.has(b.id)), many = held ? 5 : 9;
+/**
+ * Two tops of different colors that lie in one plane, with nothing over them: the graphics card can't tell which is in
+ * front, and tears the place in stripes of both. Read from the picture: all of the place they share has the color of one
+ * of them, of what is in the hand or else of what is painted later. `held`: only what is in the hand against the rest.
+ */
+function stripes(f: Frame, how: string, held?: Set<string>, every?: Array<{ front: string; back: string; one: number; two: number; torn: number[][] }>) {
+  const { parts } = harness.view.content, all = [...f.bodies.values()].filter((b) => b.kind === "solid" && b.alpha > 0.95 && parts.has(b.id)), many = every ? 41 : held ? 9 : 15;
   const covers = (b: Body, x: number, y: number) => x > b.low[0] && x < b.high[0] && y > b.low[1] && y < b.high[1] && coverOf(parts.get(b.id).shape)(x - b.at[0], y - b.at[1]);
+  const inHand = (b: Body) => Boolean(held && b.ids.some((id) => held.has(id))), painted = (b: Body) => harness.slate.nodes.findIndex((n: any) => b.ids.includes(String(n.options.id)));
+  let picture: { data: Uint8ClampedArray; flat: HTMLCanvasElement } | null = null;
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
     const a = all[i], b = all[j];
-    if (Math.abs(a.high[2] - b.high[2]) > 0.02 || (held && a.ids.some((id) => held.has(id)) === b.ids.some((id) => held.has(id)))) continue;
-    if (parts.get(a.id).color.every((c: number, k: number) => Math.abs(c - parts.get(b.id).color[k]) < 0.02)) continue;
+    if (Math.abs(a.high[2] - b.high[2]) > 0.02 || (held && inHand(a) === inHand(b))) continue;
+    const [front, back] = (held ? inHand(a) : painted(a) > painted(b)) ? [a, b] : [b, a], colors = [front, back].map((one) => parts.get(one.id).color as number[]);
+    if (colors[0].every((c, k) => Math.abs(c - colors[1][k]) < 0.02)) continue;
     const x0 = Math.max(a.low[0], b.low[0]), y0 = Math.max(a.low[1], b.low[1]), w = Math.min(a.high[0], b.high[0]) - x0, h = Math.min(a.high[1], b.high[1]) - y0;
     if (w <= 0 || h <= 0) continue;
-    let both = 0;
+    // (a shade or the light makes a color darker, not another one)
+    const plain = (c: ArrayLike<number>) => { const size = Math.hypot(c[0], c[1], c[2]) || 1; return [c[0] / size, c[1] / size, c[2] / size]; }, [ours, other] = colors.map(plain);
+    if (Math.hypot(...ours.map((c, k) => c - other[k])) < 0.15) continue;
+    let one = 0, two = 0;
+    const torn: number[][] = [];
     for (let k = 0; k < many * many; k++) {
-      const x = x0 + (w * ((k % many) + 0.5)) / many, y = y0 + (h * (Math.floor(k / many) + 0.5)) / many;
-      if (covers(a, x, y) && covers(b, x, y) && seenThere(onScreen(f, [x, y, a.high[2]])) && !all.some((c) => c !== a && c !== b && c.high[2] > a.high[2] + 0.02 && covers(c, x, y))) both++;
+      const x = x0 + (w * ((k % many) + 0.5)) / many, y = y0 + (h * (Math.floor(k / many) + 0.5)) / many, s = onScreen(f, [x, y, a.high[2]]);
+      if (!covers(a, x, y) || !covers(b, x, y) || !seenThere(s) || all.some((c) => c !== a && c !== b && c.high[2] > a.high[2] + 0.02 && covers(c, x, y))) continue;
+      // (the line round what is chosen has a color of its own, which may be the other note's)
+      const rim = (6 * unitsPerPixel(f.cam)) / Math.max(0.2, Math.cos((f.cam.tilt * Math.PI) / 180));
+      if (front.ids.some((id) => harness.view.content.selected.has(id)) && ![[rim, 0], [-rim, 0], [0, rim], [0, -rim]].every(([dx, dy]) => covers(front, x + dx, y + dy))) continue;
+      const hit = harness.view.content.hit(sight(s), 1);
+      if (!hit || Math.abs(hit.point[2] - a.high[2]) > 0.05) continue;
+      if (!picture) { const { canvas } = harness.view.scene, flat = document.createElement("canvas"); flat.width = canvas.width; flat.height = canvas.height; const paper = flat.getContext("2d", { willReadFrequently: true })!; paper.drawImage(canvas, 0, 0); picture = { flat, data: paper.getImageData(0, 0, flat.width, flat.height).data }; }
+      const n = pixelOf(picture.flat, s), is = plain(picture.data.subarray(n, n + 3)), [near, far] = [ours, other].map((c) => Math.hypot(...is.map((v, k) => v - c[k])));
+      // (letters, a rim and an arrow have colors of their own)
+      if (near < 0.06 && near < far) one++; else if (far < 0.06 && far < near) { two++; torn.push([Math.round(s.x), Math.round(s.y)]); }
     }
-    const px = Math.sqrt((both * w * h) / (many * many)) / unitsPerPixel(f.cam);
-    if (px > 6) wonky("two colors in one place", px, `${a.id} and ${b.id} are both ${say(a.high[2])} up and lie over each other, about ${Math.round(px)} px wide ${held ? "during" : "after"} "${how}"`);
+    every?.push({ front: front.id, back: back.id, one, two, torn });
+    const px = Math.sqrt((two * w * h) / (many * many)) / unitsPerPixel(f.cam);
+    if (px > 6 && two > 0.04 * (one + two)) wonky("two colors in one place", px, `${front.id} and ${back.id} are both ${say(a.high[2])} up and lie over each other, and ${back.id} shows through ${front.id} on ${two} of ${one + two} places ${held ? "during" : "after"} "${how}"`);
   }
 }
 
@@ -137,8 +158,6 @@ interface Now {
   step: any; start: Frame; before: any; held: Set<string>; grabbed?: string; hold?: P3; down?: { x: number; y: number }; at?: { x: number; y: number }; away: number; going: boolean; last: Frame; touched: Set<string>; aim?: { id: string; hold: P3 } | null; unit: number; /** The hand has let go: what falls or settles now is judged once it is at rest. */ released?: boolean;
   /** What was in the hand when it let go. */ inHand?: Frame;
 }
-/** The last stroke that turned the slate: what was in the middle, and how the slate was looked at after it. */
-let turned: { slate: any; cam: string; aim: Now["aim"] } | null = null;
 let now: Now | null = null, truthNow = new Map<string, any>();
 const past: Array<{ edits: Array<{ id: string; was: any; is: any }>; bodies: Map<string, Body>; clean: boolean }> = [], undone: typeof past = [];
 const optionsOf = (id: string) => harness.slate.nodes.find((n: any) => String(n.options.id) === id)?.options;
@@ -178,11 +197,10 @@ function look(f: Frame) {
   if (now.going && now.at && now.down) { inHand(f, upp); if (step.do === "drag") stripes(f, "drag", now.held); }
   if (/^(turn|pan|zoom|pinch)$/.test(step.do) && now.aim && (step.do !== "pan" || (now.at && now.down))) {
     const s = onScreen(f, now.aim.hold), want = step.do === "turn" ? middle() : step.do === "zoom" ? now.down! : { x: now.aim ? (now as any).from.x + (now.at!.x - now.down!.x) : 0, y: (now as any).from.y + (now.at!.y - now.down!.y) };
-    const off = Math.hypot(s.x - want.x, s.y - want.y);
+    const { first } = now as any, kept = first && onScreen(f, first.hold), off = Math.min(Math.hypot(s.x - want.x, s.y - want.y), first ? Math.hypot(kept.x - first.at.x, kept.y - first.at.y) : Infinity);
     if (step.do !== "pinch" && off > 6) wonky("the slate slips", off, `what was ${step.do === "turn" ? "in the middle" : "under the pointer"} is ${Math.round(off)} px away from it during "${step.do}"`);
   }
   if (step.do === "turn" && Math.abs(f.cam.half - start.cam.half) > 1e-6 * start.cam.half) wonky("the camera jumps", Math.abs(f.cam.half - start.cam.half), "turning changed how near the slate is");
-  if (step.do === "turn" && turned && (f.cam.turn !== start.cam.turn || f.cam.tilt !== start.cam.tilt)) { const { x, y, z, half, spread } = f.cam; turned.cam = [x, y, z, half, spread].join(); }
   now.last = f;
 }
 
@@ -197,6 +215,9 @@ function inHand(f: Frame, upp: number) {
       if (was.ids.some((one) => now!.touched.has(one))) return;
       const by: P3 = [is.at[0] - was.at[0], is.at[1] - was.at[1], is.low[2] - was.low[2]], grew = Math.abs(is.tall - was.tall);
       if (grew > 0.05) wonky("height changes unasked", grew, `${id} went from ${say(was.tall)} to ${say(is.tall)} high while it was dragged`);
+      // (what stands on a note goes up and down with it, also when somebody else raises that note, or takes it away)
+      const carried = [start, f].some((one) => [...now!.touched].some((id) => { const b = [...one.bodies.values()].find((x) => x.ids.includes(id)); return b && b.low[0] < was.high[0] && b.high[0] > was.low[0] && b.low[1] < was.high[1] && b.high[1] > was.low[1]; }));
+      if (carried) return;
       if (Math.abs(by[2]) > 0.05 && f.cam.tilt < EDGE_ON) wonky("goes up unasked", Math.abs(by[2]), `${id} went ${say(by[2])} up while it was dragged over the floor (tilt ${say(f.cam.tilt)})`);
       const over = Math.hypot(by[0], by[1]), most = 5.2 * upp * Math.max(farthest, 1) + 30 * upp;
       if (over > most) wonky("runs away", over / (upp * Math.max(hand, 1)), `${id} is ${Math.round(over)} units (${Math.round(over / upp)} px of slate) from where it was, the hand went ${Math.round(hand)} px (tilt ${say(f.cam.tilt)})`);
@@ -306,6 +327,8 @@ function numbers(before: Map<string, any>, after: Map<string, any>) {
 // ─── What the test calls ─────────────────────────────────────────────
 
 let shown: Frame | null = null;
+/** What the slate is being turned about, until somebody looks elsewhere. */
+let turned: P3 | "somewhere" | null = null;
 /** Hears every frame of the view that is there now. */
 function listen() {
   const { scene } = harness.view, { show } = scene;
@@ -408,6 +431,8 @@ const play = {
     }
     return most;
   },
+  /** Of tops in one plane that share a place: how many places there show the one in front, and how many the other. */
+  torn(held?: string[]) { const out: any[] = []; harness.view.draw(performance.now()); stripes(read(), "look", held && new Set(held), out); found.delete("two colors in one place"); return out; },
   /** What is drawn, to be held against what the page shows after it was opened anew. */
   memory: () => { const f = read(); return f.cam.spread === 0 ? [...f.bodies].map(([id, b]) => [id, { ...b, points: null }]) : []; },
   room() { if (!harness.view) return room; const { left, top, right, bottom, width, height } = harness.view.root.getBoundingClientRect(); return (room = { left, top, right, bottom, width, height }); },
@@ -417,6 +442,7 @@ const play = {
   /** Where things are: for the hand of the test. */
   begin(step: any): any {
     const { view } = harness, f = (shown = read()), { content } = view, begun = (more: object = {}) => { now = { step, start: f, before: harness.slate, held: new Set(), away: 0, going: false, last: f, touched: new Set(), unit: unitsPerPixel(f.cam), ...more }; };
+    if (/^(pan|scroll|zoom|pinch|view|fit|layers|reload)$/.test(step.do)) turned = null;
     const spotOn = (id: string, share: number): { x: number; y: number } | null => {
       const b = [...f.bodies.values()].find((one) => one.kind !== "hole" && one.ids.includes(id)) ?? null, cut = content.cutOf(id), spots: Array<{ x: number; y: number }> = [];
       const under = cut && content.parts.get(cut.solidIds[0]), box = b ?? (cut && under ? (() => { const xs = cut.regions.flatMap((r: any) => r.outer.map((s: any) => s.a[0])), ys = cut.regions.flatMap((r: any) => r.outer.map((s: any) => s.a[1])), z = under.base + under.thickness; return { low: [Math.min(...xs), Math.min(...ys), z], high: [Math.max(...xs), Math.max(...ys), z] }; })() : null);
@@ -452,10 +478,10 @@ const play = {
       return { at };
     }
     if (step.do === "turn") {
-      // From stroke to stroke it goes about one place, until somebody goes elsewhere or something is moved: what was in the middle at the first of them stays there.
-      const { x, y, z, half, spread } = f.cam, is = [x, y, z, half, spread].join(), same = turned && turned.slate === harness.slate && turned.cam === is ? turned : null, aim = same ? same.aim : under(middle().x, middle().y), at = empty();
-      turned = { slate: harness.slate, cam: same ? is : "", aim };
-      begun({ aim });
+      // (from stroke to stroke it may go on about the place where the first one began: then that one stays where it is)
+      const aim = under(middle().x, middle().y), at = empty();
+      begun({ aim: turned === "somewhere" ? null : aim, first: turned && turned !== "somewhere" ? { hold: turned, at: onScreen(f, turned) } : null });
+      turned ??= aim?.hold ?? "somewhere";
       const to = ((step.turn - f.cam.turn) % 360 + 540) % 360 - 180;
       return { at: at ?? part(0.5, 0.5), right: !at, dx: Math.round(-to / 0.35), dy: Math.round((f.cam.tilt - step.tilt) / 0.35) };
     }
@@ -523,11 +549,10 @@ const play = {
     if (!/^(undo|redo|theirs|reload)$/.test(step.do) && before !== harness.slate) {
       const edits = before.nodes.flatMap((n: any) => { const id = String(n.options.id), is = optionsOf(id); return is && !hold.touched.has(id) && JSON.stringify(is) !== JSON.stringify(n.options) ? [{ id, was: n.options, is }] : []; });
       if (edits.length) { past.push({ edits, bodies: hold.start.bodies, clean: !hold.touched.size && hold.start.cam.spread === 0 }); undone.length = 0; }
-      // (a note under what was dropped or pulled away may be given the thickness and the height it showed as its numbers: then what a person sees stays)
+      // (a note that nobody touched may be given the height and the thickness it showed as its numbers: then what a person sees stays)
       const kept = ({ id, was, is }: any) => {
-        const { solidThickness: a, solidBase: low, ...rest } = was, { solidThickness: b, solidBase: high, ...now } = is, part = [...truthNow.values()].find((t) => t.noteIds.includes(id)), flat = hold.start.bodies.get(`f:${id}`);
-        const same = (before: any, after: any, shown?: number) => before === after || (before === undefined && shown !== undefined && near(after, shown, 0.01));
-        return (part || flat) && same(a, b, part?.thickness) && same(low, high, part?.base ?? flat?.at[2]) && JSON.stringify(rest) === JSON.stringify(now);
+        const { solidThickness: a, solidBase: c, ...rest } = was, { solidThickness: b, solidBase: d, ...now } = is, part = [...truthNow.values()].find((t) => t.noteIds.includes(id)), stays = (old: any, now: any, shown?: number) => old === now || (old === undefined && shown !== undefined && near(now, shown, 0.01));
+        return stays(a, b, part?.thickness) && stays(c, d, part?.base) && JSON.stringify(rest) === JSON.stringify(now);
       };
       const strangers = edits.filter((one: any) => !held.has(one.id) && !kept(one));
       if (strangers.length) wonky("others move", 1, `"${step.do}" also changed ${strangers.map(({ id }: any) => id)}`);
@@ -539,7 +564,7 @@ const play = {
   async reload() {
     const before = read();
     harness.view.destroy();
-    now = turned = null;
+    now = null;
     harness.mount();
     listen();
     await idle();
