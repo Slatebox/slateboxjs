@@ -81,15 +81,15 @@ export function layWords(options: Options, measure: MeasureWords, smallest = 0, 
   const drawn = at(own);
 
   if (fit === "fixed") return { size: own, lines: drawn.lines, tooLong: drawn.over > 1.005 };
-  if (fit === "grow") {
-    // A word wider than the note is drawn smaller, never cut; an outline of its own cannot grow, so its words shrink.
-    let share = Math.min(1, room.w / Math.max(1, drawn.width));
-    if (area.custom) share = Math.max(LEAST_SHARE, Math.min(share, room.h / drawn.height));
-    const size = share < 1 ? Math.floor(own * share * 100) / 100 : own;
+  // An outline of its own cannot grow, so its words take the largest size that fits instead.
+  const shaped = fit === "grow" && area.custom;
+  if (fit === "grow" && !shaped) {
+    // A word wider than the note is drawn smaller, never cut.
+    const share = Math.min(1, room.w / Math.max(1, drawn.width)), size = share < 1 ? Math.floor(own * share * 100) / 100 : own;
     const height = Math.ceil(((drawn.height * share + ROOM) * Number(options.height ?? 60)) / Math.max(1, area.h));
-    return { size, lines: drawn.lines, tooLong: false, ...(!area.custom && height > Number(options.height ?? 60) + 1 && { height }) };
+    return { size, lines: drawn.lines, tooLong: false, ...(height > Number(options.height ?? 60) + 1 && { height }) };
   }
-  if (fit === "shrink" && drawn.over <= 1) return { size: own, lines: drawn.lines, tooLong: false };
+  if (fit !== "fill" && drawn.over <= 1) return { size: own, lines: drawn.lines, tooLong: false };
   // The largest size that fits: no larger than the note's own unless its words fill the box.
   let low = 0, high = fit === "fill" ? Math.max(room.h, own) : own;
   for (let step = 0; step < 14; step += 1) {
@@ -98,8 +98,8 @@ export function layWords(options: Options, measure: MeasureWords, smallest = 0, 
     else high = middle;
   }
   // Never smaller than anyone should read: past that the words are too long for their box, and say so.
-  const least = Math.min(smallest || own * LEAST_SHARE, own), size = Math.max(Math.floor(low * 100) / 100, least), last = at(size);
-  return { size, lines: last.lines, tooLong: last.over > 1.005 };
+  const least = Math.min((!shaped && smallest) || own * LEAST_SHARE, own), size = Math.max(Math.floor(low * 100) / 100, least), last = at(size);
+  return { size, lines: last.lines, tooLong: !shaped && last.over > 1.005 };
 }
 
 /** One drawn line: its characters after textTransform, its size and height in slate units, and its paragraph's own color and weight. */

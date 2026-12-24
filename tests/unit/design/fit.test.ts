@@ -46,6 +46,12 @@ describe("words in their box", () => {
     const shape = layWords(words(LONG, { shape: "custom", vectorPath: "M0 0L10 0L10 10Z", textBox: { x: 0, y: 0, w: 1, h: 1 } }), measure, least);
     expect(shape.height).toBeUndefined();
     expect(shape.size).toBeLessThan(60);
+    // A few letters too wide for one line at their own size: one line a little smaller, not two at half the size.
+    const outline = { shape: "custom", vectorPath: "M0 0L10 0L10 10L0 10Z", textBox: { x: 0, y: 0, w: 1, h: 1 }, height: 100 };
+    const line = Math.ceil(measure("432 bags", words("432 bags"), 60)), laidIn = (width: number) => layWords(words("432 bags", { ...outline, width }), measure, least);
+    expect(laidIn(line + 14)).toEqual({ size: 60, lines: ["432 bags"], tooLong: false });
+    expect(laidIn(line + 8).lines).toEqual(["432 bags"]);
+    expect(laidIn(line + 8).size).toBeGreaterThan(55);
     const wide = layWords(words("Extraordinarily", { width: 300 }), measure, least);
     expect(wide.lines).toEqual(["Extraordinarily"]);
     expect(measure("Extraordinarily", {}, wide.size)).toBeLessThanOrEqual(286);
