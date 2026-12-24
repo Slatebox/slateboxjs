@@ -43,6 +43,9 @@ vi.mock("../../src/solid/view/scene", async (original) => { const { BORDER_V, ED
     show() { this.frames++; this.states.push(this.aimed); }
   },
 }; });
+/** How many things were looked at to find what is in the way of a line of sight. */
+const looked = vi.hoisted(() => ({ at: 0 }));
+vi.mock("../../src/solid/view/pick", async (original) => { const real = await original<typeof import("../../src/solid/view/pick")>(); return { ...real, pick: (all: Iterable<any>, ...more: [any, any?]) => { const each = [...all]; looked.at += each.length; return real.pick(each, ...more); } }; });
 const { mountSolidView } = await import("../../src/solid/view");
 const { View, ANGLES } = await import("../../src/solid/view/view");
 const { project } = await import("../../src/solid/view/camera");
@@ -454,6 +457,116 @@ describe("keys pressed on a handle", () => {
     expect(on.onEdit.mock.calls).toEqual([[expect.objectContaining({ operations: [{ kind: "update_nodes", target: { ids: ["web"] }, changes: { solid: { thickness: 45 } } }] }), { gesture: false }]]);
     press(host.querySelector<HTMLElement>(".sbv-number")!, "Enter");
     expect(on.onOpenIn2D).not.toHaveBeenCalled();
+  });
+});
+
+describe("what the flat slate shows, seen in 3D", () => {
+  /** A pen that draws nothing, so that words have a size. */
+  const penned = () => { const pen: any = new Proxy({}, { get: (_, key) => (key === "measureText" ? (text: string) => ({ width: text.length * 7 }) : () => undefined), set: () => true }); vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(pen); };
+  const topOf = ({ at, tall, shape }: Item) => at[2] + shape.max[2] * tall;
+  const drawing = (inside: string) => note("art", 100, 100, 200, 200, { shape: "custom", svgContent: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${inside}</svg>` });
+  const AREAS = '<path fill="#ff0000" d="M10 10h30v30h-30z"/><path fill="#00aa00" d="M60 60h30v30h-30z"/>';
+
+  it("has the lines, words and shades of a drawing on its pieces and round them", async () => {
+    for (const more of ['<path fill="none" stroke="#0000ff" stroke-width="4" d="M0 50h100"/>', '<text x="5" y="50">Words</text>', '<g style="stroke: #123456"><path d="M0 5h100"/></g>', '<defs><linearGradient id="g"><stop stop-color="#fff"/></linearGradient></defs>']) {
+      const { scene, view } = await mount({ slate: slateOf([drawing(AREAS + more)], null) as StoredSlate }, solidEngine());
+      expect(view.content.parts.size).toBe(2);
+      const [sheet, ...rest] = scene.stickers as Sticker[];
+      expect(rest).toEqual([]);
+      expect([sheet.kind, sheet.w, sheet.h]).toEqual(["fill", 200, 200]);
+      // It lies where the note does, whichever piece it hangs on, at the drawing's foot.
+      const { at } = scene.items[sheet.item];
+      expect([at[0] + sheet.x, at[1] + sheet.y, sheet.z]).toEqual([200, -200, 0]);
+      // Both pieces have it on their tops, each its own share of the same picture.
+      expect(scene.items.map((item: Item) => item.fill?.uv)).toEqual([sheet.uv, sheet.uv]);
+      expect(scene.items.map((item: Item) => item.fill?.bare)).toEqual([true, true]);
+      view.destroy();
+    }
+  });
+  it("leaves a drawing of plain areas as it is: its pieces are all of it", async () => {
+    for (const inside of [AREAS, AREAS.replace("<path", '<path stroke="none"')]) {
+      const { scene, view } = await mount({ slate: slateOf([drawing(inside)], null) as StoredSlate }, solidEngine());
+      expect(scene.stickers).toHaveLength(0);
+      expect(scene.items.map((item: Item) => item.fill)).toEqual([null, null]);
+      view.destroy();
+    }
+  });
+  it("has words over the edge of a note, and over two of them, on top and not inside", async () => {
+    penned();
+    const words = (id: string, x: number) => note(id, x, 120, 200, 40, { text: "Words that lie over an edge", backgroundColor: "transparent", borderWidth: 0 });
+    const { scene } = await mount({ slate: slateOf([note("left", 100, 100, 200, 100), note("right", 300, 100, 200, 100), words("edge", 0), words("both", 200), words("floor", 900)], null) as StoredSlate }, createStubEngine(resolveSolids));
+    const [left, right] = scene.items as Item[], [edge, both, floor] = [...scene.stickers as Sticker[]].filter(({ kind }) => kind === "words").map((s) => scene.items[s.item].at[2] + s.z);
+    expect(topOf(left)).toBeGreaterThan(10);
+    expect(edge).toBeGreaterThanOrEqual(topOf(left));
+    expect(both).toBeGreaterThanOrEqual(topOf(right));
+    expect(floor).toBeLessThan(1);
+  });
+  it("has a note over the ones it is painted over, as long as nobody gave it a height", async () => {
+    const over = (options = {}) => slateOf([note("low", 100, 100, 200, 200), note("high", 200, 200, 200, 200, { backgroundColor: "#ffcc00", ...options }), note("alone", 900, 100, 200, 200)], null) as StoredSlate;
+    const { item } = await mount({ slate: over() }, createStubEngine(resolveSolids));
+    expect(topOf(item("high"))).toBeGreaterThan(topOf(item("low")) + 1);
+    expect(topOf(item("alone"))).toBe(topOf(item("low")));
+    // Its foot stays where it is.
+    expect(item("high").at[2]).toBe(item("alone").at[2]);
+    const set = await mount({ slate: over({ solidThickness: 5 }) }, createStubEngine(resolveSolids));
+    expect(topOf(set.item("high"))).toBeCloseTo(5, 3);
+    const same = await mount({ slate: { ...over(), options: { ...over().options, space3d: { v: 1, mmPerUnit: 0.1, unit: "mm", thickness: 12 } } } as StoredSlate }, createStubEngine(resolveSolids));
+    expect(topOf(same.item("high"))).toBeCloseTo(12, 3);
+  });
+  it("shows the slate flat first, and works out what lies over what after that", async () => {
+    const { Content } = await import("../../src/solid/view/content"), real = Content.prototype.piling, seen: string[] = [];
+    const spy = vi.spyOn(Content.prototype, "piling").mockImplementation(function* (this: any) { seen.push(document.querySelector<HTMLElement>(".sbv")!.style.visibility); yield* real.call(this); });
+    const { view, item } = await mount({ slate: slateOf([note("low", 100, 100, 200, 200), note("high", 200, 200, 200, 200, { backgroundColor: "#ffcc00" })], null) as StoredSlate }, createStubEngine(resolveSolids));
+    expect(seen).toEqual([""]);
+    expect(topOf(item("high"))).toBeGreaterThan(topOf(item("low")) + 1);
+    // A later build is seen as it will be from its first picture on.
+    view.refresh(["high"]);
+    await settle();
+    expect(topOf(item("high"))).toBeGreaterThan(topOf(item("low")) + 1);
+    spy.mockRestore();
+  });
+  it("has a border's dashes, and the lines it has inside the outline, painted on the note's top", async () => {
+    const dashes: number[][] = [];
+    const pen: any = new Proxy({}, { get: (_, key) => (key === "setLineDash" ? (dash: number[]) => dashes.push(dash) : key === "measureText" ? () => ({ width: 7 }) : key === "getTransform" ? () => ({ a: 1, b: 0 }) : () => undefined), set: () => true });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(pen);
+    vi.stubGlobal("Path2D", class { addPath() {} rect() {} roundRect() {} moveTo() {} lineTo() {} closePath() {} });
+    const CAN = "M0 14A50 14 0 0 1 100 14L100 86A50 14 0 0 1 0 86ZM0 14A50 14 0 0 1 100 14A50 14 0 0 1 0 14";
+    const { item, scene } = await mount({ slate: slateOf([note("plain", 0, 0, 100, 100, { borderWidth: 2 }), note("dashed", 200, 0, 100, 100, { borderWidth: 2, borderStyle: "dashed" }), note("can", 400, 0, 100, 100, { text: "Store", borderWidth: 2, shape: "custom", vectorPath: CAN })], null) as StoredSlate }, createStubEngine(resolveSolids));
+    expect([item("plain").fill, item("plain").border !== null]).toEqual([null, true]);
+    expect([item("dashed").fill !== null, item("dashed").border]).toEqual([true, null]);
+    // The near rim is inside the outline: it is on a sheet over the top, and round it. The band along the edge stays.
+    expect([item("can").fill !== null, item("can").border !== null]).toEqual([true, true]);
+    expect(scene.stickers.filter((s: Sticker) => s.kind === "fill").map((s: Sticker) => [scene.items[s.item] === item("can"), s.w, s.h])).toEqual([[true, 100, 100]]);
+    expect(scene.stickers.filter((s: Sticker) => s.kind === "words" && scene.items[s.item] === item("can"))).toHaveLength(1);
+    expect(dashes.filter((dash) => dash.length === 2 && Math.abs(dash[0] - 3 * dash[1]) < 1e-9 && dash[1] >= 2).length).toBeGreaterThan(0);
+    vi.unstubAllGlobals();
+  });
+  it("draws a dashed line and a dotted one as they are", async () => {
+    const slate = slateOf([note("a", 0, 0, 100, 100), note("b", 400, 0, 100, 100)]) as StoredSlate;
+    slate.nodes[0].relationships = { ...slate.nodes[0].relationships, associations: ["", "dashed", "dotted", "solid"].map((lineDash, i) => ({ id: `l${i}`, parentId: "a", childId: "b", lineType: "straight", ...(lineDash && { lineDash }) })) } as any;
+    const { scene } = await mount({ slate });
+    expect(scene.lines.map((line: any) => line.dash ?? 0)).toEqual([0, 1, 2, 0]);
+  });
+  it("finds places for a thousand names without a look at every note for each", async () => {
+    penned();
+    looked.at = 0;
+    const { view } = await mount({ slate: slateOf(Array.from({ length: 1000 }, (_, i) => note(`n${i}`, (i % 40) * 100, Math.floor(i / 40) * 100, 80, 80, { text: `Name ${i}` }))) as StoredSlate });
+    await Promise.all([view.shot({ frame: view.frame2d(), turn: 0, tilt: 80, rise: 1, lens: 0 }, { ms: 0 }), settle()]);
+    await settle();
+    // (a look at all of them for one name alone is 4,000 or more)
+    expect(looked.at).toBeGreaterThan(0);
+    expect(looked.at).toBeLessThan(150000);
+  });
+  it("has the words that can be read of a very large slate, and only those", async () => {
+    penned();
+    const { view, scene, on } = await mount({ phone: true, slate: slateOf(Array.from({ length: 625 }, (_, i) => note(`n${i}`, (i % 25) * 100, Math.floor(i / 25) * 100, 80, 80, { text: "Words" }))) as StoredSlate });
+    const words = () => scene.stickers.filter((s: Sticker) => s.kind === "words").length;
+    expect(words()).toBe(0);
+    await Promise.all([view.shot({ frame: { x: 200, y: 200, width: 400, height: 300 }, turn: 0, tilt: 0, rise: 1, lens: 0 }, { ms: 0 }), settle()]);
+    await settle();
+    expect(words()).toBeGreaterThan(8);
+    expect(words()).toBeLessThan(120);
+    expect(on.onProblem.mock.calls).toEqual([["too_many"]]);
   });
 });
 

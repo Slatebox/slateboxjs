@@ -9,8 +9,8 @@ import { make, put } from "./css";
 export interface Sign { id: string; name: string; color: string; x: number; y: number; depth: number; chosen: boolean;
   /** It is there at every angle. */
   stays?: boolean;
-  /** Its places, the best first (none: it is out of sight); left out, only x and y. Asked for only when it is its turn. */
-  spots?: () => Spot[];
+  /** Its places, the best first (none: it is out of sight); left out, only x and y. Asked for only when it is its turn; `free` says whether the names before it leave one of them. */
+  spots?: (free: (spot: Spot) => boolean) => Spot[];
 }
 /** under: the name hangs below the place. */
 export interface Spot { x: number; y: number; under?: boolean }
@@ -18,7 +18,8 @@ export interface Placed extends Sign, Spot { left: number; top: number; width: n
 
 export const SIGN = { most: 90, gap: 4, lift: 10 };
 
-const overlaps = (a: Placed, b: Placed, height: number) => a.left < b.left + b.width + SIGN.gap && b.left < a.left + a.width + SIGN.gap && a.top < b.top + height + SIGN.gap && b.top < a.top + height + SIGN.gap;
+type Box = Pick<Placed, "left" | "top" | "width">;
+const overlaps = (a: Box, b: Box, height: number) => a.left < b.left + b.width + SIGN.gap && b.left < a.left + a.width + SIGN.gap && a.top < b.top + height + SIGN.gap && b.top < a.top + height + SIGN.gap;
 
 /** Which names are shown and where, their middle over x and their foot at y. Pure. */
 export function placeSigns(signs: Sign[], widthOf: (name: string) => number, screen: { width: number; height: number }, height = 24): Placed[] {
@@ -27,10 +28,10 @@ export function placeSigns(signs: Sign[], widthOf: (name: string) => number, scr
     .sort((a, b) => Number(b.chosen) - Number(a.chosen) || b.depth - a.depth || (a.id < b.id ? -1 : 1));
   for (const sign of order) {
     if (placed.length >= SIGN.most) break;
-    const width = widthOf(sign.name), spots = sign.spots?.() ?? [sign];
+    const width = widthOf(sign.name), box = ({ x, y, under }: Spot) => ({ left: x - width / 2, top: under ? y + SIGN.lift : y - SIGN.lift - height, width });
+    const stops = (one: Box) => placed.find((other) => overlaps(one, other, height)), spots: Spot[] = sign.spots?.((spot) => sign.chosen || !stops(box(spot))) ?? [sign];
     if (!spots.length && !sign.chosen) continue;
-    const at = ({ x, y, under }: Spot): Placed => ({ ...sign, x, y, under, width, left: x - width / 2, top: under ? y + SIGN.lift : y - SIGN.lift - height });
-    const all = (spots.length ? spots : [sign]).map(at), stops = (one: Placed) => placed.find((other) => overlaps(one, other, height)), one = all.find((each) => !stops(each)) ?? all[0];
+    const all = (spots.length ? spots : [sign as Spot]).map((spot): Placed => ({ ...sign, x: spot.x, y: spot.y, under: spot.under, ...box(spot) })), one = all.find((each) => !stops(each)) ?? all[0];
     let blocked = stops(one);
     // A chosen note always has its name: it moves up until it is free.
     for (let i = 0; blocked && sign.chosen && i < 200; i++) { one.top = blocked.top - height - SIGN.gap - 0.01; blocked = stops(one); }

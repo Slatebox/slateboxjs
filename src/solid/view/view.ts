@@ -38,7 +38,7 @@ const SMALL_SHADOW = 512;
 /** How long the page is held at a time by work that can wait. */
 const TURN_MS = 24;
 const OPEN_MS = 450, MOVE_MS = 380, SLOP = 4, STEP_UNITS = 5;
-/** Past so many solids, words and edges are left out. */
+/** Past so many solids, edges are left out, and words that are too small to read. */
 export const MOST = { laptop: 1500, phone: 500 };
 /** Milliseconds: a frame that takes longer than the first is slow, and longer than the second still is with fewer pixels; and how long it stands still before it is sharp again. */
 const SLOW = { ms: 33, still: 50, rest: 160 };
@@ -118,7 +118,8 @@ export class View implements SolidView {
     this.voice.setAttribute("aria-live", "polite");
     host.append(this.root);
 
-    this.content = new Content(this.scene, options.phone, () => this.repaint());
+    this.content = new Content(this.scene, options.phone, () => { if (this.opened || this.presenting) this.repaint(); });
+    this.content.talk = this.mirror.talk = this.presenting;
     this.signs = new Signs(layer(), options.phone ? 19 : 24);
     this.handles = new Handles(layer(), { grab: (kind, event) => this.grab(kind, event), nudge: (kind, steps, large) => this.nudge(kind, steps, large), typed: (kind, text) => this.typed(kind, text) });
     this.peers = new Peers(layer(), (x, y) => this.content.surfaceAt(x, y, this.camera.rise));
@@ -285,6 +286,9 @@ export class View implements SolidView {
   private get goal(): CameraState { return this.anim?.to ?? this.camera; }
 
   private opening = false;
+  /** Its first picture is there, and it is about to rise: it does not stand still yet. */
+  private rising = false;
+  private trips = 0;
   private async open() {
     if (this.opening) return;
     this.opening = true;
@@ -302,19 +306,30 @@ export class View implements SolidView {
     await Promise.race([this.content.pictures.settled(), new Promise((done) => setTimeout(done, PICTURES_MS))]);
     if (this.gone || this.opened) return;
     this.opened = true;
-    const { startView } = this.options, corner = { ...this.camera, ...this.angle("corner"), light: 1 }, all = this.content.corners();
-    if (!startView) this.camera = { ...fitPoints(FLAT, this.screen, all, this.margins()) };
-    const fitted = fitPoints(corner, this.screen, all, this.margins()), box = frameOf(this.camera, this.screen);
+    const { startView } = this.options, { content } = this;
+    if (!startView) this.camera = { ...fitPoints(FLAT, this.screen, content.corners(), this.margins()) };
+    const show = () => { this.paint(); this.root.style.visibility = ""; this.draw(performance.now()); }, { trips } = this;
+    this.rising = true;
+    // Flat, as 2D was; what lies over what is worked out while it stands there, and then it rises. With less motion asked for there is only the end.
+    if (!this.still()) show();
+    await this.inTurns(content.piling());
+    if (this.gone) return;
+    content.shown = true;
+    content.place();
+    this.measureReach();
+    this.rising = false;
+    if (this.still()) show(); else this.paint();
+    // (it was sent somewhere meanwhile)
+    if (this.trips !== trips) return;
+    const all = content.corners(), corner = { ...this.camera, ...this.angle("corner"), light: 1 }, fitted = fitPoints(corner, this.screen, all, this.margins()), box = frameOf(this.camera, this.screen);
     // Whoever had the whole slate in sight keeps it; whoever was close to something stays there.
     const whole = all.every(([x, y]) => x >= box.x - 1 && x <= box.x + box.width + 1 && -y >= box.y - 1 && -y <= box.y + box.height + 1);
-    this.paint();
-    this.root.style.visibility = "";
-    this.draw(performance.now());
     this.go(whole ? fitted : corner, OPEN_MS);
   }
 
   /** On the way to another place; a newer call takes over from where this one is. */
   private go(to: CameraState, ms: number): Promise<void> {
+    this.trips++;
     this.anim?.done();
     this.anim = null;
     if (this.still() || ms <= 0) {
@@ -369,7 +384,7 @@ export class View implements SolidView {
     if (this.gone) return Promise.resolve();
     if (to.look !== undefined && to.look !== this.lookName) { this.lookName = to.look; this.dress(); }
     const { frame, ...angle } = to;
-    this.opened = true;
+    this.opened = this.content.shown = true;
     this.root.style.visibility = "";
     const going = this.go({ ...FLAT, ...lookAt(frame, this.screen), ...angleOf(angle) }, how.ms ?? 900);
     this.measureReach();
@@ -421,11 +436,11 @@ export class View implements SolidView {
     // The words that lie on the notes are gone before the first name stands up: one never fades in over the other.
     const s = this.camera, lying = 1 - smooth(57, 61.5, s.tilt) * smooth(0, 0.5, s.rise), standing = smooth(61.5, 66, s.tilt) * smooth(0.5, 1, s.rise);
     this.sharpen(more || Boolean(this.drag?.started));
-    this.scene.draw(s, this.reach, content.plain ? 0 : lying);
+    this.scene.draw(s, this.reach, lying);
     this.back.style.opacity = String(s.light);
     this.overlay(standing, lying, !more && !this.drag?.started);
     if (this.peers.draw((p) => project(s, this.screen, p), this.still() ? 1e4 : elapsed, this.screen)) more = true;
-    this.root.dataset.state = more || this.drag?.started ? "moving" : "still";
+    this.root.dataset.state = more || this.rising || this.drag?.started ? "moving" : "still";
     this.root.dataset.tilt = String(Math.round(s.tilt));
     this.watchSpeed(now, more || Boolean(this.drag?.started));
     this.last = more || this.drag ? now : 0;
@@ -465,20 +480,22 @@ export class View implements SolidView {
   /** Which of its places each name has, kept while the picture moves. */
   private stood = new Map<string, number[]>();
   /** A name's places on the screen, the best first: those on its own part that nothing hides, and of them the ones where it is not in front of another part or of words. */
-  private spots(id: string, places: Place[], own: string[], wide: number, look: ReturnType<Content["sights"]>, words: Array<{ x: number; y: number }[]>): Spot[] {
+  private spots(id: string, places: Place[], own: string[], wide: number, look: ReturnType<Content["sights"]>, words: () => Array<{ x: number; y: number }[]>, free: (spot: Spot) => boolean): Spot[] {
     const { camera: s, screen } = this, all = places.map(({ at, under }) => ({ ...project(s, screen, at), under }));
     let order = this.stood.get(id);
     if (!order) {
-      const over = (x: number, y: number) => { const hit = look(ray(s, screen, x, y)); return hit && !own.includes(hit.id) ? 1 : 0; };
+      // Other names have all of its places: whether any of them would do makes no difference.
+      if (!all.some(free)) return [];
+      const over = (x: number, y: number) => { const hit = look(x, y, ray(s, screen, x, y)); return hit && !own.includes(hit.id) ? 1 : 0; };
       // A few good places are enough to choose from when names stand close.
       let good = 0;
       const wrong = all.map(({ x, y, under }) => {
         if (good > 3 || x < 0 || x > screen.width) return Infinity;
-        const hit = look(ray(s, screen, x, y));
+        const hit = look(x, y, ray(s, screen, x, y));
         if (hit ? !own.includes(hit.id) : !under && !id.startsWith("c:")) return Infinity;
         const row = y + (under ? 1 : -1) * (SIGN.lift + 12);
         const covers = [-0.45, 0, 0.45].reduce((sum, share) => sum + over(x + share * wide, row), 0);
-        const on = words.filter((c) => { const xs = c.map((p) => p.x), ys = c.map((p) => p.y); return Math.min(...xs) < x + wide / 2 && Math.max(...xs) > x - wide / 2 && Math.min(...ys) < row + 14 && Math.max(...ys) > row - 14; }).length;
+        const on = words().filter((c) => { const xs = c.map((p) => p.x), ys = c.map((p) => p.y); return Math.min(...xs) < x + wide / 2 && Math.max(...xs) > x - wide / 2 && Math.min(...ys) < row + 14 && Math.max(...ys) > row - 14; }).length;
         if (!covers && !on) good++;
         return covers + on;
       });
@@ -490,11 +507,12 @@ export class View implements SolidView {
 
   private overlay(standing: number, lying: number, still: boolean) {
     const { content, camera: s, screen } = this, at = (p: V3) => project(s, screen, p), eye = axes(s).eye;
-    // Looking past every part for every name is for a picture at rest, or a small one.
+    // Looking past every part for every name is for a picture at rest, or a small one; on a very large slate a name comes only then.
     if (still || content.parts.size <= 60) this.stood.clear();
-    const look = content.sights(s.rise), words = lying > 0.02 && !content.plain ? content.wordCorners(s.rise).map((corners) => corners.map(at)) : [];
-    const names = content.plain ? [] : [...content.names(s.rise, [eye[0], eye[1]])].filter((sign) => sign.stays || standing > 0.02)
-      .map(({ places, own, ...sign }): Sign => ({ ...sign, ...at(places[0].at), spots: () => this.spots(sign.id, places, own, this.signs.width(sign.name), look, words) }));
+    let lain: Array<{ x: number; y: number }[]> | undefined;
+    const look = content.sights(s.rise, at, screen), words = () => (lain ??= lying > 0.02 ? content.wordCorners(s.rise).map((corners) => corners.map(at)) : []);
+    const names = [...content.names(s.rise, [eye[0], eye[1]])].filter((sign) => (sign.stays || standing > 0.02) && (still || !content.plain || sign.chosen || this.stood.has(sign.id)))
+      .map(({ first, places, own, ...sign }): Sign => ({ ...sign, ...at(first), spots: (free) => this.spots(sign.id, places(), own, this.signs.width(sign.name), look, words, free) }));
     this.signs.draw(names, standing, s.rise, screen);
     this.handles.place(this.handlePlace(), screen);
     for (const [id, el] of this.ghostTags) {

@@ -37,6 +37,25 @@ describe("the triangles of a frame", () => {
     const kinds = Array.from({ length: block.edges.length / EDGE_SIZE }, (_, i) => block.edges[i * EDGE_SIZE + 8]);
     expect([EDGE.rim, EDGE.corner, EDGE.foot].map((kind) => kinds.filter((k) => k === kind).length)).toEqual([4, 4, 4]);
   });
+  it("has a hole that is deep for its width dark inside, and no other wall", () => {
+    // A ring: 10 by 10, 10 tall, with a hole of `w` by `w`.
+    const ring = (w: number, deep = true) => {
+      const square = (a: number, z: number) => [5 - a, 5 - a, z, 5 + a, 5 - a, z, 5 + a, 5 + a, z, 5 - a, 5 + a, z], h = w / 2, tri: number[] = [];
+      for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4;
+        tri.push(i, j, 4 + j, i, 4 + j, 4 + i, 12 + i, 12 + j, 8 + j, 12 + i, 8 + j, 8 + i, 4 + i, 4 + j, 12 + j, 4 + i, 12 + j, 12 + i, j, i, 8 + i, j, 8 + i, 8 + j);
+      }
+      return makeShape(`ring ${w}`, { positions: new Float32Array([...square(5, 0), ...square(5, 10), ...square(h, 0), ...square(h, 10)]), top: [0, 0], indices: new Uint32Array(tri), edges: new Uint32Array([0, 4, 1, 5, 2, 6, 3, 7, 8, 12, 9, 13, 10, 14, 11, 15]) } as any, deep);
+    };
+    const lit = (shape: ReturnType<typeof ring>, inside: boolean) => Array.from({ length: shape.normals.length / 4 }, (_, i) => i).filter((i) => !shape.normals[4 * i + 2] && (Math.abs(shape.positions[3 * i] - 5) < 4.9) === inside).map((i) => shape.normals[4 * i + 3]);
+    const narrow = lit(ring(1), true);
+    expect(narrow.length).toBeGreaterThan(0);
+    const rims = (shape: ReturnType<typeof ring>) => Array.from({ length: shape.edges.length / EDGE_SIZE }, (_, i) => shape.edges[i * EDGE_SIZE + 8]).filter((kind) => kind === EDGE.rim).length;
+    expect([rims(ring(1)), rims(ring(9.6)), rims(ring(1, false))]).toEqual([4, 8, 8]);
+    expect(Math.max(...narrow)).toBeLessThan(0);
+    expect(Math.min(...narrow)).toBeGreaterThan(-32);
+    expect(Math.min(...lit(ring(1), false), ...lit(ring(9.6), false), ...lit(ring(1, false), true), ...lit(ring(9.6), true))).toBe(0);
+  });
   it("leaves out the edges nobody can see: a part's feet until it is chosen, and all but rims for borders", () => {
     const scene = new SolidScene({ shadows: 0 }), border = { color: [0, 0, 0], opacity: 1, inside: 1, outside: 1 };
     const items = Array.from({ length: 100 }, () => item({ border }));

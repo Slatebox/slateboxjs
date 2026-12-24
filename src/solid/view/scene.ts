@@ -25,14 +25,14 @@ export interface Item {
   /** 0 to 1. */
   marked: number;
   border: { color: ArrayLike<number>; opacity: number; inside: number; outside: number } | null;
-  /** The fill on its top: where on the sheet, and the note's box about its middle (from the part's origin, y up). */
-  fill: { uv: number[]; x: number; y: number; w: number; h: number; angle: number } | null;
+  /** The fill on its top: where on the sheet, and the note's box about its middle (from the part's origin, y up). `bare`: it has lines of its own along the edge, so no light is drawn over them there. */
+  fill: { uv: number[]; x: number; y: number; w: number; h: number; angle: number; bare?: boolean } | null;
 }
 
 /** A picture lying on an item, or (stands) facing the camera. x, y: its middle from the item's origin, y up. */
 export interface Sticker { item: number; x: number; y: number; z: number; w: number; h: number; angle: number; uv: ArrayLike<number>; kind: "words" | "fill" | "stands" }
 
-export interface LineItem { from: V3; to: V3; color: ArrayLike<number>; alpha: number; half: number; length: number }
+export interface LineItem { from: V3; to: V3; color: ArrayLike<number>; alpha: number; half: number; length: number; /** 1: dashes, 2: dots. */ dash?: number }
 
 const ITEM_TEXELS = 8, LINE_TEXELS = 3;
 /** Texels to a row of a table of numbers. */
@@ -105,9 +105,9 @@ ${SHADOW_F}
 void main() {
   vec3 n = normalize(vN), base = vColor.rgb;
   float up = smoothstep(.6, .98, n.z), top = up * step(.99, vUp);
-  if (vUv.z > 0. && top > .5) base = sRGBTransferEOTF(texture2D(uFills, vUv.xy + clamp(vAt, 0., 1.) * vUv.zw)).rgb;
+  if (vUv.z > 0. && top > .5) { vec4 c = texture2D(uFills, vUv.xy + clamp(vAt, 0., 1.) * vUv.zw); base = mix(base, sRGBTransferEOTF(vec4(c.rgb / max(c.a, .004), 1.)).rgb, min(1., c.a / max(vColor.a, .004))); }
   float side = dot(n.xy, normalize(uKey.xy)) * .5 + .5;
-  float wall = mix(uWall.x, uWall.y, side * side * (3. - 2. * side)) * mix(uFoot, 1., vUp);
+  float wall = mix(uWall.x, uWall.y, side * side * (3. - 2. * side)) * (vUp < 0. ? -vUp : mix(uFoot, 1., vUp));
   float lit = mix(wall, mix(uPocket, 1., step(.99, vUp)), up);
   // Shade is never gray: it leans to the color of the sky.
   vec3 color = base * mix(vec3(1.), lit * mix(vec3(.88, .96, 1.14), vec3(1.), lit), uLight);
@@ -150,7 +150,7 @@ void main() {
   float item = out4.w, kind = out4.z;
   vec4 color = inkAt(item), mark = itemAt(item, 2);
   float chosen = step(.75, mark.a), seen = mix(uLight, 1., chosen);
-  if (!passes(color.a) || seen < .01 || (kind == ${EDGE.foot}. && chosen < .5)) { gl_Position = NOWHERE; return; }
+  if (!passes(color.a) || seen < .01 || ((kind == ${EDGE.foot}. || kind == ${EDGE.slot}. || (kind == ${EDGE.rim}. && itemAt(item, 7).z * itemAt(item, 5).z > 0.)) && chosen < .5)) { gl_Position = NOWHERE; return; }
   vec4 where = placeAt(item);
   float want = kind == ${EDGE.rim}. ? 1.5 * uUnit : .9 * uUnit, wide = clamp(want, 1., 2.) + chosen * 2.2, thin = min(1., max(want, .45));
   // Pulled towards the eye, so that the half of it that lies over the top is not under the top.
@@ -186,7 +186,7 @@ attribute vec3 a, b; attribute vec4 out4; varying vec4 vColor; varying vec2 vAcr
 void main() {
   vAcross = vec2(0.);
   vec4 color = inkAt(out4.w), border = itemAt(out4.w, 3), more = itemAt(out4.w, 4);
-  if (color.a < .004 || border.a < .004 || out4.z != ${EDGE.rim}. || uPass > .5) { gl_Position = NOWHERE; return; }
+  if (color.a < .004 || border.a < .004 || (out4.z != ${EDGE.rim}. && out4.z != ${EDGE.slot}.) || uPass > .5) { gl_Position = NOWHERE; return; }
   vec2 along = b.xy - a.xy; float size = length(along); along /= max(size, 1e-6);
   // The half of the border outside the outline goes inside as the light comes up: in 3D it would hang in the air.
   float outside = more.y * (1. - uLight) * step(0., position.y);
@@ -198,10 +198,14 @@ void main() {
 }`;
 
 export const LINE_V = /* glsl */ `
-uniform sampler2D uLines; uniform float uUnit; attribute vec3 at; attribute vec4 frame; attribute vec2 end; varying vec4 vColor; varying float vAcross;
+uniform sampler2D uLines; uniform float uUnit; attribute vec3 at; attribute vec4 frame; attribute vec2 end; varying vec4 vColor; varying float vAcross; varying vec3 vGap;
 vec4 lineAt(int k) { int i = int(end.y + .5) * ${LINE_TEXELS} + k; return texelFetch(uLines, ivec2(i % ${ROW}, i / ${ROW}), 0); }
 void main() {
   vec4 from = lineAt(0), to = lineAt(1), color = lineAt(2);
+  // How it is dashed comes with its red.
+  float dash = floor(color.r * .5); color.r -= dash * 2.;
+  // The share of the way along, then how many dashes with their gaps the line is long, and how much of one is dash.
+  vGap = dash > 1.5 ? vec3(at.z, to.w / color.w / 5., .4) : vec3(at.z, dash * to.w / color.w / 14., .57);
   endsOf(end.y, from, to);
   if (!passes(from.w)) { gl_Position = NOWHERE; return; }
   vec3 move = to.xyz - from.xyz, p = vec3(at.xy, 0.) + mix(from.xyz, to.xyz, at.z);
@@ -215,8 +219,8 @@ void main() {
   LINE_LIT(end.y, at.z, p);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`;
-const LINE_F = /* glsl */ `uniform float uLight, uBehind; varying vec4 vColor; varying float vAcross;
-void main() { gl_FragColor = vec4(vColor.rgb * mix(1., 1. - .28 * vAcross * vAcross, uLight * .8), 1.);
+const LINE_F = /* glsl */ `uniform float uLight, uBehind; varying vec4 vColor; varying float vAcross; varying vec3 vGap;
+void main() { if (fract(min(vGap.x, 1. - vGap.x) * vGap.y) > vGap.z) discard; gl_FragColor = vec4(vColor.rgb * mix(1., 1. - .28 * vAcross * vAcross, uLight * .8), 1.);
 LIT_LINE(gl_FragColor.rgb);
 #include <colorspace_fragment>
 gl_FragColor = vec4(gl_FragColor.rgb, 1.) * vColor.a * (uBehind > 0. ? uBehind * uLight : 1.); }`;
@@ -376,7 +380,7 @@ export class SolidScene {
     hemmed.setIndex(new Uint32BufferAttribute(hemIndex, 1));
     this.swap([this.hem], hemmed);
     // A border is drawn on rims and nothing else.
-    this.swap([this.border], this.edgesOf((kind) => kind === EDGE.rim));
+    this.swap([this.border], this.edgesOf((kind) => kind === EDGE.rim || kind === EDGE.slot));
     this.footed = null;
     this.dressed = false;
     this.moveItems();
@@ -416,7 +420,7 @@ export class SolidScene {
       put(3, ...(it.border ? lin(it.border.color) : [0, 0, 0]), it.border?.opacity ?? 0);
       put(4, it.border?.inside ?? 0, it.border?.outside ?? 0);
       put(5, ...(it.fill?.uv ?? [0, 0, 0, 0]));
-      if (it.fill) { const f = it.fill, r = (f.angle * Math.PI) / 180; put(6, f.x, f.y, f.w, f.h); put(7, Math.cos(r), Math.sin(r), 0, 0); }
+      if (it.fill) { const f = it.fill, r = (f.angle * Math.PI) / 180; put(6, f.x, f.y, f.w, f.h); put(7, Math.cos(r), Math.sin(r), f.bare ? 1 : 0, 0); }
     });
     this.u.uItems.value.needsUpdate = true;
     const glass = items.some((it) => it.alpha > 0.004 && it.alpha <= 0.996), solids = this.solid.geometry.index?.count ?? 0;
@@ -464,7 +468,7 @@ export class SolidScene {
   moveLines(lines: LineItem[]) {
     this.lineItems = lines;
     const data = this.table("uLines", lines.length * LINE_TEXELS);
-    lines.forEach((line, n) => data.set([...line.from, line.alpha, ...line.to, line.length, toLinear(line.color[0]), toLinear(line.color[1]), toLinear(line.color[2]), line.half], n * LINE_TEXELS * 4));
+    lines.forEach((line, n) => data.set([...line.from, line.alpha, ...line.to, line.length, toLinear(line.color[0]) + 2 * Math.max(0, line.dash ?? 0), toLinear(line.color[1]), toLinear(line.color[2]), line.half], n * LINE_TEXELS * 4));
     this.u.uLines.value.needsUpdate = true;
     const any = (this.lines.geometry.index?.count ?? 0) > 0;
     this.lines.visible = this.behind.visible = any;

@@ -1,9 +1,11 @@
 /** Fills of more than one color, pictures and drawings, painted for the sheet of fills (atlas.ts). */
 import { sheetWriter, type Styled } from "../../core/legacySheets";
+import { shapePathAt } from "../../core/ShapeRegistry";
 import { parseArtwork } from "../../operations/artwork-sanitize";
 import { linearGradientLine } from "../../operations/keys/paint";
 import { drawnParts, drawsTooMuch, type SvgPart } from "../../operations/svg-parts";
-import { outlineOf, type NoteLook } from "./notes";
+import type { P } from "../types";
+import { outlineOf, shapeOf, type NoteLook } from "./notes";
 
 /** Pictures by address, loaded once. One its host will not share is null: the note's own color shows. */
 export class Pictures {
@@ -18,7 +20,7 @@ export class Pictures {
     image.crossOrigin = "anonymous";
     image.decoding = "async";
     image.onload = () => { this.known.set(url, image); this.loaded(); this.told(); };
-    const none = (gone: boolean) => { if (gone) this.gone.add(url); this.known.set(url, null); this.told(); };
+    const none = (gone: boolean) => { if (gone) this.gone.add(url); this.known.set(url, null); this.loaded(); this.told(); };
     // Asked for once more, only to be seen: one the canvas has and this may not read is missed, and one that is nowhere is not.
     image.onerror = () => { if (/^data:/.test(url)) { none(true); return; } const seen = new Image(); seen.onload = () => none(false); seen.onerror = () => none(true); seen.src = url; };
     image.src = url;
@@ -29,10 +31,13 @@ export class Pictures {
   done = (url: string): boolean => this.ready(url) || this.gone.has(url);
   /** Part of a picture's mark: it is painted again when it has loaded. */
   ready = (url: string): boolean => typeof this.known.get(url) === "object" && this.known.get(url) !== null;
+  coming = (url: string): boolean => this.known.get(url) === "loading";
+  /** Where each drawing has anything (inkOf). */
+  readonly ink = new Map<string, P[]>();
   /** Resolves when none of those asked for is still on its way. */
   settled(): Promise<void> { return new Promise((done) => { this.waiting.push(done); this.told(); }); }
   private told() { if (![...this.known.values()].includes("loading")) this.waiting.splice(0).forEach((done) => done()); }
-  clear() { this.known.clear(); this.gone.clear(); this.told(); }
+  clear() { this.known.clear(); this.gone.clear(); this.ink.clear(); this.told(); }
 }
 
 type Pen = CanvasRenderingContext2D;
@@ -117,8 +122,48 @@ export function pictureUrls(note: NoteLook): string[] {
   return urls;
 }
 
+/** Lengths of a dash and its gap, in border widths (Node.borderDashArray; bodies/wear.ts, a file of its own, has them too). */
+const DASHES: Record<string, number[]> = { "-": [3, 1], dashed: [3, 1], ".": [1, 1], dotted: [1, 1], "--.": [8, 3, 1, 3], combo: [8, 3, 1, 3] };
+const dashOf = (o: Record<string, any>): number[] | null => (o.borderStyle && Object.prototype.hasOwnProperty.call(DASHES, o.borderStyle) ? DASHES[o.borderStyle].map((n) => n * (Number(o.borderWidth) || 1)) : null);
+const strokes = new WeakMap<NoteLook, number[] | null>();
+/** The dashes of a border, painted on the note's top; none ([]) of one that is unbroken and has more lines than the band along the edge: a can's near rim, a page's fold. */
+export function strokeOf(note: NoteLook): number[] | null {
+  let dash = strokes.get(note);
+  if (dash === undefined) {
+    const shape = note.border ? shapeOf(note.options) : null, path = shape && (shapePathAt(shape, note.w, note.h)?.path ?? shape.path);
+    strokes.set(note, (dash = note.border ? dashOf(note.options) ?? ((path?.match(/m/gi)?.length ?? 0) > 1 ? [] : null) : null));
+  }
+  return dash;
+}
+
+/** More of a drawing than areas of one color: lines, words, shades, masks. */
+const MORE = /<(?:text|image|mask|filter|pattern|\w*Gradient)\b|\bstroke\s*[=:]\s*["']?\s*(?!none|["'\s])/;
+const more = new WeakMap<object, boolean>();
+export function inked(o: Record<string, any>): boolean {
+  if (typeof o.svgContent !== "string") return false;
+  if (!more.has(o)) more.set(o, MORE.test(o.svgContent));
+  return more.get(o)!;
+}
+
+/** Where a drawing has anything, as shares of its box; null until its picture is there. The same drawing is looked at once. */
+export function inkOf(note: NoteLook, pictures: Pictures): P[] | null {
+  const [url] = pictureUrls(note), known = url ? pictures.ink.get(url) : [], side = 48;
+  if (known) return known;
+  const image = pictures.get(url);
+  if (pictures.coming(url)) return null;
+  const pen = image && document.createElement("canvas").getContext("2d", { willReadFrequently: true }), found: P[] = [];
+  if (image && pen) {
+    pen.canvas.width = pen.canvas.height = side;
+    pen.drawImage(image, 0, 0, side, side);
+    const { data } = pen.getImageData(0, 0, side, side);
+    for (let i = 0; i < side * side; i++) if (data[4 * i + 3] > 20) found.push([((i % side) + 0.5) / side, (Math.floor(i / side) + 0.5) / side]);
+  }
+  pictures.ink.set(url, found);
+  return found;
+}
+
 /** The whole of a solid's top, corner to corner: the part's own outline cuts it. `under` is its plain color. */
-export function paintTop(pen: Pen, note: NoteLook, pictures: Pictures, under: string) {
+export function paintTop(pen: Pen, note: NoteLook, pictures: Pictures, under: string, dash?: number[] | null) {
   pen.fillStyle = under;
   pen.fillRect(0, 0, note.w, note.h);
   pen.save();
@@ -126,6 +171,13 @@ export function paintTop(pen: Pen, note: NoteLook, pictures: Pictures, under: st
   if (gradient) { pen.fillStyle = gradient; pen.fillRect(0, 0, 1, 1); }
   pen.restore();
   for (const url of pictureUrls(note)) { const image = pictures.get(url); if (image) placePicture(pen, image, note); }
+  if (dash && note.border) {
+    // Its outer half is past the edge, and the light along the edge lies on it. An outline that is stretched stretches its dashes, too.
+    const { color, opacity, inside, outside } = note.border, longer = (inside + outside) / (Number(note.options.borderWidth) || 1) * (outside ? 1 : 2);
+    pen.globalAlpha = opacity; pen.strokeStyle = color; pen.lineWidth = 2 * (inside + outside) + 2;
+    pen.setLineDash(dash.map((n) => n * longer));
+    pen.stroke(outlineOf(note));
+  }
 }
 
 /** A note that is not a solid, as the canvas draws it but for its words. */

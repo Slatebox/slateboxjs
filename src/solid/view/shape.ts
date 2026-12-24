@@ -6,7 +6,7 @@ import type { ViewPart } from "../types";
 
 export type PartMesh = NonNullable<ViewPart["mesh"]>;
 
-export const EDGE = { rim: 0, corner: 1, foot: 2, inner: 3 } as const;
+export const EDGE = { rim: 0, corner: 1, foot: 2, inner: 3, /** The rim of a hole that is deep for its width. */ slot: 4 } as const;
 /** Numbers to an edge: a (3), b (3), the way out from the part (2), its kind. */
 export const EDGE_SIZE = 9;
 
@@ -14,7 +14,7 @@ export interface Shape {
   key: string;
   /** x, y, z of each vertex. */
   positions: Float32Array;
-  /** Normal as three bytes, then how high up the part it is, 0 to 127. */
+  /** Normal as three bytes, then how high up the part it is, 0 to 127; under 0 on the wall of a hole that is deep for its width: how much light gets to it (makeShape, `deep`). */
   normals: Int8Array;
   indices: Uint32Array;
   /** EDGE_SIZE numbers each. Rims first. */
@@ -28,7 +28,8 @@ export interface Shape {
 
 const HEM = { least: 3, most: 16, ofThickness: 0.4 };
 
-export function makeShape(key: string, mesh: PartMesh): Shape {
+/** `deep`: the walls of a hole are dark where little light gets in, so a clock's hands are still seen when its face is thicker than they are wide. */
+export function makeShape(key: string, mesh: PartMesh, deep = false): Shape {
   const { positions: at, indices } = mesh, vertices = at.length / 3, triangles = indices.length / 3;
   const min: Shape["min"] = [Infinity, Infinity, Infinity], max: Shape["max"] = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < at.length; i++) { const axis = i % 3; min[axis] = Math.min(min[axis], at[i]); max[axis] = Math.max(max[axis], at[i]); }
@@ -59,11 +60,15 @@ export function makeShape(key: string, mesh: PartMesh): Shape {
   const group = new Int32Array(indices.length).map((_, i) => i);
   const root = (i: number): number => { while (group[i] !== i) i = group[i] = group[group[i]]; return i; };
   const edges: number[][] = [[], [], [], []];
-  const feet: Array<[number, number]> = [];
+  const feet: Array<[number, number]> = [], standing: number[] = [], rims: number[] = [];
+  // Walls that go round together: the outside, or one hole.
+  const wallOf = deep ? new Int32Array(triangles).map((_, i) => i) : null;
+  const round = (i: number): number => { while (wallOf![i] !== i) i = wallOf![i] = wallOf![wallOf![i]]; return i; };
   for (const [key, [one, other]] of sides) {
     if (other < 0) continue;
     const t = Math.floor(one / 3), u = Math.floor(other / 3), next = (i: number) => 3 * Math.floor(i / 3) + ((i % 3) + 1) % 3;
     if (!kind[t] && !kind[u]) {
+      if (wallOf) wallOf[round(t)] = round(u);
       if (!sharp.has(key)) { group[root(one)] = root(next(other)); group[root(next(one))] = root(other); }
       else {
         const a = indices[one] * 3, b = indices[next(one)] * 3;
@@ -79,9 +84,25 @@ export function makeShape(key: string, mesh: PartMesh): Shape {
     const third = [0, 1, 2].map((i) => indices[3 * wall + i]).find((i) => i !== a && i !== b)!;
     const below = at[3 * third + 2] < at[3 * a + 2];
     const which = up > 0 ? (below ? EDGE.rim : EDGE.inner) : EDGE.foot;
+    if (which === EDGE.rim) rims.push(wall);
     edges[which].push(at[3 * a], at[3 * a + 1], at[3 * a + 2], at[3 * b], at[3 * b + 1], at[3 * b + 2], dy / size, -dx / size, which);
     // Facing down, the face runs clockwise from above: turned round, the part is on the left.
-    if (which === EDGE.foot && at[3 * a + 2] - min[2] < 1e-3 * tall) feet.push([b, a]);
+    if (which === EDGE.foot && at[3 * a + 2] - min[2] < 1e-3 * tall) { feet.push([b, a]); standing.push(wall); }
+  }
+
+  // How open each hole is, from its foot's area and the way round it (a hole's foot runs the other way round).
+  const open = new Map<number, number>();
+  if (wallOf) {
+    const loops = new Map<number, { area: number; round: number }>();
+    feet.forEach(([a, b], i) => {
+      const of = round(standing[i]), loop = loops.get(of) ?? { area: 0, round: 0 };
+      loop.area += (at[3 * a] * at[3 * b + 1] - at[3 * b] * at[3 * a + 1]) / 2;
+      loop.round += Math.hypot(at[3 * b] - at[3 * a], at[3 * b + 1] - at[3 * a + 1]);
+      loops.set(of, loop);
+    });
+    for (const [of, { area, round: way }] of loops) if (area < 0) { const wide = (-4 * area) / way, light = wide / (wide + tall); if (light < 0.4) open.set(of, light); }
+    // The light along its two rims would meet over it: they show once it is chosen, as its foot does.
+    if (open.size) rims.forEach((wall, i) => { if (open.has(round(wall))) edges[EDGE.rim][i * EDGE_SIZE + 8] = EDGE.slot; });
   }
 
   const sum = new Float64Array(indices.length * 3);
@@ -91,12 +112,13 @@ export function makeShape(key: string, mesh: PartMesh): Shape {
     const t = Math.floor(i / 3), r = root(i), v = indices[i] * 3, from = kind[t] ? null : r;
     let nx = 0, ny = 0, nz: number = kind[t];
     if (from !== null) { const size = Math.hypot(sum[3 * r], sum[3 * r + 1], sum[3 * r + 2]) || 1; nx = sum[3 * r] / size; ny = sum[3 * r + 1] / size; nz = sum[3 * r + 2] / size; }
-    const bytes = [nx, ny, nz].map((n) => Math.round(n * 127)), name = `${indices[i]},${bytes}`;
+    const high = (at[v + 2] - min[2]) / tall, light = open.size && !kind[t] ? open.get(round(t)) : undefined;
+    const bytes = [nx, ny, nz, light === undefined ? high : -Math.max(0.01, light * (0.6 + high))].map((n) => Math.round(n * 127)), name = `${indices[i]},${bytes}`;
     let place = known.get(name);
     if (place === undefined) {
       known.set(name, (place = positions.length / 3));
       positions.push(at[v], at[v + 1], at[v + 2]);
-      normals.push(...bytes, Math.round(((at[v + 2] - min[2]) / tall) * 127));
+      normals.push(...bytes);
     }
     out[i] = place;
   }
