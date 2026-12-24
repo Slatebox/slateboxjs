@@ -147,7 +147,8 @@ for (const [look, options] of [
     await expect(readout(page)).toHaveText("45°");
     await shot(page, `${look}-45`);
     await page.mouse.up();
-    expect(await lines(page)).toHaveLength(0);
+    // (a release is dealt with one timer later, and this page may be asked before that)
+    await expect.poll(() => lines(page), { timeout: 1000 }).toHaveLength(0);
 
     await select(page, "Turn me");
     await turn(page, -21.5);
