@@ -57,6 +57,26 @@ async function open(page: Page, notes: Note[], size = { w: 900, h: 640 }) {
           return { of: of?.id ?? "?", side, x, y, off, takes: !!hit };
         });
       };
+      /** How far the note as painted, the shape that takes its presses, and the frame if it has one, stand from where the note is said to lie. */
+      w.askew = (id: string) => {
+        const n = slate.nodes.one(id), o = n.options, m = slate.canvas.node.getScreenCTM(), a = ((o.rotate?.rotationAngle ?? 0) * Math.PI) / 180;
+        const at = (el: any, x: number, y: number) => new DOMPoint(x, y).matrixTransform(el.getScreenCTM());
+        const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => {
+          const dx = (i * o.width) / 2, dy = (j * o.height) / 2;
+          return { x: (o.x + o.width / 2 + dx * Math.cos(a) - dy * Math.sin(a)) * m.a + m.e, y: (o.y + o.height / 2 + dx * Math.sin(a) + dy * Math.cos(a)) * m.d + m.f };
+        });
+        const off = (points: DOMPoint[]) => Math.max(...corners.map((c) => Math.min(...points.map((p) => Math.hypot(p.x - c.x, p.y - c.y)))));
+        const box = ({ node }: any) => {
+          const b = node.getBBox();
+          return off([at(node, b.x, b.y), at(node, b.x + b.width, b.y), at(node, b.x + b.width, b.y + b.height), at(node, b.x, b.y + b.height)]);
+        };
+        const frame = document.querySelector(".svg_select_shape") as SVGPolygonElement | null;
+        return {
+          shape: box(n.backgroundRect),
+          press: box(n.resizeTarget ?? n.backgroundRect),
+          frame: frame ? off([...(frame.points as any)].map((p: any) => at(frame, p.x, p.y))) : 0,
+        };
+      };
       w.ghost = () => [...all].some((n) => n.connectionPreview?.container);
       /** From here on: in every frame painted, whether dots show, how far the worst is off, and how often they came back. */
       w.watch = (id: string) => {
@@ -489,6 +509,53 @@ for (const how of ["a teammate", "an agent"] as const)
     await round(page, "a");
     await page.mouse.move(5, 5, { steps: 3 });
     await expect.poll(async () => (await dots(page)).length).toBe(0);
+  });
+
+/** The note is painted where it is said to lie, takes presses there, and has its frame round it. */
+async function straightOn(page: Page, what: string) {
+  const { shape, press, frame } = await page.evaluate(() => (window as any).askew("a"));
+  expect(shape, `the note, ${what}`).toBeLessThan(1.5);
+  expect(press, `the shape that takes presses, ${what}`).toBeLessThan(1.5);
+  expect(frame, `its frame, ${what}`).toBeLessThan(1.5);
+}
+
+for (const [who, does] of [
+  ["a teammate moves it", "move"],
+  ["a teammate turns it", "turn"],
+  ["an agent turns it", "agent"],
+] as const)
+  test(`held by its rotate button while ${who}: note, frame and dots stay together`, async ({ page }) => {
+    await open(page, ONE);
+    await select(page, "a");
+    const p = await turn(page, 30);
+    await page.evaluate((does) => {
+      const { slate } = window as any, a = slate.nodes.one("a"), to = { id: "a", x: a.options.x + 40, y: a.options.y + 30 };
+      if (does === "move") slate.invoker.onNodesMove({ type: "onNodesMove", data: { nodes: [to], nodeOptions: [to] } });
+      if (does === "turn") slate.invoker.onNodeRotated({ type: "onNodeRotated", data: { id: "a", rotate: { rotationAngle: 100 } } });
+      if (does === "agent") a.setRotation(100);
+    }, does);
+    await page.waitForTimeout(700);
+    await straightOn(page, "the hand held still");
+    for (const deg of [35, 42, 50]) {
+      await go(page, p, deg);
+      await page.waitForTimeout(25);
+    }
+    await straightOn(page, "still turning");
+    expect(await dots(page)).toEqual([]);
+    await letGo(page);
+    await page.waitForTimeout(300);
+    await shot(page, `held-${does}-after`);
+    expect(await angle(page, "a")).toBe(50);
+    await straightOn(page, "let go");
+    await round(page, "a");
+    // Nor is anything left of it for the next time.
+    await page.evaluate(() => (window as any).slate.selectNodes([]));
+    await select(page, "a");
+    await straightOn(page, "chosen again");
+    await turn(page, 20);
+    await letGo(page);
+    await straightOn(page, "turned again");
+    await round(page, "a");
   });
 
 test("resized by a corner: the same", async ({ page }) => {

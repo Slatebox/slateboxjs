@@ -512,6 +512,20 @@ describe("ResizeRotate", () => {
       expect(node.finalizeInteraction).toHaveBeenCalledOnce();
       expect(node.slate.broadcast).toHaveBeenCalledWith("onNodeResized", expect.objectContaining({ width: node.options.width }));
     });
+    it("handles drawn again mid-press: the plugin repeats its last move at once, and the note, not its shape, answers it", () => {
+      const live = new Map<string, any>();
+      node.backgroundRect.on.mockImplementation((name: string, fn: any) => live.set(name, fn));
+      node.backgroundRect.off.mockImplementation(() => live.clear());
+      const rr = new ResizeRotate(node);
+      rr.enable();
+      begin();
+      frame("rot", 15);
+      const repeat = { detail: { eventType: "rot", angle: 15, box: { x: 0, y: 0, width: 200, height: 120 } }, preventDefault: vi.fn() };
+      node.backgroundRect.resize.mockImplementation((on: any) => on && live.get("resize.resizerotate")?.(repeat));
+      rr.disable();
+      rr.enable();
+      expect(repeat.preventDefault).toHaveBeenCalledOnce();
+    });
     it("destroy() ends a live resize at once, while the note is still there to save it", () => {
       const rr = new ResizeRotate(node);
       rr.enable();

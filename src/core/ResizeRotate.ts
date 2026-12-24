@@ -179,6 +179,9 @@ export class ResizeRotate {
         if (caps ? canRotate : this.options.rotateEnabled) this.wireKnobKeyboard();
       }
 
+      // Listen first: drawn again in mid-turn (somebody else moved or turned the note), the plugin repeats its last move
+      // at once, and unheard it would write that turn onto the shape itself, for good.
+      this.addEventListeners();
       // Attach resize capability (applies a transform on the group)
       if ((caps ? canResize || canRotate : this.options.resizeEnabled) && typeof element.resize === "function") {
         element.resize({
@@ -199,10 +202,9 @@ export class ResizeRotate {
         if (shape) shape.setAttribute("visibility", "hidden");
       }
 
-      // Add event listeners
-      this.addEventListeners();
-
       this.isActive = true;
+      // (the repeated move turned the note after its frame was drawn)
+      if (this._interacting) this.syncOverlay();
     } catch (error) {
       console.warn("Failed to enable resize/rotate:", error);
     }
