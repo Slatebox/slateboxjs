@@ -153,7 +153,7 @@ export class ResizeRotate {
       // Make the whole group selectable / rotatable
       if (typeof element.select === "function") {
         element.select({
-          rotationPoint: caps ? canRotate : this.options.rotateEnabled,
+          rotationPoint: canRotate,
           // svg.select.js' default updateHandle divides by the distance between
           // adjacent handle points; when a transient/degenerate bbox makes points
           // coincide (or the screenCTM collapses), that divide-by-zero plots
@@ -176,7 +176,7 @@ export class ResizeRotate {
           createRot: createRotateKnob,
           updateRot: updateRotateKnob,
         });
-        if (caps ? canRotate : this.options.rotateEnabled) this.wireKnobKeyboard();
+        if (canRotate) this.wireKnobKeyboard();
       }
 
       // Listen first: drawn again in mid-turn (somebody else moved or turned the note), the plugin repeats its last move
@@ -475,7 +475,7 @@ export class ResizeRotate {
         return;
       }
       // (a second click may come before the first one's release is dealt with)
-      if (this._end) this._end();
+      this._end?.();
       this.finish();
       this._cancelled = false;
       // A note still turning (a teammate's turn, a double click) is where it is going, once the hand is on it.
@@ -666,7 +666,7 @@ export class ResizeRotate {
     this._rot = undefined;
     this._turn?.end();
     this._turn = undefined;
-    if (typeof document !== "undefined") document.documentElement.style.cursor = "";
+    document.documentElement.style.cursor = "";
     const knob = this.knobElement();
     if (knob?.getAttribute("data-state") === "active") {
       knob.removeAttribute("data-state");
