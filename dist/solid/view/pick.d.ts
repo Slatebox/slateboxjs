@@ -6,6 +6,8 @@ export interface Target {
     shape: Shape;
     at: V3;
     tall: number;
+    /** Of tops in one plane the one with the most is seen, and picked. */
+    front?: number;
     /** A part that cannot be seen cannot be picked. */
     hidden?: boolean;
 }

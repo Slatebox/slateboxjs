@@ -3,6 +3,7 @@ import type { P } from "../types";
 import { Atlas, type Picture } from "./atlas";
 import type { V3 } from "./camera";
 import { Pictures } from "./fills";
+import { type Kept } from "./drop";
 import { type NoteLook, type Words } from "./notes";
 import { type Hit } from "./pick";
 import { type Place } from "./places";
@@ -158,11 +159,8 @@ export declare class Content {
     heights(ids: string[], base: number): Map<string, number>;
     /** Of some notes, the lowest one that this one rests on, one on the other. */
     carrier(id: string, of: Set<string>): string | undefined;
-    /**
-     * Of notes that are let go so far from where they were, those that nobody gave a height and that are now wholly under a
-     * raised one: the height each stays at. The slate alone would have them on top of it, as what lies in a frame is.
-     */
-    settling(ids: string[], dx: number, dy: number): Map<string, number>;
+    /** What the slate must be told when notes are let go so far from where they were, or it would change more than their place (drop.ts). `to`: the heights a hand gave them. */
+    kept: (ids: string[], dx: number, dy: number, to?: Map<string, number>) => Map<string, Kept>;
     private changeOf;
     private moveOf;
     private placeOf;
@@ -194,6 +192,17 @@ export declare class Content {
     private alphaOf;
     /** Brings every see-through value nearer to where it is going. → whether any is still on its way */
     fade(elapsed: number): boolean;
+    /** The dark round a foot says that it stands there: less of it with the first two units it is above what is under it, and none in the air. */
+    private afloat;
+    /** Before how many others each entry is, of those whose tops lie in one plane with its own. */
+    private front;
+    /**
+     * Of tops in one plane the graphics card cannot tell which is in front, and tears the place they share. No height is
+     * changed for it: what the canvas paints later is in front here, too, and what is in somebody's hand before all.
+     * What lies higher over one of them comes along, so that it is never behind it. Boxes are enough to go by: a number too
+     * many does no harm.
+     */
+    private fronts;
     private items;
     /** A few numbers changed: nothing is meshed again. */
     place(): void;

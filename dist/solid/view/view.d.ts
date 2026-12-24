@@ -52,6 +52,11 @@ export declare const MOST: {
     laptop: number;
     phone: number;
 };
+/** Two taps on a note are one that opens it: so long after each other at most, and so far apart. */
+export declare const TWICE: {
+    ms: number;
+    px: number;
+};
 export declare class View implements SolidView {
     readonly options: SolidViewOptions;
     readonly root: HTMLDivElement;
@@ -197,6 +202,8 @@ export declare class View implements SolidView {
     private under;
     private length;
     private showHandles;
+    /** The one note whose height is read off the grid: what is raised, or what is chosen. */
+    private measured;
     /** Beside the chosen thing, on the side that is clear of it; nowhere when the camera looks almost straight down. */
     private handlePlace;
     /** A step is 5 units, or 1 mm when there is a real size. */
@@ -213,6 +220,7 @@ export declare class View implements SolidView {
     private typed;
     /** The notes that move with these: all that are chosen, and each one's group, but none that is locked. */
     private together;
+    /** `solid`: the numbers of these notes and of others that go with it. */
     private movePlan;
     private snapped;
     private moveBy;
@@ -228,7 +236,9 @@ export declare class View implements SolidView {
     private spot;
     private sight;
     private capture;
-    /** Before turning, the target is put on what is in the middle of the screen, so the slate turns about what is looked at. */
+    /** The place of the last turn, and how near it was looked at. */
+    private about;
+    /** Before turning, the target is put on what is in the middle of the screen, so the slate turns about what is looked at. It stays there from stroke to stroke, until somebody goes elsewhere or something is moved: a whole turn ends where it began. */
     private pivot;
     private reachMiddle;
     private stop;

@@ -13,6 +13,7 @@ export declare class Grid {
     private readonly software;
     private readonly corners;
     private readonly space;
+    private readonly held;
     readonly canvas: HTMLCanvasElement;
     private readonly pen;
     private wanted;
@@ -30,9 +31,17 @@ export declare class Grid {
     private readonly sign;
     private ink;
     private strong;
+    /** The note whose height is read, and which of `sides` is at it (-1: none), and whether it has got there. */
+    private note;
+    private wall;
+    private there; /** How much of the numbers there is: none while they are not true. */
+    private read;
     private last;
     /** `software`: there is no graphics chip. Then lines are drawn in memory, twice as fast as by what stands in for one, and in as few frames as can be. */
-    constructor(phone: boolean, software: boolean, on: boolean, corners: () => V3[], space: () => SolidModel["space"]);
+    constructor(phone: boolean, software: boolean, on: boolean, corners: () => V3[], space: () => SolidModel["space"], held?: () => {
+        id: string;
+        corners: V3[];
+    } | null);
     show(on: boolean): void;
     /** Something has moved. */
     moved(): void;
