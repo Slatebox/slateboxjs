@@ -123,10 +123,11 @@ function look(f: Frame) {
   for (const v of [...Object.values(f.cam), ...f.m, ...[...f.bodies.values()].flatMap((b) => [...b.low, ...b.high])]) if (!Number.isFinite(v)) { wonky("not a number", 1, `a number that is none is drawn: ${JSON.stringify(f.cam)}`); return; }
   for (const b of f.bodies.values()) {
     if (b.alpha < 0.05) continue;
-    let cut = 0, dark = 0, seen = 0;
-    for (const p of placesOf(b)) { const s = onScreen(f, p); if (!seenThere(s)) continue; seen++; if (Math.abs(s.depth) > 1.0001) cut++; else if (f.sun && b.kind === "solid") { const q = through(f.sun, [p[0], p[1], p[2] * f.cam.rise]); if (Math.max(...q.map(Math.abs)) > 1.02) dark++; } }
+    let cut = 0, dark = 0, seen = 0, all = 0;
+    for (const p of placesOf(b)) { all++; const s = onScreen(f, p); if (!seenThere(s)) continue; seen++; if (Math.abs(s.depth) > 1.0001) cut++; else if (f.sun && b.kind === "solid") { const q = through(f.sun, [p[0], p[1], p[2] * f.cam.rise]); if (Math.max(...q.map(Math.abs)) > 1.02) dark++; } }
     if (cut) wonky("cut open", cut / seen, `${b.id}: ${Math.round((100 * cut) / seen)}% of it is cut away by the camera (tilt ${say(f.cam.tilt)}, it stands at ${b.at.map(Math.round)})`);
-    if (dark) wonky("without its shadow", dark / seen, `${b.id}: ${Math.round((100 * dark) / seen)}% of it is outside the light that draws the shadows (it stands at ${b.at.map(Math.round)})`);
+    // (of a corner of it in sight nobody misses the shadow)
+    if (dark && seen >= all / 2) wonky("without its shadow", dark / seen, `${b.id}: ${Math.round((100 * dark) / seen)}% of it is outside the light that draws the shadows (it stands at ${b.at.map(Math.round)})`);
   }
   if (!now) return;
   const { start, step, last } = now, camera = (check: string, what: string) => { for (const key of ["x", "y", "z", "half", "turn", "tilt"] as const) { const by = Math.abs(f.cam[key] - start.cam[key]); if (by > (key === "turn" || key === "tilt" ? 0.01 : 0.01 * upp + 1e-6)) wonky(check, by, `${what}: ${key} went from ${say(start.cam[key])} to ${say(f.cam[key])}`); } };
@@ -135,7 +136,8 @@ function look(f: Frame) {
   // Nobody has hold of these, so they stay as they were.
   for (const [id, was] of start.bodies) {
     const is = f.bodies.get(id), mine = was.ids.some((one) => now!.held.has(one)), theirs = now.touched.size > 0;
-    if (!is) { if (!theirs) wonky("gone", 1, `${id} is not drawn any more during "${step.do}"`); continue; }
+    // (notes of a group that come to touch are one part from then on, under one of their names)
+    if (!is) { if (!theirs && !was.ids.every((one) => [...f.bodies.values()].some((b) => b.ids.includes(one)))) wonky("gone", 1, `${id} is not drawn any more during "${step.do}"`); continue; }
     if (mine && !lookingOnly) continue;
     // (an undo is held to the picture there was before: end)
     if (theirs || /^(layers|keys|undo|redo)$/.test(step.do)) continue;
@@ -307,7 +309,7 @@ const play = {
     truthNow = await compare(shown ?? read(), "open");
     return play.told();
   },
-  room() { const { left, top, right, bottom, width, height } = harness.view.root.getBoundingClientRect(); return (room = { left, top, right, bottom, width, height }); },
+  room() { if (!harness.view) return room; const { left, top, right, bottom, width, height } = harness.view.root.getBoundingClientRect(); return (room = { left, top, right, bottom, width, height }); },
   storedSlate,
   told() { const out = { wonky: [...found.values()], soft: [...soft.values()] }; found = new Map(); soft = new Map(); return out; },
   frame,

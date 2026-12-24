@@ -4,6 +4,7 @@
 //   npx playwright test solid-play --project=chromium                       a few fixed seeds, about a minute
 //   PLAY_SEED=41 npx playwright test solid-play -g random --project=chromium      one seed again
 //   PLAY_CASE='{"slate":...,"steps":...}' npx playwright test solid-play -g random --project=chromium   the short list a failure prints
+//      (PLAY_SHOTS=folder: a picture after every step of it)
 //   PLAY_MINUTES=20 [PLAY_LANES=4] [PLAY_FROM=1000] [PLAY_OUT=folder] npx playwright test solid-play -g random --project=chromium --workers=4   the long one: goes on after a finding, writes each to PLAY_OUT
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -49,7 +50,7 @@ named("a cylinder that is dragged halfway over a thick note does not become as t
 // ─── Random play ─────────────────────────────────────────────────────
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
-const { PLAY_SEED, PLAY_CASE, PLAY_MINUTES, PLAY_FROM, PLAY_OUT, PLAY_LANES } = process.env, minutes = Number(PLAY_MINUTES) || 0;
+const { PLAY_SEED, PLAY_CASE, PLAY_MINUTES, PLAY_FROM, PLAY_OUT, PLAY_LANES, PLAY_SHOTS } = process.env, minutes = Number(PLAY_MINUTES) || 0;
 
 if (minutes) for (const lane of Array.from({ length: Number(PLAY_LANES) || 1 }, (_, i) => i)) test(`random play, the long one, hand ${lane + 1}`, async ({ page }) => {
   test.setTimeout((minutes * 3 + 12) * 60_000);
@@ -93,6 +94,9 @@ else for (const seed of PLAY_CASE ? [0] : PLAY_SEED ? PLAY_SEED.split(/[ ,]+/).m
   test.setTimeout(150_000);
   const slate = PLAY_CASE ? null : slateOf(seed), one: Case = PLAY_CASE ? JSON.parse(PLAY_CASE) : { slate, steps: stepsOf(seed, slate) }, player = new Player(page);
   await player.start();
+  // (a case can be looked at: a picture after every step)
+  let shots = 0;
+  if (PLAY_SHOTS) { mkdirSync(PLAY_SHOTS, { recursive: true }); player.after = async () => { await page.screenshot({ path: join(PLAY_SHOTS, `${String(shots++).padStart(2, "0")}.png`) }); }; }
   const { all, done } = await player.play(one, { on: Boolean(PLAY_CASE) });
   if (!all.length) { expect(done, "it did something").toBeGreaterThan(PLAY_CASE ? 0 : 4); return; }
   await page.screenshot({ path: test.info().outputPath("wonky.png") });

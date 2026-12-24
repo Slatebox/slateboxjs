@@ -13,6 +13,8 @@ export interface Case { slate: any; steps: Step[] }
 export class Player {
   readonly wrong: string[] = [];
   private finger: CDPSession | null = null;
+  /** After every step (a picture, say). */
+  after?: () => Promise<unknown>;
   /** Where the slate in 3D is in the window. */
   room = { left: 0, top: 0, right: 1200, bottom: 800 };
   constructor(readonly page: Page) {
@@ -138,10 +140,11 @@ export class Player {
       out = { ...out, wonky: out.wonky.filter((each) => { const key = `${each.check} ${each.about}`, is = still.has(key); still.add(key); return !is; }) };
       all.push(...out.wonky.map((each) => ({ ...each, step }))); for (const each of out.soft) if ((soft.get(each.check)?.size ?? 0) < each.size) soft.set(each.check, each); if (out.wonky.length) await seen(step, out.wonky); };
     await take(first, 0);
+    await this.after?.();
     for (const [i, step] of steps.entries()) {
       if (all.length && !on) break;
       const out = await this.step(step);
-      if (out) { done++; await take(out, i + 1); }
+      if (out) { done++; await take(out, i + 1); await this.after?.(); }
     }
     return { all, soft: [...soft.values()], done };
   }
