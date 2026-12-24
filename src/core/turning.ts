@@ -318,29 +318,34 @@ function linedUp(notes: TurnedNote[], places: Pt[]): number {
  * its place. A note that never turned with the others must not be swung about by them, so together takes proof: every note
  * has the same angle (one that is upright, or leans another way, says otherwise), and turned back they line up with one
  * another better than where they stand. Angles alone prove nothing: the guides make it easy to turn two notes alike.
+ * `back`: how far, and which way, undoes the turns they are known to have had together with this very button (0: none).
  */
-export function uprightPlaces(notes: TurnedNote[], pivot: Pt, sure = false): { by: number; places: Pt[] } | null {
+export function uprightPlaces(notes: TurnedNote[], pivot: Pt, back = 0): { by: number; places: Pt[] } | null {
   if (notes.every((n) => !normalizeAngle(n.angle))) return null;
   const here = notes.map(({ x, y }) => ({ x, y }));
-  const by = notes.length > 1 ? -sharedAngle(notes.map((n) => n.angle)) : 0;
-  if (!by) return { by: 0, places: here };
-  const back = notes.map((n) => {
+  const turned = (by: number) => notes.map((n) => {
     const c = revolve({ x: n.x + n.width / 2, y: n.y + n.height / 2 }, pivot, by);
     return { x: c.x - n.width / 2, y: c.y - n.height / 2 };
   });
-  const alike = notes.every((n) => off(n.angle, -by) <= 0.5);
-  return sure || (alike && linedUp(notes, back) > linedUp(notes, here)) ? { by, places: back } : { by: 0, places: here };
+  const all = normalizeAngle(notes[0].angle);
+  const by = notes.every((n) => off(n.angle, all) <= 0.5) && linedUp(notes, turned(-all)) > linedUp(notes, here) ? -all : back;
+  return { by, places: by ? turned(by) : here };
 }
 
-/** What a selection was last turned about, for as long as it lies as that turn left it: turning it back meets the start. */
-const pivots = new WeakMap<object, Pt & { key: string }>();
+/**
+ * The last few turns of selections as one: how the notes lay when it was over, what they had turned about, and how far
+ * back their turns go. It holds for as long as they lie like that, or do again after an undo: turning them back meets the
+ * start.
+ */
+const turns = new WeakMap<object, (Pt & { back: number; key: string })[]>();
 const keyOf = (nodes: any[]) =>
   nodes.map((n) => { const o = noteOf(n); return [n.id, o.x, o.y, o.angle].join(); }).sort().join(";");
-const lastPivot = (slate: any, nodes: any[]): Pt | null => {
-  const p = pivots.get(slate);
-  return p && p.key === keyOf(nodes) ? p : null;
+const lastTurn = (slate: any, nodes: any[]) => {
+  const key = keyOf(nodes);
+  return turns.get(slate)?.find((t) => t.key === key);
 };
-const keepPivot = (slate: any, nodes: any[], { x, y }: Pt) => pivots.set(slate, { x, y, key: keyOf(nodes) });
+const keepTurn = (slate: any, nodes: any[], { x, y }: Pt, back: number) =>
+  turns.set(slate, [{ x, y, back, key: keyOf(nodes) }, ...(turns.get(slate) ?? [])].slice(0, 9));
 
 /** Tell the room, the host and the undo history of notes turned as one: their places, then each one's angle. */
 function sendTurned(slate: any, notes: { node: any; x: number; y: number; angle: number }[], moved: boolean, turned = notes): void {
@@ -365,9 +370,9 @@ export function straighten(slate: any, nodes: any[], now = false): boolean {
   // (a note still on its way counts as where it is going)
   const from = nodes.map(noteOf);
   const notes = nodes.map((n, i) => ({ ...from[i], ...(n._glide && { x: n._glide.x, y: n._glide.y }), ...(n._turn && { angle: n._turn.angle }) }));
-  const known = lastPivot(slate, nodes);
+  const known = lastTurn(slate, nodes);
   const pivot = known ?? middle(around(notes.map(boxOf)));
-  const plan = uprightPlaces(notes, pivot, !!known);
+  const plan = uprightPlaces(notes, pivot, known?.back);
   if (!plan) return false;
   const { by, places } = plan;
 
@@ -419,7 +424,7 @@ export function straighten(slate: any, nodes: any[], now = false): boolean {
       }
     }
     if (slate._destroyed) return;
-    if (by) keepPivot(slate, nodes, pivot);
+    if (by) keepTurn(slate, nodes, pivot, 0);
     slate.frameGestureEnd?.("straighten");
     if (nodes.some((n) => !n._destroyed && slate.selectedNodes?.includes(n))) slate.updateSelectionResizeRotate();
     slate.notifyNodeChanged?.(one ?? undefined);
@@ -495,7 +500,8 @@ function takeGroup(slate: any, g: any) {
   if (nodes.length < 2 || !nodes.every((n) => mayTurn(slate, n))) return null;
   nodes.forEach(arrive);
   const from = nodes.map(noteOf);
-  const pivot = lastPivot(slate, nodes) ?? middle(around(from.map(boxOf)));
+  const known = lastTurn(slate, nodes);
+  const pivot = known ?? middle(around(from.map(boxOf)));
   const base = sharedAngle(from.map((n) => n.angle));
   let by = 0;
   /** Turn every note by `deg` about the middle, from where it was. */
@@ -515,7 +521,7 @@ function takeGroup(slate: any, g: any) {
     for (const n of nodes) n.applyPositionAndRotation();
     if (by) {
       sendTurned(slate, nodes.map((node) => ({ node, ...noteOf(node) })), true);
-      keepPivot(slate, nodes, pivot);
+      keepTurn(slate, nodes, pivot, -normalizeAngle(by - (known?.back ?? 0)));
     }
     slate.notifyNodeChanged?.();
     slate.updateSelectionResizeRotate();

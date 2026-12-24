@@ -417,6 +417,27 @@ test("an upright note picked together with a turned pair keeps its place, and on
   expect(await angles(page)).toEqual(leaning);
 });
 
+test("notes in no order turned as one go back to where they were, and again after an undo", async ({ page }) => {
+  await open(page, [{ id: "A", x: 200, y: 170, width: 120, height: 60 }, { id: "B", x: 430, y: 243, width: 120, height: 60 }, { id: "C", x: 311, y: 360, width: 120, height: 60 }]);
+  const start = await spots(page);
+  await select(page, "A", "B", "C");
+  await turn(page, 30, { quick: false });
+  await page.mouse.up();
+  await page.waitForTimeout(700);
+  const turned = await spots(page);
+  expect(turned).not.toEqual(start);
+  for (let i = 0; i < 2; i++) {
+    await select(page, "A", "B", "C");
+    await doubleClick(page);
+    await page.waitForTimeout(1100);
+    expect(await spots(page)).toEqual(start);
+    expect(await angles(page)).toEqual({ A: 0, B: 0, C: 0 });
+    await page.evaluate(() => (window as any).slate.undoRedo.undo());
+    await rest(page);
+    expect(await spots(page)).toEqual(turned);
+  }
+});
+
 test("two notes each turned to 45 degrees by hand are set upright where they stand", async ({ page }) => {
   await open(page, [{ id: "A", x: 80, y: 120, width: 120, height: 60 }, { id: "B", x: 560, y: 350, width: 120, height: 60 }]);
   const start = await spots(page);

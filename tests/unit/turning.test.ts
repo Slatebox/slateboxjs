@@ -303,6 +303,53 @@ describe("several notes", () => {
       }
   });
 
+  const lie = (nodes: any) => Object.fromEntries(["A", "B", "C"].map((id) => [id, [nodes[id].options.x, nodes[id].options.y].map((v) => Math.round(v * 1e6) / 1e6)]));
+
+  it("what the button itself turned goes back as far as it turned it, also where the notes lean apart or line up nowhere", async () => {
+    // A row's two cards at 25 degrees and an upright note, then all three on by a quarter turn; and three with no order.
+    for (const places of [
+      [["A", 100, 100, 25], ["B", 230, 160, 25], ["C", 500, 120, 0]],
+      [["A", 100, 100, 0], ["B", 330, 173, 0], ["C", 211, 390, 0]],
+    ] as const) {
+      const { slate, nodes } = await board({}, places);
+      const start = lie(nodes), all = [nodes.A, nodes.B, nodes.C];
+      slate.selectNodes(all, false);
+      quarterTurn(slate, 300, 200);
+      const turned = all.map((n) => ({ ...n.options })), leaning = all.map(angleOf);
+      expect(lie(nodes)).not.toEqual(start);
+      expect(straighten(slate, all, true)).toBe(true);
+      expect(lie(nodes)).toEqual(start);
+      // An undo lays them as the turn left them: two more clicks do the same again.
+      all.forEach((n, i) => {
+        n.options.x = turned[i].x;
+        n.options.y = turned[i].y;
+        n.setRotation(leaning[i]);
+      });
+      expect(all.map(angleOf)).toEqual(leaning);
+      expect(straighten(slate, all, true)).toBe(true);
+      expect(lie(nodes)).toEqual(start);
+      expect(all.map(angleOf)).toEqual([0, 0, 0]);
+    }
+  });
+
+  it("turned past half a turn, they go back the short way", async () => {
+    const { slate, nodes } = await board({}, [["A", 100, 100, 0], ["B", 330, 173, 0]]);
+    slate.selectNodes([nodes.A, nodes.B], false);
+    for (let i = 0; i < 3; i++) quarterTurn(slate, 265, 166.5);
+    expect(angleOf(nodes.A)).toBe(-90);
+    straighten(slate, [nodes.A, nodes.B]);
+    // (the long way round it would pass the far side of the circle, 241 from where it ends; the quarter turn begins at 171)
+    let far = 0;
+    for (let i = 0; i < 30; i++) {
+      await new Promise((r) => setTimeout(r, 10));
+      far = Math.max(far, Math.hypot(nodes.A.options.x - 100, nodes.A.options.y - 100));
+    }
+    expect(far).toBeLessThan(180);
+    await settled();
+    expect(nodes.A.options.x).toBeCloseTo(100);
+    expect(nodes.A.options.y).toBeCloseTo(100);
+  });
+
   it("the short way round on a teammate's screen", async () => {
     const { slate, nodes } = await board({}, [["A", 100, 100, 170]]);
     (slate.invoker as any).onNodeRotated({ type: "onNodeRotated", data: { id: "A", rotate: { rotationAngle: -170 } } });
