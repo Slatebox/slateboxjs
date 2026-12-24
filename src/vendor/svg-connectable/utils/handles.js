@@ -29,7 +29,7 @@ function snappedAnchorForDrop(node, worldPos) {
 /** What an end is now: on a note and pinned to a spot, on a note and following it, or free. */
 function endStateOf(con, isSource) {
   const shape = isSource ? con.source : con.target;
-  if (shape && shape._isPhantomRect) return "free";
+  if (shape?._isPhantomRect) return "free";
   return (isSource ? con.sourceAnchor : con.targetAnchor) ? "pinned" : "follow";
 }
 
@@ -40,7 +40,7 @@ function endStateOf(con, isSource) {
  * any colour; the hollow marks are open, so the arrowhead under them shows.
  */
 function drawGlyph(con, handleObj, state) {
-  const g = handleObj && handleObj.glyph;
+  const g = handleObj?.glyph;
   if (!g) return;
   if (handleObj.glyphState !== state) {
     g.clear();
@@ -134,12 +134,12 @@ function createHandle(con, isSource, position) {
 function removeHandle(handleObj) {
   if (!handleObj) return;
   try {
-    handleObj.element && handleObj.element.remove();
+    handleObj.element?.remove();
   } catch (e) {
     /* noop */
   }
   try {
-    handleObj.glyph && handleObj.glyph.remove();
+    handleObj.glyph?.remove();
   } catch (e) {
     /* noop */
   }
@@ -155,8 +155,7 @@ function removeHandle(handleObj) {
  * @param {Object} handleObj The handle object to make draggable
  */
 function setupHandleDrag(con, handleObj) {
-  let dragTarget = null;
-  let startPosition = [0, 0];
+  let dragTarget;
   // Whether the end has moved since it was pressed: a press let go where it was (a click) changes
   // nothing, so the end is taken off its note only on its first move.
   let moved = false;
@@ -176,13 +175,10 @@ function setupHandleDrag(con, handleObj) {
   handleObj.element
     .on("beforedrag", function (event) {
       // A secondary press (right button, a Mac's Control-press) is the context menu's: it never drags an end.
-      if (isSecondaryPress(event.detail && event.detail.event)) {
+      if (isSecondaryPress(event.detail?.event)) {
         event.preventDefault();
         return;
       }
-      // Store starting position
-      startPosition = [handleObj.element.cx(), handleObj.element.cy()];
-
       // Change cursor to grabbing
       try {
         handleObj.element.node.style.cursor = "grabbing";
@@ -289,7 +285,7 @@ function detachHandle(con, handleObj) {
 
   // Clean up phantom rects if the current target is a phantom
   const currentTarget = handleObj.isSource ? con.source : con.target;
-  if (currentTarget && currentTarget._isPhantomRect) {
+  if (currentTarget?._isPhantomRect) {
     currentTarget.remove();
 
     // Clear phantom rect reference

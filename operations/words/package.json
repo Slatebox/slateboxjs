@@ -1,0 +1,5 @@
+{
+  "main": "./index.js",
+  "module": "../../dist/operations-words.mjs",
+  "types": "../../dist/operations/words.d.ts"
+}

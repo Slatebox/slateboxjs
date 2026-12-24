@@ -15,13 +15,18 @@ import {
   type SlateOperationReport,
   type StoredNode,
   type StoredSlate,
-} from "../operations";
+} from "../operations/light";
 import { backgroundToContainerStyle } from "../operations/keys/slate";
 import { NOTE_CONTROLS, NODE_KEYS } from "../operations/keys/node";
 import { paintPackages } from "../operations/keys/paint";
 import { typePackages } from "../operations/keys/type";
 import { artworkPackages } from "../operations/keys/artwork";
 import { solidPackages } from "../operations/keys/solid";
+import { designNow, movedAlong, settlePlan } from "../design/link";
+// A plan may name a page or a design: await designReady(plan) before applySlateOperations(slate, plan).
+export { designReady } from "../design/planKeys";
+// Keeps describe.ts in the chunk this file shares with slateboxjs/operations, which an app loads beside the slate.
+export { describeOperations } from "../operations/light";
 
 function byId(slate: StoredSlate): Map<string, StoredNode> {
   return new Map(slate.nodes.map((node) => [node.options.id, node]));
@@ -51,23 +56,14 @@ function nodePackages(id: string, changes: Record<string, any>, options: Record<
   }
   // After the fill: setColors re-picks a readable text colour, and an explicit
   // foregroundColor must win over it.
-  if (has("text", "fontFamily", "fontSize", "foregroundColor", "textOpacity", "textXAlign", "textYAlign", "textOffset", "textLines")) {
-    packages.push({
-      type: "onNodeTextChanged",
-      data: {
-        id,
-        ...(has("text") ? { text: value("text") } : {}),
-        ...(has("fontFamily") ? { fontFamily: value("fontFamily") } : {}),
-        ...(has("fontSize") ? { fontSize: value("fontSize") } : {}),
-        ...(has("foregroundColor") ? { fontColor: value("foregroundColor") } : {}),
-        ...(has("textOpacity") ? { textOpacity: value("textOpacity") } : {}),
-        ...(has("textXAlign") ? { textXAlign: value("textXAlign") } : {}),
-        ...(has("textYAlign") ? { textYAlign: value("textYAlign") } : {}),
-        // Stored as left out when there is none: the package says so with an explicit empty value.
-        ...(has("textOffset") ? { textOffset: options.textOffset ?? { x: 0, y: 0 } } : {}),
-        ...(has("textLines") ? { textLines: options.textLines ?? [] } : {}),
-      },
-    });
+  const words = ["text", "fontFamily", "fontSize", "foregroundColor", "textOpacity", "textXAlign", "textYAlign"];
+  if (has(...words, "textOffset", "textLines")) {
+    const data: Record<string, any> = { id };
+    for (const key of words) if (has(key)) data[key === "foregroundColor" ? "fontColor" : key] = value(key);
+    // Stored as left out when there is none: the package says so with an explicit empty value.
+    if (has("textOffset")) data.textOffset = options.textOffset ?? { x: 0, y: 0 };
+    if (has("textLines")) data.textLines = options.textLines ?? [];
+    packages.push({ type: "onNodeTextChanged", data });
   }
   for (const prop of ["borderColor", "borderWidth", "borderOpacity", "borderStyle"]) {
     if (has(prop)) packages.push({ type: "onNodeBorderPropertiesChanged", data: { id, prop, val: options[prop] } });
@@ -95,8 +91,12 @@ function nodePackages(id: string, changes: Record<string, any>, options: Record<
     packages.push(options.link ? { type: "onNodeLinkAdded", data: { id, link: { ...options.link } } } : { type: "onNodeLinkRemoved", data: { id } });
   }
   if (has("groupId")) packages.push({ type: "onNodesMove", data: { dur: 0, nodes: [{ id, groupId: value("groupId") }] } });
+  // alt says the picture is a photo with its own words ("" for none yet).
+  if (has("photo")) {
+    packages.push({ type: "onNodeImageChanged", data: options.image ? { id, img: options.image, w: options.imageOrigWidth, h: options.imageOrigHeight, alt: options.photo?.alt ?? "" } : { id, img: null } });
+  }
   // Infographic keys (docs/infographics-engine-contract.md): each builder's own packages.
-  packages.push(...paintPackages(id, changes, options), ...typePackages(id, changes, options), ...artworkPackages(id, changes, options), ...solidPackages(id, changes));
+  packages.push(...paintPackages(id, changes, options), ...typePackages(id, changes, options), ...artworkPackages(id, changes, options), ...solidPackages(id, changes), ...(designNow()?.designPackages(id, changes, options) ?? []));
   return packages;
 }
 
@@ -121,6 +121,9 @@ export function packagesForOperation(operation: SlateOperation, before: StoredSl
     case "update_nodes": {
       const ids = (operation.target?.ids || []).filter((id) => notesAfter.has(id));
       const packages = ids.flatMap((id) => nodePackages(id, operation.changes || {}, notesAfter.get(id)!.options));
+      // The notes that came along with their pages (operations/apply-json.ts).
+      const nodes = movedAlong(before, after, ids);
+      if (nodes[0]) packages.push({ type: "onNodesMove", data: { dur: 350, nodes } });
       // The z-order goes as the whole list order the operation left, so the
       // canvas and the room keep the stored order however many notes moved.
       const order = operation.changes?.order;
@@ -167,15 +170,18 @@ export function packagesForOperation(operation: SlateOperation, before: StoredSl
       const moves = (operation.target?.ids || []).flatMap((id) => {
         const node = notesAfter.get(id);
         return node ? [{ id, x: NODE_KEYS.x.read(node.options), y: NODE_KEYS.y.read(node.options) }] : [];
-      });
+      }).concat(movedAlong(before, after, operation.target?.ids || []));
       return moves.length ? [{ type: "onNodesMove", data: { dur: 450, nodes: moves } }] : [];
     }
     case "update_slate": {
       const changes = operation.changes || {};
       const packages: any[] = [];
       const settings = after.options;
-      if (changes.name !== undefined) packages.push({ type: "onSlateNameChanged", data: { name: after.options.name } });
-      if (changes.description !== undefined) packages.push({ type: "onSlateDescriptionChanged", data: { description: after.options.description } });
+      const changed = (key: string, type: string, data: any) => {
+        if (changes[key] !== undefined) packages.push({ type, data });
+      };
+      changed("name", "onSlateNameChanged", { name: settings.name });
+      changed("description", "onSlateDescriptionChanged", { description: settings.description });
       if (changes.background !== undefined) {
         const style = backgroundToContainerStyle(changes.background);
         packages.push({
@@ -197,20 +203,18 @@ export function packagesForOperation(operation: SlateOperation, before: StoredSl
             ...(style.backgroundGlows ? { glows: style.backgroundGlows } : {}),
             // The style record the background is kept in (overrides.bg, overrides.background),
             // so every open copy holds the same record and Revert or the style worn again agree.
-            ...(after.options?.style && typeof after.options.style === "object" ? { style: after.options.style } : {}),
+            ...(settings.style && typeof settings.style === "object" ? { style: settings.style } : {}),
           },
         });
       }
       // The Settings and Colours panels' packages.
-      if (changes.mindMapMode !== undefined) packages.push({ type: "onSlateMindMapModeChanged", data: { mindMapMode: settings.mindMapMode } });
-      if (changes.autoResizeNodesBasedOnText !== undefined) {
-        packages.push({ type: "onSlateAutoResizeNodesBasedOnTextChanged", data: { autoResizeNodesBasedOnText: settings.autoResizeNodesBasedOnText } });
-      }
-      if (changes.showGrid !== undefined) packages.push({ type: "onSlateShowGridChanged", data: { showGrid: settings.viewPort.showGrid } });
-      if (changes.snapToObjects !== undefined) packages.push({ type: "onSlateSnapToObjectsChanged", data: { snapToObjects: settings.viewPort.snapToObjects } });
-      if (changes.defaultLineColor !== undefined) packages.push({ type: "onLineColorChanged", data: { color: settings.defaultLineColor } });
-      if (changes.infographic !== undefined) packages.push({ type: "onSlateInfographicChanged", data: { infographic: settings.infographic ?? null } });
-      if (changes.space3d !== undefined) packages.push({ type: "onSlateSpace3dChanged", data: { space3d: changes.space3d } });
+      changed("mindMapMode", "onSlateMindMapModeChanged", { mindMapMode: settings.mindMapMode });
+      changed("autoResizeNodesBasedOnText", "onSlateAutoResizeNodesBasedOnTextChanged", { autoResizeNodesBasedOnText: settings.autoResizeNodesBasedOnText });
+      changed("showGrid", "onSlateShowGridChanged", { showGrid: settings.viewPort?.showGrid });
+      changed("snapToObjects", "onSlateSnapToObjectsChanged", { snapToObjects: settings.viewPort?.snapToObjects });
+      changed("defaultLineColor", "onLineColorChanged", { color: settings.defaultLineColor });
+      changed("infographic", "onSlateInfographicChanged", { infographic: settings.infographic ?? null });
+      changed("space3d", "onSlateSpace3dChanged", { space3d: changes.space3d });
       return packages;
     }
   }
@@ -289,7 +293,11 @@ export function applySlateOperations(
   if (whose === "others" && typeof engine.othersChange === "function") applied = engine.othersChange(draw);
   else if (whose === "own" && packages.length && typeof engine.ownStep === "function") applied = engine.ownStep(draw);
   else applied = draw();
-  if (send && packages.length) slate.collab.send(packages);
+  if (send && packages.length) {
+    slate.collab.send(packages);
+    // Words the plan changed on a page are laid out once it is drawn, for everyone (design/content.ts).
+    applied = applied.then(() => settlePlan(engine, packages));
+  }
   return {
     message: result.materializedPlan.message,
     report: result.report,

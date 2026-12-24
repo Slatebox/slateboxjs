@@ -55,6 +55,29 @@ const ceilings = {
   // place the app's readers share (x/y before xPos/yPos); was 6,807 / 2,915, the measured size.
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 6,834 / 2,924, the measured size.
   'operations.mjs': { raw: 6352, gzip: 2870 },
+  // What a server loads beside it, and never a page's first load: the entry that adds the words for each key and the design
+  // part (operations/index.ts), and those words (operations/words.ts). First build, its measured size.
+  'operations-full.mjs': { raw: 4525, gzip: 2015 },
+  'operations-words.mjs': { raw: 8002, gzip: 3437 },
+  // Pages, looks and the checks of a design (src/design), fetched when a slate or a plan has one; slateboxjs/canvas has
+  // the half a screen needs. The gzip ceiling is the studio plan's 14 KB, room for the drawing still to come: the first
+  // build is 12,446, and 3,128 for the canvas.
+  'design.mjs': { raw: Infinity, gzip: 14336 },
+  'canvas-design-*.mjs': { raw: Infinity, gzip: 14336 },
+  // What draws pages on a slate and answers for them there (src/design/view.ts), fetched with the first one; beside
+  // design.mjs, not in it, since a server has no use for it. First build (feat/design-pages-1221): 21,328 / 8,064 and 21,285 / 8,033.
+  'view-*.mjs': { raw: 21500, gzip: 8200 },
+  'canvas-view-*.mjs': { raw: 21500, gzip: 8200 },
+  // The pictures and words of a design on a slate (src/design/content.ts), fetched after it, and the crop tool, fetched when
+  // a crop is opened. Both hold copies of the type rules of their own, so
+  // design.mjs keeps the names it gives out. First builds: 7,405 and 3,419; 7,957 and 3,395 for the canvas.
+  // Each ceiling leaves about 500 bytes for what is still to come.
+  'design-content.mjs': { raw: Infinity, gzip: 7936 },
+  'cropTool-*.mjs': { raw: Infinity, gzip: 4096 },
+  'canvas-content-*.mjs': { raw: Infinity, gzip: 8448 },
+  'canvas-cropTool-*.mjs': { raw: Infinity, gzip: 4096 },
+  // Optimize Layout for slateboxjs/canvas, fetched when it is asked for (core/tidyLayoutLazy.ts). First build, its measured size.
+  'canvas-tidyLayout-*.mjs': { raw: 2576, gzip: 1113 },
   // The shapes entry (shapes as data) is itself the module the main entry and lines.mjs import. Measured 15,665 / 5,402.
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 16,000 / 5,600, the measured size.
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 15,018 / 5,080, the measured size.
@@ -92,6 +115,10 @@ const ceilings = {
   // slateboxjs/draw (a drawing from a description): its own build (vite.draw.config.ts), loaded only by a host that asks
   // for it, taking the sanitizer from ./operations.mjs. Measured before its first release (19,063 raw), plus a little.
   'draw.mjs': { raw: 19400, gzip: 8050 },
+  // slateboxjs/art (drawings that belong to a design): its own build (vite.art.config.ts), loaded only by a host that asks
+  // for it, taking the prompt and the checks from ./draw.mjs and the sanitizer from ./operations.mjs. Its first size,
+  // measured, plus a little.
+  'art.mjs': { raw: 39800, gzip: 15200 },
   // The code the main entry shares with operations.mjs (the operation contract, its keys and readers) and with
   // lines.mjs (the line paths): shared chunks of the main build, counted with the main entry in a plain slate.
   // Measured at their first build (175,802 / 50,728 and 18,873 / 6,320), plus a little.
@@ -413,6 +440,13 @@ const ceilings = {
   // fetched with the first such picture, so no first load carries it. Set at its first build to the measured size, 2026-12-22.
   'canvas-svg-pictures-*.mjs': { raw: 9343, gzip: 4514 },
   'svg-pictures-*.mjs': { raw: 9391, gzip: 4547 },
+  // Getting a font's files and fitting its words again (core/fontFiles.ts): fetched after the first note is drawn in a font
+  // that may not be here. New 2026-12-21 (fix/font-loader-1221), the measured size.
+  'canvas-fontFiles-*.mjs': { raw: 3655, gzip: 1677 },
+  'fontFiles-*.mjs': { raw: 3703, gzip: 1709 },
+  // The page's fonts written into a PNG (core/exportFaces.ts): fetched by the first PNG export. New 2026-12-21, the measured size.
+  'canvas-exportFaces-*.mjs': { raw: 2623, gzip: 1359 },
+  'exportFaces-*.mjs': { raw: 2673, gzip: 1390 },
   // The rule controls a board draws for its editors (library spec §4.3): loaded only when a board shows them.
   // First build 30927 / 9276, plus a little.
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 33,000 / 10,000, measured 42,201 / 12,625; only the kind over its ceiling moved, to the measured size.
@@ -497,8 +531,12 @@ for (const file of dist.filter(file => file.endsWith('.mjs'))) {
   for (const file of dist.filter(file => /^solid.*\.mjs$/.test(file))) if (/occt|OpenCascade/i.test(read(file).toString('utf8'))) problems.push(`${file} carries OpenCascade: it is a test tool and is never shipped.`)
 }
 // The drawing prompt and its checks (slateboxjs/draw) are for a host that draws, never for a page that shows a slate.
-for (const file of dist.filter(file => file.endsWith('.mjs') && file !== 'draw.mjs')) {
+for (const file of dist.filter(file => file.endsWith('.mjs') && file !== 'draw.mjs' && file !== 'art.mjs')) {
   if (/["']\.\/draw\.mjs["']/.test(readFileSync(new URL(file, distDir), 'utf8'))) problems.push(`${file} imports draw.mjs: it loads on its own (slateboxjs/draw).`)
+}
+
+for (const file of dist.filter(file => file.endsWith('.mjs') && file !== 'art.mjs')) {
+  if (/["']\.\/art\.mjs["']/.test(readFileSync(new URL(file, distDir), 'utf8'))) problems.push(`${file} imports art.mjs: it loads on its own (slateboxjs/art).`)
 }
 
 const importsOf = name => [...read(name).toString('utf8').matchAll(/\bfrom\s*["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']\s*\)/g)].map(match => match[1] ?? match[2])
@@ -680,6 +718,14 @@ const plainBefore = 182795 + 32956
 // Lowered 2026-12-22 (perf/smaller-engine-1222): the blanks between tokens go too (stripBlanks), and the main entry
 // leaves its trace lines out, 316,023 -> 301,191 (-14,832); the ceiling is that plus 500.
 const plainCeiling = 301691
+// The words for each operation key (operations/words.ts) are for a server and for tools, and the design part (src/design)
+// for a slate with a page: a page loads neither up front. One sentence of each stands for them all.
+for (const [file, text] of [...plainFiles, 'operations.mjs'].map(name => [name, read(name).toString('utf8')])) {
+  if (text.includes('A shape registered with the engine')) problems.push(`${file} carries the words for the operation keys: they belong to operations-words.mjs (src/operations/words.ts).`)
+  if (/Its box reaches past|must lie inside the picture/.test(text)) problems.push(`${file} carries the design part: it belongs to design.mjs, fetched when a slate has a page (src/design/link.ts).`)
+  if (staticImportsOf(file).some(target => /^((design(-content)?|operations-(full|words))\.mjs|(view|cropTool)-.*)$/.test(target))) problems.push(`${file} loads the design part or the key words up front.`)
+}
+if (!importsOf('describe-*.mjs').concat(importsOf('slateboxjs.mjs')).includes('./design.mjs')) problems.push('Nothing a slate loads fetches ./design.mjs on first use (src/design/link.ts loadDesign).')
 if (plain > plainCeiling) problems.push(`A plain slate (${plainFiles.join(', ')}) loads ${plain} bytes gzip, ${plain - plainCeiling} over its ceiling of ${plainCeiling}.`)
 // A selected line's end handles are fetched on their own (handles-*.mjs), never with a plain slate's first load.
 for (const name of plainFiles) if (/^handles-/.test(name)) problems.push(`A plain slate loads ${name}: a line's end handles are fetched once the page is idle (utils/handlesPrefetched.js).`)

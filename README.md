@@ -614,6 +614,22 @@ interface SlateOptions {
 }
 ```
 
+### Fonts
+
+A note's `fontFamily` can be any family. One the page declares (its own `@font-face`) or the device has is used as it is.
+Any other is asked for once a note is drawn in it, from Google Fonts, and the words are measured again when it arrives.
+To serve fonts yourself, answer with the address of a stylesheet that declares the family, or null; then nobody else is
+asked:
+
+```js
+globalThis.SLATEBOX_FONTS = (family) => (MY_FONTS.has(family) ? `/fonts/${encodeURIComponent(family)}.css` : null)
+```
+
+A font that cannot be had is drawn, measured and exported in the most similar font every computer has, and
+`events.onFontStandIn({ family, drawnIn, notes })` says so. The note keeps the font it was given. A `fontFamily` list such
+as `Poppins, 'Courier New', monospace` is drawn in its own fallbacks instead. The next slate made in the page, or
+`slate.loadAllFonts()`, asks for the font again.
+
 ## Interactive Features
 
 ### Mouse/Touch Controls

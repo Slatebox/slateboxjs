@@ -12,6 +12,7 @@ import {
 import { CULLED, unculled } from "./viewCullHandle";
 import { markHole } from "./solidMark";
 import { SOLID_OPTIONS } from "../operations/keys/solidRules";
+import { contentNow, designNow, meetNote } from "../design/link";
 import { isSecondaryPress } from "./secondaryPress";
 import { debugLog } from "./debugLog";
 import "@svgdotjs/svg.draggable.js";
@@ -45,11 +46,13 @@ import { whiteOrBlack, contrastRatio } from "../utils";
 import { prefersReducedMotion, threw } from "./DragPolicy";
 import { DEFAULT_NOTE_STYLE } from "./NoteDefaults";
 import { wrapWords } from "./wrapText";
+import { drawnFamily, fontWait } from "./FontLoader";
 import { applyTypeAttributes, canvasFont, displayText, letterSpacingOf, lineHeightOf, svgFontWeight } from "./Typography";
 import { drawArtwork, applyRoleAttributes } from "./noteExtras";
 import { legacySvg } from "./legacySvg";
 import { loadsNothing } from "../operations/svg-value";
-import { anchorForDrop, normalizedOn } from "./LineEnds";
+import type { DesignFields } from "../design/types";
+import { anchorForDrop, boxOf, normalizedOn } from "./LineEnds";
 import type {
   DragCancelReason,
   DragGesture,
@@ -127,7 +130,8 @@ export interface NodeAIOptions {
   textToImage?: any;
 }
 
-export interface NodeOptions {
+/** With what makes a note a page of a design, or a part of one (design/types.ts). */
+export interface NodeOptions extends DesignFields {
   id: string;
 
   // Position (v1 compat: xPos/yPos mapped via compat layer)
@@ -423,6 +427,10 @@ export class Node {
   // Other selected nodes to move together when this node is dragged as part of a
   // multi-selection (each with its own pre-drag position).
   private _groupDragSiblings: Array<{ node: Node; x: number; y: number; moved?: boolean }> = [];
+  /** The alignment guides, with what a slate's pages add (design/guides.ts). */
+  private get guide(): any {
+    return this.slate.pages?.guides(guides) ?? guides;
+  }
   /** The governed drag in progress on this note (see DragPolicy.ts). */
   private _governed: GovernedDrag | null = null;
   private _governanceApplied = false;
@@ -601,6 +609,7 @@ export class Node {
     // What the note is in an infographic: data-sb-role, -section, -slot (keys/artwork.ts).
     applyRoleAttributes(this);
     markHole(this);
+    meetNote(this);
 
     // If svgContent is provided, use transparent background and skip default text
     const hasSvg = !!this.options.svgContent;
@@ -755,8 +764,8 @@ export class Node {
     }
 
 
-    // Set initial accessibility label from node text
-    this.svgGroup.node.setAttribute("aria-label", this.options.text || "Unnamed node");
+    // Set initial accessibility label
+    this.label();
 
     // Keep connector arrowheads above nodes (M4): a node added after existing
     // connections must not cover their arrowheads.
@@ -1197,7 +1206,7 @@ export class Node {
       this.options;
 
     this.textElement = this.svgGroup.text(this.wrapTextToWidth(text!)).font({
-      family: fontFamily!,
+      family: drawnFamily(fontFamily!),
       size: fontSize!,
       fill: fontColor!,
       opacity: textOpacity!,
@@ -1221,10 +1230,16 @@ export class Node {
     this.centerText();
     const height = this.options.height;
     this.fitHeightToText();
-    const drawn = this.options.height;
-    // Grown to fit its words as it was drawn: told to the host (events.onNotesSettled); drawn before its web font
-    // loaded: fitted again once it has. That code (core/noteSettle.ts) is its own chunk, fetched when a note is first drawn.
-    import("./noteSettle").then((m) => m.noteDrawn(this, height, drawn), () => {});
+    this.wordsDrawn(height, this.options.height);
+  }
+
+  /**
+   * After its words are drawn: grown to fit them (from `height`), the host is told (events.onNotesSettled); drawn before
+   * their font was here, they are fitted again once it is. That code (core/noteSettle.ts) is its own chunk, fetched when
+   * a note is first drawn. `drawn`: the height a note had once first drawn.
+   */
+  private wordsDrawn(height = this.options.height, drawn?: number): void {
+    import("./noteSettle").then((m) => m.noteDrawn(this, height, fontWait, drawn), () => {});
   }
 
   /**
@@ -1294,7 +1309,7 @@ export class Node {
     const { fontSize, fontFamily, fontColor, fontStyle, textOpacity } =
       this.options;
     this.textElement.font({
-      family: fontFamily!,
+      family: drawnFamily(fontFamily!),
       size: fontSize!,
       fill: fontColor!,
       opacity: textOpacity!,
@@ -1308,6 +1323,7 @@ export class Node {
       this.renderWrappedText(this.options.text);
     }
     this.centerText();
+    this.wordsDrawn();
   }
 
   /**
@@ -1328,14 +1344,14 @@ export class Node {
     if (still) {
       this.options.x = from.x;
       this.options.y = from.y;
-      guides?.hide?.(this);
+      this.guide?.hide?.(this);
       return { dx: 0, dy: 0 };
     }
     const x = from.x + dx;
     const y = from.y + dy;
     // The guides snap to the notes it lines up with (snap to objects) and to the grid (snap to grid), and show where it
     // lines up; until their chunk arrives, only the grid snaps (a no-op unless slate.grid.snapToGrid is on).
-    const at = guides?.place?.(this, x, y, event) ?? this.slate.grid?.snapPoint?.(x, y) ?? { x, y };
+    const at = this.guide?.place?.(this, x, y, event) ?? this.slate.grid?.snapPoint?.(x, y) ?? { x, y };
     this.options.x = at.x;
     this.options.y = at.y;
     return { dx: at.x - from.x, dy: at.y - from.y };
@@ -1520,7 +1536,7 @@ export class Node {
     if (!text) return text;
     const maxWidth = Math.max(24, this.textArea().w - 14);
     const fontSize = this.options.fontSize || 14;
-    const fontFamily = this.options.fontFamily || "sans-serif";
+    const fontFamily = drawnFamily(this.options.fontFamily || "sans-serif");
     let ctx: any = null;
     try {
       const canvas =
@@ -1579,8 +1595,9 @@ export class Node {
    */
   private fitHeightToText(): void {
     if (!this.textElement || this.nestedSvg) return;
-    // Growing a custom outline would distort it: its text shrinks to fit instead.
-    if (this.isCustomShape()) return;
+    // Growing a custom outline would distort it: its text shrinks to fit instead. A page is the size it says. Words on a
+    // page are fitted, and the note grown, by the edit that changes them (design/content.ts), never by being drawn.
+    if (this.isCustomShape() || this.options.page || this.options.pageId || this.options.textFit) return;
     const g = this.svgGroup?.node;
     if (g?.hasAttribute?.(CULLED)) return unculled(g, () => this.fitHeightToText());
     let textHeight = 0;
@@ -1674,6 +1691,7 @@ export class Node {
     // stored fontSize is untouched — only the rendered size shrinks — so the user's
     // choice is preserved and restored when the node is made large enough.
     this.fitTextToNode();
+    contentNow()?.drawWords(this);
   }
 
   /**
@@ -1896,7 +1914,7 @@ export class Node {
         }
       }
 
-      guides?.end?.(this);
+      this.guide?.end?.(this);
       // Capture the moved group before clearing pre-drag state.
       const movedSiblings = this._groupDragSiblings;
       this._groupDragSiblings = [];
@@ -1982,6 +2000,8 @@ export class Node {
             ...movedSiblings.map((s) => v2NodeToV1(s.node.options)),
           ],
         });
+        // Dropped on a page, or off it (design/view.ts).
+        this.slate.pages?.dropped();
         // Where the notes came to rest decides what frames what: a frame dropped round notes goes
         // behind them, a note dropped on a frame comes in front of it (core/frameLayer.ts).
         (this.slate as any).keepFramesBehind?.({ persist: true });
@@ -2725,17 +2745,9 @@ export class Node {
     if ((this.slate as any)?._connHoverOwner === this) (this.slate as any)._connHoverOwner = null;
 
     // Clear all pending timeouts
-    if (this._svgViewboxTimeoutId !== null) {
-      clearTimeout(this._svgViewboxTimeoutId);
-      this._svgViewboxTimeoutId = null;
-    }
-    if (this._dragEndTimeoutId !== null) {
-      clearTimeout(this._dragEndTimeoutId);
-      this._dragEndTimeoutId = null;
-    }
-    if (this._previewViewboxTimeoutId !== null) {
-      clearTimeout(this._previewViewboxTimeoutId);
-      this._previewViewboxTimeoutId = null;
+    for (const timer of ["_svgViewboxTimeoutId", "_dragEndTimeoutId", "_previewViewboxTimeoutId"] as const) {
+      clearTimeout(this[timer]!);
+      this[timer] = null;
     }
 
     // Disable owned sub-modules (each handles its own cleanup)
@@ -2781,6 +2793,11 @@ export class Node {
     this.svgGroup.show();
   }
 
+  /** What a screen reader says the note is: its words, else the words of the photo it shows. */
+  public label() {
+    this.svgGroup?.node.setAttribute("aria-label", this.options.text || (this.options as any).photo?.alt || "Unnamed node");
+  }
+
   /**
    * Set the node[s text content. No-op on SVG content nodes.
    *
@@ -2806,7 +2823,7 @@ export class Node {
     this.centerText();
     this.fitHeightToText();
     // Update accessibility label
-    this.svgGroup.node.setAttribute("aria-label", text || "Unnamed node");
+    this.label();
     if (changed) {
       this.slate.broadcast?.("onNodeTextChanged", { id: this.id, text });
     }
@@ -3649,7 +3666,7 @@ export class Node {
       slate.enterGroup(gid, this);
       if (!String(this.options.text ?? "").trim() || !this.canEditTextInline()) return;
     }
-    if (slate?.capabilitiesOf?.(this).canEditText === false) return;
+    if ((this as any).opensCrop?.() || slate?.capabilitiesOf?.(this).canEditText === false) return;
     if (
       !this.options.isComment &&
       !this.nestedSvg &&
@@ -3762,41 +3779,9 @@ export class Node {
   private isResizeRotateHandle(target: any): boolean {
     if (!target || !target.classList) return false;
 
-    // Check for common resize/rotate handle classes from svg.select.js and svg.resize.js
-    const handleClasses = [
-      "svg-select-point",
-      "svg-resize-handle",
-      "svg_select_handle",
-      "svg_select_handle_rot",
-      "svg_select_handle_lt",
-      "svg_select_handle_rt",
-      "svg_select_handle_rb",
-      "svg_select_handle_lb",
-      "svg_select_handle_t",
-      "svg_select_handle_r",
-      "svg_select_handle_b",
-      "svg_select_handle_l",
-      "svg_select_handle_point",
-    ];
-
-    // Check if target has any of the handle classes
-    for (const className of handleClasses) {
-      if (target.classList.contains(className)) {
-        return true;
-      }
-    }
-
-    // Also check data attributes that might be set by the plugins
-    if (
-      target.getAttribute &&
-      (target.getAttribute("data-handle") ||
-        target.getAttribute("data-resize") ||
-        target.getAttribute("data-rotate"))
-    ) {
-      return true;
-    }
-
-    return false;
+    // The classes svg.select.js and svg.resize.js give their handles, or the data attributes a plugin may set.
+    const has = (name: string) => target.getAttribute?.(name);
+    return /(^|\s)svg(-select-point|-resize-handle|_select_handle(_([lr]?[tb]|[lr]|rot|point))?)(\s|$)/.test(has("class")) || !!(has("data-handle") || has("data-resize") || has("data-rotate"));
   }
 
   // Selection state management (handled by Slate)
@@ -4122,11 +4107,7 @@ export class Node {
           let data: any = undefined;
           try {
             const w = toWorld(ev.clientX, ev.clientY);
-            const to = (target as any).options || {};
-            const n = normalizedOn(
-              { x: to.x || 0, y: to.y || 0, width: to.width || 1, height: to.height || 1, rotation: to.rotate?.rotationAngle || 0 },
-              w
-            );
+            const n = normalizedOn(boxOf(target), w);
             const anchor = anchorForDrop(n.x, n.y);
             if (anchor) data = { targetAnchor: anchor };
           } catch (e) {
@@ -4796,6 +4777,8 @@ export class Node {
     };
     // What the note is in 3D is its own: a note joined to a hole is not one.
     for (const key in SOLID_OPTIONS) delete options[key];
+    // Not the page, set or part this one is.
+    designNow()?.pages.withoutOwn(options);
 
     return options;
   }

@@ -71,9 +71,14 @@ function checkKeys(
 
 function nodeValueCheck(lists: Lists, label: string, saved?: boolean) {
   return (key: string, value: unknown, errors: string[]) => {
-    const spec = NODE_INTENT_KEYS[key]?.spec ?? NODE_KEYS[key].spec(lists);
-    const problem = checkValue(spec, value, `${label} ${key}`, saved);
-    if (problem) errors.push(problem);
+    if (key !== "photo") {
+      const problem = checkValue(NODE_INTENT_KEYS[key]?.spec ?? NODE_KEYS[key].spec(lists), value, `${label} ${key}`, saved);
+      if (problem) errors.push(problem);
+    } else if (value !== null) {
+      // null takes the photo off
+      const read = readPhotoValue(value);
+      if (!read.ok) errors.push(`${label} photo ${read.message}`);
+    }
   };
 }
 
@@ -104,7 +109,8 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
   }
   if (!Array.isArray(plan.operations) || plan.operations.length === 0) {
     errors.push("At least one slate operation is required.");
-  } else if (plan.operations.length > limits.operationsPerPlan) {
+  } else if (plan.operations.length > limits.operationsPerPlan && !saved) {
+    // A saved run can hold more: one that gave its notes different values says so note by note.
     errors.push(`A plan cannot contain more than ${limits.operationsPerPlan} operations.`);
   }
 
@@ -131,6 +137,17 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
     const check = (spec: ValueSpec, value: unknown, label: string) => {
       const problem = checkValue(spec, value, `${prefix} ${label}`);
       if (problem) errors.push(problem);
+    };
+    // The ids a plan gives new notes: different, well formed, and no more than the notes it makes.
+    const newIds = (most?: number, verb?: string) => {
+      if (operation.ids === undefined) return;
+      if (!stringList(operation.ids) || new Set(operation.ids).size !== operation.ids.length) {
+        errors.push(`${prefix} ids must be a list of different note ids.`);
+      } else if (operation.ids.some((id: string) => !NOTE_ID_PATTERN.test(id))) {
+        errors.push(`${prefix} ids must be 1 to 64 letters, digits, _ or -, and must not start with __free_.`);
+      } else if (operation.ids.length > (most as number)) {
+        errors.push(`${prefix} has more ids than notes to ${verb}.`);
+      }
     };
     // A note selector (target, from or to): its problems, or a check that the notes it names are on the slate.
     const select = (key: string) => {
@@ -193,15 +210,7 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
         for (const key of ["x", "y"]) {
           if (operation[key] !== undefined) check(NODE_KEYS[key].spec(lists), operation[key], key);
         }
-        if (operation.ids !== undefined) {
-          if (!stringList(operation.ids) || new Set(operation.ids).size !== operation.ids.length) {
-            errors.push(`${prefix} ids must be a list of different note ids.`);
-          } else if (operation.ids.some((id: string) => !NOTE_ID_PATTERN.test(id))) {
-            errors.push(`${prefix} ids must be 1 to 64 letters, digits, _ or -, and must not start with __free_.`);
-          } else if (Number.isInteger(operation.count) && operation.ids.length > operation.count) {
-            errors.push(`${prefix} has more ids than notes to add.`);
-          }
-        }
+        newIds(operation.count, "add");
         const placement = operation.placement;
         if (placement !== undefined) {
           if (!isObject(placement)) {
@@ -249,7 +258,9 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
       case "arrange_nodes": {
         select("target");
         if (operation.kind === "update_nodes") {
-          errors.push(...checkKeys(operation.changes, NODE_CHANGE_KEYS, prefix, "node change", nodeValueCheck(lists, prefix, saved), { plural: "changes", saved }));
+          // photo: another picture on the note, one the host stored (as add_nodes photo). Hosts send it through their own
+          // photo action, so the described contract and a model's tool do not list it.
+          errors.push(...checkKeys(operation.changes, [...NODE_CHANGE_KEYS, "photo"], prefix, "node change", nodeValueCheck(lists, prefix, saved), { plural: "changes", saved }));
         }
         if (operation.kind === "delete_nodes") {
           const everything = isObject(operation.target) && operation.target.all === true && Object.keys(operation.target).length === 1;
@@ -265,29 +276,14 @@ export function validatePlan(plan: any, options: ValidateOptions = {}): SlateOpe
       }
       case "tidy_ink": {
         select("target");
-        if (operation.ids !== undefined) {
-          if (!stringList(operation.ids) || new Set(operation.ids).size !== operation.ids.length) {
-            errors.push(`${prefix} ids must be a list of different note ids.`);
-          } else if (operation.ids.some((id: string) => !NOTE_ID_PATTERN.test(id))) {
-            errors.push(`${prefix} ids must be 1 to 64 letters, digits, _ or -, and must not start with __free_.`);
-          } else {
-            operation.ids.forEach((id: string) => knownIds.add(id));
-          }
-        }
+        newIds();
+        if (stringList(operation.ids)) operation.ids.forEach((id: string) => knownIds.add(id));
         return;
       }
       case "duplicate_nodes": {
         select("target");
         if (operation.offset !== undefined) check({ type: "point" }, operation.offset, "offset");
-        if (operation.ids !== undefined) {
-          if (!stringList(operation.ids) || new Set(operation.ids).size !== operation.ids.length) {
-            errors.push(`${prefix} ids must be a list of different note ids.`);
-          } else if (operation.ids.some((id: string) => !NOTE_ID_PATTERN.test(id))) {
-            errors.push(`${prefix} ids must be 1 to 64 letters, digits, _ or -, and must not start with __free_.`);
-          } else if (isObject(operation.target) && stringList(operation.target.ids) && operation.ids.length > operation.target.ids.length) {
-            errors.push(`${prefix} has more ids than notes to copy.`);
-          }
-        }
+        newIds(stringList(operation.target?.ids) ? operation.target.ids.length : undefined, "copy");
         if (stringList(operation.ids)) operation.ids.forEach((id: string) => knownIds.add(id));
         return;
       }

@@ -24,6 +24,7 @@ import { MEDIA_LIMITS } from "./media";
 import { PHOTO_LIMITS } from "./photo";
 import { INK_LIMITS } from "./ink";
 import { groupPlanErrors, planErrorHints } from "./errors";
+import { designNow } from "../design/link";
 
 const GAP: ValueSpec = { type: "number", min: 0, max: 2000 };
 /** Text that validatePlan checks by its own rule. */
@@ -250,11 +251,20 @@ export function operationsDescription(notesPerAdd: number = 20): string {
   ].join(" ");
 }
 
+let toolParameters: Record<string, any> | undefined;
 export const SLATE_OPERATION_TOOL = Object.freeze({
   name: "applySlateOperations",
   description:
     "Edit the existing slate without starting a new slate, replacing its content, or changing its theme unless the user explicitly asked for that. Always include a natural completion message.",
-  parameters: slateOperationPlanSchema({}, { modelTool: true }),
+  /**
+   * Made when it is first read, not as this module loads: the words for each key and the keys of a design are put in the
+   * tables after them (index.ts). Kept once they are all there.
+   */
+  get parameters(): Record<string, any> {
+    const made = toolParameters ?? slateOperationPlanSchema({}, { modelTool: true });
+    if (designNow() && NODE_KEYS.text.description) toolParameters = made;
+    return made;
+  },
 });
 
 export function operationPlanRetryPrompt(errors: string[]): string {

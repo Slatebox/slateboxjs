@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Editor } from "../../src/core/Editor";
 
 // Mock the FontLoader module
-vi.mock("../../src/core/FontLoader", () => ({
+vi.mock("../../src/core/FontLoader", async (original) => ({
+  ...(await original<typeof import("../../src/core/FontLoader")>()),
   loadFont: vi.fn().mockResolvedValue(undefined),
 }));
 

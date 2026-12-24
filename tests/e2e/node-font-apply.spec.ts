@@ -62,8 +62,8 @@ test.describe("node font application (§text)", () => {
     });
 
     expect(r.before).not.toBe("Caveat");
-    // Library applied the font to the rendered text element.
-    expect(r.after).toBe("Caveat");
+    // Library applied the font to the rendered text element, its stand-ins after it.
+    expect(r.after).toBe("'Caveat', Arial, sans-serif");
     // And it round-trips through serialization (unless serialize wasn't reachable here).
     if (r.serializedFont !== "(no node in json)" &&
         r.serializedFont !== "(serialize threw)" &&

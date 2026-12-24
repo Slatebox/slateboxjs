@@ -1,5 +1,5 @@
 import { Defs, SVG, Svg } from "@svgdotjs/svg.js";
-import { chromeBoxes, extent, lineWords, turnedBox, type Box } from "./wordsExtent";
+import { chromeBoxes, extent, isBox, lineWords, turnedBox, type Box } from "./wordsExtent";
 import { Node, NodeOptions } from "./Node";
 import type { NodeLinkOptions } from "./Node";
 import { NodesManager } from "./NodesManager";
@@ -40,6 +40,7 @@ import { groupRotate } from "./groupRotateLink";
 /** How far right of a frame the rotate knob can reach, in screen px. */
 const KNOB_REACH = KNOB_OFFSET + KNOB_HIT / 2 + 4;
 import { guid } from "../utils";
+import { designNow } from "../design/link";
 import {
   removeLayoutOverlaps,
   applyLayout as applyLayoutMoves,
@@ -83,10 +84,10 @@ import {
 } from "./DragPolicy";
 
 
-/** Whether a note is an infographic's page: role backdrop, or role background with part page/backdrop or page/glow. */
+/** Whether a note is an infographic's page: role backdrop, or role background with part page/backdrop or page/glow; or a design's page. */
 export const isPageBackdrop = (node: { options?: Record<string, any> } | null | undefined): boolean => {
   const o = node?.options, part = o?.sbPart;
-  return o?.sbRole === "backdrop" || (part?.section === "page" && (part.slot === "backdrop" || part.slot === "glow"));
+  return !!o?.page || o?.sbRole === "backdrop" || (part?.section === "page" && (part.slot === "backdrop" || part.slot === "glow"));
 };
 
 /** The capabilities a host may take away from a note through events.nodeCapabilities. */
@@ -168,6 +169,13 @@ export interface SlateEvents {
    * server's first view, an export, Present) draws the note as the canvas does.
    */
   onNotesSettled?: (notes: SettledNote[]) => void;
+  /**
+   * A font could not be had (no internet, or a font this host does not serve), so these notes' words are drawn in
+   * another: the canvas, its measuring and its exports all use `drawnIn`. Fired for each batch of such notes, once a
+   * note, for a host to say so. The notes keep the font they name. It is asked for again
+   * by the next slate made in the page and by loadAllFonts(), and every note drawn without it is drawn in it once it comes.
+   */
+  onFontStandIn?: (standIn: { family: string; drawnIn: string; notes: string[] }) => void;
   isReadOnly?: () => boolean;
   isCommentOnly?: () => boolean;
   canRemoveComments?: () => boolean;
@@ -439,6 +447,10 @@ export class Slate {
   public camera!: Camera;
   /** Leaves notes far outside the view out of layout and paint, once a host enables it (core/viewCull.ts, fetched then). */
   public viewCull!: ViewCullHandle;
+  /** The pages of this slate, once it has one: they change what some of its methods do (design/view.ts). */
+  public pages?: import("../design/view").SlatePages;
+  /** Until what draws them is here (design/link.ts). */
+  public pagesReady?: Promise<void>;
   public options: SlateOptions;
   // Runtime-injected by Connector for global line/marker containers
   public linesContainer?: any;
@@ -1383,9 +1395,13 @@ export class Slate {
     this._applyingRemote++;
   }
 
-  /** Re-enable emitSlateChange after a remote package has been applied. */
+  /**
+   * Re-enable emitSlateChange after a remote package has been applied. Every package (an agent's plan, another
+   * person's change, a host pane's) and every load, undo and redo ends here, so the overview map draws it too.
+   */
   public endRemoteApply(): void {
     if (this._applyingRemote > 0) this._applyingRemote--;
+    this.notifyNodeChanged();
   }
 
   /**
@@ -1553,6 +1569,41 @@ export class Slate {
     return node;
   }
 
+  /**
+   * Paste and Duplicate: copies of these notes (their options, each with the id of the note it is from), `offset` right
+   * and down, then the lines between them (`edges`), then the copies selected. A copy is on the copy of its page when
+   * that was copied too. addNode says each one is new, so they are saved and reach everyone.
+   */
+  public addCopies(sources: any[], offset: number, edges: any[]): Node[] {
+    const ids = new Map<string, string>(sources.map(({ id }) => [id, guid()]));
+    const copies = new Map<string, any>();
+    for (const source of sources) {
+      const options = { ...source, id: ids.get(source.id), x: (source.x || 0) + offset, y: (source.y || 0) + offset };
+      designNow()?.pages.rejoin(options, ids);
+      try {
+        copies.set(source.id, this.addNode(options));
+      } catch (err) {
+        /* noop */
+      }
+    }
+    const made = [...copies.values()];
+    if (made[0]) {
+      const finish = () => {
+        this.selectNodes(made, false);
+        // A line whose BOTH notes were copied is made again between the copies (Miro parity).
+        for (const { parentSrcId, childSrcId, data } of edges) {
+          try {
+            copies.get(parentSrcId).relationships.addAssociation(copies.get(childSrcId), data);
+          } catch (e) {
+            /* noop */
+          }
+        }
+      };
+      Promise.all(made.map((node) => node.ready)).then(finish, finish);
+    }
+    return made;
+  }
+
   /** Remove a node by ID. */
   public removeNode(id: string) {
     const node = this.nodes.one(id);
@@ -1659,15 +1710,9 @@ export class Slate {
    */
   /** Whether `node` wholly holds another note on the slate: it is a frame (core/frameLayer.ts). */
   public holdsNotes(node: Node): boolean {
-    const o = node?.options;
-    if (!o) return false;
-    const outer = { x: o.x ?? 0, y: o.y ?? 0, width: o.width ?? 0, height: o.height ?? 0 };
-    for (const other of this.nodes?.allNodes ?? []) {
-      if (other === node) continue;
-      const i = other.options;
-      if (holdsBox(outer, { x: i.x ?? 0, y: i.y ?? 0, width: i.width ?? 0, height: i.height ?? 0 })) return true;
-    }
-    return false;
+    if (!node?.options) return false;
+    const outer = turnedBox(node.options);
+    return (this.nodes?.allNodes ?? []).some((other: Node) => holdsBox(outer, turnedBox(other.options)));
   }
 
   public keepFramesBehind({ persist = false, list = true }: { persist?: boolean; list?: boolean } = {}): boolean {
@@ -1676,7 +1721,8 @@ export class Slate {
     if (all.length < 2) return false;
     const boxOf = (node: Node) => {
       const o = node.options;
-      return { node, x: o.x ?? 0, y: o.y ?? 0, width: o.width ?? 0, height: o.height ?? 0 };
+      // A note whose page is gone is an ordinary note.
+      return { node, id: o.id, pageId: !o.page && this.nodes.one(o.pageId!)?.options.page && o.pageId, ...turnedBox(o) };
     };
     let changed = false;
     try {
@@ -1909,7 +1955,7 @@ export class Slate {
     if (pw === this._viewSizeW && ph === this._viewSizeH) return;
 
     const vb = this.canvas.viewbox();
-    if (!vb || ![vb.x, vb.y, vb.width, vb.height].every(Number.isFinite)) return;
+    if (!isBox(vb)) return;
     // Current on-screen scale (viewBox units per pixel). Use the previous
     // container width to recover it; fall back to viewBox/px on first run.
     const unitsPerPx = vb.width / (this._viewSizeW || pw);
@@ -1949,7 +1995,7 @@ export class Slate {
 
     if (all.length > 0) {
       const pad = 10;
-      const boxes: Box[] = all.map(({ options: o }: any) => ({ x: o.x ?? 0, y: o.y ?? 0, width: o.width ?? 0, height: o.height ?? 0 }));
+      const boxes: Box[] = all.map((node: any) => turnedBox(node.options));
       // A board's name and legend above it (its chrome, drawn plain in an export: workshops/boardChrome.ts) are part
       // of the picture, so a presentation of the slate does not cut them off.
       const content = extent(boxes.concat(chromeBoxes(this, (chrome) => (chrome.draft ? null : chrome.plainBox()))));
@@ -2883,7 +2929,7 @@ export class Slate {
 
   private layoutBoxOf(node: Node): LayoutBox {
     const o = node.options;
-    return { id: node.id, x: o.x || 0, y: o.y || 0, width: o.width || 0, height: o.height || 0, rotationAngle: o.rotate?.rotationAngle || 0 };
+    return { id: node.id, ...turnedBox(o), rotationAngle: o.rotate?.rotationAngle || 0 };
   }
 
   private moveToPositions(sel: Node[], positions: Position[]): void {

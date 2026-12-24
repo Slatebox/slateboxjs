@@ -9,6 +9,7 @@
 
 import type { Node } from "./Node";
 import { shownPicture } from "./heldPictures";
+import { contentNow } from "../design/link";
 
 /** The longer side of a pattern's box. Not 1: Chrome rounds an SVG picture's size there to whole units, and 1 x 0.4 is nothing. */
 export const PICTURE_UNITS = 64;
@@ -98,10 +99,11 @@ export class Images {
     const scale = (this.preserveAspectRatio ? Math.min : Math.max)(box[0] / w, box[1] / h);
     const width = w * scale;
     const height = h * scale;
-    this.patternElement
+    const image = this.patternElement
       .attr("viewBox", [0, 0, ...box].join(" "))
       .findOne("image")
       ?.attr({ x: (box[0] - width) / 2, y: (box[1] - height) / 2, width, height });
+    contentNow()?.drawPicture(this.node, image, box);
   }
 
   /** Check if an image is set */

@@ -75,8 +75,8 @@ export function normalizePlan(plan: unknown): NormalizedPlan {
       operation.kind === "add_nodes" &&
       next.count === undefined &&
       Array.isArray(next.ids) &&
-      next.ids.length > 0 &&
-      next.ids.every((id: unknown) => typeof id === "string" && id.length > 0)
+      next.ids.length &&
+      next.ids.every((id: unknown) => typeof id === "string" && id)
     ) {
       next.count = next.ids.length;
       changes.push(`${prefix} count read as ${next.count}, one note per id.`);

@@ -6,7 +6,9 @@ import { deserialize, unread } from "./Serialization";
 import { NOTE_CONTROLS } from "../operations/keys/controls";
 import { fits, mergeSpace3d, SOLID_OPTIONS } from "../operations/keys/solidRules";
 import { markHole } from "./solidMark";
+import { takeFields } from "../design/link";
 import { applyPaintPackage } from "./Paint";
+import { fontWait } from "./FontLoader";
 import { applyArtworkPackage, applyNoteRoleOptions, applyTypePackage } from "./noteExtras";
 
 /**
@@ -79,14 +81,14 @@ export class Invoker {
   }
 
   onNodeLinkAdded(pkg: SlatePackage) {
-    const node = this.note(pkg)
     // The package carries the link under data.link (see Links.set); passing the
     // whole pkg here stored the entire collab envelope as options.link and
     // corrupted the link on reload / for remote peers.
     const link = (pkg.data as any)?.link
-    if (node?.links && link) {
-      node.links.set(link, false)
-    } else if (node && link) node.options.link = { show: true, ...link } // (a note that could not be drawn still holds what it is given)
+    const node = this.note(pkg)
+    // (a note that could not be drawn still holds what it is given)
+    if (link && node?.links) node.links.set(link, false)
+    else if (link && node) node.options.link = { show: true, ...link }
   }
 
   onNodeUnlocked(pkg: SlatePackage) {
@@ -99,7 +101,7 @@ export class Invoker {
 
   /**
    * A note's plain data, set by chat and exec (operations keys templateCategory,
-   * hiddenControls and solid): only these keys ride on the package; null removes one.
+   * hiddenControls, solid, page and design): only these keys ride on the package; null removes one.
    */
   onNodeOptionsChanged(pkg: SlatePackage) {
     const node = this.note(pkg)
@@ -112,6 +114,7 @@ export class Invoker {
     }
     applyNoteRoleOptions(node, pkg.data.options || {})
     markHole(node)
+    takeFields(node, pkg.data.options || {})
   }
 
   onNodeToBack(pkg: SlatePackage) {
@@ -181,36 +184,30 @@ export class Invoker {
     } else {
       // Straight up node addition — packages carry v1-shaped options
       // (xPos/yPos/foregroundColor/…); convert before creating
-      let nodesToCreate = pkg.data.nodeOptions
-      if (!Array.isArray(nodesToCreate)) {
-        nodesToCreate = [nodesToCreate]
-      }
-      nodesToCreate.filter(Boolean).forEach((nOpts: any) => {
-        const exists = this.slate.nodes.one(nOpts.id)
-        if (!exists) {
-          this.slate.nodes.add(v1NodeToV2(nOpts) as any)
-        }
+      [pkg.data.nodeOptions].flat().filter(Boolean).forEach((nOpts: any) => {
+        if (!this.slate.nodes.one(nOpts.id)) this.slate.nodes.add(v1NodeToV2(nOpts) as any)
       })
     }
   }
 
   onNodeImageChanged(pkg: SlatePackage) {
     const node = this.note(pkg)
-    if (!node) return
-    // App sends { img: <url>, w, h } (or clears with a falsy img).
-    const { img, image, w, h } = pkg.data as any
+    // App sends { img: <url>, w, h } (or clears with a falsy img), and alt when the picture is a photo with its own
+    // words. The words and the shown part (imageCrop) of the picture before never stay with another one.
+    const { img, image, w, h, alt } = pkg.data as any
     const url = img ?? image
-    if (!node.images) {
-      const o: any = node.options
-      if (!url) o.image = undefined
-      else if (typeof url === "string") Object.assign(o, { image: url, imageOrigWidth: w || o.width || 100, imageOrigHeight: h || o.height || 60 })
-      return
+    if (!node || (url && typeof url !== "string")) return
+    const o = node.options as any
+    if (o.image !== url) o.photo = o.imageCrop = undefined
+    if (url && alt != null) {
+      o.photo = { url, width: w, height: h, alt: `${alt}`.slice(0, 300) }
+      o.imageFit ??= "cover"
     }
-    if (url) {
-      node.images.set(url, w, h)
-    } else {
-      node.images.clear()
-    }
+    // (a note that could not be drawn has no images, and holds what it is given)
+    if (!node.images) Object.assign(o, url ? { image: url, imageOrigWidth: w || o.width || 100, imageOrigHeight: h || o.height || 60 } : { image: undefined })
+    else if (url) node.images.set(url, w, h)
+    else node.images.clear()
+    node.label?.()
   }
 
   onNodeDeleted(pkg: SlatePackage) {
@@ -265,21 +262,27 @@ export class Invoker {
   onNodeTextChanged(pkg: SlatePackage) {
     const node = this.note(pkg)
     if (!node) return
+    const { data } = pkg
+    const options: any = node.options
     // Update font/alignment options FIRST — only when present (a text-only
     // package must not wipe font settings with undefined).
     this.give(node, pkg, "fontSize", "fontFamily", "fontWeight", "fontColor", "textOpacity", "textXAlign", "textYAlign")
-    if (pkg.data.textOffset !== undefined) {
-      const o = pkg.data.textOffset
-      if (o && (o.x || o.y)) node.options.textOffset = { x: Number(o.x) || 0, y: Number(o.y) || 0 }
-      else delete (node.options as any).textOffset
+    if (data.textOffset !== undefined) {
+      const o = data.textOffset
+      if (o?.x || o?.y) options.textOffset = { x: Number(o.x) || 0, y: Number(o.y) || 0 }
+      else delete options.textOffset
     }
-    if (pkg.data.textLines !== undefined) {
-      if (Array.isArray(pkg.data.textLines) && pkg.data.textLines.length) (node.options as any).textLines = pkg.data.textLines
-      else delete (node.options as any).textLines
+    if (data.textLines !== undefined) {
+      if (Array.isArray(data.textLines) && data.textLines.length) options.textLines = data.textLines
+      else delete options.textLines
     }
     // Apply the text string (if any), then re-render font + alignment.
-    if (pkg.data.text !== undefined) node.setText(pkg.data.text)
-    node.applyTextStyle()
+    if (data.text !== undefined) node.setText(data.text)
+    // A change of the font alone, to one that is not here yet: the note keeps its words as they are until it comes
+    // (3 seconds at most), then changes once, wrapped to it. A font lost with the connection is asked for again.
+    const font = data.fontFamily && !data.text && !data.fontSize && fontWait(data.fontFamily, true)
+    if (font) Promise.race([font, new Promise((done) => setTimeout(done, 3000))]).then(() => node.applyTextStyle())
+    else node.applyTextStyle()
   }
 
   onNodeAITextChanged(pkg: SlatePackage) {

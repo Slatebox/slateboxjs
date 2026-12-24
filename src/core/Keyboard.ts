@@ -15,7 +15,6 @@
  */
 
 import { debugLog } from "./debugLog";
-import { guid } from "../utils";
 import { v2NodeToV1 } from "./compat";
 
 export interface KeyboardOptions {
@@ -353,23 +352,20 @@ export class Keyboard {
 
   /**
    * A serializable snapshot of a node's paintable options — enough to recreate
-   * it, minus identity (id) and relationship arrays (which reference the OLD node
-   * ids and would create dangling connections on a copy).
+   * it, minus relationship arrays (which reference the OLD node ids and would
+   * create dangling connections on a copy). Its id says which note a copy is from.
    */
   private snapshotNode(node: any): any {
-    let snap: any = {};
+    let snap: any;
     try {
       snap = JSON.parse(JSON.stringify(node.options || {}));
     } catch (err) {
       snap = { ...(node.options || {}) };
     }
-    const srcId = snap.id; // keep the source id so copies can rewire internal edges
-    delete snap.id;
     delete snap.parentArrowForChildren;
     delete snap.noChildArrowForChildren;
     delete snap.associations;
     delete snap.relationships;
-    if (srcId) snap.__srcId = srcId;
     return snap;
   }
 
@@ -386,7 +382,7 @@ export class Keyboard {
       if (!am) continue;
       for (const as of am.values()) {
         if (idSet.has((as as any).childId)) {
-          let data: any = {};
+          let data: any;
           try {
             data = JSON.parse(JSON.stringify(as));
           } catch (e) {
@@ -407,9 +403,9 @@ export class Keyboard {
 
   /** Ctrl/Cmd+C — copy the selected nodes to the internal clipboard. */
   private copySelected(e: KeyboardEvent): void {
-    const selected = (this.slate.getSelectedNodes?.() || []).filter(
+    const selected = this.withParts((this.slate.getSelectedNodes?.() || []).filter(
       (n: any) => this.caps(n).canDuplicate !== false
-    );
+    ));
     if (selected.length === 0) return;
     e.preventDefault();
     this.clipboard = selected.map((n: any) => this.snapshotNode(n));
@@ -446,9 +442,9 @@ export class Keyboard {
 
   /** Ctrl/Cmd+D — duplicate the current selection in place (offset). */
   private duplicateSelected(e: KeyboardEvent): void {
-    const selected = (this.slate.getSelectedNodes?.() || []).filter(
+    const selected = this.withParts((this.slate.getSelectedNodes?.() || []).filter(
       (n: any) => this.caps(n).canDuplicate !== false
-    );
+    ));
     if (selected.length === 0) return;
     e.preventDefault();
     const snaps = selected.map((n: any) => this.snapshotNode(n));
@@ -457,8 +453,7 @@ export class Keyboard {
 
   /**
    * Create fresh nodes from option snapshots, offset by (offset,offset) and each
-   * given a new id, then select the new nodes. addNode() broadcasts onNodeAdded,
-   * so copies persist + sync to collab peers like any other added node.
+   * given a new id, then select the new nodes (Slate.addCopies).
    */
   private createCopies(
     snapshots: any[],
@@ -466,56 +461,19 @@ export class Keyboard {
     edges: any[] = []
   ): void {
     if (this.slate.isReadOnly?.() || this.slate.isCommentOnly?.()) return;
-    const created: any[] = [];
-    const srcToCopy = new Map<string, any>();
-    for (const snap of snapshots) {
-      const opts = { ...snap };
-      const srcId = opts.__srcId;
-      delete opts.__srcId;
-      opts.id = guid();
-      opts.x = (opts.x || 0) + offset;
-      opts.y = (opts.y || 0) + offset;
-      try {
-        const node = this.slate.addNode(opts);
-        if (node) {
-          created.push(node);
-          if (srcId) srcToCopy.set(srcId, node);
-        }
-      } catch (err) {
-        /* noop */
-      }
-    }
-    if (created.length > 0) {
-      const finish = () => {
-        this.slate.selectNodes?.(created, false);
-        // Rewire internal connectors between the copies (Miro parity): a connector
-        // whose BOTH endpoints were duplicated is recreated between the new nodes.
-        for (const edge of edges) {
-          const p = srcToCopy.get(edge.parentSrcId);
-          const c = srcToCopy.get(edge.childSrcId);
-          if (p && c) {
-            try {
-              p.relationships?.addAssociation?.(c, edge.data);
-            } catch (e) {
-              /* noop */
-            }
-          }
-        }
-      };
-      const pending = created.map((n: any) => n?.ready).filter(Boolean);
-      if (pending.length) {
-        Promise.all(pending).then(finish).catch(finish);
-      } else {
-        setTimeout(finish, 120);
-      }
-      this.slate.announce?.(`Pasted ${created.length} node(s)`);
-    }
+    const { length } = this.slate.addCopies(snapshots, offset, edges);
+    if (length) this.slate.announce?.(`Pasted ${length} node(s)`);
+  }
+
+  /** With the notes on the pages among them (design/view.ts). */
+  private withParts(nodes: any[]): any[] {
+    return this.slate.pages?.withParts(nodes) ?? nodes;
   }
 
   private nudge(dx: number, dy: number, e: KeyboardEvent): void {
     // A governed note moves only through its host's policy, never by nudging.
     // A locked note, or one its host holds still, is not nudged either (Slate.mayMove).
-    const selected = this.slate.getSelectedNodes().filter((n: any) => !this.governed(n) && this.slate.mayMove?.(n) !== false);
+    const selected = this.withParts(this.slate.getSelectedNodes().filter((n: any) => !this.governed(n) && this.slate.mayMove?.(n) !== false));
     if (selected.length === 0) {
       e.preventDefault();
       return;
@@ -538,7 +496,7 @@ export class Keyboard {
     if (this.nudgeTimer) clearTimeout(this.nudgeTimer);
     this.nudgeTimer = setTimeout(() => {
       this.nudgeTimer = null;
-      const sel = (this.slate.getSelectedNodes?.() || []).filter((n: any) => !this.governed(n));
+      const sel = this.withParts((this.slate.getSelectedNodes?.() || []).filter((n: any) => !this.governed(n)));
       const from = this.nudgeFrom;
       this.nudgeFrom = null;
       // One note nudged: offered to the host as a drop at its middle, as a drag would be.
@@ -554,6 +512,7 @@ export class Keyboard {
         this.slate.broadcast?.("onNodesMove", {
           nodeOptions: sel.map((n: any) => v2NodeToV1(n.options)),
         });
+        this.slate.pages?.dropped(sel);
       }
     }, 250);
   }
@@ -700,7 +659,8 @@ export class Keyboard {
       (slate?.isCommentOnly?.() && !node.options?.isComment)
     ) return false;
     e.preventDefault();
-    node.editor.startInline();
+    // A picture of a design with no words over it: its crop (design/content.ts).
+    node.opensCrop?.() || node.editor.startInline();
     return true;
   }
 }

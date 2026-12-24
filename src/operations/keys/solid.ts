@@ -52,8 +52,6 @@ const solidOptions = (value: SolidFields | null): Record<string, any> =>
 
 export const SOLID_KEY: NodeKey = {
   spec: () => spec(SOLID_OPTIONS, planKey),
-  description:
-    "The note in 3D: {kind: add (solid), cut (a hole in the note under it) or flat, thickness, depth (a hole's; none goes through), base (height of its underside), form (its body in a talk)}, lengths in canvas units. null is automatic.",
   store: (options, value) => {
     for (const [option, each] of Object.entries(solidOptions(value))) {
       if (each === null) delete options[option];
@@ -65,8 +63,6 @@ export const SOLID_KEY: NodeKey = {
 
 export const SPACE3D_KEY: SlateKey = {
   spec: spec(SPACE3D),
-  description:
-    "The slate's real size and 3D: {mmPerUnit (mm one canvas unit is), unit (sizes are shown in), thickness (canvas units, for notes with none)}. null is none.",
   store: (slate, value) => mergeSpace3d(slate.options, value),
 };
 

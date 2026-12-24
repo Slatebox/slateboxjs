@@ -17,6 +17,12 @@ export type EndState = "follow" | "pinned" | "free";
 export type Side = "top" | "right" | "bottom" | "left";
 export type NoteBox = { x: number; y: number; width: number; height: number; rotation?: number };
 
+/** A note's box, for finding a spot on it. */
+export const boxOf = (node: any): NoteBox => {
+  const o = node?.options || {};
+  return { x: o.x || 0, y: o.y || 0, width: o.width || 1, height: o.height || 1, rotation: o.rotate?.rotationAngle || 0 };
+};
+
 /** A drop this close to an edge (a quarter of the note's width or height) pins; nearer the middle follows. */
 export const PIN_BAND = 0.25;
 /** How far one arrow key press slides a pinned end along the edge (a twentieth of that side). */

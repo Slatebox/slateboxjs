@@ -1,5 +1,8 @@
 export type Box = { x: number; y: number; width?: number; height?: number };
 
+/** Whether this is a box, every side of it a number. */
+export const isBox = (box?: Box | null): box is Required<Box> => !!box && [box.x, box.y, box.width, box.height].every(Number.isFinite);
+
 /**
  * The box round some boxes or points (of none: x is Infinity), grown so that `words` (lineWords) reach no further than
  * `room` past it: the room a frame leaves round the notes.
@@ -31,7 +34,7 @@ export function chromeBoxes(slate: any, read: (chrome: any) => Box | null | unde
   return [...(slate?.boardChromes ?? [])].flatMap((chrome: any) => {
     try {
       const box = read(chrome);
-      return box && [box.x, box.y, box.width, box.height].every(Number.isFinite) ? [box] : [];
+      return isBox(box) ? [box] : [];
     } catch {
       return [];
     }

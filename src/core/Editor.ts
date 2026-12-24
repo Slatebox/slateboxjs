@@ -8,8 +8,9 @@
  */
 
 import { threw } from "./DragPolicy";
-import { loadFont } from "./FontLoader";
+import { drawnFamily, loadFont } from "./FontLoader";
 import type { Node } from "./Node";
+import { contentNow } from "../design/link";
 
 /** How an inline edit opens. With no options it is the rename gesture: all text selected. */
 export interface InlineEditOptions {
@@ -207,12 +208,13 @@ export class Editor {
       "word-break:break-word",
       "overflow:hidden",
       "white-space:pre-wrap",
-      `font-family:${fontFamily}`,
+      `font-family:${drawnFamily(fontFamily)}`,
       `font-size:${fontSize}px`,
       `font-weight:${node.options.fontWeight === "bold" ? "bold" : "normal"}`,
       `color:${fontColor}`,
       // One declaration each, whatever a stored value holds.
     ].map((rule) => rule.split(";")[0]).join(";");
+    contentNow()?.matchEditor(node, div);
     let box = div;
     if (placeholder) {
       // The invitation sits under the editable box, the same size, type and alignment, and goes the moment
@@ -461,7 +463,7 @@ export class Editor {
 
     // Update font properties
     this.node.textElement.font({
-      family: fontFamily,
+      family: drawnFamily(fontFamily),
       size: fontSize,
       fill: fontColor,
       opacity: textOpacity,

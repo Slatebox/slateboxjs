@@ -40,7 +40,7 @@ export interface SlateSummary {
 }
 
 // Keys most notes leave at their default: a note says only the ones it has set.
-const WHEN_SET = ["rotationAngle", "locked", "templateCategory", "hiddenControls", "solid"];
+const WHEN_SET = ["rotationAngle", "locked", "templateCategory", "hiddenControls", "solid", "page", "design"];
 const SUMMARY_KEYS = ["text", "shape", "x", "y", "width", "height", ...WHEN_SET];
 // A line's style keys but its label, dash and label place and size: lineColor to lineCurviness, showParentArrow, showChildArrow.
 // Pure, so this module stays out of the chunks it does not belong in.

@@ -68,7 +68,8 @@
     },
     "./operations": {
       "types": "./dist/operations/index.d.ts",
-      "import": "./dist/operations.mjs",
+      "browser": "./dist/operations.mjs",
+      "import": "./dist/operations-full.mjs",
       "require": "./dist/operations.cjs"
     },
     "./solid": {
@@ -82,10 +83,30 @@
       "require": "./dist/solid-view.cjs"
     },
     "./solid/manifold.wasm": "./dist/manifold.wasm",
+    "./operations/words": {
+      "types": "./dist/operations/words.d.ts",
+      "import": "./dist/operations-words.mjs",
+      "require": "./dist/operations-words.cjs"
+    },
+    "./design": {
+      "types": "./dist/design/index.d.ts",
+      "import": "./dist/design.mjs",
+      "require": "./dist/design.cjs"
+    },
+    "./design/content": {
+      "types": "./dist/design/content.d.ts",
+      "import": "./dist/design-content.mjs",
+      "require": "./dist/design-content.cjs"
+    },
     "./draw": {
       "types": "./dist/draw/index.d.ts",
       "import": "./dist/draw.mjs",
       "require": "./dist/draw.cjs"
+    },
+    "./art": {
+      "types": "./dist/art/index.d.ts",
+      "import": "./dist/art.mjs",
+      "require": "./dist/art.cjs"
     },
     "./boards": {
       "types": "./dist/boards/index.d.ts",
@@ -149,7 +170,9 @@
     "workshops",
     "operations",
     "solid",
+    "design",
     "draw",
+    "art",
     "shapes",
     "lines",
     "boards",
@@ -162,7 +185,7 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "vite build && vite build --config vite.umd.config.ts && vite build --config vite.node.config.ts && vite build --config vite.workshops.config.ts && vite build --config vite.canvas.config.ts && vite build --config vite.draw.config.ts && vite build --config vite.solid.config.ts && vite build --config vite.solid.config.ts --mode cjs && vite build --config vite.solid-view.config.ts && npm run build:types && node scripts/stamp-build.mjs",
+    "build": "vite build && vite build --config vite.umd.config.ts && vite build --config vite.node.config.ts && vite build --config vite.workshops.config.ts && vite build --config vite.canvas.config.ts && vite build --config vite.draw.config.ts && vite build --config vite.art.config.ts && vite build --config vite.solid.config.ts && vite build --config vite.solid.config.ts --mode cjs && vite build --config vite.solid-view.config.ts && npm run build:types && node scripts/stamp-build.mjs",
     "build:types": "tsc --declaration --emitDeclarationOnly --outDir dist && node scripts/clean-declarations.mjs",
     "preview": "vite preview",
     "serve": "vite preview",

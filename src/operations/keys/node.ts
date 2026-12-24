@@ -9,11 +9,13 @@ import { PAINT_KEYS } from "./paint";
 import { TYPE_KEYS } from "./type";
 import { ARTWORK_KEYS } from "./artwork";
 import { SOLID_KEY } from "./solid";
+import { DESIGN_KEYS } from "../../design/planKeys";
 import { notePos } from "../../core/notePos";
 
 export interface NodeKey {
   spec: (lists: Lists) => ValueSpec;
-  description: string;
+  /** What the key is for: put here by operations/words.ts, which a page that only draws does not load. */
+  description?: string;
   /** Write the (already valid) value into stored note options. */
   store: (options: Record<string, any>, value: any, lists: Lists) => void;
   /** Read the value back from stored note options. */
@@ -46,10 +48,9 @@ export { NOTE_CONTROLS, NOTE_CONTROL_NAMES };
 const sizeSpec = (lists?: Lists): ValueSpec => ({ type: "number", min: lists?.noteMin ?? 2, max: 5000 });
 
 export const NODE_KEYS: Record<string, NodeKey> = {
-  text: { spec: () => ({ type: "string", maxLength: 10000 }), description: "The note's text.", ...plain("text") },
+  text: { spec: () => ({ type: "string", maxLength: 10000 }), ...plain("text") },
   shape: {
     spec: (lists) => ({ type: "shape", values: lists.shapes }),
-    description: "A shape registered with the engine (custom shapes read back as custom:<name>).",
     store: (options, value, lists) => {
       // A new shape makes an ink stroke a plain note: its points no longer describe it.
       delete options.ink;
@@ -80,7 +81,6 @@ export const NODE_KEYS: Record<string, NodeKey> = {
   },
   x: {
     spec: () => ({ type: "number", min: -1000000, max: 1000000 }),
-    description: "Left edge on the canvas.",
     store: (options, value) => {
       options.xPos = value;
       delete options.x;
@@ -89,28 +89,25 @@ export const NODE_KEYS: Record<string, NodeKey> = {
   },
   y: {
     spec: () => ({ type: "number", min: -1000000, max: 1000000 }),
-    description: "Top edge on the canvas.",
     store: (options, value) => {
       options.yPos = value;
       delete options.y;
     },
     read: (options) => notePos(options, 0).y,
   },
-  width: { spec: sizeSpec, description: "Width in canvas units.", ...plain("width") },
-  height: { spec: sizeSpec, description: "Height in canvas units.", ...plain("height") },
+  width: { spec: sizeSpec, ...plain("width") },
+  height: { spec: sizeSpec, ...plain("height") },
   rotationAngle: {
     spec: () => ({ type: "number", min: -360, max: 360 }),
-    description: "Rotation in degrees.",
     store: (options, value) => {
       options.rotate = { ...(options.rotate || {}), rotationAngle: value };
       delete options.rotationAngle;
     },
     read: (options) => Number(options.rotate?.rotationAngle ?? 0),
   },
-  backgroundColor: { spec: () => ({ type: "color" }), description: "Fill color.", ...plain("backgroundColor") },
+  backgroundColor: { spec: () => ({ type: "color" }), ...plain("backgroundColor") },
   foregroundColor: {
     spec: () => ({ type: "color" }),
-    description: "Text color.",
     store: (options, value) => {
       // The loader prefers fontColor when both are stored; keep them equal.
       options.foregroundColor = value;
@@ -118,29 +115,26 @@ export const NODE_KEYS: Record<string, NodeKey> = {
     },
     read: (options) => options.fontColor ?? options.foregroundColor,
   },
-  borderColor: { spec: () => ({ type: "color" }), description: "Border color.", ...plain("borderColor") },
-  borderWidth: { spec: () => ({ type: "number", min: 0, max: 100 }), description: "Border width.", ...plain("borderWidth") },
-  borderOpacity: { spec: () => ({ type: "number", min: 0, max: 1 }), description: "Border opacity from 0 to 1.", ...plain("borderOpacity") },
+  borderColor: { spec: () => ({ type: "color" }), ...plain("borderColor") },
+  borderWidth: { spec: () => ({ type: "number", min: 0, max: 100 }), ...plain("borderWidth") },
+  borderOpacity: { spec: () => ({ type: "number", min: 0, max: 1 }), ...plain("borderOpacity") },
   borderStyle: {
     spec: () => ({ type: "enum", values: BORDER_STYLES }),
-    description: "Border line style.",
     ...plain("borderStyle"),
   },
-  opacity: { spec: () => ({ type: "number", min: 0, max: 1 }), description: "Note opacity from 0 to 1.", ...plain("opacity") },
+  opacity: { spec: () => ({ type: "number", min: 0, max: 1 }), ...plain("opacity") },
   fontFamily: {
     spec: (lists) => ({ type: "enum", values: lists.fonts, caseless: true }),
-    description: "A font this instance offers.",
     store: (options, value, lists) => {
       options.fontFamily = canonical(lists.fonts, value);
     },
     read: (options) => options.fontFamily,
   },
-  fontSize: { spec: () => ({ type: "number", min: 1, max: 500 }), description: "Font size.", ...plain("fontSize") },
-  textXAlign: { spec: () => ({ type: "enum", values: TEXT_X_ALIGN }), description: "Horizontal text alignment.", ...plain("textXAlign") },
-  textYAlign: { spec: () => ({ type: "enum", values: TEXT_Y_ALIGN }), description: "Vertical text alignment.", ...plain("textYAlign") },
+  fontSize: { spec: () => ({ type: "number", min: 1, max: 500 }), ...plain("fontSize") },
+  textXAlign: { spec: () => ({ type: "enum", values: TEXT_X_ALIGN }), ...plain("textXAlign") },
+  textYAlign: { spec: () => ({ type: "enum", values: TEXT_Y_ALIGN }), ...plain("textYAlign") },
   textOffset: {
     spec: () => ({ type: "point" }),
-    description: "Moves the words from where their alignment puts them, in canvas units: {x: 0, y: 24} lowers them 24 (room for an icon above centered words). {x: 0, y: 0} for none.",
     store: (options, value) => {
       if (!value.x && !value.y) delete options.textOffset;
       else options.textOffset = { x: value.x, y: value.y };
@@ -149,8 +143,6 @@ export const NODE_KEYS: Record<string, NodeKey> = {
   },
   textLines: {
     spec: () => ({ type: "lineStyles", max: TEXT_LINES_MAX }),
-    description:
-      "A style per paragraph of the words (the text split at line breaks), in order: null keeps the note's own, or {fontSize, color, weight} (a title above smaller lines in one note). An empty list styles every paragraph alike.",
     store: (options, value: any[]) => {
       if (!value.length) delete options.textLines;
       else options.textLines = value.map((item) => (item ? { ...item } : null));
@@ -159,7 +151,6 @@ export const NODE_KEYS: Record<string, NodeKey> = {
   },
   animation: {
     spec: (lists) => ({ type: "enum", values: lists.animations, nullable: true }),
-    description: "An entrance or looping animation, or null for none.",
     store: (options, value) => {
       options.animations = { ...(options.animations || {}), vect: value ?? null };
     },
@@ -167,7 +158,6 @@ export const NODE_KEYS: Record<string, NodeKey> = {
   },
   textOpacity: {
     spec: () => ({ type: "number", min: 0, max: 1 }),
-    description: "Text opacity from 0 to 1.",
     store: (options, value) => {
       options.textOpacity = value;
     },
@@ -176,7 +166,6 @@ export const NODE_KEYS: Record<string, NodeKey> = {
   },
   link: {
     spec: () => ({ type: "url", nullable: true }),
-    description: "A web address the note opens (http or https), or null to remove it.",
     store: (options, value) => {
       // The shape the link dialog stores (Links.set): {show, type: "url", data}.
       if (value === null) delete options.link;
@@ -186,7 +175,6 @@ export const NODE_KEYS: Record<string, NodeKey> = {
   },
   effect: {
     spec: (lists) => ({ type: "enum", values: lists.effects, nullable: true }),
-    description: "A note effect such as dropShadow or postItNote, or null for none.",
     store: (options, value) => {
       options.filters = { ...(options.filters || {}), vect: value ?? null };
     },
@@ -194,7 +182,6 @@ export const NODE_KEYS: Record<string, NodeKey> = {
   },
   groupId: {
     spec: () => ({ type: "id", nullable: true }),
-    description: "Notes sharing a groupId select and move as one group; null takes the note out of its group.",
     store: (options, value) => {
       if (value === null) delete options.groupId;
       else options.groupId = value;
@@ -203,8 +190,6 @@ export const NODE_KEYS: Record<string, NodeKey> = {
   },
   templateCategory: {
     spec: () => ({ type: "string", minLength: 1, maxLength: 200, nullable: true }),
-    description:
-      "Only when asked to make a note a template's category heading: names the bucket the template's AI conversation files notes under, and presentations skip the note. Not for grouping or labeling notes by theme (use groupId or text). null makes it an ordinary note.",
     store: (options, value) => {
       if (value === null) {
         options.isCategory = false;
@@ -219,8 +204,6 @@ export const NODE_KEYS: Record<string, NodeKey> = {
   },
   hiddenControls: {
     spec: () => ({ type: "list", values: NOTE_CONTROL_NAMES }),
-    description:
-      "Controls left off this note's style bar: color (fill and border), text (text color, size, alignment, font), shape, picture, effects, ask. The list replaces the note's whole list, so to hide one more, send the ones already hidden (the summary lists them) plus it. An empty list shows them all. Chat and exec can still change the note.",
     store: (options, value: string[]) => {
       for (const [name, flag] of Object.entries(NOTE_CONTROLS)) options[flag] = !value.includes(name);
     },
@@ -228,7 +211,6 @@ export const NODE_KEYS: Record<string, NodeKey> = {
   },
   locked: {
     spec: () => ({ type: "boolean" }),
-    description: "A locked note cannot be moved, changed or deleted until it is unlocked.",
     store: (options, value) => {
       options.isLocked = value;
     },
@@ -240,6 +222,8 @@ export const NODE_KEYS: Record<string, NodeKey> = {
   ...TYPE_KEYS,
   ...ARTWORK_KEYS,
   solid: SOLID_KEY,
+  // A page and the parts on it: filled in with the design part (design/link.ts).
+  ...DESIGN_KEYS,
 };
 
 /**
@@ -247,10 +231,9 @@ export const NODE_KEYS: Record<string, NodeKey> = {
  * (the end of the slate's note list, drawn last) or the back (the start). The
  * engine saves and loads notes in that order, so the list is the z-order.
  */
-export const NODE_INTENT_KEYS: Record<string, { spec: ValueSpec; description: string }> = {
+export const NODE_INTENT_KEYS: Record<string, { spec: ValueSpec; description?: string }> = {
   order: {
     spec: { type: "enum", values: ORDERS },
-    description: "Bring the note to the front or send it to the back.",
   },
 };
 

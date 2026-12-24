@@ -76,8 +76,11 @@ export const LIMITS: Readonly<Limits> = Object.freeze({
 export const NOTE_ID_PATTERN = /^(?!__free_)[A-Za-z0-9_-]{1,64}$/;
 export const CONNECTOR_ID_MAX_LENGTH = 200;
 
-/** The fonts the Slatebox app offers (its picker list plus the default, Manrope). */
-export const DEFAULT_FONTS: readonly string[] = Object.freeze([
+/**
+ * The fonts the Slatebox app offers (its picker list plus the default, Manrope). An instance that serves more adds them
+ * here once, as it starts: every plan, read and description after that takes them.
+ */
+export const DEFAULT_FONTS: string[] = [
   "Manrope", "Arial", "Times New Roman", "Georgia", "Courier Prime", "Indie Flower", "Abril Fatface",
   "Bangers", "Caveat", "EB Garamond", "Fredoka One", "Graduate", "Gravitas One", "IBM Plex Mono",
   "IBM Plex Sans", "IBM Plex Serif", "Lemon", "Lora", "Nixie One", "Noto Sans", "Open Sans", "Poppins",
@@ -85,7 +88,7 @@ export const DEFAULT_FONTS: readonly string[] = Object.freeze([
   "Roboto Condensed", "Roboto Mono", "Roboto Slab", "Rubik", "Titan One", "Urbanist",
   // The presentation styles' faces (a slate that wears a style draws its notes in them).
   "Anton", "Space Grotesk", "Fraunces", "Inter",
-]);
+];
 
 /** What an instance may change about the contract: its own fonts, shapes and limits, and the smallest note a plan may make. */
 export interface ContractOptions {
@@ -191,16 +194,4 @@ export interface SlateOperationReport {
   unchanged: boolean;
 }
 
-/** A refusal with the HTTP status and code a server answers with. */
-export class OperationPlanError extends Error {
-  status: number;
-  code: string;
-  details?: Record<string, any>;
-  constructor(code: string, status: number, message: string, details?: Record<string, any>) {
-    super(message);
-    this.name = "OperationPlanError";
-    this.code = code;
-    this.status = status;
-    if (details) this.details = details;
-  }
-}
+export { OperationPlanError } from "./planError";

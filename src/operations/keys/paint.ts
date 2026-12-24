@@ -113,23 +113,18 @@ const nullable = (key: string, copy: (value: any) => any = (value) => value) => 
 export const PAINT_KEYS: Record<string, NodeKey> = {
   fillGradient: {
     spec: () => ({ type: "custom", check: checkNoteGradient, schema: schemaFor(gradientSpec()) }),
-    description:
-      "A linear or radial gradient fill with 2 to 8 stops, or null to remove it. It wins over backgroundColor, which stays the plain fallback color (text contrast and flat exports use it).",
     ...nullable("fillGradient", copyGradient),
   },
   elevation: {
     spec: () => ({ type: "enum", values: ELEVATIONS, nullable: true }),
-    description: "A soft two-layer shadow under the note's shape, e0 (flat) to e4 (highest), or null for none.",
     ...nullable("elevation"),
   },
   shadowColor: {
     spec: () => ({ type: "custom", check: (value, label) => (value === null ? null : checkValue({ type: "color" }, value, label)), schema: { ...schemaFor({ type: "color" }), type: ["string", "null"] } }),
-    description: `The color of the elevation shadow (default ${DEFAULT_SHADOW_COLOR}), or null for the default.`,
     ...nullable("shadowColor", (value: string) => value.trim()),
   },
   glow: {
     spec: glowSpec,
-    description: "A soft colored glow around the note's shape {color, radius 1 to 60, opacity 0 to 1}, or null to remove it.",
     ...nullable("glow", (value: NoteGlow) => ({ color: value.color.trim(), radius: value.radius, opacity: value.opacity })),
   },
 };

@@ -19,11 +19,15 @@ export interface FrameBox {
   y: number;
   width: number;
   height: number;
+  id?: string;
+  /** The page of a design this note is on (design/pages.ts): it is in front of that page, and in the order it was stacked in with the others there. */
+  pageId?: string | false;
 }
 
 /** Whether `outer` wholly holds `inner` (and is larger, so two equal boxes never hold each other). */
 export const holdsBox = (outer: FrameBox, inner: FrameBox): boolean =>
   outer !== inner &&
+  (!outer.pageId || outer.pageId !== inner.pageId) &&
   outer.width * outer.height > inner.width * inner.height &&
   outer.x <= inner.x &&
   outer.y <= inner.y &&
@@ -38,10 +42,10 @@ export function framesBehind<T extends FrameBox>(notes: T[]): T[] {
   const out: T[] = [];
   let moved = false;
   for (const note of notes) {
-    // Before the first note already placed that it holds; at the end when it holds none of them.
+    // Before the first note already placed that it holds; at the end when it holds none of them. Never before its page.
     let at = out.length;
-    for (let i = 0; i < out.length; i++) {
-      if (holdsBox(note, out[i])) {
+    for (let i = note.pageId ? out.findIndex((other) => other.id === note.pageId) + 1 : 0; i < out.length; i++) {
+      if (holdsBox(note, out[i]) || (note.id && out[i].pageId === note.id)) {
         at = i;
         break;
       }

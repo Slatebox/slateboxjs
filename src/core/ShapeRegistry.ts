@@ -114,7 +114,7 @@ export function isPickerRoundedRect(path: string): boolean {
   try {
     found = matchesRoundedOutline(key, PICKER_CORNER);
   } catch {
-    found = false;
+    // Not an outline that can be read.
   }
   if (recognised.size > 500) recognised.clear();
   recognised.set(key, found);

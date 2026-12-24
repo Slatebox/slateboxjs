@@ -49,15 +49,31 @@ const lazyOrthoRoute = {
     if (source === './collabRoomLink' && importer?.endsWith('/src/core/Collab.ts')) return resolve(__dirname, 'src/core/collabRoomLinkLazy.ts')
     // The dev-only coordinate readout (a host's opt-in showCoordinates) is fetched only by a slate that asks for it.
     if (source === './coordinateReadout' && importer?.endsWith('/src/core/Slate.ts')) return resolve(__dirname, 'src/core/coordinateReadoutLazy.ts')
+    // Optimize Layout waits for the first time it is asked for, with a copy of the tidy layout of its own (the module it is
+    // in, operations/layout.ts, also holds Align and Distribute, which the canvas has from the start).
+    if (source === './tidyLayout' && importer?.endsWith('/src/core/Layout.ts')) return resolve(__dirname, 'src/core/tidyLayoutLazy.ts')
+    if (source === '../operations/layout' && importer?.endsWith('/src/core/tidyLayout.ts')) return resolve(__dirname, 'src/operations/layout.ts') + '?tidy'
+    // The design part, fetched for a slate with a page: the canvas takes no plans, so it takes the half a screen needs.
+    if (source === './index' && importer?.endsWith('/src/design/link.ts')) return resolve(__dirname, 'src/design/canvas.ts')
+    // Its words are laid out by copies of its own, so the canvas's first file gives out no more names than it did.
+    if (/^\.\.?\/((core|operations)\/)?(Typography|wrapText|NoteDefaults|fontWeight|infographicBasics)$/.test(source) && /\/src\/design\/\w+\.ts$|\?design$/.test(importer ?? '')) return resolve(importer!, '..', source + '.ts?design')
+    // Its fields are checked by the operations' value specs (operations/keys/values.ts), and none of them is a shape: the
+    // check of a drawn shape stays out of the canvas, which takes no plans.
+    if (source === '../../shapes' && importer?.endsWith('/src/operations/keys/values.ts')) return '\0no-shape-values'
     // The zoom control waits too: it is fetched as the slate starts (core/zoomSliderLazy.ts stands in until it lands).
     if (source === './ZoomSlider' && importer?.endsWith('/src/core/Slate.ts')) return resolve(__dirname, 'src/core/zoomSliderLazy.ts')
     return null
+  },
+  load(id: string) {
+    if (id === '\0no-shape-values') return 'export const SHAPE_LIMITS = {}, prepareShape = () => ({ ok: false, message: "not taken here." })'
   },
 }
 
 // The routing around notes keeps its chunk's name (canvas-orthoRoute-<hash>): orthoRouteLazy.js fetches it through
 // utils/orthoRoutePoints.js, which exports orthogonalPoints alone, so the chunk exports nothing else.
-const chunkName = (ext: string) => (chunk: { name: string }) => 'canvas-' + (chunk.name === 'orthoRoutePoints' ? 'orthoRoute' : '[name]') + '-[hash].' + ext
+// The design part (src/design/canvas.ts) is a chunk of the code it holds, so its name is given here too.
+const chunkName = (ext: string) => (chunk: { name: string; moduleIds: string[] }) =>
+  'canvas-' + (chunk.name === 'orthoRoutePoints' ? 'orthoRoute' : chunk.moduleIds.some((id) => id.endsWith('/src/design/fields.ts')) ? 'design' : '[name]') + '-[hash].' + ext
 
 export default defineConfig({
   plugins: [dropTraceLines, lazyOrthoRoute, stripComments(), stripBlanks(), dependencyNotices('canvas-LICENSE.txt')],

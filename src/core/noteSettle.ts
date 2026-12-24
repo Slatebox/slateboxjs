@@ -5,34 +5,37 @@
  * - A note the canvas grew to fit its words as it drew it (Node.fitHeightToText) is told to the host once the current
  *   batch of drawing is done (events.onNotesSettled), each note once per batch with the size it was first drawn from.
  *   Only a host that listens is told; nothing is broadcast, sent to the room or recorded for undo.
- * - Words drawn before their web font loaded were wrapped and measured in a fallback face: they are wrapped and fitted
- *   again once the face has loaded (one wait per face, only for such notes).
+ * - Words drawn before their font was here were wrapped and measured in a stand-in: the font is asked for, and they are
+ *   wrapped and fitted again once it is here (fontFiles.ts; one wait per face, only for such notes).
  * - A note grown as it was drawn is fitted once more when the page's fonts are ready and laid out (a local app measured
  *   97 on the first load, 99 on the next); its lines follow the new size, as on a resize.
  *
- * Node.draw calls noteDrawn. The state lives on the slate (_settled, _settledTimer, _fontWaits, _recheck, _recheckQueued), made on first use;
+ * Node.wordsDrawn calls noteDrawn. The state lives on the slate (_settled, _settledTimer, _recheck, _recheckQueued; fontFiles.ts's _fontWaits, _fontsAsked, _standIns, _standInsTold), made on first use;
  * every wait checks the slate is not destroyed before it acts.
  */
 import type { Node } from "./Node";
 import type { Slate, SettledNote } from "./Slate";
+import type { FontWait } from "./FontLoader";
 
 type Size = { width: number; height: number };
+type AskFont = (list: any, again?: boolean) => FontWait;
 
 /**
  * A note was drawn from `height`: when it grew to fit its words as it was drawn (Node.fitHeightToText, which keeps its
- * width), the host is told the size it was drawn from. `drawn`: the height it had once drawn.
+ * width), the host is told the size it was drawn from. `fontWait`: FontLoader.ts's, what to wait for before its font is here.
+ * `drawn`: the height a note had once first drawn; none for one whose words were only drawn again.
  */
-export function noteDrawn(node: Node, height?: number, drawn?: number): void {
+export function noteDrawn(node: Node, height?: number, fontWait?: AskFont, drawn?: number): void {
   const slate = (node as any).slate as Slate | undefined;
   if (!slate) return;
   const told = () => {
     if (node.options.height !== height) noteSettled(slate, node, { width: node.options.width || 100, height: height || 0 });
   };
   // A note with its own line height is measured by ownLines.ts: fitted once that has come (or cannot), and only then told.
-  (node as any)._fitted = [drawn];
-  if (node.options.lineHeight != null) void import("./ownLines").then((m) => m.fitOwnLines(node, height)).catch(() => {}).then(told);
+  if (drawn) (node as any)._fitted = [drawn];
+  if (drawn && node.options.lineHeight != null) void import("./ownLines").then((m) => m.fitOwnLines(node, height)).catch(() => {}).then(told);
   else told();
-  refitWhenFontLoads(slate, node);
+  refitWhenFontLoads(slate, node, fontWait);
 }
 
 function noteSettled(slate: Slate, node: Node, before: Size): void {
@@ -46,42 +49,23 @@ function noteSettled(slate: Slate, node: Node, before: Size): void {
 }
 
 /**
- * When the note's face is a web font not loaded yet, its words were wrapped and measured in a fallback face: they are
- * wrapped and fitted again once the face has loaded (which grows the note when its own face needs more room, and tells
- * the host). A face already loaded costs one check.
+ * When the note's font may not be here, its words may have been wrapped and measured in a stand-in: fontFiles.ts wraps
+ * and fits them again once it is (which grows the note when its own face needs more room, and tells the host). A font
+ * already here costs one check.
  */
-function refitWhenFontLoads(slate: Slate, node: Node): void {
-  const s: any = slate;
-  if (s._destroyed || typeof document === "undefined") return;
-  const fonts: any = (document as any).fonts;
-  if (!fonts?.check || !fonts?.load) return;
-  const family = String(node.options.fontFamily || "").split(",")[0].trim().replace(/['"]/g, "");
-  if (!family) return;
-  const face = `${Number(node.options.fontSize) || 16}px "${family}"`;
-  let loaded = true;
+function refitWhenFontLoads(slate: Slate, node: Node, fontWait?: AskFont): void {
+  const { fontFamily, fontSize, fontStyle, fontWeight, text } = node.options;
+  const face = `${fontStyle || ""} ${fontWeight || ""} ${Number(fontSize) || 16}px "${String(fontFamily).split(",")[0].replace(/['"]/g, "").trim()}"`.trim();
+  // The letters no Latin file holds: other scripts come in files of their own.
+  const words = String(text || "").replace(/[\0-\xff]+/g, "");
+  let there = false;
   try {
-    loaded = fonts.check(face);
+    there = document.fonts.check(face, words || " ");
   } catch {
-    return;
+    // no fonts to ask about, or a weight no browser reads: its words may not be measured in their font
   }
-  if (loaded) return;
-  const fontWaits: Map<string, Set<Node>> = (s._fontWaits ??= new Map());
-  const waiting = fontWaits.get(face);
-  if (waiting) {
-    waiting.add(node);
-    return;
-  }
-  fontWaits.set(face, new Set([node]));
-  Promise.resolve()
-    .then(() => fonts.load(face))
-    .catch(() => [])
-    .then((faces: any) => {
-      const nodes = fontWaits.get(face);
-      fontWaits.delete(face);
-      // A face that never loads (offline, unknown family) leaves the notes as they were drawn.
-      if (s._destroyed || !nodes || !Array.isArray(faces) || !faces.length) return;
-      for (const waiting of nodes) refitQuietly(slate, waiting);
-    });
+  const wait = fontWait?.(fontFamily);
+  if (wait || !there) import("./fontFiles").then((files) => files.fontDrawn(slate, node, face, words, there, wait, fontWait, refitQuietly), () => {});
 }
 
 /**
@@ -132,10 +116,11 @@ function refitText(slate: Slate, node: Node): void {
   n.centerText();
   const height = n.options.height;
   n.fitHeightToText();
-  if (n.options.height !== height) noteSettled(slate, node, { width: n.options.width || 100, height: height || 0 });
-  if (n.options.height !== height) n._fitted?.push(n.options.height);
+  if (n.options.height === height) return;
+  n._fitted?.push(n.options.height);
+  noteSettled(slate, node, { width: n.options.width || 100, height: height || 0 });
   // Drawn a while ago, its lines are already drawn: they follow the note's new size, as on a resize.
-  if (n.options.height !== height) n.svgGroup?.fire?.("transform");
+  n.svgGroup?.fire?.("transform");
 }
 
 function flushSettled(slate: Slate): void {

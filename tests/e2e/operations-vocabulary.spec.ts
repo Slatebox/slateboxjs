@@ -8,6 +8,9 @@ import { test, expect } from "@playwright/test";
 // store exactly what the same change written as a plan stores.
 
 const setup = async (page: any) => {
+  // No font is fetched (a plan's notes are in Manrope, which this page does not have): when it comes from the network
+  // after the notes are drawn, a Text note grows to fit it, and what is compared here would hang on the network.
+  await page.addInitScript(() => { (window as any).SLATEBOX_FONTS = () => null; });
   await page.goto("/test.html");
   await page.waitForFunction(() => (window as any).Slatebox);
 };

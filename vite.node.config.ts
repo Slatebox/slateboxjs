@@ -16,6 +16,9 @@ export default defineConfig({
     lib: {
       entry: {
         operations: resolve(__dirname, 'src/operations/index.ts'),
+        'operations-words': resolve(__dirname, 'src/operations/words.ts'),
+        design: resolve(__dirname, 'src/design/index.ts'),
+        'design-content': resolve(__dirname, 'src/design/content.ts'),
         shapes: resolve(__dirname, 'src/shapes/index.ts'),
         lines: resolve(__dirname, 'src/core/slateLines.ts'),
       },

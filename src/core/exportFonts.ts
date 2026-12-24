@@ -3,7 +3,7 @@
  * picture itself. Light, so fontsUsed works in the canvas's first load without the export modes.
  */
 import type { FontStyle, UsedFont } from "../operations/infographic";
-import { readFontWeight } from "../operations/keys/type";
+import { readFontWeight } from "../operations/fontWeight";
 
 const GENERIC_FAMILIES = new Set(["serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui"]);
 

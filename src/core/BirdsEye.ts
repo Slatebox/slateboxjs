@@ -93,9 +93,7 @@ export class BirdsEye {
     this.removeEventListeners();
     this.removeZoomControls();
 
-    if (this.container && this.container.parentNode) {
-      this.container.parentNode.removeChild(this.container);
-    }
+    this.container?.remove();
 
     this.container = null;
     this.miniCanvas = null;
@@ -370,36 +368,23 @@ export class BirdsEye {
     const position = this.options.position || "bottom-right";
     const margin = this.options.margin || 10;
 
-    this.container.style.position = "absolute";
-    this.container.style.width = `${this.options.width}px`;
-    this.container.style.height = `${this.options.height}px`;
-    this.container.style.backgroundColor = this.options.backgroundColor!;
-    this.container.style.borderRadius = `${this.options.borderRadius}px`;
-    this.container.style.border = "1px solid #ccc";
-    this.container.style.boxShadow = "0 2px 8px rgba(0,0,0,0.15)";
-    this.container.style.overflow = "hidden";
-    this.container.style.zIndex = "100";
+    const { style } = this.container;
+    style.position = "absolute";
+    style.width = `${this.options.width}px`;
+    style.height = `${this.options.height}px`;
+    style.backgroundColor = this.options.backgroundColor!;
+    style.borderRadius = `${this.options.borderRadius}px`;
+    style.border = "1px solid #ccc";
+    style.boxShadow = "0 2px 8px rgba(0,0,0,0.15)";
+    style.overflow = "hidden";
+    style.zIndex = "100";
 
-    // Set position based on option
-    switch (position) {
-      case "top-left":
-        this.container.style.top = `${margin}px`;
-        this.container.style.left = `${margin}px`;
-        break;
-      case "top-right":
-        this.container.style.top = `${margin}px`;
-        this.container.style.right = `${margin}px`;
-        break;
-      case "bottom-left":
-        this.container.style.bottom = `${margin}px`;
-        this.container.style.left = `${margin}px`;
-        break;
-      case "bottom-right":
-      default:
-        this.container.style.bottom = `${margin}px`;
-        this.container.style.right = `${margin}px`;
-        break;
-    }
+    // Set position based on option (bottom-right unless it says another corner)
+    const edge = `${margin}px`;
+    if (position === "top-left" || position === "top-right") style.top = edge;
+    else style.bottom = edge;
+    if (position === "top-left" || position === "bottom-left") style.left = edge;
+    else style.right = edge;
 
     // Add to slate element
     this.slate.element.appendChild(this.container);
@@ -632,19 +617,8 @@ export class BirdsEye {
   private setupEventListeners(): void {
     // Listen for pan/zoom changes on canvas (these events DO work on canvas)
     if (this.slate.canvas) {
-      // Subscribe to panzoom events if available
-      (this.slate.canvas as any).on?.("zoom.birdseye", () => {
-        this.updateViewport();
-      });
-
-      (this.slate.canvas as any).on?.("panning.birdseye", () => {
-        this.updateViewport();
-      });
-
-      // Also listen for panEnd which is more reliable
-      (this.slate.canvas as any).on?.("panEnd.birdseye", () => {
-        this.updateViewport();
-      });
+      // Subscribe to panzoom events if available (panEnd is the more reliable one)
+      for (const event of ["zoom", "panning", "panEnd"]) (this.slate.canvas as any).on?.(`${event}.birdseye`, () => this.updateViewport());
 
       // Note: Node drag/resize events don't bubble to canvas in SVG.js
       // Instead, Slate.notifyNodeChanged() calls scheduleRefresh() directly
@@ -677,16 +651,8 @@ export class BirdsEye {
   private removeEventListeners(): void {
     // Remove temporary document-level drag listeners (may still be attached
     // if mousedown fired without a matching mouseup, e.g. focus loss)
-    if (this.boundMouseMove) {
-      document.removeEventListener("mousemove", this.boundMouseMove);
-      this.boundMouseMove = null;
-    }
-    if (this.boundMouseUp) {
-      document.removeEventListener("mouseup", this.boundMouseUp);
-      this.boundMouseUp = null;
-    }
+    this.handleMouseUp();
     this.removeTouchDragListeners();
-    this.isDragging = false;
 
     // Remove canvas event listeners (using namespaced events)
     if (this.slate.canvas) {
@@ -694,10 +660,8 @@ export class BirdsEye {
     }
 
     // Clear any pending refresh
-    if (this.refreshTimeoutId !== null) {
-      window.clearTimeout(this.refreshTimeoutId);
-      this.refreshTimeoutId = null;
-    }
+    clearTimeout(this.refreshTimeoutId!);
+    this.refreshTimeoutId = null;
 
     this.stopPolling();
   }
@@ -714,10 +678,8 @@ export class BirdsEye {
   }
 
   private stopPolling(): void {
-    if (this.pollIntervalId !== null) {
-      window.clearInterval(this.pollIntervalId);
-      this.pollIntervalId = null;
-    }
+    clearInterval(this.pollIntervalId!);
+    this.pollIntervalId = null;
   }
 
   private createZoomControls(): void {
@@ -726,15 +688,7 @@ export class BirdsEye {
     // Create zoom controls bar below the minimap (Miro style); the container rounds and clips it
     this.zoomControlsContainer = document.createElement("div");
     this.zoomControlsContainer.className = "slateboxjs-birdseye-zoom-controls";
-    this.zoomControlsContainer.style.cssText = `
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 4px;
-      padding: 6px 8px;
-      background: rgba(255, 255, 255, 0.95);
-      border-top: 1px solid #e0e0e0;
-    `;
+    this.zoomControlsContainer.style.cssText = "display: flex; justify-content: center; align-items: center; gap: 4px; padding: 6px 8px; background: rgba(255, 255, 255, 0.95); border-top: 1px solid #e0e0e0;";
 
     // Zoom out button
     const zoomOutBtn = document.createElement("button");
@@ -747,14 +701,7 @@ export class BirdsEye {
     // Zoom percentage display
     const zoomDisplay = document.createElement("span");
     zoomDisplay.id = "birdseye-zoom-display";
-    zoomDisplay.style.cssText = `
-      font-size: 12px;
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-      color: #333;
-      min-width: 45px;
-      text-align: center;
-      cursor: pointer;
-    `;
+    zoomDisplay.style.cssText = "font-size: 12px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; color: #333; min-width: 45px; text-align: center; cursor: pointer;";
     zoomDisplay.textContent = "100%";
     zoomDisplay.title = "Reset to 100%";
     zoomDisplay.addEventListener("click", () => {
@@ -779,21 +726,7 @@ export class BirdsEye {
   }
 
   private getZoomButtonStyle(): string {
-    return `
-      width: 28px;
-      height: 28px;
-      border: 1px solid #e0e0e0;
-      background: #f8f9fa;
-      cursor: pointer;
-      border-radius: 4px;
-      font-size: 16px;
-      font-weight: 500;
-      color: #333;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.15s ease;
-    `;
+    return "width: 28px; height: 28px; border: 1px solid #e0e0e0; background: #f8f9fa; cursor: pointer; border-radius: 4px; font-size: 16px; font-weight: 500; color: #333; display: flex; align-items: center; justify-content: center; transition: all 0.15s ease;";
   }
 
   private updateZoomDisplay(): void {
@@ -816,15 +749,11 @@ export class BirdsEye {
   }
 
   private removeZoomControls(): void {
-    if (this.zoomDisplayIntervalId !== null) {
-      window.clearInterval(this.zoomDisplayIntervalId);
-      this.zoomDisplayIntervalId = null;
-    }
+    clearInterval(this.zoomDisplayIntervalId!);
+    this.zoomDisplayIntervalId = null;
 
-    if (this.zoomControlsContainer && this.zoomControlsContainer.parentNode) {
-      this.zoomControlsContainer.parentNode.removeChild(this.zoomControlsContainer);
-      this.zoomControlsContainer = null;
-    }
+    this.zoomControlsContainer?.remove();
+    this.zoomControlsContainer = null;
   }
 
   private calculateContentBounds(): {

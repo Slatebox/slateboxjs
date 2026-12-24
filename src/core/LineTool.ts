@@ -13,17 +13,12 @@
  * through the note's relationships, so it is saved, shared and undoable like any
  * line, and is selected when made.
  */
-import { anchorForDrop, anchorPoint, anchorToward, normalizedOn, type NoteBox } from "./LineEnds";
+import { anchorForDrop, anchorPoint, anchorToward, boxOf, normalizedOn } from "./LineEnds";
 
 /** How far (px) a finger may wander and still be a tap rather than a pan. */
 const TAP_SLOP = 10;
 
 export type LineToolResult = { result: "connected" | "free" | "cancelled"; associationId?: string; nodeId?: string };
-
-const boxOf = (node: any): NoteBox => {
-  const o = node?.options || {};
-  return { x: o.x || 0, y: o.y || 0, width: o.width || 1, height: o.height || 1, rotation: o.rotate?.rotationAngle || 0 };
-};
 
 /** The note under a screen point (seeing through handles and the preview), or null. */
 function noteUnder(slate: any, clientX: number, clientY: number, except: string): any {

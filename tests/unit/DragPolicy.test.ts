@@ -7,6 +7,7 @@ import {
   type DragPolicy,
 } from "../../src/core/DragPolicy";
 import { Keyboard } from "../../src/core/Keyboard";
+import { Slate } from "../../src/core/Slate";
 import { serialize } from "../../src/core/Serialization";
 import { applyLayout, packageLayout, removeLayoutOverlaps } from "../../src/core/Layout";
 
@@ -103,6 +104,7 @@ describe("governed notes at the engine's enforcement sites", () => {
       selectNodes: vi.fn(),
       removeNode: vi.fn(),
       addNode: vi.fn(),
+      addCopies: Slate.prototype.addCopies,
       broadcast: vi.fn(),
       announce: vi.fn(),
       nodes: { allNodes: [plain, card, lane], one: (id: string) => [plain, card, lane].find((n) => n.id === id) },

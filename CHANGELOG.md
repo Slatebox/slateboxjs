@@ -29,6 +29,53 @@
 - Notes keep `solidKind`, `solidThickness`, `solidDepth`, `solidBase` and `solidForm`, and a slate keeps `space3d`; plans carry
   them as `solid` and `space3d`. The 2D canvas draws as before. Nothing of 3D is fetched by a page that does not import it,
   but for a small file that comes with a live room, which keeps an undo from taking these fields away.
+- `events.onFontStandIn({ family, drawnIn, notes })`: a font could not be had (no internet, or a font the host does not
+  serve), and these notes are drawn in `drawnIn`. A host can say so.
+- `globalThis.SLATEBOX_FONTS = (family) => address`: a host serves its own fonts. The engine asks it for the stylesheet of a
+  family the page does not declare, and asks no one else; null means the host does not have it. Without it, Google Fonts
+  is asked, as before.
+- `DEFAULT_FONTS` (`slateboxjs/operations`) can be added to: an instance that serves more fonts pushes their names as it
+  starts, and every plan, read and description after that takes them.
+- Notes can store page details: the size of a page in px, inches or millimeters, its set and its look, and for a note on
+  it which page it is on, what it is called, how its picture is cropped, how its words fit and which colors and fonts of
+  the look it wears. Two plan keys set them, `page` and `design`.
+- Pages on the canvas. A note dropped on a page joins it, and one dropped off it leaves. Moving, copying or deleting a page
+  takes its notes along in one step, by hand and in a plan, locked notes too. Notes on a page keep the order they were
+  stacked in, and the page's edge cuts what hangs over it, on the canvas and in every export; while a note is picked, its
+  hidden part shows faintly. Dragging a note on a page shows its margins, its safe lines, equal gaps and the distances. A
+  page's name and size are over its corner for people who can edit, and in no export. Resizing a page by hand changes its
+  size. The code is fetched with the first page; `exportPNG` and `exportSVGFile` wait for it, and a host that calls
+  `exportSVG` right after a load awaits `slate.pagesReady` first.
+- `slateboxjs/design`: `checkPage` (overlaps, words that do not fit, contrast, safe lines, empty parts, photo sharpness),
+  `wear` and `restyle`. A slate with no page never loads it. A page that applies a plan awaits `designReady(plan)` first.
+- A picture on a page can be cropped in its frame, whatever the frame's shape: double-click it (or press Enter), drag to
+  move it, scroll or pinch to zoom, turn it with the knob, `h` and `v` to flip it. Enter or a press elsewhere keeps the
+  crop, Escape puts it back. A host opens it with `openCrop`, works it from its own controls (`events.onPictureCrop`), and
+  puts another picture in a frame with `pictureFrameAt` and `swapPicture`. An empty picture slot shows a quiet mark that no
+  export and no viewer sees.
+- Words on a page fit their box as `design.fit` says: grow, shrink, fill or fixed. Where they break is stored in the same
+  step as the edit, so they break there after a reload, on another machine and in an export. Opening a slate writes nothing.
+- `slateboxjs/design/content`: `layWords`, `wordsChange`, `coverCrop` and the rest of that work without a screen, for a
+  server with fonts of its own.
+
+### Changed
+
+- A font the page does not declare is asked for after a note is drawn in it, or changed to it. Before, that took
+  `slate.loadAllFonts()` or the inline editor.
+- A note's words name their own font first and then the font most like it that every computer has (Arial, Georgia or
+  Courier New), and are measured in that same list. When their font cannot be had, the drawing and its exports name the
+  font on the screen. The note keeps the font it was given. A `fontFamily` list that brings its own fallbacks is drawn in
+  those.
+- A font that could not be had is asked for again by the next slate made in the page and by `slate.loadAllFonts()`. Every
+  note drawn without it is drawn in it when it comes.
+- A note changed to a font that is not here yet keeps its words until the font comes (3 seconds at most), then changes
+  once.
+- `slateboxjs/operations` in a browser bundle no longer carries the words that describe each key (`description` is
+  undefined there). A server still has them from the start; a page that shows them imports `slateboxjs/operations/words`
+  and calls `describeKeys`.
+- With a script tag, the engine's note class is `window.SlateNode`. It was `window.Node`, which took the place of the
+  browser's own and broke text on a path.
+- `slateboxjs/canvas` fetches Optimize Layout the first time it is asked for, so the notes move a moment later.
 
 ### Fixed
 
@@ -51,6 +98,16 @@
   person's own gets them from `slate.undoRedo.changesSince(before)`, with `before` from `slate.undoRedo.beforeRemote()`.
 - Joining a room takes one round trip for its code, not three. What draws teammates' pointers comes with it, so
   `slate.collab.renderCursor()` is there once a room is joined.
+- A note with very long text opens at once. Each line that was added measured the whole text again, so 9,000 characters
+  took over a second to draw, and several seconds on a page. What is drawn is the same.
+- A font is taken as here only when the page declares it, the device has it, or its file has arrived. Browsers answer
+  `document.fonts.check()` with yes for a family nobody has, so such a font was never fetched.
+- Words drawn before their font arrived are measured again in their own weight, style and script once it has.
+- A font whose name has a word starting with a digit (Baloo 2, Source Serif 4) is drawn and measured in that font.
+- `slate.png()` draws words in the page's own web fonts. A picture made from an SVG cannot see them, so they came out in a
+  stand-in unless the host passed `embedFonts`.
+- The overview map draws what a plan, another person or undo did: notes added, taken away, moved or recolored. It showed
+  only the changes made by hand on that canvas.
 
 ## [4.3.1] — 2026-12-23
 

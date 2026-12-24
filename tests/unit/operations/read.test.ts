@@ -85,6 +85,9 @@ describe("open-slate: every key a write accepts reads back equal", () => {
     cite: { facts: [{ id: "f-hybrid", display: "62%", status: "sourced", value: 62, source: { kind: "url", ref: "https://example.org/report", title: "The report" } }] },
     // 3D (keys/solid.ts).
     solid: { kind: "cut", thickness: 12, depth: 6, base: -3 },
+    // A page, and a part of one (keys/page.ts, keys/design.ts). A page's size is its note's.
+    page: { unit: "px", w: 150, h: 90, bleed: 3, margin: 6, safe: "story", name: "Front", index: 2 },
+    design: { part: "Headline", slot: "words", fit: "shrink", crop: { x: 0.1, y: 0, w: 0.5, h: 1 } },
   };
   // A read gives the artwork's settings and size, never its markup (keys/artwork.ts): the one key
   // whose read is not the value written.

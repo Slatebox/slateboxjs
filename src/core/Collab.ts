@@ -108,6 +108,7 @@ export interface NoteTrades {
 const tradeKey = (id: string) => "trade:" + id;
 
 import { debugLog } from "./debugLog";
+import { contentNow } from "../design/link";
 import type { RoomMethods } from "./collabRoom";
 import { roomNow, roomReady } from "./collabRoomLink";
 import type { Slate } from "./Slate";
@@ -313,7 +314,7 @@ export class Collab {
     // Nothing about a governed note is sent or handed to the host's save path, even
     // when a host pane sends the package itself instead of going through
     // Slate.broadcast. (On a slate with no drag policy this returns every package as it is.)
-    const pkgs = (Array.isArray(packages) ? packages : [packages]).flatMap((pkg) => {
+    let pkgs = (Array.isArray(packages) ? packages : [packages]).flatMap((pkg) => {
       const data = (this.slate as any).screenGovernedPackage?.(pkg.type, pkg.data);
       if (data === null) return [];
       const sent = data === undefined || data === pkg.data ? pkg : { ...pkg, data };
@@ -324,6 +325,8 @@ export class Collab {
       }
       return [sent];
     });
+    // Where a design's words broke is written in the same step as the edit that broke them (design/content.ts).
+    pkgs = contentNow()?.withContent(this.slate, pkgs) ?? pkgs;
 
     // Not in the room yet: it is only ever told of what is held here, and its copy of the slate would take away the rest.
     // (An undo is a whole slate: it goes out at once where it can, and takes back what is held. See foldHeld.)

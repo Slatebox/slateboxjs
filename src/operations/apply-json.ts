@@ -21,10 +21,11 @@ import { NODE_INTENT_KEYS, NODE_KEYS } from "./keys/node";
 import { CONNECTOR_END_KEYS, CONNECTOR_KEYS, FREE_END_PREFIX, NEW_CONNECTOR } from "./keys/connector";
 import { moveLineEnds } from "./line-ends";
 import { SLATE_KEYS } from "./keys/slate";
+import { designNow } from "../design/link";
 import { alignPositions, distributePositions, tidyPositions, treePositions, type AlignMode, type LayoutBox, type Position } from "./layout";
 import { NOTE_PRESETS } from "../core/NoteDefaults";
 import { mediaNoteSize, readMediaValue, storeMedia } from "./media";
-import { photoNoteSize, readPhotoValue, storePhoto } from "./photo";
+import { type PhotoValue, changePhoto, photoNoteSize, readPhotoValue, storePhoto } from "./photo";
 import { inkNote, isInkNote, readInkValue, tidyInkOptions } from "./ink";
 import type { Lists } from "./keys/values";
 import { SOLID_OPTIONS } from "./keys/solidRules";
@@ -194,6 +195,11 @@ const same = (first: unknown, second: unknown) => JSON.stringify(first) === JSON
 const NOT_COPIED_TO_CONNECTED = ["id", "name", "text", "xPos", "yPos", "x", "y", "isLocked", ...Object.keys(SOLID_OPTIONS)];
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+/** Those values as an add_nodes operation carries them: a size beside the style, the rest in it. */
+const carried = (style: Record<string, any> | undefined, { width, height, ...more }: Record<string, any>) => ({
+  ...(width !== undefined && { width, height }),
+  ...(Object.keys(more).length && { style: { ...style, ...more } }),
+});
 /** The bound a point may take (keys/node.ts x and y, keys/values.ts point). */
 const COORDINATE_BOUND = 1000000;
 
@@ -238,6 +244,46 @@ export function applyPlanToJSON(input: any, plan: SlateOperationPlan, options: A
     skipped: [],
     warnings: [],
     unchanged: false,
+  };
+
+  // What follows on a note from the page and design keys just stored on it (design/settle.ts), stored too and returned.
+  const settled = (options: Record<string, any>, changes: Record<string, any> = {}): Record<string, any> => {
+    const more = designNow()?.settle(options, changes, slate.nodes, lists) ?? {};
+    for (const [key, value] of Object.entries(more)) NODE_KEYS[key].store(options, value, lists);
+    return more;
+  };
+
+  // A page takes the notes on it along (design/pages.ts), locked ones too: the lock holds a note still on its page. Called
+  // before an operation moves notes, and what it returns after. The plan as carried out names the page only, and a replay
+  // takes them along again; a note the plan itself had placed is where the plan put it, and is said so after the page.
+  const placed = new Set<string>();
+  const alongWithPages = (entry: OperationReport) => {
+    const rest = designNow()?.pages.followers(slate.nodes);
+    return () => {
+      for (const { note, x, y } of rest?.() ?? []) {
+        const id = noteId(note);
+        if (placed.has(id)) {
+          materialized.push({ kind: "update_nodes", target: { ids: [id] }, changes: { x: read(note, "x"), y: read(note, "y") } });
+          continue;
+        }
+        NODE_KEYS.x.store(note.options, x, lists);
+        NODE_KEYS.y.store(note.options, y, lists);
+        entry.changed.push(id);
+        report.updated.push(id);
+      }
+    };
+  };
+  /** These notes, then the ones on the pages among them. */
+  const withParts = (notes: StoredNode[]) => [...new Set([...notes, ...(designNow()?.pages.withParts(notes, slate.nodes) ?? [])])];
+  /** Whether a note is on one of the pages among these. */
+  const onOneOf = (notes: readonly StoredNode[]) => {
+    const pages = new Set(notes.filter(({ options }) => options.page).map(noteId));
+    return ({ options }: StoredNode) => !options.page && pages.has(options.pageId);
+  };
+  /** What notes being laid out keep clear of: neither the pages they are on, nor what goes along with them. */
+  const obstaclesTo = (notes: StoredNode[]) => {
+    const moving = new Set(notes.map(noteId)), under = new Set(notes.map(({ options }) => options.pageId)), along = onOneOf(notes);
+    return slate.nodes.filter((node) => !moving.has(noteId(node)) && !(node.options.page && under.has(noteId(node))) && !along(node)).map(layoutBox);
   };
 
   plan.operations.forEach((operation, index) => {
@@ -320,8 +366,10 @@ export function applyPlanToJSON(input: any, plan: SlateOperationPlan, options: A
         const photo = operation.photo !== undefined ? readPhotoValue(operation.photo) : null;
         if (photo && !photo.ok) throw new OperationPlanError("invalid_operation_plan", 400, `${prefix} photo ${photo.message}`, { operation: number });
         const mediaSize = media?.ok ? mediaNoteSize(media.media.provider) : photo?.ok ? photoNoteSize(photo.photo.width, photo.photo.height) : undefined;
-        const width = operation.width ?? mediaSize?.width ?? preset?.width ?? sourceBox?.width ?? (triangle ? 150 : aspect ? Math.round(aspect >= 1 ? 180 : 180 * aspect) : 180);
-        const height = operation.height ?? mediaSize?.height ?? preset?.height ?? sourceBox?.height ?? (triangle ? 130 : aspect ? Math.round(aspect >= 1 ? 180 / aspect : 180) : 110);
+        let width = operation.width ?? mediaSize?.width ?? preset?.width ?? sourceBox?.width ?? (triangle ? 150 : aspect ? Math.round(aspect >= 1 ? 180 : 180 * aspect) : 180);
+        let height = operation.height ?? mediaSize?.height ?? preset?.height ?? sourceBox?.height ?? (triangle ? 130 : aspect ? Math.round(aspect >= 1 ? 180 / aspect : 180) : 110);
+        // A page is the size it says.
+        if (operation.style?.page) ({ width, height } = designNow()!.sizeOf(operation.style.page, width, height));
         const reference = source ?? findReference(slate, operation.placement?.relativeTo);
         const backgroundColor =
           operation.style?.backgroundColor || (preset?.style as Record<string, any> | undefined)?.backgroundColor || reference?.options.backgroundColor || "#7aa2c8";
@@ -333,12 +381,14 @@ export function applyPlanToJSON(input: any, plan: SlateOperationPlan, options: A
         const ids = points.map((_, position) => operation.ids?.[position] || idFactory());
         guardNoteLimit(ids.filter((id) => !existingIds.has(id)).length);
         if (source) guardConnectorLimit(takenConnectors.size + ids.filter((id) => !existingIds.has(id)).length, ids.length);
+        let more: Record<string, any> = {};
         points.forEach(({ x, y }, position) => {
           const id = ids[position];
           entry.matched.push(id);
           if (existingIds.has(id)) return;
           const text = operation.text ? (operation.count! > 1 ? operation.text.replace(/\{n\}/g, `${position + 1}`) : operation.text) : "";
           const copied = source ? clone(source.options) : undefined;
+          if (copied) designNow()?.pages.withoutOwn(copied);
           if (copied) for (const key of NOT_COPIED_TO_CONNECTED) delete copied[key];
           const created: Record<string, any> = copied ? { ...copied, id, name: id, text, width, height } : {
             id,
@@ -368,6 +418,7 @@ export function applyPlanToJSON(input: any, plan: SlateOperationPlan, options: A
           if (!source) NODE_KEYS.foregroundColor.store(created, textColorOn(backgroundColor), lists);
           for (const [key, value] of Object.entries(preset?.style || {})) NODE_KEYS[key].store(created, value, lists);
           for (const [key, value] of Object.entries(operation.style || {})) NODE_KEYS[key].store(created, value, lists);
+          more = settled(created, operation.style);
           if (media?.ok) storeMedia(created, media.media);
           if (photo?.ok) storePhoto(created, photo.photo);
           slate.nodes.push({ options: created, relationships: { associations: [] } });
@@ -383,6 +434,7 @@ export function applyPlanToJSON(input: any, plan: SlateOperationPlan, options: A
         const { placement, ...rest } = operation;
         materialized.push({
           ...rest,
+          ...carried(rest.style, more),
           ids,
           x: points[0].x,
           y: points[0].y,
@@ -396,6 +448,10 @@ export function applyPlanToJSON(input: any, plan: SlateOperationPlan, options: A
         entry.matched = notes.map(noteId);
         if (!notes.length) noNotes();
         const applied: string[] = [];
+        // The notes that took the same values, with what followed from the change on them.
+        const alike = new Map<string, { ids: string[]; more: Record<string, any> }>();
+        const moves = operation.changes!.x !== undefined || operation.changes!.y !== undefined;
+        const bringAlong = moves ? alongWithPages(entry) : undefined;
         for (const node of notes) {
           if (node.options.isLocked === true && operation.changes!.locked !== false) {
             skipLocked(node);
@@ -403,9 +459,15 @@ export function applyPlanToJSON(input: any, plan: SlateOperationPlan, options: A
           }
           const was = JSON.stringify(node.options);
           for (const [key, value] of Object.entries(operation.changes!)) {
-            if (!NODE_INTENT_KEYS[key]) NODE_KEYS[key].store(node.options, value, lists);
+            // null is no photo, and reads as none
+            if (key === "photo") changePhoto(node.options, (readPhotoValue(value) as { photo?: PhotoValue }).photo);
+            else if (!NODE_INTENT_KEYS[key]) NODE_KEYS[key].store(node.options, value, lists);
           }
           keepCustomProportions(node.options, operation.changes!, lists.noteMin);
+          const more = settled(node.options, operation.changes);
+          const key = JSON.stringify(more);
+          if (!alike.has(key)) alike.set(key, { ids: [], more });
+          alike.get(key)!.ids.push(noteId(node));
           applied.push(noteId(node));
           if (JSON.stringify(node.options) !== was) entry.changed.push(noteId(node));
         }
@@ -422,12 +484,18 @@ export function applyPlanToJSON(input: any, plan: SlateOperationPlan, options: A
           });
         }
         report.updated.push(...applied);
-        if (applied.length) materialized.push({ kind: "update_nodes", target: { ids: applied }, changes: operation.changes });
+        const { order, ...rest } = operation.changes!;
+        const last = order && alike.size > 1;
+        for (const { ids, more } of alike.values()) materialized.push({ kind: "update_nodes", target: { ids }, changes: { ...(last ? rest : operation.changes), ...more } });
+        // Their place in the list is one change for them all.
+        if (last) materialized.push({ kind: "update_nodes", target: { ids: applied }, changes: { order } });
+        if (moves) for (const id of applied) placed.add(id);
+        bringAlong?.();
         return;
       }
 
       case "delete_nodes": {
-        const notes = selectNotes(slate, operation.target!, `${prefix} target`);
+        const notes = withParts(selectNotes(slate, operation.target!, `${prefix} target`));
         entry.matched = notes.map(noteId);
         if (!notes.length) noNotes();
         // Deleting every note through a broad selector (all, within, text with
@@ -436,9 +504,10 @@ export function applyPlanToJSON(input: any, plan: SlateOperationPlan, options: A
         if (wholeSlate && !DESTRUCTIVE_INTENT.test(options.userMessage || "")) {
           throw new OperationPlanError("invalid_operation_plan", 400, `${prefix} cannot delete every note without an explicit request.`);
         }
-        const removed = new Set<string>();
+        const removed = new Set<string>(), going = onOneOf(notes.filter(({ options }) => options.isLocked !== true)), staying = onOneOf(notes.filter(({ options }) => options.isLocked === true));
         for (const node of notes) {
-          if (node.options.isLocked === true) skipLocked(node);
+          if (staying(node)) continue;
+          if (node.options.isLocked === true && !going(node)) skipLocked(node);
           else removed.add(noteId(node));
         }
         slate.nodes = slate.nodes.filter((node) => !removed.has(noteId(node)));
@@ -496,10 +565,10 @@ export function applyPlanToJSON(input: any, plan: SlateOperationPlan, options: A
       }
 
       case "duplicate_nodes": {
-        const notes = selectNotes(slate, operation.target!, `${prefix} target`);
+        const notes = withParts(selectNotes(slate, operation.target!, `${prefix} target`));
         entry.matched = notes.map(noteId);
         if (!notes.length) noNotes();
-        const offset = operation.offset ?? DUPLICATE_OFFSET;
+        const offset = operation.offset ?? designNow()?.pages.beside(notes.map((node) => node.options), slate.nodes) ?? DUPLICATE_OFFSET;
         const existingIds = new Set(slate.nodes.map(noteId));
         const taken = (operation.ids || []).filter((id) => existingIds.has(id));
         if (taken.length && !options.replay) throw idTaken(prefix, "note", taken);
@@ -517,12 +586,15 @@ export function applyPlanToJSON(input: any, plan: SlateOperationPlan, options: A
           }
         }
         const copyOf = new Map(notes.map((node, position) => [noteId(node), copyIds[position]]));
-        const made = new Map<string, StoredNode>();
+        // (a copied group is named by the first copy in it, so a replay and every page name it the same)
+        const made = new Map<string, StoredNode>(), pages = designNow()?.pages, regroup = pages?.regroup(copyOf, ({ id }) => id);
         notes.forEach((node, position) => {
           const id = copyIds[position];
           if (existingIds.has(id)) return;
           // Ctrl+D copies every option of the note (Keyboard.snapshotNode).
           const copy: StoredNode = { options: { ...clone(node.options), id, name: id }, relationships: { associations: [] } };
+          regroup?.(copy.options);
+          pages?.rejoin(copy.options, copyOf);
           NODE_KEYS.x.store(copy.options, read(node, "x") + offset.x, lists);
           NODE_KEYS.y.store(copy.options, read(node, "y") + offset.y, lists);
           slate.nodes.push(copy);
@@ -697,28 +769,27 @@ export function applyPlanToJSON(input: any, plan: SlateOperationPlan, options: A
         const selected = selectNotes(slate, operation.target!, `${prefix} target`);
         entry.matched = selected.map(noteId);
         if (!selected.length) noNotes();
+        const along = onOneOf(selected);
         const notes = selected.filter((node) => {
+          if (along(node)) return false;
           if (node.options.isLocked !== true) return true;
           skipLocked(node);
           return false;
         });
         if (!notes.length) return;
+        const bringAlong = alongWithPages(entry);
         const layout = operation.layout!;
         let positions: Position[] | undefined;
         if (ALIGN_MODES[layout]) positions = alignPositions(ALIGN_MODES[layout], notes.map(layoutBox));
         else if (layout === "distribute-horizontal" || layout === "distribute-vertical") {
           positions = distributePositions(layout === "distribute-horizontal" ? "horizontal" : "vertical", notes.map(layoutBox));
         } else if (layout === "tidy") {
-          const moving = new Set(notes.map(noteId));
-          const obstacles = slate.nodes.filter((node) => !moving.has(noteId(node))).map(layoutBox);
-          positions = tidyPositions(notes.map(layoutBox), obstacles, { gap: operation.gap ?? 20 });
+          positions = tidyPositions(notes.map(layoutBox), obstaclesTo(notes), { gap: operation.gap ?? 20 });
         } else if (layout === "tree") {
           const edges = allConnectors(slate)
             .filter(({ association }) => !isFreeEnd(association))
             .map(({ association }) => [association.parentId, association.childId] as [string, string]);
-          const moving = new Set(notes.map(noteId));
-          const obstacles = slate.nodes.filter((node) => !moving.has(noteId(node))).map(layoutBox);
-          positions = treePositions(notes.map(layoutBox), edges, { gap: operation.gap ?? 48, obstacles });
+          positions = treePositions(notes.map(layoutBox), edges, { gap: operation.gap ?? 48, obstacles: obstaclesTo(notes) });
         }
         if (positions) {
           const byId = new Map(notes.map((node) => [noteId(node), node]));
@@ -731,6 +802,8 @@ export function applyPlanToJSON(input: any, plan: SlateOperationPlan, options: A
           }
           report.updated.push(...notes.map(noteId));
           materialized.push({ kind: "arrange_nodes", target: { ids: notes.map(noteId) }, layout: operation.layout, ...(operation.gap !== undefined ? { gap: operation.gap } : {}) });
+          for (const node of notes) placed.add(noteId(node));
+          bringAlong();
           return;
         }
         const boxes = notes.map(box);
@@ -759,6 +832,8 @@ export function applyPlanToJSON(input: any, plan: SlateOperationPlan, options: A
         });
         report.updated.push(...notes.map(noteId));
         materialized.push({ kind: "arrange_nodes", target: { ids: notes.map(noteId) }, layout: operation.layout, ...(operation.gap !== undefined ? { gap } : {}) });
+        for (const node of notes) placed.add(noteId(node));
+        bringAlong();
         return;
       }
 

@@ -70,7 +70,7 @@ export function fitOwnLines(node: Node, from?: number): Promise<void> {
       n.setSize(n.options.width || 100, from);
       n.fitHeightToText();
       if (n.options.height === height) continue;
-      n.svgGroup?.fire?.("transform");
+      n.svgGroup.fire("transform");
       // (a record that holds a height it grew to holds this one; it is no step, and still this person's note)
       for (const record of records) for (const { options } of record.nodes ?? []) if (options.id === n.id && n._fitted.includes(options.height)) options.height = n.options.height;
     }

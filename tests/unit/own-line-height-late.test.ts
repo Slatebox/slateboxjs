@@ -87,7 +87,8 @@ describe("the code that fits a note with its own line height comes later", () =>
     const height = (of: any, id: string) => of.nodes.one(id).options.height;
     let fontComes: () => void = () => {};
     const font = new Promise<void>((resolve) => (fontComes = resolve));
-    Object.defineProperty(document, "fonts", { configurable: true, value: { check: (of: string) => !/Late Face/.test(of), load: () => font.then(() => [{}]) } });
+    // (a face the page declares: any other font is fetched by its name, core/fontFiles.ts)
+    Object.defineProperty(document, "fonts", { configurable: true, value: { check: (of: string) => !/Late Face/.test(of), forEach: (each: any) => each({ family: "Late Face" }), load: () => font.then(() => [{}]) } });
     const onNotesSettled = vi.fn();
     const slate = await load("late", [note("short"), beside], { events: { onNotesSettled } });
     const resized = await load("resized", [note("sized")]);
@@ -101,6 +102,9 @@ describe("the code that fits a note with its own line height comes later", () =>
     face = FACE;
     delete (document as any).fonts;
     resized.invoker.onNodeResized({ type: "onNodeResized", data: { id: "sized", width: 1400, height: 300 } });
+    // (its words drawn again meanwhile, as a new color does, say nothing of a height it grew to)
+    resized.invoker.onNodeTextChanged({ type: "onNodeTextChanged", data: { id: "sized", fontColor: "#123456" } });
+    await wait();
     // a note this person adds, a step of their own
     const mine = await load("added", [note("there", { height: 200, lineHeight: undefined })]);
     await mine.addNode({ ...note("new").options, x: 0, y: 400 }).ready;

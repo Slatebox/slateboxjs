@@ -6,7 +6,8 @@ import type { ValueSpec } from "./values";
 
 export interface ConnectorKey {
   spec: ValueSpec;
-  description: string;
+  /** What the key is for (operations/words.ts). */
+  description?: string;
   /** Stored association field; defaults to the key itself. */
   field?: string;
 }
@@ -20,57 +21,42 @@ export const END_MODES = ["follow", "pinned"] as const;
 /** One end: follow, pinned where it is, or pinned to the middle of a side. */
 export const END_CHOICES = ["follow", "pinned", "top", "right", "bottom", "left"] as const;
 
-/** What one end may be (fromEnd, toEnd): written once. */
-const END_HOW =
-  "follow, pinned (at the spot on the note's edge facing the line's other end), or pinned to the middle of the note's top, right, bottom or left side";
-
 export const CONNECTOR_KEYS: Record<string, ConnectorKey> = {
-  label: { spec: { type: "string", maxLength: 500 }, description: "Text shown on the connector." },
-  lineColor: { spec: { type: "color" }, description: "Line color." },
-  lineWidth: { spec: { type: "number", min: 0.1, max: 100 }, description: "Line width." },
-  lineOpacity: { spec: { type: "number", min: 0, max: 1 }, description: "Line opacity from 0 to 1." },
-  lineType: { spec: { type: "enum", values: LINE_TYPES }, description: "Path style." },
-  lineCurveType: { spec: { type: "enum", values: LINE_CURVE_TYPES }, description: "Curve type." },
-  lineCurviness: { spec: { type: "number", min: 0, max: 1 }, description: "How much the line bends." },
-  lineDash: { spec: { type: "enum", values: LINE_DASHES }, description: "Solid, dashed or dotted line." },
+  label: { spec: { type: "string", maxLength: 500 } },
+  lineColor: { spec: { type: "color" } },
+  lineWidth: { spec: { type: "number", min: 0.1, max: 100 } },
+  lineOpacity: { spec: { type: "number", min: 0, max: 1 } },
+  lineType: { spec: { type: "enum", values: LINE_TYPES } },
+  lineCurveType: { spec: { type: "enum", values: LINE_CURVE_TYPES } },
+  lineCurviness: { spec: { type: "number", min: 0, max: 1 } },
+  lineDash: { spec: { type: "enum", values: LINE_DASHES } },
   labelPosition: {
     spec: { type: "number", min: 0.05, max: 0.95 },
-    description: "Where the label sits along the line, 0.05 (its start) to 0.95 (its end); 0.5 when unset.",
   },
-  labelFontSize: { spec: { type: "number", min: 8, max: 72 }, description: "Label size in px; 13 when unset." },
-  showParentArrow: { spec: { type: "boolean" }, description: "Arrowhead at the starting note." },
-  showChildArrow: { spec: { type: "boolean" }, description: "Arrowhead at the far end." },
+  labelFontSize: { spec: { type: "number", min: 8, max: 72 } },
+  showParentArrow: { spec: { type: "boolean" } },
+  showChildArrow: { spec: { type: "boolean" } },
   ends: {
     spec: { type: "enum", values: END_MODES },
-    description:
-      "Both ends that are on notes: follow (each end takes the shortest way round its note as things move) or pinned (each end stays at the spot on its note's edge that faces the line's other end).",
   },
   fromEnd: {
     spec: { type: "enum", values: END_CHOICES },
-    description: `The starting end: ${END_HOW}.`,
   },
   toEnd: {
     spec: { type: "enum", values: END_CHOICES },
-    description: `The far end: ${END_HOW}. Not for a free end.`,
   },
   toNote: {
     spec: { type: "string", minLength: 1, maxLength: 200 },
-    description: "Reconnect the far end to this note (its id). A free end is attached to it. The connector keeps its id.",
   },
   fromNote: {
     spec: { type: "string", minLength: 1, maxLength: 200 },
-    description: "Reconnect the starting end to this note (its id); the connector then belongs to that note and keeps its id.",
   },
   toPoint: {
     spec: { type: "point" },
-    description:
-      "Leave the far end free at this point on the canvas (a saved point that stays put), off its note or moved if already free.",
     field: "targetPoint",
   },
   fromPoint: {
     spec: { type: "point" },
-    description:
-      "Leave the starting end free at this point. The connector then belongs to the note at its far end, its arrows kept as drawn. A connector keeps at least one end on a note.",
   },
 };
 

@@ -73,11 +73,31 @@ try {
     'solid/package.json',
     'solid/view/index.js',
     'solid/view/package.json',
+    'dist/operations-full.mjs',
+    'dist/operations-words.mjs',
+    'dist/operations-words.cjs',
+    'operations/words/index.js',
+    'operations/words/package.json',
+    'dist/design.mjs',
+    'dist/design.cjs',
+    'dist/design/index.d.ts',
+    'design/index.js',
+    'design/package.json',
+    'dist/design-content.mjs',
+    'dist/design-content.cjs',
+    'dist/design/content.d.ts',
+    'design/content/index.js',
+    'design/content/package.json',
     'dist/draw.mjs',
     'dist/draw.cjs',
     'dist/draw/index.d.ts',
     'draw/index.js',
     'draw/package.json',
+    'dist/art.mjs',
+    'dist/art.cjs',
+    'dist/art/index.d.ts',
+    'art/index.js',
+    'art/package.json',
     'dist/shapes.mjs',
     'dist/shapes.cjs',
     'dist/shapes/index.d.ts',
@@ -158,6 +178,7 @@ import { applyPlanToJSON, type SlateOperationPlan } from 'slateboxjs/operations'
 import { SolidRefusal, loadSolids, type SolidEngine, type SolidModel } from 'slateboxjs/solid'
 import { mountSolidView, type SolidView } from 'slateboxjs/solid/view'
 import { drawSvg, drawingPlan, type DrawResult } from 'slateboxjs/draw'
+import { artPlan, drawArt, type ArtResult } from 'slateboxjs/art'
 import { DraggableRenderer, type Draggable, type DragSpecBuilder, produceAmb } from 'slateboxjs/dragology'
 import { Slate as CanvasSlate } from 'slateboxjs/canvas'
 const readOnly: InstanceType<typeof CanvasSlate> = new CanvasSlate(document.createElement('div'), { enabled: false })
@@ -166,6 +187,8 @@ const toStep = async () => { const { checkSolids, resolveSolids, writeSolids } =
 const show = (engine: SolidEngine): SolidView => mountSolidView(document.createElement('div'), { slate: { options: {}, nodes: [] }, engine, readOnly: true, phone: false, onSelect() {}, onEdit() {}, onOpenIn2D() {}, onProblem() {} })
 void [toStep, show]
 const drawn: Promise<DrawResult> = drawSvg({ describe: 'a kite', generate: async (prompt) => prompt })
+const art: Promise<ArtResult> = drawArt({ describe: 'a kite', kind: 'sticker', colors: [{ name: 'accent', hex: '#cf2a1b' }], generate: async (prompt) => prompt })
+void art.then((a) => { if (a.ok) { const plan: SlateOperationPlan = artPlan(a, { x: 0, y: 0 }); void plan } })
 void drawn.then((d) => { if (d.ok) { const plan: SlateOperationPlan = drawingPlan(d, { x: 0, y: 0 }); void plan } })
 const fieldNotes = validateWorkshop({
   version: 1, title: 'Sound check', lanes: [{id:'notes', label:'Notes'}, {id:'check', label:'Rehearsal', capacity:2}],

@@ -35,6 +35,17 @@ describe("Layout", () => {
           a.options.x < b.options.x + b.options.width && a.options.x + a.options.width > b.options.x &&
           a.options.y < b.options.y + b.options.height && a.options.y + a.options.height > b.options.y));
 
+    it("the canvas entry's stand-in does the same once its code is here, and leaves a slate destroyed meanwhile alone", async () => {
+      const { removeLayoutOverlaps: later } = await import("../../src/core/tidyLayoutLazy");
+      const made = (more: object = {}) => ({ nodes: { allNodes: [makeNode("a", 100, 100), makeNode("b", 100, 100)] }, broadcast: vi.fn(), ...more });
+      const here = made(), gone = made({ _destroyed: true });
+      later(gone, 20);
+      later(here, 20);
+      await vi.waitFor(() => expect(here.broadcast).toHaveBeenCalledTimes(1));
+      expect(overlaps(here.nodes.allNodes)).toBe(false);
+      expect(gone.nodes.allNodes[0].position).not.toHaveBeenCalled();
+    });
+
     it("moves notes apart until none overlaps, through the shared tidy layout, and saves the move", () => {
       const nodes = [makeNode("a", 100, 100), makeNode("b", 100, 100), makeNode("c", 120, 110), makeNode("d", 140, 90)];
       const broadcast = vi.fn();

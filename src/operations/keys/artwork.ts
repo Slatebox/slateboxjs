@@ -91,8 +91,6 @@ const CITE: ValueSpec = {
 export const ARTWORK_KEYS: Record<string, NodeKey> = {
   artwork: {
     spec: () => ARTWORK,
-    description:
-      "Vector artwork that fills the note: {svg, fit?, align?, tokens?}. The markup is checked and kept as drawn; tokens recolor its token slots. null takes it off. Reads give its fit, alignment, tokens, viewBox and size, not the markup.",
     store: (options, value) => {
       const clean = value === null ? null : sanitizeArtwork(value.svg);
       if (clean && !clean.ok) return;
@@ -120,7 +118,6 @@ export const ARTWORK_KEYS: Record<string, NodeKey> = {
   },
   role: {
     spec: () => ({ type: "enum", values: NOTE_ROLES, nullable: true }),
-    description: "What the note is in an infographic (title, stat, chart-mark, icon, art, source and so on). Kept in exports so design tools and screen readers can find it. null for none.",
     store: (options, value) => {
       if (value === null) delete options.sbRole;
       else options.sbRole = value;
@@ -129,8 +126,6 @@ export const ARTWORK_KEYS: Record<string, NodeKey> = {
   },
   part: {
     spec: () => ({ type: "custom", check: checkPart, schema: schemaFor(PART) }),
-    description:
-      "Which section of an infographic component the note belongs to, and its slot there: {section, slot, index?, manual?}. manual: a person placed it by hand, so a reflow keeps it. null for none.",
     store: (options, value) => {
       if (value === null) delete options.sbPart;
       else options.sbPart = { section: value.section, slot: value.slot, ...(value.index !== undefined ? { index: value.index } : {}), ...(value.manual !== undefined ? { manual: value.manual } : {}) };
@@ -139,8 +134,6 @@ export const ARTWORK_KEYS: Record<string, NodeKey> = {
   },
   cite: {
     spec: () => ({ type: "custom", check: checkCite, schema: schemaFor(CITE) }),
-    description:
-      "The facts the note shows and where each comes from: {facts: [{id, display, status (sourced, unsourced or changed), text?, value?, source? {kind url or doc, ref?, title?}}]}, 1 to 12 facts. Kept, copied and exported with the note; the engine never reads it. null for none.",
     store: (options, value) => {
       if (value === null) delete options.cite;
       else options.cite = copyCite(value);

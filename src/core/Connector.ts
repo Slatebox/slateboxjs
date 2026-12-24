@@ -6,6 +6,7 @@ import type { Node } from "./Node";
 import type { Slate } from "./Slate";
 import {
   anchorForDrop,
+  boxOf,
   flipLine,
   normalizedOn,
   nudgeAnchor,
@@ -674,17 +675,13 @@ export class Connector {
     const connection = this.connections.get(connectionId);
     if (!connection || this.endState(connectionId, which) === "free") return null;
     const note: any = which === "source" ? connection.source : connection.target;
-    const o = note?.options || {};
     const pinned = which === "source" ? connection.connectable?.sourceAnchor : connection.connectable?.targetAnchor;
     if (pinned) return { x: pinned.x, y: pinned.y };
     try {
       const path: any = connection.connectable?.connector?.node;
       // A line the view cull set aside (core/viewCull.ts) measures as nothing: laid out for the measure.
       const p = unculled(path, () => path.getPointAtLength(which === "source" ? 0 : path.getTotalLength()));
-      const n = normalizedOn(
-        { x: o.x || 0, y: o.y || 0, width: o.width || 1, height: o.height || 1, rotation: o.rotate?.rotationAngle || 0 },
-        { x: p.x, y: p.y }
-      );
+      const n = normalizedOn(boxOf(note), { x: p.x, y: p.y });
       return snapToEdge(n);
     } catch (e) {
       return connection.connectable?.getCurrentAnchor?.(which) ?? null;
@@ -747,11 +744,7 @@ export class Connector {
     };
     const anchorOn = (node: any) => {
       if (!point) return null;
-      const o = node.options || {};
-      const n = normalizedOn(
-        { x: o.x || 0, y: o.y || 0, width: o.width || 1, height: o.height || 1, rotation: o.rotate?.rotationAngle || 0 },
-        point
-      );
+      const n = normalizedOn(boxOf(node), point);
       return anchorForDrop(n.x, n.y);
     };
     if (drop && (slate.capabilitiesOf?.(drop)?.canConnect === false || !drop.relationships)) return restore();

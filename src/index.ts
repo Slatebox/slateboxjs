@@ -126,6 +126,10 @@ export { exportSVG, exportPNG, fontsUsed, exportSVGReport, exportSVGFile, loadEx
 // The load guard this engine has (core/Serialization): the app sends it with each save.
 export { loadGuard } from './core/Serialization'
 export { DEFAULT_NOTE_STYLE } from './core/NoteDefaults'
+// Pages and designs (src/design): the part of the engine that knows them, fetched when a slate or a plan has one.
+export { loadDesign, loadPages } from './design/link'
+export { designReady } from './design/planKeys'
+export type { DesignFields, PageChange, DesignChange } from './design/types'
 // Media notes: which video addresses play, and the player address (no DOM, also in slateboxjs/operations).
 export { parseMediaUrl, isMediaUrl, mediaEmbedUrl, mediaLabel, MEDIA_PROVIDERS, MEDIA_FRAME_ORIGINS, MEDIA_NOTE_SIZE } from './operations/media'
 export type { MediaValue, MediaProvider } from './operations/media'
@@ -217,7 +221,8 @@ export function SlateboxJS(element: string | HTMLElement, options: any = {}) {
 if (typeof window !== 'undefined') {
   (window as any).SlateboxJS = SlateboxJS
   ;(window as any).Slate = Slate
-  ;(window as any).Node = Node
+  // Never as window.Node: that is the browser's own, and svg.js asks it whether something is an element (text.path).
+  ;(window as any).SlateNode = Node
   ;(window as any).PanZoom = PanZoom
   ;(window as any).ResizeRotate = ResizeRotate
   ;(window as any).BirdsEye = BirdsEye

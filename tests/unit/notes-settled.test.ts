@@ -20,8 +20,9 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   proto.getBBox = () => ({ x: 0, y: 0, width: 80, height: 60 });
 });
-// The settling code (core/noteSettle.ts) is its own chunk, fetched when a note is first drawn: here, once up front.
-beforeAll(() => import("../../src/core/noteSettle"));
+// The settling code (core/noteSettle.ts) is its own chunk, fetched when a note is first drawn, and the waiting for a font
+// (core/fontFiles.ts) one fetched when a font may not be here: here, once up front.
+beforeAll(() => Promise.all([import("../../src/core/noteSettle"), import("../../src/core/fontFiles")]));
 afterAll(() => {
   if (hadBBox) proto.getBBox = realBBox;
   else delete proto.getBBox;
@@ -170,6 +171,39 @@ describe("notes grown to fit their words as they are drawn are told to the host"
       expect((offline.slate.nodes.one("d") as any).options.height).toBe(114);
       expect(offline.onNotesSettled).toHaveBeenCalledTimes(1);
     } finally {
+      delete (document as any).fonts;
+    }
+  });
+
+  it("a font that cannot be had: the drawing names its stand-in and the host is told once a note; one the page has moves nothing", async () => {
+    const face = { family: "Page Face" };
+    const fonts: any = { check: () => true, forEach: (fn: any) => fn(face), load: vi.fn(async () => [face]) };
+    Object.defineProperty(document, "fonts", { value: fonts, configurable: true });
+    const append = vi.spyOn(document.head, "appendChild").mockImplementation((link: any) => { setTimeout(() => link.onerror(), 0); return link; });
+    try {
+      const onFontStandIn = vi.fn();
+      const { slate, onNotesSettled } = make("stand-in", { onFontStandIn });
+      const inFont = (id: string, fontFamily: string) => { const n: any = note(id, 200); n.options.fontFamily = fontFamily; return n; };
+      await slate.loadJSON(slateJSON(inFont("a", "Never Comes"), inFont("b", "Never Comes"), inFont("own", "Page Face")) as any);
+      const own: any = slate.nodes.one("own");
+      const again = vi.spyOn(own, "renderWrappedText");
+      await vi.waitFor(() => expect(onFontStandIn).toHaveBeenCalled());
+      expect(onFontStandIn.mock.calls).toEqual([[{ family: "Never Comes", drawnIn: "Arial", notes: ["a", "b"] }]]);
+      const drawn = (id: string) => (slate.nodes.one(id) as any).textElement.node.getAttribute("font-family");
+      expect([drawn("a"), drawn("b"), drawn("own")]).toEqual(["Arial, sans-serif", "Arial, sans-serif", "'Page Face', Arial, sans-serif"]);
+      expect((slate.nodes.one("a") as any).options.fontFamily).toBe("Never Comes");
+      // Another change to the note says nothing new; a note given the font later is told.
+      (slate.nodes.one("a") as any).applyTextStyle();
+      const c: any = slate.nodes.one("own");
+      c.options.fontFamily = "Never Comes";
+      c.applyTextStyle();
+      await vi.waitFor(() => expect(onFontStandIn).toHaveBeenCalledTimes(2));
+      expect(onFontStandIn.mock.calls[1]).toEqual([{ family: "Never Comes", drawnIn: "Arial", notes: ["own"] }]);
+      expect(append).toHaveBeenCalledTimes(1);
+      expect(again).toHaveBeenCalledTimes(1);
+      expect(onNotesSettled).not.toHaveBeenCalled();
+    } finally {
+      append.mockRestore();
       delete (document as any).fonts;
     }
   });

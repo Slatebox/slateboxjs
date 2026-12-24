@@ -13,6 +13,8 @@
  * viewer's browser reaches the video host only when they press play.
  */
 
+import { cleanText, dimension, fieldsProblem } from "./read-fields";
+
 export const MEDIA_PROVIDERS = ["youtube", "vimeo", "loom", "gamma"] as const;
 export type MediaProvider = (typeof MEDIA_PROVIDERS)[number];
 
@@ -268,24 +270,13 @@ export function mediaEmbedUrl(
 // (/sbimages/media-posters...): never another path on the app, which every viewer's browser would
 // request with its cookies.
 const POSTER = /^(?:https:\/\/[^\s"'<>]+|\/sbimages\/media-posters(?:\/|%2F)(?!.*(?:\.\.|%2e%2e))[^\s"'<>\\]*)$/i;
-const cleanText = (value: unknown, max: number): string | undefined => {
-  if (typeof value !== "string") return undefined;
-  // eslint-disable-next-line no-control-regex
-  const text = value.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
-  return text || undefined;
-};
-const dimension = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 10000 ? Math.round(value) : undefined);
-
 /**
  * A media value as an operation sends it ({url, title?, author?, poster?, ...}),
  * read into what a note stores, or a sentence saying why it cannot be.
  */
-export function readMediaValue(value: unknown): { ok: true; media: MediaValue } | { ok: false; message: string } {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return { ok: false, message: "must be an object with the video's url." };
-  const input = value as Record<string, unknown>;
-  const allowed = ["url", "provider", "id", "hash", "start", "end", "title", "author", "poster", "posterWidth", "posterHeight"];
-  const unknown = Object.keys(input).filter((key) => !allowed.includes(key));
-  if (unknown.length) return { ok: false, message: `has fields it does not take: ${unknown.join(", ")}.` };
+export function readMediaValue(input: any): { ok: true; media: MediaValue } | { ok: false; message: string } {
+  const problem = fieldsProblem(input, "the video's url", ["url", "provider", "id", "hash", "start", "end", "title", "author", "poster", "posterWidth", "posterHeight"]);
+  if (problem) return { ok: false, message: problem };
   const parsed = parseMediaUrl(input.url);
   if (!parsed) return { ok: false, message: `url must be a YouTube, Vimeo or Loom video address, or a gamma's address (gamma.app/docs/...).` };
   if (input.provider !== undefined && input.provider !== parsed.provider) return { ok: false, message: "provider does not match the url." };
@@ -319,14 +310,11 @@ export function readMediaValue(value: unknown): { ok: true; media: MediaValue } 
 export function storeMedia(options: Record<string, any>, media: MediaValue): void {
   options.media = { ...media };
   options.text = "";
-  options.shape = "rectangle";
-  options.vectorPath = "rectangle";
-  options.shapeHint = "rectangle";
+  options.shape = options.vectorPath = options.shapeHint = "rectangle";
   options.imageFit = "cover";
   // A gamma with no picture shows a deep violet card (Gamma's own look), a video a dark one.
   const ground = media.provider === "gamma" ? "#22163f" : "#111418";
-  options.backgroundColor = ground;
-  options.borderColor = ground;
+  options.backgroundColor = options.borderColor = ground;
   options.showTextTab = false;
   if (media.poster) {
     options.image = media.poster;
@@ -340,7 +328,7 @@ export function storeMedia(options: Record<string, any>, media: MediaValue): voi
 /** How a media note reads back to an agent: the video, never the player's internals. */
 export function readMedia(options: Record<string, any>): Record<string, any> | null {
   const media = options?.media;
-  if (!media || typeof media !== "object" || !MEDIA_PROVIDERS.includes(media.provider)) return null;
+  if (!MEDIA_PROVIDERS.includes(media?.provider)) return null;
   return {
     provider: media.provider,
     url: media.url,

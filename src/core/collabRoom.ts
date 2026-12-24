@@ -62,7 +62,7 @@ export const byStamp = (a: RoomEntry, b: RoomEntry) =>
 const RESAVE_WINDOW_MS = 5000;
 
 /** Which fields this engine knows, by number: every replacement it sends says so (solidKeep.ts KEPT_OPTIONS). */
-export const KNOWN_FIELDS = 2;
+export const KNOWN_FIELDS = 3;
 
 /** Ask for a new token this long before the one in hand runs out. */
 const RENEW_BEFORE_MS = 2 * 60 * 1000;

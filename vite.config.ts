@@ -34,6 +34,12 @@ export default defineConfig({
       // A selected line's end handles are a chunk of their own, fetched once the page is idle, before anyone selects a
       // line (utils/handlesPrefetched.js; the canvas entry fetches them the same way, vite.canvas.config.ts).
       if (source === './utils/handles.js' && importer?.endsWith('/svg-connectable/svg.connectable.js')) return resolve(__dirname, 'src/vendor/svg-connectable/utils/handlesPrefetched.js')
+      // The check of a page wraps and measures words as the slate does (core/Typography.ts, core/wrapText.ts), and a server
+      // has it without the slate: the design part takes copies of its own, so the slate's stay in its own file.
+      if ((source === '../core/Typography' || source === '../core/wrapText') && importer?.endsWith('/src/design/check.ts')) return resolve(__dirname, 'src/design', source + '.ts?design')
+      // The layout of words has its own again: design.mjs is also what slateboxjs/design gives out, so all another chunk
+      // takes from it must be a name src/design/index.ts exports, or Rollup gives every name in it a letter.
+      if (/^\.\.\/core\/(Typography|wrapText|NoteDefaults)$/.test(source) && /\/src\/design\/(fit|content)\.ts$/.test(importer ?? '')) return resolve(__dirname, 'src/design', source + '.ts?content')
     },
     load(id) {
       if (id === '\0main-parts-built-in') return 'export {}'
@@ -65,9 +71,12 @@ export default defineConfig({
     lib: {
       entry: {
         slateboxjs: resolve(__dirname, 'src/index.ts'),
-        operations: resolve(__dirname, 'src/operations/index.ts'),
+        // As a page gets it. operations-full, below, is a server's: it adds the words for each key and the design part.
+        operations: resolve(__dirname, 'src/operations/light.ts'),
         shapes: resolve(__dirname, 'src/shapes/index.ts'),
         lines: resolve(__dirname, 'src/core/slateLines.ts'),
+        'operations-full': resolve(__dirname, 'src/operations/index.ts'),
+        'operations-words': resolve(__dirname, 'src/operations/words.ts'),
       },
       formats: ['es'],
       fileName: (_format, entry) => `${entry}.mjs`
@@ -82,6 +91,10 @@ export default defineConfig({
       preserveEntrySignatures: 'allow-extension',
       output: {
         globals: {},
+        // slateboxjs/design is the chunk a slate fetches when it meets a page (src/design/link.ts), under a name of its
+        // own. It is no entry: as one, the code it shares with the slate would split into more chunks for every page.
+        // slateboxjs/design/content (its pictures and words) is the chunk fetched after it.
+        chunkFileNames: (chunk) => (['index', 'content'].map((part) => chunk.moduleIds.some((id) => id.endsWith(`/src/design/${part}.ts`)) && (part === 'index' ? 'design.mjs' : 'design-content.mjs')).find(Boolean) || '[name]-[hash].mjs'),
         // Copy CSS to dist folder
         assetFileNames: (assetInfo) => {
           if (assetInfo.name?.endsWith('.css')) {

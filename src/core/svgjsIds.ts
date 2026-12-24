@@ -12,8 +12,10 @@
  * The same place keeps svg.js from writing event attributes (attr, below): the engine listens with .on(). And it writes
  * a paint, a filter or any other value a browser may load something for only when that value loads nothing, whatever a
  * stored slate or a collaborator's package holds.
+ *
+ * And a text of many lines is written without measuring all its lines again for each one (newLine).
  */
-import { Dom, eid, extend } from "@svgdotjs/svg.js";
+import { Dom, eid, extend, Tspan } from "@svgdotjs/svg.js";
 import { defsScopeOf } from "./defsScope";
 import { loadsNothing } from "../operations/svg-value";
 
@@ -49,6 +51,19 @@ export function scopeSvgjsIds(): void {
         if (scope) this.node.id = eid(this.type).replace(/(\d+)$/, `-${scope}-$1`);
       }
       return plainId.call(this, id);
+    },
+  });
+  // svg.js asks for the left edge of the whole text as it adds each line, which lays every line out again, and then writes
+  // the text's own x over the answer (Text.rebuild). A note of 9,000 characters took seconds that way.
+  const plainLine = (Tspan as any)?.prototype?.newLine;
+  if (plainLine) extend(Tspan as any, {
+    newLine(this: any) {
+      const text = this.parent();
+      if (!text?._build || !text._rebuild) return plainLine.call(this);
+      text.x = () => 0;
+      plainLine.call(this);
+      delete text.x;
+      return this;
     },
   });
   proto.__sbScopedIds = true;

@@ -47,7 +47,8 @@ export function isPictureUrl(value: unknown): value is string {
 
 export interface SlateKey {
   spec: ValueSpec;
-  description: string;
+  /** What the key is for (operations/words.ts). */
+  description?: string;
   /** Write the (already valid) value into the stored slate. */
   store: (slate: { options: Record<string, any>; nodes: Array<{ options: Record<string, any>; relationships: { associations: Record<string, any>[] } }> }, value: any) => void;
 }
@@ -70,12 +71,10 @@ const viewPort = (key: string) => ({
  * Settings and Colours panels store them.
  */
 export const SLATE_KEYS: Record<string, SlateKey> = {
-  name: { spec: { type: "string", minLength: 1, maxLength: 200 }, description: "The slate's name.", ...option("name") },
-  description: { spec: { type: "string", maxLength: 5000 }, description: "The slate's description.", ...option("description") },
+  name: { spec: { type: "string", minLength: 1, maxLength: 200 }, ...option("name") },
+  description: { spec: { type: "string", maxLength: 5000 }, ...option("description") },
   background: {
     spec: { type: "object" },
-    description:
-      "Canvas background: {color, gradient?: {type, colors or stops, direction?, angle?}} or {color, picture: {url, fit?, dim?}}, either with grain? {opacity, frequency?, seed?} and glows? (up to 4 {x, y, radius, color, opacity} in canvas units). A picture is an https address or a file this app stored; dim (0 to 0.8) lays the color over it so notes stay readable.",
     store: (slate, value: Background) => {
       const style = { ...(slate.options.containerStyle || {}), ...backgroundToContainerStyle(value) };
       delete style.backgroundEffect;
@@ -95,8 +94,6 @@ export const SLATE_KEYS: Record<string, SlateKey> = {
   },
   style: {
     spec: { type: "object" },
-    description:
-      "The style the slate wears, as a record: {id, overrides?: {bg?, palette?, fonts?: {display?, body?}}, v?}, or null to take it off. The look itself lives in the slate's background, its notes and its style art (real notes the app writes with the style); sent alone, the app wears the whole style.",
     store: (slate, value) => {
       if (value === null) delete slate.options.style;
       else slate.options.style = value;
@@ -104,19 +101,16 @@ export const SLATE_KEYS: Record<string, SlateKey> = {
   },
   mindMapMode: {
     spec: { type: "boolean" },
-    description: "Mind map mode: the slate's style colors notes by their depth in the connected tree.",
     ...option("mindMapMode"),
   },
   autoResizeNodesBasedOnText: {
     spec: { type: "boolean" },
-    description: "Notes grow to fit their text while it is typed.",
     ...option("autoResizeNodesBasedOnText"),
   },
-  showGrid: { spec: { type: "boolean" }, description: "Show the grid behind the canvas.", ...viewPort("showGrid") },
-  snapToObjects: { spec: { type: "boolean" }, description: "A dragged note snaps to the edges of its neighbors.", ...viewPort("snapToObjects") },
+  showGrid: { spec: { type: "boolean" }, ...viewPort("showGrid") },
+  snapToObjects: { spec: { type: "boolean" }, ...viewPort("snapToObjects") },
   defaultLineColor: {
     spec: { type: "color" },
-    description: "The slate's line color: every connector and every note's line color takes it, as the Colors panel does.",
     store: (slate, value) => {
       slate.options.defaultLineColor = value;
       for (const node of slate.nodes) {
@@ -129,7 +123,6 @@ export const SLATE_KEYS: Record<string, SlateKey> = {
   // its schema; the engine checks only that it is plain JSON of a bounded size, and never reads it.
   infographic: {
     spec: { type: "custom", check: checkInfographic, schema: { type: ["object", "null"], description: "The infographic record the app keeps for this slate (its own schema), or null." } },
-    description: "The infographic this slate is: the app's record of its sections, facts and theme, or null when it is an ordinary slate.",
     store: (slate, value) => {
       if (value === null) delete slate.options.infographic;
       else slate.options.infographic = JSON.parse(JSON.stringify(value));

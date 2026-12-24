@@ -10,7 +10,7 @@ import { DESIGN_TOOLS_MAX_BYTES, EXPORT_MODES } from "../operations/infographicB
 import { facesIn } from "./exportFonts";
 import { unwrapFiltered } from "./shapeFilter";
 import { exportModesNow, loadExportModes } from "./slateParts";
-import { extent, lineWords, turnedBox, type Box as Extent } from "./wordsExtent";
+import { extent, isBox, lineWords, turnedBox, type Box as Extent } from "./wordsExtent";
 
 /**
  * The portable and designTools modes (and a11y) live in exportModes.ts. The main entry has them
@@ -245,7 +245,7 @@ function paintChromePlain(slate: any, svgNode: SVGElement, leaveOut: boolean): B
     try {
       entry.paintPlain(under, over);
       const box = entry.plainBox();
-      if (box && [box.x, box.y, box.width, box.height].every(Number.isFinite)) boxes.push(box);
+      if (isBox(box)) boxes.push(box);
     } catch {
       under.remove();
       over?.remove();
@@ -286,6 +286,7 @@ function drawExport(
     // Clone the SVG to avoid modifying the original
     for (const el of omitted) el.setAttribute(OMIT, "");
     let svgNode: SVGElement;
+    const cutToPages = slate.pages?.picture();
     try {
       svgNode = canvas.node.cloneNode(true) as SVGElement;
     } finally {
@@ -372,9 +373,12 @@ function drawExport(
       });
     }
 
+    // Notes that cross their page's edge are cut there (design/view.ts), and add nothing to the bounds below.
+    const cut: Set<string> | undefined = cutToPages?.(svgNode);
+
     // A frame given (a page to print): the picture is exactly that box, at the size asked for.
     const frame = opts.frame;
-    const framed = Boolean(frame && [frame.x, frame.y, frame.width, frame.height].every(Number.isFinite) && frame.width > 0 && frame.height > 0);
+    const framed = isBox(frame) && frame.width > 0 && frame.height > 0;
     if (framed) {
       svgNode.setAttribute("viewBox", `${frame!.x} ${frame!.y} ${frame!.width} ${frame!.height}`);
       const size = opts.size && /^\d+(?:\.\d+)?(?:in|cm|mm|pt|px)?$/.test(opts.size.width) && /^\d+(?:\.\d+)?(?:in|cm|mm|pt|px)?$/.test(opts.size.height) ? opts.size : null;
@@ -395,7 +399,7 @@ function drawExport(
           const id = g.getAttribute("data-node-id");
           const node = slate.nodes?.one?.(id);
           const o = node?.options;
-          if (!o) continue;
+          if (!o || cut?.has(o.id)) continue;
           drawn.push(node);
           // (its corners as they are drawn: a turned note reaches past its own box. rotate may be a number or an object)
           boxes.push(turnedBox(o, Number(typeof o.rotate === "object" ? o.rotate?.rotationAngle : o.rotate) || 0));
@@ -481,6 +485,7 @@ export function exportSVGReport(slate: any, opts: ExportOptions = {}): ExportRep
 export async function exportSVGFile(slate: any, opts: ExportOptions & { inlineImages?: boolean } = {}): Promise<ExportReport> {
   const { inlineImages, ...rest } = opts;
   if (needsModes(rest)) await loadExportModes();
+  if (slate.pagesReady) await slate.pagesReady;
   const report = exportSVGReport(slate, rest);
   if (!inlineImages || !report.svg || !hasOutsidePictures(report.svg)) return report;
   const svg = await inlinePictures(report.svg);
@@ -574,10 +579,13 @@ export async function exportPNG(
   // embedded (the portable mode), so the PNG is drawn in them and not in a stand-in.
   const mode = opts.mode ?? (opts.embedFonts?.length ? "portable" : undefined);
   if (needsModes({ ...opts, mode })) await loadExportModes();
+  if (slate.pagesReady) await slate.pagesReady;
   const drawn = exportSVG(slate, { ...opts, mode, size: undefined });
   // Pictures are written into the SVG, so the PNG shows them (a video note's poster included).
   // (A slate with no picture is drawn at once, as before.)
-  const svgString = drawn && hasOutsidePictures(drawn) ? await inlinePictures(drawn) : drawn;
+  let svgString = drawn && hasOutsidePictures(drawn) ? await inlinePictures(drawn) : drawn;
+  // The page's own fonts are written into it too, unless the host passed them: it is drawn in what the screen shows.
+  if (!opts.embedFonts && document.fonts?.size) svgString = await import("./exportFaces").then((faces) => faces.withPageFaces(svgString), () => svgString);
   if (!svgString) return nothing();
 
   const scale = opts.scale || 2; // Default 2x for better quality

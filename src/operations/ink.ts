@@ -15,6 +15,7 @@
 import { pathBBox } from "../core/PathGeometry";
 import { INK_TOOLS, isInkNote, type InkTool } from "./ink-note";
 import { notePos } from "../core/notePos";
+import { fieldsProblem } from "./read-fields";
 
 export { INK_TOOLS, isInkNote, type InkTool };
 
@@ -53,11 +54,9 @@ const finite = (value: unknown): value is number => typeof value === "number" &&
  * A stroke value ({points, tool?, color?, size?}) read into a stroke, or a
  * sentence saying why it cannot be. points is a list of [x, y] or [x, y, pressure].
  */
-export function readInkValue(value: unknown): { ok: true; ink: InkValue } | { ok: false; message: string } {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return { ok: false, message: "must be an object with the stroke's points." };
-  const input = value as Record<string, unknown>;
-  const unknown = Object.keys(input).filter((key) => !["points", "tool", "color", "size"].includes(key));
-  if (unknown.length) return { ok: false, message: `has fields it does not take: ${unknown.join(", ")}.` };
+export function readInkValue(input: any): { ok: true; ink: InkValue } | { ok: false; message: string } {
+  const problem = fieldsProblem(input, "the stroke's points", ["points", "tool", "color", "size"]);
+  if (problem) return { ok: false, message: problem };
   const tool = input.tool === undefined ? "pen" : input.tool;
   if (!INK_TOOLS.includes(tool as InkTool)) return { ok: false, message: "tool must be pen or highlighter." };
   const color = input.color === undefined ? INK_DEFAULTS.color : input.color;
@@ -346,7 +345,8 @@ export function tidyInkOptions(options: Record<string, any>): Record<string, any
   if (!ink || ink.tool !== "pen") return null;
   const shape = recognizeInk(ink.points);
   if (!shape) return null;
-  const kept: Record<string, any> = typeof options.groupId === "string" && options.groupId ? { groupId: options.groupId } : {};
+  const kept: Record<string, any> = {};
+  for (const key of ["groupId", "pageId", "partName"]) if (typeof options[key] === "string" && options[key]) kept[key] = options[key];
   if (shape.shape === "line") {
     const pressure = ink.points.reduce((sum, p) => sum + p[2], 0) / ink.points.length;
     const straight = inkNote({ tool: "pen", color: ink.color, size: ink.size, points: [[...shape.from!, pressure], [...shape.to!, pressure]] });

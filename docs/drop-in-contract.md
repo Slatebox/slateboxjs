@@ -125,7 +125,7 @@ saved via `Slates.upsert({_id: opts.slate.options.id}, {$set: opts.slate})`.
 
 - [x] Renders into a bare `<div id="slateCanvas">` (the app hardcodes this id) (proof: every facade e2e mounts exactly that)
 - [x] Library works with ZERO stylesheets loaded — selection UI hit areas + non-obscuring overlays are inline SVG attributes (proof: tests/e2e/css-less.spec.ts)
-- [x] Fonts: FontLoader now checks `document.fonts.check()` before injecting Google Fonts links — app-bundled `@fontsource` faces are respected (src/core/FontLoader.ts)
+- [x] Fonts: a face the page declares (app-bundled `@fontsource` faces, its own `@font-face`) or the device has is used as it is; only another family is asked for, from the host (`globalThis.SLATEBOX_FONTS`) or Google Fonts (src/core/FontLoader.ts)
 
 ## I. Collaboration bridge (hardest part)
 

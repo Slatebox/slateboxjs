@@ -9,7 +9,6 @@
  * and unbind the global contextmenu listener.
  */
 
-import { guid } from "../utils";
 
 interface MenuItem {
   label?: string;
@@ -226,42 +225,29 @@ export class ContextMenu {
   /** Duplicate the target nodes offset (+20,+20); addNode broadcasts → persists. */
   private duplicateTargets(): void {
     if (this.slate.isReadOnly?.() || this.slate.isCommentOnly?.()) return;
-    const created: any[] = [];
-    const srcToCopy = new Map<string, any>();
-    const idSet = new Set(this.targetNodes.map((n: any) => n.id));
-    for (const n of this.targetNodes) {
+    const targets = this.slate.pages?.withParts(this.targetNodes) ?? this.targetNodes;
+    const copied = new Set(targets.map((n: any) => n.id));
+    const sources = targets.map((n: any) => {
       let opts: any;
       try {
         opts = JSON.parse(JSON.stringify(n.options || {}));
       } catch (err) {
         opts = { ...(n.options || {}) };
       }
-      const srcId = opts.id;
-      opts.id = guid();
-      opts.x = (opts.x || 0) + 20;
-      opts.y = (opts.y || 0) + 20;
       delete opts.parentArrowForChildren;
       delete opts.noChildArrowForChildren;
       delete opts.associations;
-      try {
-        const node = this.slate.addNode?.(opts);
-        if (node) {
-          created.push(node);
-          if (srcId) srcToCopy.set(srcId, node);
-        }
-      } catch (err) {
-        /* noop */
-      }
-    }
+      return opts;
+    });
     // Internal connectors (both endpoints duplicated) → recreate between copies
     // so a right-click "Duplicate" of a connected group keeps its edges (Miro).
     const edges: any[] = [];
-    for (const n of this.targetNodes) {
+    for (const n of targets) {
       const am = n.relationships?.assocMap;
       if (!am) continue;
       for (const as of am.values()) {
-        if (idSet.has((as as any).childId)) {
-          let data: any = {};
+        if (copied.has((as as any).childId)) {
+          let data: any;
           try {
             data = JSON.parse(JSON.stringify(as));
           } catch (e) {
@@ -280,27 +266,6 @@ export class ContextMenu {
         }
       }
     }
-    if (created.length > 0) {
-      const finish = () => {
-        this.slate.selectNodes?.(created, false);
-        for (const edge of edges) {
-          const p = srcToCopy.get(edge.parentSrcId);
-          const c = srcToCopy.get(edge.childSrcId);
-          if (p && c) {
-            try {
-              p.relationships?.addAssociation?.(c, edge.data);
-            } catch (e) {
-              /* noop */
-            }
-          }
-        }
-      };
-      const pending = created.map((n: any) => n?.ready).filter(Boolean);
-      if (pending.length) {
-        Promise.all(pending).then(finish).catch(finish);
-      } else {
-        setTimeout(finish, 120);
-      }
-    }
+    this.slate.addCopies(sources, 20, edges);
   }
 }

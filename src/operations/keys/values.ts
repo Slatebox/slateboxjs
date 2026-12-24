@@ -36,10 +36,10 @@ export type ValueSpec = (
   | { type: "id"; nullable?: boolean }
   /**
    * A structured value with its own check and schema (the infographic keys: a gradient, an
-   * artwork, a part). check returns its error sentence or sentences, or null; schema is its JSON Schema.
+   * artwork, a part). check returns its error sentence or sentences, or null (saved: as in valueErrors); schema is its JSON Schema.
    * Kept generic so a new structured key never needs a new case here.
    */
-  | { type: "custom"; check: (value: unknown, label: string) => string | string[] | null; schema: Record<string, any> }
+  | { type: "custom"; check: (value: unknown, label: string, saved?: boolean) => string | string[] | null; schema: Record<string, any> }
 ) & {
   /** What the value is, in its JSON Schema. */
   description?: string;
@@ -82,7 +82,7 @@ export const unknownKeys = (value: Record<string, any>, known: readonly string[]
 
 /** Every problem of a value, a sentence each: those of an object's fields, or the one of a plain value. */
 export function valueErrors(spec: ValueSpec, value: unknown, label: string, saved?: boolean): string[] {
-  if (spec.type !== "fields") return [(spec.type === "custom" ? spec.check(value, label) : checkValue(spec, value, label)) ?? []].flat();
+  if (spec.type !== "fields") return [(spec.type === "custom" ? spec.check(value, label, saved) : checkValue(spec, value, label)) ?? []].flat();
   if (value === null && spec.nullable) return [];
   const names = Object.keys(spec.fields);
   if (!isObject(value)) return [`${label} must be ${spec.a ?? "an object"} {${names.join(", ")}}${spec.nullable ? ", or null" : ""}.`];

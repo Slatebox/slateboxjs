@@ -1,159 +1,80 @@
 /**
- * FontLoader.ts - Google Fonts loading on demand
+ * FontLoader.ts: which font a note's words are really drawn in, and loading the ones that are not here yet.
  *
- * Loads fonts from Google Fonts API, caches loaded fonts,
- * and provides a method to scan all nodes and load unique fonts.
+ * `document.fonts.check()` cannot tell a font that is here from one nobody has: it is true for both. So a font counts as
+ * here only when the page declares it, this device has it, or its stylesheet and its file have arrived. The fetching is
+ * a chunk of its own (fontFiles.ts), asked for after the words are drawn (noteSettle.ts).
  */
-import { debugLog } from "./debugLog";
-
-const loadedFonts: Set<string> = new Set();
-const pendingLoads: Map<string, Promise<void>> = new Map();
-
-// System fonts that don't need loading
-const systemFonts = new Set([
-  "arial",
-  "arial, sans-serif",
-  "helvetica",
-  "helvetica, sans-serif",
-  "times new roman",
-  "times",
-  "courier",
-  "courier new",
-  "georgia",
-  "verdana",
-  "tahoma",
-  "trebuchet ms",
-  "sans-serif",
-  "serif",
-  "monospace",
-  "cursive",
-  "fantasy",
-]);
-
-/** Whether the page declares an @font-face for this family itself. */
-function hostDeclaresFace(family: string): boolean {
-  const fonts: any = typeof document !== "undefined" ? (document as any).fonts : null;
-  if (!fonts || typeof fonts.forEach !== "function" || typeof fonts.load !== "function") return false;
-  const wanted = family.toLowerCase();
-  let found = false;
-  try {
-    fonts.forEach((face: any) => {
-      if (String(face?.family ?? "").replace(/['"]/g, "").trim().toLowerCase() === wanted) found = true;
-    });
-  } catch {
-    return false;
-  }
-  return found;
-}
 
 /**
- * Load a single Google Font by name.
- * Idempotent — won't reload already-loaded fonts.
+ * Where a host serves its fonts: `globalThis.SLATEBOX_FONTS = (family) => address`. It answers the address of a
+ * stylesheet that declares the family, or null for one it does not have; then nobody else is asked. Without it, Google
+ * Fonts is.
+ */
+export type HostFonts = (family: string) => string | null | undefined | Promise<string | null | undefined>;
+
+/** What fontWait answers. */
+export type FontWait = Promise<[drawn: string, known: unknown]> | null;
+
+/** The fonts taken to be on every computer, the names for a system's own font, and no font named at all. */
+const SYSTEM = /^(|.*system(-ui|font)?|ui-.*|arial|helvetica|times( new roman)?|courier( new)?|georgia|verdana|(sans-)?serif|monospace|cursive|fantasy)$/;
+
+/** Each other family asked about, in lower case: here, on its way, or (false) not to be had. */
+const fonts = new Map<string, boolean | Promise<void>>();
+
+/** The first family of a CSS font list, without its quotes. */
+const familyOf = (list: unknown): string => String(list || "").split(",")[0].replace(/['"]/g, "").trim();
+const keyOf = (list: unknown): string => familyOf(list).toLowerCase();
+const stateOf = (list: unknown) => SYSTEM.test(keyOf(list)) || fonts.get(keyOf(list));
+
+/**
+ * The font list a note's words are drawn and measured in: its own font first, then its stand-ins, so words are never
+ * drawn in whatever the browser falls back to. A font that could not be had is not named, so an export names the font
+ * on the screen. A list that brings its own fallbacks is drawn in those, so its words stay as they are.
+ */
+export function drawnFamily(list: string): string {
+  const family = familyOf(list);
+  const own = /,(.+)/.exec(list)?.[1].trim();
+  // The fonts on every computer that look most like it: drawn until it arrives, and when it cannot be had.
+  const standIn = own
+    || (/mono$|courier/i.test(family) ? "Courier New, monospace"
+      : /serif|slab|garamond|lora|fraunces|abril|gravitas|graduate|nixie/i.test(family) ? "Georgia, serif"
+        : "Arial, sans-serif");
+  return stateOf(list) === false ? standIn : own || SYSTEM.test(keyOf(list)) ? list : `'${family}', ${standIn}`;
+}
+
+/** Whether a font needs no loading: one on every computer, or one that has loaded. */
+export const isFontLoaded = (fontFamily: string): boolean => stateOf(fontFamily) === true;
+
+/**
+ * Load a font by name: resolves once its words can be measured, or once it cannot be had. Asked again while it is on
+ * its way, or once it is here, it asks for nothing more.
  */
 export function loadFont(fontFamily: string): Promise<void> {
-  // Normalize font name
-  const normalized = fontFamily.trim();
-  const lower = normalized.toLowerCase();
-
-  // Skip system fonts
-  if (systemFonts.has(lower)) {
-    return Promise.resolve();
-  }
-
-  // Already loaded
-  if (loadedFonts.has(lower)) {
-    return Promise.resolve();
-  }
-
-  // Already loading
-  if (pendingLoads.has(lower)) {
-    return pendingLoads.get(lower)!;
-  }
-
-  const promise = new Promise<void>((resolve, reject) => {
-    if (typeof document === "undefined") {
-      resolve();
-      return;
-    }
-
-    // Extract just the font name (remove fallbacks like ", sans-serif")
-    const primaryFont = normalized.split(",")[0].trim().replace(/['"]/g, "");
-
-    // Host apps (e.g. slatebox.com via @fontsource) often bundle fonts
-    // themselves — if the face is already available, don't inject a
-    // competing Google Fonts stylesheet
-    try {
-      if (document.fonts?.check?.(`12px "${primaryFont}"`)) {
-        loadedFonts.add(lower);
-        resolve();
-        return;
-      }
-    } catch {
-      // document.fonts unavailable (older browsers/jsdom) — proceed to load
-    }
-
-    // A face the host declares itself (its own @font-face, served from its own
-    // origin) is loaded from there: no request leaves for Google Fonts, so a
-    // self-hosted install stays offline-clean.
-    if (hostDeclaresFace(primaryFont)) {
-      Promise.resolve(document.fonts.load(`12px "${primaryFont}"`))
-        .catch(() => undefined)
-        .then(() => {
-          loadedFonts.add(lower);
-          pendingLoads.delete(lower);
-          resolve();
-        });
-      return;
-    }
-
-    // Create link element for Google Fonts
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(
-      primaryFont
-    )}:wght@300;400;500;600;700&display=swap`;
-
-    link.onload = () => {
-      loadedFonts.add(lower);
-      pendingLoads.delete(lower);
-      debugLog("FONT_DEBUG: Loaded font:", primaryFont);
-      resolve();
-    };
-
-    link.onerror = () => {
-      pendingLoads.delete(lower);
-      console.warn("FONT_DEBUG: not loaded:", primaryFont);
-      // Resolve anyway — don't block rendering for a font failure
-      resolve();
-    };
-
-    document.head.appendChild(link);
-  });
-
-  pendingLoads.set(lower, promise);
-  return promise;
+  const state = stateOf(fontFamily);
+  if (state instanceof Promise) return state;
+  if (state === true) return Promise.resolve();
+  const family = familyOf(fontFamily);
+  const wait = import("./fontFiles")
+    .then((files) => files.fetchFont(family, (globalThis as any).SLATEBOX_FONTS))
+    .catch(() => false)
+    .then((here) => void fonts.set(keyOf(family), here));
+  fonts.set(keyOf(family), wait);
+  return wait;
 }
 
 /**
- * Scan all nodes in a slate and load any unique fonts.
+ * What to wait for after words are drawn in a font: null when it is here. The promise answers the font list they are
+ * drawn in then (without the font, when it cannot be had), and whether that was known before, so nobody was asked. One
+ * that could not be had is asked for `again` only when told so.
  */
-export async function loadAllFonts(slate: any): Promise<void> {
-  const fonts = new Set<string>();
-
-  const nodes = slate.nodes?.allNodes || [];
-  for (const node of nodes) {
-    if (node.options?.fontFamily) {
-      fonts.add(node.options.fontFamily);
-    }
-  }
-
-  const promises = Array.from(fonts).map((f) => loadFont(f));
-  await Promise.all(promises);
-
-  debugLog("FONT_DEBUG: All fonts loaded:", Array.from(fonts));
+export function fontWait(list: any, again?: boolean): FontWait {
+  const state = stateOf(list);
+  return state === true ? null : Promise.resolve((state === false && !again) || loadFont(list)).then((known) => [drawnFamily(list), known]);
 }
 
-/** Check if a font has been loaded */
-export function isFontLoaded(fontFamily: string): boolean {
-  return loadedFonts.has(fontFamily.toLowerCase().trim());
+/** Load every font the slate's notes use. */
+export async function loadAllFonts(slate: any): Promise<void> {
+  const used = new Set<string>((slate.nodes?.allNodes || []).map((node: any) => node.options?.fontFamily));
+  await Promise.all([...used].map((font) => loadFont(font)));
 }
