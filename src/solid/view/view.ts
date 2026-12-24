@@ -82,7 +82,7 @@ export class View implements SolidView {
   screen: Screen = { width: 1, height: 1 };
   private anim: { from: CameraState; to: CameraState; start: number; ms: number; done: () => void } | null = null;
   private request = 0; private last = 0; gone = false; private opened = false;
-  private wantsPlace = false; private wantsPaint = 0; private lost = 0; dead = false;
+  private wantsPlace = false; private wantsPaint = 0; /** When the wheel last turned, and when words and pictures were last drawn. */ private wheeled = -1e9; private painted = -1e9; private lost = 0; dead = false;
   private drag: Drag | null = null; private readonly touches = new Map<number, { x: number; y: number }>(); private pinch: { x: number; y: number; apart: number } | null = null;
   private held = false; private pointer: { x: number; y: number } | null = null; private lastTap = { at: 0, id: "", x: 0, y: 0 };
   private users: SolidPeer[] = []; private asked: SolidGhost[]; private told = new Set<ViewProblem>();
@@ -415,11 +415,14 @@ export class View implements SolidView {
     this.content.spread = this.camera.spread;
     this.content.paint(k * this.ratio, (p, reach) => { const at = project(s, this.screen, p), r = reach * k; return at.x > -r && at.y > -r && at.x < width + r && at.y < height + r; });
     this.wantsPaint = 0;
+    this.painted = performance.now();
   }
 
   private draw(now: number) {
     if (this.stage) { this.stage.draw(now); return; }
     const elapsed = this.last ? Math.min(100, now - this.last) : 16, { content } = this;
+    // While the wheel turns, words and pictures are drawn again twice a second and no more: each time their whole sheet goes to the graphics card.
+    const wheeling = performance.now() - this.wheeled < 120;
     let more = false, done: (() => void) | null = null;
     if (this.anim) {
       const { anim } = this;
@@ -431,7 +434,7 @@ export class View implements SolidView {
     if (content.spread !== this.camera.spread) { content.spread = this.camera.spread; this.wantsPlace = true; }
     if (content.fade(elapsed)) { this.wantsPlace = true; more = true; }
     if (this.wantsPlace) { this.wantsPlace = false; content.place(); this.peers.settle(); }
-    if (this.wantsPaint && !more && !this.drag?.started && !this.pinch) { if (++this.wantsPaint > (this.last ? 5 : 1)) this.paint(); else more = true; }
+    if (this.wantsPaint && !more && !this.drag?.started && !this.pinch) { if (wheeling ? now - this.painted > 500 : ++this.wantsPaint > (this.last ? 5 : 1)) this.paint(); else more = true; }
 
     // The words that lie on the notes are gone before the first name stands up: one never fades in over the other.
     const s = this.camera, lying = 1 - smooth(57, 61.5, s.tilt) * smooth(0, 0.5, s.rise), standing = smooth(61.5, 66, s.tilt) * smooth(0.5, 1, s.rise);
@@ -888,6 +891,7 @@ export class View implements SolidView {
     if (!this.opened) return;
     event.preventDefault();
     this.stop();
+    this.wheeled = performance.now();
     const at = this.spot(event), unit = event.deltaMode === 1 ? 17 : event.deltaMode === 2 ? 53 : 1;
     this.camera = event.ctrlKey || event.metaKey ? zoomAt(this.camera, this.screen, at.x, at.y, Math.exp(-event.deltaY * unit * 0.0025)) : pan(this.camera, this.screen, -event.deltaX * unit, -event.deltaY * unit);
     this.repaint();

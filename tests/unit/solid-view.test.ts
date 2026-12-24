@@ -547,6 +547,17 @@ describe("what the flat slate shows, seen in 3D", () => {
     const { scene } = await mount({ slate });
     expect(scene.lines.map((line: any) => line.dash ?? 0)).toEqual([0, 1, 2, 0]);
   });
+  it("draws words again twice a second at most while the wheel turns, and once more when it stops", async () => {
+    const { view, root } = await mount(), painted = vi.spyOn(view.content, "paint");
+    for (let i = 0; i < 125; i++) { root.dispatchEvent(new WheelEvent("wheel", { deltaY: i < 63 ? -14 : 14, ctrlKey: true, bubbles: true, cancelable: true })); frame(); }
+    expect(painted.mock.calls.length).toBeGreaterThan(1);
+    expect(painted.mock.calls.length).toBeLessThan(6);
+    painted.mockClear();
+    root.dispatchEvent(new WheelEvent("wheel", { deltaY: -40, ctrlKey: true, bubbles: true, cancelable: true }));
+    await settle();
+    expect(painted).toHaveBeenCalledTimes(1);
+    expect(root.dataset.state).toBe("still");
+  });
   it("finds places for a thousand names without a look at every note for each", async () => {
     penned();
     looked.at = 0;
