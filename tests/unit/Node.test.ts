@@ -618,6 +618,33 @@ describe("Position keeps the selection outline on the note", () => {
     expect([node.options.x, node.options.y]).toEqual([300, 260]);
   });
 
+  it("is saved at the angle it is turning to, not at one on the way", async () => {
+    const { node } = await selectedNode(false);
+    (node as any).relationships = null;
+    (node as any).connector = null;
+    const saved = () => serializeNode(node).options.rotate?.rotationAngle ?? 0;
+    const shown = () => node.options.rotate?.rotationAngle ?? 0;
+    node.setRotation(30, 120);
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(shown()).not.toBe(30);
+    expect(saved()).toBe(30);
+    await glideDone();
+    expect([shown(), saved()]).toEqual([30, 30]);
+    // Back to straight, too.
+    node.setRotation(0, 120);
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    expect(shown()).toBeGreaterThan(0);
+    expect(saved()).toBe(0);
+    await glideDone();
+    expect([shown(), saved()]).toEqual([0, 0]);
+    // A newer turn ends the one before it, with a glide of its own or without.
+    node.setRotation(90, 120);
+    node.setRotation(10);
+    expect(saved()).toBe(10);
+    await glideDone();
+    expect([shown(), saved()]).toEqual([10, 10]);
+  });
+
   it("stays at a newer place: the glide to the one before ends there and then", async () => {
     const { node } = await selectedNode(false);
     node.position(300, 260, undefined, undefined, 60);

@@ -428,6 +428,8 @@ export class Node {
   private _governanceApplied = false;
   /** The animated position() in flight, if any: where it ends, and what to tell when it gets there. */
   private _glide: { x: number; y: number; done?: () => void } | null = null;
+  /** The angle it is turning to, while it does (setRotation): what is kept of it meanwhile, as with a glide. */
+  private _turn: { angle: number } | null = null;
 
   /** Resolves when the node is fully created (SVG elements, connector, relationships, etc.) */
   public ready: Promise<void>;
@@ -3152,6 +3154,8 @@ export class Node {
       typeof requestAnimationFrame !== "undefined" &&
       typeof performance !== "undefined" &&
       start !== angle;
+    // (a newer turn ends the one before it)
+    const turn = (this._turn = canAnimate ? { angle } : null);
 
     if (canAnimate) {
       // Tween the angle so a remotely-applied rotation animates in this window
@@ -3159,7 +3163,11 @@ export class Node {
       const delta = angle - start;
       const t0 = performance.now();
       const step = () => {
-        if (this._destroyed || !this.svgGroup || !this.options.rotate) return;
+        if (this._turn !== turn) return;
+        if (this._destroyed || !this.svgGroup || !this.options.rotate) {
+          this._turn = null;
+          return;
+        }
         const p = Math.min(1, (performance.now() - t0) / (duration as number));
         const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
         this.options.rotate.rotationAngle = start + delta * e;
@@ -3167,6 +3175,7 @@ export class Node {
         if (p < 1) {
           requestAnimationFrame(step);
         } else {
+          this._turn = null;
           this.options.rotate.rotationAngle = angle;
           this.applyPositionAndRotation();
           // Tween finished: re-key the selection decorations to the final

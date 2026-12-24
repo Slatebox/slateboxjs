@@ -403,8 +403,9 @@ async function deserializeInner(
 
 /** Serialize a single Node to the v1-compatible JSON format */
 export function serializeNode(node: any): NodeJSON {
-  // A note that glides is kept where it is going: half way is only on the screen (Node.position).
-  const options = node._glide ? { ...node.options, x: node._glide.x, y: node._glide.y } : node.options;
+  // A note that glides or turns is kept where it is going: half way is only on the screen (Node.position, setRotation).
+  const { _glide: glide, _turn: turn } = node;
+  const options = { ...node.options, ...(glide && { x: glide.x, y: glide.y }), ...(turn && { rotate: { ...node.options.rotate, rotationAngle: turn.angle } }) };
   const opts = v2NodeToV1(options);
 
   // Ensure position is current
@@ -421,7 +422,7 @@ export function serializeNode(node: any): NodeJSON {
 
   // Serialize rotation
   if (node.getRotation) {
-    const rotation = node.getRotation();
+    const rotation = turn ? turn.angle : node.getRotation();
     if (rotation !== 0) {
       opts.rotate = { rotationAngle: rotation };
     }
