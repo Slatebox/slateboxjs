@@ -393,12 +393,23 @@ describe("ResizeRotate", () => {
           beforeResize(event);
           return event.preventDefault;
         };
+        // (whether that press sizes the note once it moves)
+        const move = () => {
+          const { calls } = node.setSize.mock, before = calls.length;
+          getHandler(node.backgroundRect.on, "resize.resizerotate")({ detail: { eventType: "rb", box: { x: 0, y: 0, width: 210, height: 130 } }, preventDefault: vi.fn() });
+          return calls.length - before;
+        };
         setPlatform("MacIntel");
         expect(press({ type: "mousedown", button: 0, ctrlKey: true })).toHaveBeenCalled();
         expect(press({ type: "mousedown", button: 2 })).toHaveBeenCalled();
+        expect(move()).toBe(0);
         expect(node.disableConnectionHandles).not.toHaveBeenCalled();
         setPlatform("Win32");
         expect(press({ type: "mousedown", button: 0, ctrlKey: true })).not.toHaveBeenCalled();
+        // (the plug dots go with the first real move, not with the press)
+        expect(node.disableConnectionHandles).not.toHaveBeenCalled();
+        expect(move()).toBe(1);
+        expect(move()).toBe(1);
         expect(node.disableConnectionHandles).toHaveBeenCalledTimes(1);
       } finally {
         if (realPlatform) Object.defineProperty(window.navigator, "platform", realPlatform);

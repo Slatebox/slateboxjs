@@ -21,7 +21,7 @@
  */
 import { buildGuideIndex, darkSlate, guideColor, guideLines, lowerBound, rotatedBox, type GuideBox, type GuideIndex, type GuideLine } from "./alignGuides";
 import { v2NodeToV1 } from "./compat";
-import { ROTATE_CURSOR, SHIFT_STEP, TOUCH_STICK, clientPoint, mayTurn, normalizeAngle, sayAngle, snapAngle } from "./RotateKnob";
+import { ROTATE_CURSOR, SHIFT_STEP, TOUCH_STICK, clientPoint, mayTurn, normalizeAngle, plugsAway, plugsBack, sayAngle, snapAngle } from "./RotateKnob";
 
 type Pt = { x: number; y: number };
 /** A note's own box (before its turn) and its angle. */
@@ -376,7 +376,7 @@ export function straighten(slate: any, nodes: any[], now = false): boolean {
   if (!plan) return false;
   const { by, places } = plan;
 
-  const one = nodes.length === 1 ? nodes[0] : null;
+  const one = nodes[1] ? undefined : nodes[0];
   // Where each is heading: what a save and an undo step keep meanwhile (Serialization.serializeNode). A newer move or turn
   // of a note, by anyone, takes it over.
   const moves = nodes.map((node, i) => {
@@ -410,12 +410,11 @@ export function straighten(slate: any, nodes: any[], now = false): boolean {
       }
       node.applyPositionAndRotation(e === 1);
     }
-    if (one && !one._destroyed) {
-      one.resizeRotate?.syncOverlay?.();
-      one.updateConnectionHandlePositions?.();
-    } else turnOutline(slate, outline, pivot, by * (e - 1));
+    one?.resizeRotate?.syncOverlay?.();
+    turnOutline(slate, outline, pivot, by * (e - 1));
   };
   const done = () => {
+    plugsBack(nodes[0], true);
     for (const { node, turn, glide } of moves) {
       if (node._turn === turn) node._turn = null;
       if (glide && node._glide === glide) {
@@ -427,7 +426,7 @@ export function straighten(slate: any, nodes: any[], now = false): boolean {
     if (by) keepTurn(slate, nodes, pivot, 0);
     slate.frameGestureEnd?.("straighten");
     if (nodes.some((n) => !n._destroyed && slate.selectedNodes?.includes(n))) slate.updateSelectionResizeRotate();
-    slate.notifyNodeChanged?.(one ?? undefined);
+    slate.notifyNodeChanged?.(one);
     slate.keepFramesBehind?.({ persist: true });
   };
   if (now || still()) {
@@ -435,6 +434,7 @@ export function straighten(slate: any, nodes: any[], now = false): boolean {
     done();
     return true;
   }
+  plugsAway(nodes[0]);
   const t0 = performance.now();
   const step = () => {
     const p = Math.min(1, (performance.now() - t0) / STRAIGHTEN_MS);
@@ -506,6 +506,7 @@ function takeGroup(slate: any, g: any) {
   let by = 0;
   /** Turn every note by `deg` about the middle, from where it was. */
   const turn = (deg: number) => {
+    plugsAway(nodes[0]);
     by = deg;
     from.forEach((n, i) => {
       const c = revolve({ x: n.x + n.width / 2, y: n.y + n.height / 2 }, pivot, deg), o = nodes[i].options;
@@ -524,6 +525,7 @@ function takeGroup(slate: any, g: any) {
       keepTurn(slate, nodes, pivot, -normalizeAngle(by - (known?.back ?? 0)));
     }
     slate.notifyNodeChanged?.();
+    plugsBack(nodes[0]);
     slate.updateSelectionResizeRotate();
   };
   return { nodes, pivot, base, turn, settle, turned: () => by };

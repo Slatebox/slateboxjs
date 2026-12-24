@@ -2269,19 +2269,7 @@ export class Slate {
     // not run yet (async creation, collab seeds, paste) — those have no
     // resizeRotate/connection handles; an unguarded call threw the WHOLE
     // selection pipeline (selectNodes → clearSelection → this loop).
-    this.nodes.allNodes.forEach((node) => {
-      if (node.resizeRotate?.isEnabled?.()) {
-        node.resizeRotate.disable();
-      }
-
-      // Also disable connection handles on all nodes
-      if (node.isConnectionHandlesEnabled?.()) {
-        node.disableConnectionHandles();
-      }
-
-      // Remove any node-properties cog affordance (M1)
-      (node as any).hideNodeCog?.();
-    });
+    this.nodes.allNodes.forEach((node) => this.putAwaySelectionUi(node));
 
     // Remove any existing group controller
     this.disableGroupResizeRotate();
@@ -2329,9 +2317,7 @@ export class Slate {
     }
 
     // Also hide connection handles during resize/rotate operations
-    if (node.isConnectionHandlesEnabled()) {
-      node.disableConnectionHandles();
-    }
+    node.disableConnectionHandles();
   }
 
   private disableGroupResizeRotate() {
@@ -2830,7 +2816,8 @@ export class Slate {
   public putAwaySelectionUi(node: Node) {
     try {
       if (node.resizeRotate?.isEnabled?.()) node.resizeRotate.disable();
-      if (node.isConnectionHandlesEnabled?.()) node.disableConnectionHandles();
+      // (also dots hidden for a turn or a drag: they must not come back)
+      node.disableConnectionHandles?.();
       (node as any).hideNodeCog?.();
     } catch (error) {
       /* its drawing is already gone */

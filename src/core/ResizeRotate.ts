@@ -9,6 +9,8 @@ import {
   createRotateKnob,
   mayTurn,
   normalizeAngle,
+  plugsAway,
+  plugsBack,
   pointerAngle,
   sayAngle,
   snapAngle,
@@ -322,7 +324,11 @@ export class ResizeRotate {
       e.preventDefault();
       e.stopPropagation();
       if (!mayTurn(this.node?.slate, this.node)) return;
-      if (next !== current) this.previewKeyRotation(next);
+      if (next !== current) {
+        // One press takes the plug dots along; a held key turns the note on and on: they are away until it is let go.
+        if (e.repeat) plugsAway(this.node);
+        this.previewKeyRotation(next);
+      }
       sync();
     });
     el.addEventListener("keyup", (e: KeyboardEvent) => {
@@ -356,7 +362,10 @@ export class ResizeRotate {
     if (!this._keyPending) return;
     this._keyPending = false;
     const node = this.node;
-    if (node) this.rotateTo(node.options.rotate?.rotationAngle ?? 0);
+    if (!node) return;
+    plugsBack(node);
+    this.rotateTo(node.options.rotate?.rotationAngle ?? 0);
+    this.showPlugs();
   }
 
   /** Turn the note to an absolute angle as one finished step (keyboard; the focused knob's own value says the angle). */
@@ -431,6 +440,10 @@ export class ResizeRotate {
     if (!this.isActive) return;
     // A keyboard turn still waiting for its key's release is saved first.
     this.commitKeyRotation();
+    // The keyboard is on the knob and the handles are drawn again at once: it goes on to the new knob.
+    const knob = this.knobElement();
+    if (knob && document.activeElement === knob)
+      queueMicrotask(() => document.activeElement === document.body && this.focusKnob());
 
     try {
       const element: any = this.target;
@@ -514,7 +527,6 @@ export class ResizeRotate {
       }
       this._interacting = true;
       this._didRotate = this._didResize = false;
-      this.node.disableConnectionHandles();
       // svg.select gives resize its screen-overlay points. The plugin scales a
       // local box around the opposite handle, so that anchor must be local too.
       const points = this.target
@@ -542,6 +554,9 @@ export class ResizeRotate {
       }
       // A host's bar over the selection steps aside until the gesture ends.
       (this.node.slate as any)?.frameGestureStart?.("resize");
+      // So do the plug dots and the engine's own buttons, which do not move with the note: now and not on the press, so
+      // that a click never makes them blink. finish() brings them back round the note as it then lies.
+      plugsAway(this.node);
       if (eventType === "rot") {
         if (!this.turnWith(raw, angle)) return;
         this.options.onRotate?.(event);
@@ -596,8 +611,6 @@ export class ResizeRotate {
       this._lastFrame = raw;
     } else if (Number.isFinite(angle) && angle) next = snapAngle(now + angle);
     else return false;
-    // The engine's own buttons over the note step aside (finalizeInteraction draws them again).
-    if (!this._didRotate) (this.node as any).hideNodeCog?.();
     this._didRotate = true;
     if (next !== now) this.node.applyInteractionRotation(next);
     if (client) this._turn?.show(next, client, coarse);
@@ -618,6 +631,7 @@ export class ResizeRotate {
     this._didRotate = this._didResize = false;
     if (node) {
       node.applyInteractionRotation(startAngle);
+      plugsBack(node);
       node.finalizeInteraction();
       node.slate?.notifyNodeChanged(node);
     }
@@ -659,6 +673,7 @@ export class ResizeRotate {
       (knob as any).__paintKnob?.();
     }
     const { options, slate } = this.node;
+    plugsBack(this.node);
     if (this._didRotate || this._didResize) {
       this.node.finalizeInteraction();
       if (this._didRotate)
@@ -667,10 +682,15 @@ export class ResizeRotate {
       // A frame grown round notes goes behind them (core/frameLayer.ts).
       (slate as any)?.keepFramesBehind?.({ persist: true });
     }
-    if (slate?.getSelectedNodes().includes(this.node))
-      this.node.enableConnectionHandles();
+    this.showPlugs();
     this._didRotate = this._didResize = false;
     (slate as any)?.frameGestureEnd?.("resize");
+  }
+
+  /** The plug dots of the one selected note, round it as it lies now. */
+  private showPlugs() {
+    const selected = this.node.slate?.getSelectedNodes();
+    if (selected?.length === 1 && selected[0] === this.node) this.node.enableConnectionHandles();
   }
 
   private removeEventListeners() {

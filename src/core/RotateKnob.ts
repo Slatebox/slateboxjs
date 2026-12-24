@@ -35,6 +35,30 @@ export function withTurning(fn?: (m: Turning) => void): void {
 export const mayTurn = (slate: any, node: any): boolean =>
   !slate?.isReadOnly?.() && !slate?.isCommentOnly?.() && !node.options?.isLocked && slate?.capabilitiesOf?.(node)?.canRotate !== false;
 
+/**
+ * Notes are turned or sized by hand, `node` first of them: from the first real move on, no note shows its plug dots. They
+ * stand on the slate, not in the note, and would stay where they were (Node.inMotion; a drag does the same).
+ */
+export function plugsAway(node: any): void {
+  const { slate } = node;
+  if (!slate || slate._moving === node) return;
+  slate._moving = node;
+  node.disableConnectionHandles?.();
+  node.hideNodeCog?.();
+  slate._connHoverOwner?.hideConnectionHandles?.();
+}
+
+/**
+ * That is over: the selection may draw its dots again, and after it a note still under the pointer gets its own back.
+ * `alone`: a turn that ran on its own is; if a hand has taken the note meanwhile, they stay away until that one ends.
+ */
+export function plugsBack(node: any, alone = false): void {
+  const { slate } = node;
+  if (alone && (node.isDragging || node.resizeRotate?._interacting)) return;
+  if (slate?._moving === node) slate._moving = null;
+  queueMicrotask(() => slate?._destroyed || slate?._connHoverOwner?.settleHover?.());
+}
+
 /** Say a knob's angle to a screen reader: a slider that has the focus reads out its value when it changes. */
 export function sayAngle(el: Element, angle: number): void {
   const a = Math.round(normalizeAngle(angle));
