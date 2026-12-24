@@ -237,6 +237,8 @@ export declare class Node {
     private _governanceApplied;
     /** The animated position() in flight, if any: where it ends, and what to tell when it gets there. */
     private _glide;
+    /** The angle it is turning to, while it does (setRotation): what is kept of it meanwhile, as with a glide. */
+    private _turn;
     /** Resolves when the node is fully created (SVG elements, connector, relationships, etc.) */
     ready: Promise<void>;
     private _lastClickTime;
