@@ -493,6 +493,22 @@ describe("a note in the hand, with the floor nearly edge-on", () => {
   });
 });
 
+describe("the dark round a note's foot", () => {
+  it("is there where it stands on something, fades with the first two units it is raised, and is not in the air", async () => {
+    const slate = slateOf([note("floor", 0, 0, 100, 100), note("a", 200, 0, 100, 100, { solidBase: 1 }), note("b", 400, 0, 100, 100, { solidBase: 200 }), note("frame", 0, 300, 600, 400), note("on", 50, 350, 100, 100), note("hangs", 250, 350, 100, 100, { solidBase: 45 }), note("low", 400, 350, 100, 100, { solidBase: 40 })], null) as StoredSlate, { view, item, at, drag } = await mount({ slate }, createStubEngine(resolveSolids)), dark = (...ids: string[]) => ids.map((id) => item(id).afloat);
+    expect(dark("floor", "a", "b", "frame", "on", "hangs", "low")).toEqual([0, 0.5, 1, 0, 0, 1, 0]);
+    // On the frame while it is moved about there, and gone once it is carried off it; and what is raised lets go of the floor.
+    view.camera = { ...view.camera, tilt: 40, turn: 0 };
+    const from = at(100, 400, 80);
+    drag(from, at(150, 420, 80)); await settle();
+    expect(dark("on")).toEqual([0]);
+    drag(from, at(100, 100, 80)); await settle();
+    view.setPeers([{ id: "p1", name: "Ada", color: "#ff0000", cursor: { x: 0, y: 0 }, drag: { ids: ["frame"], base: 60 } }]);
+    await settle();
+    expect(dark("frame", "low")).toEqual([1, 1]);
+  });
+});
+
 describe("a note's height, whatever stands beside it", () => {
   const heights = (scene: any) => scene.items.filter((i: Item) => i.shape).map((i: Item) => [i.at[2], Math.round(i.shape!.max[2] * i.tall * 100) / 100]);
   const CYAN = { backgroundColor: "#ffcc00" }, engine = () => createStubEngine(resolveSolids);

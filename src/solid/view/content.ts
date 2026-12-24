@@ -424,13 +424,29 @@ export class Content {
     return moving;
   }
 
+  /** The dark round a foot says that it stands there: less of it with the first two units it is above what is under it, and none in the air. */
+  private afloat({ part, ghost }: Entry, z: number): number {
+    if (!part || this.talk || z <= 0) return 0;
+    const under = this.parts.get(part.restsOn ?? part.over ?? "");
+    let gap = z;
+    if (under) {
+      const own = ghost ? undefined : this.changeOf(part), its = this.changeOf(under), top = under.base + (its?.thickness ?? under.thickness) + this.lift(under) + this.moveOf(this.layerOfPart.get(under.id) ?? GROUND)[2];
+      const x = part.origin[0] - under.origin[0] + (own?.dx ?? 0) - (its?.dx ?? 0), y = part.origin[1] - under.origin[1] + (own?.dy ?? 0) - (its?.dy ?? 0), { min, max } = part.shape;
+      // (a hand may have carried it off, or taken away what it stood on)
+      const on = !(own?.dx || own?.dy || its?.dx || its?.dy) || this.planOf(part.shape).every(([a, b]) => coverOf(under.shape)(x + min[0] + (0.02 + 0.96 * a) * (max[0] - min[0]), y + min[1] + (0.02 + 0.96 * b) * (max[1] - min[1])));
+      if (on && z > top - 0.01) gap = Math.max(0, z - top);
+    }
+    return Math.min(1, gap / 2);
+  }
+
   private items(): Item[] {
     const ghost = cssColor(this.dark ? GHOST_COLOR.dark : GHOST_COLOR.light);
     return this.entries.map((entry) => {
       const { part, note } = entry, chosen = Boolean(part && !entry.ghost && part.noteIds.some((id) => this.selected.has(id)));
       const change = part && !entry.ghost ? this.changeOf(part) : undefined, sheet = this.sheetOf(entry), dashed = this.dashed(entry), painted = part && (sheet || dashed || note?.rich), slot = painted ? this.fills.slots.get(sheet || entry.key) : undefined;
+      const at = this.placeOf(entry);
       return {
-        shape: part?.shape ?? null, at: this.placeOf(entry), tall: this.tallOf(entry), color: part?.color ?? [0, 0, 0], alpha: this.alphaOf(entry) * (part?.color[3] ?? 1),
+        shape: part?.shape ?? null, at, afloat: this.afloat(entry, at[2]), tall: this.tallOf(entry), color: part?.color ?? [0, 0, 0], alpha: this.alphaOf(entry) * (part?.color[3] ?? 1),
         mark: change?.color ?? (chosen ? this.accent : entry.ghost ? ghost : entry.key === this.hover ? this.accent : null), marked: change?.color || chosen ? 1 : 0.5,
         border: part && note?.border && !dashed && part.noteIds.length === 1 && !/#\d+$/.test(part.id) ? { ...note.border, color: cssColor(note.border.color) } : null,
         fill: painted && note ? { uv: slot ? this.fills.uv(slot) : [0, 0, 0, 0], x: note.x + note.w / 2 - entry.at[0], y: -(note.y + note.h / 2) - entry.at[1], w: note.w, h: note.h, angle: note.angle, bare: Boolean(sheet) } : null,

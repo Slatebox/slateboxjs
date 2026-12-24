@@ -27,6 +27,8 @@ export interface Item {
   border: { color: ArrayLike<number>; opacity: number; inside: number; outside: number } | null;
   /** The fill on its top: where on the sheet, and the note's box about its middle (from the part's origin, y up). `bare`: it has lines of its own along the edge, so no light is drawn over them there. */
   fill: { uv: number[]; x: number; y: number; w: number; h: number; angle: number; bare?: boolean } | null;
+  /** How little of the dark round its foot there is: 0 where it stands on something, 1 in the air. */
+  afloat?: number;
 }
 
 /** A picture lying on an item, or (stands) facing the camera. x, y: its middle from the item's origin, y up. */
@@ -137,7 +139,7 @@ void main() {
   if (color.a < .004 || uPass > .5) { gl_Position = NOWHERE; return; }
   // It begins a little under the part: solids are drawn a bit further back than they are, so the last of a wall is not in front of what it stands on.
   // Not where it floats above that: there the dark goes on under it (stage/glsl.ts).
-  vec4 at = hemAt(item, hem.xyz); at.xy -= away * 1.5 / uUnit * step(onItem(placeAt(item), hem.xyz).z - at.z, .3); vDark = vec2(hem.w, color.a * at.w);
+  vec4 at = hemAt(item, hem.xyz); at.xy -= away * 1.5 / uUnit * step(onItem(placeAt(item), hem.xyz).z - at.z, .3); vDark = vec2(hem.w, color.a * at.w * (1. - itemAt(item, 4).z));
   gl_Position = projectionMatrix * viewMatrix * vec4(at.xy, at.z + .04, 1.);
 }`;
 const HEM_F = /* glsl */ `uniform float uLight, uHem; uniform vec3 uShade; varying vec2 vDark;
@@ -418,7 +420,7 @@ export class SolidScene {
       put(1, ...lin(it.color), it.alpha);
       put(2, ...(it.mark ? lin(it.mark) : [0, 0, 0]), it.mark ? it.marked : 0);
       put(3, ...(it.border ? lin(it.border.color) : [0, 0, 0]), it.border?.opacity ?? 0);
-      put(4, it.border?.inside ?? 0, it.border?.outside ?? 0);
+      put(4, it.border?.inside ?? 0, it.border?.outside ?? 0, it.afloat ?? 0);
       put(5, ...(it.fill?.uv ?? [0, 0, 0, 0]));
       if (it.fill) { const f = it.fill, r = (f.angle * Math.PI) / 180; put(6, f.x, f.y, f.w, f.h); put(7, Math.cos(r), Math.sin(r), f.bare ? 1 : 0, 0); }
     });
