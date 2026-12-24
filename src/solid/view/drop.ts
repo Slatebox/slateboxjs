@@ -6,7 +6,6 @@
 import type { Flat, P } from "../types";
 import type { Part } from "./content";
 import type { NoteLook } from "./notes";
-import { withBody } from "../body";
 import { insidePolygon } from "./pick";
 import type { Shape } from "./shape";
 import { oneLine } from "../words";
@@ -132,7 +131,7 @@ export function kept(slate: Slate, ids: string[], dx: number, dy: number, to = n
 
   // ─── How thick each one is ─────────────────────────────────────────
 
-  const body = (each: Thing) => (each.parts[0].body?.chosen === false ? each.parts[0].body : undefined), stay = (each: Thing) => put(each, { form: withBody(body(each)!.kind, notes(each.ids)[0]?.solidForm) });
+  const body = (each: Thing) => (each.parts[0].body?.chosen === false ? each.parts[0].body : undefined), stay = (each: Thing) => put(each, { form: body(each)!.form });
   // A hole that comes over a body goes into it, and does not turn it back into its outline.
   for (const each of solid) if (body(each)) for (const { id, loops } of slate.cuts ?? []) {
     const by = Number(hand.has(id)) - Number(each.mine), at = loops.map((loop) => loop.map(([x, y]): P => [x + by * dx, y + by * dy]));

@@ -1,4 +1,3 @@
-import { withBody } from "../body";
 import { SolidRefusal } from "../refusal";
 import { resolveSolids } from "../resolve";
 import type { Issue, SlateOperation, SolidFields, Space3d, StoredSlate } from "../types";
@@ -39,7 +38,7 @@ export function rescaleOperations(slate: StoredSlate, next: Space3d, { keep }: {
     alike.set(key, set);
   }
   if (!hasRealSize(now) && hasRealSize(next)) for (const { body, noteIds: [id] } of resolveSolids(slate).solids) if (body && !body.chosen) {
-    const form = withBody(body.kind, slate.nodes.find(({ options }) => String(options.id) === id)?.options.solidForm), set = alike.get(form) ?? { solid: { form }, ids: [] };
+    const { form } = body, set = alike.get(form) ?? { solid: { form }, ids: [] };
     set.ids.push(id);
     alike.set(form, set);
   }

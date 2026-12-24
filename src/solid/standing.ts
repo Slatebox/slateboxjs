@@ -10,7 +10,7 @@ import { getShape, resolveShapePath } from "../core/ShapeRegistry";
 import { type BodyKind, bodyWord, isLid } from "./body";
 import { boxLoop, flattenLoop, loopArea, loopBounds } from "./geom";
 import { noteBox, noteMatrix, placeAll, readPath } from "./profile";
-import type { Loop, P, Region } from "./types";
+import type { Loop, Region } from "./types";
 
 export interface Standing { kind: BodyKind; /** Its foot, in the note's place. */ regions: Region[]; high: number }
 /** What a drawing shows. lid: half the height of a cylinder's lid; front: where the front of a box begins. Both shares of the drawing's height. */
@@ -46,10 +46,8 @@ function look(path: string): Picture | null {
   // A box seen from a corner: its front, and two sides that slant away from it, over it and beside it.
   if (loops.length !== 3 || loops.some(({ loop }) => loop.length !== 4 || loop.some((seg) => seg.k !== "L"))) return null;
   const front = loops.find(({ filled, bottom, left, right, top }) => filled > 0.999 && near(bottom, 1) && near(left, 0) !== near(right, 1) && top > 0.05 && top < 0.5 && right - left > 0.5);
-  if (!front) return null;
-  const over = loops.some(({ left, top, right, bottom, filled }) => filled < 0.95 && near(left, 0) && near(right, 1) && near(top, 0) && near(bottom, front.top));
-  const beside = loops.some(({ left, top, right, bottom, filled }) => filled < 0.95 && near(top, 0) && near(bottom, 1) && (near(front.left, 0) ? near(left, front.right) && near(right, 1) : near(left, 0) && near(right, front.left)));
-  return over && beside ? { kind: "box", front: front.top } : null;
+  const side = (...at: number[]) => loops.some(({ left, top, right, bottom, filled }) => filled < 0.95 && [left, top, right, bottom].every((v, i) => near(v, at[i])));
+  return front && side(0, 0, 1, front.top) && (near(front.left, 0) ? side(front.right, 0, 1, 1) : side(0, 0, front.left, 1)) ? { kind: "box", front: front.top } : null;
 }
 
 /** What a note's drawing shows, whatever it stands as. */
@@ -66,13 +64,10 @@ export function chosenBody(options: Record<string, any>): BodyKind | null | unde
 }
 
 /** Whether an outline is one figure that never turns inwards: a cylinder can stand for it. A gear's teeth and a star's points are the thing itself, and a word an older talk gave it does not take them away. */
-function isPlain(regions: Region[]): boolean {
-  if (regions.length !== 1 || regions[0].holes.length) return false;
-  const points = flattenLoop(regions[0].outer, 0.5).sort((a, b) => a[0] - b[0] || a[1] - b[1]), side = (all: P[]) => all.reduce<P[]>((hull, p) => { while (hull.length > 1 && turn(hull[hull.length - 2], hull[hull.length - 1], p) <= 0) hull.pop(); hull.push(p); return hull; }, []);
-  const hull = [...side(points).slice(0, -1), ...side([...points].reverse()).slice(0, -1)];
-  return Math.abs(loopArea(regions[0].outer)) > 0.97 * Math.abs(hull.reduce((sum, [x, y], i) => { const [u, v] = hull[(i + 1) % hull.length]; return sum + (x * v - u * y) / 2; }, 0));
-}
-const turn = (a: P, b: P, c: P) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+const isPlain = (regions: Region[]): boolean => regions.length === 1 && !regions[0].holes.length && flattenLoop(regions[0].outer, 0.5).every((p, i, ring) => {
+  const [a, b] = [ring.at(i - 1)!, ring[(i + 1) % ring.length]], u = [p[0] - a[0], p[1] - a[1]], v = [b[0] - p[0], b[1] - p[1]];
+  return u[0] * v[1] - u[1] * v[0] > -0.02 * Math.hypot(...u) * Math.hypot(...v);
+});
 
 /** The body that a drawing shows, for one that lies no wider than WIDEST; or `chosen`, on its outline. */
 export function standingOf(options: Record<string, any>, chosen?: BodyKind, outline: Region[] = []): Standing | null {

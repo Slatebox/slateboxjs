@@ -89,6 +89,8 @@ export interface SolidBody {
   outline: Region[];
   /** How thick that would be without the body. */
   flat: number;
+  /** The `solidForm` that chooses it. */
+  form: string;
   /** Where the body stands: the regions before any hole. */
   foot: Region[];
 }
@@ -480,7 +482,7 @@ export interface ViewPart {
   restsOn?: string;
   over?: string;
   /** It stands as a body. outline: the note's own outline, without its holes, from the part's origin; flat: how thick that would be. */
-  body?: Pick<SolidBody, "kind" | "chosen" | "flat"> & { outline: P[][] };
+  body?: Pick<SolidBody, "kind" | "chosen" | "flat" | "form"> & { outline: P[][] };
   /** Where the mesh's own 0, 0, 0 stands. A move changes only this. */
   origin: [number, number, number];
   /** Names the mesh: the same words, the same mesh. */

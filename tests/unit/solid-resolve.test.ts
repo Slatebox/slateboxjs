@@ -23,10 +23,10 @@ const reasons = (model: SolidModel) => Object.fromEntries(model.flats.map(({ not
 it("never reads what is only for a talk: a surface, a pose, and every body but a cylinder and a box (solid-standing.test.ts)", () => {
   const notes = (form?: string) => [note("a", 0, 0, 100, 80, form ? { solidForm: form } : {}), circle("b", 200, 40, 30, { solidKind: "cut", ...(form ? { solidForm: form } : {}) })];
   for (const form of ["ball glass", "slab", "panel stands"]) expect(resolveSolids(slate(notes(form)))).toEqual(resolveSolids(slate(notes())));
-  // Beside the view, only what decides on a body, or writes one down, knows the word.
+  // Beside the view, only what decides on a body knows the word.
   const files = readdirSync("src/solid", { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".ts") && !file.startsWith("view"));
   expect(files.length).toBeGreaterThan(20);
-  expect(files.filter((file) => /options\??\.solidForm/.test(readFileSync(`src/solid/${file}`, "utf8"))).sort()).toEqual(["resolve.ts", "standing.ts", "write/rescale.ts"]);
+  expect(files.filter((file) => /options\??\.solidForm/.test(readFileSync(`src/solid/${file}`, "utf8"))).sort()).toEqual(["resolve.ts", "standing.ts"]);
 });
 
 it("a line that ends at a bare point is for a view that asks, and is in no file's model", () => {

@@ -26,9 +26,9 @@ import { associationsOf, slateLineLayout } from "../core/slateLines";
 import { artworkPieces, countOf, type ArtworkPiece } from "./artwork";
 import { withBody } from "./body";
 import { noteFill, readColor } from "./color";
-import { boxLoop, flattenLoop, loopBounds } from "./geom";
+import { boxLoop, loopBounds } from "./geom";
 import { before } from "./layers";
-import { combine, flatArea, holds, joins, loopLength, loopsOf, meets, relate, together } from "./loops";
+import { combine, flatArea, holds, joins, loopLength, loopsOf, meets, relate, together, windingAt } from "./loops";
 import { noteBox, noteOutline, ownPath, regionsArea } from "./profile";
 import { chosenBody, pictured, standingOf } from "./standing";
 import type { Cut, Flat, FlatReason, Issue, Loop, P, Region, ResolveOptions, Rgba, Solid, SolidBody, SolidLine, SolidModel, Space3d, StoredSlate } from "./types";
@@ -257,7 +257,7 @@ function stack(solids: Note[], { thickness: slateThickness, sized }: { thickness
     }
     const stands = standingOf(options, chosen, note.regions);
     if (!stands) return flat;
-    note.body = { kind: stands.kind, chosen: Boolean(chosen), outline: note.regions, flat, foot: stands.regions };
+    note.body = { kind: stands.kind, chosen: Boolean(chosen), outline: note.regions, flat, foot: stands.regions, form: withBody(stands.kind, options.solidForm) };
     return note.thickness ?? slateThickness ?? stands.high;
   };
   for (const unit of units) unit.thickness = thicknessOf(unit);
@@ -560,18 +560,14 @@ function resolved(slate: StoredSlate, options: ResolveOptions): SolidModel {
   }, (id, at, way) => {
     const own = draftsOf.get(id)?.[0];
     if (!own?.solid.body) return null;
-    const ring = flattenLoop(own.whole[0].outer, 0.1), { min, max } = loopBounds([own.whole[0].outer])!;
-    /** How far along `way` its foot begins: less than nothing for a line that ends inside it. */
-    const far = ([u, v]: P): number | undefined => {
-      const all = ring.flatMap((p, i) => {
-        const q = ring[(i + 1) % ring.length], x = q[0] - p[0], y = q[1] - p[1], d = u * y - v * x, s = ((p[0] - at[0]) * v - (p[1] - at[1]) * u) / d;
-        return d && s >= 0 && s <= 1 ? [((p[0] - at[0]) * y - (p[1] - at[1]) * x) / d] : [];
-      });
-      return all.length && Math.max(...all) > 0 ? Math.min(...all) : undefined;
-    };
-    // One that would pass it by turns to its middle.
-    const middle: P = [(min[0] + max[0]) / 2 - at[0], (min[1] + max[1]) / 2 - at[1]], long = Math.hypot(...middle) || 1, on: P = [middle[0] / long, middle[1] / long], straight = far(way), to = straight === undefined ? on : way, by = straight ?? far(on);
-    return by === undefined || Math.abs(by) < 0.05 ? null : [to[0] * by, to[1] * by];
+    const foot = own.whole, { min, max } = loopBounds([foot[0].outer])!, middle: P = [(min[0] + max[0]) / 2 - at[0], (min[1] + max[1]) / 2 - at[1]];
+    const inside = (by: number) => windingAt(foot, [at[0] + way[0] * by, at[1] + way[1] * by]) !== 0;
+    // One that would pass it by turns to its middle; one that ends in it goes back to its edge.
+    let to = middle[0] * way[0] + middle[1] * way[1];
+    if (to <= 0 || !inside(to)) { to = Math.hypot(...middle) || 1; way = [middle[0] / to, middle[1] / to]; }
+    let out = inside(0) ? to - max[0] + min[0] - max[1] + min[1] : 0;
+    for (let i = 0; i < 24; i++) { const half = (out + to) / 2; if (inside(half)) to = half; else out = half; }
+    return Math.abs(to) < 0.05 ? null : [way[0] * to, way[1] * to];
   }, options.free);
 
   // Some notes alone stand on the floor.

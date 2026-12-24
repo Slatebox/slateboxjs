@@ -7,7 +7,6 @@ import {
 } from "./camera";
 import { shapePathAt } from "../../core/ShapeRegistry";
 import { shapeOf } from "./notes";
-import { withBody } from "../body";
 import { Atlas } from "./atlas";
 import { Content, GHOST_COLOR, Mirror, type Change, type Found, type Part } from "./content";
 import { CSS, make, put } from "./css";
@@ -714,7 +713,7 @@ export class View implements SolidView {
 
   private setSolid(kind: HandleKind, ids: string[], value: number | null, gesture: boolean) {
     // The first height a body gets is also the choice of it: with a number of its own it would be its outline again.
-    const body = kind === "thickness" ? this.subject()?.part?.body : undefined, form = value !== null && body && !body.chosen ? withBody(body.kind, this.content.noteOf(ids[0])?.options.solidForm) : undefined;
+    const body = kind === "thickness" ? this.subject()?.part?.body : undefined, form = value !== null && body && !body.chosen ? body.form : undefined;
     const words = { thickness: body ? "Set the height" : "Set the thickness", depth: "Set the depth of the hole", base: "Raise the note" }[kind];
     this.edit(value === null && kind === "base" ? "Rest the note on what holds it" : words, [{ kind: "update_nodes", target: { ids }, changes: { solid: { [kind]: value, ...(form && { form }) } } }], gesture);
   }
