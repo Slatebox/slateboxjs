@@ -117,12 +117,12 @@ export class Scenes implements SolidScenes {
   }
   private evenOf(body: Body) { let is = this.evens.get(body); if (!is) this.evens.set(body, (is = even(body))); return is; }
 
-  /** The middle each note's words turn over about: the note's, where its outline allows it, or their own. What holds others keeps its title in the margin it has. */
+  /** The middle each note's words turn over about: the note's, where its outline allows it, or their own; a title that leans the other way turns with all of its place, wherever its words are in it. What holds others keeps its title in the margin it has. */
   places(places: BufferGeometry, stickers: ReadonlyArray<{ item: number; x: number; y: number }>) {
     const { box } = places.attributes, mid = new Float32Array(2 * stickers.length), { bodies, view: { content } } = this.stage;
     stickers.forEach(({ item, x, y }, i) => {
       const one = bodies?.worn[item], { part } = content.entries[item], is = one && !(part && content.holdsOthers(part)) && this.evenOf(one.body);
-      mid.set(is && is.across ? [one.x, is.down ? one.y : y] : [x, y], 2 * i);
+      mid.set(one && bodies!.leans(one) ? [one.x, one.y] : is && is.across ? [one.x, is.down ? one.y : y] : [x, y], 2 * i);
     });
     places.setAttribute("mid", new (box.constructor as new (array: ArrayLike<number>, size: number) => BufferAttribute)(mid, 2));
   }
