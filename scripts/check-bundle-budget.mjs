@@ -404,6 +404,12 @@ const ceilings = {
   'canvas-alignGuides-*.mjs': { raw: 4937, gzip: 2236 },
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 5,500 / 2,450, the measured size.
   'alignGuides-*.mjs': { raw: 4975, gzip: 2266 },
+  // What turning a note by its rotate knob shows (guides, the angle beside the pointer), straightening it, and the turn of
+  // several notes as one (turning.ts): a chunk of its own, fetched when a pointer or the keyboard comes to a knob, in both
+  // the canvas and the main entry. The angle's box and the group's turn left the first load for it, which got 400 bytes
+  // smaller. Set to its measured size at its first build (feat/rotate-guides-1225), plus a little.
+  'canvas-turning-*.mjs': { raw: 13500, gzip: 6200 },
+  'turning-*.mjs': { raw: 13500, gzip: 6200 },
   // Transient note effects (core/effects.ts: ripple, pulse, glow, shake): fetched the first time a note asks for one
   // (Slate.effect / preloadEffects). Set from its first build, plus a little.
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 5,000 / 2,000, the measured size.
