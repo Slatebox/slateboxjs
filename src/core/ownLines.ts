@@ -77,8 +77,8 @@ export function fitOwnLines(node: Node, from?: number): Promise<void> {
   }));
 }
 
-// Node's own fitting, for such a note, reads its text's box as tall as its words need (less the 14 it adds itself), about
-// the same middle: centred words shrunk to fit stay centred.
+// Node's own fitting, for such a note, reads its text's box as tall as its words need (less the 14 it adds itself), kept to
+// the edge its words are aligned to: words shrunk to fit stay at their top, their bottom, or their middle.
 const P: any = Node.prototype;
 for (const name of ["fitHeightToText", "fitTextToNode"]) {
   const before = P[name];
@@ -92,7 +92,7 @@ for (const name of ["fitHeightToText", "fitTextToNode"]) {
       // (read once: a note that grows lays its words out again, and they are measured anew)
       delete text.getBBox;
       const { x, y, width, height } = text.getBBox();
-      return { x, y: y + (height + 14 - need) * (align === "top" || align === "bottom" ? 0 : 0.5), width, height: need - 14 };
+      return { x, y: y + (height + 14 - need) * (align === "top" ? 0 : align === "bottom" ? 1 : 0.5), width, height: need - 14 };
     };
     try {
       return before.call(this);

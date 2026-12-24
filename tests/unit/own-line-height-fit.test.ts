@@ -120,6 +120,69 @@ describe("a note with its own line height grows to its lines, never past its ink
   });
 });
 
+describe("words that need more than a custom shape are shrunk about the edge they are aligned to", () => {
+  let made: Slate[] = [];
+  afterEach(() => {
+    for (const slate of made) {
+      try { slate.destroy(); } catch {}
+    }
+    made = [];
+    document.body.innerHTML = "";
+  });
+
+  // A custom outline never grows (Node.fitHeightToText): its words shrink to fit. The shrink's pivot, from its transform.
+  async function shrunk(options: Record<string, any>) {
+    const el = document.createElement("div");
+    el.id = `c${made.length}`;
+    if (options.lineHeight) el.setAttribute("data-step", String(options.lineHeight));
+    document.body.appendChild(el);
+    const slate = new Slate(el, {} as any);
+    made.push(slate);
+    const node: any = slate.addNode({ id: "n", x: 0, y: 0, width: 1400, height: 60, fontSize: SIZE, shape: "custom", vectorPath: "M0 0L100 0L100 100L0 100Z",
+      fillRule: "nonzero", textBox: { x: 0, y: 0, w: 1, h: 1 }, ...options } as any);
+    await node.ready;
+    await tick();
+    return node;
+  }
+  const pivot = (node: any) => {
+    const m = /^translate\(([-\d.e]+) ([-\d.e]+)\) scale\(([\d.]+)\)/.exec(node.textElement.node.getAttribute("transform") || "");
+    return m ? { y: Number(m[2]), scale: Number(m[3]) } : null;
+  };
+  // The text's box (the mock above): its lines one step apart, each the face's height.
+  const box = (lines: number, lineHeight: number) => ({ top: 0, bottom: (lines - 1) * lineHeight * SIZE + FACE });
+
+  for (const lines of [1, 2, 5]) for (const lineHeight of [0.9, 0.95, 1.2, 1.6, 2]) for (const word of ["Ten", "Ågypj"]) {
+    const text = Array(lines).fill(word).join("\n");
+    it(`${lines} line(s) of ${word} at line height ${lineHeight}: bottom words keep their foot, top words their head, middle words their middle`, async () => {
+      const { top, bottom } = box(lines, lineHeight);
+      const at = { top, bottom, middle: (top + bottom) / 2 };
+      for (const align of ["bottom", "top", "middle"] as const) {
+        const node = await shrunk({ text, lineHeight, textYAlign: align });
+        expect(node.options.height).toBe(60);
+        const p = pivot(node);
+        expect(p, align).not.toBeNull();
+        expect(p!.scale).toBeLessThan(1);
+        expect(p!.y, align).toBeCloseTo(at[align], 3);
+      }
+    });
+  }
+
+  it("a note made smaller afterwards shrinks its words again about the same edge", async () => {
+    const node = await shrunk({ text: "Ten\nTen", lineHeight: 0.95, textYAlign: "bottom", height: 400 });
+    expect(node.textElement.node.getAttribute("transform")).toBeNull();
+    node.setSize(1400, 80);
+    node.centerText();
+    await tick();
+    expect(pivot(node)!.y).toBeCloseTo(box(2, 0.95).bottom, 3);
+  });
+
+  it("a word longer than the note shrinks by its text's box, as before", async () => {
+    const node = await shrunk({ text: "Ten", lineHeight: 0.95, textYAlign: "bottom", width: 100, height: 400 });
+    expect(node.options.height).toBe(400);
+    expect(pivot(node)!.y).toBeCloseTo(box(1, 0.95).bottom, 3);
+  });
+});
+
 describe("the host is told the size such a note settles at, never one it passed through", () => {
   afterEach(() => {
     document.body.innerHTML = "";
