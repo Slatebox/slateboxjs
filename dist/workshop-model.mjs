@@ -92,7 +92,7 @@ if (!_n(e) || !_n(t)) return e;
 const r = (o) => Math.round(parseInt(e.slice(o, o + 2), 16) * (1 - n) + parseInt(t.slice(o, o + 2), 16) * n).toString(16).padStart(2, "0");
 return "#" + r(1) + r(3) + r(5);
 }
-function mr(e) {
+function wr(e) {
 if (!_n(e)) return 1;
 const t = (n) => {
 const r = parseInt(e.slice(n, n + 2), 16) / 255;
@@ -101,14 +101,14 @@ return r <= 0.03928 ? r / 12.92 : Math.pow((r + 0.055) / 1.055, 2.4);
 return 0.2126 * t(1) + 0.7152 * t(3) + 0.0722 * t(5);
 }
 function bo(e, t) {
-const [n, r] = [mr(e), mr(t)].sort((o, i) => i - o);
+const [n, r] = [wr(e), wr(t)].sort((o, i) => i - o);
 return (n + 0.05) / (r + 0.05);
 }
 function vo(e, ...t) {
 return t.reduce((n, r) => bo(r, e) > bo(n, e) ? r : n, t[0]);
 }
-function Dr(e) {
-const t = mr(e.paper) < 0.18, n = t ? Pe(e.paper, e.ink, 0.06) : Pe(e.paper, e.accent, 0.05), r = t ? Pe(e.paper, e.ink, 0.15) : Pe(e.paper, e.accent, 0.15), o = t ? Pe(e.ink, "#ffffff", 0.35) : Pe(e.paper, "#ffffff", 0.75), i = (d) => {
+function Hr(e) {
+const t = wr(e.paper) < 0.18, n = t ? Pe(e.paper, e.ink, 0.06) : Pe(e.paper, e.accent, 0.05), r = t ? Pe(e.paper, e.ink, 0.15) : Pe(e.paper, e.accent, 0.15), o = t ? Pe(e.ink, "#ffffff", 0.35) : Pe(e.paper, "#ffffff", 0.75), i = (d) => {
 const u = vo(d, e.ink, e.paper);
 return bo(u, d) >= 4.5 ? u : vo(d, "#111111", "#ffffff");
 };
@@ -139,7 +139,7 @@ const r = e && /^(column|lane|caption|card)-(.+)$/.exec(t);
 if (!r) return n;
 const o = e, [, i, d] = r, u = { ...n };
 if (o.palette) {
-const y = Dr(o.palette);
+const y = Hr(o.palette);
 return i === "column" ? Object.assign(u, { fill: y.column, line: y.columnLine, lineWidth: o.borders === "strong" ? 2.5 : 1.5 }) : i === "lane" ? Object.assign(u, { fill: y.header, ink: y.headerInk, line: y.headerLine, lineWidth: o.headers === "subtle" ? 0 : 1 }, o.headers === "strong" && { weight: "bold" }) : i === "caption" && !/^q-|^axis-/.test(d) ? Object.assign(u, { fill: y.counter, ink: y.counterInk, lineWidth: 0 }) : i === "caption" ? Object.assign(u, { ink: y.title }) : i === "card" && Object.assign(u, { fill: y.card, ink: y.cardInk, line: y.cardLine }), i === "lane" && o.headerSize && u.fontSize && (u.fontSize = Math.min(36, Math.round(u.fontSize * 1.3))), i === "card" && o.density && u.height && (u.height = Math.max(28, Math.round(u.height * 0.72)), u.fontSize && (u.fontSize = Math.max(11, u.fontSize - 2))), u;
 }
 const f = o.colors?.[d] && an[o.colors[d]];
@@ -148,7 +148,7 @@ return i === "column" ? (f ? (u.fill = St(f, o.fill === "soft" ? 0.75 : o.fill =
 function Pi(e, t, n, r = "") {
 const o = e?.palette, i = o && /^(lane|caption)-(.+)$/.exec(t);
 if (!i) return n;
-const d = Dr(o), [, u, f] = i, y = (x, ...S) => {
+const d = Hr(o), [, u, f] = i, y = (x, ...S) => {
 const N = vo(x, ...S);
 return bo(N, x) >= 4.5 ? N : vo(x, "#111111", "#ffffff");
 };
@@ -276,7 +276,7 @@ cards: [
 { id: "billing", label: "Invoice download", laneId: "friday", points: 3 },
 { id: "export", label: "Workspace export", laneId: "next", points: 4 }
 ]
-}, tr = Symbol.for("slateboxjs.workshops.registry@4"), ys = globalThis[tr] ?? (globalThis[tr] = { rules: /* @__PURE__ */ new Map(), rulebook: null, shapes: /* @__PURE__ */ new Map() });
+}, nr = Symbol.for("slateboxjs.workshops.registry@4"), ys = globalThis[nr] ?? (globalThis[nr] = { rules: /* @__PURE__ */ new Map(), rulebook: null, shapes: /* @__PURE__ */ new Map() });
 ys.shapes;
 const Wn = ys, Mo = Wn.rules, Za = { "launch-plan": "launch plan", pipeline: "sales pipeline", budget: "budget", "hiring-plan": "hiring plan", nest: "nested board", grid: "grid sheet", axis: "axis board" };
 function lc(e) {
@@ -304,7 +304,7 @@ function Fe() {
 if (!Wn.rulebook) throw new Error("This board has rules, and they have not loaded. Load slateboxjs/workshops/behaviour first.");
 return Wn.rulebook;
 }
-const P = (e) => "“" + e.replace(/[“”]/g, '"') + "”", Bt = (e) => e.length < 2 ? e.join("") : e.slice(0, -1).join(", ") + " and " + e[e.length - 1], _i = (e) => e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), Hr = (e) => e.trim().replace(/^["'“‘](.+)["'”’]$/, "$1").trim(), Gr = (e) => e.trim().replace(/([^.…])[.!]$/, "$1"), uc = (e) => Hr(Gr(e)), Va = [
+const P = (e) => "“" + e.replace(/[“”]/g, '"') + "”", Bt = (e) => e.length < 2 ? e.join("") : e.slice(0, -1).join(", ") + " and " + e[e.length - 1], _i = (e) => e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), Gr = (e) => e.trim().replace(/^["'“‘](.+)["'”’]$/, "$1").trim(), Ur = (e) => e.trim().replace(/([^.…])[.!]$/, "$1"), uc = (e) => Gr(Ur(e)), Va = [
 "zero",
 "one",
 "two",
@@ -329,28 +329,28 @@ const P = (e) => "“" + e.replace(/[“”]/g, '"') + "”", Bt = (e) => e.leng
 ], el = (e) => /^\d+$/.test(e) ? Number(e) : /^an?$|^a single$/i.test(e) ? 1 : Va.indexOf(e.toLowerCase()), tl = /^(?:this|it|that|here|there|this one|that one|(?:this|that|the selected|the current) (?:lane|column|card|feature|step|station|stop|token|one))$/i;
 function ks(e, t) {
 const n = /* @__PURE__ */ new Set(), r = (o) => {
-const i = Hr(o);
+const i = Gr(o);
 i && n.add(i);
 };
-r(e), r(Gr(e));
+r(e), r(Ur(e));
 for (const o of [...n]) r(o.replace(/^(?:the|my|our)\s+/i, ""));
 for (const o of [...n]) r(o.replace(new RegExp("^(?:" + t + ")\\s+(?:(?:called|named)\\s+)?", "i"), ""));
 for (const o of [...n]) r(o.replace(new RegExp("\\s+(?:" + t + ")$", "i"), ""));
 return [...n];
 }
-const nr = "[^\\p{L}\\p{N}]", Wi = [
+const or = "[^\\p{L}\\p{N}]", Wi = [
 (e, t) => e === t,
 (e, t) => e.startsWith(t + " · "),
-(e, t) => t.length > 1 && new RegExp("^" + _i(t) + "(?:$|" + nr + ")", "u").test(e),
-(e, t) => t.length > 2 && new RegExp("(?:^|" + nr + ")" + _i(t) + "(?:$|" + nr + ")", "u").test(e)
+(e, t) => t.length > 1 && new RegExp("^" + _i(t) + "(?:$|" + or + ")", "u").test(e),
+(e, t) => t.length > 2 && new RegExp("(?:^|" + or + ")" + _i(t) + "(?:$|" + or + ")", "u").test(e)
 ], zi = ["first", "second", "third", "fourth", "fifth"];
 function nl(e, t, n) {
-const r = new RegExp("^(?:the\\s+)?(?:(" + zi.join("|") + "|last)\\s+(?:" + n + ")|(?:" + n + ")\\s+(\\d|one|two|three|four|five))$", "i").exec(Hr(Gr(t)));
+const r = new RegExp("^(?:the\\s+)?(?:(" + zi.join("|") + "|last)\\s+(?:" + n + ")|(?:" + n + ")\\s+(\\d|one|two|three|four|five))$", "i").exec(Gr(Ur(t)));
 if (!r) return null;
 const o = (r[1] ?? r[2]).toLowerCase(), i = o === "last" ? e.length - 1 : r[1] ? zi.indexOf(o) : el(o) - 1;
 return e[i] ?? null;
 }
-function or(e, t, n, r, o) {
+function rr(e, t, n, r, o) {
 const i = ks(t, n);
 if (i.some((u) => tl.test(u))) {
 const u = r && e.find((f) => f.id === r);
@@ -375,9 +375,9 @@ constructor(t, n, r = []) {
 super(t), this.reason = n, this.candidates = r;
 }
 }
-function wr(e, t, n, r, o = !1) {
+function gr(e, t, n, r, o = !1) {
 return { find: (f) => {
-const y = or(e, f, t, r, o);
+const y = rr(e, f, t, r, o);
 if (y.item) return y.item;
 const b = ks(f, t), x = b[b.length - 1];
 if (y.pointing) throw new po("Select a " + n + " on the canvas first, or use its name.", "no-selection");
@@ -387,7 +387,7 @@ throw new po(N.length === 1 ? y.several.length + " " + n + "s are called " + P(N
 }
 const S = e.map((N) => N.label);
 throw new po("There is no " + n + " called " + P(x) + " here." + (S.length && S.length <= 6 ? " The " + n + "s are " + Bt(S.map(P)) + "." : S.length ? "" : " There are no " + n + "s yet."), "unknown", e.map((N) => N.id));
-}, attempt: (f) => or(e, f, t, r, o).item ?? null, rank: (f) => or(e, f, t, r, o).rank ?? 1 / 0 };
+}, attempt: (f) => rr(e, f, t, r, o).item ?? null, rank: (f) => rr(e, f, t, r, o).rank ?? 1 / 0 };
 }
 let xo = null;
 function fc(e) {
@@ -437,14 +437,14 @@ notTarget: "Only a pipeline has a forecast target.",
 notBudget: "Only a budget moves money between teams.",
 businessCards: "Cards on this board go where its rules let them.",
 noRules: "Only boards of columns and pipelines take rules for now."
-}, gr = {
+}, yr = {
 "launch-plan": Q.launchLanes,
 pipeline: Q.pipelineLanes,
 budget: Q.budgetLanes,
 "hiring-plan": Q.launchLanes.replace("launch", "hiring").replace("tasks", "hires"),
 nest: "This board keeps its two areas. You can rename them.",
 grid: "A grid sheet keeps its tray first. Add a page, or remove one, instead."
-}, Ce = (e, t) => Object.fromEntries(st.filter((n) => !e.includes(n)).map((n) => [n, t])), Oe = (e, t, n = !1) => ({ type: "text", max: e, about: t, ...n && { optional: n } }), ue = (e, t = !1) => ({ type: "ref", of: "lane", about: e, ...t && { optional: t } }), Se = (e) => ({ type: "ref", of: "card", about: e }), rr = (e) => ({ map: e }), ht = Ce(["map"], Q.notMap), it = (e, t = 1e9, n = 0, r = !1) => ({ type: "integer", min: n, max: t, about: e, ...r && { optional: r } }), yr = [
+}, Ce = (e, t) => Object.fromEntries(st.filter((n) => !e.includes(n)).map((n) => [n, t])), Oe = (e, t, n = !1) => ({ type: "text", max: e, about: t, ...n && { optional: n } }), ue = (e, t = !1) => ({ type: "ref", of: "lane", about: e, ...t && { optional: t } }), Se = (e) => ({ type: "ref", of: "card", about: e }), ir = (e) => ({ map: e }), ht = Ce(["map"], Q.notMap), it = (e, t = 1e9, n = 0, r = !1) => ({ type: "integer", min: n, max: t, about: e, ...r && { optional: r } }), kr = [
 {
 kind: "rename_workshop",
 summary: "Rename the workshop or map. The slate takes the same name.",
@@ -475,7 +475,7 @@ summary: "Add a lane at the end, optionally with how many cards it holds. A work
 intent: !1,
 fields: { label: Oe(80, "The lane’s name."), capacity: { type: "integer", min: 1, max: 24, optional: !0, about: "How many cards it holds, 1 to 24. Leave it out for any number." } },
 boards: ["lanes"],
-refusals: { "release-plan": Q.releaseLanes, "customer-interviews": Q.keepsLanes, "experiment-budget": Q.keepsLanes, map: Q.mapAddLane, ...gr }
+refusals: { "release-plan": Q.releaseLanes, "customer-interviews": Q.keepsLanes, "experiment-budget": Q.keepsLanes, map: Q.mapAddLane, ...yr }
 },
 {
 kind: "remove_lane",
@@ -483,7 +483,7 @@ summary: "Remove an empty lane, or a step no token is at, with everything that p
 intent: !1,
 fields: { lane: ue("The lane or step.") },
 boards: ["lanes", "map", "grid"],
-refusals: { "release-plan": Q.releaseLanes, "customer-interviews": Q.keepsLanes, "experiment-budget": Q.keepsLanes, ...gr }
+refusals: { "release-plan": Q.releaseLanes, "customer-interviews": Q.keepsLanes, "experiment-budget": Q.keepsLanes, ...yr }
 },
 {
 kind: "add_card",
@@ -545,7 +545,7 @@ summary: "Say which lanes a card may go in (including the one it is in), or null
 intent: !1,
 fields: { card: Se("The card."), lanes: { type: "refs", of: "lane", min: 1, max: 5, nullable: !0, about: "The lanes, or null for any lane." } },
 boards: Vt,
-refusals: { ...rr(Q.mapCardLanes), ...Ce([...Vt, "map"], Q.businessCards) }
+refusals: { ...ir(Q.mapCardLanes), ...Ce([...Vt, "map"], Q.businessCards) }
 },
 {
 kind: "set_card_points",
@@ -591,7 +591,7 @@ whenAbsent: Oe(160, "What it says otherwise."),
 label: Oe(80, "The outcome’s name. Left out, it is “CARD in LANE”, and an outcome for that card and lane is replaced.", !0)
 },
 boards: Vt,
-refusals: { ...rr(Q.mapOutcome), ...Ce([...Vt, "map"], Q.businessCards) }
+refusals: { ...ir(Q.mapOutcome), ...Ce([...Vt, "map"], Q.businessCards) }
 },
 {
 kind: "remove_outcome",
@@ -599,7 +599,7 @@ summary: "Remove one outcome from a card, or all of them.",
 intent: !1,
 fields: { card: Se("The card."), outcome: { type: "ref", of: "outcome", optional: !0, about: "The outcome. Left out, every outcome of the card goes." } },
 boards: Vt,
-refusals: { ...rr(Q.mapOutcome), ...Ce([...Vt, "map"], Q.businessCards) }
+refusals: { ...ir(Q.mapOutcome), ...Ce([...Vt, "map"], Q.businessCards) }
 },
 {
 kind: "set_presentation_order",
@@ -921,7 +921,7 @@ lane: n,
 const Is = (e) => "optional" in e && e.optional === !0;
 function hc(e) {
 const t = e ? Io(de(e)) : void 0;
-return yr.map((n) => {
+return kr.map((n) => {
 const r = Object.entries(n.fields), o = {
 type: "object",
 additionalProperties: !1,
@@ -943,7 +943,7 @@ step: "steps?|stations?|stops?|stages?|places?",
 token: "tokens?|cards?|pieces?|markers?"
 };
 function ll(e, t) {
-const n = !!e.lanes[0]?.station, r = wr(e.lanes, n ? so.step : so.lane, n ? "step" : "lane", t?.kind === "lane" ? t.id : void 0, !0), o = wr(e.cards, n ? so.token : so.card, n ? "token" : "card", t?.kind === "card" ? t.id : void 0);
+const n = !!e.lanes[0]?.station, r = gr(e.lanes, n ? so.step : so.lane, n ? "step" : "lane", t?.kind === "lane" ? t.id : void 0, !0), o = gr(e.cards, n ? so.token : so.card, n ? "token" : "card", t?.kind === "card" ? t.id : void 0);
 if (!n) return { lanes: r, cards: o };
 const i = e.cards.filter((u) => !u.free), d = (u) => i.length === 1 && /^(?:(?:the|our|my)\s+)?(?:token|piece|marker)$/i.test(u.trim()) ? i[0] : e.cards.length === 1 && /^(?:(?:the|our|my)\s+)?card$/i.test(u.trim()) ? e.cards[0] : null;
 return { lanes: r, cards: {
@@ -1269,7 +1269,7 @@ if (t.outcome === void 0) {
 if (!k.length) throw new G(P(l.label) + " has no outcome to remove.", "refused", l.laneId, l.id);
 ao(i, (A) => A.cardId === l.id);
 } else {
-const A = b(k, wr(k, "outcomes?", "outcome"), t.outcome, "outcome", l.laneId);
+const A = b(k, gr(k, "outcomes?", "outcome"), t.outcome, "outcome", l.laneId);
 ao(i, (C) => C.id === A.id);
 }
 return I(oe(i, n, l.laneId, l.id), "Removed the outcome from " + P(l.label) + ".", { laneId: l.laneId, cardId: l.id });
@@ -1283,7 +1283,7 @@ case "present_lane": {
 if (t.before !== void 0 && t.after !== void 0) throw new G("Say before or after, not both.", "invalid_edit");
 const l = x(t.lane), k = t.before ?? t.after, A = k === void 0 ? void 0 : x(k);
 if (A && A.id === l.id) throw new G("Choose two different scenes.", "refused", l.id);
-const C = Zr(i).filter((E) => E.id !== l.id);
+const C = Xr(i).filter((E) => E.id !== l.id);
 return C.splice(A ? C.findIndex((E) => E.id === A.id) + (t.after !== void 0 ? 1 : 0) : 0, 0, l), i.presentationOrder = C.map((E) => E.id), I(oe(i, n, l.id), W(C), { laneId: l.id });
 }
 case "add_station": {
@@ -1402,13 +1402,13 @@ return r({ reason: "The workshop cannot be read: " + (x instanceof Error ? x.mes
 if (!Array.isArray(t) || t.length < 1 || t.length > 50) return r({ reason: "Send 1 to 50 edits.", code: "invalid_edit" });
 const i = o, d = [], u = [], f = { by: (n.actor?.by ?? "an agent").slice(0, 80), at: n.now ?? (/* @__PURE__ */ new Date()).toISOString(), via: n.actor?.via ?? "exec" };
 for (const [x, S] of t.entries()) {
-const N = S?.kind, I = yr.find((E) => E.kind === N);
+const N = S?.kind, I = kr.find((E) => E.kind === N);
 if (!S || typeof S != "object" || !I)
 return r({
 index: x,
 kind: typeof N == "string" ? N : null,
 code: "invalid_edit",
-reason: "There is no edit called " + P(String(N)) + ". The edits are " + Bt(yr.map((E) => E.kind)) + "."
+reason: "There is no edit called " + P(String(N)) + ". The edits are " + Bt(kr.map((E) => E.kind)) + "."
 });
 const O = dl(S, I);
 if (O) return r({ index: x, kind: I.kind, code: "invalid_edit", reason: O });
@@ -1509,7 +1509,7 @@ const i = Io(o), d = (f, y) => f.lanes.length === y.lanes.length && f.lanes.ever
 if ((r === "customer-interviews" || r === "experiment-budget") && i !== r)
 return d(n, o) ? Q.keepsCards : Q.keepsLanes;
 if ((r === "customer-interviews" || r === "experiment-budget") && !u(n, o)) return Q.keepsOrder;
-if (me(n) && i === r && r !== "grid" && !(d(n, o) && u(n, o))) return gr[r];
+if (me(n) && i === r && r !== "grid" && !(d(n, o) && u(n, o))) return yr[r];
 if (me(n) && i === r) {
 const f = ul(n, o);
 if (f) return f;
@@ -1523,22 +1523,22 @@ return r !== i ? "This board is a " + fl[r] + ", and it stays one. Put another k
 }
 const pl = ["single", "multi", "truefalse", "order", "match", "sort"], ml = ["place", "estimate", "rank", "tree", "slot"], pc = ["connect", "quadrant", "spot", "band", "route"], mc = (e) => pl.includes(e), wc = (e) => ml.includes(e), gc = ["placements", "values", "ranges", "order", "parents", "edges", "points", "flags", "route"], Ct = Object.freeze({ questions: 12, prompt: 300, explain: 300, label: 60, matchCards: 6, sortCards: 8, columns: 5 }), wl = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/, fe = (e) => {
 throw new Error(e);
-}, kr = (e, t) => e && typeof e == "object" && !Array.isArray(e) ? e : fe(t), tn = (e, t) => typeof e == "string" && wl.test(e) ? e : fe(t);
+}, br = (e, t) => e && typeof e == "object" && !Array.isArray(e) ? e : fe(t), tn = (e, t) => typeof e == "string" && wl.test(e) ? e : fe(t);
 function Di(e, t, n) {
 return typeof e != "string" || !e.trim() || e.trim().length > t ? fe(n + " has 1 to " + t + " characters.") : /[\u0000-\u0008\u000b-\u001f\u007f]/.test(e) ? fe("Use plain text without control characters.") : e.trim();
 }
-const br = (e, t, n) => {
+const vr = (e, t, n) => {
 const r = Object.keys(e).find((o) => !t.includes(o));
 r && fe(n + " does not take " + r + ".");
 };
 function gl(e, t, n) {
-const r = kr(e, "A knowledge check’s questions are an object.");
-br(r, ["mode", "tray", "questions"], "A knowledge check"), r.mode !== "practice" && r.mode !== "graded" && fe("A knowledge check is for practice or graded.");
+const r = br(e, "A knowledge check’s questions are an object.");
+vr(r, ["mode", "tray", "questions"], "A knowledge check"), r.mode !== "practice" && r.mode !== "graded" && fe("A knowledge check is for practice or graded.");
 const o = tn(r.tray, "Name the column answer chips start in.");
 t.includes(o) || fe("The column answer chips start in is not on the board."), (!Array.isArray(r.questions) || r.questions.length < 1 || r.questions.length > Ct.questions) && fe("A knowledge check has 1 to " + Ct.questions + " questions.");
 const i = /* @__PURE__ */ new Set(), d = /* @__PURE__ */ new Set(), u = r.questions.map((f, y) => {
-const b = kr(f, "A question is an object.");
-br(b, ["qid", "prompt", "lanes", "labels", "cards"], "A question");
+const b = br(f, "A question is an object.");
+vr(b, ["qid", "prompt", "lanes", "labels", "cards"], "A question");
 const x = tn(b.qid, "Question IDs are short alphanumeric slugs.");
 d.has(x) && fe("Each question has its own ID."), d.add(x);
 const S = Di(b.prompt, Ct.prompt, "Question " + (y + 1));
@@ -1563,8 +1563,8 @@ const n = e.quiz ?? fe("This board is not a knowledge check.");
 (!Array.isArray(t) || t.length > 24) && fe("Send up to 24 placements.");
 const r = /* @__PURE__ */ new Set();
 return t.map((o) => {
-const i = kr(o, "A placement is an object.");
-br(i, ["cardId", "laneId", "index"], "A placement");
+const i = br(o, "A placement is an object.");
+vr(i, ["cardId", "laneId", "index"], "A placement");
 const d = tn(i.cardId, "A placement names a chip by its ID."), u = tn(i.laneId, "A placement names a column by its ID."), f = n.questions.find((b) => b.cards.includes(d)) ?? fe("That chip is not an answer on this board.");
 r.has(d) && fe("Place each chip once."), r.add(d), u !== n.tray && !f.lanes.includes(u) && fe("That chip answers question " + (n.questions.indexOf(f) + 1) + ": put it in one of its columns.");
 const y = i.index === void 0 ? 0 : i.index;
@@ -1694,7 +1694,7 @@ fontColor: "#000000",
 borderColor: "#cccccc",
 borderWidth: 1,
 backgroundColor: "#f0f0f0"
-}), ir = Object.freeze({
+}), sr = Object.freeze({
 text: Object.freeze({
 shape: "rectangle",
 width: 270,
@@ -1720,11 +1720,11 @@ backgroundColor: "#fdeea6",
 foregroundColor: "#1b1f1d"
 })
 })
-}), Cl = (e) => (e /= 255, e <= 0.04045 ? e / 12.92 : ((e + 0.055) / 1.055) ** 2.4), vr = (e) => {
+}), Cl = (e) => (e /= 255, e <= 0.04045 ? e / 12.92 : ((e + 0.055) / 1.055) ** 2.4), xr = (e) => {
 const [t, n, r] = e.map(Cl);
 return 0.2126 * t + 0.7152 * n + 0.0722 * r;
 }, Ol = (e, t) => {
-const [n, r] = [vr(e), vr(t)];
+const [n, r] = [xr(e), xr(t)];
 return (Math.max(n, r) + 0.05) / (Math.min(n, r) + 0.05);
 };
 function Cs(e) {
@@ -1732,28 +1732,28 @@ const t = /^#([0-9a-f]{6})$/i.exec(String(e ?? "").trim());
 if (!t) return;
 const n = t[1].match(/../g).map((o) => parseInt(o, 16));
 let r = n.map((o) => Math.round(o * 0.62));
-for (let o = 62; vr(n) >= 0.18 && o >= 20 && (r = n.map((i) => Math.round(i * o / 100)), !(Ol(r, n) >= 3)); o--)
+for (let o = 62; xr(n) >= 0.18 && o >= 20 && (r = n.map((i) => Math.round(i * o / 100)), !(Ol(r, n) >= 3)); o--)
 ;
 return "#" + r.map((o) => o.toString(16).padStart(2, "0")).join("");
 }
 const Hi = Object.freeze({
-backgroundColor: ir.sticky.style.backgroundColor,
-textColor: ir.sticky.style.foregroundColor,
-borderColor: Cs(ir.sticky.style.backgroundColor),
+backgroundColor: sr.sticky.style.backgroundColor,
+textColor: sr.sticky.style.foregroundColor,
+borderColor: Cs(sr.sticky.style.backgroundColor),
 borderWidth: 2,
 cornerRadius: 10,
 effect: "dropShadow"
-}), Rc = "#fffdf6", Ll = 48, Ft = 44, Tt = 4, Et = 40, Ur = 22, Os = 84, Gi = (e) => Math.min(Ft, Math.max(Ur, Math.ceil(e * 1.45) + 14)), Kr = 98, Ml = 88, Tl = (e) => !(e.kind || e.experience || e.lanes.some((t) => t.station));
-function Ls(e, t, n, r = 228, o = Ur, i = !0) {
+}), Rc = "#fffdf6", Ll = 48, Ft = 44, Tt = 4, Et = 40, Kr = 22, Os = 84, Gi = (e) => Math.min(Ft, Math.max(Kr, Math.ceil(e * 1.45) + 14)), Yr = 98, Ml = 88, Tl = (e) => !(e.kind || e.experience || e.lanes.some((t) => t.station));
+function Ls(e, t, n, r = 228, o = Kr, i = !0) {
 if (!i) {
-const b = Math.min(r, n), x = t + Kr - Tt - o, S = { x: e + 8, y: t + 6, width: r, height: Math.max(Et, x - Tt - (t + 6)) }, N = { x: e + 8 + Math.round((r - b) / 2), y: x, width: b, height: o };
+const b = Math.min(r, n), x = t + Yr - Tt - o, S = { x: e + 8, y: t + 6, width: r, height: Math.max(Et, x - Tt - (t + 6)) }, N = { x: e + 8 + Math.round((r - b) / 2), y: x, width: b, height: o };
 return { label: S, counter: N, strip: { x: e + 8, y: S.y + Et + Tt, width: r, height: Ft } };
 }
 const d = { x: e + 8, y: t + 6, width: r - Ll, height: Et }, u = d.y + d.height + Tt, f = Math.min(Os, n), y = { x: e + 8 + r - Ft - Tt - f, y: u + (Ft - o) / 2, width: f, height: o };
 return { label: d, counter: y, strip: { x: e + 8, y: u, width: r, height: Ft } };
 }
-function El(e, t, n, r = 228, o = Ur, i = Et) {
-const d = Math.min(Os, n), u = Math.max(Et, Math.min(i, Kr - 6 - Tt)), f = { x: e + 8, y: t + 6, width: r - d - Tt, height: u }, y = { x: e + 8 + r - d, y: t + 6 + Math.max(0, Math.round((Et - o) / 2)), width: d, height: o };
+function El(e, t, n, r = 228, o = Kr, i = Et) {
+const d = Math.min(Os, n), u = Math.max(Et, Math.min(i, Yr - 6 - Tt)), f = { x: e + 8, y: t + 6, width: r - d - Tt, height: u }, y = { x: e + 8 + r - d, y: t + 6 + Math.max(0, Math.round((Et - o) / 2)), width: d, height: o };
 return { label: f, counter: y, strip: { x: e + 8, y: f.y + Et + Tt, width: r, height: Ft } };
 }
 function $l(e, t, n) {
@@ -1761,7 +1761,7 @@ const r = Math.max(1, Math.floor(n / (t * 0.55)));
 return e.split(`
 `).reduce((o, i) => o + Math.max(1, Math.ceil(i.length / r)), 0);
 }
-function sr(e, t, n, r) {
+function ar(e, t, n, r) {
 for (let y = t; y > 11; y--) {
 const b = Math.max(1, Math.floor(n / (y * 0.55)));
 if (e.split(`
@@ -1783,13 +1783,13 @@ return { laneId: i, x: o.x, y: o.y, width: o.width, height: o.height, row: 0, ..
 }) };
 }
 const zn = 5, Ms = (e) => e.points ?? 1;
-function xr(e, t) {
+function Ir(e, t) {
 return e.cards.reduce((n, r) => n + (r.laneId === t ? Ms(r) : 0), 0);
 }
 function Pl(e) {
 const t = e.weigh;
 if (!t) return null;
-const n = (f) => ({ laneId: f, label: e.lanes.find((y) => y.id === f)?.label ?? f, weight: xr(e, f) }), r = n(t.for), o = n(t.against), i = r.weight - o.weight, d = i > 0 ? "for" : i < 0 ? "against" : "even", u = !r.weight && !o.weight ? "Nothing weighed yet" : d === "even" ? "Even, " + r.weight + " to " + o.weight : "Leans " + (d === "for" ? r.label : o.label) + ", " + Math.max(r.weight, o.weight) + " to " + Math.min(r.weight, o.weight);
+const n = (f) => ({ laneId: f, label: e.lanes.find((y) => y.id === f)?.label ?? f, weight: Ir(e, f) }), r = n(t.for), o = n(t.against), i = r.weight - o.weight, d = i > 0 ? "for" : i < 0 ? "against" : "even", u = !r.weight && !o.weight ? "Nothing weighed yet" : d === "even" ? "Even, " + r.weight + " to " + o.weight : "Leans " + (d === "for" ? r.label : o.label) + ", " + Math.max(r.weight, o.weight) + " to " + Math.min(r.weight, o.weight);
 return { for: r, against: o, leans: d, score: i, words: u };
 }
 function Rl(e) {
@@ -1899,7 +1899,7 @@ return t.width !== void 0 || t.height !== void 0;
 function ql(e) {
 return e && jl(e.textOffset) && (e.textOffset = { x: 0, y: 0 }), e;
 }
-function ar(e) {
+function lr(e) {
 const t = { ...e };
 return t.xPos = e.x, t.yPos = e.y, t.foregroundColor = e.fontColor, e.shape && (t.shapeHint = e.shape), e.svgContent && (t.svgString = e.svgContent), t;
 }
@@ -1967,9 +1967,9 @@ canvasFaint: "var(--slatebox-board-canvas-grid, #d9ddd5)",
 canvasWeek: "var(--slatebox-board-canvas-week, #b5bdb3)",
 canvasTrack: "var(--slatebox-board-canvas-track, #e4e7df)",
 halo: "var(--slatebox-board-halo, #ffffff)"
-}, Fl = "var(--slatebox-board-font, system-ui, sans-serif)", Ir = "http://www.w3.org/2000/svg", Dl = (e) => /, *([^)]+)/.exec(e)?.[1] ?? e;
+}, Fl = "var(--slatebox-board-font, system-ui, sans-serif)", Ar = "http://www.w3.org/2000/svg", Dl = (e) => /, *([^)]+)/.exec(e)?.[1] ?? e;
 function Ot(e, t, n) {
-const r = document.createElementNS(Ir, e);
+const r = document.createElementNS(Ar, e);
 for (const [o, i] of Object.entries(t)) r.setAttribute(o, String(i));
 for (const o in n) {
 const i = n[o] ?? "(";
@@ -1977,7 +1977,7 @@ const i = n[o] ?? "(";
 }
 return r;
 }
-function lr(e, t, n) {
+function dr(e, t, n) {
 n && (t.setAttribute("data-board-anim", n.kind), ol() && se().animateOnce(e, t, n));
 }
 function $s(e, t, n) {
@@ -2008,7 +2008,7 @@ y2: f.y2,
 ...f.dash ? { "stroke-dasharray": f.dash } : {},
 ...f.role ? { "data-board-layer": f.role } : {}
 }, { stroke: f.color });
-e.appendChild(y), lr(e, y, f.anim);
+e.appendChild(y), dr(e, y, f.anim);
 } else if (f.t === "rect") {
 const y = Ot("rect", {
 x: f.x,
@@ -2019,7 +2019,7 @@ rx: f.rx ?? 0,
 ...f.opacity !== void 0 ? { opacity: f.opacity } : {},
 ...f.role ? { "data-board-layer": f.role } : {}
 }, { fill: f.color });
-e.appendChild(y), lr(e, y, f.anim);
+e.appendChild(y), dr(e, y, f.anim);
 } else if (f.t === "text") {
 const y = Ot("text", {
 x: f.x,
@@ -2076,7 +2076,7 @@ fill: "none",
 },
 { stroke: f.color === "none" ? "transparent" : f.color, ...f.fill && f.fill !== "none" ? { fill: f.fill } : {} }
 );
-if (e.appendChild(N), lr(e, N, f.anim), f.arrow) {
+if (e.appendChild(N), dr(e, N, f.anim), f.arrow) {
 const { x: I, y: O, angle: W } = f.arrow;
 e.appendChild(Ot("path", { d: "M0 0 L-8 -4.5 L-8 4.5 Z", transform: `translate(${I} ${O}) rotate(${W})`, "pointer-events": "none" }, { fill: f.color }));
 }
@@ -2102,9 +2102,9 @@ if (!(t instanceof Element && t.hasAttribute("data-board-layer-top"))) return !0
 return !1;
 }
 function Hl(e, t, n = {}) {
-const r = e?.canvas?.node, o = document.createElementNS(Ir, "g");
+const r = e?.canvas?.node, o = document.createElementNS(Ar, "g");
 o.setAttribute("data-board-layer", ""), n.exportNever && o.setAttribute("data-export-never", ""), o.setAttribute("pointer-events", "none");
-const i = document.createElementNS(Ir, "g");
+const i = document.createElementNS(Ar, "g");
 i.setAttribute("data-board-layer-top", ""), i.setAttribute("pointer-events", "none");
 let d = !1;
 const u = typeof MutationObserver == "function" && r ? new MutationObserver(() => {
@@ -2134,16 +2134,16 @@ d = !0, u?.disconnect(), clearTimeout(y), o.remove(), i.remove();
 };
 return x;
 }
-let co = null, Ar = null;
+let co = null, Sr = null;
 function mo() {
-return co || (co = import("./dropCues-DzJp_Dgl.mjs").then((e) => Ar = e, (e) => {
+return co || (co = import("./dropCues-DzJp_Dgl.mjs").then((e) => Sr = e, (e) => {
 throw co = null, e;
 })), co;
 }
 function Gl(e) {
 let t = null, n = !1, r = null;
 return {
-now: () => t ?? (Ar && !n ? t = Ar.createCardCues(e) : null),
+now: () => t ?? (Sr && !n ? t = Sr.createCardCues(e) : null),
 whenReady(o) {
 const i = !r;
 r = o, i && mo().then(() => {
@@ -2176,7 +2176,7 @@ badge: "var(--slatebox-board-badge, #ffffff)",
 badgeLine: "var(--slatebox-board-grid, #d9ddd5)",
 badgeInk: "var(--slatebox-board-ink, #34433f)"
 }, uo = (e, t) => e.lanes.find((n) => n.id === t)?.label ?? t, Ul = (e) => e.replace(/\.$/, ""), Kl = { amount: "an amount", owner: "an owner", due: "a date", estimate: "an estimate" };
-function Yr(e) {
+function Jr(e) {
 if (e.lanes[0]?.station) return [];
 if (e.kind) return Yl(e);
 const t = [], n = Pl(e);
@@ -2240,14 +2240,14 @@ default:
 return [u("M6,1 A5,5 0 1 1 6,11 A5,5 0 1 1 6,1 M6,4 L6,6.5 M6,8.5 L6,8.6", 1.7)];
 }
 }
-const Jr = (e, t, n, r, o) => `M${e + o},${t} H${e + n - o} A${o},${o} 0 0 1 ${e + n},${t + o} V${t + r - o} A${o},${o} 0 0 1 ${e + n - o},${t + r} H${e + o} A${o},${o} 0 0 1 ${e},${t + r - o} V${t + o} A${o},${o} 0 0 1 ${e + o},${t} Z`;
+const Qr = (e, t, n, r, o) => `M${e + o},${t} H${e + n - o} A${o},${o} 0 0 1 ${e + n},${t + o} V${t + r - o} A${o},${o} 0 0 1 ${e + n - o},${t + r} H${e + o} A${o},${o} 0 0 1 ${e},${t + r - o} V${t + o} A${o},${o} 0 0 1 ${e + o},${t} Z`;
 function on(e, t, n = !1) {
 return Math.round(10 * t + (e.icon ? 17 * t : 0) + pt(e.text, 13 * t, n) + 10 * t);
 }
 function En(e, t, n, r, o = {}) {
 const i = 24 * r, d = 10 * r, u = n.icon ? 17 * r : 0, f = o.width ?? on(n, r, o.bold), y = o.ink ?? Ie.chipInk, b = [{
 t: "path",
-d: Jr(e, t, f, i, i / 2),
+d: Qr(e, t, f, i, i / 2),
 color: n.warn ? Ie.preview : o.line ?? "none",
 width: 1,
 fill: o.fill ?? Ie.chip,
@@ -2271,7 +2271,7 @@ role: o.role ?? "legend",
 const Ql = (e, t) => Math.round(24 * t + pt(e.toUpperCase(), 13 * t, !0) * 1.22);
 function Ji(e, t, n, r, o = Ps) {
 return [
-{ t: "path", d: Jr(t - 11, n - 11, 22, 22, 11), color: o.badgeLine, width: 1, fill: o.badge, role: r },
+{ t: "path", d: Qr(t - 11, n - 11, 22, 22, 11), color: o.badgeLine, width: 1, fill: o.badge, role: r },
 ...Ns(e, t - 6, n - 6, o.badgeInk)
 ];
 }
@@ -2285,14 +2285,14 @@ badge: Ie.badge,
 badgeInk: Ie.badgeInk,
 badgeLine: Ie.badgeLine
 };
-function Sr(e) {
+function Cr(e) {
 const t = e.appearance?.palette;
 if (!t) return Ps;
-const n = Dr(t);
+const n = Hr(t);
 return { title: n.title, chip: n.chip, chipInk: n.chipInk, kicker: n.kicker, kickerInk: n.kickerInk, badge: n.badge, badgeInk: n.badgeInk, badgeLine: n.badgeLine };
 }
 const Qi = "var(--slatebox-board-display-font, var(--slatebox-board-font, system-ui, sans-serif))";
-function Cr(e, t, n, r, o = !0) {
+function Or(e, t, n, r, o = !0) {
 const i = e.split(/\s+/).filter(Boolean), d = [];
 let u = "";
 for (const b of i) {
@@ -2306,24 +2306,24 @@ for (; y.length > 1 && pt(y + "…", t, o) > n; ) y = y.replace(/\s*\S+$/, "") |
 return f[r - 1] = y.replace(/[\s,.;:–-]+$/, "") + "…", f;
 }
 function Zl(e, t, n, r = 3) {
-let o = Cr(e, t, n, r);
+let o = Or(e, t, n, r);
 const i = o.length;
 if (i < 2 || o[i - 1].endsWith("…")) return o;
 for (let d = n - 8; d >= n / 2; d -= 8) {
-const u = Cr(e, t, d, r);
+const u = Or(e, t, d, r);
 if (u.length !== i || u[i - 1].endsWith("…")) break;
 o = u;
 }
 return o;
 }
-const Xl = "Preview · not added yet", Or = 24, jn = 6, Vl = 2.5, Lr = (e) => Math.round(Math.min(jn, Math.max(1, 0.75 / (e > 0 ? e : 1))) * 20) / 20, wo = (e, t = !1, n = 1) => Math.max(n, (t ? 40 / 24 : 1) / (e > 0 ? e : 1));
+const Xl = "Preview · not added yet", Lr = 24, jn = 6, Vl = 2.5, Mr = (e) => Math.round(Math.min(jn, Math.max(1, 0.75 / (e > 0 ? e : 1))) * 20) / 20, wo = (e, t = !1, n = 1) => Math.max(n, (t ? 40 / 24 : 1) / (e > 0 ? e : 1));
 function Rs(e, t, n = {}) {
-const r = t.x ?? 0, o = t.y ?? 0, i = Math.min(jn, Math.max(1, n.scale ?? 1)), d = i > Vl || n.lesson ? [] : Yr(e), u = n.lesson ? Or : 18, f = u * i, y = (n.lesson ? Or + 12 : 30) * i, b = (we, ce) => {
+const r = t.x ?? 0, o = t.y ?? 0, i = Math.min(jn, Math.max(1, n.scale ?? 1)), d = i > Vl || n.lesson ? [] : Jr(e), u = n.lesson ? Lr : 18, f = u * i, y = (n.lesson ? Lr + 12 : 30) * i, b = (we, ce) => {
 const ne = (n.narrow && ce <= 1 ? t.width : Math.max(t.width, n.room ?? 0)) - 4;
 if (pt(we, u * ce, !0) <= ne) return we;
 const he = Math.max(3, Math.floor(ne / (u * ce * 0.58)) - 1);
 return we.slice(0, he).replace(/\s+\S*$/, "").replace(/[\s,.;:–-]+$/, "") + "…";
-}, x = e.callout, S = !x || !!x.text, N = Math.min(i, 1.6), I = 26 * N, O = Math.round(I * 1.24), W = 1.15 * N, T = Math.max(t.width, Math.min(640, n.room ?? 0), 360) - 4, l = x ? Cr(x.text ?? e.title, I, T, 4) : [], k = b(e.title, i), C = !!n.lesson && S && !d.length && pt(e.title, f, !0) > t.width - 4 ? Zl(e.title, f, t.width - 4) : [k], E = C.join(" "), F = Math.round(f * 1.2), U = (C.length - 1) * F, $ = t.width, R = [], K = [S ? 2 + pt(b(e.title, 1), u, !0) + 14 : 2];
+}, x = e.callout, S = !x || !!x.text, N = Math.min(i, 1.6), I = 26 * N, O = Math.round(I * 1.24), W = 1.15 * N, T = Math.max(t.width, Math.min(640, n.room ?? 0), 360) - 4, l = x ? Or(x.text ?? e.title, I, T, 4) : [], k = b(e.title, i), C = !!n.lesson && S && !d.length && pt(e.title, f, !0) > t.width - 4 ? Zl(e.title, f, t.width - 4) : [k], E = C.join(" "), F = Math.round(f * 1.2), U = (C.length - 1) * F, $ = t.width, R = [], K = [S ? 2 + pt(b(e.title, 1), u, !0) + 14 : 2];
 n.narrow && d.length && (K[0] = 1 / 0, K.push(2));
 for (const we of d) {
 const ce = on(we, 1);
@@ -2361,14 +2361,14 @@ top: be,
 callout: x ? { kicker: x.kicker, y: Me, kickerK: W, kickerH: _e, kickerWidth: We, prompt: l, promptSize: I, promptLead: O, promptScale: N } : null
 };
 }
-function Mr(e, t, n = {}) {
+function Tr(e, t, n = {}) {
 const r = Rs(e, t, n), o = r.frame, i = Math.max(t.width, r.titleRight, ...r.placed.map((b) => b.x + b.width)), d = o ? o.x : 0, u = r.top, f = Math.max(o ? o.x + o.width : t.width, i), y = o ? o.y + o.height : t.height;
 return { x: d, y: u, width: f - d, height: y - u };
 }
 function Zi(e, t, n = {}) {
-const { k: r, tagK: o, placed: i, title: d, titleLines: u, titleLead: f, titleShown: y, titleY: b, titleSize: x, rowH: S, frame: N, callout: I } = Rs(e, t, n), O = !!n.lesson, W = t.x ?? 0, T = Sr(e), l = [];
+const { k: r, tagK: o, placed: i, title: d, titleLines: u, titleLead: f, titleShown: y, titleY: b, titleSize: x, rowH: S, frame: N, callout: I } = Rs(e, t, n), O = !!n.lesson, W = t.x ?? 0, T = Cr(e), l = [];
 if (N) {
-const k = Jr(N.x, N.y, N.width, N.height, 18);
+const k = Qr(N.x, N.y, N.width, N.height, 18);
 n.focused && l.push({ t: "path", d: k, color: Ie.focus, width: 12, strokeOpacity: 0.1, fill: Ie.focusTint, role: "focus-glow" }), l.push({
 t: "path",
 d: k,
@@ -2398,7 +2398,7 @@ font: Qi
 y && l.push({
 t: "text",
 x: W + 2,
-y: b + (O ? Or + 3 : 19) * r,
+y: b + (O ? Lr + 3 : 19) * r,
 text: d,
 color: T.title,
 size: x,
@@ -2428,21 +2428,21 @@ function Xi(e, t = {}) {
 const n = t.places;
 if (!n?.length || e.kind || e.lanes[0]?.station) return [];
 const r = [], o = (i) => n.find((d) => d.laneId === i);
-for (const i of Yr(e)) {
+for (const i of Jr(e)) {
 const d = i.lane ? o(i.lane) : void 0;
 if (d) {
 const { label: u, strip: f } = Ls(d.x, d.y, 0);
-r.push(...Ji(i.icon, u.x + Ft / 2, f.y + f.height / 2, "badge-" + i.lane, Sr(e)));
+r.push(...Ji(i.icon, u.x + Ft / 2, f.y + f.height / 2, "badge-" + i.lane, Cr(e)));
 }
 for (const [u, f] of i.seams ?? []) {
 const y = o(u), b = o(f);
-!y || !b || y.row !== b.row || r.push(...Ji(i.icon, (y.x + y.width + b.x) / 2, y.y + Kr + Ml / 2, "seam-" + u + ">" + f, Sr(e)));
+!y || !b || y.row !== b.row || r.push(...Ji(i.icon, (y.x + y.width + b.x) / 2, y.y + Yr + Ml / 2, "seam-" + u + ">" + f, Cr(e)));
 }
 }
 return r;
 }
 function ed(e) {
-const t = Yr(e).map((r) => r.text), n = e.callout ? e.callout.kicker + ": " + (e.callout.text ? e.callout.text + " " + e.title : e.title) : e.title;
+const t = Jr(e).map((r) => r.text), n = e.callout ? e.callout.kicker + ": " + (e.callout.text ? e.callout.text + " " + e.title : e.title) : e.title;
 return t.length ? n + ": " + t.join(", ") : n;
 }
 const Yc = `
@@ -2463,7 +2463,7 @@ b?.setAttribute("data-board-chrome", ""), b?.setAttribute("pointer-events", "non
 r?.setAttribute("data-board-badges", "");
 let o = !1, i = null;
 const d = (b) => ({ layout: b.layout, focused: b.focused, draft: b.draft, scale: b.scale, tagScale: b.tagScale, narrow: b.narrow, places: b.places, room: b.room, ...b.lesson && { lesson: !0 } }), u = (b, x) => {
-const S = Mr(b.board, b.size, x);
+const S = Tr(b.board, b.size, x);
 return { x: b.origin.x + S.x, y: b.origin.y + S.y, width: S.width, height: S.height };
 }, f = (b) => ({ ...d(b), focused: !1, draft: !1, scale: 1, tagScale: 1 }), y = {
 get scope() {
@@ -2474,7 +2474,7 @@ return !!i?.draft;
 },
 box(b) {
 if (!i) return null;
-const x = Math.min(i.maxScale ?? jn, Lr(b));
+const x = Math.min(i.maxScale ?? jn, Mr(b));
 return u(i, { ...d(i), scale: x, tagScale: i.maxScale === 1 ? 1 : wo(b, !!(i.narrow && !i.draft), x) });
 },
 plainBox() {
@@ -2515,21 +2515,21 @@ o = !0, es(e).delete(y), n?.remove(), r?.remove();
 }
 };
 }
-const Tr = "handle-_link-", Er = "handle-_route-", qn = 40, _s = 44;
-function dr(e) {
+const Er = "handle-_link-", $r = "handle-_route-", qn = 40, _s = 44;
+function cr(e) {
 const t = Number.isFinite(e) && e > 0 ? e : 1;
 return Math.min(160, Math.max(qn, Math.ceil(_s / t)));
 }
 function Ws(e) {
-if (e.startsWith(Tr)) return { kind: "link", from: e.slice(Tr.length) };
-if (e.startsWith(Er)) {
-const [t, n] = e.slice(Er.length).split("~");
+if (e.startsWith(Er)) return { kind: "link", from: e.slice(Er.length) };
+if (e.startsWith($r)) {
+const [t, n] = e.slice($r.length).split("~");
 return t && n ? { kind: "route", from: t, to: n } : null;
 }
 return null;
 }
 const zs = (e) => !!e.lanes[0]?.station, Nt = (e, t) => e.lanes.find((n) => n.id === t)?.label ?? t;
-function Qr(e) {
+function Zr(e) {
 const { places: t } = lt(e);
 return new Map(t.map((n) => [n.laneId, { x: n.x + 2, y: n.y, width: n.width - 4, height: n.height }]));
 }
@@ -2539,7 +2539,7 @@ return { x: r + i * y + i / b * n, y: o + d * y + d / b * n };
 }
 function js(e) {
 if (!zs(e)) return [];
-const t = Qr(e), n = [];
+const t = Zr(e), n = [];
 for (const r of e.lanes) {
 const o = t.get(r.id);
 if (o)
@@ -2553,13 +2553,13 @@ n.push({ key: r.id + ">" + i, from: r.id, to: i, x1: y.x, y1: y.y, x2: b.x, y2: 
 return n;
 }
 function nd(e, t) {
-for (const [n, r] of Qr(e))
+for (const [n, r] of Zr(e))
 if (t.x >= r.x && t.x <= r.x + r.width && t.y >= r.y && t.y <= r.y + r.height) return n;
 return null;
 }
 function qs(e, t, n = qn) {
 if (!zs(e)) return [];
-const r = Qr(e), o = n / qn, i = (u, f, y, b, x) => ({ options: {
+const r = Zr(e), o = n / qn, i = (u, f, y, b, x) => ({ options: {
 id: u,
 name: b,
 text: x ? "+" : "",
@@ -2577,10 +2577,10 @@ fontSize: Math.round(22 * o)
 }, relationships: { associations: [] } }), d = [];
 for (const u of e.lanes) {
 const f = r.get(u.id);
-f && d.push(i(Tr + u.id, f.x + f.width, f.y + f.height, "Draw a path from " + u.label, !0));
+f && d.push(i(Er + u.id, f.x + f.width, f.y + f.height, "Draw a path from " + u.label, !0));
 }
 for (const u of js(e))
-d.push(i(Er + u.from + "~" + u.to, u.x2, u.y2, "End of the path from " + Nt(e, u.from) + " to " + Nt(e, u.to), !1));
+d.push(i($r + u.from + "~" + u.to, u.x2, u.y2, "End of the path from " + Nt(e, u.from) + " to " + Nt(e, u.to), !1));
 return d;
 }
 function od(e, t) {
@@ -2618,12 +2618,12 @@ n.push({ t: "text", x: u, y: f, text: t.clamp.text, color: Pn.refuse, size: 13, 
 return n;
 }
 let Bs = null;
-const $r = /* @__PURE__ */ new Set();
+const Nr = /* @__PURE__ */ new Set();
 function Jc(e) {
 Bs = e;
-for (const t of $r) t();
+for (const t of Nr) t();
 }
-const ns = "#1f7a5c", os = "#5b9a85", cr = "#c2410c", ad = "#a8761b", ld = {
+const ns = "#1f7a5c", os = "#5b9a85", ur = "#c2410c", ad = "#a8761b", ld = {
 diamond: "diamond",
 rhombus: "diamond",
 ellipse: "oval",
@@ -2640,7 +2640,7 @@ rarrow: "arrow",
 larrow: "arrow",
 arrow: "arrow",
 stickynote: "sticky note"
-}, rs = { canMove: !1, canSelect: !1 }, ur = "A card's line joins notes and cards on its own board.", $n = /* @__PURE__ */ new WeakMap();
+}, rs = { canMove: !1, canSelect: !1 }, fr = "A card's line joins notes and cards on its own board.", $n = /* @__PURE__ */ new WeakMap();
 function dd(e) {
 const t = /^(lane|card|caption|column|image|handle|gauge)-(.+)$/.exec(e);
 return t ? { kind: t[1], key: t[2] } : null;
@@ -2670,12 +2670,12 @@ he = null, z || Y(O ?? o);
 let Ne = Promise.resolve(), Xe = null, ge = as(n.layout, E), ve = ge;
 const fn = { ...n.style, ...E && { lesson: !0 } };
 let He = /* @__PURE__ */ new Map(), Ge = /* @__PURE__ */ new Set(), Ut = null, Ue = !1, Gn = n.controls ?? "off", Pt = null, Ro = null;
-const ri = () => Xt();
-$r.add(ri);
-let hn = dr(1), Un = null, Kt = null, ot = null, Kn = !1;
+const ii = () => Xt();
+Nr.add(ii);
+let hn = cr(1), Un = null, Kt = null, ot = null, Kn = !1;
 const ze = /* @__PURE__ */ new Map();
 ft(o);
-const ee = n.origin ? { x: n.origin.x, y: n.origin.y } : cd(e), Yn = r ? r + ":" : "", Ke = (s) => Ee.get(s) ?? (Yn ? s.startsWith(Yn) ? s.slice(Yn.length) : null : s), ii = (s) => ye(s)?.kind === "column" && !/^column-q-/.test(Ke(s) ?? ""), ye = (s) => {
+const ee = n.origin ? { x: n.origin.x, y: n.origin.y } : cd(e), Yn = r ? r + ":" : "", Ke = (s) => Ee.get(s) ?? (Yn ? s.startsWith(Yn) ? s.slice(Yn.length) : null : s), _o = (s) => ye(s)?.kind === "column" && !/^column-q-/.test(Ke(s) ?? ""), ye = (s) => {
 const a = Ke(s);
 return a === null ? null : dd(a);
 };
@@ -2720,17 +2720,17 @@ console.warn("WORKSHOP: avoid threw; the note stays where it was let go", c);
 return a.some((c) => [c.x, c.y, c.width, c.height].every(Number.isFinite) && s.x < c.x + c.width && s.x + s.width > c.x && s.y < c.y + c.height && s.y + s.height > c.y);
 }
 function wa(s, a) {
-const c = [...$n.get(e) ?? []].filter((g) => g !== jo);
+const c = [...$n.get(e) ?? []].filter((g) => g !== qo);
 if (!c.length) return null;
-const { id: h, note: m } = Si(s, a), p = { id: h, options: m }, w = pr(o, s).some((g) => o.cards.some((v) => v.id !== s && (v.id === g.parentId || v.id === g.childId)));
+const { id: h, note: m } = Si(s, a), p = { id: h, options: m }, w = mr(o, s).some((g) => o.cards.some((v) => v.id !== s && (v.id === g.parentId || v.id === g.childId)));
 for (const g of c) {
 let v = null;
 try {
 v = g.verdict(p, a);
-} catch (L) {
-console.warn("WORKSHOP: another board could not say whether it takes the card", L);
+} catch (M) {
+console.warn("WORKSHOP: another board could not say whether it takes the card", M);
 }
-if (v) return { board: g, ...v, reason: w ? ur : v.reason };
+if (v) return { board: g, ...v, reason: w ? fr : v.reason };
 }
 return null;
 }
@@ -2744,20 +2744,20 @@ v = s.take(m, h, w);
 console.warn("WORKSHOP: another board could not take the card", _);
 }
 if (v === "taken") return;
-const L = Math.round(w.x), M = Math.round(w.y);
-m.position?.(L, M, () => e.updateSelectionResizeRotate?.(), void 0, Tn() ? 0 : 180), e.broadcast?.("onNodesMove", { nodeOptions: [ar({ ...m.options, x: L, y: M })] });
+const M = Math.round(w.x), L = Math.round(w.y);
+m.position?.(M, L, () => e.updateSelectionResizeRotate?.(), void 0, Tn() ? 0 : 180), e.broadcast?.("onNodesMove", { nodeOptions: [lr({ ...m.options, x: M, y: L })] });
 };
 !p || typeof p.then != "function" ? g() : p.then((v) => {
 v === !0 && !z && g();
 }, () => {
 });
 }
-const kt = Gl({ slate: e, kit: i, origin: ee, owned: D, drawn: _e, noteId: pe, notesOf: Xo }), _o = (s) => {
+const kt = Gl({ slate: e, kit: i, origin: ee, owned: D, drawn: _e, noteId: pe, notesOf: Vo }), Wo = (s) => {
 const a = s.target?.closest?.("[data-node-id]")?.getAttribute("data-node-id");
-!a || !D.has(a) || ye(a)?.kind !== "card" || (e.element?.removeEventListener?.("pointerover", _o), mo().catch(() => {
+!a || !D.has(a) || ye(a)?.kind !== "card" || (e.element?.removeEventListener?.("pointerover", Wo), mo().catch(() => {
 }));
 };
-e.element?.addEventListener?.("pointerover", _o);
+e.element?.addEventListener?.("pointerover", Wo);
 let re = null, je = null, Rt = null;
 function mn(s) {
 return !o.cards.find((c) => c.id === s) || z || J || O || C && !F(s) || C && K(s) ? !1 : C || !rt();
@@ -2855,9 +2855,9 @@ if (re?.via !== "key") return;
 const a = s.relatedTarget?.closest?.("[data-node-id]")?.getAttribute("data-node-id");
 a && D.has(a) && ye(a)?.kind === "card" || bt();
 };
-let Wo = null;
+let zo = null;
 const ci = (s) => {
-if (s.key !== "Escape" || re?.via !== "tap" || V || H || Wo === s) return;
+if (s.key !== "Escape" || re?.via !== "tap" || V || H || zo === s) return;
 const a = s.target, c = e.element?.ownerDocument?.body;
 a && a !== c && a !== c?.parentNode && !e.element?.contains?.(a) || bt(!0);
 };
@@ -2907,11 +2907,11 @@ if (I) {
 const { follow: w, name: g } = I, v = w(ut(a));
 if (I = null, Z(n.onPreview, null), v.refusal) {
 Le(g, v.refusal), Y(o), e.announce?.(v.refusal), Z(n.onRefuse, { laneId: null, reason: v.refusal });
-const M = v.override && is(v.override.edit);
-M && Sn(M, o.cards.find((_) => _.id === M)?.laneId ?? "", v.refusal, v.override);
+const L = v.override && is(v.override.edit);
+L && Sn(L, o.cards.find((_) => _.id === L)?.laneId ?? "", v.refusal, v.override);
 } else oo(v.next, {}) || Y(o);
-const L = Vo(o, Ke(s.id));
-return L ? { accept: !0, settle: L } : { accept: !1 };
+const M = er(o, Ke(s.id));
+return M ? { accept: !0, settle: M } : { accept: !1 };
 }
 if (!H) return { accept: !1 };
 const { cardId: c, evaluate: h } = H, m = Zn(c, a, h), p = o.cards.find((w) => w.id === c);
@@ -2919,16 +2919,16 @@ if (H = null, wn = null, Z(n.onPreview, null), m.kind === "candidate" && i) {
 if (!oo(m.next, { cardId: c, laneId: m.laneId }, c))
 return Y(o, { skip: c }), { accept: !1 };
 m.said && (Le("card-" + c, m.said), e.announce?.(m.said));
-const w = Vo(o, Ke(s.id));
+const w = er(o, Ke(s.id));
 return w ? { accept: !0, settle: w } : { accept: !0 };
 }
 if (m.kind === "candidate") {
 o = m.next, Y(o, { skip: c });
-const w = o.lanes.find((L) => L.id === m.laneId);
+const w = o.lanes.find((M) => M.id === m.laneId);
 e.announce?.(`${ie(p)} moved to ${w.label}. ${Lt(o, w.id)}.`);
 const g = o.rank?.lane === m.laneId ? { index: se().rankOrder(o).indexOf(c) } : {};
 Z(n.onChange, Qe(o), { cardId: c, laneId: m.laneId, ...g });
-const v = Vo(o, Ke(s.id));
+const v = er(o, Ke(s.id));
 return v ? { accept: !0, settle: v } : { accept: !0 };
 }
 if (m.kind === "refused") {
@@ -2938,7 +2938,7 @@ const g = s?.id;
 g && setTimeout(() => {
 z || e.effect?.(g, "shake");
 }, 200), m.near && Le("card-" + c, m.reason), i ? m.override && Sn(c, m.laneId, m.reason, m.override) : m.near || Sn(c, m.laneId, m.reason);
-} else if (m.kind === "outside" && hr() && !rt() && !C) {
+} else if (m.kind === "outside" && pr() && !rt() && !C) {
 const w = go(o, c);
 if (!w) {
 const g = { x: s.options.x ?? 0, y: s.options.y ?? 0, width: s.options.width ?? 228, height: s.options.height ?? 76 }, v = wa(c, a);
@@ -2946,8 +2946,8 @@ if (v?.reason)
 return Y(o, { skip: c }), v.board.flash(v.laneId, v.reason), e.announce?.(`${ie(p)} can't go in ${v.laneLabel}. ${v.reason} It stays where it was.`), Z(n.onRefuse, { cardId: c, laneId: null, reason: v.reason }), { accept: !1 };
 if (v)
 return ga(v.board, c, g, a), { accept: !0 };
-const L = ma(g);
-return Vn(c, L ? pn(g) : g, L ? " It was let go on another board, so it waits just past that board." : ""), { accept: !0 };
+const M = ma(g);
+return Vn(c, M ? pn(g) : g, M ? " It was let go on another board, so it waits just past that board." : ""), { accept: !0 };
 }
 Y(o, { skip: c }), e.announce?.(w), Z(n.onRefuse, { cardId: c, laneId: null, reason: w });
 } else
@@ -2974,7 +2974,7 @@ const B = lo(o).get(h.key), q = Ki(B, a === eo(h.key, !0) ? "" : a), le = te.get
 return q === le ? (Y(o), !1) : (q ? te.set(h.key, q) : te.delete(h.key), e.announce?.(q ? B.private ? "Your answer is kept for you alone." : "Your answer is kept." : "Your answer is cleared."), Z(n.onChange, Qe(o), { cardId: h.key, write: { cardId: h.key, text: q } }), Y(o), eo(h.key));
 }
 if (!h || J || O || C) return !1;
-const m = h.kind === "card" ? Wr(o.cards.find((B) => B.id === h.key) ?? {}) : null;
+const m = h.kind === "card" ? zr(o.cards.find((B) => B.id === h.key) ?? {}) : null;
 m && (a = a.split(`
 `).filter((B) => B.trim() !== m).join(`
 `));
@@ -2983,8 +2983,8 @@ const w = h.kind === "card" ? lo(o).get(h.key) : void 0;
 w && (p = Ki({ ...w, private: !1 }, p));
 const g = h.kind === "lane" ? o.lanes.find((B) => B.id === h.key)?.label : void 0;
 g && p.endsWith("…") && g !== p && g.startsWith(p.slice(0, -1).trimEnd()) && (p = g);
-const v = [], L = me(o), M = L && h.kind === "card" ? Ze(L).renamed(o, h.key, p) : null;
-M && (p = M.label, v.push(...M.edits));
+const v = [], M = me(o), L = M && h.kind === "card" ? Ze(M).renamed(o, h.key, p) : null;
+L && (p = L.label, v.push(...L.edits));
 const _ = h.kind === "lane" ? { laneId: h.key, label: p } : { cardId: h.key, label: p };
 v.unshift(h.kind === "lane" ? { kind: "rename_lane", lane: { id: h.key }, label: p } : { kind: "rename_card", card: { id: h.key }, label: p });
 const X = et(o, v);
@@ -2995,7 +2995,7 @@ return e.announce?.(`${c} keeps its name. ${B}`), Z(n.onRefuse, { ...h.kind === 
 if (JSON.stringify(X.workshop) === JSON.stringify(o))
 return Y(o), !1;
 const j = h.kind === "card";
-return j && e.beginHostStep?.(), o = X.workshop, h.kind === "card" && we.set(h.key, p), j && e.endHostStep?.(), Y(o), e.announce?.(M ? X.report.edits.map((B) => B.said).join(" ") : `${c} renamed to ${p}.`), Z(n.onChange, Qe(o), { rename: _, ...i ? { edits: v } : {} }), M ? !1 : p;
+return j && e.beginHostStep?.(), o = X.workshop, h.kind === "card" && we.set(h.key, p), j && e.endHostStep?.(), Y(o), e.announce?.(L ? X.report.edits.map((B) => B.said).join(" ") : `${c} renamed to ${p}.`), Z(n.onChange, Qe(o), { rename: _, ...i ? { edits: v } : {} }), L ? !1 : p;
 },
 onKeyDown(s, a) {
 const c = ye(s.id);
@@ -3011,16 +3011,16 @@ const h = i?.keyChoices?.(o, Ke(s.id), a.key);
 if (h) {
 a.preventDefault();
 const w = [], g = [];
-for (const M of typeof h == "string" ? [] : h) {
-const _ = et(o, M.edits);
-"refused" in _ ? g.push(`${M.said}: ${_.refused.reason}`) : w.push({ ...M, next: _.workshop, done: _.report.edits.map((X) => X.said).join(" ") });
+for (const L of typeof h == "string" ? [] : h) {
+const _ = et(o, L.edits);
+"refused" in _ ? g.push(`${L.said}: ${_.refused.reason}`) : w.push({ ...L, next: _.workshop, done: _.report.edits.map((X) => X.said).join(" ") });
 }
 if (!w.length)
 return e.announce?.(typeof h == "string" ? h : g.join(" ")), !0;
 const v = ke && ke.node === s.id ? (ke.at + 1) % w.length : 0;
 ke = { node: s.id, key: a.key.toLowerCase(), choices: w, at: v }, Y(w[v].next), Z(n.onPreview, w[v].next);
-const L = w.length > 1 ? ` (${v + 1} of ${w.length}). Press ${a.key.toUpperCase()} for the next,` : ". Press";
-return e.announce?.(`${w[v].said}${L} Enter to make it, Escape to cancel.`), !0;
+const M = w.length > 1 ? ` (${v + 1} of ${w.length}). Press ${a.key.toUpperCase()} for the next,` : ". Press";
+return e.announce?.(`${w[v].said}${M} Enter to make it, Escape to cancel.`), !0;
 }
 const m = i?.keyEdit?.(o, Ke(s.id), { key: a.key, shiftKey: a.shiftKey });
 if (m) {
@@ -3051,10 +3051,10 @@ a.preventDefault();
 const { laneId: w, next: g, spot: v } = V;
 if (V = null, w === null)
 return Z(n.onPreview, null), Vn(p.id, v), !0;
-const L = o;
+const M = o;
 o = g, Y(o), vt(w), Z(n.onPreview, null);
-const M = o.lanes.find((_) => _.id === w);
-return e.announce?.(`${ie(p)} moved to ${M.label}. ${Lt(o, w)}.`), Z(n.onChange, Qe(o), { cardId: p.id, laneId: w, ...i ? { edits: i.editsBetween(L, o) } : {} }), !0;
+const L = o.lanes.find((_) => _.id === w);
+return e.announce?.(`${ie(p)} moved to ${L.label}. ${Lt(o, w)}.`), Z(n.onChange, Qe(o), { cardId: p.id, laneId: w, ...i ? { edits: i.editsBetween(M, o) } : {} }), !0;
 }
 return a.key === "Escape" ? (a.preventDefault(), xt(), e.announce?.(`Move cancelled. ${ie(p)} stays where it was.`), !0) : !1;
 },
@@ -3074,118 +3074,118 @@ Jt();
 Ye.onKeyDown = (s, a) => {
 const c = ye(s?.id);
 if (a.key === "Escape" && re?.via === "tap" && !V && !H && !ke && !I && c?.kind === "card" && c.key === re.cardId)
-return Wo = a, bt(!0), !0;
+return zo = a, bt(!0), !0;
 const h = ba.call(Ye, s, a);
-return h && a.key === "Escape" && (Wo = a), h;
+return h && a.key === "Escape" && (zo = a), h;
 }, Ye.onFreeMove = (s, a) => {
-if (!yn() || s.options?.isComment) return qo();
+if (!yn() || s.options?.isComment) return Bo();
 const c = kn(a), h = bn(s), m = vn(s), p = o.lanes.filter((v) => !m && jt(o, v.id, h) === null).map((v) => v.id), w = c && i?.noteUnder?.(o, ut(a), ge);
-w && (h.under = w), Zo(h, a);
+w && (h.under = w), Xo(h, a);
 const g = c ? m ?? jt(o, c, h) : null;
 be && be.noteId === s.id && be.laneId === c && be.refusal === g || (be = { noteId: s.id, laneId: c, refusal: g, open: p }, dt());
 }, Ye.onFreeDrop = (s, a, c) => {
-if (qo(), !yn() || s.options?.isComment) return;
+if (Bo(), !yn() || s.options?.isComment) return;
 const h = kn(a);
 if (!h) return;
 const m = bn(s), p = i?.noteUnder?.(o, ut(a), ge);
-p && (m.under = p), Qo(m, a), Zo(m, a);
+p && (m.under = p), Zo(m, a), Xo(m, a);
 const w = o.lanes.find((v) => v.id === h), g = vn(s) ?? jt(o, h, m);
-return g ? (Ae(!1), ne = { laneId: h, reason: g, timer: setTimeout(() => Ae(), 1500) }, dt(), e.announce?.(`${Bo(m.label)} can't go in ${w.label}. ${g}`), Z(n.onRefuse, { noteId: s.id, laneId: h, reason: g }), "refused") : (Ho([{ node: s, offer: m, from: c }], h), "taken");
+return g ? (Ae(!1), ne = { laneId: h, reason: g, timer: setTimeout(() => Ae(), 1500) }, dt(), e.announce?.(`${Fo(m.label)} can't go in ${w.label}. ${g}`), Z(n.onRefuse, { noteId: s.id, laneId: h, reason: g }), "refused") : (Go([{ node: s, offer: m, from: c }], h), "taken");
 }, Ye.onFreeGroupDrop = (s, a, c) => {
-if (qo(), !yn() || s.some((g) => g.options?.isComment)) return;
+if (Bo(), !yn() || s.some((g) => g.options?.isComment)) return;
 const h = kn(a);
 if (!h) return;
-const m = o.lanes.find((g) => g.id === h), p = s.map((g) => ({ node: g, offer: Qo(bn(g), a) })), w = Oa(p, h);
+const m = o.lanes.find((g) => g.id === h), p = s.map((g) => ({ node: g, offer: Zo(bn(g), a) })), w = Oa(p, h);
 if (w) {
-Ae(!1), ne = { laneId: h, reason: w, timer: setTimeout(() => Ae(), 1500) }, dt(), e.announce?.(`${ki(p.map((g) => Bo(g.offer.label)))} can't go in ${m.label}. ${w}`);
+Ae(!1), ne = { laneId: h, reason: w, timer: setTimeout(() => Ae(), 1500) }, dt(), e.announce?.(`${ki(p.map((g) => Fo(g.offer.label)))} can't go in ${m.label}. ${w}`);
 for (const { node: g } of p) Z(n.onRefuse, { noteId: g.id, laneId: h, reason: w });
 return "refused";
 }
-return Ho(p.map((g, v) => ({ ...g, from: c?.[v] })), h), "taken";
+return Go(p.map((g, v) => ({ ...g, from: c?.[v] })), h), "taken";
 }, Ye.onFreeTextCommit = (s) => {
 if (!yn() || s.options?.isComment || !e.nodes.one(s.id)) return;
 const a = s.options ?? {}, c = { x: (a.x ?? 0) + (a.width ?? 0) / 2, y: (a.y ?? 0) + (a.height ?? 0) / 2 }, h = kn(c);
 if (!h) return;
-const m = Qo(bn(s), c), p = o.lanes.find((_) => _.id === h), w = vn(s) ?? jt(o, h, m);
+const m = Zo(bn(s), c), p = o.lanes.find((_) => _.id === h), w = vn(s) ?? jt(o, h, m);
 if (!w) {
-Ho([{ node: s, offer: m }], h);
+Go([{ node: s, offer: m }], h);
 return;
 }
-Ae(!1), ne = { laneId: h, reason: w, timer: setTimeout(() => Ae(), 1500) }, dt(), e.announce?.(`${Bo(m.label)} can't go in ${p.label}. ${w} It is beside the board.`), Z(n.onRefuse, { noteId: s.id, laneId: h, reason: w });
-const { width: g } = ft(o), v = pn({ x: ee.x + g + 32, y: a.y ?? ee.y, width: a.width ?? 0, height: a.height ?? 0 }), L = Math.round(v.x), M = Math.round(v.y);
-s.position(L, M, () => e.updateSelectionResizeRotate?.(), void 0, Tn() ? 0 : 180), e.broadcast?.("onNodesMove", { nodeOptions: [ar({ ...s.options, x: L, y: M })] });
+Ae(!1), ne = { laneId: h, reason: w, timer: setTimeout(() => Ae(), 1500) }, dt(), e.announce?.(`${Fo(m.label)} can't go in ${p.label}. ${w} It is beside the board.`), Z(n.onRefuse, { noteId: s.id, laneId: h, reason: w });
+const { width: g } = ft(o), v = pn({ x: ee.x + g + 32, y: a.y ?? ee.y, width: a.width ?? 0, height: a.height ?? 0 }), M = Math.round(v.x), L = Math.round(v.y);
+s.position(M, L, () => e.updateSelectionResizeRotate?.(), void 0, Tn() ? 0 : 180), e.broadcast?.("onNodesMove", { nodeOptions: [lr({ ...s.options, x: M, y: L })] });
 }, Ye.undoState = () => ({ cards: o.cards.map((s) => ({ ...s })), pairs: [...$e], lines: (o.lines ?? []).map((s) => ({ ...s })) }), Ye.onUndoRestore = (s, a) => {
 if (z) return;
 const c = new Map((s?.cards ?? []).map((p) => [p.id, p])), h = new Map(s?.pairs ?? []), m = (p) => $e.get(p) ?? h.get(p) ?? p;
 for (const p of a.added) {
-const w = m(p), g = o.cards.find((L) => L.id === w);
+const w = m(p), g = o.cards.find((M) => M.id === w);
 if (!g || c.has(w)) continue;
-o = de({ ...o, cards: o.cards.filter((L) => L !== g), lines: en(o.lines, w, p) }), Y(o);
+o = de({ ...o, cards: o.cards.filter((M) => M !== g), lines: en(o.lines, w, p) }), Y(o);
 const v = Z(n.onChange, Qe(o), { cardId: w, cardToNote: { noteId: p }, via: "undo" });
-e.holdTrade?.(p, v), fr(v);
+e.holdTrade?.(p, v), hr(v);
 }
 for (const p of a.removed) {
 const w = m(p), g = c.get(w);
 if (!g || o.cards.some((q) => q.id === w)) continue;
-const v = (s?.lines ?? []).filter((q) => q.parentId === w || q.childId === w), L = jr(o, g), M = {
+const v = (s?.lines ?? []).filter((q) => q.parentId === w || q.childId === w), M = qr(o, g), L = {
 id: w,
-label: L,
+label: M,
 ...g.look ? { look: g.look } : {},
 ...g.asNote ? { asNote: g.asNote } : {},
 ...v.length ? { lines: v } : {}
-}, _ = [g.laneId, ...o.lanes.map((q) => q.id)].find((q) => Nn(o, q, M));
+}, _ = [g.laneId, ...o.lanes.map((q) => q.id)].find((q) => Nn(o, q, L));
 if (!_) {
 e.announce?.(`${ie(g)} could not go back on the board: there is no room for it.`);
 continue;
 }
-o = Pa(Nn(o, _, M), w, s?.cards ?? []), w !== p && $e.set(p, w), Y(o);
+o = Pa(Nn(o, _, L), w, s?.cards ?? []), w !== p && $e.set(p, w), Y(o);
 const X = o.cards.findIndex((q) => q.id === w), j = o.cards.slice(X + 1).find((q) => q.laneId === _)?.id, B = Z(n.onChange, Qe(o), { cardId: w, laneId: _, noteToCard: {
 noteId: p,
-label: L,
+label: M,
 ...g.look ? { look: g.look } : {},
 ...g.asNote ? { asNote: g.asNote } : {},
 ...j ? { before: j } : {},
 ...v.length ? { lines: en(v, w, p) } : {}
 }, via: "undo" });
-e.holdTrade?.(p, B), fr(B);
+e.holdTrade?.(p, B), hr(B);
 }
 for (const p of c.values()) {
-const w = o.cards.find((L) => L.id === p.id);
+const w = o.cards.find((M) => M.id === p.id);
 if (!w || w.label === p.label || we.get(p.id) !== w.label) continue;
 const g = [{ kind: "rename_card", card: { id: p.id }, label: p.label }], v = et(o, g);
 "refused" in v || (o = v.workshop, we.set(p.id, p.label), Y(o), e.announce?.(`${ie(w)} is called ${ie(p)} again.`), Z(n.onChange, Qe(o), { rename: { cardId: p.id, label: p.label }, ...i ? { edits: g } : {}, via: "undo" }));
 }
 Array.isArray(s?.lines) && Na(s.lines);
 };
-let zo = !1;
+let jo = !1;
 Ye.onNodeAdded = (s) => {
 z || D.get(s.id) === s || (Ui(o)?.notes?.includes(s.id) && (ct.delete(s.id), queueMicrotask(() => {
 z || Promise.resolve(s.ready).then(() => {
-z || Go(Cn ?? o);
+z || Uo(Cn ?? o);
 }, () => {
 });
-})), !zo && (o.lines ?? []).some((a) => a.parentId === s.id || a.childId === s.id) && (zo = !0, queueMicrotask(() => {
-zo = !1, z || dt();
+})), !jo && (o.lines ?? []).some((a) => a.parentId === s.id || a.childId === s.id) && (jo = !0, queueMicrotask(() => {
+jo = !1, z || dt();
 })));
 }, Ye.onLine = (s, a) => {
 z || queueMicrotask(() => {
 z || Ea(s, a);
 });
 };
-const va = e.setDragPolicy(Ye), jo = {
+const va = e.setDragPolicy(Ye), qo = {
 verdict(s, a) {
 if (!yn()) return null;
 const c = kn(a);
 if (!c) return null;
 const h = bn(s), m = i?.noteUnder?.(o, ut(a), ge);
-return m && (h.under = m), Zo(h, a), { laneId: c, laneLabel: o.lanes.find((p) => p.id === c).label, reason: vn(s) ?? jt(o, c, h) };
+return m && (h.under = m), Xo(h, a), { laneId: c, laneLabel: o.lanes.find((p) => p.id === c).label, reason: vn(s) ?? jt(o, c, h) };
 },
 take: (s, a, c) => Ye.onFreeDrop?.(s, a, c),
 flash(s, a) {
 z || !o.lanes.some((c) => c.id === s) || (Ae(!1), ne = { laneId: s, reason: a, timer: setTimeout(() => Ae(), 1500) }, dt());
 }
 };
-$n.has(e) || $n.set(e, /* @__PURE__ */ new Set()), $n.get(e).add(jo);
+$n.has(e) || $n.set(e, /* @__PURE__ */ new Set()), $n.get(e).add(qo);
 const xa = !!(n.onSelect || u || n.onRuleEdit), Ia = e.onSelectionChange?.(() => {
 if (re && !Rt) {
 const s = e.getSelectedNodes?.() ?? [];
@@ -3260,28 +3260,28 @@ return s.card && mn(s.card) && Jn(s.card, "tap"), !1;
 }
 e.element?.addEventListener?.("pointerdown", fi, !0), e.element?.ownerDocument?.addEventListener?.("pointerup", hi, !0), e.element?.ownerDocument?.addEventListener?.("pointercancel", pi, !0), qa(), Y(o, { animate: !1 });
 function Zn(s, a, c) {
-const h = o.cards.find((M) => M.id === s);
+const h = o.cards.find((L) => L.id === s);
 if (!h) return { kind: "outside" };
 if (i) {
-const M = ut(a), _ = i.refusalAt(o, s, H?.grab ?? { x: 0, y: 0 }, M, ge);
+const L = ut(a), _ = i.refusalAt(o, s, H?.grab ?? { x: 0, y: 0 }, L, ge);
 if (_ && !_.lands) return { kind: "refused", laneId: _.laneId, reason: _.reason, ..._.override && { override: _.override } };
-const { width: X, height: j } = ft(o), B = M.y >= 0 && M.y <= j;
-if (_?.override && B && (M.x < -40 || M.x > X + 40)) return { kind: "refused", laneId: _.laneId, reason: _.reason, override: _.override };
-if (M.x < -40 || M.y < -40 || M.x > X + 40 || M.y > j + 40) return { kind: "outside" };
+const { width: X, height: j } = ft(o), B = L.y >= 0 && L.y <= j;
+if (_?.override && B && (L.x < -40 || L.x > X + 40)) return { kind: "refused", laneId: _.laneId, reason: _.reason, override: _.override };
+if (L.x < -40 || L.y < -40 || L.x > X + 40 || L.y > j + 40) return { kind: "outside" };
 let q = o;
 try {
-q = c?.(M) ?? o;
+q = c?.(L) ?? o;
 } catch (le) {
 console.warn("WORKSHOP: the board kit's chooser threw", le);
 }
 return JSON.stringify(q) === JSON.stringify(o) ? _ ? { kind: "refused", laneId: _.laneId, reason: _.reason, near: !0, ..._.override && { override: _.override } } : { kind: "home" } : { kind: "candidate", laneId: q.cards.find((le) => le.id === s)?.laneId ?? h.laneId, next: q, ..._ && { said: _.reason } };
 }
-const m = o.lanes.map((M) => D.get(pe(ae.column(M.id)))).filter(Boolean), p = e.hitTestNodes(a, m, { padding: 6 }), w = p ? ye(p.id).key : null;
+const m = o.lanes.map((L) => D.get(pe(ae.column(L.id)))).filter(Boolean), p = e.hitTestNodes(a, m, { padding: 6 }), w = p ? ye(p.id).key : null;
 if (!w) return { kind: "outside" };
 if (o.rank?.lane === w) {
-const M = Aa(s, w, a);
-if (w === h.laneId) return M === o ? { kind: "home" } : { kind: "candidate", laneId: w, next: M };
-if (M) return { kind: "candidate", laneId: w, next: M };
+const L = Aa(s, w, a);
+if (w === h.laneId) return L === o ? { kind: "home" } : { kind: "candidate", laneId: w, next: L };
+if (L) return { kind: "candidate", laneId: w, next: L };
 }
 if (w === h.laneId) return { kind: "home" };
 const g = $t(o, s, w);
@@ -3290,14 +3290,14 @@ if (!c) return { kind: "candidate", laneId: w, next: g };
 let v = null;
 try {
 v = c({ x: a.x - ee.x, y: a.y - ee.y });
-} catch (M) {
-return console.warn("WORKSHOP: the candidate chooser threw; using the lane under the pointer", M), { kind: "candidate", laneId: w, next: g };
+} catch (L) {
+return console.warn("WORKSHOP: the candidate chooser threw; using the lane under the pointer", L), { kind: "candidate", laneId: w, next: g };
 }
-const L = v?.cards.find((M) => M.id === s)?.laneId;
-return !v || !L || L === h.laneId ? { kind: "home" } : { kind: "candidate", laneId: L, next: v };
+const M = v?.cards.find((L) => L.id === s)?.laneId;
+return !v || !M || M === h.laneId ? { kind: "home" } : { kind: "candidate", laneId: M, next: v };
 }
 function Aa(s, a, c) {
-const h = o.cards.find((p) => p.id === s).laneId === a ? o : $t(o, s, a), m = h && lt(o, { layout: ge, rows: Uo() }).places.find((p) => p.laneId === a);
+const h = o.cards.find((p) => p.id === s).laneId === a ? o : $t(o, s, a), m = h && lt(o, { layout: ge, rows: Ko() }).places.find((p) => p.laneId === a);
 return m ? se().rankDropped(o, h, s, ut(c).y - m.y - De.top - De.height / 2, De.row) : h;
 }
 function wi() {
@@ -3330,19 +3330,19 @@ g = j.filter((q) => q.column === B.column && (q.row - B.row) * a > 0).sort((q, l
 const j = o.lanes.findIndex((B) => B.id === w);
 g = a > 0 ? o.lanes.slice(j + 1) : o.lanes.slice(0, j).reverse();
 }
-const v = g[0] && !m.includes(g[0]) ? g[0] : null, L = v !== null && nt?.cardId === s && nt.laneId === v.id;
-if (nt = null, v && !L) {
+const v = g[0] && !m.includes(g[0]) ? g[0] : null, M = v !== null && nt?.cardId === s && nt.laneId === v.id;
+if (nt = null, v && !M) {
 const j = mt(o, s, v.id) ?? "That move is not available.", B = i ? { edit: { kind: "move_card", card: { id: s }, lane: { id: v.id } } } : void 0;
 if (!!n.confirmOverride && !J && !O && !rt() && !C && (i ? !("refused" in et(o, [{ ...B.edit, override: !0 }], { actor: { by: "check", via: "chat" } })) : Bn(o, s, v.id, { by: "check", at: (/* @__PURE__ */ new Date(0)).toISOString() }) !== null)) {
 Ae(), xt(), ne = { laneId: v.id, reason: j, timer: setTimeout(() => Ae(), 1500) }, Y(O ?? o), vt(v.id, O ?? o), e.announce?.(`${ie(h)} can't move to ${v.label} by this board's rules. ${j} Move it anyway? Cancel, then press the arrow again to pass over it.`), nt = { cardId: s, laneId: v.id }, Sn(s, v.id, j, B);
 return;
 }
 }
-const M = g.find((j) => m.includes(j)), _ = v && M ? `${ie(h)} can't go in ${v.label}: ${mt(o, s, v.id) ?? "that move is not available."} ` : "";
-if (Ae(), !M) {
+const L = g.find((j) => m.includes(j)), _ = v && L ? `${ie(h)} can't go in ${v.label}: ${mt(o, s, v.id) ?? "that move is not available."} ` : "";
+if (Ae(), !L) {
 const j = g[0];
 if (!j) {
-if (!c && hr()) {
+if (!c && pr()) {
 const q = go(o, s);
 if (q) {
 e.announce?.(q), Z(n.onRefuse, { cardId: s, laneId: null, reason: q });
@@ -3358,17 +3358,17 @@ const B = mt(o, s, j.id) ?? "That move is not available.";
 ne = { laneId: j.id, reason: B, timer: setTimeout(() => Ae(), 1500) }, Y(V?.next ?? O ?? o), vt(j.id, V?.next ?? O ?? o), e.announce?.(`${ie(h)} can't move to ${j.label}. ${B}`), Z(n.onRefuse, { cardId: s, laneId: j.id, reason: B });
 return;
 }
-if (M.id === h.laneId) {
-xt(), vt(M.id, O ?? o), e.announce?.(`${ie(h)} is back in ${M.label}.`);
+if (L.id === h.laneId) {
+xt(), vt(L.id, O ?? o), e.announce?.(`${ie(h)} is back in ${L.label}.`);
 return;
 }
-const X = $t(o, s, M.id);
-V = { cardId: s, laneId: M.id, next: X }, Y(X), vt(M.id, X), Z(n.onPreview, X), e.announce?.(`${_}${ie(h)} to ${M.label}: ${Lt(X, M.id)}. Press Enter to move it, Escape to cancel.`);
+const X = $t(o, s, L.id);
+V = { cardId: s, laneId: L.id, next: X }, Y(X), vt(L.id, X), Z(n.onPreview, X), e.announce?.(`${_}${ie(h)} to ${L.label}: ${Lt(X, L.id)}. Press Enter to move it, Escape to cancel.`);
 }
 function vt(s, a = o) {
-const c = i ? Ba(a, ae.column(s)) : lt(a, { layout: ge, rows: Uo() }).places.find((v) => v.laneId === s), h = e.canvas?.viewbox?.();
+const c = i ? Ba(a, ae.column(s)) : lt(a, { layout: ge, rows: Ko() }).places.find((v) => v.laneId === s), h = e.canvas?.viewbox?.();
 if (!c || !h || !(h.width > 0) || !(h.height > 0)) return;
-const m = 16, p = (v, L, M, _) => L + m * 2 >= _ || v - m < M ? v - m - M : v + L + m > M + _ ? v + L + m - (M + _) : 0, w = p(ee.x + c.x, c.width, h.x, h.width), g = p(ee.y + c.y, c.height, h.y, h.height);
+const m = 16, p = (v, M, L, _) => M + m * 2 >= _ || v - m < L ? v - m - L : v + M + m > L + _ ? v + M + m - (L + _) : 0, w = p(ee.x + c.x, c.width, h.x, h.width), g = p(ee.y + c.y, c.height, h.y, h.height);
 (w || g) && e.panBy?.({ x: w, y: g });
 }
 function Jt() {
@@ -3397,9 +3397,9 @@ function rt() {
 return !!(e.isReadOnly?.() || e.isCommentOnly?.());
 }
 function yn() {
-return !z && !J && !O && !H && !rt() && !C && hr();
+return !z && !J && !O && !H && !rt() && !C && pr();
 }
-function qo() {
+function Bo() {
 be && (be = null, z || dt());
 }
 function kn(s) {
@@ -3417,7 +3417,7 @@ borderWidth: a.borderWidth
 }), h = String(a.text ?? ""), m = h.replace(/\s+/g, " ").trim(), p = {};
 h.trim() !== m && h.length <= 4e3 && (p.text = h.trim()), typeof a.shape == "string" && /^[a-z]{1,24}$/i.test(a.shape) && (p.shape = a.shape);
 for (const g of ["width", "height"]) Number.isFinite(a[g]) && a[g] >= 10 && a[g] <= 4e3 && (p[g] = Math.round(a[g]));
-if (Rr(a.image)) {
+if (_r(a.image)) {
 p.image = { src: a.image };
 for (const [g, v] of [["width", "imageOrigWidth"], ["height", "imageOrigHeight"]])
 Number.isFinite(a[v]) && a[v] >= 1 && a[v] <= 2e4 && (p.image[g] = a[v]);
@@ -3434,7 +3434,7 @@ for (const h of e.nodes?.allNodes ?? [])
 if (!(h === s || c(h.id)))
 for (const m of h.relationships?.getAssociations?.() ?? [])
 m.childId === s.id && !m.targetPoint && a.set(m.id, In(m));
-for (const h of pr(o, s.id)) a.set(h.id, h);
+for (const h of mr(o, s.id)) a.set(h.id, h);
 return [...a.values()];
 }
 function ki(s) {
@@ -3459,9 +3459,9 @@ m = Nn(m, a, p);
 return null;
 }
 function vn(s) {
-if (s.options?.image && !Rr(s.options.image)) return "A note with a picture kept in the page itself stays a note.";
+if (s.options?.image && !_r(s.options.image)) return "A note with a picture kept in the page itself stays a note.";
 const a = s.options?.link;
-return a?.data && !ls({ ...a.type ? { type: a.type } : {}, data: a.data }) ? "A note with this link stays a note." : La(s) ? ur : null;
+return a?.data && !ls({ ...a.type ? { type: a.type } : {}, data: a.data }) ? "A note with this link stays a note." : La(s) ? fr : null;
 }
 function Qt(s) {
 return !!s && D.get(s.id) !== s && !!e.isDerivedNode?.(s);
@@ -3475,10 +3475,10 @@ for (const c of a.relationships?.getAssociations?.() ?? []) if (c.childId === s.
 }
 return !1;
 }
-const Bo = (s) => s || "This note", ie = (s) => bl(s) || "The empty card", bi = (s) => {
+const Fo = (s) => s || "This note", ie = (s) => bl(s) || "The empty card", bi = (s) => {
 const a = String(s ?? "").toLowerCase();
 return a === "" || a === "rectangle" || a === "roundedrectangle" ? null : ld[a] ?? "shape";
-}, Fo = (s) => (/^[aeiou]/i.test(s) ? "an " : "a ") + s, vi = (s) => {
+}, Do = (s) => (/^[aeiou]/i.test(s) ? "an " : "a ") + s, vi = (s) => {
 const a = s.flatMap((c) => {
 const h = bi(c.asNote?.shape);
 return h ? [{ card: c, word: h }] : [];
@@ -3486,12 +3486,12 @@ return h ? [{ card: c, word: h }] : [];
 if (!a.length) return "";
 if (s.length === 1) {
 const { word: c } = a[0];
-return c === "shape" ? " It had its own shape: drag it off the board to get it back." : ` It was ${Fo(c)}: drag it off the board to get its ${c} back.`;
+return c === "shape" ? " It had its own shape: drag it off the board to get it back." : ` It was ${Do(c)}: drag it off the board to get its ${c} back.`;
 }
-return " " + a.map(({ card: c, word: h }) => h === "shape" ? `${ie(c)} had its own shape` : `${ie(c)} was ${Fo(h)}`).join("; ") + ": drag a card off the board to get its shape back.";
+return " " + a.map(({ card: c, word: h }) => h === "shape" ? `${ie(c)} had its own shape` : `${ie(c)} was ${Do(h)}`).join("; ") + ": drag a card off the board to get its shape back.";
 }, Ma = (s) => {
 const a = bi(s);
-return a ? a === "shape" ? " It has its shape back." : ` It is ${Fo(a)} again.` : "";
+return a ? a === "shape" ? " It has its shape back." : ` It is ${Do(a)} again.` : "";
 };
 function xn() {
 return !z && !J && !O && !rt() && !C && Md(o);
@@ -3533,7 +3533,7 @@ return a?.kind === "card" && o.cards.some((c) => c.id === a.key) ? a.key : null;
 }
 return s.options?.isComment || Qt(s) ? null : s.id;
 }
-function Do(s, a) {
+function Ho(s, a) {
 if (s.cards.some((h) => h.id === a)) {
 const h = D.get(pe(ae.card(a)));
 return h?.relationships && h.svgGroup ? h : null;
@@ -3562,7 +3562,7 @@ function Ta(s) {
 const a = /* @__PURE__ */ new Set();
 for (const c of s.lines ?? []) {
 if (c.targetPoint) {
-const _ = Do(s, c.parentId);
+const _ = Ho(s, c.parentId);
 if (!_ || D.get(_.id) !== _) continue;
 const X = { ...c, parentId: _.id }, j = JSON.stringify(X);
 a.add(c.id);
@@ -3571,12 +3571,12 @@ if (B && B.key === j && B.holder === _ && !B.other && _.relationships.hasAssocia
 B && e.nodes.one(B.holder.id) === B.holder && B.holder.relationships?.removeAssociation?.(c.id), _.relationships.addFloatingAssociation(c.targetPoint, Mn(X)), ze.set(c.id, { holder: _, other: null, swapped: !1, key: j });
 continue;
 }
-const h = Do(s, c.parentId), m = Do(s, c.childId);
+const h = Ho(s, c.parentId), m = Ho(s, c.childId);
 if (!h || !m || h === m) continue;
-const p = D.get(h.id) !== h, w = p ? m : h, g = p ? h : m, v = p ? xi({ ...c, parentId: w.id, childId: g.id }, c) : { ...c, parentId: w.id, childId: g.id }, L = JSON.stringify(v);
+const p = D.get(h.id) !== h, w = p ? m : h, g = p ? h : m, v = p ? xi({ ...c, parentId: w.id, childId: g.id }, c) : { ...c, parentId: w.id, childId: g.id }, M = JSON.stringify(v);
 a.add(c.id);
-const M = ze.get(c.id);
-M && M.key === L && M.holder === w && M.other === g && w.relationships.hasAssociationId?.(c.id) || (M && e.nodes.one(M.holder.id) === M.holder && M.holder.relationships?.removeAssociation?.(c.id), w.relationships.addAssociation(g, Mn(v)), ze.set(c.id, { holder: w, other: g, swapped: p, key: L }));
+const L = ze.get(c.id);
+L && L.key === M && L.holder === w && L.other === g && w.relationships.hasAssociationId?.(c.id) || (L && e.nodes.one(L.holder.id) === L.holder && L.holder.relationships?.removeAssociation?.(c.id), w.relationships.addAssociation(g, Mn(v)), ze.set(c.id, { holder: w, other: g, swapped: p, key: M }));
 }
 for (const [c, h] of [...ze])
 a.has(c) || (e.nodes.one(h.holder.id) === h.holder && h.holder.relationships?.hasAssociationId?.(c) && h.holder.relationships.removeAssociation(c), ze.delete(c));
@@ -3602,20 +3602,20 @@ if (!xn()) {
 Xn(a), g && Y(O ?? o);
 return;
 }
-if (Qt(m)) return v(ur);
+if (Qt(m)) return v(fr);
 if (!p || !w && !c) return v(g ? "A card's line ends on a note or another card, so that end went back." : "A line from a card ends on a note or another card.");
-const L = c ? String(a.childId) : w;
+const M = c ? String(a.childId) : w;
 if (g) {
 const X = o.cards.some((le) => le.id === p), j = !c && o.cards.some((le) => le.id === w);
 if (!X && !j) return _t({ remove: g.id });
-const B = { ...In(a), id: g.id, parentId: p, childId: L }, q = Rn(o, B);
+const B = { ...In(a), id: g.id, parentId: p, childId: M }, q = Rn(o, B);
 if (q) return v(q);
 Xn(a), _t({ set: B });
 return;
 }
-const M = ra(o, p, L, In(a)), _ = Rn(o, M);
+const L = ra(o, p, M, In(a)), _ = Rn(o, L);
 if (_) return v(_);
-Xn(a), _t({ set: M });
+Xn(a), _t({ set: L });
 return;
 }
 if (s === "removeRelationship") {
@@ -3631,16 +3631,16 @@ return;
 }
 if (s === "onLinePropertiesChanged")
 for (const c of Array.isArray(a) ? a : [a]) {
-const h = [...ze].find(([M, _]) => M === c?.associationId && _.holder.id === c?.id);
+const h = [...ze].find(([L, _]) => L === c?.associationId && _.holder.id === c?.id);
 if (!h) continue;
-const [m, p] = h, w = o.lines?.find((M) => M.id === m), g = p.holder.relationships?.getAssociations?.().find((M) => M.id === m);
+const [m, p] = h, w = o.lines?.find((L) => L.id === m), g = p.holder.relationships?.getAssociations?.().find((L) => L.id === m);
 if (!w || !g) continue;
 if (!xn()) {
 Y(O ?? o);
 continue;
 }
-const v = In(g), L = p.swapped ? xi({ ...v, id: w.id, parentId: w.parentId, childId: w.childId }, v) : { ...v, id: w.id, parentId: w.parentId, childId: w.childId };
-JSON.stringify($a(L)) !== JSON.stringify(w) && (ze.set(m, { ...p, key: "" }), _t({ set: L }));
+const v = In(g), M = p.swapped ? xi({ ...v, id: w.id, parentId: w.parentId, childId: w.childId }, v) : { ...v, id: w.id, parentId: w.parentId, childId: w.childId };
+JSON.stringify($a(M)) !== JSON.stringify(w) && (ze.set(m, { ...p, key: "" }), _t({ set: M }));
 }
 }
 function $a(s) {
@@ -3653,7 +3653,7 @@ e.beginHostStep?.(), o = c, e.endHostStep?.(), Y(O ?? o);
 const h = "set" in s ? s.set : a, m = [h.parentId, h.childId].map((g) => o.cards.find((v) => v.id === g)?.label ?? e.nodes.one(g)?.options?.text?.replace(/\s+/g, " ").trim() ?? ""), p = (g) => m[g] || (g === 1 && h.targetPoint ? "a point on the canvas" : "a note");
 e.announce?.("set" in s ? a ? `The line from ${p(0)} to ${p(1)} changed.` : h.targetPoint ? `${p(0)} has a line to a point on the canvas.` : `${p(0)} is joined to ${p(1)}.` : `The line from ${p(0)} to ${p(1)} was taken away.`);
 const w = Z(n.onChange, Qe(o), { line: s });
-fr(w, () => {
+hr(w, () => {
 if (z || o !== c) return;
 const g = a ? yo(o, a) : "set" in s ? hs(o, s.set.id) : null;
 g && (o = g, Y(O ?? o));
@@ -3665,60 +3665,60 @@ for (const h of c.keys()) a.has(h) || _t({ remove: h });
 for (const [h, m] of a)
 JSON.stringify(c.get(h)) !== JSON.stringify(m) && Rn(o, m) === null && _t({ set: m });
 }
-function Ho(s, a) {
+function Go(s, a) {
 let c = o;
-const h = /* @__PURE__ */ new Map(), m = s.map(({ node: v, offer: L, from: M }) => {
-let _ = L.lines;
+const h = /* @__PURE__ */ new Map(), m = s.map(({ node: v, offer: M, from: L }) => {
+let _ = M.lines;
 for (const [B, q] of h) _ = en(_, B, q);
-c = Nn(c, a, { ...L, ..._ ? { lines: _ } : {} });
+c = Nn(c, a, { ...M, ..._ ? { lines: _ } : {} });
 const X = c.cards[c.cards.length - 1];
 X.id !== v.id && h.set(v.id, X.id);
-const j = { ...v.options ?? {}, ...M ? { x: M.x, y: M.y } : {} };
-return { node: v, card: X, kept: j, lines: en(_ ?? [], v.id, X.id), under: L.under, day: L.day };
+const j = { ...v.options ?? {}, ...L ? { x: L.x, y: L.y } : {} };
+return { node: v, card: X, kept: j, lines: en(_ ?? [], v.id, X.id), under: M.under, day: M.day };
 });
 e.beginHostStep?.(), o = c;
 let p = o;
-for (const { node: v, card: L } of m)
-L.id !== v.id && $e.set(v.id, L.id), ce.set(pe(ae.card(L.id)), { x: v.options?.x ?? 0, y: v.options?.y ?? 0 }), Zt(() => e.removeNode(v.id));
+for (const { node: v, card: M } of m)
+M.id !== v.id && $e.set(v.id, M.id), ce.set(pe(ae.card(M.id)), { x: v.options?.x ?? 0, y: v.options?.y ?? 0 }), Zt(() => e.removeNode(v.id));
 e.endHostStep?.(), Y(o), Ra(pe(ae.card(m[0].card.id)));
 const w = m.length === 1 && us(o, m[0].card) === "" && m[0].card.label ? m[0].card : null;
 w && _a(pe(ae.card(w.id)), w.label);
 const g = o.lanes.find((v) => v.id === a);
 e.announce?.(m.length === 1 ? `${ie(m[0].card)} is now a card in ${g.label}. ${Lt(o, a)}.${vi([m[0].card])}` : `${ki(m.map(({ card: v }) => ie(v)))} are now cards in ${g.label}. ${Lt(o, a)}.${vi(m.map(({ card: v }) => v))}`);
-for (const { node: v, card: L, kept: M, lines: _, under: X, day: j } of m) {
-const B = { cardId: L.id, laneId: a, noteToCard: {
+for (const { node: v, card: M, kept: L, lines: _, under: X, day: j } of m) {
+const B = { cardId: M.id, laneId: a, noteToCard: {
 noteId: v.id,
-label: jr(o, L),
+label: qr(o, M),
 ...X && { under: X },
 ...j !== void 0 && { day: j },
-...L.look ? { look: L.look } : {},
-...L.asNote ? { asNote: L.asNote } : {},
+...M.look ? { look: M.look } : {},
+...M.asNote ? { asNote: M.asNote } : {},
 ..._.length ? { lines: _ } : {}
 } }, q = () => {
-o !== p || !o.cards.some((Te) => Te.id === L.id) || (o = de({ ...o, cards: o.cards.filter((Te) => Te.id !== L.id), lines: en(o.lines, L.id, v.id) }), p = o, Y(o));
+o !== p || !o.cards.some((Te) => Te.id === M.id) || (o = de({ ...o, cards: o.cards.filter((Te) => Te.id !== M.id), lines: en(o.lines, M.id, v.id) }), p = o, Y(o));
 }, le = Z(n.onChange, Qe(o), B);
 e.holdTrade?.(v.id, le), Ci(le, () => {
 e.sendHeld?.([{ type: "onNodeDeleted", data: { id: v.id, isComment: !1 } }]);
 }, () => {
 if (!z) {
-if (q(), !e.nodes.one(M.id)) {
+if (q(), !e.nodes.one(L.id)) {
 e.beginHostStep?.();
-const Te = Zt(() => e.addNode({ ...M }));
+const Te = Zt(() => e.addNode({ ...L }));
 Te && (Te.announcedByCreator = !0), e.endHostStep?.();
-const Be = en(_, L.id, v.id).filter((xe) => !o.cards.some((At) => At.id === xe.parentId || At.id === xe.childId));
+const Be = en(_, M.id, v.id).filter((xe) => !o.cards.some((At) => At.id === xe.parentId || At.id === xe.childId));
 Te?.ready?.then?.(() => {
 z || Zt(() => Ai(Be));
 });
 }
-e.announce?.(`${ie(L)} could not be saved as a card. It is a note on the canvas again.`);
+e.announce?.(`${ie(M)} could not be saved as a card. It is a note on the canvas again.`);
 }
 }, () => {
-z || (q(), e.keepTrade?.(v.id), e.announce?.(`Someone else put ${ie(L)} on the board first.`));
+z || (q(), e.keepTrade?.(v.id), e.announce?.(`Someone else put ${ie(M)} on the board first.`));
 });
 }
 }
 function Si(s, a) {
-const c = o.cards.find((M) => M.id === s), h = _e.get(pe(ae.card(s))) ?? {}, m = Fs(c), p = e.nodes.one(m) ? "node_" + Math.random().toString(36).slice(2, 11) + "_" + Date.now() : m, w = (fn.cornerRadius ?? 0) > 0, g = c.asNote, v = us(o, c), L = {
+const c = o.cards.find((L) => L.id === s), h = _e.get(pe(ae.card(s))) ?? {}, m = Fs(c), p = e.nodes.one(m) ? "node_" + Math.random().toString(36).slice(2, 11) + "_" + Date.now() : m, w = (fn.cornerRadius ?? 0) > 0, g = c.asNote, v = us(o, c), M = {
 id: p,
 x: Math.round(a.x),
 y: Math.round(a.y),
@@ -3733,33 +3733,33 @@ borderColor: c.look?.borderColor ?? h.borderColor,
 borderWidth: c.look?.borderWidth ?? h.borderWidth,
 ...c.look?.fontFamily ?? h.fontFamily ? { fontFamily: c.look?.fontFamily ?? h.fontFamily } : {}
 };
-g?.image && Object.assign(L, {
+g?.image && Object.assign(M, {
 image: g.image.src,
 ...g.image.width ? { imageOrigWidth: g.image.width } : {},
 ...g.image.height ? { imageOrigHeight: g.image.height } : {}
-}), g?.link && (L.link = { ...g.link });
-for (const M of Object.keys(L)) L[M] === void 0 && delete L[M];
-return { id: p, note: L };
+}), g?.link && (M.link = { ...g.link });
+for (const L of Object.keys(M)) M[L] === void 0 && delete M[L];
+return { id: p, note: M };
 }
 function Vn(s, a, c = "", h = !1) {
-const m = o.cards.find((xe) => xe.id === s), p = o.lanes.find((xe) => xe.id === m.laneId), w = o.cards.findIndex((xe) => xe.id === s), g = o.cards.slice(w + 1).find((xe) => xe.laneId === m.laneId)?.id, { id: v, note: L } = Si(s, a), M = m.asNote, _ = pr(o, s), { leave: X } = Nd(o, s, v), j = fs(o, s, v);
+const m = o.cards.find((xe) => xe.id === s), p = o.lanes.find((xe) => xe.id === m.laneId), w = o.cards.findIndex((xe) => xe.id === s), g = o.cards.slice(w + 1).find((xe) => xe.laneId === m.laneId)?.id, { id: v, note: M } = Si(s, a), L = m.asNote, _ = mr(o, s), { leave: X } = Nd(o, s, v), j = fs(o, s, v);
 e.beginHostStep?.(), o = j;
 const B = o;
 v !== s ? $e.set(v, s) : $e.delete(v);
-const q = Zt(() => e.addNode(L));
+const q = Zt(() => e.addNode(M));
 q && (q.announcedByCreator = !0), e.endHostStep?.(), Y(o);
 const le = Promise.resolve(q?.ready).then(() => z || !q || e.nodes.one(v) !== q ? [] : Zt(() => Ai(X))).catch(() => []);
 q?.ready?.then?.(() => {
 if (z || e.nodes.one(v) !== q) return;
 const xe = () => e.selectNodes?.([q]);
 typeof e.withoutAnnouncements == "function" ? e.withoutAnnouncements(xe) : xe();
-}), h || e.announce?.(`${ie(m)} is now a note on the canvas.${c} ${p.label}: ${Lt(o, p.id)}.${Ma(M?.shape)}`);
+}), h || e.announce?.(`${ie(m)} is now a note on the canvas.${c} ${p.label}: ${Lt(o, p.id)}.${Ma(L?.shape)}`);
 const Te = () => {
 e.nodes.one(v) === q && (e.beginHostStep?.(), Zt(() => e.removeNode(v)), e.endHostStep?.());
 }, Be = Z(n.onChange, Qe(o), { cardId: s, cardToNote: { noteId: v } });
 return e.holdTrade?.(v, Be), Ci(Be, () => {
 le.then((xe) => {
-q && e.nodes.one(v) === q && e.sendHeld?.([{ type: "onNodeAdded", data: { id: v, nodeOptions: ar(q.options) } }, ...xe]);
+q && e.nodes.one(v) === q && e.sendHeld?.([{ type: "onNodeAdded", data: { id: v, nodeOptions: lr(q.options) } }, ...xe]);
 });
 }, () => {
 if (!z) {
@@ -3822,9 +3822,9 @@ return "refused" in q ? null : { next: q.workshop, said: q.report.edits.map((le)
 if (!w) return;
 const g = o.cards.find((j) => j.id === s), v = o.lanes.find((j) => j.id === a);
 if (!g) return;
-const L = w.next.cards.find((j) => j.id === s)?.override?.sentence ?? c, M = h?.to ?? (h && i?.overrideWords?.(o, h.edit));
+const M = w.next.cards.find((j) => j.id === s)?.override?.sentence ?? c, L = h?.to ?? (h && i?.overrideWords?.(o, h.edit));
 let _;
-const X = { cardId: s, laneId: a, card: g.label, lane: v?.label ?? "", reason: L, ...M && { to: M } };
+const X = { cardId: s, laneId: a, card: g.label, lane: v?.label ?? "", reason: M, ...L && { to: L } };
 try {
 _ = n.confirmOverride(X);
 } catch (j) {
@@ -3835,12 +3835,12 @@ Promise.resolve(_).then((j) => {
 if (j !== !0 || z || J || O || rt()) return;
 const B = o.cards.find((Te) => Te.id === s), q = B && p(o, { by: Z(n.overrideBy) || "You", at: (/* @__PURE__ */ new Date()).toISOString() });
 if (!B || !q) {
-e.announce?.(`${B ? ie(B) : "That card"} can't be moved ${M ?? "to " + (v?.label ?? "there")} now.`);
+e.announce?.(`${B ? ie(B) : "That card"} can't be moved ${L ?? "to " + (v?.label ?? "there")} now.`);
 return;
 }
-o = q.next, Y(o), e.announce?.(q.said ?? `${ie(B)} moved to ${v?.label ?? ""} anyway. ${L}`);
+o = q.next, Y(o), e.announce?.(q.said ?? `${ie(B)} moved to ${v?.label ?? ""} anyway. ${M}`);
 const le = o.cards.find((Te) => Te.id === s)?.laneId ?? a;
-Z(n.onChange, Qe(o), { cardId: s, laneId: le, override: !0, reason: L, ...h && { edits: [{ ...h.edit, override: !0 }] } });
+Z(n.onChange, Qe(o), { cardId: s, laneId: le, override: !0, reason: M, ...h && { edits: [{ ...h.edit, override: !0 }] } });
 }, () => {
 });
 }
@@ -3860,7 +3860,7 @@ const c = o.cards.find((h) => h.id === s)?.label ?? "";
 return a ? c : te.get(s) || c;
 }
 const ct = /* @__PURE__ */ new Map();
-function Go(s) {
+function Uo(s) {
 const a = Ui(s), c = new Set(z ? [] : a?.notes ?? []), h = C || J, m = a && a.after !== "answer" || s.kind === "axis" ? se().revealDue(s, a?.after, !!U) : Ss(s), p = [];
 for (const g of /* @__PURE__ */ new Set([...ct.keys(), ...c])) {
 const v = e.nodes?.one?.(g);
@@ -3868,14 +3868,14 @@ if (!v) {
 c.has(g) || ct.delete(g);
 continue;
 }
-const L = c.has(g) ? h ? m ? 1 : 0 : 0.55 : 1, M = ct.get(g) ?? 1;
-L !== M && (v.setNoteOpacity?.(L, { duration: M === 0 && L === 1 && !Tn() ? 420 : 0 }), M === 0 && L === 1 && p.push(String(v.options?.text ?? "").trim())), v.svgGroup?.node?.toggleAttribute?.("data-workshop-reveal", c.has(g)), c.has(g) ? ct.set(g, L) : ct.delete(g);
+const M = c.has(g) ? h ? m ? 1 : 0 : 0.55 : 1, L = ct.get(g) ?? 1;
+M !== L && (v.setNoteOpacity?.(M, { duration: L === 0 && M === 1 && !Tn() ? 420 : 0 }), L === 0 && M === 1 && p.push(String(v.options?.text ?? "").trim())), v.svgGroup?.node?.toggleAttribute?.("data-workshop-reveal", c.has(g)), c.has(g) ? ct.set(g, M) : ct.delete(g);
 }
 const w = p.filter(Boolean).join(" ");
 w && e.announce?.("Revealed: " + w);
 }
 function Oi(s) {
-const a = Xo(s, Uo()), c = new Map(a.map((w) => [w.options.id, w.options]));
+const a = Vo(s, Ko()), c = new Map(a.map((w) => [w.options.id, w.options]));
 if (C) for (const w of lo(s).keys()) {
 const g = c.get(ae.card(w));
 if (!g) continue;
@@ -3885,49 +3885,49 @@ g.textOpacity = 0.62;
 continue;
 }
 delete g.textOpacity;
-const L = s.cards.find((Je) => Je.id === w), M = s.cards.filter((Je) => Je.laneId === L?.laneId), _ = Math.max(13, Math.min(Number(g.fontSize) || 15, ve.writeCardHeight ? 20 : 15)), X = Number(g.width) || 0, j = Number(g.height) || 0, B = Math.max(1, Math.floor((X - 24) / (_ * 0.47))), q = v.split(/\s+/).reduce((Je, Ln) => {
-const er = Je[Je.length - 1];
-return er && (er + " " + Ln).length <= B ? Je[Je.length - 1] = er + " " + Ln : Je.push(Ln), Je;
+const M = s.cards.find((Je) => Je.id === w), L = s.cards.filter((Je) => Je.laneId === M?.laneId), _ = Math.max(13, Math.min(Number(g.fontSize) || 15, ve.writeCardHeight ? 20 : 15)), X = Number(g.width) || 0, j = Number(g.height) || 0, B = Math.max(1, Math.floor((X - 24) / (_ * 0.47))), q = v.split(/\s+/).reduce((Je, Ln) => {
+const tr = Je[Je.length - 1];
+return tr && (tr + " " + Ln).length <= B ? Je[Je.length - 1] = tr + " " + Ln : Je.push(Ln), Je;
 }, []).reduce((Je, Ln) => Je + Math.max(1, Math.ceil(Ln.length / B)), 0), le = Math.ceil(q * _ * 1.3 + 24);
-if (g.fontSize = _, le <= j || M[M.length - 1]?.id !== w) continue;
+if (g.fontSize = _, le <= j || L[L.length - 1]?.id !== w) continue;
 const Te = (Je) => Number(/^M\s*([\d.]+)\s+0\s+H/.exec(String(Je ?? ""))?.[1] ?? 0);
 g.height = le, g.vectorPath && (g.vectorPath = wt(X, le, Te(g.vectorPath)));
-const Be = L && c.get(ae.column(L.laneId));
+const Be = M && c.get(ae.column(M.laneId));
 if (!Be) continue;
 const xe = Number(g.yPos) + le + 10, At = Number(Be.yPos);
 xe > At + Number(Be.height) && (Be.height = xe - At, Be.vectorPath && (Be.vectorPath = wt(Number(Be.width), Be.height, Te(Be.vectorPath))));
 }
-const h = (w, g, v, L = !1) => {
-const M = c.get(ae.column(w));
-M && (M.borderColor = g, M.borderWidth = v, delete M.borderStyle);
-const _ = L && c.get(ae.lane(w));
+const h = (w, g, v, M = !1) => {
+const L = c.get(ae.column(w));
+L && (L.borderColor = g, L.borderWidth = v, delete L.borderStyle);
+const _ = M && c.get(ae.lane(w));
 _ && (_.borderColor = g, _.borderWidth = v);
 }, m = H?.cardId ?? V?.cardId;
 He = /* @__PURE__ */ new Map();
 const p = !i?.dropTargets;
 if (m) {
-const w = o.cards.find((L) => L.id === m)?.laneId, g = ds(o, m);
+const w = o.cards.find((M) => M.id === m)?.laneId, g = ds(o, m);
 if (!i || i.laneCues)
-for (const L of g) L.id !== w && (h(L.id, os, 2), He.set(L.id, "open"));
+for (const M of g) M.id !== w && (h(M.id, os, 2), He.set(M.id, "open"));
 if (i?.laneCues) {
-for (const L of o.lanes) if (!g.includes(L)) {
-const M = c.get(ae.column(L.id));
-M && (M.backgroundColor = "#e9e8e2"), He.set(L.id, "closed");
+for (const M of o.lanes) if (!g.includes(M)) {
+const L = c.get(ae.column(M.id));
+L && (L.backgroundColor = "#e9e8e2"), He.set(M.id, "closed");
 }
 }
 const v = H ? H.outcome : V?.laneId ? { kind: "candidate", laneId: V.laneId } : null;
-v?.kind === "candidate" && (p && h(v.laneId, ns, 3, !0), He.set(v.laneId, "over")), v?.kind === "refused" && (p && h(v.laneId, cr, 3), He.set(v.laneId, "refused"));
+v?.kind === "candidate" && (p && h(v.laneId, ns, 3, !0), He.set(v.laneId, "over")), v?.kind === "refused" && (p && h(v.laneId, ur, 3), He.set(v.laneId, "refused"));
 }
 if (be && !m) {
 for (const w of be.open) w !== be.laneId && (h(w, os, 2), He.set(w, "open"));
-be.laneId && !be.refusal && (h(be.laneId, ns, 3, !0), He.set(be.laneId, "over")), be.laneId && be.refusal && (h(be.laneId, cr, 3), He.set(be.laneId, "refused"));
+be.laneId && !be.refusal && (h(be.laneId, ns, 3, !0), He.set(be.laneId, "over")), be.laneId && be.refusal && (h(be.laneId, ur, 3), He.set(be.laneId, "refused"));
 }
 if (V?.laneId === null && V.spot) {
 const w = c.get(ae.card(V.cardId));
 w && (w.xPos = V.spot.x, w.yPos = V.spot.y);
 }
 if (ne) {
-He.set(ne.laneId, "refused"), h(ne.laneId, cr, 3, !0);
+He.set(ne.laneId, "refused"), h(ne.laneId, ur, 3, !0);
 const w = c.get(ae.caption(ne.laneId));
 if (w && (w.text = ne.reason, w.foregroundColor = "#b42318", !i)) {
 const g = c.get(ae.column(ne.laneId));
@@ -3935,12 +3935,12 @@ g && (w.xPos = g.xPos + 6, w.width = g.width - 12, w.height = 30, w.vectorPath =
 }
 }
 if (Ge = /* @__PURE__ */ new Set(), O && s === O) {
-const w = (v, L) => JSON.stringify(v) === JSON.stringify(L), g = (v) => {
-const L = c.get(v);
-L && (L.borderStyle = "dashed", L.borderColor = ad, L.borderWidth = 2, Ge.add(pe(v)));
+const w = (v, M) => JSON.stringify(v) === JSON.stringify(M), g = (v) => {
+const M = c.get(v);
+M && (M.borderStyle = "dashed", M.borderColor = ad, M.borderWidth = 2, Ge.add(pe(v)));
 };
-for (const v of s.cards) w(v, o.cards.find((L) => L.id === v.id)) || g(ae.card(v.id));
-for (const v of s.lanes) w(v, o.lanes.find((L) => L.id === v.id)) || g(ae.lane(v.id));
+for (const v of s.cards) w(v, o.cards.find((M) => M.id === v.id)) || g(ae.card(v.id));
+for (const v of s.lanes) w(v, o.lanes.find((M) => M.id === v.id)) || g(ae.lane(v.id));
 }
 for (const w of a) {
 w.options.id = pe(w.options.id);
@@ -3949,7 +3949,7 @@ g.parentId = pe(g.parentId), g.childId = pe(g.childId);
 }
 return a;
 }
-function Uo() {
+function Ko() {
 return H || V ? o.lanes.map((s) => o.cards.filter((a) => a.laneId === s.id).length) : void 0;
 }
 function Li(s, a) {
@@ -3972,12 +3972,12 @@ const g = w.id;
 if (D.has(g)) continue;
 const v = ce.get(g);
 ce.delete(g);
-const L = v && a.animate !== !1 && !Tn() ? { ...w, xPos: v.x, yPos: v.y } : w, M = e.nodes.add(zl(L));
-D.set(g, M), _e.set(g, { ...L }), M.ready && h.push(M.ready.then(() => {
-if (D.get(g) !== M) return;
-M.applyGovernance?.(), Li(M, w), ii(g) && (M.svgGroup?.back?.(), m = !0), ye(g)?.kind === "handle" && M.svgGroup?.front?.();
+const M = v && a.animate !== !1 && !Tn() ? { ...w, xPos: v.x, yPos: v.y } : w, L = e.nodes.add(zl(M));
+D.set(g, L), L.atBack = _o(g), _e.set(g, { ...M }), L.ready && h.push(L.ready.then(() => {
+if (D.get(g) !== L) return;
+L.applyGovernance?.(), Li(L, w), _o(g) && (L.svgGroup?.back?.(), m = !0), ye(g)?.kind === "handle" && L.svgGroup?.front?.();
 const _ = Ni(Xe?.model ?? s, g);
-_ && M.svgGroup?.node?.setAttribute("aria-label", _);
+_ && L.svgGroup?.node?.setAttribute("aria-label", _);
 }).catch(() => {
 }));
 }
@@ -3991,8 +3991,8 @@ const c = new Set(s.map((m) => m.options.id)), h = e.getSelectedNodes?.() ?? [];
 e.withPolicyAuthority(() => {
 for (const [p, w] of [...D]) {
 if (c.has(p)) continue;
-for (const [v, L] of [...Me])
-L.parentId !== p && L.childId !== p || (L.parent.relationships?.removeAssociation(v), Me.delete(v));
+for (const [v, M] of [...Me])
+M.parentId !== p && M.childId !== p || (M.parent.relationships?.removeAssociation(v), Me.delete(v));
 e.deselectNode?.(w), w.editor?.cancelInline?.(), D.delete(p), _e.delete(p);
 const g = Ee.get(p);
 g && (Ee.delete(p), We.delete(g)), e.nodes.remove(p);
@@ -4000,10 +4000,10 @@ g && (Ee.delete(p), We.delete(g)), e.nodes.remove(p);
 for (const { options: p } of s) {
 const w = p.id, g = D.get(w);
 if (!g?.svgGroup) continue;
-const v = _e.get(w) ?? {}, L = g.editor?.isInlineEditing?.();
-(p.fontSize !== v.fontSize || p.foregroundColor !== v.foregroundColor || p.fontWeight !== v.fontWeight || p.textOpacity !== v.textOpacity || p.textYAlign !== v.textYAlign || p.textXAlign !== v.textXAlign) && (g.options.fontSize = p.fontSize, g.options.fontColor = p.foregroundColor, g.options.fontWeight = p.fontWeight, p.textOpacity !== v.textOpacity && (g.options.textOpacity = p.textOpacity ?? 1), p.textYAlign !== v.textYAlign && (g.options.textYAlign = p.textYAlign), p.textXAlign !== v.textXAlign && (g.options.textXAlign = p.textXAlign ?? "center"), g.applyTextStyle?.()), (p.width !== v.width || p.height !== v.height || p.vectorPath && p.vectorPath !== v.vectorPath) && (p.vectorPath ? (g.options.width = p.width, g.options.height = p.height, g.setShape?.(g.options.shape, p.vectorPath), ii(w) && g.toBack?.(!1)) : g.setSize?.(p.width, p.height)), p.text !== v.text && !L && g.setText?.(p.text), p.backgroundColor !== v.backgroundColor && g.setColors?.(p.backgroundColor), (p.borderColor !== v.borderColor || p.borderWidth !== v.borderWidth || p.borderStyle !== v.borderStyle) && (g.options.borderColor = p.borderColor, g.options.borderWidth = p.borderWidth, g.options.borderStyle = p.borderStyle, g.applyBorder?.());
-const M = p.xPos !== v.xPos || p.yPos !== v.yPos || Math.abs((g.options.x ?? 0) - p.xPos) > 0.5 || Math.abs((g.options.y ?? 0) - p.yPos) > 0.5;
-if (w !== (a.skip && pe(ae.card(a.skip))) && w !== (a.grip && pe(a.grip)) && M) {
+const v = _e.get(w) ?? {}, M = g.editor?.isInlineEditing?.();
+(p.fontSize !== v.fontSize || p.foregroundColor !== v.foregroundColor || p.fontWeight !== v.fontWeight || p.textOpacity !== v.textOpacity || p.textYAlign !== v.textYAlign || p.textXAlign !== v.textXAlign) && (g.options.fontSize = p.fontSize, g.options.fontColor = p.foregroundColor, g.options.fontWeight = p.fontWeight, p.textOpacity !== v.textOpacity && (g.options.textOpacity = p.textOpacity ?? 1), p.textYAlign !== v.textYAlign && (g.options.textYAlign = p.textYAlign), p.textXAlign !== v.textXAlign && (g.options.textXAlign = p.textXAlign ?? "center"), g.applyTextStyle?.()), (p.width !== v.width || p.height !== v.height || p.vectorPath && p.vectorPath !== v.vectorPath) && (p.vectorPath ? (g.options.width = p.width, g.options.height = p.height, g.setShape?.(g.options.shape, p.vectorPath), _o(w) && g.toBack?.(!1)) : g.setSize?.(p.width, p.height)), p.text !== v.text && !M && g.setText?.(p.text), p.backgroundColor !== v.backgroundColor && g.setColors?.(p.backgroundColor), (p.borderColor !== v.borderColor || p.borderWidth !== v.borderWidth || p.borderStyle !== v.borderStyle) && (g.options.borderColor = p.borderColor, g.options.borderWidth = p.borderWidth, g.options.borderStyle = p.borderStyle, g.applyBorder?.());
+const L = p.xPos !== v.xPos || p.yPos !== v.yPos || Math.abs((g.options.x ?? 0) - p.xPos) > 0.5 || Math.abs((g.options.y ?? 0) - p.yPos) > 0.5;
+if (w !== (a.skip && pe(ae.card(a.skip))) && w !== (a.grip && pe(a.grip)) && L) {
 const j = a.animate && !Tn() ? 180 : 0, B = h.includes(g) ? () => {
 !z && D.get(w) === g && (e.getSelectedNodes?.() ?? []).includes(g) && e.updateSelectionResizeRotate?.();
 } : void 0;
@@ -4028,13 +4028,13 @@ const g = D.get(w.parentId), v = D.get(w.childId);
 !g?.relationships || !v?.svgGroup || (g.relationships.addAssociation(v, Mn(w)), Me.set(p, { parentId: w.parentId, childId: w.childId, parent: g, child: v }));
 }
 Ta(a.model);
-}), It(a.model), Yt(), Cn = a.model, Yo(), Go(a.model), e.notifyNodeChanged?.();
+}), It(a.model), Yt(), Cn = a.model, Jo(), Uo(a.model), e.notifyNodeChanged?.();
 }
 let Cn = null;
 function On() {
 return !!ve.narrow || ve.lanesPerRow === 1;
 }
-function Ko() {
+function Yo() {
 let s;
 try {
 s = Yd(o, {}, i).width;
@@ -4045,10 +4045,10 @@ return { layout: ve, focused: Ue, draft: W, scale: y, tagScale: b, narrow: On(),
 }
 function Mi() {
 if (k === 1) return [1, 1];
-const s = to(), a = Math.min(k, Lr(s));
+const s = to(), a = Math.min(k, Mr(s));
 return [a, Math.round(wo(s, On() && !W, a) * 20) / 20];
 }
-function Yo() {
+function Jo() {
 if (!f || z) return;
 [y, b] = Mi();
 const s = Cn ?? o, a = i ? i.places(s, ve) : lt(s, { layout: ve }), c = i || s.lanes[0]?.station ? void 0 : a.places;
@@ -4062,7 +4062,7 @@ board: s,
 scope: r,
 origin: ee,
 size: { width: a.width, height: a.height },
-...Ko(),
+...Yo(),
 places: c,
 under: h,
 maxScale: k,
@@ -4104,7 +4104,7 @@ const h = new MutationObserver(() => {
 c && clearTimeout(c), c = setTimeout(() => {
 c = null;
 const [m, p] = a();
-z || m === y && p === b || (y = m, b = p, Yo());
+z || m === y && p === b || (y = m, b = p, Jo());
 }, 120);
 });
 h.observe(s, { attributes: !0, attributeFilter: ["viewBox"] }), x = () => {
@@ -4123,13 +4123,13 @@ if (Qn) return Qn;
 const s = z ? [] : e.getSelectedNodes?.() ?? [];
 return s.length === 1 && D.get(s[0].id) === s[0] ? Ti(s[0].id) : null;
 }
-let Jo = null;
+let Qo = null;
 function $i() {
-z || !u || !qe || Ei() !== Jo && It(qe);
+z || !u || !qe || Ei() !== Qo && It(qe);
 }
 function It(s) {
 if (u) {
-qe = s, Jo = Ei();
+qe = s, Qo = Ei();
 const a = o.lanes.map((m) => D.get(pe(ae.column(m.id)))?.svgGroup?.node).reduce((m, p) => p && (!m || m.compareDocumentPosition(p) & 4) ? p : m, null), c = e.canvas?.viewbox?.(), h = c && [c.x, c.y, c.width, c.height].every(Number.isFinite) ? { x: c.x - ee.x, y: c.y - ee.y, width: c.width, height: c.height } : null;
 u.draw(o, s === o ? null : s, {
 origin: ee,
@@ -4137,7 +4137,7 @@ layout: ve,
 above: a,
 view: h,
 announce: (m) => e.announce?.(m),
-focus: Jo,
+focus: Qo,
 boardFocused: Ue,
 picked: S,
 onPick: Ha,
@@ -4158,11 +4158,11 @@ const w = o.lanes[0]?.station ? { kind: "disconnect_stations", from: { id: p }, 
 function ut(s) {
 return { x: s.x - ee.x, y: s.y - ee.y };
 }
-function Qo(s, a) {
+function Zo(s, a) {
 const c = i?.noteDay?.(o, ut(a), ve);
 return typeof c == "number" && Number.isFinite(c) && (s.day = c), s;
 }
-function Zo(s, a) {
+function Xo(s, a) {
 const c = i?.noteCell?.(o, ut(a), ve);
 return c ? s.cell = c : delete s.cell, s;
 }
@@ -4182,7 +4182,7 @@ return 1;
 }
 }
 function Fa() {
-Un?.(), Un = null, hn = dr(to());
+Un?.(), Un = null, hn = cr(to());
 const s = e.canvas?.node;
 if (!no() || !s || typeof MutationObserver > "u") return;
 let a = null;
@@ -4192,7 +4192,7 @@ if (I || H) {
 a = setTimeout(c, 250);
 return;
 }
-const m = dr(to());
+const m = cr(to());
 Math.abs(m - hn) < 2 || (hn = m, Y(O ?? o));
 }, h = new MutationObserver(() => {
 a && clearTimeout(a), a = setTimeout(c, 200);
@@ -4220,7 +4220,7 @@ N = new Set(a.map((p) => p.id)), S = s, a.length && e.clearSelection?.(), qe && 
 const [c, h] = s.split(">"), m = (p) => o.lanes.find((w) => w.id === p)?.label ?? p;
 e.announce?.(`Path from ${m(c)} to ${m(h)}. A map's paths stay as they are; change this board to edit them.`);
 }
-function Xo(s, a) {
+function Vo(s, a) {
 if (!i) {
 const c = Kd(s, { native: !0, origin: ee, rows: a, layout: ge, style: fn }).nodes;
 return no() ? [...c, ...qs(o, ee, hn)] : c;
@@ -4248,8 +4248,8 @@ return h && p ? `${h.label || "Empty card"}, in ${p.label}${i?.cardKeys ? ". " +
 }
 return c?.kind === "handle" ? i ? i.label?.(s, Ke(a)) ?? null : od(s, Ke(a)) : null;
 }
-function Vo(s, a) {
-const c = Xo(s).find((h) => h.options.id === a)?.options;
+function er(s, a) {
+const c = Vo(s).find((h) => h.options.id === a)?.options;
 return c ? { x: c.xPos, y: c.yPos } : null;
 }
 function Wt() {
@@ -4286,20 +4286,20 @@ return { x: ee.x, y: ee.y, width: s, height: a };
 get frame() {
 const { width: s, height: a } = ft(o);
 if (!f) return { x: ee.x, y: ee.y, width: s, height: a };
-const c = Mr(o, { width: s, height: a }, { ...Ko(), scale: 1, tagScale: wo(1, On() && !W) });
+const c = Tr(o, { width: s, height: a }, { ...Yo(), scale: 1, tagScale: wo(1, On() && !W) });
 return { x: ee.x + c.x, y: ee.y + c.y, width: c.width, height: c.height };
 },
 frameAt(s) {
 const { width: a, height: c } = ft(o);
 if (!f) return { x: ee.x, y: ee.y, width: a, height: c };
-const h = Math.min(k, Lr(s)), m = Mr(o, { width: a, height: c }, { ...Ko(), scale: h, tagScale: k === 1 ? 1 : Math.round(wo(s, On() && !W, h) * 20) / 20 });
+const h = Math.min(k, Mr(s)), m = Tr(o, { width: a, height: c }, { ...Yo(), scale: h, tagScale: k === 1 ? 1 : Math.round(wo(s, On() && !W, h) * 20) / 20 });
 return { x: ee.x + m.x, y: ee.y + m.y, width: m.width, height: m.height };
 },
 get focused() {
 return Ue;
 },
 setRelease(s) {
-z || (U = s ?? null, Go(Cn ?? o), qe && It(qe));
+z || (U = s ?? null, Uo(Cn ?? o), qe && It(qe));
 },
 setEarlier(s) {
 z || ($ = s ?? null, qe && It(qe));
@@ -4309,7 +4309,7 @@ if (z) return;
 const a = Ue;
 Ue = !!s;
 for (const c of D.values()) c.svgGroup?.node?.toggleAttribute?.("data-workshop-focused", Ue);
-a !== Ue && (S && (S = null, queueMicrotask(Jt)), !i && o.lanes[0]?.station ? (Wt(), Fa(), Y(O ?? o)) : qe && It(qe), Yo());
+a !== Ue && (S && (S = null, queueMicrotask(Jt)), !i && o.lanes[0]?.station ? (Wt(), Fa(), Y(O ?? o)) : qe && It(qe), Jo());
 },
 pulse() {
 return !z && !!f?.pulse();
@@ -4349,7 +4349,7 @@ z || J === a || (Wt(), J = a, Xt(), Y(O ?? o), e.refreshGovernance?.());
 },
 destroy() {
 if (!z) {
-Wt(), z = !0, $n.get(e)?.delete(jo), Un?.(), x?.(), f?.destroy(), $r.delete(ri), Pt?.remove(), Pt = null, he && clearTimeout(he.timer), e.element?.removeEventListener?.("pointerdown", fi, !0), e.element?.removeEventListener?.("pointermove", ai), e.element?.removeEventListener?.("focusin", li), e.element?.removeEventListener?.("focusout", di), e.element?.ownerDocument?.removeEventListener?.("keydown", ci), gn && cancelAnimationFrame(gn), re = null, kt.destroy(), e.element?.removeEventListener?.("pointerover", _o), ot && clearTimeout(ot), e.element?.ownerDocument?.removeEventListener?.("pointerup", hi, !0), e.element?.ownerDocument?.removeEventListener?.("pointercancel", pi, !0), Ia?.();
+Wt(), z = !0, $n.get(e)?.delete(qo), Un?.(), x?.(), f?.destroy(), Nr.delete(ii), Pt?.remove(), Pt = null, he && clearTimeout(he.timer), e.element?.removeEventListener?.("pointerdown", fi, !0), e.element?.removeEventListener?.("pointermove", ai), e.element?.removeEventListener?.("focusin", li), e.element?.removeEventListener?.("focusout", di), e.element?.ownerDocument?.removeEventListener?.("keydown", ci), gn && cancelAnimationFrame(gn), re = null, kt.destroy(), e.element?.removeEventListener?.("pointerover", Wo), ot && clearTimeout(ot), e.element?.ownerDocument?.removeEventListener?.("pointerup", hi, !0), e.element?.ownerDocument?.removeEventListener?.("pointercancel", pi, !0), Ia?.();
 for (const [s, a] of ct) a !== 1 && e.nodes?.one?.(s)?.setNoteOpacity?.(1, { duration: 0 });
 for (const s of ct.keys()) e.nodes?.one?.(s)?.svgGroup?.node?.removeAttribute?.("data-workshop-reveal");
 ct.clear(), u && e.element?.removeEventListener?.("pointerover", ui), e.withPolicyAuthority(() => {
@@ -4375,7 +4375,7 @@ console.error("WORKSHOP: a host callback threw", n);
 return;
 }
 }
-function fr(e, t, n) {
+function hr(e, t, n) {
 !e || typeof e.then != "function" || e.then((r) => {
 r === !1 && t?.();
 }, () => {
@@ -4440,7 +4440,7 @@ const t = me(e);
 return t ? Ze(t).cards[0] : Ks;
 }
 const Eo = /^(?!\$)[^\u0000-\u001f\u007f]{1,200}$/;
-function Nr(e) {
+function Pr(e) {
 if (typeof e != "string" || !Eo.test(e)) throw new Error("A line names its notes by their ids.");
 return e;
 }
@@ -4471,7 +4471,7 @@ throw new Error("IDs must be short alphanumeric slugs.");
 return e;
 }
 const Hs = /^(?:#[0-9a-fA-F]{3,8}|rgba?\(\s*[\d.]+%?\s*,\s*[\d.]+%?\s*,\s*[\d.]+%?\s*(?:,\s*[\d.]+%?\s*)?\)|transparent|[a-zA-Z]{3,20})$/, pd = /^[A-Za-z0-9 ,'"_-]{1,120}$/;
-function Pr(e) {
+function Rr(e) {
 const t = Re(e), n = {}, r = (i) => {
 if (typeof i != "string" || !Hs.test(i)) throw new Error("Use a color such as #f0f0f0 for a card.");
 return i;
@@ -4490,12 +4490,12 @@ const t = {};
 for (const [n, r] of Object.entries(e ?? {}))
 if (r !== void 0)
 try {
-Pr({ [n]: r }) && (t[n] = r);
+Rr({ [n]: r }) && (t[n] = r);
 } catch {
 }
-return Pr(t);
+return Rr(t);
 }
-function Rr(e) {
+function _r(e) {
 if (typeof e != "string" || !e) return !1;
 if (/^data:image\/(?:png|jpe?g|gif|webp|bmp|svg\+xml);base64,[A-Za-z0-9+/=\s]+$/i.test(e)) return e.length <= 16e6;
 if (e.length > 4096) return !1;
@@ -4523,7 +4523,7 @@ n.text = r;
 }
 if (t.image !== void 0) {
 const r = Re(t.image);
-if (!Rr(r.src)) throw new Error("A card keeps a picture by its web address only.");
+if (!_r(r.src)) throw new Error("A card keeps a picture by its web address only.");
 n.image = { src: r.src };
 for (const o of ["width", "height"]) {
 const i = r[o];
@@ -4559,7 +4559,7 @@ const dn = 96, md = /^[A-Za-z0-9_][A-Za-z0-9_.:~>-]{0,159}$/, wd = ["solid", "da
 function cn(e) {
 const t = Re(e);
 if (typeof t.id != "string" || !md.test(t.id)) throw new Error("A line needs a short id.");
-const n = { id: t.id, parentId: Nr(t.parentId), childId: Nr(t.childId) };
+const n = { id: t.id, parentId: Pr(t.parentId), childId: Pr(t.childId) };
 if (n.parentId === n.childId) throw new Error("A line joins two different notes.");
 const r = (o, i, d) => {
 const u = t[o];
@@ -4627,7 +4627,7 @@ return r;
 function Mt(e, t) {
 if (new Set(e).size !== e.length) throw new Error(`Duplicate ${t}.`);
 }
-function Zr({ lanes: e, presentationOrder: t }) {
+function Xr({ lanes: e, presentationOrder: t }) {
 if (t === void 0) return e.slice();
 if (!Array.isArray(t) || t.length !== e.length || new Set(t).size !== e.length)
 throw new Error("Presentation order must include every lane exactly once.");
@@ -4646,12 +4646,12 @@ return { ...t, present: n, text: n ? t.whenPresent : t.whenAbsent };
 const sn = (e) => "lane-" + e, gt = (e) => "card-" + e, Co = (e) => "image-" + e;
 function Xc(e, t = {}) {
 const n = kd(e), r = ae.of(t.scope);
-return Zr(e).map((o) => {
+return Xr(e).map((o) => {
 const i = e.cards.filter((f) => f.laneId === o.id), d = n.filter((f) => f.laneId === o.id), u = [r.lane(o.id)];
 return o.station?.image && u.push(r.image(o.id)), { lane: o, cards: i, signals: d, nodeIds: [...u, ...i.map((f) => r.card(f.id))] };
 });
 }
-const Xr = 5, Ks = 24, Oo = 3;
+const Vr = 5, Ks = 24, Oo = 3;
 function bd(e, t, n) {
 if (!e || typeof e != "object" || Array.isArray(e)) throw new Error("A move made anyway says who made it, when, and past which rule.");
 const r = e, o = (d, u) => typeof d == "string" && d.trim().length > 0 && d.length <= u && !/[\u0000-\u001f\u007f<>]/.test(d), i = r.was === void 0 ? void 0 : vd(r.was);
@@ -4682,7 +4682,7 @@ const t = Re(e);
 if (t.version !== 1) throw new Error("Unsupported workshop version.");
 if (t.kind !== void 0 && t.kind !== "release-plan" && !me(t)) throw new Error("Unsupported workshop kind.");
 const n = t.kind === "release-plan", r = me(t), o = r ? Ze(r) : void 0, i = { id: Ve }, d = tt(t.title, 120), u = t.quiz !== void 0 && t.quiz !== null, f = !t.kind && Array.isArray(t.behaviour?.rules) && t.behaviour.rules.some((T) => T?.kind === "write"), y = u && Array.isArray(t.lanes) && t.lanes.some((T) => T?.station !== void 0);
-if (!Array.isArray(t.lanes) || t.lanes.length < (f ? 1 : 2) || t.lanes.length > (y ? ji.slots + 1 : Xr + (u ? 1 : 0)))
+if (!Array.isArray(t.lanes) || t.lanes.length < (f ? 1 : 2) || t.lanes.length > (y ? ji.slots + 1 : Vr + (u ? 1 : 0)))
 throw new Error(u ? "A knowledge check has its tray and 1 to 5 columns." : "A workshop needs 2 to 5 lanes.");
 const b = o?.cards ?? [Ks, "A workshop supports up to 24 cards."];
 if (!Array.isArray(t.cards) || t.cards.length > b[0]) throw new Error(b[1]);
@@ -4733,14 +4733,14 @@ if (k.allowedLaneIds = l.allowedLaneIds.map(Ve), Mt(k.allowedLaneIds, "allowed l
 throw new Error("Allowed lanes must exist and include the starting lane.");
 }
 if (l.look !== void 0) {
-const A = Pr(l.look);
+const A = Rr(l.look);
 A && (k.look = A);
 }
 if (l.asNote !== void 0) {
 const A = So(l.asNote);
 A && (k.asNote = A);
 }
-if (l.noteId !== void 0 && l.noteId !== k.id && (k.noteId = Nr(l.noteId)), l.free !== void 0) {
+if (l.noteId !== void 0 && l.noteId !== k.id && (k.noteId = Pr(l.noteId)), l.free !== void 0) {
 if (l.free !== !0 || !x.some((A) => A.station)) throw new Error("Only a map’s cards can be free of its paths.");
 k.free = !0;
 }
@@ -4784,7 +4784,7 @@ T.length && (O.lines = T);
 }
 if (t.presentationOrder !== void 0) {
 if (!Array.isArray(t.presentationOrder)) throw new Error("Presentation order must be a list of lane IDs.");
-O.presentationOrder = Zr({ lanes: x, presentationOrder: t.presentationOrder }).map((T) => T.id);
+O.presentationOrder = Xr({ lanes: x, presentationOrder: t.presentationOrder }).map((T) => T.id);
 }
 if (t.quiz !== void 0 && t.quiz !== null) {
 const T = r === "nest" && t.nest?.layout === "tree";
@@ -4855,18 +4855,18 @@ throw new Error("This link contains unreadable workshop data.");
 }
 return de(r);
 }
-function Vr(e, t, n) {
+function ei(e, t, n) {
 const r = me(e);
 return r ? Ze(r).planMove(e, t, n) : void 0;
 }
 function Lo(e, t) {
-if (me(e)) return e.lanes.filter((r) => Vr(e, t.id, r.id));
+if (me(e)) return e.lanes.filter((r) => ei(e, t.id, r.id));
 if (e.kind === "release-plan") return e.lanes.filter((r) => Fn(e, t, r.id) !== null);
 const n = e.lanes.find((r) => r.id === t.laneId)?.station;
 return n && t.free ? e.lanes : n && bs(e, t) ? e.lanes.filter((r) => r.id === t.laneId || yt(e, r.id) < (r.capacity ?? 1 / 0)) : e.lanes.filter((r) => r.id === t.laneId || (!n || n.next.includes(r.id)) && (!t.allowedLaneIds || t.allowedLaneIds.includes(r.id)) && yt(e, r.id) < (r.capacity ?? 1 / 0));
 }
-function _r(e, t, n) {
-const r = e.cards.find((d) => d.id === t), o = Vr(e, t, n);
+function Wr(e, t, n) {
+const r = e.cards.find((d) => d.id === t), o = ei(e, t, n);
 if (o !== void 0) {
 if (!o) throw new Error("Move is unavailable.");
 return o;
@@ -4899,7 +4899,7 @@ const { override: t, ...n } = e;
 return n;
 }
 function $t(e, t, n) {
-const r = ei(e, t, n);
+const r = ti(e, t, n);
 if (!r || r === e) return r;
 const o = Ad(e, r, t);
 return e.behaviour && "refused" in Fe().check(e, o) ? null : o;
@@ -4937,7 +4937,7 @@ return { ...Js(n), sentence: (t || "That move is not available.").slice(0, 300),
 function Bn(e, t, n, r) {
 const o = e.cards.find((y) => y.id === t);
 if (!o || o.laneId === n || !e.lanes.some((y) => y.id === n) || !Sd(e) || $t(e, t, n)) return null;
-const i = mt(e, t, n) ?? "That move is not available.", d = ei(e, t, n), u = d && d !== e ? d : me(e) ? { ...e, cards: [...e.cards.filter((y) => y.id !== t), o] } : e, f = Od(o, i, r);
+const i = mt(e, t, n) ?? "That move is not available.", d = ti(e, t, n), u = d && d !== e ? d : me(e) ? { ...e, cards: [...e.cards.filter((y) => y.id !== t), o] } : e, f = Od(o, i, r);
 try {
 return de({ ...u, cards: u.cards.map((y) => y.id === t ? { ...No(y), laneId: n, override: f } : y) });
 } catch {
@@ -4968,26 +4968,26 @@ return N?.override && N.laneId === i.laneId && (N.lag ?? 0) === (i.lag ?? 0) && 
 return { ...t, cards: o };
 }
 const Ld = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-function Wr(e) {
+function zr(e) {
 if (!e.override) return null;
 const t = new Date(e.override.at), n = Number.isNaN(t.getTime()) ? "" : " · " + Ld[t.getMonth()] + " " + t.getDate();
 return "Moved anyway by " + e.override.by + n;
 }
-function ei(e, t, n) {
+function ti(e, t, n) {
 const r = e.cards.find((d) => d.id === t);
 if (!r || !e.lanes.some((d) => d.id === n)) return null;
 if (r.laneId === n) return e;
 if (e.kind === "release-plan") return Fn(e, r, n);
-const o = Vr(e, t, n);
+const o = ei(e, t, n);
 if (o !== void 0) return o;
 const i = Qd(e, t, n);
-return i || (n === "prototype" && Gt(e) === "customer-interviews" ? null : Lo(e, r).some((d) => d.id === n) ? _r(e, t, n) : null);
+return i || (n === "prototype" && Gt(e) === "customer-interviews" ? null : Lo(e, r).some((d) => d.id === n) ? Wr(e, t, n) : null);
 }
 function ds(e, t) {
 return e.lanes.filter((n) => $t(e, t, n.id) !== null);
 }
 function mt(e, t, n) {
-const r = ei(e, t, n);
+const r = ti(e, t, n);
 if (r !== null) {
 const x = r === e || !e.behaviour ? null : Fe().check(e, r);
 return x && "refused" in x ? x.refused.sentence : null;
@@ -5012,7 +5012,7 @@ return `It already holds ${b} of ${i.capacity} ${x}.`;
 }
 return f;
 }
-function hr(e) {
+function pr(e) {
 return !0;
 }
 function Md(e) {
@@ -5055,7 +5055,7 @@ const f = new Set((e.lines ?? []).map((y) => y.id));
 if ((e.lines?.length ?? 0) + u.filter((y) => !f.has(y.id)).length > dn)
 return `A workshop holds up to ${dn} lines.`;
 }
-return cs(e, { ...e, cards: [...e.cards, { id: un(e, n.id), label: $o(ti(n) || Ht(e)), laneId: t }] });
+return cs(e, { ...e, cards: [...e.cards, { id: un(e, n.id), label: $o(ni(n) || Ht(e)), laneId: t }] });
 }
 function cs(e, t) {
 if (!e.behaviour) return null;
@@ -5069,7 +5069,7 @@ return e && typeof e == "object" ? Gs(e) : void 0;
 return;
 }
 }
-function zr(e) {
+function jr(e) {
 if (!e || typeof e != "object" || Array.isArray(e)) return;
 const t = {};
 for (const [n, r] of Object.entries(e))
@@ -5122,8 +5122,8 @@ if (me(e)) {
 const W = ta(e, t, n), T = W.cards[W.cards.length - 1], l = r === void 0 ? -1 : e.cards.findIndex((k) => k.id === r && k.laneId === t);
 return l < 0 ? W : { ...W, cards: [...e.cards.slice(0, l), T, ...e.cards.slice(l)] };
 }
-const o = Qs(n.look), i = ti(n), d = i || Ht(e);
-let u = zr(n.asNote);
+const o = Qs(n.look), i = ni(n), d = i || Ht(e);
+let u = jr(n.asNote);
 i || (u = { ...u, text: "" }), d.length > 80 && u?.text === void 0 && d.length <= 4e3 && (u = { ...u, text: d });
 const f = un(e, n.id), y = f !== n.id && typeof n.id == "string" && Eo.test(n.id) ? n.id : void 0, b = e.lanes.some((W) => W.station), x = e.weigh && !u?.text ? Rl(d) : void 0, S = {
 id: f,
@@ -5148,7 +5148,7 @@ const u = Fn(o, d, t);
 return u ? de(u) : null;
 }
 function ta(e, t, n) {
-const r = ti(n), o = Ze(me(e)).fromNote(e, r, Ht(e, n.under), n);
+const r = ni(n), o = Ze(me(e)).fromNote(e, r, Ht(e, n.under), n);
 if (typeof o == "string") return o;
 const i = et(e, [{
 kind: "add_card",
@@ -5158,7 +5158,7 @@ lane: { id: t },
 ...n.cell && { row: n.cell.row, col: n.cell.col }
 }]);
 if ("refused" in i) return i.refused.reason;
-const d = i.workshop.cards, u = un(e, n.id), f = u !== n.id && typeof n.id == "string" && Eo.test(n.id) ? n.id : void 0, y = Qs(n.look), b = r ? zr(n.asNote) : { ...zr(n.asNote), text: "" };
+const d = i.workshop.cards, u = un(e, n.id), f = u !== n.id && typeof n.id == "string" && Eo.test(n.id) ? n.id : void 0, y = Qs(n.look), b = r ? jr(n.asNote) : { ...jr(n.asNote), text: "" };
 d[d.length - 1] = {
 ...d[d.length - 1],
 id: u,
@@ -5169,27 +5169,27 @@ id: u,
 const x = Ze(me(e));
 return typeof n.day == "number" && Number.isFinite(n.day) && x.landNote ? x.landNote(i.workshop, u, n.day) : i.workshop;
 }
-function ti(e) {
+function ni(e) {
 return typeof e?.label == "string" ? To(e.label) : "";
 }
 function us(e, t) {
 const n = t.asNote?.text;
-return n === "" && (t.label === Ht(e, t.parentId) || t.label === Ht(e)) ? "" : n !== void 0 && n !== "" && $o(n) === t.label ? n : jr(e, t);
+return n === "" && (t.label === Ht(e, t.parentId) || t.label === Ht(e)) ? "" : n !== void 0 && n !== "" && $o(n) === t.label ? n : qr(e, t);
 }
 function na(e, t) {
 if (e.kind === "release-plan") return t.label + `
 ` + t.points + " points";
 if (e.weigh && t.points !== void 0) {
-const i = Wr(t);
+const i = zr(t);
 return t.label + `
 weight ` + t.points + (i ? `
 ` + i : "");
 }
-const n = me(e), r = Wr(t), o = n ? Ze(n).cardText(e, t) : e.rank ? se().rankCardText(e, t, t.label) : t.label;
+const n = me(e), r = zr(t), o = n ? Ze(n).cardText(e, t) : e.rank ? se().rankCardText(e, t, t.label) : t.label;
 return r ? o + `
 ` + r : o;
 }
-function jr(e, t) {
+function qr(e, t) {
 if (e.kind === "release-plan") return t.label + " · " + t.points + (t.points === 1 ? " point" : " points");
 if (e.weigh && t.points !== void 0) return t.label + " · weight " + t.points;
 const n = me(e);
@@ -5230,7 +5230,7 @@ function oa(e, t) {
 const n = e.cards.find((r) => r.id === t);
 return n ? Fs(n) : t;
 }
-function pr(e, t) {
+function mr(e, t) {
 return (e.lines ?? []).filter((n) => n.parentId === t || n.childId === t);
 }
 function Rn(e, t) {
@@ -5284,12 +5284,12 @@ const u = Sl(e, t, n);
 if (u !== null) return u;
 const f = e.cards.filter((I) => I.laneId === t).length, y = e.behaviour ? Fe().laneLimit(e, t) : r.capacity, b = yt(e, t), x = (I) => I + (I === 1 ? " card" : " cards");
 if (n) {
-const I = ps(e, t) ? ", weighing " + xr(e, t) : "";
+const I = ps(e, t) ? ", weighing " + Ir(e, t) : "";
 return y !== void 0 && b !== f ? b + " of " + y + " · " + x(f - b) + I : (y !== void 0 ? f + " of " + y : x(f)) + I;
 }
 const S = y !== void 0 && b !== f ? b + " / " + y + " · +" + (f - b) : y !== void 0 ? f + " / " + y : String(f);
 if (!ps(e, t)) return S;
-const N = (e.weigh.for === t ? "+" : "−") + xr(e, t);
+const N = (e.weigh.for === t ? "+" : "−") + Ir(e, t);
 return y !== void 0 ? S + " · " + N : N;
 }
 const ps = (e, t) => !!(e.weigh && (e.weigh.for === t || e.weigh.against === t));
@@ -5359,7 +5359,7 @@ const r = de(e);
 if (r.kind || !r.lanes[0].station) throw new Error("Add branches to an interactive map.");
 const o = r.lanes.find((b) => b.id === t);
 if (!o?.station) throw new Error("Choose a station on this map.");
-if (r.lanes.length >= Xr) throw new Error("A map can have up to five stations.");
+if (r.lanes.length >= Vr) throw new Error("A map can have up to five stations.");
 const i = tt(n?.label), d = tt(n?.outcome, 160), u = Dn(r, "station");
 let f, y = 1 / 0;
 for (let b = 0; b < Oo; b++)
@@ -5381,7 +5381,7 @@ lanes: [
 { id: "shuttle", label: "Shuttle · Bay B", station: { column: 1, row: 1, next: [], outcome: "The rider makes the connection. Run it again to try the other exit." } }
 ],
 cards: [{ id: "rider", label: "Last rider", laneId: "platform" }]
-}, qr = (e) => "caption-" + e, rn = (e) => "column-" + e, ws = "rules-board";
+}, Br = (e) => "caption-" + e, rn = (e) => "column-" + e, ws = "rules-board";
 function Hn(e) {
 if (!(e == null || e === "main")) {
 if (typeof e != "string" || !/^[a-z0-9]{1,12}$/.test(e)) throw new Error("A board scope is 1 to 12 lowercase letters and digits.");
@@ -5396,7 +5396,7 @@ const ae = {
 lane: sn,
 card: gt,
 image: Co,
-caption: qr,
+caption: Br,
 column: rn,
 rules: ws,
 of(e) {
@@ -5405,7 +5405,7 @@ return {
 lane: (r) => n(sn(r)),
 card: (r) => n(gt(r)),
 image: (r) => n(Co(r)),
-caption: (r) => n(qr(r)),
+caption: (r) => n(Br(r)),
 column: (r) => n(rn(r)),
 rules: n(ws)
 };
@@ -5441,7 +5441,7 @@ if (e.split(`
 }
 return Math.min(t, 11);
 }
-const ua = 152, Br = ua + 12, jd = 12;
+const ua = 152, Fr = ua + 12, jd = 12;
 function qd(e, t) {
 const n = e?.lanesPerRow;
 if (n === void 0) return t;
@@ -5460,7 +5460,7 @@ if (t === void 0) return 0;
 if (typeof t != "number" || !Number.isFinite(t) || t < 76 || t > 600) throw new Error("writeCardHeight must be a number from 76 to 600.");
 return Math.round(t);
 }
-function ni(e) {
+function oi(e) {
 const t = /* @__PURE__ */ new Set();
 for (const n of e.behaviour?.rules ?? []) {
 const r = n;
@@ -5468,19 +5468,19 @@ r.kind === "write" && r.on && typeof r.card == "string" && t.add(r.card);
 }
 return t;
 }
-function Fd(e, t, n, r = ni(e)) {
+function Fd(e, t, n, r = oi(e)) {
 return !n || !r.size ? 0 : e.cards.some((o) => o.laneId === t && r.has(o.id)) ? Math.max(0, n - De.height) : 0;
 }
 function lt(e, t = {}) {
-const n = de(e), { row: r, top: o } = De, i = !!n.lanes[0].station, d = i ? De.pitch : Bd(t.layout), u = i ? 0 : fa(t.layout), f = ni(n), y = n.lanes.map((W) => n.cards.filter((T) => T.laneId === W.id).length), b = (W) => Math.max(y[W], (Array.isArray(t.rows) ? t.rows[W] : t.rows) ?? 0), x = !!n.lanes[0].station, S = n.lanes.some((W) => W.station?.image), N = qd(t.layout, n.lanes.length), I = (W) => !!t.layout?.lesson && n.quiz?.tray === n.lanes[W].id && b(W) === 0, O = [];
+const n = de(e), { row: r, top: o } = De, i = !!n.lanes[0].station, d = i ? De.pitch : Bd(t.layout), u = i ? 0 : fa(t.layout), f = oi(n), y = n.lanes.map((W) => n.cards.filter((T) => T.laneId === W.id).length), b = (W) => Math.max(y[W], (Array.isArray(t.rows) ? t.rows[W] : t.rows) ?? 0), x = !!n.lanes[0].station, S = n.lanes.some((W) => W.station?.image), N = qd(t.layout, n.lanes.length), I = (W) => !!t.layout?.lesson && n.quiz?.tray === n.lanes[W].id && b(W) === 0, O = [];
 if (x) {
 const { points: W } = aa(n, void 0, void 0, Array.isArray(t.rows) ? t.rows : void 0);
 n.lanes.forEach((T, l) => O.push({
 laneId: T.id,
 x: W[l].x,
-y: W[l].y + (S ? T.station.row * Br : 0),
+y: W[l].y + (S ? T.station.row * Fr : 0),
 width: d,
-height: o + (T.station.image ? Br : 0) + Math.max(I(l) ? 0 : 1, b(l)) * r,
+height: o + (T.station.image ? Fr : 0) + Math.max(I(l) ? 0 : 1, b(l)) * r,
 column: T.station.column,
 row: T.station.row
 }));
@@ -5509,7 +5509,7 @@ return i > 1 ? Math.min(Dd, Math.ceil(i * r * 1.3 + 10)) : Et;
 }
 const Gd = 4;
 function Ud(e, t) {
-const { pitch: n, width: r, row: o, height: i, top: d } = De, u = t.origin ?? { x: 0, y: 0 }, f = !!e.lanes[0].station, { places: y } = lt(e, t), b = t.style ?? {}, x = b.textColor ?? qt.fontColor, S = b.borderColor ?? qt.borderColor, N = b.borderWidth ?? qt.borderWidth, I = b.cornerRadius ?? 0, O = b.fontSize ?? qt.fontSize, W = b.laneFontSize ?? O + 2, T = b.captionFontSize ?? Math.max(11, O - 1), l = f ? 0 : fa(t.layout), k = ni(e), A = [], C = /* @__PURE__ */ new Map(), E = Object.fromEntries(Object.entries({
+const { pitch: n, width: r, row: o, height: i, top: d } = De, u = t.origin ?? { x: 0, y: 0 }, f = !!e.lanes[0].station, { places: y } = lt(e, t), b = t.style ?? {}, x = b.textColor ?? qt.fontColor, S = b.borderColor ?? qt.borderColor, N = b.borderWidth ?? qt.borderWidth, I = b.cornerRadius ?? 0, O = b.fontSize ?? qt.fontSize, W = b.laneFontSize ?? O + 2, T = b.captionFontSize ?? Math.max(11, O - 1), l = f ? 0 : fa(t.layout), k = oi(e), A = [], C = /* @__PURE__ */ new Map(), E = Object.fromEntries(Object.entries({
 backgroundColor: b.backgroundColor,
 textColor: b.textColor,
 fontFamily: b.fontFamily,
@@ -5546,7 +5546,7 @@ borderColor: f ? "#a8b5aa" : gs(at[R % at.length], 0.1),
 borderWidth: 1,
 ...f ? { borderStyle: "dashed" } : {}
 });
-const Me = f ? null : ha(e, K, b), We = Me?.label ?? { x: te + 8 - u.x, y: J + 6 - u.y, width: _e, height: 58 }, Ee = f && e.truth ? se().pipelineCaption(e, $.id) : "", H = !!b.lesson && !!Ee, V = sr(Ee && !H ? $.label + `
+const Me = f ? null : ha(e, K, b), We = Me?.label ?? { x: te + 8 - u.x, y: J + 6 - u.y, width: _e, height: 58 }, Ee = f && e.truth ? se().pipelineCaption(e, $.id) : "", H = !!b.lesson && !!Ee, V = ar(Ee && !H ? $.label + `
 ` + Ee : $.label, W, We.width - 16, We.height - 8);
 F({
 id: sn($.id),
@@ -5561,7 +5561,7 @@ fontSize: V.fontSize
 });
 const nt = f ? H ? Ee : "" : ia(e, $.id), ke = Math.ceil(T * 1.3 * Gd + 12), be = H ? ho(Ee, T, n - 20, ke - 8) : T, $e = H ? { x: te + 2 - u.x, y: J + K.height + 10 - u.y, width: n - 4, height: ke } : Me?.value ?? { x: te + 8 - u.x, y: J + 68 - u.y, width: _e, height: 22 };
 F({
-id: qr($.id),
+id: Br($.id),
 text: nt,
 name: $.label,
 xPos: u.x + $e.x,
@@ -5594,7 +5594,7 @@ id: gt(ce.id),
 text: he,
 name: ce.label,
 xPos: te + (f ? 18 : 8),
-yPos: J + d + (z ? Br : 0) + ne * o + ge,
+yPos: J + d + (z ? Fr : 0) + ne * o + ge,
 width: Ne,
 height: Xe,
 ...Ut !== I ? { vectorPath: wt(Ne, Xe, Ut) } : {},
@@ -5617,7 +5617,7 @@ fontSize: $.fontSize,
 height: $.height
 });
 if (R.height !== $.height && ($.vectorPath = wt($.width, R.height, C.get($.id) ?? b.card?.cornerRadius ?? I), R.fontSize = ho(String($.text ?? ""), R.fontSize ?? O, $.width - 16, R.height - 8)), /^lane-/.test($.id) && R.fontSize !== $.fontSize && R.fontSize) {
-const K = sr(String($.name ?? $.text ?? ""), R.fontSize, $.width - 16, $.height - 8);
+const K = ar(String($.name ?? $.text ?? ""), R.fontSize, $.width - 16, $.height - 8);
 R.fontSize = K.fontSize, $.text = K.text;
 }
 Object.assign(
@@ -5638,7 +5638,7 @@ continue;
 const K = Pi(e.appearance, R, { fill: $.backgroundColor, line: $.borderColor, lineWidth: $.borderWidth, fontSize: $.fontSize }, String($.text ?? ""));
 if (f && /^lane-/.test(R)) K.fontSize = $.fontSize;
 else if (/^lane-/.test(R) && K.fontSize && K.fontSize !== $.fontSize) {
-const te = sr(String($.name ?? $.text ?? ""), K.fontSize, $.width - 16, $.height - 8);
+const te = ar(String($.name ?? $.text ?? ""), K.fontSize, $.width - 16, $.height - 8);
 K.fontSize = te.fontSize, $.text = te.text;
 }
 Object.assign(
@@ -5778,7 +5778,7 @@ const { width: u, height: f } = n.places(r, o !== void 0 ? { width: o } : {});
 return { width: Math.max(u, o ?? 0), height: f };
 }
 const { width: i, height: d } = lt(r, {});
-return { width: Math.max(Xr * De.pitch, i), height: d };
+return { width: Math.max(Vr * De.pitch, i), height: d };
 }
 function Jd(e, t, n = 1, r = 32) {
 let o = e.x;
@@ -5804,11 +5804,11 @@ cards: [
 { id: "cooling", label: "Measure cooling losses at shift change", laneId: "evidence", allowedLaneIds: ["evidence", "pilot"] },
 { id: "training", label: "Rehearse the overnight restart", laneId: "pilot" }
 ]
-}, Fr = [
+}, Dr = [
 { id: "preview", who: "Jo · agency owner", quote: "“Will this email every client on my list?”", action: "Show a ten-row preview", signal: "Mara will test whether Jo can import a list without contacting a client." },
 { id: "duplicate", who: "Bea · studio manager", quote: "“I already added half these clients by hand.”", action: "Review matching clients", signal: "Imani will test whether Bea can keep the existing client and skip its duplicate." },
 { id: "undo", who: "Sam · founder", quote: "“I’d try it if I could take the whole import back.”", action: "Undo the last import", signal: "Dev will test whether Sam can restore the original list without support." }
-], oi = [
+], ri = [
 { id: "calls", label: "Customer calls", unit: "customer calls", single: "customer call", per: 4, rate: "$50 per call" },
 { id: "newsletter", label: "Partner newsletter", unit: "placements", single: "placement", per: 1, rate: "$200 per placement" },
 { id: "pilot", label: "Concierge onboarding", unit: "assisted imports", single: "assisted import", per: 2, rate: "$100 per import" }
@@ -5820,8 +5820,8 @@ experience: { version: 1, kind: "customer-interviews" },
 title: "Design partner interviews · first client import",
 lanes: [{ id: "interviews", label: "Customer interviews" }, { id: "prototype", label: "Prototype to test", capacity: 1 }],
 presentationOrder: ["prototype", "interviews"],
-cards: Fr.map(({ id: e, who: t, quote: n }) => ({ id: e, label: t + " · " + n, laneId: e === "preview" ? "prototype" : "interviews" })),
-signals: Fr.map(({ id: e, action: t, signal: n }) => ({ id: "test-" + e, label: t, cardId: e, laneId: "prototype", whenPresent: n, whenAbsent: "Still in the interview notes." }))
+cards: Dr.map(({ id: e, who: t, quote: n }) => ({ id: e, label: t + " · " + n, laneId: e === "preview" ? "prototype" : "interviews" })),
+signals: Dr.map(({ id: e, action: t, signal: n }) => ({ id: "test-" + e, label: t, cardId: e, laneId: "prototype", whenPresent: n, whenAbsent: "Still in the interview notes." }))
 };
 }
 function hu() {
@@ -5829,15 +5829,15 @@ return {
 version: 1,
 experience: { version: 1, kind: "experiment-budget" },
 title: "Design partner pilot · $600 launch budget",
-lanes: [{ id: "reserve", label: "Unallocated" }, ...oi.map(({ id: e, label: t, rate: n }) => ({ id: e, label: t + " · " + n }))],
+lanes: [{ id: "reserve", label: "Unallocated" }, ...ri.map(({ id: e, label: t, rate: n }) => ({ id: e, label: t + " · " + n }))],
 cards: ["First", "Second", "Third"].map((e, t) => ({ id: "fund-" + t, label: e + " $200", laneId: t === 0 ? "calls" : "reserve" })),
 presentationOrder: ["calls", "newsletter", "pilot", "reserve"]
 };
 }
 function Gt(e) {
 if (e.experience?.version !== 1 || e.kind || e.lanes.some((r) => r.station)) return;
-const t = e.experience.kind, n = t === "customer-interviews" ? ["interviews", "prototype"] : ["reserve", ...oi.map((r) => r.id)];
-if (!(e.lanes.length !== n.length || !e.lanes.every((r) => n.includes(r.id))) && !(t === "customer-interviews" && (!e.cards.every((r) => Fr.some((o) => o.id === r.id)) || e.cards.filter((r) => r.laneId === "prototype").length > 1)))
+const t = e.experience.kind, n = t === "customer-interviews" ? ["interviews", "prototype"] : ["reserve", ...ri.map((r) => r.id)];
+if (!(e.lanes.length !== n.length || !e.lanes.every((r) => n.includes(r.id))) && !(t === "customer-interviews" && (!e.cards.every((r) => Dr.some((o) => o.id === r.id)) || e.cards.filter((r) => r.laneId === "prototype").length > 1)))
 return t;
 }
 function Qd(e, t, n) {
@@ -5849,14 +5849,14 @@ if (n !== "prototype") return null;
 const d = e.cards.find((u) => u.laneId === n);
 if (d) {
 if (!Lo(e, d).some((u) => u.id === "interviews")) return null;
-i = _r(e, d.id, "interviews");
+i = Wr(e, d.id, "interviews");
 }
 }
-return Lo(i, o).some((d) => d.id === n) ? _r(i, t, n) : null;
+return Lo(i, o).some((d) => d.id === n) ? Wr(i, t, n) : null;
 }
 function Zd(e, t) {
 if (Gt(e) !== "experiment-budget") return null;
-const n = oi.find((i) => i.id === t), r = e.cards.filter((i) => i.laneId === t).length, o = r * (n?.per ?? 0);
+const n = ri.find((i) => i.id === t), r = e.cards.filter((i) => i.laneId === t).length, o = r * (n?.per ?? 0);
 return { amount: r * 200, description: n ? o + " " + (o === 1 ? n.single : n.unit) : "unallocated" };
 }
 export {
@@ -5891,22 +5891,22 @@ Oc as b,
 cu as behaviourNote,
 St as blend,
 Xi as boardBadgeShapes,
-Mr as boardChromeBox,
+Tr as boardChromeBox,
 ed as boardChromeLabel,
 Rs as boardChromeLayout,
 Zi as boardChromeShapes,
 Yc as boardChromeStyles,
-Yr as boardLegend,
-Dr as boardPalette,
+Jr as boardLegend,
+Hr as boardPalette,
 fd as businessBoardKinds,
 me as businessKind,
 Ft as c,
 _l as canHangPanel,
 Cs as cardEdge,
-oi as channels,
+ri as channels,
 hl as checkWorkshopReplacement,
 Ie as chromeInk,
-Lr as chromeScaleAt,
+Mr as chromeScaleAt,
 wo as chromeTagScaleAt,
 bo as contrast,
 el as countWord,
@@ -5921,7 +5921,7 @@ Fc as describeFocusDarkroom,
 hc as describeWorkshopEdits,
 _c as e,
 Vc as encodeWorkshopFragment,
-sr as f,
+ar as f,
 bs as freeOfPaths,
 Ic as g,
 Ac as gradeQuiz,
@@ -5932,11 +5932,11 @@ jc as hangGalleryPanel,
 mc as i,
 uu as industrialWorkshop,
 Bc as initialFocusDarkroom,
-Fr as interviews,
+Dr as interviews,
 rl as isPipeline,
 il as isRuleEdit,
 wc as j,
-kr as k,
+br as k,
 Tl as l,
 at as laneColors,
 pc as laterQuestionTypes,
@@ -5947,7 +5947,7 @@ Pi as lessonLook,
 Bt as listed,
 ro as listeningRoom,
 rc as listeningRoomCaption,
-mr as luminance,
+wr as luminance,
 tn as m,
 Cc as markQuizResults,
 zn as maxCardWeight,
@@ -5955,7 +5955,7 @@ Ks as maxWorkshopCards,
 dn as maxWorkshopLines,
 Pe as mix,
 Wc as moonGallery,
-_r as moveWorkshopCard,
+Wr as moveWorkshopCard,
 fc as n,
 uc as named,
 Dn as nextWorkshopId,
@@ -5964,7 +5964,7 @@ qc as normalizeFocusDarkroom,
 oc as normalizeListeningRoom,
 zc as normalizeMoonGallery,
 Vd as normalizeOfflineHandoff,
-br as o,
+vr as o,
 Xd as offlineHandoff,
 ji as pipelineLimits,
 Qd as planStartupMove,
@@ -6018,7 +6018,7 @@ Il as tallyRule,
 Pc as tallyRuleSentence,
 xl as tallyShows,
 bl as unmarkedLabel,
-Hr as unquoted,
+Gr as unquoted,
 de as validateWorkshop,
 Di as w,
 Ja as withAppearance,
@@ -6031,19 +6031,19 @@ go as workshopCardAsNoteRefusal,
 $o as workshopCardLabelOf,
 Nd as workshopCardLines,
 Gs as workshopCardLookOf,
-jr as workshopCardNoteText,
+qr as workshopCardNoteText,
 us as workshopCardNoteWords,
 na as workshopCardText,
 Ms as workshopCardWeight,
 ds as workshopDestinations,
-yr as workshopEditKinds,
-wr as workshopFinder,
+kr as workshopEditKinds,
+gr as workshopFinder,
 Jd as workshopFreeSpot,
 Cd as workshopFreshOverride,
 ru as workshopHardLimit,
 tu as workshopHasMarks,
 ls as workshopKeepsLink,
-Rr as workshopKeepsPicture,
+_r as workshopKeepsPicture,
 ia as workshopLaneCaption,
 _d as workshopLaneFull,
 ha as workshopLaneHeader,
@@ -6051,11 +6051,11 @@ yt as workshopLaneHeld,
 ou as workshopLaneOverridden,
 lt as workshopLanePlaces,
 Lt as workshopLaneSpoken,
-xr as workshopLaneWeight,
+Ir as workshopLaneWeight,
 De as workshopLayout,
 Pl as workshopLean,
 Rn as workshopLineRefusal,
-pr as workshopLinesOf,
+mr as workshopLinesOf,
 Pd as workshopLinesSentence,
 Ht as workshopNewCardName,
 ra as workshopNewLine,
@@ -6064,11 +6064,11 @@ Nn as workshopNoteCandidate,
 Fs as workshopNoteIdOf,
 jt as workshopNoteRefusal,
 Bn as workshopOverrideCandidate,
-Wr as workshopOverrideLine,
+zr as workshopOverrideLine,
 Od as workshopOverrideMark,
 nu as workshopOverrideUndone,
 aa as workshopPositions,
-Zr as workshopPresentationLanes,
+Xr as workshopPresentationLanes,
 Xc as workshopPresentationScenes,
 ll as workshopReferences,
 mt as workshopRefusal,
@@ -6082,7 +6082,7 @@ Ad as workshopShedMark,
 iu as workshopStampOverrides,
 ca as workshopStandInId,
 Md as workshopTakesLines,
-hr as workshopTakesNotes,
+pr as workshopTakesNotes,
 Kd as workshopToSlate,
 Rl as workshopWeightOf,
 yo as workshopWithLine,

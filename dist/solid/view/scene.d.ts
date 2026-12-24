@@ -180,6 +180,11 @@ export declare class SolidScene {
      * Of two tops in one plane the graphics card cannot tell which is in front. So where there are some, it is told how far
      * everything is, once. Then all is painted, and the notes that lie over others are painted again over the rims and words
      * of those, one after the other as on the canvas. Nothing is moved for it: what stands before them all hides them as ever.
+     *
+     * What is seen through can be painted only once. So the one in front comes first, and each place keeps a number (in the
+     * stencil) that says who has it: twice its time where a solid note was painted again, one more where a see-through one
+     * was. Nothing that belongs under it is painted there any more. What only shades or rims a solid thing is not seen
+     * through one that is clearly before it (128), as where all is drawn at once.
      */
     show(): void;
     /** The camera at a state, near enough and far enough for `reach`. */

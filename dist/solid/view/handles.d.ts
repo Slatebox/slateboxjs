@@ -20,7 +20,8 @@ export interface HandleState {
     bare?: boolean;
 }
 export interface HandleEvents {
-    grab(kind: HandleKind, event: PointerEvent): void;
+    /** → false: the press was not meant for the arrow. */
+    grab(kind: HandleKind, event: PointerEvent): boolean;
     /** Up or down one step, or (null) back to automatic. */
     nudge(kind: HandleKind, steps: number | null, large: boolean): void;
     /** What was typed; false when it is no length. */

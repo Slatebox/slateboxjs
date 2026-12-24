@@ -243,6 +243,8 @@ export declare class Node {
     ready: Promise<void>;
     private _lastClickTime;
     private _lifted;
+    /** Drawn at the very back whatever its place in the slate's list (a board's column): no note is put back under it. */
+    atBack?: boolean;
     private _doubleAt;
     private _unlost?;
     private _resolveReady;
@@ -786,6 +788,8 @@ export declare class Node {
      * Puts a raised note back at its own place: before the next note in the slate's list (the saved order) drawn beside
      * it, as the list stands now (a teammate may have deleted or reordered notes meanwhile); with none after it, it stays
      * at the top. A note taken off the slate meanwhile has no place to go back to. The drag's touchcancel listener goes.
+     * A note drawn at the back out of the list's order (atBack) says nothing of this one's place: before a board's next
+     * column, a card would be behind all of them.
      */
     private putBack;
     private hideHandlesForDrag;

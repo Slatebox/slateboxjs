@@ -208,6 +208,7 @@ export declare class View implements SolidView {
     private handlePlace;
     /** A step is 5 units, or 1 mm when there is a real size. */
     private step;
+    /** An arrow is pressed. → false: it is not the arrow that was meant. */
     private grab;
     private limit;
     private dragValue;
@@ -242,6 +243,10 @@ export declare class View implements SolidView {
     private pivot;
     private reachMiddle;
     private stop;
+    /** The last press was a finger's. */
+    private finger;
+    /** One more finger is down, wherever. → true: there are two, which move the slate and never a note: what the first one had begun is taken back. */
+    private fingers;
     private down;
     private move;
     /** Takes notes in the hand. What it does with them is decided here, by how the slate is seen, and stays so until they are let go. */
