@@ -66,6 +66,22 @@ export declare function onLevel(sight: {
     from: V3;
     way: V3;
 }, z: number): V3 | null;
+/** From this tilt on the slate turns about what is looked at and not about the floor behind it: every name stands (View.draw), and the floor under the middle of the screen is far away. */
+export declare const SIDE_TILT = 66;
+/** From this tilt on the floor is seen nearly edge-on, and a pixel up the screen is five units over it and more: there a hand that goes up raises what it holds. */
+export declare const EDGE_TILT = 78;
+/** Where a line of sight meets the wall that stands on `along` (a way over the floor) and holds the point `held`: how far that is along it, and how far up. Null when it looks along the wall. */
+export declare function onWall(sight: {
+    from: V3;
+    way: V3;
+}, held: V3, along: V3): {
+    across: number;
+    up: number;
+} | null;
+/** A hand that goes almost straight goes straight: of two ways the smaller one has `slack`, or an eighth of the larger if that is more. It gives way evenly, so that nothing jumps, and a slant has none. */
+export declare function straight(a: number, b: number, slack: number): [number, number];
+/** The target moved along the line of sight to as near to a point as that comes. With no lens the picture does not change. */
+export declare function pivotBy(s: CameraState, p: V3): CameraState;
 /** The picture moves with the hand: dx, dy in pixels. */
 export declare function pan(s: CameraState, screen: Screen, dx: number, dy: number): CameraState;
 /** `factor` over 1 comes nearer. What is at the pixel x, y (on the target's plane) stays there. */

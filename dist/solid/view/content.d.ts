@@ -86,6 +86,7 @@ export declare class Content {
     layerOfPart: Map<string, string>;
     layerOfNote: Map<string, string>;
     partOfNote: Map<string, Part>;
+    private flatOf;
     private restingOn;
     private alphas;
     ends: Map<string, {
@@ -148,6 +149,20 @@ export declare class Content {
     } | null;
     /** How much higher a part stands because what holds it is being changed. */
     private lift;
+    /** The same for one that lies flat. */
+    private liftFlat;
+    /** What stands or lies on the floor or on another: a hole and a board have no height of their own. */
+    standing: (noteId: string) => Part | Flat | undefined;
+    baseOf: (noteId: string) => number | undefined;
+    /** The heights of notes that go up or down together, when the first of them is to have `base`. What rests on another of them comes along by itself, and none goes under the floor. */
+    heights(ids: string[], base: number): Map<string, number>;
+    /** Of some notes, the lowest one that this one rests on, one on the other. */
+    carrier(id: string, of: Set<string>): string | undefined;
+    /**
+     * Of notes that are let go so far from where they were, those that nobody gave a height and that are now wholly under a
+     * raised one: the height each stays at. The slate alone would have them on top of it, as what lies in a frame is.
+     */
+    settling(ids: string[], dx: number, dy: number): Map<string, number>;
     private changeOf;
     private moveOf;
     private placeOf;
@@ -156,6 +171,8 @@ export declare class Content {
     private rankOf;
     /** How much higher than its number says a thing is drawn, by part, flat entry or sheet: what the canvas paints over another is over it here, too, and never lost inside it. */
     private raised;
+    /** The small step of a solid over what it is painted over; none while a hand gives it a thickness of its own. */
+    private stepOf;
     /** The slate has changed since, or a drawing's picture was not there yet. */
     private unpiled;
     /** The dashes of a border that is painted on the solid's top (strokeOf). */
@@ -163,8 +180,9 @@ export declare class Content {
     /** The sheet of a drawing whose lines, words and shades lie on its pieces and round them; and of a shape with lines inside its outline, or past its pieces: a can's rim, a page's fold. */
     private sheetOf;
     /**
-     * Has everything over what it is painted over. A solid whose height is nobody's number gets taller until it is; words,
-     * pictures and what a drawing has beside its pieces lie on the highest thing under them.
+     * Has everything over what it is painted over, where that would lie in one plane with it: a solid whose thickness is
+     * nobody's number is a small step taller (STEP). What is higher, or was raised, stays higher: no solid grows past it.
+     * Words, pictures and what a drawing has beside its pieces lie on the highest thing under them that has no room below it.
      */
     piling(): Generator<undefined, void, unknown>;
     private pileUp;
@@ -251,9 +269,17 @@ export declare class Content {
     };
     /** The corners of everything (or of some notes), as it is drawn now or would be at another spread. */
     corners(ids?: Set<string>, spread?: number, rise?: number): V3[];
+    /** The middle of the note for which `far` is least. */
+    nearest(far: (p: V3) => number): V3 | null;
+    /** The box of all that is drawn, layers hidden or fading too; `moving`: only of what a change has moved, or null when nothing has. */
+    room(spread?: number, moving?: boolean): {
+        min: V3;
+        max: V3;
+    } | null;
     private readonly plans;
     /** Where the part has something, low and high, as it stands now: an L has nothing at one corner of its box (corners). */
     rim(part: Part): V3[];
+    private planOf;
     /**
      * Every name that may stand up, and the places for it (places.ts). own: the entries it is the name of. stays: it stands
      * at every angle, because there is no top for its words to lie on: a hole's, and a part's that holes leave no room on.

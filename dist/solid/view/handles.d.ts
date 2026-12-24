@@ -6,6 +6,8 @@ export interface HandlePlace {
     high: number;
     /** Which side of the note they stand on. */
     left: boolean;
+    /** The screen y of the floor under there. */
+    floor?: number;
 }
 export interface HandleState {
     kind: "thickness" | "depth";
@@ -14,7 +16,8 @@ export interface HandleState {
     value: number;
     name: string;
     baseLabel: string;
-    baseValue: number;
+    baseValue: number; /** Only its height is told, while the note itself is in the hand. */
+    bare?: boolean;
 }
 export interface HandleEvents {
     grab(kind: HandleKind, event: PointerEvent): void;
@@ -27,6 +30,7 @@ export declare class Handles {
     private readonly events;
     private readonly box;
     private readonly spine;
+    private readonly plumb;
     private readonly ticks;
     private readonly top;
     private readonly low;

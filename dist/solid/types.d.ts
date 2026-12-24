@@ -498,7 +498,7 @@ export interface SolidPeer {
         y: number;
     };
     /** What they are dragging now, before it is saved. thickness: a hole's depth too. dx and dy: how far it
-     *  has moved, to the right and up. */
+     *  has moved, to the right and up. base: how high the first of them stands; the others go up or down with it. */
     drag?: {
         ids: string[];
         thickness?: number;
@@ -527,6 +527,11 @@ export interface SolidViewOptions {
         exact?: readonly string[];
     };
     ghosts?: SolidGhost[];
+    /**
+     * Lines to work against: a grid on the floor, two walls behind what is on the slate with heights in its own unit, and a
+     * sign that says which way x, y and z go. Absent: none. A presentation never has any, nor has a picture or a file.
+     */
+    grid?: boolean;
     onSelect(ids: string[]): void;
     /** gesture: false for a one-off change; true while a drag's change is the last of a held gesture. */
     onEdit(plan: SlateOperationPlan, how: {
@@ -627,6 +632,8 @@ export interface SolidView {
     select(ids: string[]): void;
     view(name: ViewName): void;
     fit(): void;
+    /** The lines to work against (SolidViewOptions.grid), on or off. Nothing while presenting. */
+    setGrid(on: boolean): void;
     /** Layers apart, a way of looking: spread 0 is as drawn, 1 is stacked with clear air between. Ids are layers' ids. */
     setLayers(o: {
         spread: number;

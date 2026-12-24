@@ -64,6 +64,8 @@ export declare class View implements SolidView {
     private readonly handles;
     private readonly signs;
     private readonly peers;
+    /** The lines a person works against. A presentation has none, whatever is asked for. */
+    private readonly grid;
     private readonly ghostTags;
     private readonly undo;
     /** For a presentation: only shots move it, and nothing but them is heard. The stage does what is asked of it, once its file is here. */
@@ -125,6 +127,9 @@ export declare class View implements SolidView {
     /** Whether a presentation has a slate to show. */
     filled: boolean;
     private measureReach;
+    private past;
+    /** What a hand has moved since is still inside, its lines too, or the camera would cut it open. In steps, since the shadows are drawn anew with each. */
+    private reachOut;
     /** The slate's own background, and light or dark to go with it. */
     private dress;
     private lookName;
@@ -146,6 +151,8 @@ export declare class View implements SolidView {
     private go;
     view(name: ViewName): void;
     fit(): void;
+    /** Its lines, walls and heights, on or off. */
+    setGrid(on: boolean): void;
     /** Where layers were looked at from before they came apart, to go back to. */
     private angleBefore;
     frame2d(): ViewBox;
@@ -204,11 +211,15 @@ export declare class View implements SolidView {
     private setSolid;
     private nudge;
     private typed;
-    /** The notes that move with these: all that are chosen, and each one's group. */
+    /** The notes that move with these: all that are chosen, and each one's group, but none that is locked. */
     private together;
     private movePlan;
     private snapped;
     private moveBy;
+    /** Notes in the hand: so far over the floor, and up or down with the first of them. */
+    private show;
+    /** Where a hand that holds notes has brought them. */
+    private carry;
     private listen;
     private turned;
     /** The pointer, the wheel and the keys. */
@@ -223,6 +234,8 @@ export declare class View implements SolidView {
     private stop;
     private down;
     private move;
+    /** Takes notes in the hand. What it does with them is decided here, by how the slate is seen, and stays so until they are let go. */
+    private lift;
     private up;
     private cancel;
     /** Gives up what is being dragged: everything is where it was. */
