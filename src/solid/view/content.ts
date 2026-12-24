@@ -139,7 +139,7 @@ export class Content {
   /** Who is chosen has changed: a chosen hole is drawn round. */
   setSelection() { this.setLines(); this.place(); }
   /** How far a part is from where the slate has it, layers apart. */
-  surfaceOffset = (part: Part): V3 => this.moveOf(this.layerOfPart.get(part.id) ?? GROUND);
+  surfaceOffset = (part: Part): V3 => this.moveOf(this.layerOfPart.get(part.id) ?? GROUND, part.noteIds[0]);
 
   noteOf = (id: string) => this.notes.get(id)?.look;
   partOf = (noteId: string) => this.partOfNote.get(noteId);
@@ -169,8 +169,20 @@ export class Content {
     this.compose();
   }
 
+  private layers: SolidLayer[] = [];
+  /** How far each note's layer is moved when layers are apart. While they are, it stays: whatever is moved, by whomever, no other note goes anywhere, and the note itself is where the hand let go of it. */
+  private stays = new Map<string, V3>();
+  /** Layers are about to come apart: from where the slate has them now. */
+  partLayers() { this.stays.clear(); this.setLayers(this.layers); }
   private setLayers(layers: SolidLayer[]) {
-    this.moves = new Map(layers.map((l) => [l.id, l.apart]));
+    this.layers = layers;
+    if (!this.spread || this.talk) this.stays.clear();
+    this.moves = new Map(layers.map(({ id, apart, noteIds }) => {
+      // (what is new goes with those of its layer that are there)
+      const to = this.stays.get(noteIds.find((note) => this.stays.has(note)) ?? "") ?? apart;
+      for (const note of noteIds) if (!this.stays.has(note)) this.stays.set(note, to);
+      return [id, to];
+    }));
     this.layerOfPart = new Map(layers.flatMap((l) => l.solidIds.map((id) => [id, l.id] as const)));
     this.layerOfNote = new Map(layers.flatMap((l) => l.noteIds.map((id) => [id, l.id] as const)));
   }
@@ -277,13 +289,14 @@ export class Content {
     return undefined;
   }
 
-  private moveOf(layer: string): V3 {
-    const to = this.moves.get(layer);
+  private moveOf(layer: string, noteId = ""): V3 {
+    const to = this.stays.get(noteId) ?? this.moves.get(layer);
     return to && this.spread ? [to[0] * this.spread, to[1] * this.spread, to[2] * this.spread] : [0, 0, 0];
   }
 
+  private moveOfEntry = ({ part, flat, ghost, layer }: Entry): V3 => this.moveOf(layer, ghost ? undefined : part?.noteIds[0] ?? flat?.noteId);
   private placeOf(entry: Entry): V3 {
-    const move = this.moveOf(entry.layer);
+    const move = this.moveOfEntry(entry);
     let [x, y, z] = entry.at;
     if (entry.part && !entry.ghost) {
       const change = this.changeOf(entry.part);
@@ -430,7 +443,7 @@ export class Content {
     const under = this.parts.get(part.restsOn ?? part.over ?? "");
     let gap = z;
     if (under) {
-      const own = ghost ? undefined : this.changeOf(part), its = this.changeOf(under), top = under.base + (its?.thickness ?? under.thickness) + this.lift(under) + this.moveOf(this.layerOfPart.get(under.id) ?? GROUND)[2];
+      const own = ghost ? undefined : this.changeOf(part), its = this.changeOf(under), top = under.base + (its?.thickness ?? under.thickness) + this.lift(under) + this.surfaceOffset(under)[2];
       const x = part.origin[0] - under.origin[0] + (own?.dx ?? 0) - (its?.dx ?? 0), y = part.origin[1] - under.origin[1] + (own?.dy ?? 0) - (its?.dy ?? 0), { min, max } = part.shape;
       // (a hand may have carried it off, or taken away what it stood on)
       const on = !(own?.dx || own?.dy || its?.dx || its?.dy) || this.planOf(part.shape).every(([a, b]) => coverOf(under.shape)(x + min[0] + (0.02 + 0.96 * a) * (max[0] - min[0]), y + min[1] + (0.02 + 0.96 * b) * (max[1] - min[1])));
@@ -529,7 +542,7 @@ export class Content {
   /** How far a note is from where its line was drawn to it. */
   private endMove(noteId: string | undefined, layer: string): V3 {
     const part = noteId !== undefined ? this.partOfNote.get(noteId) : undefined, change = noteId !== undefined ? this.changes.get(noteId) : undefined;
-    const flat = part || noteId === undefined ? undefined : this.flatOf.get(noteId), move = this.moveOf(this.layerOfNote.get(noteId ?? "") ?? layer);
+    const flat = part || noteId === undefined ? undefined : this.flatOf.get(noteId), move = this.moveOf(this.layerOfNote.get(noteId ?? "") ?? layer, noteId);
     return [move[0] + (change?.dx ?? 0), move[1] + (change?.dy ?? 0), move[2] + (part ? this.lift(part) : flat ? this.liftFlat(flat) : 0)];
   }
   private heightOf(noteId: string | undefined): number {
@@ -548,7 +561,7 @@ export class Content {
       const lift = part ? this.lift(part) + ((this.changeOf(part)?.thickness ?? part.thickness) - part.thickness) + this.stepOf(part) : 0;
       const a = this.endMove(end?.from, layer), b = this.endMove(end?.to, layer), over = z0 + a[2] - z1 - b[2];
       // Between layers a line comes down onto the top of the lower note, not behind it.
-      if (!cut && this.spread && this.layerOfNote.get(end?.from ?? "") !== this.layerOfNote.get(end?.to ?? "")) (over > 0 ? b : a)[2] += this.spread * this.heightOf(over > 0 ? end?.to : end?.from);
+      if (!cut && this.spread && this.stays.get(end?.from ?? "") !== this.stays.get(end?.to ?? "")) (over > 0 ? b : a)[2] += this.spread * this.heightOf(over > 0 ? end?.to : end?.from);
       // Joined with a waiting note, a line is as see-through as the note.
       return { from: [a[0], a[1], z0 + a[2] + lift], to: [b[0], b[1], z1 + b[2] + lift], color: line.color, half: Math.max(0.25, line.width / 2), dash, length, alpha: (ghost ? WAITING + 0.2 : 1) * (line.color[3] ?? 1) * Math.min(this.alphaOfNote(end?.from), this.alphaOfNote(end?.to)) };
     });
@@ -736,7 +749,7 @@ export class Content {
     for (const cut of this.cuts) {
       const under = cut.solidIds[0], part = this.parts.get(under);
       if (!part || this.hidden.has(this.layerOfPart.get(under) ?? GROUND)) continue;
-      const move = this.moveOf(this.layerOfPart.get(under) ?? GROUND), at = level(part.base + part.thickness + move[2]);
+      const move = this.surfaceOffset(part), at = level(part.base + part.thickness + move[2]);
       if (at && cut.regions.some((r) => insidePolygon(this.polygon(r.outer), at.x - move[0], at.y - move[1]))) return { ids: [cut.noteId], cut, point: [at.x, at.y, (part.base + part.thickness + move[2]) * rise], key: `c:${cut.noteId}` };
     }
     let flat: Found | null = null;
@@ -763,7 +776,7 @@ export class Content {
     let best: V3 = [x, y, 0], high = -Infinity;
     for (const entry of this.entries) {
       if (!entry.part || entry.ghost || this.alphaOf(entry) < 0.1) continue;
-      const place = this.placeOf(entry), move = this.moveOf(entry.layer);
+      const place = this.placeOf(entry), move = this.moveOfEntry(entry);
       const found = pick([{ id: "", shape: entry.part.shape, at: place, tall: this.tallOf(entry) }], { from: [x + move[0], y + move[1], 1e6], way: [0, 0, -1] });
       if (found && entry.at[2] + found.point[2] - place[2] > high) { high = entry.at[2] + found.point[2] - place[2]; best = [x + move[0], y + move[1], found.point[2] * rise]; }
     }
@@ -772,7 +785,7 @@ export class Content {
 
   /** Back from where a thing is drawn (layers apart) to its place on the slate. */
   onSlate(found: Found): { x: number; y: number } {
-    const under = found.part?.id ?? found.cut?.solidIds[0], move = this.moveOf((under !== undefined ? this.layerOfPart.get(under) : this.layerOfNote.get(found.ids[0])) ?? GROUND);
+    const under = found.part ?? this.parts.get(found.cut?.solidIds[0] ?? ""), move = under ? this.surfaceOffset(under) : this.moveOf(this.layerOfNote.get(found.ids[0]) ?? GROUND, found.ids[0]);
     return { x: found.point[0] - move[0], y: -(found.point[1] - move[1]) };
   }
 
@@ -863,7 +876,7 @@ export class Content {
     for (const cut of this.cuts) {
       const under = this.parts.get(cut.solidIds[0]), entry = under && this.entries[this.index.get(`p:${under.id}`) ?? -1];
       if (!cut.name || !entry || this.alphaOf(entry) < 0.5) continue;
-      const [a, b, c] = this.moveOf(entry.layer), z = (this.cutLevel(cut) + c) * rise, rim = cut.regions.flatMap((r) => this.polygon(r.outer)), change = this.changes.get(cut.noteId);
+      const [a, b, c] = this.moveOfEntry(entry), z = (this.cutLevel(cut) + c) * rise, rim = cut.regions.flatMap((r) => this.polygon(r.outer)), change = this.changes.get(cut.noteId);
       const x = rim.map((p) => p[0] + a + (change?.dx ?? 0)), y = rim.map((p) => p[1] + b + (change?.dy ?? 0)), low: V3 = [Math.min(...x), Math.min(...y), z], high: V3 = [Math.max(...x), Math.max(...y), z];
       // On the rim: the back of it, then its sides, then the front.
       const [mx, my] = [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2], places: Place[] = [{ at: [mx, high[1], z] }, { at: [high[0], my, z] }, { at: [low[0], my, z] }, { at: [mx, low[1], z] }];

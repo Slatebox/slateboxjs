@@ -394,6 +394,7 @@ export class View implements SolidView {
     content.hidden = new Set(hidden ?? []);
     content.faded = new Set(faded ?? []);
     if (this.still()) content.fade(Infinity);
+    if (to && !this.camera.spread) content.partLayers();
     if (to !== this.goal.spread) {
       const { turn, tilt } = this.goal, was = this.angleBefore;
       if (to && !this.goal.spread) this.angleBefore = { turn, tilt };

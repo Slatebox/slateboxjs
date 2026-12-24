@@ -1215,6 +1215,26 @@ describe("other people", () => {
 
 describe("layers apart", () => {
   const two = () => slateOf([note("A", 0, 0, 500, 200, { text: "Top" }), note("a", 20, 20, 100, 80, { text: "a", lines: [{ id: "l", parentId: "a", childId: "b", lineType: "straight", showChildArrow: true }] }), note("B", 0, 300, 500, 200, { text: "Below" }), note("b", 20, 320, 100, 80, { text: "b" })], null) as StoredSlate;
+  it("stay where they are while notes are moved, by this hand or another, and are laid out anew when they come apart again", async () => {
+    const slate = two(), { view, item } = await mount({ slate }, createStubEngine(resolveSolids)), ids = ["A", "a", "B", "b"], places = () => Object.fromEntries(ids.map((id) => [id, item(id).at.map((v) => Math.round(v * 100) / 100)]));
+    const move = async (id: string, dx: number, dy: number) => { const { options } = slate.nodes.find((n) => n.options.id === id)!; options.xPos += dx; options.yPos += dy; view.refresh([id]); await settle(); };
+    view.setLayers({ spread: 1 });
+    await settle();
+    const before = places();
+    // A whole frame, far away: the slate has another middle now.
+    await move("B", 900, 400); await move("b", 900, 400);
+    expect(places()).toEqual({ ...before, B: [before.B[0] + 900, before.B[1] - 400, before.B[2]], b: [before.b[0] + 900, before.b[1] - 400, before.b[2]] });
+    // Off its frame, which holds nothing now and is no layer any more: it comes down on its own level, and nothing else moves.
+    const then = places();
+    await move("a", 0, 1200);
+    expect(places()).toEqual({ ...then, a: [then.a[0], then.a[1] - 1200, expect.closeTo(then.A[2], 1)] });
+    view.setLayers({ spread: 0 });
+    await settle();
+    view.setLayers({ spread: 1 });
+    await settle();
+    expect(places().B).not.toEqual(then.B);
+    expect(places().a[2]).toBeCloseTo(0, 1);
+  });
   it("lifts one frame over the other, slopes the line between, and still finds and moves what is there", async () => {
     const { view, item, scene, on, at, click, drag } = await mount({ slate: two() }), before = item("a").at[2];
     expect(scene.lines[0].from[2]).toBeCloseTo(scene.lines[0].to[2]);
