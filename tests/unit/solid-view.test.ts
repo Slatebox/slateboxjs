@@ -296,6 +296,201 @@ describe("the pointer", () => {
   });
 });
 
+describe("a note in the hand, seen from the side", () => {
+  /** The slate from low down, turned a little. */
+  const side = async (more: Parameters<typeof mount>[0] = {}, tilt = 84) => { const all = await mount(more); all.view.camera = { ...all.view.camera, tilt }; return all; };
+  const changes = (on: any) => on.onEdit.mock.lastCall![0].operations.map((o: any) => [o.target.ids[0], o.changes]);
+  const up = (p: { x: number; y: number }, x: number, y: number) => ({ x: p.x + x, y: p.y - y });
+  /** Pixels for so many units of height. */
+  const tall = (view: any, units: number) => (units * Math.sin((view.camera.tilt * Math.PI) / 180) * SCREEN.height) / 2 / view.camera.half;
+
+  it("is raised by a hand that goes up, with the number and a line to the floor beside it, in one change that has nothing else", async () => {
+    const { view, at, drag, on, item, host } = await side(), before = [...item("web").at], from = at(250, 300, 48), line = drawn.scenes.at(-1)!.lines[0].from[2];
+    const done = drag(from, up(from, 5, tall(view, 100)));
+    await settle();
+    // It rests at 8, and goes in steps of 5.
+    expect(item("web").at).toEqual([before[0], before[1], 110]);
+    expect(drawn.scenes.at(-1)!.lines[0].from[2]).toBeCloseTo(line + 102);
+    expect(on.onDrag.mock.lastCall).toEqual([{ ids: ["web"], dx: 0, dy: 0, base: 110 }]);
+    const number = host.querySelector<HTMLElement>(".sbv-number")!, plumb = host.querySelector<HTMLElement>(".sbv-plumb")!;
+    expect(number.textContent).toBe("Raised 110 units");
+    expect(number.closest(".sbv-hide")).toBeNull();
+    expect(plumb.closest(".sbv-hide")).toBeNull();
+    expect(parseFloat(plumb.style.height)).toBeCloseTo(tall(view, 110), 0);
+    expect(on.onEdit).not.toHaveBeenCalled();
+    done();
+    expect(on.onEdit.mock.calls).toEqual([[{ message: "Raise the note", operations: [{ kind: "update_nodes", target: { ids: ["web"] }, changes: { solid: { base: 110 } } }] }, { gesture: true }]]);
+    expect(on.onDrag.mock.lastCall).toEqual([null]);
+    expect(host.querySelector(".sbv-handles")!.hasAttribute("data-bare")).toBe(false);
+    await settle();
+    expect(plumb.classList.contains("sbv-hide")).toBe(true);
+  });
+  it("moves along the screen's right on the floor when the hand goes across, and keeps its height", async () => {
+    for (const turn of [0, 27, 180, 270]) {
+      const all = await side(), { at, drag, on, view } = all;
+      all.view.camera = { ...view.camera, turn };
+      const from = at(250, 300, 48), k = SCREEN.height / 2 / view.camera.half, r = (turn * Math.PI) / 180;
+      drag(from, up(from, 80 * k, 4))();
+      const [[id, { x, y, ...rest }]] = changes(on);
+      expect([id, rest]).toEqual(["web", {}]);
+      expect(x).toBeCloseTo(150 + 80 * Math.cos(r), 2); expect(y).toBeCloseTo(250 - 80 * Math.sin(r), 2);
+      expect(on.onEdit.mock.lastCall![0].message).toBe("Move the note");
+    }
+  });
+  it("does both on a slant, only the stronger one with Shift, and any height with Alt", async () => {
+    const { view, at, drag, on } = await side(), from = at(250, 300, 48), k = SCREEN.height / 2 / view.camera.half;
+    view.camera = { ...view.camera, turn: 0 };
+    const held = at(250, 300, 48);
+    drag(held, up(held, 60 * k, tall(view, 60)))();
+    const [[, both]] = changes(on);
+    expect(both.x).toBeCloseTo(210, 0); expect(both.y).toBe(250); expect(both.solid.base % 5).toBe(0); expect(both.solid.base).toBeGreaterThan(60);
+    view.refresh(); await settle();
+    drag(held, up(held, 60 * k, tall(view, 70)), { shiftKey: true })();
+    expect(changes(on)).toEqual([["web", { solid: { base: 80 } }]]);
+    view.refresh(); await settle();
+    drag(held, up(held, 60 * k, tall(view, 40)), { shiftKey: true })();
+    expect(changes(on)[0][1].solid).toBeUndefined();
+    view.refresh(); await settle();
+    drag(held, up(held, 0, tall(view, 33)), { altKey: true })();
+    expect(changes(on)[0][1].solid.base).toBeCloseTo(41, 1);
+    expect(from).toBeTruthy();
+  });
+  it("does not shoot away, nor go under the floor, when it is pulled down", async () => {
+    const { view, at, drag, on, item } = await side({}, 86), from = at(250, 300, 48), before = [...item("web").at];
+    const done = drag(from, up(from, 0, -300));
+    await settle();
+    expect(item("web").at).toEqual([before[0], before[1], 0]);
+    done();
+    expect(changes(on)).toEqual([["web", { solid: { base: 0 } }]]);
+    expect(view.camera.tilt).toBe(86);
+  });
+  it("keeps a slate's grid only the way it goes, and stays off it when it only goes up", async () => {
+    const slate = diagram();
+    slate.options.viewPort = { snapToGrid: true, gridSize: 20 };
+    const { view, at, drag, on } = await side({ slate });
+    view.camera = { ...view.camera, turn: 90 };
+    const from = at(250, 300, 48), k = SCREEN.height / 2 / view.camera.half;
+    drag(from, up(from, 0, tall(view, 50)))();
+    expect(changes(on)).toEqual([["web", { solid: { base: 60 } }]]);
+    view.refresh(); await settle();
+    drag(from, up(from, 47 * k, 0))();
+    // Its x, 150, is on no line of the grid and stays; its y goes to one.
+    expect(changes(on)).toEqual([["web", { x: 150, y: 200 }]]);
+  });
+  it("means one thing for the whole of a drag, however the camera is moved meanwhile", async () => {
+    const { view, at, fire, on } = await side({}, 60), from = at(250, 300, 48);
+    fire("pointerdown", from); fire("pointermove", up(from, 0, 10));
+    view.camera = { ...view.camera, tilt: 80 };
+    fire("pointermove", up(from, 0, 20)); fire("pointerup", up(from, 0, 20));
+    expect(changes(on)[0][1].solid).toBeUndefined();
+    // Seen from above, up to where the names all stand, a hand moves a note over the floor.
+    const above = await side({}, 66), p = above.at(250, 300, 48);
+    above.drag(p, above.at(250, 260, 48))();
+    expect(changes(above.on)).toEqual([["web", { x: expect.closeTo(150, 3), y: expect.closeTo(210, 3) }]]);
+  });
+  it("takes all that are chosen up by as much, and what rests on one of them comes along without a height of its own", async () => {
+    const { view, at, drag, on, item } = await side(), web = item("web").at[2], from = at(250, 300, 48);
+    view.select(["web", "queue"]);
+    const done = drag(from, up(from, 0, tall(view, 52)));
+    await settle();
+    expect([item("web").at[2], item("queue").at[2]]).toEqual([60, 52]);
+    done();
+    expect(on.onEdit.mock.lastCall![0].message).toBe("Raise the notes");
+    expect(changes(on)).toEqual([["web", { solid: { base: 60 } }], ["queue", { solid: { base: 52 } }]]);
+    view.refresh(); await settle();
+    view.select(["frame", "web"]);
+    // The frame is what goes up, whichever of them the hand has.
+    const both = drag(from, up(from, 0, tall(view, 30)));
+    await settle();
+    expect(on.onDrag.mock.lastCall![0]).toMatchObject({ ids: expect.arrayContaining(["frame", "web"]), base: 30 });
+    expect(on.onDrag.mock.lastCall![0].ids[0]).toBe("frame");
+    expect([item("frame").at[2], item("web").at[2]]).toEqual([30, web + 30]);
+    both();
+    expect(changes(on).filter(([, c]: any) => c.solid)).toEqual([["frame", { solid: { base: 30 } }]]);
+  });
+  it("raises a note that lies flat, with its lines, and leaves a locked one where it is", async () => {
+    const slate = slateOf([note("p", 0, 0, 300, 200, { solidKind: "flat", text: "A photo", lines: [{ id: "l", parentId: "p", childId: "q", lineType: "straight" }] }), note("q", 500, 0, 200, 100, { text: "q" })], null) as StoredSlate;
+    const { view, at, drag, on, scene, host, item } = await side({ slate }), from = at(150, 100, 0), foot = scene.lines[0].from[2];
+    const done = drag(from, up(from, 0, tall(view, 90)));
+    await settle();
+    expect(scene.items.map((i: Item) => i.at[2])).toContain(90);
+    expect(scene.lines[0].from[2]).toBeCloseTo(foot + 90);
+    expect(host.querySelector(".sbv-number")!.textContent).toBe("Raised 90 units");
+    done();
+    expect(changes(on)).toEqual([["p", { solid: { base: 90 } }]]);
+    slate.nodes[1].options.isLocked = true;
+    view.refresh(); await settle();
+    view.select(["p", "q"]);
+    const z = item("q").at[2];
+    drag(from, up(from, 0, tall(view, 90)));
+    await settle();
+    expect(item("q").at[2]).toBe(z);
+  });
+  it("does nothing for someone who only looks", async () => {
+    const { view, at, drag, on, item } = await side({ readOnly: true }), from = at(250, 300, 48), before = [...item("web").at];
+    drag(from, up(from, 0, tall(view, 100)))();
+    await settle();
+    expect(item("web").at).toEqual(before);
+    expect(on.onEdit).not.toHaveBeenCalled(); expect(on.onDrag.mock.calls.filter(([drag]) => drag)).toEqual([]);
+  });
+  it("is shown to teammates as it is held, with the ones that go along", async () => {
+    const { view, item } = await side(), who = { id: "p1", name: "Ada", color: "#ff0000", cursor: { x: 0, y: 0 } }, web = item("web").at[2];
+    view.setPeers([{ ...who, drag: { ids: ["queue", "frame", "web"], dx: 10, dy: 0, base: 45 } }]);
+    await settle();
+    expect([item("queue").at[2], item("frame").at[2], item("web").at[2]]).toEqual([45, 45, web + 45]);
+    // A build that comes while they hold it changes nothing of that.
+    view.refresh();
+    await settle();
+    expect(item("queue").at[2]).toBe(45);
+    view.setPeers([who]);
+    await settle();
+    expect([item("queue").at[2], item("web").at[2]]).toEqual([0, web]);
+  });
+  it("turns about what is looked at, not about the floor far behind it", async () => {
+    const { view, at, drag } = await side({}, 84);
+    // The middle of the screen is over the slate, on nothing.
+    view.camera = { ...view.camera, z: view.camera.z + view.camera.half * 0.5 };
+    const seen = () => { const p = at(700, 400, 20); return [p.x, p.y]; }, before = seen();
+    drag({ x: 1190, y: 10 }, { x: 1090, y: 10 })();
+    const after = seen();
+    expect(Math.abs(after[0] - 600)).toBeLessThan(500);
+    expect(Math.abs(after[1] - before[1])).toBeLessThan(120);
+  });
+});
+
+describe("what the camera has room for", () => {
+  const inside = (view: any, item: Item) => { const { min, max } = item.shape!, { reach } = view; for (const i of [0, 1, 2]) { const k = i === 2 ? item.tall : 1; expect(item.at[i] + min[i] * k).toBeGreaterThanOrEqual(reach.min[i]); expect(item.at[i] + max[i] * k).toBeLessThanOrEqual(reach.max[i]); } };
+  it("is all that is drawn: a note dragged far away, raised high, or thick, by hand or by a teammate", async () => {
+    const { view, at, drag, item } = await mount();
+    drag(at(250, 300, 48), at(250, 9000, 48));
+    await settle();
+    expect(item("web").at[1]).toBeLessThan(-8000);
+    inside(view, item("web"));
+    const other = await mount(), who = { id: "p1", name: "Ada", color: "#ff0000", cursor: { x: 0, y: 0 } };
+    for (const change of [{ dx: -7000, dy: 5000 }, { base: 4000 }, { thickness: 3000 }]) {
+      other.view.setPeers([{ ...who, drag: { ids: ["frame"], ...change } }]);
+      await settle();
+      inside(other.view, other.item("frame")); inside(other.view, other.item("web"));
+    }
+  });
+  it("grows in steps, so that the light is not set anew with every move, and shrinks with the next build", async () => {
+    const { view } = await mount(), who = { id: "p1", name: "Ada", color: "#ff0000", cursor: { x: 0, y: 0 } }, seen = new Set<string>(), first = JSON.stringify((view as any).reach);
+    for (let dx = 0; dx <= 3000; dx += 20) { view.setPeers([{ ...who, drag: { ids: ["web"], dx, dy: 0 } }]); await settle(); seen.add(JSON.stringify((view as any).reach)); }
+    expect(seen.size).toBeGreaterThan(2); expect(seen.size).toBeLessThan(10);
+    view.setPeers([who]); view.refresh(); await settle();
+    expect(JSON.stringify((view as any).reach)).toBe(first);
+  });
+  it("has a layer that was hidden while the slate was built", async () => {
+    const slate = slateOf([note("A", 0, 0, 500, 200, { text: "Top" }), note("a", 20, 20, 100, 80, { text: "a" }), note("B", 0, 3000, 500, 200, { text: "Below" }), note("b", 20, 3020, 100, 80, { text: "b" })], null) as StoredSlate;
+    const { view, item } = await mount({ slate });
+    view.setLayers({ spread: 0, hidden: ["B"] });
+    view.refresh(); await settle();
+    view.setLayers({ spread: 0, hidden: [] });
+    await settle();
+    inside(view, item("b"));
+  });
+});
+
 describe("handles", () => {
   const knob = (host: HTMLElement, n: number) => host.querySelectorAll<HTMLElement>(".sbv-knob")[n];
   it("changes a thickness in steps of 5 units, with the number beside it, in one change", async () => {

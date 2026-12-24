@@ -11,6 +11,7 @@ import { Atlas, type Picture } from "./atlas";
 import type { V3 } from "./camera";
 import { inked, inkOf, Pictures, paintBoard, paintFlat, paintTop, pictureUrls, strokeOf } from "./fills";
 import { cssColor } from "./look";
+import { SOLID_LIMITS } from "../units";
 import { coverOf, Near, type Box4 } from "./near";
 import { drawWords, layWords, readNote, type NoteLook, type Words } from "./notes";
 import { insidePolygon, pick, type Hit, type Target } from "./pick";
@@ -70,6 +71,7 @@ export class Content {
   layerOfPart = new Map<string, string>();
   layerOfNote = new Map<string, string>();
   partOfNote = new Map<string, Part>();
+  private flatOf = new Map<string, Flat>();
   private restingOn = new Map<string, Part[]>();
   private alphas = new Map<string, number>();
   ends = new Map<string, { from: string; to: string; label?: string; share: number; size: number; /** 1: dashes, 2: dots. */ dash?: number }>();
@@ -151,6 +153,7 @@ export class Content {
     this.lines = build.lines;
     this.space = build.space;
     this.partOfNote.clear();
+    this.flatOf = new Map(this.flats.filter((flat) => flat.reason !== "board").map((flat) => [flat.noteId, flat]));
     this.restingOn.clear();
     this.lying = new WeakMap();
     this.homeless.clear();
@@ -239,6 +242,32 @@ export class Content {
     const change = this.changeOf(under);
     return this.lift(under, depth + 1) + (change?.thickness !== undefined ? change.thickness - under.thickness : 0) + (this.raised.get(under.id) ?? 0);
   }
+  /** The same for one that lies flat. */
+  private liftFlat(flat: Flat): number {
+    const base = this.changes.get(flat.noteId)?.base, under = this.parts.get(flat.restsOn ?? "");
+    if (base !== undefined) return base - flat.z;
+    return under && this.noteOf(flat.noteId)?.options.solidBase === undefined ? this.lift(under) + ((this.changeOf(under)?.thickness ?? under.thickness) - under.thickness) + (this.raised.get(under.id) ?? 0) : 0;
+  }
+  /** What stands or lies on the floor or on another: a hole and a board have no height of their own. */
+  standing = (noteId: string): Part | Flat | undefined => this.partOfNote.get(noteId) ?? this.flatOf.get(noteId);
+  baseOf = (noteId: string): number | undefined => { const one = this.standing(noteId); return one && ("base" in one ? one.base : one.z); };
+  /** The heights of notes that go up or down together, when the first of them is to have `base`. What rests on another of them comes along by itself, and none goes under the floor. */
+  heights(ids: string[], base: number): Map<string, number> {
+    const mine = new Set(ids), up = base - (this.baseOf(ids[0]) ?? base), to = new Map<string, number>();
+    for (const id of ids) {
+      const is = this.baseOf(id);
+      if (is !== undefined && !this.carrier(id, mine)) to.set(id, Math.min(SOLID_LIMITS.base.max, Math.max(0, Math.round((is + up) * 10000) / 10000)));
+    }
+    return to;
+  }
+  /** Of some notes, the lowest one that this one rests on, one on the other. */
+  carrier(id: string, of: Set<string>): string | undefined {
+    const one = this.standing(id);
+    let found: string | undefined;
+    if (one && !("base" in one) && this.noteOf(id)?.options.solidBase !== undefined) return found;
+    for (let on = this.parts.get(one?.restsOn ?? ""), i = 0; on && i < 50; on = this.parts.get(on.restsOn ?? ""), i++) found = on.noteIds.find((each) => of.has(each)) ?? found;
+    return found;
+  }
   private changeOf(part: Part): Change | undefined {
     if (this.changes.size) for (const id of part.noteIds) { const change = this.changes.get(id); if (change) return change; }
     return undefined;
@@ -256,10 +285,8 @@ export class Content {
       const change = this.changeOf(entry.part);
       x += change?.dx ?? 0; y += change?.dy ?? 0; z += this.lift(entry.part);
     } else if (entry.flat) {
-      const change = this.changes.get(entry.flat.noteId), under = this.parts.get(entry.flat.restsOn ?? "");
-      x += change?.dx ?? 0; y += change?.dy ?? 0;
-      if (under) z += this.lift(under) + ((this.changeOf(under)?.thickness ?? under.thickness) - under.thickness) + (this.raised.get(under.id) ?? 0);
-      z += this.raised.get(entry.key) ?? 0;
+      const change = this.changes.get(entry.flat.noteId);
+      x += change?.dx ?? 0; y += change?.dy ?? 0; z += this.liftFlat(entry.flat) + (this.raised.get(entry.key) ?? 0);
     }
     return [x + move[0], y + move[1], z + move[2]];
   }
@@ -435,8 +462,8 @@ export class Content {
   /** How far a note is from where its line was drawn to it. */
   private endMove(noteId: string | undefined, layer: string): V3 {
     const part = noteId !== undefined ? this.partOfNote.get(noteId) : undefined, change = noteId !== undefined ? this.changes.get(noteId) : undefined;
-    const move = this.moveOf(this.layerOfNote.get(noteId ?? "") ?? layer);
-    return [move[0] + (change?.dx ?? 0), move[1] + (change?.dy ?? 0), move[2] + (part ? this.lift(part) : 0)];
+    const flat = part || noteId === undefined ? undefined : this.flatOf.get(noteId), move = this.moveOf(this.layerOfNote.get(noteId ?? "") ?? layer);
+    return [move[0] + (change?.dx ?? 0), move[1] + (change?.dy ?? 0), move[2] + (part ? this.lift(part) : flat ? this.liftFlat(flat) : 0)];
   }
   private heightOf(noteId: string | undefined): number {
     const part = noteId !== undefined ? this.partOfNote.get(noteId) : undefined;
@@ -704,6 +731,33 @@ export class Content {
     }
     this.spread = was;
     return out;
+  }
+
+  /** The middle of the note for which `far` is least. */
+  nearest(far: (p: V3) => number): V3 | null {
+    let best: V3 | null = null, least = Infinity;
+    for (const entry of this.entries) {
+      if (!entry.part && !entry.flat || this.hidden.has(entry.layer)) continue;
+      const at = this.placeOf(entry), { min, max } = this.boxOf(entry), tall = this.tallOf(entry), p: V3 = [at[0] + (min[0] + max[0]) / 2, at[1] + (min[1] + max[1]) / 2, at[2] + ((min[2] + max[2]) / 2) * tall], is = far(p);
+      if (is < least) { least = is; best = p; }
+    }
+    return best;
+  }
+
+  /** The box of all that is drawn, layers hidden or fading too; `moving`: only of what a change has moved, or null when nothing has. */
+  room(spread = this.spread, moving = false): { min: V3; max: V3 } | null {
+    if (moving && !this.changes.size) return null;
+    const was = this.spread, min: V3 = [Infinity, Infinity, Infinity], max: V3 = [-Infinity, -Infinity, -Infinity];
+    this.spread = spread;
+    for (const entry of this.entries) {
+      const { part, flat } = entry;
+      if (!part && !flat) continue;
+      if (moving && (entry.ghost || !(part ? this.changeOf(part) || this.lift(part) : this.changes.has(flat!.noteId) || this.liftFlat(flat!)))) continue;
+      const at = this.placeOf(entry), box = this.boxOf(entry), tall = this.tallOf(entry);
+      for (let i = 0; i < 3; i++) { const k = i === 2 ? tall : 1; min[i] = Math.min(min[i], at[i] + box.min[i] * k); max[i] = Math.max(max[i], at[i] + box.max[i] * k); }
+    }
+    this.spread = was;
+    return min[0] <= max[0] ? { min, max } : null;
   }
 
   private readonly plans = new WeakMap<Shape, P[]>();

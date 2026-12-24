@@ -24,6 +24,9 @@ font:500 12px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:va
 .sbv:focus-visible::after{content:"";position:absolute;inset:0;border:2px solid var(--sbv-accent);pointer-events:none}
 .sbv[data-hand=grab]{cursor:grab}.sbv[data-hand=grabbing]{cursor:grabbing}.sbv[data-hand=pointer]{cursor:pointer}.sbv[data-hand=move]{cursor:move}
 ${PLACED}.sbv-spine{width:0;border-left:1.5px solid var(--sbv-accent)}
+.sbv-plumb{width:0;border-left:1.5px dashed var(--sbv-accent)}
+.sbv-plumb::after{content:"";position:absolute;left:-5.25px;bottom:-1px;width:9px;height:2px;border-radius:1px;background:var(--sbv-accent)}
+.sbv-handles[data-bare]>:not(.sbv-number,.sbv-plumb){visibility:hidden}
 .sbv-tick{height:0;border-top:1.5px dashed var(--sbv-accent);opacity:.65}
 .sbv-knob{all:unset;pointer-events:auto;position:absolute;left:0;top:0;box-sizing:border-box;width:28px;height:28px;border-radius:50%;background:var(--sbv-paper);color:var(--sbv-accent);box-shadow:var(--sbv-shadow),inset 0 0 0 1.5px var(--sbv-accent);display:grid;place-items:center;cursor:ns-resize;touch-action:none;transition:background-color .12s,color .12s}
 .sbv-knob::before{content:"";position:absolute;inset:-7px;border-radius:50%}

@@ -5,7 +5,7 @@ import { solidFixtures } from "../fixtures/solid/index.mjs";
 import { Atlas, Shelves, type Picture } from "../../src/solid/view/atlas";
 import * as camera from "../../src/solid/view/camera";
 import { frameFor } from "../../src/solid/view/stage/frame";
-import { angleOf, axes, between, fitPoints, FLAT, frameOf, lookAt, onLevel, orbit, pan, pivotOn, project, ray, TILT_MAX, zoomAt, type CameraState, type V3 } from "../../src/solid/view/camera";
+import { angleOf, axes, between, fitPoints, FLAT, frameOf, lookAt, onLevel, orbit, pan, pivotOn, project, ray, TILT_MAX, zoomAt, type CameraState, type V3, onWall, pivotBy, straight } from "../../src/solid/view/camera";
 import { layWords, readNote } from "../../src/solid/view/notes";
 import { pick } from "../../src/solid/view/pick";
 import { namePlaces, wordsPlace } from "../../src/solid/view/places";
@@ -54,6 +54,33 @@ describe("camera", () => {
     expect(on.z).toBe(60);
     expect(orbit(s, 0, -5000).tilt).toBe(TILT_MAX);
     expect(orbit(s, 0, 5000).tilt).toBe(0);
+  });
+  it("turns about a point from low down too, where the floor is far behind it", () => {
+    for (const tilt of [50, 80, TILT_MAX]) {
+      const s: CameraState = { ...FLAT, ...lookAt(box, screen), turn: 20, tilt, z: 150 }, middle: V3 = [430, -270, 170], on = pivotBy(s, middle), place = project(s, screen, middle);
+      near(Object.values(project(on, screen, middle)), [place.x, place.y, 0], 6);
+      // What it turns about stays where it is on the screen, within what it was beside the middle.
+      const turned = project(orbit(on, 200, 0), screen, middle);
+      expect(Math.hypot(turned.x - 600, turned.y - 400)).toBeLessThanOrEqual(Math.hypot(place.x - 600, place.y - 400) + 1e-6);
+    }
+  });
+  it("finds how far along and up a wall that faces it a hand has gone, at every tilt that is a side", () => {
+    for (const lens of [0, 0.5]) for (const tilt of [67, 80, TILT_MAX]) for (const turn of [0, 27, 90, 200]) {
+      const s: CameraState = { ...FLAT, ...lookAt(box, screen), turn, tilt, lens }, along = axes(s).right, held: V3 = [420, -260, 40], to: V3 = [held[0] + along[0] * 70, held[1] + along[1] * 70, 125], at = project(s, screen, to);
+      const { across, up } = onWall(ray(s, screen, at.x, at.y), held, along)!;
+      near([across, up], [70, 85], 4);
+    }
+    expect(onWall({ from: [0, 0, 500], way: [1, 0, 0] }, [0, 0, 0], [1, 0, 0])).toBeNull();
+  });
+  it("takes an almost straight way as straight, a slant as it is, and never jumps between", () => {
+    expect(straight(6, 200, 9)).toEqual([0, 200]);
+    expect(straight(-300, 20, 9)).toEqual([-300, 0]);
+    expect(straight(100, 100, 9)).toEqual([100, 100]);
+    for (const long of [12, 60, 400]) {
+      let before = straight(0, long, 9)[0];
+      for (let v = 0.5; v <= 2 * long; v += 0.5) { const [is] = straight(v, long, 9); expect(is).toBeGreaterThanOrEqual(before); expect(is - before).toBeLessThan(1.4); before = is; }
+      expect(before).toBeCloseTo(2 * long);
+    }
   });
   it("fits every point inside the margins", () => {
     const points: V3[] = [[0, 0, 0], [900, -500, 0], [900, 0, 80], [0, -500, 80]], margin = { top: 70, right: 20, bottom: 90, left: 40 };

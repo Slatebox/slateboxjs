@@ -3,7 +3,7 @@ import { plainContainerBackground } from "../../core/containerBackground";
 import { formatLength, hasRealSize, parseLength, SOLID_LIMITS } from "../units";
 import type { Cut, Margins, SlateOperation, SolidCast, SolidGhost, SolidPeer, SolidShot, SolidView, SolidViewOptions, ViewBox, ViewName, ViewProblem } from "../types";
 import {
-  angleOf, between, dot, axes, fitPoints, FLAT, frameOf, lookAt, nearestTurn, onLevel, orbit, pan, pivotOn, project, ray, unitsPerPixel, ZOOM, zoomAt, type CameraState, type Screen, type V3,
+  angleOf, between, dot, axes, fitPoints, FLAT, frameOf, lookAt, nearestTurn, onLevel, onWall, orbit, pan, pivotBy, pivotOn, project, ray, SIDE_TILT, straight, unitsPerPixel, ZOOM, zoomAt, type CameraState, type Screen, type V3,
 } from "./camera";
 import { shapePathAt } from "../../core/ShapeRegistry";
 import { shapeOf } from "./notes";
@@ -37,7 +37,7 @@ const PICTURES_MS = 500;
 const SMALL_SHADOW = 512;
 /** How long the page is held at a time by work that can wait. */
 const TURN_MS = 24;
-const OPEN_MS = 450, MOVE_MS = 380, SLOP = 4, STEP_UNITS = 5;
+const OPEN_MS = 450, MOVE_MS = 380, SLOP = 4, STEP_UNITS = 5, /** Pixels a hand may stray from straight up, or straight across. */ STRAY = 9;
 /** Past so many solids, edges are left out, and words that are too small to read. */
 export const MOST = { laptop: 1500, phone: 500 };
 /** Milliseconds: a frame that takes longer than the first is slow, and longer than the second still is with fewer pixels; and how long it stands still before it is sharp again. */
@@ -60,6 +60,9 @@ interface Drag {
   perPixel?: number;
   next?: number | null;
   dx?: number; dy?: number;
+  /** Seen from the side: the way over the floor that is to the right on the screen, and the note whose height is told with the height it had. Its new one, once it has one. */
+  side?: { along: V3; lead: string; was: number | undefined };
+  base?: number;
 }
 
 export class View implements SolidView {
@@ -236,6 +239,7 @@ export class View implements SolidView {
 
   private afterBuild() {
     if (this.presenting) { this.filled = true; this.stage?.changed(); return; }
+    if (this.peerDrags()) this.wantsPlace = true;
     this.measureReach();
     this.peers.settle();
     this.showHandles();
@@ -246,11 +250,21 @@ export class View implements SolidView {
   filled = false;
 
   private measureReach() {
-    const all = [...this.content.corners(undefined, 0), ...(this.camera.spread || this.anim?.to.spread ? this.content.corners(undefined, 1) : [])], min: V3 = [0, 0, 0], max: V3 = [1, 1, 1];
-    all.forEach((p, n) => { for (const i of [0, 1, 2]) { min[i] = n ? Math.min(min[i], p[i]) : p[i]; max[i] = n ? Math.max(max[i], p[i]) : p[i]; } });
-    // Lines can go further than any note, and a dragged note further still.
-    const past = Math.max(max[0] - min[0], max[1] - min[1]) * 0.3 + 100;
+    const boxes = [this.content.room(0), this.camera.spread || this.anim?.to.spread ? this.content.room(1) : null].flatMap((box) => box ?? []), min: V3 = [0, 0, 0], max: V3 = [1, 1, 1];
+    boxes.forEach((box, n) => { for (const i of [0, 1, 2]) { min[i] = n ? Math.min(min[i], box.min[i]) : box.min[i]; max[i] = n ? Math.max(max[i], box.max[i]) : box.max[i]; } });
+    // Lines can go further than any note.
+    const past = (this.past = Math.max(max[0] - min[0], max[1] - min[1]) * 0.3 + 100);
     this.reach = { min: [min[0] - past, min[1] - past, Math.min(0, min[2])], max: [max[0] + past, max[1] + past, max[2]] };
+    this.reachOut();
+  }
+  private past = 100;
+  /** What a hand has moved since is still inside, its lines too, or the camera would cut it open. In steps, since the shadows are drawn anew with each. */
+  private reachOut() {
+    const box = this.content.room(undefined, true), { past, reach } = this;
+    if (!box) return;
+    const over = (by: number) => Math.max(0, Math.ceil(by / past)) * past, [min, max] = [[...reach.min] as V3, [...reach.max] as V3];
+    for (const i of [0, 1, 2]) { const room = i === 2 ? 0 : past / 2; min[i] -= over(min[i] - (box.min[i] - room)); max[i] += over(box.max[i] + room - max[i]); }
+    this.reach = { min, max };
   }
 
   /** The slate's own background, and light or dark to go with it. */
@@ -372,8 +386,8 @@ export class View implements SolidView {
       if (!to) this.angleBefore = null;
       const at = { ...this.goal, spread: to, ...(to && !this.goal.spread ? { ...APART, tilt: Math.max(tilt, APART.tilt) } : !to ? was : null) };
       void this.go(fitPoints(at, this.screen, content.corners(undefined, to), this.margins()), 620);
-      this.measureReach();
     }
+    this.measureReach();
     this.wantsPlace = true;
     this.invalidate();
   }
@@ -433,7 +447,7 @@ export class View implements SolidView {
     }
     if (content.spread !== this.camera.spread) { content.spread = this.camera.spread; this.wantsPlace = true; }
     if (content.fade(elapsed)) { this.wantsPlace = true; more = true; }
-    if (this.wantsPlace) { this.wantsPlace = false; content.place(); this.peers.settle(); }
+    if (this.wantsPlace) { this.wantsPlace = false; content.place(); this.reachOut(); this.peers.settle(); }
     if (this.wantsPaint && !more && !this.drag?.started && !this.pinch) { if (wheeling ? now - this.painted > 500 : ++this.wantsPaint > (this.last ? 5 : 1)) this.paint(); else more = true; }
 
     // The words that lie on the notes are gone before the first name stands up: one never fades in over the other.
@@ -566,7 +580,13 @@ export class View implements SolidView {
 
   private showHandles() {
     const subject = this.editable ? this.subject() : null, held = this.drag && this.drag.kind !== "orbit" && this.drag.kind !== "pan" && this.drag.kind !== "move" ? this.drag.kind : null;
-    if (!subject || this.drag?.kind === "move") { this.handles.set(null, null); return; }
+    const { drag } = this;
+    if (this.editable && drag?.kind === "move" && drag.side && drag.base !== undefined) {
+      const label = `Raised ${this.length(drag.base)}`;
+      this.handles.set({ kind: "thickness", value: 0, canRaise: true, label, name: "", baseValue: drag.base, baseLabel: label, bare: true }, "base");
+      return;
+    }
+    if (!subject || drag?.kind === "move") { this.handles.set(null, null); return; }
     const kind = subject.cut ? "depth" : "thickness", value = this.value(kind), base = this.value("base"), through = subject.cut && value >= this.under(subject.cut).thickness - 1e-9;
     this.handles.set({
       kind, value, canRaise: !subject.cut, label: through ? "Through" : this.length(value), baseValue: base, baseLabel: `Raised ${this.length(base)}`,
@@ -576,10 +596,15 @@ export class View implements SolidView {
 
   /** Beside the chosen thing, on the side that is clear of it; nowhere when the camera looks almost straight down. */
   private handlePlace() {
-    const subject = this.editable ? this.subject() : null, s = this.camera;
+    const { drag } = this, lead = drag?.base === undefined ? undefined : drag.side?.lead, s = this.camera;
+    const subject = !this.editable ? null : lead === undefined ? this.subject() : { part: this.content.partOf(lead), cut: undefined };
     if (!subject || s.tilt < 14 || s.rise < 0.5) return null;
     let corners: V3[], low: number, high: number;
-    if (subject.cut) {
+    if (lead !== undefined && !subject.part) {
+      corners = this.content.corners(new Set([lead]));
+      if (!corners.length) return null;
+      low = high = corners[0][2];
+    } else if (subject.cut) {
       const under = this.under(subject.cut), top = this.content.corners(new Set(under.noteIds)).reduce((z, p) => Math.max(z, p[2]), -Infinity), move = this.content.surfaceOffset(under), points = subject.cut.regions[0].outer.map((g) => g.a);
       corners = points.map(([x, y]) => [x + move[0], y + move[1], 0]);
       high = top; low = top - this.value("depth");
@@ -588,7 +613,8 @@ export class View implements SolidView {
       low = Math.min(...corners.map((c) => c[2])); high = Math.max(...corners.map((c) => c[2]));
     }
     const side = (left: boolean) => corners.reduce((best, c) => { const a = dot(c, axes(s).right), b = dot(best, axes(s).right); return left ? (a < b ? c : best) : a > b ? c : best; });
-    const spot = (left: boolean) => { const c = side(left), a = project(s, this.screen, [c[0], c[1], low]), b = project(s, this.screen, [c[0], c[1], high]); return { x: a.x, low: a.y, high: b.y, left }; };
+    const floor = low - (lead === undefined ? subject.cut ? 0 : this.value("base") : drag!.base!);
+    const spot = (left: boolean) => { const c = side(left), [a, b, under] = [low, high, floor].map((z) => project(s, this.screen, [c[0], c[1], z])); return { x: a.x, low: a.y, high: b.y, left, floor: under.y }; };
     const right = spot(false);
     return right.x > this.screen.width - 120 ? spot(true) : right;
   }
@@ -679,15 +705,18 @@ export class View implements SolidView {
 
   // ─── Moving notes ──────────────────────────────────────────────────
 
-  /** The notes that move with these: all that are chosen, and each one's group. */
+  /** The notes that move with these: all that are chosen, and each one's group, but none that is locked. */
   private together(ids: string[]): string[] {
     const { content } = this, chosen = ids.some((id) => content.selected.has(id)) ? [...content.selected] : ids, groups = new Set(chosen.map((id) => content.noteOf(id)?.options.groupId).filter(Boolean));
-    if (!groups.size) return chosen;
-    return [...new Set([...chosen, ...this.options.slate.nodes.filter((n) => groups.has(n.options.groupId)).map((n) => String(n.options.id))])];
+    const all = groups.size ? [...new Set([...chosen, ...this.options.slate.nodes.filter((n) => groups.has(n.options.groupId)).map((n) => String(n.options.id))])] : chosen;
+    return all.filter((id) => !content.noteOf(id)?.options.isLocked);
   }
 
-  private movePlan(ids: string[], dx: number, dy: number): SlateOperation[] {
-    return ids.flatMap((id) => { const note = this.content.noteOf(id); return note && !note.options.isLocked ? [{ kind: "update_nodes" as const, target: { ids: [id] }, changes: { x: round(note.x + dx), y: round(note.y - dy) } }] : []; });
+  private movePlan(ids: string[], dx: number, dy: number, base?: Map<string, number>): SlateOperation[] {
+    return ids.flatMap((id) => {
+      const note = this.content.noteOf(id), high = base?.get(id), changes = note && { ...((dx || dy) && { x: round(note.x + dx), y: round(note.y - dy) }), ...(high !== undefined && { solid: { base: high } }) };
+      return changes && Object.keys(changes).length && !note.options.isLocked ? [{ kind: "update_nodes" as const, target: { ids: [id] }, changes }] : [];
+    });
   }
 
   private snapped(id: string, dx: number, dy: number): { dx: number; dy: number } {
@@ -697,11 +726,50 @@ export class View implements SolidView {
     return { dx: to(note.x + dx) - note.x, dy: -(to(note.y - dy) - note.y) };
   }
 
-  private moveBy(ids: string[], dx: number, dy: number, gesture: boolean) {
-    const operations = this.movePlan(ids, dx, dy);
-    if (operations.length) this.preview(ids, { dx, dy });
+  private moveBy(ids: string[], dx: number, dy: number, gesture: boolean, base?: number) {
+    const high = base === undefined ? undefined : this.content.heights(ids, base), operations = this.movePlan(ids, dx, dy, high);
+    if (operations.length) this.show(ids, dx, dy, base);
     // A plan holds 50 changes.
-    for (let i = 0; i < operations.length; i += 50) this.edit(ids.length > 1 ? "Move the notes" : "Move the note", operations.slice(i, i + 50), gesture);
+    for (let i = 0; i < operations.length; i += 50) this.edit(`${dx || dy ? "Move" : "Raise"} the note${ids.length > 1 ? "s" : ""}`, operations.slice(i, i + 50), gesture);
+  }
+  /** Notes in the hand: so far over the floor, and up or down with the first of them. */
+  private show(ids: string[], dx: number, dy: number, base?: number) {
+    const high = base === undefined ? undefined : this.content.heights(ids, base);
+    for (const id of ids) this.content.changes.set(id, { dx, dy, ...(high?.has(id) && { base: high.get(id) }) });
+    this.preview([], {});
+  }
+
+  /** Where a hand that holds notes has brought them. */
+  private carry(drag: Drag, event: PointerEvent, at: { x: number; y: number }) {
+    const { side } = drag, held = drag.found!.ids[0], sight = this.sight(at);
+    let dx = 0, dy = 0;
+    if (!side) {
+      const point = onLevel(sight, drag.from![2]);
+      if (!point) return;
+      ({ dx, dy } = this.snapped(held, point[0] - drag.from![0], point[1] - drag.from![1]));
+      if (event.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
+      drag.dx = dx; drag.dy = dy;
+      this.show(drag.ids, dx, dy);
+      this.options.onDrag?.({ ids: drag.ids, dx, dy });
+      this.tellPointer(at);
+      return;
+    }
+    // Seen from the side a pixel is many units over the floor, so a hand that goes up lifts what it holds.
+    const on = onWall(sight, drag.from!, side.along);
+    if (!on) return;
+    let [across, up] = event.shiftKey ? (Math.abs(on.across) > Math.abs(on.up) ? [on.across, 0] : [0, on.up]) : straight(on.across, on.up, STRAY * unitsPerPixel(this.camera, this.screen));
+    if (across) {
+      // (what does not go along a side of the slate stays on its line of the grid)
+      const [x, y] = [across * side.along[0], across * side.along[1]], to = this.snapped(held, x, y);
+      dx = Math.abs(x) < 1e-6 * Math.abs(across) ? 0 : to.dx; dy = Math.abs(y) < 1e-6 * Math.abs(across) ? 0 : to.dy;
+    }
+    const step = this.step(), was = side.was;
+    let base: number | undefined;
+    if (was !== undefined && up) { base = this.limit("base", event.altKey ? was + up : Math.round((was + up) / step) * step)!; if (base === was) base = undefined; }
+    drag.dx = dx; drag.dy = dy; drag.base = base;
+    this.show(drag.ids, dx, dy, base);
+    this.options.onDrag?.({ ids: drag.ids, dx, dy, ...(base !== undefined && { base }) });
+    this.tellPointer(at);
   }
 
   // ─── The pointer ───────────────────────────────────────────────────
@@ -768,7 +836,10 @@ export class View implements SolidView {
   /** Before turning, the target is put on what is in the middle of the screen, so the slate turns about what is looked at. */
   private pivot() {
     const middle = this.content.hit(ray(this.camera, this.screen, this.screen.width / 2, this.screen.height / 2), this.camera.rise);
-    if (this.camera.lens < 0.01) this.camera = pivotOn(this.camera, middle?.point[2] ?? this.reachMiddle());
+    if (this.camera.lens >= 0.01) return;
+    // From the side the line of sight meets the floor far behind what is looked at, and all of it would swing out of the picture: it turns about the note nearest to the middle.
+    const at = this.camera.tilt > SIDE_TILT ? middle?.point ?? this.content.nearest((p) => { const { x, y } = project(this.camera, this.screen, p); return Math.hypot(x - this.screen.width / 2, y - this.screen.height / 2); }) : null;
+    this.camera = at ? pivotBy(this.camera, at) : pivotOn(this.camera, middle?.point[2] ?? this.reachMiddle());
   }
   private reachMiddle = () => (this.camera.spread ? ((this.reach.min[2] + this.reach.max[2]) / 2) * this.camera.spread : 0);
 
@@ -813,21 +884,11 @@ export class View implements SolidView {
       drag.started = true;
       this.stop();
       if (drag.kind === "orbit") this.pivot();
-      if (drag.kind === "move") { if (!drag.ids.some((id) => this.content.selected.has(id))) this.choose(drag.ids); drag.ids = this.together(drag.ids); }
+      if (drag.kind === "move") this.lift(drag);
       this.hand();
     }
     if (isHandle) { this.dragValue(drag, event.clientY, event.altKey); return; }
-    if (drag.kind === "move") {
-      const point = onLevel(this.sight(at), drag.from![2]);
-      if (!point) return;
-      let { dx, dy } = this.snapped(drag.found!.ids[0], point[0] - drag.from![0], point[1] - drag.from![1]);
-      if (event.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
-      drag.dx = dx; drag.dy = dy;
-      this.preview(drag.ids, { dx, dy });
-      this.options.onDrag?.({ ids: drag.ids, dx, dy });
-      this.tellPointer(at);
-      return;
-    }
+    if (drag.kind === "move") { this.carry(drag, event, at); return; }
     const dx = at.x - drag.x, dy = at.y - drag.y;
     drag.x = at.x; drag.y = at.y;
     this.camera = drag.kind === "pan" ? pan(this.camera, this.screen, dx, dy) : orbit(this.camera, dx, dy);
@@ -835,6 +896,20 @@ export class View implements SolidView {
     this.wantsPaint = 1;
     this.invalidate();
   };
+
+  /** Takes notes in the hand. What it does with them is decided here, by how the slate is seen, and stays so until they are let go. */
+  private lift(drag: Drag) {
+    const { content, camera } = this;
+    if (!drag.ids.some((id) => content.selected.has(id))) this.choose(drag.ids);
+    drag.ids = this.together(drag.ids);
+    // The camera may have gone on since the note was pressed: what is under that place now is what is held.
+    const sight = this.sight(drag), from = drag.from!;
+    if (camera.tilt <= SIDE_TILT) { drag.from = onLevel(sight, from[2]) ?? from; return; }
+    const along = axes(camera).right, on = onWall(sight, from, along), held = drag.found!.ids[0], lead = content.carrier(held, new Set(drag.ids)) ?? held;
+    if (on) drag.from = [from[0] + along[0] * on.across, from[1] + along[1] * on.across, from[2] + on.up];
+    drag.side = { along, lead, was: content.changes.get(lead)?.base ?? content.baseOf(lead) };
+    drag.ids = [lead, ...drag.ids.filter((id) => id !== lead)];
+  }
 
   private up = (event: PointerEvent) => {
     this.touches.delete(event.pointerId);
@@ -844,7 +919,7 @@ export class View implements SolidView {
     this.drag = null;
     if (!drag.started) { if (event.button === 0 && !["thickness", "depth", "base", "pan"].includes(drag.kind)) this.tap(drag, event); this.hand(); return; }
     this.options.onDrag?.(null);
-    if (drag.kind === "move" && (drag.dx || drag.dy)) this.moveBy(drag.ids, drag.dx!, drag.dy!, true);
+    if (drag.kind === "move" && (drag.dx || drag.dy || drag.base !== undefined)) this.moveBy(drag.ids, drag.dx!, drag.dy!, true, drag.base);
     else if (drag.next !== undefined) this.setSolid(drag.kind as HandleKind, drag.ids, drag.next, true);
     else if (drag.kind === "move") this.letGo();
     this.showHandles();
@@ -995,13 +1070,14 @@ export class View implements SolidView {
     const mine = new Set(this.drag?.started || this.waiting ? this.drag?.ids ?? [...this.content.changes.keys()].filter((id) => !this.dragged.has(id)) : []), before = this.dragged;
     for (const id of before) if (!mine.has(id)) this.content.changes.delete(id);
     this.dragged = new Set();
-    for (const { drag, color } of this.users) if (Array.isArray(drag?.ids)) for (const id of drag.ids) if (!mine.has(id)) {
+    for (const { drag, color } of this.users) if (Array.isArray(drag?.ids)) { const high = Number.isFinite(drag.base) ? this.content.heights(drag.ids, drag.base!) : null; for (const id of drag.ids) if (!mine.has(id)) {
       // Theirs, from the room: only what is a number is one.
       const change: Change = { color: cssColor(color) };
-      for (const key of ["thickness", "base", "dx", "dy"] as const) if (Number.isFinite(drag[key])) change[key] = drag[key];
+      for (const key of ["thickness", "dx", "dy"] as const) if (Number.isFinite(drag[key])) change[key] = drag[key];
+      if (high?.has(id)) change.base = high.get(id);
       this.dragged.add(id);
       this.content.changes.set(id, change);
-    }
+    } }
     return before.size + this.dragged.size > 0;
   }
 

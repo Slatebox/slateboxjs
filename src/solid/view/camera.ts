@@ -82,6 +82,29 @@ export function onLevel(sight: { from: V3; way: V3 }, z: number): V3 | null {
   return t > 0 ? [sight.from[0] + sight.way[0] * t, sight.from[1] + sight.way[1] * t, z] : null;
 }
 
+/** From this tilt on the slate is seen from its side: every name stands (View.draw), and a pixel up the screen is more than two and a half units over the floor. */
+export const SIDE_TILT = 66;
+
+/** Where a line of sight meets the wall that stands on `along` (a way over the floor) and holds the point `held`: how far that is along it, and how far up. Null when it looks along the wall. */
+export function onWall(sight: { from: V3; way: V3 }, held: V3, along: V3): { across: number; up: number } | null {
+  const { from, way } = sight, [x, y] = along, toward = way[1] * x - way[0] * y;
+  if (Math.abs(toward) < 1e-3) return null;
+  const t = ((held[1] - from[1]) * x - (held[0] - from[0]) * y) / toward;
+  return t > 0 ? { across: (from[0] + way[0] * t - held[0]) * x + (from[1] + way[1] * t - held[1]) * y, up: from[2] + way[2] * t - held[2] } : null;
+}
+
+/** A hand that goes almost straight goes straight: of two ways the smaller one has `slack`, or an eighth of the larger if that is more. It gives way evenly, so that nothing jumps, and a slant has none. */
+export function straight(a: number, b: number, slack: number): [number, number] {
+  const less = (v: number, other: number) => { const size = Math.abs(v), most = Math.abs(other); return size >= most ? v : Math.sign(v) * Math.max(0, size - Math.max(slack, most / 8) * (1 - size / most)); };
+  return [less(a, b), less(b, a)];
+}
+
+/** The target moved along the line of sight to as near to a point as that comes. With no lens the picture does not change. */
+export function pivotBy(s: CameraState, p: V3): CameraState {
+  const { eye } = axes(s), t = dot([p[0] - s.x, p[1] - s.y, p[2] - s.z], eye);
+  return { ...s, x: s.x + eye[0] * t, y: s.y + eye[1] * t, z: s.z + eye[2] * t };
+}
+
 /** The picture moves with the hand: dx, dy in pixels. */
 export function pan(s: CameraState, screen: Screen, dx: number, dy: number): CameraState {
   const { right, up } = axes(s), k = unitsPerPixel(s, screen), at = add(add([s.x, s.y, s.z], right, -dx * k), up, dy * k);

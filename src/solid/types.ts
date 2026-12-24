@@ -531,7 +531,7 @@ export interface SolidPeer {
   view?: "2d" | "3d";
   cursor?: { x: number; y: number };
   /** What they are dragging now, before it is saved. thickness: a hole's depth too. dx and dy: how far it
-   *  has moved, to the right and up. */
+   *  has moved, to the right and up. base: how high the first of them stands; the others go up or down with it. */
   drag?: { ids: string[]; thickness?: number; base?: number; dx?: number; dy?: number };
 }
 

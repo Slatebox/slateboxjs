@@ -13,8 +13,10 @@ export interface HandlePlace {
   high: number;
   /** Which side of the note they stand on. */
   left: boolean;
+  /** The screen y of the floor under there. */
+  floor?: number;
 }
-export interface HandleState { kind: "thickness" | "depth"; canRaise: boolean; label: string; /** For a screen reader. */ value: number; name: string; baseLabel: string; baseValue: number }
+export interface HandleState { kind: "thickness" | "depth"; canRaise: boolean; label: string; /** For a screen reader. */ value: number; name: string; baseLabel: string; baseValue: number; /** Only its height is told, while the note itself is in the hand. */ bare?: boolean }
 
 export interface HandleEvents {
   grab(kind: HandleKind, event: PointerEvent): void;
@@ -28,7 +30,7 @@ const ARROW = { up: "M7 11V3M3.5 6.5 7 3l3.5 3.5", down: "M7 3v8M3.5 7.5 7 11l3.
 
 export class Handles {
   private readonly box: HTMLElement;
-  private readonly spine: HTMLElement; private readonly ticks: HTMLElement[];
+  private readonly spine: HTMLElement; private readonly plumb: HTMLElement; private readonly ticks: HTMLElement[];
   private readonly top: HTMLButtonElement; private readonly low: HTMLButtonElement; private readonly number: HTMLButtonElement;
   private input: HTMLInputElement | null = null;
   private state: HandleState | null = null;
@@ -37,6 +39,7 @@ export class Handles {
   constructor(host: HTMLElement, private readonly events: HandleEvents) {
     this.box = make("div", "sbv-handles sbv-hide", host);
     this.spine = make("div", "sbv-at sbv-spine", this.box);
+    this.plumb = make("div", "sbv-at sbv-plumb sbv-hide", this.box);
     this.ticks = [0, 1].map(() => make("div", "sbv-at sbv-tick", this.box));
     this.top = this.knob("up", () => this.state!.kind);
     this.low = this.knob("down", () => (this.state!.kind === "depth" ? "depth" : "base"));
@@ -68,6 +71,7 @@ export class Handles {
     this.box.classList.toggle("sbv-hide", !state);
     if (!state) { this.stopTyping(); return; }
     this.showing = held ?? state.kind;
+    this.box.toggleAttribute("data-bare", Boolean(state.bare));
     const base = this.showing === "base", hole = state.kind === "depth", words = hole ? "Depth" : "Thickness";
     this.top.classList.toggle("sbv-hide", hole);
     this.low.classList.toggle("sbv-hide", !hole && !state.canRaise);
@@ -85,10 +89,14 @@ export class Handles {
     if (!this.state) return;
     this.box.classList.toggle("sbv-hide", !at);
     if (!at) return;
-    const away = 24, x = at.x + (at.left ? -away : away), { low, high } = at;
+    const away = this.state.bare ? 0 : 24, x = at.x + (at.left ? -away : away), { low, high } = at;
     put(this.spine, x - 0.75, high);
     this.spine.style.height = `${Math.max(0, low - high)}px`;
     this.ticks.forEach((tick, i) => { put(tick, at.left ? x : at.x + 3, (i ? low : high) - 0.75); tick.style.width = `${away - 3}px`; });
+    // From the note down to the floor while its height is in the hand.
+    const deep = this.showing === "base" ? (at.floor ?? low) - low : 0;
+    this.plumb.classList.toggle("sbv-hide", !(deep > 1));
+    if (deep > 1) { put(this.plumb, at.x - 0.75, low); this.plumb.style.height = `${deep}px`; }
     const inside = (y: number) => Math.min(screen.height - 34, Math.max(6, y));
     put(this.top, x - 14, inside(high - 33));
     put(this.low, x - 14, inside(low + 5));
