@@ -131,3 +131,51 @@ test("notes as high as each other show one color where they lie over each other,
   expect(places, "places that could be read").toBeGreaterThan(20_000);
   expect(wrong).toEqual([]);
 });
+
+// (found by a reader: a note was drawn nearer than it is to be in front of its equals, and came through what really stands before it)
+test("what stands before a note hides it, also when that note lies over others as high as it is", async ({ page }) => {
+  test.setTimeout(120_000);
+  const player = new Player(page), wrong: string[] = [], forty = (id: string, x: number, y: number, fill: string) => box(id, x, y, { w: 200, h: 130, thickness: 40, fill });
+  let places = 0;
+  await player.start();
+  // Three of one height over each other on a frame, a tall one close before them and one close beside, and one as high as they are before them.
+  await player.open({ notes: [box("frame", -150, -60, { w: 900, h: 640, thickness: 12, fill: "#8a63d2" }), forty("a", 0, 0, "#ffc53d"), forty("b", 120, 50, "#2f6fed"), forty("c", 40, 90, "#12a594"), box("tall", 10, 226, { w: 240, h: 40, thickness: 110, fill: "#f2715a" }), box("beside", 326, 40, { w: 40, h: 150, thickness: 90, fill: "#5bd2f0" }), forty("equal", 270, 226, "#d6409f")], lines: [] });
+  for (const held of [null, "a"]) for (const tilt of [0, 30, 45, 62, 74, 86]) for (const turn of [0, 20, 90, 200, 320]) for (const half of [200, 500, 1400]) {
+    const { read, out }: { read: number; out: Record<string, number> } = await page.evaluate(([held, tilt, turn, half]) => {
+      const { harness: { view }, play } = window as any;
+      view.setPeers(held ? [{ id: "p1", name: "Ada", color: "#ff0000", cursor: { x: -9000, y: 0 }, drag: { ids: [held], dx: 0, dy: 0 } }] : []);
+      view.camera = { ...view.camera, tilt, turn, half, x: 160, y: -120, z: 20 };
+      view.content.place();
+      return play.strangers();
+    }, [held, tilt, turn, half] as const);
+    places += read;
+    const when = `${held ? "in a hand, " : ""}tilt ${tilt}, turn ${turn}, ${half * 2} units high`;
+    if (Object.values(out).some((many) => many > Math.max(1, 0.0006 * read)) && wrong.length < 6) await page.screenshot({ path: test.info().outputPath(`${when.replace(/\W+/g, "-")}.png`) });
+    // (single places where a shade or a soft edge makes one note's color that of another are there with nothing behind them, too)
+    for (const [what, many] of Object.entries(out)) if (many > Math.max(1, 0.0006 * read)) wrong.push(`${when}: ${what} at ${many} of ${read} places`);
+  }
+  console.log(`places read: ${places}`);
+  expect(places, "places that could be read").toBeGreaterThan(100_000);
+  expect(wrong).toEqual([]);
+});
+
+test("the note in front is one color from edge to edge: no line where a note under it ends", async ({ page }) => {
+  const player = new Player(page), wrong: string[] = [], forty = (id: string, x: number, y: number, fill: string) => box(id, x, y, { w: 200, h: 130, thickness: 40, fill });
+  let read = 0;
+  await player.start();
+  // Under the front one the first note ends at y 130, and the second one begins at x 120.
+  await player.open({ notes: [forty("a", 0, 0, "#ffc53d"), forty("b", 120, -30, "#2f6fed"), forty("front", 40, 60, "#12a594")], lines: [] });
+  for (const tilt of [0, 30, 45, 55, 62, 74]) for (const turn of [0, 20, 32, 90, 200, 320]) for (const half of [120, 200, 420]) {
+    const { many, other }: { many: number; other: number } = await page.evaluate(([tilt, turn, half]) => {
+      const { harness: { view }, play } = window as any;
+      view.camera = { ...view.camera, tilt, turn, half, x: 140, y: -125, z: 40 };
+      view.content.place();
+      return play.across("front", 90, [-80, -170]);
+    }, [tilt, turn, half] as const);
+    read += many;
+    if (other) wrong.push(`tilt ${tilt}, turn ${turn}, ${half * 2} units high: ${other} of ${many} pixels have another color`);
+  }
+  await page.screenshot({ path: test.info().outputPath("at-the-end.png") });
+  expect(read).toBeGreaterThan(5000);
+  expect(wrong).toEqual([]);
+});

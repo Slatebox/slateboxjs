@@ -23,7 +23,7 @@
   Letting a note go changes no other note: what lies under it, or was under it, keeps the height and the thickness it showed,
   written as its own numbers in the same step. (A larger note pushed under small ones at their height carries them, and they
   come down when it is pulled away.) Of two notes as high as each other, the one painted later is seen where they share a
-  place, and one in somebody's hand before all.
+  place, and one in somebody's hand before all; what stands before them hides them both.
 - Notes keep `solidKind`, `solidThickness`, `solidDepth`, `solidBase` and `solidForm`, and a slate keeps `space3d`; plans carry
   them as `solid` and `space3d`. The 2D canvas draws as before. Nothing of 3D is fetched by a page that does not import it,
   but for a small file that comes with a live room, which keeps an undo from taking these fields away.

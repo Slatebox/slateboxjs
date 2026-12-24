@@ -437,6 +437,33 @@ const play = {
   torn(held?: string[]) { const out: any[] = []; harness.view.draw(performance.now()); stripes(read(), "look", held && new Set(held), out); found.delete("two colors in one place"); return out; },
   /** What is drawn, to be held against what the page shows after it was opened anew. */
   memory: () => { const f = read(); return f.cam.spread === 0 ? [...f.bodies].map(([id, b]) => [id, { ...b, points: null }]) : []; },
+  /** Where the picture has the color of another note than the one a click there takes, which is the nearest. Not close by an edge. */
+  strangers() {
+    harness.view.draw(performance.now());
+    const { canvas } = harness.view.scene, { content } = harness.view, flat = document.createElement("canvas"); flat.width = canvas.width; flat.height = canvas.height;
+    const paper = flat.getContext("2d", { willReadFrequently: true })!; paper.drawImage(canvas, 0, 0);
+    const { data } = paper.getImageData(0, 0, flat.width, flat.height), hue = (c: ArrayLike<number>) => { const size = Math.hypot(c[0], c[1], c[2]) || 1; return [c[0] / size, c[1] / size, c[2] / size]; };
+    const colors = new Map<string, number[]>([...content.parts].map(([id, part]: any) => [id, hue(part.color)])), out: Record<string, number> = {}, at = (x: number, y: number) => content.hit(sight({ x, y }), 1)?.id.slice(2);
+    let read = 0;
+    for (let x = room.left + 8; x < room.right - 8; x += 5) for (let y = room.top + 8; y < room.bottom - 8; y += 5) {
+      const id = at(x, y);
+      if (!id || [[4, 0], [-4, 0], [0, 4], [0, -4]].some(([dx, dy]) => at(x + dx, y + dy) !== id)) continue;
+      const n = pixelOf(flat, { x, y }), is = hue(data.subarray(n, n + 3)), off = (c: number[]) => Math.hypot(...is.map((v, k) => v - c[k])), own = off(colors.get(id)!);
+      read++;
+      for (const [other, color] of colors) if (other !== id && off(color) < 0.06 && off(color) < own) out[`${other} through ${id}`] = (out[`${other} through ${id}`] ?? 0) + 1;
+    }
+    return { read, out };
+  },
+  /** The share of the pixels down a line across the top of a note, away from its words and its rim, that are not its own color. */
+  across(id: string, x: number, y: readonly [number, number]) {
+    harness.view.draw(performance.now());
+    const { canvas } = harness.view.scene, flat = document.createElement("canvas"), f = read(), top = f.bodies.get(id)!.high[2]; flat.width = canvas.width; flat.height = canvas.height;
+    const paper = flat.getContext("2d", { willReadFrequently: true })!; paper.drawImage(canvas, 0, 0);
+    const { data } = paper.getImageData(0, 0, flat.width, flat.height), [a, b] = y.map((at) => onScreen(f, [x, at, top])), many = Math.ceil(2 * Math.hypot(b.x - a.x, b.y - a.y) * (flat.width / room.width)), first = pixelOf(flat, a), own = data.slice(first, first + 3);
+    let other = 0;
+    for (let i = 0; i <= many; i++) { const n = pixelOf(flat, { x: a.x + ((b.x - a.x) * i) / many, y: a.y + ((b.y - a.y) * i) / many }); if (Math.max(...[0, 1, 2].map((k) => Math.abs(data[n + k] - own[k]))) > 24) other++; }
+    return { many, other };
+  },
   room() { if (!harness.view) return room; const { left, top, right, bottom, width, height } = harness.view.root.getBoundingClientRect(); return (room = { left, top, right, bottom, width, height }); },
   storedSlate,
   told() { const out = { wonky: [...found.values()], soft: [...soft.values()] }; found = new Map(); soft = new Map(); return out; },

@@ -443,12 +443,12 @@ export class Content {
   private front: ArrayLike<number> = [];
   /**
    * Of tops in one plane the graphics card cannot tell which is in front, and tears the place they share. No height is
-   * changed for it: what the canvas paints later is in front here, too, and what is in somebody's hand before all.
-   * What lies higher over one of them comes along, so that it is never behind it. Boxes are enough to go by: a number too
-   * many does no harm.
+   * changed for it: what the canvas paints later is painted later here, too (scene.ts, show), and what is in somebody's
+   * hand last. What lies higher over one of them comes with it. Boxes are enough to go by: a number too many does no harm.
+   * `over`, `under`: whether an entry itself lies over another in its plane, or under one.
    */
-  private fronts(places: V3[]): ArrayLike<number> {
-    const { entries } = this, many = entries.length, out = new Uint8Array(many);
+  private fronts(places: V3[]) {
+    const { entries } = this, many = entries.length, front = new Uint8Array(many), over = new Uint8Array(many), under = new Uint8Array(many), out = { front, over, under };
     if (this.talk) return out;
     const box = new Float64Array(many * 4), top = new Float64Array(many), order = new Float64Array(many), all: number[] = [];
     entries.forEach((entry, i) => {
@@ -461,30 +461,35 @@ export class Content {
       all.push(i);
     });
     // Pairs that share a place, from left to right; each is kept with the one in front.
-    const before = (a: number, b: number) => top[a] - top[b] || order[a] - order[b] || a - b, under = new Map<number, number[]>();
+    const before = (a: number, b: number) => top[a] - top[b] || order[a] - order[b] || a - b, pairs = new Map<number, number[]>();
     all.sort((a, b) => box[4 * a] - box[4 * b]);
     for (let i = 0; i < all.length; i++) {
       const a = all[i], right = box[4 * a + 2], low = box[4 * a + 1], high = box[4 * a + 3];
       for (let j = i + 1; j < all.length && box[4 * all[j]] < right; j++) {
         const b = all[j];
         if (box[4 * b + 1] >= high || box[4 * b + 3] <= low) continue;
-        const [below, over] = before(a, b) < 0 ? [a, b] : [b, a], list = under.get(over);
-        if (list) list.push(below); else under.set(over, [below]);
+        const [behind, ahead] = before(a, b) < 0 ? [a, b] : [b, a], list = pairs.get(ahead);
+        if (list) list.push(behind); else pairs.set(ahead, [behind]);
       }
     }
-    for (const i of [...under.keys()].sort(before)) for (const low of under.get(i)!) out[i] = Math.max(out[i], Math.min(250, out[low] + (top[low] === top[i] && !entries[i].flat ? 1 : 0)));
+    for (const i of [...pairs.keys()].sort(before)) for (const low of pairs.get(i)!) {
+      const level = top[low] === top[i] && !entries[i].flat && !entries[low].flat;
+      if (level) over[i] = under[low] = 1;
+      front[i] = Math.max(front[i], Math.min(250, front[low] + (level ? 1 : 0)));
+    }
     return out;
   }
 
   private items(): Item[] {
     const ghost = cssColor(this.dark ? GHOST_COLOR.dark : GHOST_COLOR.light);
-    const places = this.entries.map((entry) => this.placeOf(entry)), front = (this.front = this.fronts(places));
+    const places = this.entries.map((entry) => this.placeOf(entry)), { front, over, under } = this.fronts(places);
+    this.front = front;
     return this.entries.map((entry, i) => {
       const { part, note } = entry, chosen = Boolean(part && !entry.ghost && part.noteIds.some((id) => this.selected.has(id)));
       const change = part && !entry.ghost ? this.changeOf(part) : undefined, sheet = this.sheetOf(entry), dashed = this.dashed(entry), painted = part && (sheet || dashed || note?.rich), slot = painted ? this.fills.slots.get(sheet || entry.key) : undefined;
       const at = places[i];
       return {
-        shape: part?.shape ?? null, at, afloat: this.afloat(entry, at[2]), front: front[i], tall: this.tallOf(entry), color: part?.color ?? [0, 0, 0], alpha: this.alphaOf(entry) * (part?.color[3] ?? 1),
+        shape: part?.shape ?? null, at, afloat: this.afloat(entry, at[2]), front: front[i], over: over[i] > 0, under: under[i] > 0, tall: this.tallOf(entry), color: part?.color ?? [0, 0, 0], alpha: this.alphaOf(entry) * (part?.color[3] ?? 1),
         mark: change?.color ?? (chosen ? this.accent : entry.ghost ? ghost : entry.key === this.hover ? this.accent : null), marked: change?.color || chosen ? 1 : 0.5,
         border: part && note?.border && !dashed && part.noteIds.length === 1 && !/#\d+$/.test(part.id) ? { ...note.border, color: cssColor(note.border.color) } : null,
         fill: painted && note ? { uv: slot ? this.fills.uv(slot) : [0, 0, 0, 0], x: note.x + note.w / 2 - entry.at[0], y: -(note.y + note.h / 2) - entry.at[1], w: note.w, h: note.h, angle: note.angle, bare: Boolean(sheet) } : null,
