@@ -1,8 +1,8 @@
-<!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS". Change the code or the slates, not this file: the next update replaces it. -->
+<!-- Kept by Slatebox (Living architecture) from the slates of "Whiteboard drawing engine". Change the code or the slates, not this file: the next update replaces it. -->
 
-Up: [SlateboxJS](README.md)
+Up: [Whiteboard drawing engine](README.md)
 
-# SlateboxJS: containers
+# Whiteboard drawing engine: containers
 
 The parts that run or ship, each on its own.
 
@@ -11,10 +11,10 @@ The parts that run or ship, each on its own.
 ```mermaid
 flowchart LR
   ga_s577qz22elfp["Developers"]
-  subgraph ga_xb26gvrjbf5k["SlateboxJS"]
+  subgraph ga_xb26gvrjbf5k["Whiteboard drawing engine"]
     ga_2aff4q4ipipa["Board handling<br>5 components"]
-    ga_bhvgocob3vqf[/"Keys and shape handling<br>5 components"/]
-    ga_tknkfh2dvxdi["Main public interface<br>12 components"]
+    ga_bhvgocob3vqf[/"Keys and shapes handling<br>5 components"/]
+    ga_tknkfh2dvxdi["Public interface<br>12 components"]
     ga_yzfai3hcxpxl["Workshops and darkroom<br>11 components"]
     ga_zjover6fjmgs[/"Operations and drawing<br>5 components"/]
   end
@@ -26,7 +26,7 @@ flowchart LR
   ga_zjover6fjmgs <-->|"uses"| ga_tknkfh2dvxdi
 ```
 
-As of Slatebox/slateboxjs @ 1792332.
+As of Slatebox/slateboxjs @ 893ddd9.
 
 Not drawn: tooling, tests and build files; services seen only once.
 
@@ -34,16 +34,16 @@ Icons from Noun Project (public domain): Package by zahrotul fuadah, code by Blo
 
 ## Parts
 
-- **Board handling**: Contains the code that handles boards in the system.
-- **Keys and shape handling**: Contains the code that handles keys and shapes in the system.
-- **Operations and drawing**: Contains the code that handles operations and drawing in the system.
-- **Main public interface**: Contains the main public-facing code in the core of the system.
-- **Workshops and darkroom**: Contains the code that handles workshops and the darkroom in the system.
+- **Board handling**: It holds the code for boards.
+- **Keys and shapes handling**: It holds the code for keys and shapes.
+- **Operations and drawing**: It holds the code for operations and drawing.
+- **Public interface**: It holds the code in src and src/core.
+- **Workshops and darkroom**: It holds the code for workshops and darkroom.
 
 ## Drill into
 
-- [Board handling](components/board-handling.md): Contains the code that handles boards in the system.
-- [Keys and shape handling](components/keys-and-shape-handling.md): Contains the code that handles keys and shapes in the system.
-- [Operations and drawing](components/operations-and-drawing.md): Contains the code that handles operations and drawing in the system.
-- [Main public interface](components/main-public-interface.md): Contains the main public-facing code in the core of the system.
-- [Workshops and darkroom](components/workshops-and-darkroom.md): Contains the code that handles workshops and the darkroom in the system.
+- [Board handling](components/board-handling.md): It holds the code for boards.
+- [Keys and shapes handling](components/keys-and-shapes-handling.md): It holds the code for keys and shapes.
+- [Operations and drawing](components/operations-and-drawing.md): It holds the code for operations and drawing.
+- [Public interface](components/public-interface.md): It holds the code in src and src/core.
+- [Workshops and darkroom](components/workshops-and-darkroom.md): It holds the code for workshops and darkroom.

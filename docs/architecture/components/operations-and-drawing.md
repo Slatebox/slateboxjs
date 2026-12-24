@@ -1,18 +1,18 @@
-<!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS". Change the code or the slates, not this file: the next update replaces it. -->
+<!-- Kept by Slatebox (Living architecture) from the slates of "Whiteboard drawing engine". Change the code or the slates, not this file: the next update replaces it. -->
 
 Up: [Containers](../containers.md)
 
-Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Operations and drawing
+Path: [Whiteboard drawing engine](../README.md) › [Containers](../containers.md) › Operations and drawing
 
 # Operations and drawing: components
 
-Contains the code that handles operations and drawing in the system.
+It holds the code for operations and drawing.
 
 [Open the live slate](https://app.slatebox.com/canvas/df3ae61ec1): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
-  ga_bhvgocob3vqf[/"Keys and shape handling<br>5 components"/]
+  ga_bhvgocob3vqf[/"Keys and shapes handling<br>5 components"/]
   subgraph ga_ko66i6hilcbx["Operations and drawing"]
     ga_7tnyh7f6wgb4[/"Apply JSON"/]
     ga_c3hvizotlmse[/"Photo"/]
@@ -20,7 +20,7 @@ flowchart LR
     ga_r4vv5nkdkvuo[/"Artwork sanitize"/]
     ga_shpuzol6n3ml[/"Ink"/]
   end
-  ga_tknkfh2dvxdi["Main public interface<br>12 components"]
+  ga_tknkfh2dvxdi["Public interface<br>12 components"]
   ga_7tnyh7f6wgb4 -->|"uses"| ga_bhvgocob3vqf
   ga_7tnyh7f6wgb4 <-->|"uses"| ga_c3hvizotlmse
   ga_7tnyh7f6wgb4 <-->|"uses"| ga_shpuzol6n3ml
@@ -33,9 +33,9 @@ flowchart LR
   ga_tknkfh2dvxdi -->|"uses"| ga_r4vv5nkdkvuo
 ```
 
-As of Slatebox/slateboxjs @ 1792332.
+As of Slatebox/slateboxjs @ 893ddd9.
 
-Operations and drawing: Contains the code that handles operations and drawing in the system. Each part links to its folder on GitHub.
+Operations and drawing: It holds the code for operations and drawing. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 

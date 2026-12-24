@@ -1,12 +1,12 @@
-<!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS". Change the code or the slates, not this file: the next update replaces it. -->
+<!-- Kept by Slatebox (Living architecture) from the slates of "Whiteboard drawing engine". Change the code or the slates, not this file: the next update replaces it. -->
 
 Up: [Containers](../containers.md)
 
-Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Board handling
+Path: [Whiteboard drawing engine](../README.md) › [Containers](../containers.md) › Board handling
 
 # Board handling: components
 
-Contains the code that handles boards in the system.
+It holds the code for boards.
 
 [Open the live slate](https://app.slatebox.com/canvas/163866e85d): click through, drill in and change it on the canvas.
 
@@ -27,9 +27,9 @@ flowchart LR
   ga_pxf354pphte5 -->|"uses"| ga_yzfai3hcxpxl
 ```
 
-As of Slatebox/slateboxjs @ 1792332.
+As of Slatebox/slateboxjs @ 893ddd9.
 
-Board handling: Contains the code that handles boards in the system. Each part links to its folder on GitHub.
+Board handling: It holds the code for boards. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 

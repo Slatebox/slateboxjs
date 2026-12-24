@@ -1,22 +1,15 @@
-%% slatebox:ed67f56601 rev:2 hash:4300f350e42c8c70
+%% slatebox:ed67f56601 rev:5 hash:62fd4585bce96ecc
 %% Modules: Board rendering
-%% As of Slatebox/slateboxjs @ 1792332
-%% Board rendering: Renders board appearance, chrome, layers, drawing, axes, animation and grids. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
-%% Icons from Noun Project (public domain): Server by YOSHA.
+%% As of Slatebox/slateboxjs @ 893ddd9
+%% Board rendering: Provides learning boards with axes, scales, hooks and animated layers for workshops. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
 flowchart LR
   subgraph ga_rnvhdycuzmsr["Board rendering"]
-    ga_6xnfbjtsoqvz("Axis<br>Axis scales and rendering")
-    ga_fr3c3ntmyknx("Learning rules<br>Learning rules and tally logic")
-    ga_luuezqohc7zl("Board Chrome drawing<br>Chrome, drawing and layer rendering")
-    ga_pbkweyd2dxvf("Workshop core<br>Appearance, animation, scheduling and tally")
-    ga_yhajbsd4zy73("Grid<br>Grid geometry and QR rendering")
+    ga_6xnfbjtsoqvz("Axis<br>Board axis and scale generation")
+    ga_fr3c3ntmyknx("Learn<br>Learning board models and rules")
+    ga_pbkweyd2dxvf("Core workshop utilities<br>Animation, scheduling, tally and timing…")
   end
   ga_6xnfbjtsoqvz -->|"uses"| ga_fr3c3ntmyknx
   ga_pbkweyd2dxvf <-->|"uses"| ga_6xnfbjtsoqvz
-  ga_pbkweyd2dxvf <-->|"uses"| ga_fr3c3ntmyknx
-  ga_pbkweyd2dxvf <-->|"uses"| ga_luuezqohc7zl
   click ga_6xnfbjtsoqvz "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
   click ga_fr3c3ntmyknx "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
-  click ga_luuezqohc7zl "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
   click ga_pbkweyd2dxvf "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
-  click ga_yhajbsd4zy73 "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
