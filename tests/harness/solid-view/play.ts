@@ -12,7 +12,7 @@ type P3 = [number, number, number];
 interface Body { id: string; ids: string[]; kind: "solid" | "flat" | "hole"; at: P3; low: P3; high: P3; tall: number; alpha: number; points: Float32Array | null; stretch: number }
 interface Cam { x: number; y: number; z: number; half: number; turn: number; tilt: number; lens: number; rise: number; spread: number }
 interface Frame { bodies: Map<string, Body>; lines: Array<{ id: string; from: string; to: string; a: P3; b: P3 }>; cam: Cam; m: number[]; sun: number[] | null; label: string; labelOf: string }
-export interface Wonky { check: string; what: string; size: number; step?: number }
+export interface Wonky { check: string; /** The note it is about. */ about: string; what: string; size: number; step?: number }
 
 const page = window as any, { harness } = page;
 /** The small step by which the view has a flat overlap painted over what is under it (content.ts, STEP.most), for each note underneath. More than that is a height nobody asked for. */
@@ -23,7 +23,8 @@ const near = (a: number, b: number, by: number) => Math.abs(a - b) <= by;
 const say = (v: number) => String(Math.round(v * 10) / 10);
 
 let found = new Map<string, Wonky>(), soft = new Map<string, Wonky>();
-const wonky = (check: string, size: number, what: string, into = found) => { const known = into.get(check); if (!known) into.set(check, { check, what, size }); else if (size > known.size) Object.assign(known, { size, what }); };
+/** (one for each check and thing: the worst of it) */
+const wonky = (check: string, size: number, what: string, into = found) => { const about = /\b(?:[cf]:)?(?:n\d+|frame|hole|raised|other|thick|db|a|b)\b/.exec(what)?.[0] ?? "", key = `${check} ${about}`, known = into.get(key); if (!known) into.set(key, { check, about, what, size }); else if (size > known.size) Object.assign(known, { size, what }); };
 
 // ─── The slate ───────────────────────────────────────────────────────
 
@@ -61,9 +62,15 @@ function shapesOf(geometry: any) {
 }
 const times = (camera: any): number[] => camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse).elements.slice();
 const through = (m: number[], [x, y, z]: P3): P3 => { const w = m[3] * x + m[7] * y + m[11] * z + m[15]; return [(m[0] * x + m[4] * y + m[8] * z + m[12]) / w, (m[1] * x + m[5] * y + m[9] * z + m[13]) / w, (m[2] * x + m[6] * y + m[10] * z + m[14]) / w]; };
+/** Where the view is in the window. */
+const middle = () => ({ x: (room.left + room.right) / 2, y: (room.top + room.bottom) / 2 }), part = (a: number, b: number) => ({ x: Math.round(room.left + a * room.width), y: Math.round(room.top + b * room.height) });
+let room = { left: 0, top: 0, right: innerWidth, bottom: innerHeight, width: innerWidth, height: innerHeight };
+const sight = (p: { x: number; y: number }) => harness.view.sight({ x: p.x - room.left, y: p.y - room.top });
+/** What a hand would meet there: the view, and none of the buttons over it. */
+const bare = (x: number, y: number) => { const el = document.elementFromPoint(x, y); return Boolean(el?.closest(".sbv")) && !el!.closest(".sbv-handles, button"); };
 /** Where a place is on the screen, by the camera that drew it. */
-const onScreen = (f: Frame, [x, y, z]: P3) => { const [a, b, depth] = through(f.m, [x, y, z * f.cam.rise]); return { x: ((a + 1) / 2) * innerWidth, y: ((1 - b) / 2) * innerHeight, depth }; };
-const seenThere = (p: { x: number; y: number }, more = 0) => p.x >= -more && p.y >= -more && p.x <= innerWidth + more && p.y <= innerHeight + more;
+const onScreen = (f: Frame, [x, y, z]: P3) => { const [a, b, depth] = through(f.m, [x, y, z * f.cam.rise]); return { x: room.left + ((a + 1) / 2) * room.width, y: room.top + ((1 - b) / 2) * room.height, depth }; };
+const seenThere = (p: { x: number; y: number }, more = 0) => p.x >= room.left - more && p.y >= room.top - more && p.x <= room.right + more && p.y <= room.bottom + more;
 
 function read(): Frame {
   const { view } = harness, { content, scene, camera } = view, data = scene.u.uItems.value.image.data, geometry = shapesOf(scene.solid.geometry), bodies = new Map<string, Body>();
@@ -108,7 +115,7 @@ interface Now {
 let now: Now | null = null, truthNow = new Map<string, any>();
 const past: Array<{ edits: Array<{ id: string; was: any; is: any }>; bodies: Map<string, Body>; clean: boolean }> = [], undone: typeof past = [];
 const optionsOf = (id: string) => harness.slate.nodes.find((n: any) => String(n.options.id) === id)?.options;
-const unitsPerPixel = (cam: Cam) => (2 * cam.half) / innerHeight;
+const unitsPerPixel = (cam: Cam) => (2 * cam.half) / room.height;
 
 /** Every frame, as soon as it is drawn. */
 function look(f: Frame) {
@@ -140,7 +147,7 @@ function look(f: Frame) {
   }
   if (now.going && now.at && now.down) inHand(f, upp);
   if (/^(turn|pan|zoom|pinch)$/.test(step.do) && now.aim) {
-    const s = onScreen(f, now.aim.hold), want = step.do === "turn" ? { x: innerWidth / 2, y: innerHeight / 2 } : step.do === "zoom" ? now.down! : { x: now.aim ? (now as any).from.x + (now.at!.x - now.down!.x) : 0, y: (now as any).from.y + (now.at!.y - now.down!.y) };
+    const s = onScreen(f, now.aim.hold), want = step.do === "turn" ? middle() : step.do === "zoom" ? now.down! : { x: now.aim ? (now as any).from.x + (now.at!.x - now.down!.x) : 0, y: (now as any).from.y + (now.at!.y - now.down!.y) };
     const off = Math.hypot(s.x - want.x, s.y - want.y);
     if (step.do !== "pinch" && off > 6) wonky("the slate slips", off, `what was ${step.do === "turn" ? "in the middle" : "under the pointer"} is ${Math.round(off)} px away from it during "${step.do}"`);
   }
@@ -205,7 +212,7 @@ async function idle(most = 8000) {
   wonky("never comes to rest", 1, `the view still says "${harness.view.root.dataset.state}" ${most / 1000} s after "${now?.step.do}"`);
   return false;
 }
-const second = createWorkerEngine(), mirror = new Map<string, any>();
+const second = harness.second ?? createWorkerEngine(), mirror = new Map<string, any>();
 /** The slate as it is stored, worked out from nothing, as somebody has it who opens it now. */
 async function truth() {
   const build: any = await second.build({ slate: harness.slate });
@@ -290,6 +297,18 @@ const play = {
     truthNow = await compare(shown!, "open");
     return play.told();
   },
+  /** The view that is there already, looked at from here on (a page that mounts its own). */
+  async adopt() {
+    now = null;
+    listen();
+    harness.view.draw(performance.now());
+    await idle();
+    play.room();
+    truthNow = await compare(shown ?? read(), "open");
+    return play.told();
+  },
+  room() { const { left, top, right, bottom, width, height } = harness.view.root.getBoundingClientRect(); return (room = { left, top, right, bottom, width, height }); },
+  storedSlate,
   told() { const out = { wonky: [...found.values()], soft: [...soft.values()] }; found = new Map(); soft = new Map(); return out; },
   frame,
   /** Where things are: for the hand of the test. */
@@ -300,22 +319,21 @@ const play = {
       const under = cut && content.parts.get(cut.solidIds[0]), box = b ?? (cut && under ? (() => { const xs = cut.regions.flatMap((r: any) => r.outer.map((s: any) => s.a[0])), ys = cut.regions.flatMap((r: any) => r.outer.map((s: any) => s.a[1])), z = under.base + under.thickness; return { low: [Math.min(...xs), Math.min(...ys), z], high: [Math.max(...xs), Math.max(...ys), z] }; })() : null);
       if (!box) return null;
       const corners = [0, 1].flatMap((i) => [0, 1].flatMap((j) => [0, 1].map((k) => onScreen(f, [[box.low, box.high][i][0], [box.low, box.high][j][1], [box.low, box.high][k][2]])))), xs = corners.map((c) => c.x), ys = corners.map((c) => c.y);
-      const x0 = Math.max(6, Math.min(...xs)), x1 = Math.min(innerWidth - 6, Math.max(...xs)), y0 = Math.max(6, Math.min(...ys)), y1 = Math.min(innerHeight - 6, Math.max(...ys));
+      const x0 = Math.max(room.left + 6, Math.min(...xs)), x1 = Math.min(room.right - 6, Math.max(...xs)), y0 = Math.max(room.top + 6, Math.min(...ys)), y1 = Math.min(room.bottom - 6, Math.max(...ys));
       for (let i = 0; i < 13; i++) for (let j = 0; j < 13; j++) {
         const x = Math.round(x0 + ((x1 - x0) * (i + 0.5)) / 13), y = Math.round(y0 + ((y1 - y0) * (j + 0.5)) / 13);
-        if (x1 < x0 || y1 < y0 || !content.find(view.sight({ x, y }), view.camera.rise)?.ids.includes(id)) continue;
-        const el = document.elementFromPoint(x, y);
-        if (el && !el.closest(".sbv-handles, button")) spots.push({ x, y });
+        if (x1 < x0 || y1 < y0 || !content.find(sight({ x, y }), view.camera.rise)?.ids.includes(id)) continue;
+        if (bare(x, y)) spots.push({ x, y });
       }
       return spots.length ? spots[Math.min(spots.length - 1, Math.floor(share * spots.length))] : null;
     };
-    const empty = () => { for (const [a, b] of [[0.5, 0.5], [0.2, 0.2], [0.8, 0.8], [0.2, 0.8], [0.8, 0.2], [0.05, 0.5], [0.5, 0.05]]) { const x = Math.round(a * innerWidth), y = Math.round(b * innerHeight); if (!content.find(view.sight({ x, y }), 1) && !document.elementFromPoint(x, y)?.closest("button")) return { x, y }; } return null; };
+    const empty = () => { for (const [a, b] of [[0.5, 0.5], [0.2, 0.2], [0.8, 0.8], [0.2, 0.8], [0.8, 0.2], [0.05, 0.5], [0.5, 0.05]]) { const { x, y } = part(a, b); if (!content.find(sight({ x, y }), 1) && bare(x, y)) return { x, y }; } return null; };
     const together = (ids: string[]) => { const nodes = harness.slate.nodes, groups = new Set(ids.map((id) => optionsOf(id)?.groupId).filter(Boolean)); return new Set<string>([...ids, ...nodes.filter((n: any) => groups.has(n.options.groupId)).map((n: any) => String(n.options.id))].filter((id) => !optionsOf(id)?.isLocked)); };
-    const under = (x: number, y: number) => { const hit = content.hit(view.sight({ x, y }), 1); return hit ? { id: hit.id, hold: [...hit.point] as P3 } : null; };
+    const under = (x: number, y: number) => { const hit = content.hit(sight({ x, y }), 1); return hit ? { id: hit.id, hold: [...hit.point] as P3 } : null; };
     if (step.do === "drag") {
       const chosen = content.selected.has(step.id), at = spotOn(step.id, step.spot);
       if (!at || !optionsOf(step.id) || optionsOf(step.id).isLocked) return { skip: true };
-      const got = content.find(view.sight(at), 1), body = got.part ? got.part.id : got.cut ? `c:${step.id}` : `f:${step.id}`, held = together(chosen ? [...content.selected, ...got.ids] : got.ids);
+      const got = content.find(sight(at), 1), body = got.part ? got.part.id : got.cut ? `c:${step.id}` : `f:${step.id}`, held = together(chosen ? [...content.selected, ...got.ids] : got.ids);
       begun({ held, grabbed: body, hold: got.point });
       // (so far over the slate, wherever that is on the screen)
       const over = step.over && step.over.map(([x, y]: number[]) => { const p = onScreen(f, [got.point[0] + x, got.point[1] - y, got.point[2]]); return [p.x - at.x, p.y - at.y]; });
@@ -331,12 +349,12 @@ const play = {
       return { at };
     }
     if (step.do === "turn") {
-      const aim = under(innerWidth / 2, innerHeight / 2), at = empty();
+      const aim = under(middle().x, middle().y), at = empty();
       begun({ aim });
       const to = ((step.turn - f.cam.turn) % 360 + 540) % 360 - 180;
-      return { at: at ?? { x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 2) }, right: !at, dx: Math.round(-to / 0.35), dy: Math.round((f.cam.tilt - step.tilt) / 0.35) };
+      return { at: at ?? part(0.5, 0.5), right: !at, dx: Math.round(-to / 0.35), dy: Math.round((f.cam.tilt - step.tilt) / 0.35) };
     }
-    if (step.do === "pan" || step.do === "zoom" || step.do === "pinch") { const at = step.at ? { x: Math.round(step.at[0] * innerWidth), y: Math.round(step.at[1] * innerHeight) } : { x: innerWidth / 2, y: innerHeight / 2 }, aim = under(at.x, at.y); begun({ aim, ...(step.do === "zoom" && { down: at, at }), from: at }); return { at }; }
+    if (step.do === "pan" || step.do === "zoom" || step.do === "pinch") { const at = step.at ? part(step.at[0], step.at[1]) : middle(), aim = under(at.x, at.y); begun({ aim, ...(step.do === "zoom" && { down: at, at }), from: at }); return { at }; }
     if (step.do === "undo" || step.do === "redo") { if (!(step.do === "undo" ? past : undone).length) return { skip: true }; begun(); return {}; }
     if (step.do === "theirs") { if (!optionsOf(step.id)) return { skip: true }; begun({ touched: new Set([step.id]) }); return {}; }
     if (step.do === "keys") { if (!content.selected.has(step.id)) return { skip: true }; begun({ held: together([...content.selected]) }); return {}; }
