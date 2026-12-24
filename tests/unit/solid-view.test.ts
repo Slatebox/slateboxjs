@@ -493,6 +493,31 @@ describe("a note in the hand, with the floor nearly edge-on", () => {
   });
 });
 
+describe("turning in several strokes", () => {
+  it("goes about one place at every tilt, and a whole turn ends where it began", async () => {
+    for (const tilt of [35, 55, 74, 84]) {
+      const { view, at, drag } = await mount(), seen = () => [[0, 0, 0], [250, 300, 48], [900, 700, 0]].flatMap(([x, y, z]) => { const p = at(x, y, z); return [p.x, p.y]; });
+      view.camera = { ...view.camera, tilt, turn: 27 };
+      const before = seen(), places = new Set<string>();
+      for (let stroke = 0; stroke < 8; stroke++) { drag({ x: 1190, y: 10 }, { x: 1190 - 45 / 0.35, y: 10 })(); await settle(); const { x, y, z } = view.camera; places.add([x, y, z].map((v) => v.toFixed(6)).join()); }
+      expect(places.size).toBe(1);
+      seen().forEach((v, i) => expect(Math.abs(v - before[i])).toBeLessThan(0.01));
+      view.destroy();
+    }
+  });
+  it("goes about what is looked at then, once the slate was panned or something moved", async () => {
+    const { view, drag, fire } = await mount(), turn = () => { drag({ x: 1190, y: 10 }, { x: 1100, y: 10 })(); const { x, y, z } = view.camera; return [x, y, z]; };
+    view.camera = { ...view.camera, tilt: 74 };
+    const first = turn();
+    fire("wheel", { x: 600, y: 400 }, { deltaX: 300, deltaY: 200 });
+    expect(turn()).not.toEqual(first);
+    expect((view as any).about).not.toBeNull();
+    view.refresh(["web"]);
+    await settle();
+    expect((view as any).about).toBeNull();
+  });
+});
+
 describe("the dark round a note's foot", () => {
   it("is there where it stands on something, fades with the first two units it is raised, and is not in the air", async () => {
     const slate = slateOf([note("floor", 0, 0, 100, 100), note("a", 200, 0, 100, 100, { solidBase: 1 }), note("b", 400, 0, 100, 100, { solidBase: 200 }), note("frame", 0, 300, 600, 400), note("on", 50, 350, 100, 100), note("hangs", 250, 350, 100, 100, { solidBase: 45 }), note("low", 400, 350, 100, 100, { solidBase: 40 })], null) as StoredSlate, { view, item, at, drag } = await mount({ slate }, createStubEngine(resolveSolids)), dark = (...ids: string[]) => ids.map((id) => item(id).afloat);

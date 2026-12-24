@@ -245,6 +245,7 @@ export class View implements SolidView {
   private afterBuild() {
     if (this.presenting) { this.filled = true; this.stage?.changed(); return; }
     if (this.peerDrags()) this.wantsPlace = true;
+    this.about = null;
     this.measureReach();
     this.peers.settle();
     this.showHandles();
@@ -853,13 +854,17 @@ export class View implements SolidView {
   private sight = (at: { x: number; y: number }) => ray(this.camera, this.screen, at.x, at.y);
   private capture(event: PointerEvent) { try { this.root.setPointerCapture(event.pointerId); } catch { /* the pointer is gone already */ } }
 
-  /** Before turning, the target is put on what is in the middle of the screen, so the slate turns about what is looked at. */
+  /** The place of the last turn, and how near it was looked at. */
+  private about: CameraState | null = null;
+  /** Before turning, the target is put on what is in the middle of the screen, so the slate turns about what is looked at. It stays there from stroke to stroke, until somebody goes elsewhere or something is moved: a whole turn ends where it began. */
   private pivot() {
+    const { about, camera } = this;
+    if (about && (["x", "y", "z", "half", "spread"] as const).every((key) => about[key] === camera[key])) return;
     const middle = this.content.hit(ray(this.camera, this.screen, this.screen.width / 2, this.screen.height / 2), this.camera.rise);
     if (this.camera.lens >= 0.01) return;
     // From the side the line of sight meets the floor far behind what is looked at, and all of it would swing out of the picture: it turns about the note nearest to the middle.
     const at = this.camera.tilt > SIDE_TILT ? middle?.point ?? this.content.nearest((p) => { const { x, y } = project(this.camera, this.screen, p); return Math.hypot(x - this.screen.width / 2, y - this.screen.height / 2); }) : null;
-    this.camera = at ? pivotBy(this.camera, at) : pivotOn(this.camera, middle?.point[2] ?? this.reachMiddle());
+    this.about = this.camera = at ? pivotBy(this.camera, at) : pivotOn(this.camera, middle?.point[2] ?? this.reachMiddle());
   }
   private reachMiddle = () => (this.camera.spread ? ((this.reach.min[2] + this.reach.max[2]) / 2) * this.camera.spread : 0);
 
