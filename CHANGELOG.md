@@ -16,6 +16,9 @@
   degrees or more) does a hand that goes up or down raise or lower it, with its height and a line to the floor beside it, and
   across it moves along the screen. A note is drawn as high as its number, whatever stands beside it, but for a small step
   (at most 8 units over what it is painted over, 32 in a pile) where two tops would lie in one plane.
+  With `grid: true` there are quiet lines to work against: on the floor and on the two walls behind the notes, with heights
+  in the slate's own unit and a sign for x, y and z (`setGrid` turns them on and off). A presentation, a picture and a file
+  never have any.
 - Notes keep `solidKind`, `solidThickness`, `solidDepth`, `solidBase` and `solidForm`, and a slate keeps `space3d`; plans carry
   them as `solid` and `space3d`. The 2D canvas draws as before. Nothing of 3D is fetched by a page that does not import it,
   but for a small file that comes with a live room, which keeps an undo from taking these fields away.
