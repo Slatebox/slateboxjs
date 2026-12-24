@@ -10,26 +10,24 @@ function swap(text: string, from: string, to: string): string {
 }
 const swaps = (text: string, all: ReadonlyArray<readonly [string, string]>) => all.reduce((now, [from, to]) => swap(now, from, to), text);
 
-const ROUND = /* glsl */ `uniform float uSeen, uSpace, uPaper, uThrough, uFace; uniform vec3 uSpaceTop, uSpaceLow, uKind;
+const ROUND = /* glsl */ `uniform float uSeen, uSpace, uPaper, uThrough, uFace, uHigh; uniform vec3 uSpaceTop, uSpaceLow, uKind;
 `;
 const NOISE = /* glsl */ `float noise(vec2 at) { return fract(sin(dot(at, vec2(12.9898, 78.233))) * 43758.5453); }
 `;
 /** Every vertex shader of the stage. From level on down there is no floor, nor the dark that lies on it. */
-export const everyVertex = (own: string) => {
-  const text = swaps(own, [
-    ["uniform sampler2D uNotes, uLinks;", `${ROUND}uniform sampler2D uNotes, uLinks;`],
-    // From below, what holds others is see-through: they are behind it.
-    ["max(1., noteAt(n, 3).z)); return ink; }", "max(1., noteAt(n, 3).z)); if (noteAt(n, 5).w > .5) ink.a *= uThrough; return ink; }"],
-    // Its own words are then on what is behind it too.
-    ["is * dim, (1. - e) * uRoom); }", "is * dim, (1. - e) * uRoom); if (uThrough < 1. && noteAt(under, 5).w > .5) vOnto = vec4(is, pow(mix(pow(shine(uSpaceLow), .4545), pow(vOnto.y, .4545), uThrough), 2.2), 0., -1.); }"],
-    // A title with nothing under it leans up to whoever reads it: seen from behind it stands on its other edge and leans the other way. It changes over while no words are there (words, below).
-    ["gBody = noteAt(n, 8); gMore = noteAt(n, 9);", "gBody = noteAt(n, 8); gMore = noteAt(n, 9); if (on.w < -.5 && uFace > .5) { gBody.y = on.w - gBody.y; gMore.x += 3.14159265; }"],
-    ["level, step(0., noteAt(n, 9).z)", "level, (on.x > -.5 ? 1. : uSeen) * step(0., noteAt(n, 9).z)"],
-  ]);
-  // Words with nothing under them lie on the slate's ground in the pool of light, and on the space round it.
-  return swap(text, "vOnto = vec4(is, is * mix(1., shine(mix(uFloorDim, uFloorPool, poolAt(vec3(p.xy, 0.)) * max(0., 1. - uSpread))), uRoom), 0., -1.);",
-    "float pool = poolAt(vec3(p.xy, 0.)) * max(0., 1. - uSpread); vOnto = vec4(is, mix(is * mix(1., shine(mix(uFloorDim, uFloorPool, pool)), uRoom), mix(shine(uSpaceLow), is * mix(1., shine(uFloorPool), uRoom), pool * uPaper * uSeen), uSpace), 0., -1.);");
-};
+export const everyVertex = (own: string) => swaps(own, [
+  ["uniform sampler2D uNotes, uLinks;", `${ROUND}uniform sampler2D uNotes, uLinks;`],
+  // From below, what holds others is see-through: they are behind it.
+  ["max(1., noteAt(n, 3).z)); return ink; }", "max(1., noteAt(n, 3).z)); if (noteAt(n, 5).w > .5) ink.a *= uThrough; return ink; }"],
+  // What has nothing under it lies on the slate's ground in the pool of light, and on the space round it.
+  ["vec2 floorAt(", "float past(vec3 p) { return skyAt(p, uSpaceLow, uSpaceTop, uHigh); }\nvec2 floorAt("],
+  ["return vec2(now, 0.);", "return vec2(mix(now, mix(past(p), is * mix(1., shine(uFloorPool), uRoom), pool * uPaper * uSeen), uSpace), uSpace * (1. - uPaper));"],
+  // Its own words are then on what is behind it too.
+  ["is * dim, (1. - e) * uRoom); }", "is * dim, (1. - e) * uRoom); if (uThrough < 1. && noteAt(under, 5).w > .5) vOnto = vec4(is, pow(mix(pow(past(p), .4545), pow(vOnto.y, .4545), uThrough), 2.2), 0., -1.); }"],
+  // A title with nothing under it leans up to whoever reads it: seen from behind it stands on its other edge and leans the other way. It changes over while no words are there (words, below).
+  ["gBody = noteAt(n, 8); gMore = noteAt(n, 9);", "gBody = noteAt(n, 8); gMore = noteAt(n, 9); if (on.w < -.5 && uFace > .5) { gBody.y = on.w - gBody.y; gMore.x += 3.14159265; }"],
+  ["level, step(0., noteAt(n, 9).z)", "level, (on.x > -.5 ? 1. : uSeen) * step(0., noteAt(n, 9).z)"],
+]);
 
 /** The surface: its back has the light and the colors of its front. vTurns: .25 where the back is the front turned over, .15 where only left for right, else the front seen through, as cut from paper; 1 more for a drawing in relief, whose front stays as it lies. Its walls go with the side that is looked at. */
 export const surface = {

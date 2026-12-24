@@ -41,7 +41,8 @@
 - `slateboxjs/solid/view`: the same slate in 3D on a page (`mountSolidView`), to turn, choose, move and make thicker, with
   teammates' pointers and an agent's suggestions. It presents too: `prepare`, `cast` and `shot` lift the notes off the slate,
   each in a body of its own (a cylinder as a drum, a drawing in relief, a picture as a card), and set them down on the flat
-  slate again. A shot may go round and under the slate and bring its own light and space; notes have their words on both sides.
+  slate again. A shot may go round and under the slate and bring its own light and space; notes have their words on both sides,
+  and lines and words with nothing under them get paler or darker where such a space would hide them.
   A board lies as a plate under its name: a host says where it draws one with a `box` (`x`, `y`, `width`, `height`) on
   `creative` or `boards.<id>`, which is not stored.
   A note that is dragged moves over the floor and keeps its height. Only when the floor is seen nearly edge-on (tilted 78

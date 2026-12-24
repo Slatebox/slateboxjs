@@ -277,6 +277,43 @@ test("stars, a paper's grain and a drafting board's lines: in the space only, ro
   expect((await against(page, before, await page.screenshot())).near).toBe(1);
 });
 
+/** How well what is in the first picture and not in the second can be seen, in a box: the contrast of its strongest pixels, the middle one of them, with what is there without it. */
+const contrast = (page: Page, a: Buffer, b: Buffer, box: { x: number; y: number; width: number; height: number }) => page.evaluate(async ({ one, two, box }) => {
+  const read = async (data: string) => { const image = new Image(); image.src = `data:image/png;base64,${data}`; await image.decode(); const c = document.createElement("canvas"); c.width = image.width; c.height = image.height; const pen = c.getContext("2d", { willReadFrequently: true })!; pen.drawImage(image, 0, 0); return pen.getImageData(box.x, box.y, box.width, box.height).data; };
+  const x = await read(one), y = await read(two), all: number[] = [];
+  const light = (d: Uint8ClampedArray, i: number) => [0.2126, 0.7152, 0.0722].reduce((sum, k, n) => { const c = d[i + n] / 255; return sum + k * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); }, 0.05);
+  for (let i = 0; i < x.length; i += 4) if (Math.max(...[0, 1, 2].map((k) => Math.abs(x[i + k] - y[i + k]))) > 6) { const [p, q] = [light(x, i), light(y, i)]; all.push(Math.max(p, q) / Math.min(p, q)); }
+  all.sort((p, q) => q - p);
+  return { pixels: all.length, is: all[Math.floor(all.length * 0.15)] ?? 1 };
+}, { one: a.toString("base64"), two: b.toString("base64"), box });
+const SPACES: Record<string, object> = {
+  "drafting": { top: "#12468f", low: "#0f3b7a", floor: 0, pattern: "grid" }, "stars": { top: "#050816", low: "#141b3d", floor: 0, pattern: "stars" }, "paper": { top: "#f6efe0", low: "#efe5d1", floor: 0, pattern: "grain" },
+  "white": { top: "#ffffff", floor: 0 }, "a middle gray": { top: "#7f7f7f", floor: 0 }, "where white and black are as good": { top: "#757575", low: "#777777", floor: 0 }, "a middle blue": { top: "#3b82f6", floor: 0 }, "dark to pale": { top: "#101a3a", low: "#f3e8d8", floor: 0 },
+};
+for (const [name, space] of Object.entries(SPACES)) test(`on a space somebody chose, lines, their heads and words with nothing under them can be seen, whatever their color: ${name}`, async ({ page }) => {
+  const frame = { x: -120, y: -260, width: 1200, height: 750 }, bad: string[] = [], seen: Record<string, number[]> = {};
+  for (const [color, opacity, ground] of [["#334155", 1], ["#64748b", 1], ["#cbd5e1", 1, "#141a28"], ["#ffffff", 1, "#141a28"], ["#ea580c", 1], ["#334155", 0.6]] as Array<[string, number, string?]>) {
+    const ends = (more: Record<string, any>) => [{ id: "a", x: 0, y: 0, w: 200, h: 120, ...more }, { id: "b", x: 760, y: 0, w: 200, h: 120 }], pictures: Record<string, Buffer> = {};
+    const words = (y: number, id: string) => ({ id, x: 280, y, w: 400, h: 90, text: "Quarterly plan", fontSize: 44, backgroundColor: "transparent", fontColor: color });
+    for (const [what, notes] of [["with", [...ends({ lines: [{ id: "l", parentId: "a", childId: "b", lineType: "straight", lineColor: color, lineWidth: 4, lineOpacity: opacity, showChildArrow: true, showParentArrow: false }] }), words(-190, "up"), words(230, "down")]], ["without", ends({})]] as const) {
+      await open(page, "slate=system", notes as any, ground);
+      for (const look of ["day", "night"]) { await show(page, { frame, turn: 0, tilt: 34, rise: 1, look, space }); pictures[`${what} ${look}`] = await page.screenshot({ path: test.info().outputPath(`${color.slice(1)}-${opacity}-${what}-${look}.png`) }); }
+    }
+    const boxes = await page.evaluate(async () => {
+      const { view } = (window as any).harness, { project } = await import("/src/solid/view/camera.ts" as any), at = (x: number, y: number) => project(view.camera, { width: innerWidth, height: innerHeight }, [x, -y, 0]);
+      const box = (x: number, y: number, right: number, low: number) => { const p = at(x, y), q = at(right, low); return { x: Math.round(p.x), y: Math.round(p.y), width: Math.round(q.x - p.x), height: Math.round(q.y - p.y) }; };
+      return { line: box(280, 0, 640, 120), head: box(715, 0, 752, 120), "words above": box(270, -230, 690, -80), "words below": box(270, 190, 690, 340) };
+    });
+    for (const look of ["day", "night"]) for (const [part, box] of Object.entries(boxes)) {
+      const { is, pixels } = await contrast(page, pictures[`with ${look}`], pictures[`without ${look}`], box), least = part.startsWith("words") ? 4.5 : opacity < 1 && name.startsWith("where") ? 2.9 : 3; // (there a line of 60% can be no better in white or black)
+      (seen[`${color} ${opacity} ${look}`] ??= []).push(+is.toFixed(2));
+      if (!(is >= least) || pixels < 60) bad.push(`${part}, ${color} at ${opacity}, ${look}: ${is.toFixed(2)} (${pixels} pixels)`);
+    }
+  }
+  console.log(name, "line, head, words above and below", seen);
+  expect(bad).toEqual([]);
+});
+
 test("a wide pool of colored light has no rings", async ({ page }) => {
   await open(page, "slate=system", [{ ...NOTE, text: "Lit" }]);
   await show(page, { frame: { x: -500, y: -320, width: 1300, height: 812 }, turn: 0, tilt: 30, rise: 1, look: "dusk", light: { warmth: 1 } }, { lit: ["n"] });
