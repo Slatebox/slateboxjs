@@ -142,6 +142,25 @@ describe("a sheet of words on the graphics card", () => {
     const lit = [1, 0, 0.5].map((light) => { scene.draw({ ...at, light }, reach, 1); return [scene.sun.castShadow, scene.floor.visible]; });
     expect(lit).toEqual([[true, true], [true, false], [true, true]]);
   });
+  it("makes the one for notes that lie over others as high as they are at once where there are some, and else once the slate has risen", async () => {
+    vi.useFakeTimers();
+    try {
+      const camera = { ...FLAT, light: 1 }, reach = { min: [0, 0, 0] as [number, number, number], max: [1, 1, 1] as [number, number, number] }, depth = (made: any[]) => made.filter((mesh) => mesh.renderOrder === 0.5).length;
+      for (const [items, at] of [[[item()], 0], [[item({ under: true, front: 0 }), item({ over: true, front: 1 })], 1]] as const) {
+        const scene = new SolidScene({ shadows: 0 }), renderer = scene.renderer as any;
+        scene.setLook(lookOf("everyday", false));
+        scene.setItems([...items]);
+        await scene.ready(camera, reach);
+        expect(depth(renderer.made)).toBe(at);
+        scene.draw(camera, reach, 1);
+        // One frame in one go, or in two: what is under, then what is over.
+        expect([renderer.drawn, scene.frames]).toEqual([at + 1, 1]);
+        await vi.advanceTimersByTimeAsync(1100);
+        expect(depth(renderer.made)).toBe(1);
+        expect([scene.solid.visible, scene.hem.visible, scene.edges.visible, (scene.solid.material as any).depthWrite]).toEqual([true, true, true, true]);
+      }
+    } finally { vi.useRealTimers(); }
+  });
   it("sends the programs off as it asks for them, and does not wait long for a driver that never answers", async () => {
     vi.useFakeTimers();
     try {

@@ -557,8 +557,11 @@ export class SolidScene {
   async ready(s: CameraState, reach: { min: V3; max: V3 }) {
     if (!this.pose(s, reach, 1)) return;
     // A driver that never says it is done is not waited for: the frame makes what is missing.
-    await Promise.race([this.programs([this.depths(), ...this.scene.children.filter((child) => child instanceof Mesh && child.visible)]), new Promise((done) => setTimeout(done, 1000))]);
+    await Promise.race([this.programs([...(this.times ? [this.depths()] : []), ...this.scene.children.filter((child) => child instanceof Mesh && child.visible)]), new Promise((done) => setTimeout(done, 1000))]);
+    // Once the slate has risen, for the first note that is dragged over another.
+    if (!this.depth) this.later = setTimeout(() => void this.programs([this.depths()]), 1000);
   }
+  private later?: ReturnType<typeof setTimeout>;
   /** Makes the programs of these. */
   async programs(what: Object3D[]) {
     const { renderer, scene, camera } = this, made = Promise.all(what.map((each) => renderer.compileAsync(each, camera, scene)));
@@ -683,6 +686,7 @@ export class SolidScene {
   }
 
   dispose() {
+    clearTimeout(this.later);
     for (const child of this.scene.children) if (child instanceof Mesh) { child.geometry.dispose(); (child.material as ShaderMaterial).dispose(); }
     for (const name of ["uItems", "uLines", "uFills", "uWordSheet"]) (this.u[name].value as DataTexture | null)?.dispose();
     this.sun.dispose();
