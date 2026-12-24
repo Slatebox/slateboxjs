@@ -295,11 +295,19 @@ test.describe("presenting", () => {
   });
 
   test("a step with a picture its host will not share stays flat", async ({ page }) => {
-    await page.route("https://example.com/**", (route) => route.abort());
+    // There for the canvas to show, and without the word that lets the page read it.
+    const body = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+    await page.route("https://example.com/**", (route) => route.fulfill({ contentType: "image/png", body }));
     await present(page, "slate=picture-notes");
     const ask = (cast: object) => page.evaluate((c) => (window as any).harness.view.prepare({ frame: { x: 0, y: 0, width: 1100, height: 500 }, tilt: 34 }, c), cast);
     expect(await ask({})).toBe(false);
     expect(await ask({ hidden: ["photo", "sign"] })).toBe(true);
+  });
+
+  test("a step with a picture that is nowhere rises without it, as the canvas shows none there", async ({ page }) => {
+    await page.route("https://example.com/**", (route) => route.abort());
+    await present(page, "slate=picture-notes");
+    expect(await page.evaluate(() => (window as any).harness.view.prepare({ frame: { x: 0, y: 0, width: 1100, height: 500 }, tilt: 34 }, {}))).toBe(true);
   });
 
   test("a press goes through to the page, and preparing the next step changes nothing on screen", async ({ page }) => {
