@@ -219,7 +219,7 @@ function inHand(f: Frame, upp: number) {
       const carried = [start, f].some((one) => [...now!.touched].some((id) => { const b = [...one.bodies.values()].find((x) => x.ids.includes(id)); return b && b.low[0] < was.high[0] && b.high[0] > was.low[0] && b.low[1] < was.high[1] && b.high[1] > was.low[1]; }));
       if (carried) return;
       if (Math.abs(by[2]) > 0.05 && f.cam.tilt < EDGE_ON) wonky("goes up unasked", Math.abs(by[2]), `${id} went ${say(by[2])} up while it was dragged over the floor (tilt ${say(f.cam.tilt)})`);
-      const over = Math.hypot(by[0], by[1]), most = 5.2 * upp * Math.max(farthest, 1) + 30 * upp;
+      const over = Math.hypot(by[0], by[1]), port = harness.slate.options.viewPort, most = 5.2 * upp * Math.max(farthest, 1) + 30 * upp + (port?.snapToGrid ? port.gridSize : 0); // (from close by, one step of the grid is many pixels)
       if (over > most) wonky("runs away", over / (upp * Math.max(hand, 1)), `${id} is ${Math.round(over)} units (${Math.round(over / upp)} px of slate) from where it was, the hand went ${Math.round(hand)} px (tilt ${say(f.cam.tilt)})`);
       if (!lead) lead = by; else if (Math.hypot(by[0] - lead[0], by[1] - lead[1]) > 0.05) wonky("do not stay together", Math.hypot(by[0] - lead[0], by[1] - lead[1]), `${id} and the others in the hand do not move by the same`);
       if (is.id === grabbed && hold && f.cam.tilt < EDGE_ON) {
