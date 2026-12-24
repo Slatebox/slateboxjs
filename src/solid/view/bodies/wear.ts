@@ -27,7 +27,7 @@ interface Shade { dx: number; dy: number; blur: number; color: string }
 const clear = (color: string, opacity: number): string => { const hex = /^#([0-9a-f]{6})$/i.exec(color?.trim?.() ?? ""), n = hex ? parseInt(hex[1], 16) : null; return n === null ? (/^#[0-9a-f]{3}$/i.test(color ?? "") ? clear(`#${[...color.trim().slice(1)].map((c) => c + c).join("")}`, opacity) : `rgba(0,0,0,${opacity})`) : `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${opacity})`; };
 /** The shadows and the glow a note has on the canvas, the widest at the back. blur: the spread of the light, as SVG has it. */
 export function shadesOf(o: Record<string, any>): Shade[] {
-  const layers = (ELEVATION_LAYERS as Record<string, ReadonlyArray<{ dx: number; dy: number; blur: number; opacity: number }>>)[o.elevation] ?? [], out = [...layers].reverse().map(({ dx, dy, blur, opacity }) => ({ dx, dy, blur, color: clear(o.shadowColor ?? "#000000", opacity) }));
+  const layers = (ELEVATION_LAYERS as Record<string, ReadonlyArray<{ dx: number; dy: number; blur: number; opacity: number }>>)[o.elevation], out = (Array.isArray(layers) ? [...layers] : []).reverse().map(({ dx, dy, blur, opacity }) => ({ dx, dy, blur, color: clear(o.shadowColor ?? "#000000", opacity) }));
   if (o.glow?.radius > 0) out.push({ dx: 0, dy: 0, blur: o.glow.radius / 2, color: clear(o.glow.color, Number(o.glow.opacity ?? 1)) });
   if (!out.length && effectOf(o) === "dropShadow") out.push({ dx: 3, dy: 3, blur: 4, color: "rgba(0,0,0,.3)" });
   return out;

@@ -56,7 +56,7 @@ export function noteFill(options: Record<string, any>): Rgba | null {
   const opacity = options.opacity ?? 1, stops = Array.isArray(options.fillGradient?.stops) ? options.fillGradient.stops : [];
   const text = String(options.backgroundColor ?? "");
   // A first slate's "colorA-colorB".
-  const parts = stops.length ? stops.map((stop: any) => { const c = readColor(stop?.color); return c && [c[0], c[1], c[2], c[3] * (stop.opacity ?? 1)]; })
+  const parts = stops.length ? stops.map((stop: any) => { const c = readColor(stop?.color); return c && [c[0], c[1], c[2], c[3] * (stop?.opacity ?? 1)]; })
     : text.includes("-") ? text.split("-").filter(Boolean).map(readColor) : [readColor(options.backgroundColor)];
   const colors = parts.filter(Boolean) as Rgba[];
   if (!colors.length) return null;

@@ -100,8 +100,11 @@ export class Content {
   private readOne(key: string, node: StoredNode) {
     const source = JSON.stringify(node.options);
     if (this.notes.get(key)?.source === source) return;
-    const look = readNote(node);
-    this.notes.set(key, { look, words: layWords(look, this.pen), source });
+    // One that cannot be read is a plain box where it lies: the others are none the worse for it.
+    let look: NoteLook, words: Words | null = null;
+    try { look = readNote(node); } catch { const { id, xPos, yPos, width, height } = node.options; look = readNote({ ...node, options: { id, xPos, yPos, width, height, backgroundColor: "transparent", borderWidth: 0 } }); }
+    try { words = layWords(look, this.pen); } catch { /* its words cannot be laid out: it is there without them */ }
+    this.notes.set(key, { look, words, source });
   }
 
   private readEnds(slate: StoredSlate) {

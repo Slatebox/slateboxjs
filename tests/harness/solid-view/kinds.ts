@@ -114,6 +114,24 @@ export const GROUPS: Record<string, () => Made[]> = {
 };
 const CELL = { w: 320, h: 270 };
 
+/** Notes as a file, an old client or a broken one may have left them: an outline, a drawing or a picture nothing can read. */
+const badly = (label: string, d: unknown, more: Record<string, any> = {}): Made => ({ label, options: { shape: "custom", vectorPath: d, ...more }, w: 180, h: 130 });
+const drawn = (label: string, svgContent: unknown, artwork: unknown = { v: 1, viewBox: [0, 0, 100, 100], fit: "meet", align: "xMidYMid", tokens: {} }): Made => ({ label, options: { backgroundColor: "transparent", svgContent, artwork }, w: 180, h: 130 });
+const inSvg = (inner: string, box = "0 0 100 100") => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}">${inner}</svg>`;
+const BROKEN: Record<string, unknown> = {
+  "not finite": "M0 0L1e999 5LNaN 4Z", "a letter it does not know": "M0 0L10 10X5 5Z", "never a number": "MNaN,NaNLNaN,NaNZ", "ends in words": "M0 0H100V100H0Z garbage", "halfway": "M0 0H50V50H0ZM60 60LNaN 70L80 90Z", "undefined": "Mundefined undefinedL10 10L0 10Z", "markup": "M<path/>", "two moves": "M0 0H100V100H0ZMM0 0", "signs": "M0 0L--5 5L5+-5Z",
+  "a point": "M5 5", "no height": "M0 0L100 0L50 0Z", "half a curve": "M0 0C1 2", "beyond any size": "M0 0L1e300 5L4 1e300Z", "a number": 5, "an object": { d: "M0 0" }, "a list": ["M0 0"],
+};
+GROUPS.broken = () => [
+  as("good", {}), as("good gradient", { fillGradient: { type: "linear", angle: 90, stops: [{ offset: 0, color: "#7c5cf0" }, { offset: 1, color: "#f2715a" }] } }),
+  ...Object.entries(BROKEN).flatMap(([label, d]) => [badly(label, d), badly(`${label}, its border`, d, { backgroundColor: "transparent", borderWidth: 6, borderColor: "#182033", borderStyle: "dashed" }), badly(`${label}, a photo in it`, d, { image: picture, imageFit: "contain" }), badly(`${label}, turned`, d, { rotate: { rotationAngle: 20 }, text: "Words" })]),
+  as("shape 7", { shape: 7, vectorPath: null }), as("no shape", { shape: {}, vectorPath: {} }), as("one the engine cannot even name", { shape: "custom", vectorPath: { toString: 5, valueOf: 5 } }),
+  drawn("no drawing", "<svg"), drawn("half a character", inSvg('<path d="M0 0H90V90H0Z" fill="#f00" id="\ud800"/>'), null), drawn("a piece it cannot read", inSvg('<path d="M0 0LNaN 5L9 9Z" fill="#f00"/><path d="M10 10H90V90H10Z" fill="#00f"/>')), drawn("a line it cannot read", inSvg('<rect width="90" height="90" fill="#0f0"/><path d="M0 0L10 10X5 5" stroke="#f00" stroke-width="4" fill="none"/>')), drawn("odd points", inSvg('<polygon points="1 2 3" stroke="#f00" stroke-width="4" fill="#0f0"/><rect width="60" height="60" fill="#00f"/>')), drawn("not a drawing", 7), drawn("no box", inSvg('<rect width="60" height="60" fill="#00f"/>'), { viewBox: 5, tokens: 5 }),
+  as("not a picture", { image: "data:image/png;base64,AAAA" }), as("a picture that is a word", { image: "data:text/plain,%zz", imageFit: "contain" }), as("a picture that is an object", { image: { url: "x" } }),
+  as("a radius below nothing", { fillGradient: { type: "radial", radius: -1, stops: [{ offset: 0, color: "#f00000" }, { offset: 1, color: "#00f000" }] } }), as("stops that are none", { fillGradient: { stops: "ab" } }), as("stops of nothing", { fillGradient: { stops: [null, null] } }), as("a shadow of no name", { elevation: "constructor", borderWidth: 4, borderStyle: "dashed" }), as("nowhere", { xPos: "left", yPos: null }), as("a box of words", { width: "wide", height: "high" }),
+  as("good last", { shape: "ellipse", vectorPath: "ellipse" }),
+];
+
 /** A group as one slate, with the box of each kind. */
 export function kinds(group: string, dark = false): StoredSlate & { boxes: Array<{ id: string; label: string; x: number; y: number; width: number; height: number }> } {
   const made = GROUPS[group](), across = Math.ceil(Math.sqrt(made.length * 1.4)), nodes: any[] = [], boxes: any[] = [];

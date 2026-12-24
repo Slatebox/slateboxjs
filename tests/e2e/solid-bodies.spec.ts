@@ -152,3 +152,28 @@ test("a form chosen while the talk is open is seen at the next frame that is pre
   await say(null);
   expect((await up()).equals(plain)).toBe(true);
 });
+
+test("a note whose outline, drawing or picture cannot be read stays as it is, and the slate gets up all the same", async ({ page }) => {
+  await open(page, "slate=kinds-broken");
+  // Lines from a good note to some of them, and to one that is nowhere.
+  await page.evaluate(() => { const { nodes } = (window as any).harness.slate; nodes[0].relationships.associations = [2, 5, 9, nodes.length - 3].map((k) => ({ id: `to${k}`, parentId: nodes[0].options.id, childId: nodes[k].options.id, lineColor: "#000000", lineWidth: 2, showChildArrow: true })); });
+  expect(await lift(page)).toBe(true);
+  const said = await page.evaluate(async () => {
+    const w = window as any, { harness } = w, { view, slate } = harness, { stage, content } = view, { fills } = stage.front, pen = fills.canvas.getContext("2d");
+    await view.shot(w.shot, { ms: 0 });
+    // From all round it, too: a talk that moves freely asks for the backs of them.
+    const round = { ...w.shot, turn: 170, tilt: 70 };
+    const free = await view.prepare(round, w.cast); await view.shot(round, { ms: 0 });
+    const bodyOf = (id: string) => stage.bodies.worn[content.entries.findIndex((entry: any) => entry.note?.id === id)]?.body, whole = (each: any) => ["positions", "pic", "rim"].every((name) => Array.from(each[name] as Float32Array).every(Number.isFinite));
+    const good = slate.boxes.filter((box: any) => /^good/.test(box.label)), slot = fills.slots.get(`p:${good[1].id}`), paint = slot && pen.getImageData(slot.x + slot.w / 2, slot.y + slot.h / 2, 1, 1).data[3];
+    return {
+      free, problems: harness.calls.filter(([what]: [string]) => what === "problem"), good: good.map((box: any) => Boolean(bodyOf(box.id) && !bodyOf(box.id).raw)), paint,
+      broken: stage.bodies.worn.flatMap((one: any, i: number) => (one && !whole(one.body) ? content.entries[i].key : [])),
+      reach: [...stage.reach.min, ...stage.reach.max, ...stage.notes.b, ...Object.values(view.camera)].filter((n) => typeof n === "number" && !Number.isFinite(n)).length,
+    };
+  });
+  expect(said).toEqual({ free: true, problems: [], good: [true, true, true], paint: 255, broken: [], reach: 0 });
+  // And they are there to be seen.
+  const seen = await page.screenshot({ path: test.info().outputPath("broken.png") });
+  expect(new Set(seen).size).toBeGreaterThan(200);
+});

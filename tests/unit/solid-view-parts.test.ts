@@ -204,6 +204,14 @@ describe("the sheet of pictures", () => {
     atlas.update([picture("b")]);
     expect([...atlas.slots.keys()]).toEqual(["b"]);
   });
+  it("draws the next picture in its own place after one that cannot be drawn", () => {
+    let deep = 0;
+    const pen = new Proxy({ save: () => { deep++; }, restore: () => { deep = Math.max(0, deep - 1); } } as any, { get: (all, name) => all[name] ?? (() => {}) }), own = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(pen), at: number[] = [];
+    const atlas = new Atlas(512, 256);
+    atlas.update([picture("a", { h: 40, paint: (to) => { to.save(); to.clip(); to.save(); throw new Error("a radius below nothing"); } }), picture("b", { paint: () => { at.push(deep); } })]);
+    own.mockRestore();
+    expect([at, deep]).toEqual([[1], 0]);
+  });
   it("is no taller than its rows, since the whole of it goes to the graphics card", () => {
     const atlas = new Atlas(2048, 1024), some = (n: number) => Array.from({ length: n }, (_, i) => picture(`p${i}`));
     atlas.update(some(20));

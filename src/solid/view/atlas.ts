@@ -148,7 +148,8 @@ export class Atlas {
     pen.clearRect(slot.x, slot.y, slot.w, slot.h);
     pen.translate(slot.x, slot.y);
     pen.scale(slot.w / p.w, slot.h / p.h);
-    try { p.paint(pen); } catch { /* one picture that cannot be drawn never takes the rest with it */ }
+    // One picture that cannot be drawn never takes the rest with it, nor leaves them its own clip and place: every state it saved goes.
+    try { p.paint(pen); } catch { for (let i = 0; i < 20; i++) pen.restore(); }
     pen.restore();
   }
 }

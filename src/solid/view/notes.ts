@@ -39,9 +39,12 @@ export interface NoteLook extends Box {
 
 const num = (value: unknown, fallback: number) => (Number.isFinite(Number(value)) && value !== null && value !== "" ? Number(value) : fallback);
 
+/** The outline a note stores, read as the solids have it (profile.ts): what is there may be anything, and nothing of it throws. */
+export const shapeOf = (o: Record<string, any>) => resolveShapePath(String(o.shape ?? "rectangle"), o.vectorPath ? String(o.vectorPath) : undefined);
+
 export function readNote(node: StoredNode): NoteLook {
   const o = node.options, at = notePos(o, 0), w = num(o.width, 100), h = num(o.height, 60);
-  const outline = resolveShapePath(o.shape ?? "rectangle", o.vectorPath);
+  const outline = shapeOf(o);
   const width = Math.max(0, num(o.borderWidth, DEFAULT_NOTE_STYLE.borderWidth)), opacity = num(o.borderOpacity, 1) * num(o.opacity, 1);
   // The canvas clips the outer half of a stretched outline's border at the note's box, and stretches the rest with it.
   const whole = !outline || Boolean(shapePathAt(outline, w, h)) || isCustom(o);
@@ -176,7 +179,7 @@ export function drawWords(pen: CanvasRenderingContext2D, words: Words): void {
 
 /** The note's outline in its own box, for a note that is drawn flat. */
 export function outlineOf(note: NoteLook): Path2D {
-  const o = note.options, found = resolveShapePath(o.shape ?? "rectangle", o.vectorPath), path = new Path2D();
+  const o = note.options, found = shapeOf(o), path = new Path2D();
   const sized = shapePathAt(found, note.w, note.h);
   if (!found || sized) { if (sized) path.addPath(new Path2D(sized.path)); else path.roundRect?.(0, 0, note.w, note.h, 4); return path; }
   const box = pathBox(found.path) ?? (([x, y, w, h]) => ({ x, y, w, h }))(found.viewBox.split(/\s+/).map(Number));

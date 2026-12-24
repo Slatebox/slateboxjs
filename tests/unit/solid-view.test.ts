@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixture } from "../fixtures/solid/index.mjs";
 import { note, slate as slateOf } from "../fixtures/solid/build.mjs";
 import { createStubEngine, simpleModel, type StubEngine } from "../harness/solid-view/stubEngine";
+import { solidEngine } from "../../src/solid/engine";
 import { resolveSolids } from "../../src/solid/resolve";
 import { line as lineOf, note as noteOf, slate as drawnSlate } from "../harness/solid-view/slates";
 import type { CameraState } from "../../src/solid/view/camera";
@@ -891,13 +892,37 @@ describe("presenting", () => {
     for (let t = 0; t < 320; t += 10) frame(10);
     expect([link(first).glow, link(second).glow]).toEqual([0, 0]);
   });
+  it("gets up without a picture that is nowhere: the canvas has none there either", async () => {
+    const asked: any[] = [];
+    vi.stubGlobal("Image", class { constructor() { asked.push(this); } });
+    const slate = slateOf([note("gone", 0, 0, 200, 100, { image: "https://example.com/gone.png" }), note("bad", 300, 0, 200, 100, { image: "data:image/png;base64,AAAA" })]) as StoredSlate, { view } = await present({ slate });
+    const answer = view.prepare({ frame: { x: 0, y: 0, width: 600, height: 400 }, tilt: 30 }, {});
+    await settle();
+    expect(asked.map((one) => one.src)).toEqual(["https://example.com/gone.png", "data:image/png;base64,AAAA"]);
+    asked[1].onerror(); asked[0].onerror(); asked[2].onerror();
+    expect(await answered(answer)).toBe(true);
+    expect(asked.length).toBe(3);
+  });
+  it("gets up with notes whose outline cannot be read, and with those that hold something else in its place", async () => {
+    const outlines: unknown[] = ["M0 0L10 10X5 5Z", "M0 0L1e999 5LNaN 4Z", "MNaN,NaNLNaN,NaNZ", "Mundefined undefinedL10 10Z", "M0 0H50V50H0ZM60 60LNaN 70L80 90Z", "M<path/>", "M0 0L100 0L50 0Z", 5, { d: "M0 0" }, ["M0 0"], { toString: 5, valueOf: 5 }];
+    for (const vectorPath of outlines) {
+      const slate = slateOf([note("good", 0, 0, 200, 100), note("bad", 300, 0, 200, 100, { shape: "custom", vectorPath, text: "Words" })]) as StoredSlate, { view, on, stage } = await present({ slate }, solidEngine());
+      await vi.waitFor(() => expect(view.content.entries.length).toBeGreaterThan(0));
+      expect([vectorPath, await answered(view.prepare({ frame: { x: 0, y: 0, width: 600, height: 400 }, tilt: 30 }, {}))]).toEqual([vectorPath, true]);
+      expect(on.onProblem).not.toHaveBeenCalled();
+      expect(stage.bodies.worn[view.content.index.get("p:good")!].body.kind).toBe("slab");
+      view.destroy();
+    }
+  });
   it("prepares a shot without showing it, and says no to one with a picture that cannot be drawn", async () => {
     const asked: any[] = [];
     vi.stubGlobal("Image", class { constructor() { asked.push(this); } });
     const slate = slateOf([note("photo", 0, 0, 200, 100, { image: "https://example.com/a.png" }), note("b", 900, 0, 200, 100)]) as StoredSlate, { view, root, scene, all } = await present({ slate });
     const near = { frame: { x: 0, y: 0, width: 300, height: 200 }, tilt: 30 }, answer = view.prepare(near, {});
     await settle();
-    asked[0].onerror();
+    // This may not have it, and the canvas can show it.
+    asked[0].onerror(); asked[1].onload();
+    expect(asked[1].crossOrigin).toBeUndefined();
     expect(await answered(answer)).toBe(false);
     expect(root.style.visibility).toBe("hidden");
     // Out of sight, or not drawn at all, it is no reason to stay flat.

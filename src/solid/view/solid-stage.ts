@@ -418,7 +418,7 @@ export class Stage {
   private fading = false;
   /** How light a note's own color is, as linear light, for its words (wordsOn in stage/glsl.ts); -1: it has none, and they lie on what is under it. */
   private shineOf({ part, note }: Entry): number {
-    const stops: Array<{ color: string }> = note?.options.fillGradient?.stops ?? [], colors = stops.length > 1 ? stops.map(({ color }) => this.kit.cssColor(String(color))) : part ? [part.color] : note ? [this.kit.cssColor(note.fill, [0, 0, 0, 0])] : [];
+    const stops: Array<{ color: string } | null> = note?.options.fillGradient?.stops, colors = Array.isArray(stops) && stops.length > 1 ? stops.map((stop) => this.kit.cssColor(String(stop?.color))) : part ? [part.color] : note ? [this.kit.cssColor(note.fill, [0, 0, 0, 0])] : [];
     return colors.some((color) => color[3] < 0.5) || !colors.length ? -1 : colors.reduce((sum, color) => sum + [0.2126, 0.7152, 0.0722].reduce((all, share, k) => all + share * color[k] ** 2.2, 0), 0) / colors.length;
   }
   private colorful = (c: ArrayLike<number>) => Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]) > 0.28;
@@ -668,12 +668,12 @@ export class Stage {
   }
   private copy(from: Tracks) { const to = new Tracks(from.count); for (const part of ["a", "b", "v", "from", "long"] as const) to[part].set(from[part]); return to; }
 
-  /** Whether every picture in sight is here and may be drawn. */
+  /** Whether every picture in sight is here and may be drawn, but for those that are nowhere. */
   private picturesReady(cast: Cast, at: CameraState): boolean {
     const { content, screen } = this.view, { kit } = this, all = this.stand(cast, at.rise), k = kit.unitsPerPixel(at, screen);
     return content.entries.every((entry, i) => {
       const { note, part } = entry;
-      if (!note || !all[i].role.seen || kit.pictureUrls(note).every(content.pictures.ready)) return true;
+      if (!note || !all[i].role.seen || kit.pictureUrls(note).every(content.pictures.done)) return true;
       const move = this.shift(entry), p = kit.project(at, screen, [entry.at[0] + move[0] * at.spread, entry.at[1] + move[1] * at.spread, all[i].foot + (part?.thickness ?? 0) * all[i].tall + move[2] * at.spread]), r = (note.w + note.h) / k;
       return p.x < -r || p.y < -r || p.x > screen.width + r || p.y > screen.height + r;
     });

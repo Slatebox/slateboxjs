@@ -94,6 +94,14 @@ describe("every fixture", () => {
 });
 
 describe("what a note is", () => {
+  it("is itself whatever another holds where its shape, its outline or its colors should be", () => {
+    const alone = solids(resolveSolids(slate([note("good", 0, 0, 100, 80)]))).good, line = { id: "l", parentId: "good", childId: "bad" };
+    for (const more of [{ vectorPath: 5 }, { vectorPath: { d: "M0 0" } }, { vectorPath: ["M0 0"] }, { vectorPath: { toString: 5, valueOf: 5 } }, { shape: 7, vectorPath: null }, { shape: {}, vectorPath: null }, { shape: "custom", vectorPath: "M0 0L10 10X5 5Z" }, { fillGradient: { stops: [null, null] } }]) {
+      const good = note("good", 0, 0, 100, 80), model = resolveSolids(slate([{ ...good, relationships: { associations: [line] } }, note("bad", 300, 0, 100, 80, more)]));
+      expect([more, solids(model).good]).toEqual([more, alone]);
+      expect(model.lines.length).toBe(1);
+    }
+  });
   it("only a filled note is solid by itself, and a set kind wins over all but hidden and not exported", () => {
     const kinds: Record<string, any> = {
       filled: {}, clear: { backgroundColor: "transparent" }, none: { backgroundColor: "none" }, "see-through": { opacity: 0 }, "clear color": { backgroundColor: "rgba(10,20,30,0)" },

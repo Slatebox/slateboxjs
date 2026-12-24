@@ -372,7 +372,8 @@ function linesOf(slate: StoredSlate, meets: (id: string, at?: P) => number | und
 // ─── The model ───────────────────────────────────────────────────────
 
 /** A stored slate as solids (the rules are above, what the answer promises is in types.ts). */
-export function resolveSolids(slate: StoredSlate, options: ResolveOptions = {}): SolidModel {
+export function resolveSolids(stored: StoredSlate, options: ResolveOptions = {}): SolidModel {
+  const slate = legible(stored);
   let model: SolidModel | null = null, deep: any[] = [];
   const nodes = (slate.nodes ?? []).filter((node) => node?.options?.id);
   try { model = limited(MOST_WORK, () => resolved(slate, options)); } catch (error: any) {
@@ -383,6 +384,12 @@ export function resolveSolids(slate: StoredSlate, options: ResolveOptions = {}):
   if (model) return model;
   const none = resolved({ options: { space3d: slate.options?.space3d }, nodes: [] } as any, options), found = deep.length ? deep : nodes, ids = found.map(({ options: { id } }) => (typeof id === "object" ? "" : String(id)));
   return { ...none, issues: [{ code: "too_complex", level: "stop", noteIds: ids.filter(Boolean), message: deep.length ? `${sentence(say("the note", ids[0], oneLine(deep[0].options.text)))} holds data nested thousands of levels deep, which 3D can't read. Delete it, or make it again.` : TOO_MANY }] };
+}
+/** A slate whose notes all name their shape in words. Where one holds something else (a number, a list, from an older file or a broken client), whoever reads it as words would throw, and no note of the slate would be in 3D. */
+function legible(slate: StoredSlate): StoredSlate {
+  const odd = (value: unknown) => value !== undefined && value !== null && typeof value !== "string", said = (value: unknown) => { try { return odd(value) ? String(value) : value; } catch { return ""; } };
+  const wrong = (node: any) => odd(node?.options?.shape) || odd(node?.options?.vectorPath);
+  return Array.isArray(slate.nodes) && slate.nodes.some(wrong) ? { ...slate, nodes: slate.nodes.map((node) => (wrong(node) ? { ...node, options: { ...node.options, shape: said(node.options.shape), vectorPath: said(node.options.vectorPath) } } : node)) } : slate;
 }
 /** Whether something holds more in more, level under level, than any note does. */
 function bottomless(value: unknown): boolean {

@@ -18,16 +18,21 @@ export class Pictures {
     image.crossOrigin = "anonymous";
     image.decoding = "async";
     image.onload = () => { this.known.set(url, image); this.loaded(); this.told(); };
-    image.onerror = () => { this.known.set(url, null); this.told(); };
+    const none = (gone: boolean) => { if (gone) this.gone.add(url); this.known.set(url, null); this.told(); };
+    // Asked for once more, only to be seen: one the canvas has and this may not read is missed, and one that is nowhere is not.
+    image.onerror = () => { if (/^data:/.test(url)) { none(true); return; } const seen = new Image(); seen.onload = () => none(false); seen.onerror = () => none(true); seen.src = url; };
     image.src = url;
     return null;
   }
+  private gone = new Set<string>();
+  /** Nothing is missed without it: it is here, or the canvas cannot show it either. */
+  done = (url: string): boolean => this.ready(url) || this.gone.has(url);
   /** Part of a picture's mark: it is painted again when it has loaded. */
   ready = (url: string): boolean => typeof this.known.get(url) === "object" && this.known.get(url) !== null;
   /** Resolves when none of those asked for is still on its way. */
   settled(): Promise<void> { return new Promise((done) => { this.waiting.push(done); this.told(); }); }
   private told() { if (![...this.known.values()].includes("loading")) this.waiting.splice(0).forEach((done) => done()); }
-  clear() { this.known.clear(); this.told(); }
+  clear() { this.known.clear(); this.gone.clear(); this.told(); }
 }
 
 type Pen = CanvasRenderingContext2D;
@@ -104,7 +109,8 @@ const artwork = new WeakMap<object, string | null>();
 export function pictureUrls(note: NoteLook): string[] {
   const o = note.options, urls = typeof o.image === "string" && o.image ? [o.image] : [];
   if (o.svgContent) {
-    if (!artwork.has(o)) artwork.set(o, artworkUrl(note));
+    // What the reading of it throws on (half a character, a sheet of styles) is a drawing that cannot be read.
+    if (!artwork.has(o)) { let url: string | null = null; try { url = artworkUrl(note); } catch { /* none */ } artwork.set(o, url); }
     const url = artwork.get(o);
     if (url) urls.push(url);
   }

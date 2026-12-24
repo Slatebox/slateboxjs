@@ -64,17 +64,19 @@ export class Bodies {
 
   private isArt = ({ part, note }: Entry) => Boolean(part && note?.options.svgContent && /#\d+$/.test(part.id));
   private path(note: NoteLook): string | null {
-    const o = note.options, found = this.kit.resolveShapePath(o.shape ?? "rectangle", o.vectorPath);
+    const o = note.options, found = this.kit.shapeOf(o);
     return this.kit.shapePathAt(found, note.w, note.h)?.path ?? found?.path ?? null;
   }
   private read = (d: string): Commands => new PathArray(d.trim()) as unknown as Commands;
+  /** An outline as points, and none of it when it cannot be read (svg.js throws on some of those): the note then has no body, and the slate gets up. */
+  private runs(d: string): P[][] { try { return flatPath(this.read(d), undefined, 0.5).map(({ points }) => points).filter((run) => run.length > 2); } catch { return []; } }
 
   private refusals = new WeakMap<object, boolean>();
   /** Whether the canvas draws none of a note's drawing (core/ArtworkDraw.ts): then this does not either. */
   private refused({ options: o }: NoteLook): boolean {
     if (!o.svgContent) return false;
     let no = this.refusals.get(o);
-    if (no === undefined) this.refusals.set(o, (no = !Array.isArray(o.artwork?.viewBox) || !this.kit.parseArtwork(String(o.svgContent))));
+    if (no === undefined) { try { no = !Array.isArray(o.artwork?.viewBox) || !this.kit.parseArtwork(String(o.svgContent)); } catch { no = true; } this.refusals.set(o, no); }
     return no;
   }
   private measured = new Set<string>();
@@ -136,7 +138,7 @@ export class Bodies {
       if (entry.key.startsWith("l:") || !note || flat?.reason === "set" || flat?.reason === "comment") continue;
       if (this.refused(note)) { worn[i] = { body: { ...wordsOnly(0, 0, false), kind: "refused" }, angle: 0, x: 0, y: 0, w: 1, h: 1, on: -1, high: 0 }; continue; }
       const o = note.options, id = note.id, art = this.isArt(entry), several = part ? part.noteIds.length > 1 : false;
-      if (several && part && !this.exact(entry)) { worn[i] = { body: this.keep(used, `several|${part.shape.key}|${this.level}`, () => this.together(entry)), angle: 0, x: (part.shape.min[0] + part.shape.max[0]) / 2, y: (part.shape.min[1] + part.shape.max[1]) / 2, w: part.shape.max[0] - part.shape.min[0], h: part.shape.max[1] - part.shape.min[1], on: -1, high: 0 }; yield; continue; }
+      if (several && part && !this.exact(entry)) { worn[i] = { body: this.keep(used, `several|${part.shape.key}|${this.level}`, () => { try { return this.together(entry); } catch { return asIs(part.shape); } }), angle: 0, x: (part.shape.min[0] + part.shape.max[0]) / 2, y: (part.shape.min[1] + part.shape.max[1]) / 2, w: part.shape.max[0] - part.shape.min[0], h: part.shape.max[1] - part.shape.min[1], on: -1, high: 0 }; yield; continue; }
       const place = { angle: note.angle * RAD, x: note.x + note.w / 2 - entry.at[0], y: -(note.y + note.h / 2) - entry.at[1], w: note.w, h: note.h, on: -1, high: 0 };
       // One whose height is a number is its exact part: no dome over it, no edge taken off, and it does not get up. What has no height gets none.
       if (this.exact(entry)) { if (part) worn[i] = { ...place, body: { ...asIs(part.shape), picture: art || several ? "none" : this.pictureOf(note, false) } }; continue; }
@@ -186,9 +188,8 @@ export class Bodies {
   lift(i: number, rise: number): number { const at = this.lies[i]; return at ? at.from + (at.over - at.from) * rise : 0; }
   /** What stays as flat as paper, cut out. */
   private paper(note?: NoteLook): Skin | null {
-    const d = note && !note.angle && note.options.shape === "custom" && this.path(note), runs = d && d.length < 4000 ? flatPath(this.read(d), undefined, 0.5).map(({ points }) => points).filter((run) => run.length > 2) : [];
-    if (!runs.length) return null;
-    const [x, y, x2, y2] = boxOf(runs.flat()), sheet = new Sheet();
+    const d = note && !note.angle && note.options.shape === "custom" && this.path(note), runs = d && d.length < 4000 ? this.runs(d) : [], [x, y, x2, y2] = boxOf(runs.flat()), sheet = new Sheet();
+    if (!(x2 > x && y2 > y && x2 - x + y2 - y < Infinity)) return null;
     for (const run of runs) { const ring = run.map(([a, b]): P => [((a - x) / (x2 - x) - 0.5) * note!.w, (0.5 - (b - y) / (y2 - y)) * note!.h]), left = area(ring) < 0 ? ring.reverse() : ring; sheet.cap([sheet.row(left, 0)], [left]); }
     return sheet.tri.length ? sheet.skin(1) : null;
   }
@@ -250,7 +251,7 @@ export class Bodies {
     if (o.ink?.tool === "highlighter" || Number(o.opacity ?? 1) < 0.6 || d.length > 5e5) return null;
     const thin = reason === "ink" || reason === "no_fill", wide = note.border ? note.border.inside + note.border.outside : 4;
     if (o.image || o.media) {
-      const flat = d && d.length < 2e5 ? flatPath(this.read(d)).filter(({ points }) => points.length > 2) : [], all = boxOf(flat.flatMap(({ points }) => points)), box = this.kit.shapePathAt(this.kit.resolveShapePath(o.shape ?? "rectangle", o.vectorPath), w, h) ? [0, 0, w, h] : all;
+      const flat = d && d.length < 2e5 ? flatPath(this.read(d)).filter(({ points }) => points.length > 2) : [], all = boxOf(flat.flatMap(({ points }) => points)), box = this.kit.shapePathAt(this.kit.shapeOf(o), w, h) ? [0, 0, w, h] : all;
       // One that fits inside its box has nothing round it.
       const own = o.imageFit === "contain" && !note.border && !o.media ? cutOut(paint, w, h) : null, rings = own ?? (flat.length === 1 ? [flat[0].points.map(([x, y]): P => [((x - box[0]) / (box[2] - box[0]) - 0.5) * w, (0.5 - (y - box[1]) / (box[3] - box[1])) * h])] : [[[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]] as P[]]);
       return formOf({ ...this.facts(entry, how, rings.map((ring) => (area(ring) < 0 ? ring.reverse() : ring)), 10), image: true, picture: "whole", border: 0 });
@@ -359,6 +360,8 @@ export class Bodies {
   /** A line's dashes, as the canvas has them (Connector.lineDashArray), between its arrowheads; and how far each end goes in to reach a drum that has got up. */
   link(line: SolidLine, a: number, b: number): number[] {
     const dash = this.dashes.get(line.id), wide = Math.max(1, line.width), points = this.view.content.path(line), long = points.reduce((sum, p, i) => (i ? sum + Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1]) : 0), 0);
+    // To or from a note that is nowhere.
+    if (!points.length) return [0, 0, 0, 0, 0, 0, 0, 0];
     const head = (at: P) => Math.max(0, ...line.heads.filter((each) => [points[0], points[points.length - 1]].every((end) => Math.hypot(each[0][0] - at[0], each[0][1] - at[1]) <= Math.hypot(each[0][0] - end[0], each[0][1] - end[1]))).map((each) => Math.hypot(each[0][0] - at[0], each[0][1] - at[1]))), from = head(points[0]);
     const into = (i: number, at: P): number[] => {
       const one = this.worn[i];
