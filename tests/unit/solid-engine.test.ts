@@ -26,7 +26,10 @@ describe("the engine behind the 3D view", () => {
     for (const path of [body + lid, lid + body, body + lid + lid]) expect(await volume(path)).toEqual([{ ...alone, volume: expect.closeTo(alone.volume, 0) }]);
     const [stands] = await volume(body + lid, "glass"), high = (192 - 2 * 0.14 * 192) / Math.cos(Math.asin((0.14 * 192) / 90));
     expect(stands).toMatchObject({ ok: true, badEdges: 0 });
-    expect(Math.abs(stands.volume / (Math.PI * 90 * 90 * high) - 1)).toBeLessThan(1e-3);
+    // (a mesh has straight sides, inside the round: with 60 of them it lacks 2 pi pi / (3 x 60 x 60) of the true volume)
+    const lacks = 1 - stands.volume / (Math.PI * 90 * 90 * high);
+    expect(lacks).toBeGreaterThan(0);
+    expect(lacks).toBeLessThan((2 * Math.PI ** 2) / (3 * 60 ** 2));
     expect(kernel).not.toHaveBeenCalled();
     // One that lies in it and goes the other way round is still a hole.
     const [holed] = await volume(`${body}M40 40L40 60L60 60L60 40Z`);
