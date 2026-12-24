@@ -90,22 +90,6 @@ function room(shape: string): number {
 
 type Pen = Pick<CanvasRenderingContext2D, "measureText"> & { font: string };
 
-/**
- * Whether this browser leaves a text's lines on the plain baseline. The canvas says on the <text> where its words lie
- * (Node.ts, dominant-baseline), and Safari does not hand that on to the <tspan> of each line, so it draws them higher.
- */
-let raised: boolean | undefined;
-function higher(): boolean {
-  if (raised === undefined && typeof document !== "undefined" && document.body) {
-    const [svg, text, line] = ["svg", "text", "tspan"].map((name) => document.createElementNS("http://www.w3.org/2000/svg", name));
-    text.setAttribute("dominant-baseline", "central");
-    text.append(line); svg.append(text); document.body.append(svg);
-    raised = /^(auto|alphabetic)$/.test(getComputedStyle(line).getPropertyValue("dominant-baseline"));
-    svg.remove();
-  }
-  return raised ?? false;
-}
-
 /** A note's words, laid out as the canvas lays them out; null when it has none to show. */
 export function layWords(note: NoteLook, pen: Pen | null): Words | null {
   const o = note.options;
@@ -141,10 +125,10 @@ export function layWords(note: NoteLook, pen: Pen | null): Words | null {
   const steps = rows.map((row, i) => (i ? step(rows[i - 1].size, row.size) : 0)), extra = steps.reduce((a, b) => a + b, 0);
   const x = (left ? place.x + 5 : right ? place.x + place.w - 5 : place.x + place.w / 2) + num(o.textOffset?.x, 0);
   let y = (top ? place.y + 5 : bottom ? place.y + place.h - 5 - extra : place.y + place.h / 2 - extra / 2) + num(o.textOffset?.y, 0);
-  // Baselines as SVG's hanging, central and alphabetic ones.
+  // Baselines as SVG's hanging, central and alphabetic ones, in every browser: the canvas gives them to each line itself (Node.baselineLines).
   const lines = rows.map((row, i): Drawn & { x: number; y: number } => {
     y += steps[i];
-    return { ...row, x, y: bottom || higher() ? y : top ? y + row.up * 0.8 : y + (row.up - row.down) / 2 };
+    return { ...row, x, y: bottom ? y : top ? y + row.up * 0.8 : y + (row.up - row.down) / 2 };
   });
   const shown = lines.filter((line) => line.text);
   if (!shown.length) return null;

@@ -171,6 +171,20 @@ describe("lines", () => {
 });
 
 describe("words", () => {
+  it("lays words at one height in every browser: the canvas tells each line its baseline, which Safari does not hand on", async () => {
+    const heights = async (handedOn: string) => {
+      vi.resetModules();
+      const style = vi.spyOn(window, "getComputedStyle").mockReturnValue({ getPropertyValue: () => handedOn } as any);
+      const fresh = await import("../../src/solid/view/notes");
+      const found = ["top", "middle", "bottom"].map((textYAlign) => fresh.layWords(fresh.readNote(note("a", 0, 0, 300, 200, { text: "Prompt chaining", fontSize: 32, textYAlign }) as any), null)!.lines[0].y);
+      style.mockRestore();
+      return found;
+    };
+    const safari = await heights("auto"), chromium = await heights("central");
+    expect(safari).toEqual(chromium);
+    expect(safari[0]).toBeGreaterThan(5 + 32 * 0.6);
+  });
+
   it("wraps as the canvas does, inside the note and in its color", () => {
     const words = layWords(readNote(note("a", 0, 0, 90, 80, { text: "Where the work waits", fontSize: 14, fontColor: "#ffffff" }) as any), null)!;
     expect(words.lines.length).toBeGreaterThan(1);
