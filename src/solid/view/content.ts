@@ -326,7 +326,7 @@ export class Content {
       const ink = inks.get(note!);
       if (flat) {
         const words = this.notes.get(flat.noteId)?.words, { options: o, border } = note!, rest = this.parts.get(flat.restsOn ?? ""), foot = flat.z + (rest ? this.lift(rest) + (this.raised.get(rest.id) ?? 0) : 0);
-        const painted = o.svgContent ? spread(note!, whole, ink) : o.image || note!.rich || border || !/^(none|transparent)?$/.test(note!.fill) ? spread(note!, whole) : [];
+        const painted = o.svgContent ? spread(note!, whole, ink) : border || (Number(o.opacity ?? 1) > 0 && (o.image || note!.rich || !/^(none|transparent)?$/.test(note!.fill))) ? spread(note!, whole) : [];
         const high = highest([...painted, ...(words ? spread(note!, { ...words.box, y: words.box.y + room(words), h: words.box.h - 2 * room(words) }) : [])], foot);
         if (high > foot) this.raised.set(key, high - foot);
         continue;

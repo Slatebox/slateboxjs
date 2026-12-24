@@ -501,6 +501,14 @@ describe("what the flat slate shows, seen in 3D", () => {
     expect(both).toBeGreaterThanOrEqual(topOf(right));
     expect(floor).toBeLessThan(1);
   });
+  it("leaves words where they are that touch nothing, whatever color the note would have if it could be seen", async () => {
+    penned();
+    // The note is as wide as the one beside it is far, and its words end well before.
+    const words = note("words", 100, 100, 800, 40, { text: "Title", textXAlign: "left", backgroundColor: "#ffffff", opacity: 0, borderWidth: 0 });
+    const { scene } = await mount({ slate: slateOf([note("tall", 700, 100, 200, 200), words], null) as StoredSlate }, createStubEngine(resolveSolids));
+    const [said] = [...scene.stickers as Sticker[]].filter(({ kind }) => kind === "words");
+    expect(scene.items[said.item].at[2] + said.z).toBeLessThan(1);
+  });
   it("has a note over the ones it is painted over, as long as nobody gave it a height", async () => {
     const over = (options = {}) => slateOf([note("low", 100, 100, 200, 200), note("high", 200, 200, 200, 200, { backgroundColor: "#ffcc00", ...options }), note("alone", 900, 100, 200, 200)], null) as StoredSlate;
     const { item } = await mount({ slate: over() }, createStubEngine(resolveSolids));
