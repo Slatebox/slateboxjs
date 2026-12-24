@@ -526,6 +526,27 @@ describe("ResizeRotate", () => {
       rr.enable();
       expect(repeat.preventDefault).toHaveBeenCalledOnce();
     });
+    it("a note put away mid-press: the rest of the press never reaches its shape, also when it is chosen again", () => {
+      const live: [string, any][] = [];
+      node.backgroundRect.on.mockImplementation((name: string, fn: any) => live.push([name, fn]));
+      node.backgroundRect.off.mockImplementation(() => (live.length = 0));
+      const rest = () => {
+        const e = { detail: { eventType: "rot", angle: 15, box: { x: 0, y: 0, width: 200, height: 120 } }, defaultPrevented: false, preventDefault: () => (e.defaultPrevented = true) };
+        for (const [name, fn] of [...live]) if (name === "resize.resizerotate") fn(e);
+        return e.defaultPrevented;
+      };
+      const rr = new ResizeRotate(node);
+      rr.enable();
+      begin();
+      frame("rot", 15);
+      rr.disable();
+      expect(rest()).toBe(true);
+      rr.enable();
+      expect(rest()).toBe(true);
+      // One such listener, however often the handles come and go.
+      for (let i = 0; i < 3; i++) (rr.disable(), rr.enable());
+      expect(live.filter(([name]) => name === "resize.resizerotate")).toHaveLength(2);
+    });
     it("destroy() ends a live resize at once, while the note is still there to save it", () => {
       const rr = new ResizeRotate(node);
       rr.enable();

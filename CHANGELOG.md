@@ -94,8 +94,9 @@
 - The dots round a note that add a connected note no longer stay behind while the note turns or is resized. They go with the
   first real move (a press or a click on the rotate button leaves them alone), no other note shows its own meanwhile, and
   they come back when it is over, each beside its own side. The engine's own buttons over the note do the same. When a
-  teammate or an agent turns the note, its frame now turns along too. When they turn or move it while
-  someone holds its rotate button, the note, its frame and what takes its presses stay together; they came apart for good.
+  teammate or an agent turns the note, its frame now turns along too. When they turn or move it while someone holds its
+  rotate button, the note, its frame and what takes its presses stay together; they came apart for good. The same goes for
+  a note deselected before the button is let go.
 - Several notes turned as one reach everybody with their angles. Teammates saw them move and stay upright until they opened
   the slate again.
 - A click on the rotate button no longer turns the note by a degree. A teammate's turn past 180 degrees goes the short way.

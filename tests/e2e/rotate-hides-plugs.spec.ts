@@ -558,6 +558,28 @@ for (const [who, does] of [
     await round(page, "a");
   });
 
+for (const how of ["put away", "put away and chosen again", "Escape twice"] as const)
+  test(`${how} while the button is still down: the rest of the press does nothing to the note`, async ({ page }) => {
+    await open(page, ONE);
+    await select(page, "a");
+    const p = await turn(page, 30);
+    if (how === "Escape twice") for (let i = 0; i < 2; i++) await page.keyboard.press("Escape");
+    else await page.evaluate(() => (window as any).slate.selectNodes([]));
+    await page.waitForTimeout(60);
+    if (how === "put away and chosen again") await page.evaluate(() => (window as any).slate.selectNodes([(window as any).slate.nodes.one("a")]));
+    const rests = await angle(page, "a");
+    for (const deg of [40, 55, 70]) {
+      await go(page, p, deg);
+      await page.waitForTimeout(25);
+    }
+    await straightOn(page, "the button still down");
+    await letGo(page);
+    await select(page, "a");
+    await straightOn(page, "chosen again");
+    expect(await angle(page, "a")).toBe(rests);
+    await round(page, "a");
+  });
+
 test("resized by a corner: the same", async ({ page }) => {
   await open(page, [{ ...ONE[0], angle: 20 }]);
   await select(page, "a");

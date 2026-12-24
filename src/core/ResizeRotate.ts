@@ -541,13 +541,11 @@ export class ResizeRotate {
     });
     this.target.on("resize.resizerotate", (event: any) => {
       const { box, angle, eventType } = event.detail ?? {};
-      if (this._cancelled) {
-        event.preventDefault(); // Escape ended this gesture; ignore it until release.
-        return;
-      }
-      const start = this._start;
-      if (!start || !box) return;
+      if (!box) return;
       event.preventDefault(); // Slatebox owns the write; the plugin computes the gesture.
+      const start = this._start;
+      // Ended by Escape, or by the note put away: nothing more until the release.
+      if (this._cancelled || !start) return;
       // A press on the knob is no turn until the pointer leaves the spot: clicks never turn a note by a degree.
       const raw = event.detail?.event;
       if (eventType === "rot" && !this._didRotate && this._rot) {
@@ -697,6 +695,9 @@ export class ResizeRotate {
 
   private removeEventListeners() {
     this.target.off(".resizerotate");
+    // The plugin goes on with a press until its release, also when the note is put away meanwhile (deselected, Escape
+    // twice): unheard, it would turn or size the shape itself, for good.
+    this.target.on("resize.resizerotate", (event: any) => event.preventDefault());
     window.removeEventListener("mouseup", this.scheduleFinish);
     window.removeEventListener("touchend", this.scheduleFinish);
     window.removeEventListener("touchcancel", this.scheduleFinish);
