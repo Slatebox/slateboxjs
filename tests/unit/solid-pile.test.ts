@@ -57,10 +57,9 @@ describe("How things lie on one another in a presentation", () => {
     expect(flat[1]).toBeGreaterThan(12 * LEAST);
     expect(lines).toBeGreaterThan(flat[1] + 12 * LEAST);
   });
-  it("lying flat, what sits low at the side of a hill is over all of the hill: a star on a drawing is not under its picture", () => {
-    const { flat, sits } = run([thing(ball), thing(paper(8, 8), { on: 0, tall: 0, x: 42 })]);
-    expect(sits[1]).toBeLessThan(36);
-    expect(flat[1]).toBeGreaterThanOrEqual(ball.max[2] * LEAST);
+  it("lying flat, paper has a hair of room over what it lies on: a star right on a drawing is not lost in its colors", () => {
+    const { flat } = run([thing(slab), thing(paper(12, 12), { on: 0, tall: 0 }), thing(ball, { on: 0 })]);
+    expect(flat[1]).toBeGreaterThan(12 * LEAST + 0.01);
   });
   it("the lines lie flat over what is painted before them and under the rest, wherever that is", () => {
     const things = [thing(slab), thing(paper(60, 20), { on: 0 }), thing(slab, { on: 0 }), thing(paper(60, 20), { x: 900 }), thing(slab, { x: 900 })], turns = pile(things, LEAST, 1);

@@ -89,9 +89,7 @@ export function* pile(things: Thing[], least: number, first = -1): Generator<voi
     over.push(0);
     if (on && !mine.stands && !mine.exact) { const found = meets(mine, on); if (found) sits[n] = found.high; }
     // Lying flat: a hair over what it lies on and what comes before it there. Only what is on top of it has to be that of a height that is a number.
-    let level = on && mine.on < n ? flat[mine.on] + sits[n] * least + (on.body.max[2] < 1 ? APART : 0) : mine.foot * least;
-    // Also where that is low, beside a hill: its colors are painted over all of it.
-    if (on && mine.on < n && !mine.exact) level = Math.max(level, flat[mine.on] + thick(mine.on));
+    let level = on && mine.on < n ? flat[mine.on] + sits[n] * least + (Math.min(on.body.max[2], mine.body.max[2]) < 1 ? APART : 0) : mine.foot * least;
     for (let k = 0; k < n; k++) if (k !== mine.on && near(k)) level = Math.max(level, flat[k] + thick(k) + (mine.exact ? 2 * APART - thick(n) : APART));
     // The lines are all in one place, over whatever comes before `first`. What stands right on that has its own height to be seen over them.
     if (first > 0 && n >= first) {
