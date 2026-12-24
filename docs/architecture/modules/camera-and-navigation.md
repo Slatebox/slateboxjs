@@ -1,12 +1,12 @@
-<!-- Kept by Slatebox (Living architecture) from the slates of "Whiteboard drawing engine". Change the code or the slates, not this file: the next update replaces it. -->
+<!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS". Change the code or the slates, not this file: the next update replaces it. -->
 
-Up: [Public interface](../components/public-interface.md)
+Up: [Main public interface](../components/main-public-interface.md)
 
-Path: [Whiteboard drawing engine](../README.md) › [Containers](../containers.md) › [Public interface](../components/public-interface.md) › Camera and navigation modules
+Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › [Main public interface](../components/main-public-interface.md) › Camera and navigation modules
 
 # Camera and navigation: modules
 
-Handles the editor with its connectors, drag policy, images, links and media notes.
+Holds the main editor logic including dragging, connecting, images, links and media notes.
 
 [Open the live slate](https://app.slatebox.com/canvas/3819089c20): click through, drill in and change it on the canvas.
 

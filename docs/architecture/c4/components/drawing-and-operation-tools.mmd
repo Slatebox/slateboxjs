@@ -1,0 +1,33 @@
+%% slatebox:df3ae61ec1 rev:7 hash:ad0843ac16219195
+%% Components: Drawing and operation tools
+%% As of Slatebox/slateboxjs @ 5e1b5cd
+%% Drawing and operation tools: Contains the code for operations and drawing. Each part links to its folder on GitHub.
+%% Not drawn: more links between these parts; single-import links.
+%% Icons from Noun Project (public domain): Package by zahrotul fuadah, Paint Brush by Kurt Rasos, code by BlockSurvey.
+flowchart LR
+  ga_bhvgocob3vqf[/"Key and shape handling<br>5 components"/]
+  subgraph ga_ko66i6hilcbx["Drawing and operation tools"]
+    ga_3wgz7ldtk2ns[/"SVG"/]
+    ga_7tnyh7f6wgb4[/"Apply JSON"/]
+    ga_esimx62h36cx[/"Errors"/]
+    ga_shpuzol6n3ml[/"Ink"/]
+    ga_vwu3o2m56frd[/"Infographic"/]
+  end
+  ga_tknkfh2dvxdi["Main public interface<br>12 components"]
+  ga_tu2orbe4a4qo["View and body display<br>8 components"]
+  ga_7tnyh7f6wgb4 -->|"uses"| ga_bhvgocob3vqf
+  ga_7tnyh7f6wgb4 <-->|"uses"| ga_shpuzol6n3ml
+  ga_esimx62h36cx -->|"uses"| ga_7tnyh7f6wgb4
+  ga_esimx62h36cx -->|"uses"| ga_bhvgocob3vqf
+  ga_esimx62h36cx -->|"uses"| ga_shpuzol6n3ml
+  ga_tknkfh2dvxdi -->|"uses"| ga_7tnyh7f6wgb4
+  ga_tknkfh2dvxdi -->|"uses"| ga_vwu3o2m56frd
+  ga_tu2orbe4a4qo -->|"uses"| ga_3wgz7ldtk2ns
+  click ga_3wgz7ldtk2ns "https://github.com/Slatebox/slateboxjs/tree/main/src" _blank
+  click ga_7tnyh7f6wgb4 "https://github.com/Slatebox/slateboxjs/tree/main/src/operations" _blank
+  click ga_bhvgocob3vqf "https://app.slatebox.com/canvas/b96fbcd2e9" _blank
+  click ga_esimx62h36cx "https://github.com/Slatebox/slateboxjs/tree/main/src/operations" _blank
+  click ga_shpuzol6n3ml "https://github.com/Slatebox/slateboxjs/tree/main/src/operations" _blank
+  click ga_tknkfh2dvxdi "https://app.slatebox.com/canvas/c795534836" _blank
+  click ga_tu2orbe4a4qo "https://app.slatebox.com/canvas/fa28ffb1f0" _blank
+  click ga_vwu3o2m56frd "https://github.com/Slatebox/slateboxjs/tree/main/src/operations" _blank
