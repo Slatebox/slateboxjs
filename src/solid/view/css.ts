@@ -1,3 +1,16 @@
+/** Anything at a place on the screen, in the page and in the names' own tree. */
+const PLACED = `.sbv-at{position:absolute;left:0;top:0;will-change:transform}
+.sbv-hide{visibility:hidden!important}
+`;
+/** The names that stand up (signs.ts), in a tree of their own; its colors and its letters are the view's. */
+export const SIGNS = `${PLACED}.sbv-sign{display:flex;align-items:center;gap:6px;box-sizing:border-box;height:24px;max-width:190px;padding:0 9px 0 8px;border-radius:12px;background:var(--sbv-paper);box-shadow:var(--sbv-shadow);white-space:nowrap}
+:host([data-phone]) .sbv-sign{height:19px;font-size:10.5px;gap:5px;padding:0 7px 0 6px}
+.sbv-sign i{flex:none;width:8px;height:8px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--sbv-line)}
+.sbv-sign b{font-weight:560;overflow:hidden;text-overflow:ellipsis}
+.sbv-sign::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:var(--sbv-stem,8px);background:var(--sbv-soft);opacity:.55}
+.sbv-sign[data-under]::after{top:auto;bottom:100%}
+.sbv-sign[data-chosen]{background:var(--sbv-accent);color:var(--sbv-on-accent)}
+`;
 /** The view's own styles: what lies over the drawing. One <style> in the view's root, every name starting sbv-. */
 export const CSS = `
 .sbv{position:relative;width:100%;height:100%;overflow:hidden;outline:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
@@ -10,16 +23,7 @@ font:500 12px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:va
 .sbv-over{overflow:hidden;pointer-events:none;contain:strict}
 .sbv:focus-visible::after{content:"";position:absolute;inset:0;border:2px solid var(--sbv-accent);pointer-events:none}
 .sbv[data-hand=grab]{cursor:grab}.sbv[data-hand=grabbing]{cursor:grabbing}.sbv[data-hand=pointer]{cursor:pointer}.sbv[data-hand=move]{cursor:move}
-.sbv-at{position:absolute;left:0;top:0;will-change:transform}
-.sbv-hide{visibility:hidden!important}
-.sbv-sign{display:flex;align-items:center;gap:6px;box-sizing:border-box;height:24px;max-width:190px;padding:0 9px 0 8px;border-radius:12px;background:var(--sbv-paper);box-shadow:var(--sbv-shadow);white-space:nowrap}
-.sbv[data-phone] .sbv-sign{height:19px;font-size:10.5px;gap:5px;padding:0 7px 0 6px}
-.sbv-sign i{flex:none;width:8px;height:8px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--sbv-line)}
-.sbv-sign b{font-weight:560;overflow:hidden;text-overflow:ellipsis}
-.sbv-sign::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:var(--sbv-stem,8px);background:var(--sbv-soft);opacity:.55}
-.sbv-sign[data-under]::after{top:auto;bottom:100%}
-.sbv-sign[data-chosen]{background:var(--sbv-accent);color:var(--sbv-on-accent)}
-.sbv-spine{width:0;border-left:1.5px solid var(--sbv-accent)}
+${PLACED}.sbv-spine{width:0;border-left:1.5px solid var(--sbv-accent)}
 .sbv-tick{height:0;border-top:1.5px dashed var(--sbv-accent);opacity:.65}
 .sbv-knob{all:unset;pointer-events:auto;position:absolute;left:0;top:0;box-sizing:border-box;width:28px;height:28px;border-radius:50%;background:var(--sbv-paper);color:var(--sbv-accent);box-shadow:var(--sbv-shadow),inset 0 0 0 1.5px var(--sbv-accent);display:grid;place-items:center;cursor:ns-resize;touch-action:none;transition:background-color .12s,color .12s}
 .sbv-knob::before{content:"";position:absolute;inset:-7px;border-radius:50%}
@@ -49,7 +53,7 @@ input.sbv-number{width:92px;user-select:text;-webkit-user-select:text;box-shadow
 export function put(el: HTMLElement, x: number, y: number) {
   el.style.transform = `translate(${Math.round(x * 2) / 2}px, ${Math.round(y * 2) / 2}px)`;
 }
-export function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent?: HTMLElement): HTMLElementTagNameMap[K] {
+export function make<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent?: ParentNode): HTMLElementTagNameMap[K] {
   const el = document.createElement(tag);
   el.className = className;
   parent?.append(el);

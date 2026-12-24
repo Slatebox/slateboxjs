@@ -181,6 +181,34 @@ for (const angle of ["front", "side"] as const) test(`from the ${angle}, every n
   }
 });
 
+// In the page itself, the browser goes through the page's rules for every name in every frame: with a host's own style
+// sheets a thousand notes, seen from close by, stood still for up to a second while a hand turned them.
+test("close to a thousand notes, the names follow the hand and no rule of the page is looked at for them", async ({ page }) => {
+  await open(page, "slate=many&n=1000");
+  await still(page);
+  await page.addStyleTag({ content: "div,b,i{outline:3px solid red}.sbv-sign{display:none!important}" });
+  await page.mouse.move(600, 400);
+  await page.keyboard.down("Control");
+  for (let i = 0; i < 25; i++) { await page.mouse.wheel(0, -40); await page.waitForTimeout(16); }
+  await page.keyboard.up("Control");
+  // Low, so that they stand; then by hand.
+  await page.evaluate(() => { const { view } = (window as any).harness; view.camera = { ...view.camera, tilt: 68 }; view.invalidate(); });
+  await page.waitForTimeout(300);
+  await still(page);
+  const read = () => page.evaluate(() => [...(window as any).harness.view.signs.shown as Map<string, HTMLElement>].map(([id, el]) => { const s = getComputedStyle(el), box = el.getBoundingClientRect(); return { id, at: el.style.transform, look: [s.display, s.outlineStyle, getComputedStyle(el.lastElementChild!).outlineStyle, s.borderRadius, Math.round(box.height)].join(" ") }; }));
+  const before = await read();
+  expect(before.length).toBeGreaterThan(20);
+  expect(new Set(before.map((one) => one.look))).toEqual(new Set(["flex none none 12px 24"]));
+  await page.mouse.move(100, 700);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.move(160, 700, { steps: 6 });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const now = await read(), was = new Map(before.map((one) => [one.id, one.at])), both = now.filter((one) => was.has(one.id));
+  await page.mouse.up({ button: "right" });
+  expect(both.length).toBeGreaterThan(10);
+  expect(both.filter((one) => one.at === was.get(one.id))).toEqual([]);
+});
+
 test("the words on the notes are gone before the first name comes", async ({ page }) => {
   await open(page, "slate=part");
   await still(page);

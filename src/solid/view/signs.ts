@@ -3,8 +3,12 @@
  * above it, facing the reader (a hole's name, and one that holes leave no room for, does so at every angle). Names never
  * lie over one another: a chosen note's name keeps its place first, the rest by how near they are, and one with no room
  * at any of its places waits.
+ *
+ * They follow the hand, up to ninety of them changed in every frame, so they stand in a shadow tree: no rule of the page
+ * reaches in there. In the page itself, a browser went through all of its rules for each of them again, and on a slate of
+ * a thousand notes one frame could take a second.
  */
-import { make, put } from "./css";
+import { make, put, SIGNS } from "./css";
 
 export interface Sign { id: string; name: string; color: string; x: number; y: number; depth: number; chosen: boolean;
   /** It is there at every angle. */
@@ -45,7 +49,13 @@ export class Signs {
   private readonly spare: HTMLElement[] = [];
   private readonly widths = new Map<string, number>();
   private readonly pen: CanvasRenderingContext2D | null;
-  constructor(private readonly host: HTMLElement, private readonly height: number) { this.pen = document.createElement("canvas").getContext("2d"); }
+  private readonly host: ShadowRoot;
+  constructor(host: HTMLElement, private readonly height: number) {
+    this.pen = document.createElement("canvas").getContext("2d");
+    host.toggleAttribute("data-phone", height < 20);
+    this.host = host.attachShadow({ mode: "open" });
+    this.host.append(Object.assign(document.createElement("style"), { textContent: SIGNS }));
+  }
 
   width = (name: string) => {
     let width = this.widths.get(name);
