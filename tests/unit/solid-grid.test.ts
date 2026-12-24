@@ -26,8 +26,8 @@ beforeEach(() => { drawn = { lines: [], words: [], clears: 0 }; vi.spyOn(HTMLCan
 const box = (x0: number, x1: number, y0: number, y1: number, top: number): V3[] => [0, top].flatMap((z) => [x0, x1].flatMap((x) => [y0, y1].map((y): V3 => [x, y, z])));
 const units: SolidModel["space"] = { mmPerUnit: null, unit: "mm", thickness: null };
 const look = (more: Partial<CameraState> = {}): CameraState => ({ ...FLAT, x: 300, y: -200, half: 400, light: 1, turn: 27, tilt: 60, ...more });
-function made({ points = box(0, 600, -400, 0, 190), space = units, on = true, phone = false, software = false, color = "#ffffff" } = {}) {
-  const now = { points, space }, grid = new Grid(phone, software, on, () => now.points, () => now.space);
+function made({ points = box(0, 600, -400, 0, 190), space = units, on = true, phone = false, software = false, color = "#ffffff", held = null as { id: string; corners: V3[] } | null } = {}) {
+  const now = { points, space, held }, grid = new Grid(phone, software, on, () => now.points, () => now.space, () => now.held);
   grid.dress(slate([]), color);
   return { grid, now, draw: (s = look(), ms = 16, calm = true) => grid.draw(s, screen, 1, ms, calm) };
 }
@@ -167,6 +167,64 @@ describe("the grid of the 3D view", () => {
     // (those of the floor, which go on past the wall)
     const level = [...new Set(drawn.lines.filter(({ from, to }) => Math.abs(from[1] - to[1]) < 1e-6 && Math.abs(from[0] - to[0]) > 900).map(({ from }) => from[1]))].sort((a, b) => a - b);
     for (let i = 1; i < level.length; i++) expect(level[i] - level[i - 1]).toBeGreaterThan(6);
+  });
+
+  // What stood there before was the wall's own height, far behind the notes: a note raised 90 read -9 from the side and 62 from the front.
+  describe("read from the side, by the note that is chosen or in the hand", () => {
+    /** A note raised by 90 of two, 202 by 137 and 40 thick, and the box of both. */
+    const lifted = (id = "a", x = 520, y = 120, base = 90) => ({ id, corners: box(x, x + 202, -y - 137, -y, 40).map(([a, b, z]): V3 => [a, b, z + base]) });
+    const both = [...box(180, 382, -437, -300, 40), ...lifted().corners], low = (turn: number, more = {}) => look({ x: 450, y: -280, z: 40, half: 300, turn, tilt: 80, ...more });
+    /** What the numbers say of a place on the screen, read straight across, and the units between two of them. */
+    const reads = (y: number) => { const [a, b] = heights().map((w) => ({ n: Number(w.text), y: w.y })).sort((one, two) => one.n - two.n); return { value: a.n + ((b.n - a.n) * (a.y - y)) / (a.y - b.y), step: b.n - a.n }; };
+    /** The lowest and the highest edge of the wall of the note that is looked at. */
+    const edges = (s: CameraState, { corners }: { corners: V3[] }) => { const by = (z: number) => Math.max(...corners.filter((p) => p[2] === z).map((p) => project(s, screen, p).y)), all = corners.map((p) => p[2]); return [by(Math.min(...all)), by(Math.max(...all))]; };
+
+    it("has the note's own numbers at its foot and its top, from the front, the side, the back and in between", () => {
+      for (const turn of [90, 0, 180, 270]) for (const tilt of [80, 86, 68]) {
+        const { draw } = made({ points: both, held: lifted() }), s = low(turn, { tilt });
+        draw(s);
+        const [foot, top] = edges(s, lifted()), a = reads(foot), b = reads(top);
+        expect(Math.abs(a.value - 90), `foot, ${turn} ${tilt}: ${a.value}`).toBeLessThan(1);
+        expect(Math.abs(b.value - 130), `top, ${turn} ${tilt}: ${b.value}`).toBeLessThan(1);
+      }
+    });
+    it("follows the note up and to another note, and has no number while the wall is on its way there", () => {
+      const { grid, now, draw } = made({ points: both, held: lifted() }), s = low(90);
+      for (let i = 0; i < 60; i++) draw(s, 16, false);
+      for (const base of [95, 140, 300]) {
+        now.held = lifted("a", 520, 120, base); now.points = [...both, ...now.held.corners]; grid.moved();
+        for (let i = 0; i < 40; i++) draw(s, 16, false);
+        const foot = reads(edges(s, now.held)[0]);
+        expect(Math.abs(foot.value - base), String(base)).toBeLessThan(foot.step / 2);
+      }
+      now.held = lifted("b", 180, 300, 0); grid.moved();
+      for (let i = 0; i < 60; i++) {
+        draw(s, 16, false);
+        const strong = heights().filter(({ much }) => much > 0.45);
+        if (strong.length > 1) { const { value, step } = reads(edges(s, now.held)[0]); if (i > 8) expect(Math.abs(value), `frame ${i}`).toBeLessThan(step / 2); }
+      }
+      expect(Math.abs(reads(edges(s, now.held)[0]).value)).toBeLessThan(1);
+      expect(draw(s, 16, false)).toBe(false);
+    });
+    it("has no numbers with none chosen, but its lines, and the numbers as ever from the corner", () => {
+      const { draw } = made({ points: both });
+      for (const turn of [0, 90, 40]) { draw(low(turn)); expect(heights(), String(turn)).toEqual([]); expect(drawn.lines.length).toBeGreaterThan(20); }
+      draw(low(27, { tilt: 50 }));
+      expect(heights().length).toBeGreaterThan(1);
+    });
+    it("turned a little, the lines of the numbered wall run through the note's nearest edge at its own heights", () => {
+      for (const turn of [20, 40, 50, 70, 130, 200, 300, 340]) {
+        const { grid, draw } = made({ points: both, held: lifted() }), s = low(turn);
+        draw(s);
+        const [x0, x1, y0, y1] = (grid as any).sides, wall = (grid as any).wall, near = wall % 2 ? "min" : "max", at = Math[near](...lifted().corners.map((p) => p[wall >> 1]));
+        expect([x0, x1, y0, y1][wall], String(turn)).toBe(at);
+        expect(heights().length, String(turn)).toBeGreaterThan(1);
+        for (const { text, y } of heights()) {
+          const ends = (wall < 2 ? [[at, y0], [at, y1]] : [[x0, at], [x1, at]]).map(([a, b]) => project(s, screen, [a, b, Number(text)]).y);
+          expect(Math.min(...ends.map((e) => Math.abs(e - y))), `${turn} ${text}`).toBeLessThan(0.01);
+        }
+      }
+    });
   });
 
   it("says nothing of heights while the layers are apart", () => {

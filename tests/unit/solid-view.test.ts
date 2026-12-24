@@ -196,6 +196,13 @@ describe("the pointer", () => {
     now += 1000;
     click(at(250, 300, 48)); now += 100; click(at(250, 300, 48));
     expect(on.onOpenIn2D.mock.calls).toEqual([["web"]]);
+    // A slow hand, and a finger that does not meet the same place twice; but not two that have nothing to do with each other.
+    const p = at(250, 300, 48);
+    now += 1000; click(p); now += 460; click({ x: p.x + 18, y: p.y });
+    expect(on.onOpenIn2D).toHaveBeenCalledTimes(2);
+    now += 1000; click(p); now += 540; click(p); now += 1000; click(p); now += 100; click({ x: p.x + 30, y: p.y });
+    expect(on.onOpenIn2D).toHaveBeenCalledTimes(2);
+    now += 1000;
     // A selection made elsewhere is shown and not reported back.
     const told = on.onSelect.mock.calls.length;
     view.select(["queue"]);
@@ -342,6 +349,16 @@ describe("a note in the hand, with the floor nearly edge-on", () => {
     expect(host.querySelector(".sbv-handles")!.hasAttribute("data-bare")).toBe(false);
     await settle();
     expect(plumb.classList.contains("sbv-hide")).toBe(true);
+  });
+  it("goes on to the next step from a height between two, never back against the hand", async () => {
+    const slate = slateOf([note("a", 0, 0, 200, 100, { solidBase: 37 })], null) as StoredSlate, { view, at, drag, on, item, fire } = await side({ slate }), from = at(100, 50, 60);
+    drag(from, up(from, 0, tall(view, 0.4) + 10));
+    for (const [units, base] of [[0.4, 37], [0.7, 40], [6, 45], [0.4, 37], [-1, 35], [-6, 30]]) {
+      fire("pointermove", up(from, 0, tall(view, units)));
+      await settle();
+      expect(item("a").at[2], String(units)).toBe(base);
+      expect(on.onDrag.mock.lastCall![0]?.base ?? 37, String(units)).toBe(base);
+    }
   });
   it("moves along the screen's right on the floor when the hand goes across, and keeps its height", async () => {
     for (const turn of [0, 27, 180, 270]) {

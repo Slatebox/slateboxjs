@@ -17,8 +17,9 @@
   across it moves along the screen. A note is drawn as high as its number, whatever stands beside it, but for a small step
   (at most 8 units over what it is painted over, 32 in a pile) where two tops would lie in one plane.
   With `grid: true` there are quiet lines to work against: on the floor and on the two walls behind the notes, with heights
-  in the slate's own unit and a sign for x, y and z (`setGrid` turns them on and off). A presentation, a picture and a file
-  never have any.
+  in the slate's own unit and a sign for x, y and z (`setGrid` turns them on and off). Seen low from a side, the wall comes to
+  the note that is chosen or in the hand, so the numbers are that note's own; with none chosen there are none. A
+  presentation, a picture and a file never have any.
   Letting a note go changes no other note: what lies under it, or was under it, keeps the height and the thickness it showed,
   written as its own numbers in the same step. (A larger note pushed under small ones at their height carries them, and they
   come down when it is pulled away.) Of two notes as high as each other, the one painted later is seen where they share a

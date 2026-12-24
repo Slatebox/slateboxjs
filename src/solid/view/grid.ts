@@ -7,6 +7,9 @@
  * Editing has no perspective, so lines that run side by side on the slate do so on the screen, and a line that fades
  * along its way takes one gradient. A step is 1, 2 or 5 of the slate's own units, times ten. The next one comes in as
  * this one goes, and lines too close together to be told apart are not there: nothing jumps and nothing shimmers.
+ *
+ * Seen low, a number is read straight across, and a wall behind a note has other heights there than the note. So the wall
+ * that faces the eye comes to the note that is chosen or in the hand, and its numbers are that note's; with none there are none.
  */
 import { plainContainerBackground } from "../../core/containerBackground";
 import { hasRealSize, MM_PER, numberText } from "../units";
@@ -24,6 +27,8 @@ const LEAST = { laptop: 34, phone: 27 }, ROOM = 46, TYPE = 11, ARROW = 30;
 const SEEN = { line: 1.2, fifth: 1.42, arrow: 2.6, number: 5.6 };
 /** Nobody can tell more lines apart than this; a slate this far away has none. */
 const MOST = 700;
+/** Tilted further than this, a wall is one to read heights off. */
+const LOW = 64;
 const RAD = Math.PI / 180;
 
 const smooth = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -72,10 +77,12 @@ export class Grid {
   private step = 0; private before = 0; private share = 1;
   private readonly numbers = new Turns(); private readonly sign = new Turns();
   private ink: Rgb = [0, 0, 0]; private strong = { line: 0, fifth: 0, arrow: 0, number: 0 };
+  /** The note whose height is read, and which of `sides` is at it (-1: none), and whether it has got there. */
+  private note: { id: string; min: V3; max: V3 } | null = null; private wall = -1; private there = ""; /** How much of the numbers there is: none while they are not true. */ private read = 1;
   private last = "";
 
   /** `software`: there is no graphics chip. Then lines are drawn in memory, twice as fast as by what stands in for one, and in as few frames as can be. */
-  constructor(private readonly phone: boolean, private readonly software: boolean, on: boolean, private readonly corners: () => V3[], private readonly space: () => SolidModel["space"]) {
+  constructor(private readonly phone: boolean, private readonly software: boolean, on: boolean, private readonly corners: () => V3[], private readonly space: () => SolidModel["space"], private readonly held: () => { id: string; corners: V3[] } | null = () => null) {
     this.wanted = on;
     this.pen = this.canvas.getContext("2d", { willReadFrequently: software });
     this.canvas.setAttribute("aria-hidden", "true");
@@ -108,12 +115,13 @@ export class Grid {
     const all = this.shown * s.light * Number(eyeDistance(s) === Infinity);
     if (this.stale && all > 0) {
       this.stale = false;
-      const points = this.corners();
-      this.box = points.length ? { min: [0, 1, 2].map((i) => points.reduce((v, p) => Math.min(v, p[i]), Infinity)) as V3, max: [0, 1, 2].map((i) => points.reduce((v, p) => Math.max(v, p[i]), -Infinity)) as V3 } : null;
+      const around = (points: V3[]) => (points.length ? { min: [0, 1, 2].map((i) => points.reduce((v, p) => Math.min(v, p[i]), Infinity)) as V3, max: [0, 1, 2].map((i) => points.reduce((v, p) => Math.max(v, p[i]), -Infinity)) as V3 } : null), held = this.held(), its = held && around(held.corners);
+      this.box = around(this.corners());
+      this.note = its && { id: held.id, ...its };
     }
     const { box } = this, seen = Boolean(box) && all > 0.004;
     if (seen) more = this.settle(s, screen, ms, calm) || more;
-    const now = seen ? JSON.stringify([s, screen, ratio, all, box, this.sides, this.step, this.before, this.share, this.numbers, this.sign, this.ink, this.strong, this.space()]) : "";
+    const now = seen ? JSON.stringify([s, screen, ratio, all, box, this.sides, this.step, this.before, this.share, this.read, this.numbers, this.sign, this.ink, this.strong, this.space()]) : "";
     if (now === this.last) return more;
     this.last = now;
     const wide = Math.round(screen.width * ratio), tall = Math.round(screen.height * ratio);
@@ -142,11 +150,20 @@ export class Grid {
     if (step !== this.step) { this.before = this.step || step; this.step = step; this.share = 0; }
     this.share = calm || this.before === step ? 1 : Math.min(1, this.share + ms / 180);
     const to = [Math.floor(min[0] / size - air), Math.ceil(max[0] / size + air), Math.floor(min[1] / size - air), Math.ceil(max[1] / size + air)].map((n) => n * size), was = this.sides;
-    this.sides = !was || calm ? to : was.map((v, i) => { const left = (to[i] - v) * Math.exp(-ms / 65); return Math.abs(left * px) < 0.4 ? to[i] : to[i] - left; });
-    let more = this.share < 1 || this.sides.some((v, i) => v !== to[i]);
     // Corners by number: 0 and 1 at the lesser y, 2 and 3 at the greater; an odd one at the greater x.
-    const { x, y, xSeen, ySeen } = this.far(s), nx = 1 - x, both = xSeen > 0.4 && ySeen > 0.4, back = x + 2 * (y - 2);
-    const ends = [...(xSeen > 0.4 ? [x + 2 * (3 - y)] : []), ...(ySeen > 0.4 ? [nx + 2 * (y - 2)] : []), ...(both ? [] : [back])], { right } = axes(s), across = (c: number) => { const [a, b] = this.corner(c); return a * right[0] + b * right[1]; };
+    const { x, y, xSeen, ySeen } = this.far(s), aside = s.tilt > LOW, note = aside && !s.spread ? this.note : null;
+    // The wall that faces the eye more, at the note's near side; where both do as much it stays the one it was.
+    const wall = (this.wall = !note ? -1 : Math.abs(Math.sin(s.turn * RAD)) > (this.wall < 0 ? 0.7 : this.wall > 1 ? 0.77 : 0.64) ? x : y);
+    if (note) to[wall] = wall % 2 ? note.min[wall >> 1] : note.max[wall >> 1];
+    // (it stays at one that moves)
+    const mine = note ? `${wall} ${note.id}` : "", along = mine && this.there === mine;
+    this.sides = !was || calm ? to : was.map((v, i) => { if (along && i === wall) return to[i]; const left = (to[i] - v) * Math.exp(-ms / 65); return Math.abs(left * px) < 0.4 ? to[i] : to[i] - left; });
+    this.there = note && this.sides[wall] === to[wall] ? mine : "";
+    const sure = Number(!aside || Boolean(this.there));
+    this.read = calm ? sure : sure ? Math.min(1, this.read + ms / 160) : Math.max(0, this.read - ms / 110);
+    let more = this.share < 1 || this.read !== sure || this.sides.some((v, i) => v !== to[i]);
+    const nx = 1 - x, both = xSeen > 0.4 && ySeen > 0.4, back = x + 2 * (y - 2);
+    const ends = [...(xSeen > 0.4 && !(both && wall > 1) ? [x + 2 * (3 - y)] : []), ...(ySeen > 0.4 && !(both && (wall === 0 || wall === 1)) ? [nx + 2 * (y - 2)] : []), ...(both ? [] : [back])], { right } = axes(s), across = (c: number) => { const [a, b] = this.corner(c); return a * right[0] + b * right[1]; };
     const { numbers, sign } = this, edge = ends.includes(numbers.at) ? numbers.at : ends.reduce((best, c) => (across(c) < across(best) ? c : best));
     more = numbers.to(edge, ms, calm) || more;
     // The sign stands where the numbers do, or, when that is out of the picture, at a corner that is in it.
@@ -234,7 +251,7 @@ export class Grid {
     };
 
     // The heights, at the end of a wall; where that is out of the picture, where the wall comes into it.
-    const edge = this.numbers.at, end = this.corner(edge), onX = end[0] === fx && !(end[1] === fy && wx < wy), other: P2 = onX ? [fx, y0 + y1 - end[1]] : [x0 + x1 - end[0], fy], seen = (onX ? wx : wy) * this.numbers.seen * all;
+    const edge = this.numbers.at, end = this.corner(edge), onX = end[0] === fx && !(end[1] === fy && wx < wy), other: P2 = onX ? [fx, y0 + y1 - end[1]] : [x0 + x1 - end[0], fy], seen = (onX ? wx : wy) * this.numbers.seen * this.read * all;
     if (seen > 0.02) {
       const tall = Math.abs(Z[1]), wall = vec([other[0] - end[0], other[1] - end[1], 0]), left = wall[0] >= 0 ? -1 : 1;
       const there = (z: number) => smooth(0.3, 0.5, shareAt(height, z));

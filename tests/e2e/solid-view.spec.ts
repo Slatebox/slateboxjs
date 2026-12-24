@@ -84,6 +84,61 @@ test("the grid lies under the picture and leaves it as it was, and rests when no
   expect(off.scene === on.scene).toBe(true);
 });
 
+for (const view of ["side", "front"] as const) test(`from the ${view} the numbers of the grid are the heights of the note that is chosen, and of the one in the hand`, async ({ page }) => {
+  await page.addInitScript(() => {
+    const { fillText, clearRect } = CanvasRenderingContext2D.prototype, words = new Map<HTMLCanvasElement, Array<{ text: string; y: number }>>();
+    CanvasRenderingContext2D.prototype.clearRect = function (...args) { words.set(this.canvas, []); return clearRect.apply(this, args); };
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...rest) { words.get(this.canvas)?.push({ text, y }); return fillText.call(this, text, x, y, ...rest); };
+    (window as any).written = words;
+  });
+  await open(page, "wait&grid");
+  await page.evaluate(() => {
+    const { harness } = window as any, note = (id: string, xPos: number, yPos: number, associations: any[] = []) => ({ options: { id, text: id, xPos, yPos, width: 202, height: 137, shape: "roundedrectangle", vectorPath: "roundedrectangle", backgroundColor: "#f9efa8", borderWidth: 0, borderColor: "#cccccc", opacity: 1, fontSize: 15, fontFamily: "Arial, sans-serif", fontColor: "#182033", textXAlign: "middle", textYAlign: "middle", rotate: { rotationAngle: 0 } }, relationships: { associations } });
+    harness.slate = { options: { id: "two", name: "Two", containerStyle: { backgroundColor: "#ffffff" }, viewPort: { gridSize: 10, snapToGrid: false } }, nodes: [note("What is up", 520, 120, [{ id: "l", parentId: "What is up", childId: "Not much", lineType: "straight", lineColor: "#5b5b5b", lineWidth: 5, showChildArrow: true, showParentArrow: false }]), note("Not much", 180, 300)] };
+    harness.mount();
+  });
+  await still(page);
+  await page.evaluate((name) => (window as any).harness.view.view(name), view);
+  await page.waitForTimeout(500); await still(page);
+  /** The note's foot and top as the picture has them, read off the numbers beside the wall. */
+  const read = (id: string) => page.evaluate((id) => {
+    const { view } = (window as any).harness, s = view.camera, t = (s.turn * Math.PI) / 180, k = (s.tilt * Math.PI) / 180, scale = innerHeight / 2 / s.half;
+    const y = ([a, b, c]: number[]) => innerHeight / 2 - (-(a - s.x) * Math.sin(t) * Math.cos(k) + (b - s.y) * Math.cos(t) * Math.cos(k) + (c - s.z) * Math.sin(k)) * scale;
+    const all = view.content.corners(new Set([id])) as number[][], zs = all.map((p) => p[2]), edge = (z: number) => Math.max(...all.filter((p) => p[2] === z).map(y));
+    const numbers = ((window as any).written.get(view.grid.canvas) ?? []).filter(({ text }: any) => /^\d+$/.test(text)).map((w: any) => ({ n: Number(w.text), y: w.y })).sort((a: any, b: any) => a.n - b.n), [a] = numbers;
+    const value = (at: number) => a.n + (a.y - at) / scale / Math.sin(k);
+    return { base: Math.min(...zs), label: document.querySelector(".sbv-number")!.textContent, ...(a && { foot: value(edge(Math.min(...zs))), top: value(edge(Math.max(...zs))), step: view.grid.step }) };
+  }, id);
+  const middle = (id: string) => page.evaluate((id) => {
+    const { view } = (window as any).harness, s = view.camera, t = (s.turn * Math.PI) / 180, k = (s.tilt * Math.PI) / 180, scale = innerHeight / 2 / s.half, all = view.content.corners(new Set([id])) as number[][], [a, b, c] = [0, 1, 2].map((i) => all.reduce((sum, p) => sum + p[i], 0) / all.length);
+    return { x: innerWidth / 2 + ((a - s.x) * Math.cos(t) + (b - s.y) * Math.sin(t)) * scale, y: innerHeight / 2 - (-(a - s.x) * Math.sin(t) * Math.cos(k) + (b - s.y) * Math.cos(t) * Math.cos(k) + (c - s.z) * Math.sin(k)) * scale };
+  }, id);
+  // No note is chosen: there are the lines, and no number that would be no note's.
+  expect((await read("Not much")).step).toBeUndefined();
+  for (const id of ["Not much", "What is up"]) {
+    const at = await middle(id);
+    await page.mouse.click(at.x, at.y);
+    await page.waitForTimeout(600); await still(page);
+    const is = await read(id);
+    expect(Math.abs(is.foot! - is.base), `${id}: ${JSON.stringify(is)}`).toBeLessThan(is.step! / 2);
+    expect(Math.abs(is.top! - is.base - 40), `${id}: ${JSON.stringify(is)}`).toBeLessThan(is.step! / 2);
+  }
+  // Up it goes, and all the way the number beside it is the number at the wall.
+  const from = await middle("What is up");
+  await page.mouse.move(from.x, from.y); await page.mouse.down();
+  for (const up of [40, 90, 150, 180]) {
+    await page.mouse.move(from.x, from.y - up, { steps: 6 });
+    await page.waitForTimeout(400);
+    const is = await read("What is up");
+    expect(is.label).toBe(`Raised ${is.base} units`);
+    expect(is.base).toBeGreaterThan(5);
+    expect(Math.abs(is.foot! - is.base), JSON.stringify(is)).toBeLessThan(is.step! / 2);
+  }
+  await page.screenshot({ path: test.info().outputPath(`held-${view}.png`) });
+  await page.mouse.up();
+  await still(page);
+});
+
 test("a presentation has no grid, and its pictures are the same to the byte whether one is asked for or not", async ({ page }) => {
   const made = async (query: string) => {
     await open(page, `slate=system&present&wait${query}`);

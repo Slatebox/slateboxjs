@@ -45,6 +45,9 @@ export const MOST = { laptop: 1500, phone: 500 };
 /** Milliseconds: a frame that takes longer than the first is slow, and longer than the second still is with fewer pixels; and how long it stands still before it is sharp again. */
 const SLOW = { ms: 33, still: 50, rest: 160 };
 
+/** Two taps on a note are one that opens it: so long after each other at most, and so far apart. */
+export const TWICE = { ms: 500, px: 24 };
+
 const smooth = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const round = (v: number) => Math.round(v * 10000) / 10000;
 
@@ -127,7 +130,7 @@ export class View implements SolidView {
 
     this.content = new Content(this.scene, options.phone, () => { if (this.opened || this.presenting) this.repaint(); });
     this.content.talk = this.mirror.talk = this.presenting;
-    if (!this.presenting) this.back.after((this.grid = new Grid(options.phone, this.scene.software, Boolean(options.grid), () => this.content.corners(), () => this.content.space)).canvas);
+    if (!this.presenting) this.back.after((this.grid = new Grid(options.phone, this.scene.software, Boolean(options.grid), () => this.content.corners(), () => this.content.space, () => this.measured())).canvas);
     this.signs = new Signs(layer(), options.phone ? 19 : 24);
     this.handles = new Handles(layer(), { grab: (kind, event) => this.grab(kind, event), nudge: (kind, steps, large) => this.nudge(kind, steps, large), typed: (kind, text) => this.typed(kind, text) });
     this.peers = new Peers(layer(), (x, y) => this.content.surfaceAt(x, y, this.camera.rise));
@@ -562,6 +565,7 @@ export class View implements SolidView {
     if (ids.length === content.selected.size && ids.every((id) => content.selected.has(id))) return;
     content.selected = new Set(ids);
     content.setSelection();
+    this.grid?.moved();
     this.showHandles();
     this.invalidate();
   }
@@ -605,6 +609,12 @@ export class View implements SolidView {
       kind, value, canRaise: !subject.cut, label: through ? "Through" : this.length(value), baseValue: base, baseLabel: `Raised ${this.length(base)}`,
       name: subject.part?.name ?? "the hole",
     }, held);
+  }
+
+  /** The one note whose height is read off the grid: what is raised, or what is chosen. */
+  private measured() {
+    const { content, drag } = this, subject = this.subject(), id = drag?.side?.lead ?? subject?.part?.noteIds[0] ?? (!subject && content.selected.size === 1 ? [...content.selected][0] : undefined);
+    return id === undefined ? null : { id, corners: content.corners(new Set([id])) };
   }
 
   /** Beside the chosen thing, on the side that is clear of it; nowhere when the camera looks almost straight down. */
@@ -786,7 +796,8 @@ export class View implements SolidView {
     }
     const step = this.step(), was = side.was;
     let base: number | undefined;
-    if (was !== undefined && up) { base = this.limit("base", event.altKey ? was + up : Math.round((was + up) / step) * step)!; if (base === was) base = undefined; }
+    // (a height between two steps goes on to the next one the hand is on its way to, never back)
+    if (was !== undefined && up) { const to = event.altKey ? was + up : Math.round((was + up) / step) * step; base = this.limit("base", (to - was) * up > 0 ? to : was)!; if (base === was) base = undefined; }
     drag.dx = dx; drag.dy = dy; drag.base = base;
     this.show(drag.ids, dx, dy, base);
     this.options.onDrag?.({ ids: drag.ids, dx, dy, ...(base !== undefined && { base }) });
@@ -967,7 +978,7 @@ export class View implements SolidView {
   }
 
   private tap(drag: Drag, event: PointerEvent) {
-    const { found } = drag, now = event.timeStamp, id = found?.ids[0] ?? "", again = id && this.lastTap.id === id && now - this.lastTap.at < 420 && Math.hypot(drag.x - this.lastTap.x, drag.y - this.lastTap.y) < 12;
+    const { found } = drag, now = event.timeStamp, id = found?.ids[0] ?? "", again = id && this.lastTap.id === id && now - this.lastTap.at < TWICE.ms && Math.hypot(drag.x - this.lastTap.x, drag.y - this.lastTap.y) < TWICE.px;
     this.lastTap = { at: again ? 0 : now, id, x: drag.x, y: drag.y };
     if (again) { this.options.onOpenIn2D(id); return; }
     const { selected } = this.content;
