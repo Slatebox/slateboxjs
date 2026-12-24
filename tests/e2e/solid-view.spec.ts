@@ -20,7 +20,7 @@ const compare = (page: Page, a: Buffer, b: Buffer) => page.evaluate(async ([one,
   return { share: far / (x.length / 4), mean: sum / (x.length / 4) };
 }, [a.toString("base64"), b.toString("base64")]);
 
-for (const [name, query, most] of [["a system map", "slate=system", 0.012], ["a dark one", "slate=system&dark", 0.012], ["a diagram", "slate=diagram", 0.012], ["one of each kind of note", "slate=mixed", 0.012]] as const) {
+for (const [name, query, most] of [["a system map", "slate=system", 0.012], ["a dark one", "slate=system&dark", 0.012], ["a diagram", "slate=diagram", 0.012], ["one of each kind of note", "slate=mixed", 0.012], ["one with the grid on", "slate=system&grid", 0.012]] as const) {
   test(`the first frame of ${name} is the 2D canvas`, async ({ page }) => {
     await open(page, `${query}&two&wait`);
     // Frames are held back, so the picture stays at the very first one.
@@ -56,6 +56,50 @@ test("no frame is drawn while nothing happens, and what is there is really drawn
   const shown = await page.screenshot(), colors = await page.evaluate(async (data) => { const image = new Image(); image.src = `data:image/png;base64,${data}`; await image.decode(); const c = document.createElement("canvas"); c.width = image.width; c.height = image.height; const pen = c.getContext("2d")!; pen.drawImage(image, 0, 0); const d = pen.getImageData(0, 0, c.width, c.height).data; let teal = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 18) < 6 && Math.abs(d[i + 1] - 165) < 6 && Math.abs(d[i + 2] - 148) < 6) teal++; return teal; }, shown.toString("base64"));
   // The top of a note has exactly the color the note has in 2D (#12a594), light or not.
   expect(colors).toBeGreaterThan(4000);
+});
+
+test("the grid lies under the picture and leaves it as it was, and rests when nothing happens", async ({ page }) => {
+  await open(page, "slate=system&grid");
+  await still(page);
+  await page.waitForTimeout(400);
+  /** What the scene itself draws, and how much there is on the canvas under it. */
+  const both = () => page.evaluate(() => {
+    const { view } = (window as any).harness, scene = view.scene.canvas as HTMLCanvasElement, under = view.back.nextElementSibling as HTMLCanvasElement;
+    view.scene.draw(view.camera, view.content.spread);
+    const data = under.getContext("2d")!.getImageData(0, 0, under.width, under.height).data;
+    let lines = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i]) lines++;
+    return { scene: scene.toDataURL(), lines, under: Boolean(under.compareDocumentPosition(scene) & Node.DOCUMENT_POSITION_FOLLOWING) };
+  });
+  const frames = () => page.evaluate(() => (window as any).harness.view.scene.frames), on = await both(), before = await frames();
+  expect(on.lines).toBeGreaterThan(4000);
+  expect(on.under).toBe(true);
+  await page.waitForTimeout(800);
+  expect(await frames()).toBe(before);
+  await page.evaluate(() => (window as any).harness.view.setGrid(false));
+  await page.waitForTimeout(500);
+  await still(page);
+  const off = await both();
+  expect(off.lines).toBe(0);
+  expect(off.scene === on.scene).toBe(true);
+});
+
+test("a presentation has no grid, and its pictures are the same to the byte whether one is asked for or not", async ({ page }) => {
+  const made = async (query: string) => {
+    await open(page, `slate=system&present&wait${query}`);
+    return page.evaluate(async () => {
+      const { view } = (window as any).harness, to = { turn: 20, tilt: 62, lens: 0 }, shot = { ...to, frame: { x: 0, y: 0, width: 1400, height: 1000 } };
+      await view.prepare(shot, {});
+      await view.shot(shot, { ms: 0 });
+      view.setGrid(true);
+      await new Promise((done) => setTimeout(done, 400));
+      const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", await (await view.snapshot(1200, 800)).arrayBuffer()))].join();
+      return { hash, canvases: document.querySelectorAll(".sbv canvas").length };
+    });
+  };
+  const plain = await made("");
+  expect(plain.canvases).toBe(1);
+  expect(await made("&grid")).toEqual(plain);
 });
 
 test("a note is chosen, dragged and made thicker by hand", async ({ page }) => {

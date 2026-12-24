@@ -12,6 +12,7 @@ import { Content, GHOST_COLOR, Mirror, type Change, type Found, type Part } from
 import { CSS, make, put } from "./css";
 import { paintFlat, pictureUrls } from "./fills";
 import { parseArtwork } from "../../operations/artwork-sanitize";
+import { Grid } from "./grid";
 import { Handles, type HandleKind } from "./handles";
 import { cssColor, lightness, lookOf } from "./look";
 import { Peers } from "./peers";
@@ -74,6 +75,8 @@ export class View implements SolidView {
   readonly content: Content;
   private readonly mirror = new Mirror();
   private readonly handles: Handles; private readonly signs: Signs; private readonly peers: Peers;
+  /** The lines a person works against. A presentation has none, whatever is asked for. */
+  private readonly grid: Grid | null = null;
   private readonly ghostTags = new Map<string, HTMLElement>();
   private readonly undo: Array<() => void> = [];
   /** For a presentation: only shots move it, and nothing but them is heard. The stage does what is asked of it, once its file is here. */
@@ -123,6 +126,7 @@ export class View implements SolidView {
 
     this.content = new Content(this.scene, options.phone, () => { if (this.opened || this.presenting) this.repaint(); });
     this.content.talk = this.mirror.talk = this.presenting;
+    if (!this.presenting) this.back.after((this.grid = new Grid(options.phone, Boolean(options.grid), () => this.content.corners(), () => this.content.space)).canvas);
     this.signs = new Signs(layer(), options.phone ? 19 : 24);
     this.handles = new Handles(layer(), { grab: (kind, event) => this.grab(kind, event), nudge: (kind, steps, large) => this.nudge(kind, steps, large), typed: (kind, text) => this.typed(kind, text) });
     this.peers = new Peers(layer(), (x, y) => this.content.surfaceAt(x, y, this.camera.rise));
@@ -254,6 +258,7 @@ export class View implements SolidView {
     boxes.forEach((box, n) => { for (const i of [0, 1, 2]) { min[i] = n ? Math.min(min[i], box.min[i]) : box.min[i]; max[i] = n ? Math.max(max[i], box.max[i]) : box.max[i]; } });
     // Lines can go further than any note.
     const past = (this.past = Math.max(max[0] - min[0], max[1] - min[1]) * 0.3 + 100);
+    this.grid?.moved();
     this.reach = { min: [min[0] - past, min[1] - past, Math.min(0, min[2])], max: [max[0] + past, max[1] + past, max[2]] };
     this.reachOut();
   }
@@ -278,6 +283,7 @@ export class View implements SolidView {
     const dark = lightness(cssColor(under, [1, 1, 1, 1])) < 0.45;
     this.root.toggleAttribute("data-dark", dark);
     this.content.dark = dark;
+    this.grid?.dress(this.options.slate, under);
     this.content.accent = cssColor(dark ? "#7fb0ff" : "#2f6fed");
     const look = lookOf(name ?? this.lookName, dark);
     if (look !== this.lookNow) { this.lookNow = look; this.scene.setLook(look); this.back.style.background = look.backdrop; }
@@ -370,6 +376,9 @@ export class View implements SolidView {
     void this.go({ ...at, half: Math.max(at.half, this.screen.height / 2 / 3) }, MOVE_MS);
   }
 
+  /** Its lines, walls and heights, on or off. */
+  setGrid(on: boolean) { this.grid?.show(on); this.invalidate(); }
+
   /** Where layers were looked at from before they came apart, to go back to. */
   private angleBefore: { turn: number; tilt: number } | null = null;
 
@@ -447,7 +456,7 @@ export class View implements SolidView {
     }
     if (content.spread !== this.camera.spread) { content.spread = this.camera.spread; this.wantsPlace = true; }
     if (content.fade(elapsed)) { this.wantsPlace = true; more = true; }
-    if (this.wantsPlace) { this.wantsPlace = false; content.place(); this.reachOut(); this.peers.settle(); }
+    if (this.wantsPlace) { this.wantsPlace = false; content.place(); this.reachOut(); this.peers.settle(); this.grid?.moved(); }
     if (this.wantsPaint && !more && !this.drag?.started && !this.pinch) { if (wheeling ? now - this.painted > 500 : ++this.wantsPaint > (this.last ? 5 : 1)) this.paint(); else more = true; }
 
     // The words that lie on the notes are gone before the first name stands up: one never fades in over the other.
@@ -457,6 +466,7 @@ export class View implements SolidView {
     this.back.style.opacity = String(s.light);
     this.overlay(standing, lying, !more && !this.drag?.started);
     if (this.peers.draw((p) => project(s, this.screen, p), this.still() ? 1e4 : elapsed, this.screen)) more = true;
+    if (this.grid?.draw(s, this.screen, this.slow ? 1 : this.ratio, elapsed, this.still())) more = true;
     this.root.dataset.state = more || this.rising || this.drag?.started ? "moving" : "still";
     this.root.dataset.tilt = String(Math.round(s.tilt));
     this.watchSpeed(now, more || Boolean(this.drag?.started));

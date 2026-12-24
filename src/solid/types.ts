@@ -555,6 +555,11 @@ export interface SolidViewOptions {
     exact?: readonly string[];
   };
   ghosts?: SolidGhost[];
+  /**
+   * Lines to work against: a grid on the floor, two walls behind what is on the slate with heights in its own unit, and a
+   * sign that says which way x, y and z go. Absent: none. A presentation never has any, nor has a picture or a file.
+   */
+  grid?: boolean;
   onSelect(ids: string[]): void;
   /** gesture: false for a one-off change; true while a drag's change is the last of a held gesture. */
   onEdit(plan: SlateOperationPlan, how: { gesture: boolean }): void;
@@ -652,6 +657,8 @@ export interface SolidView {
   select(ids: string[]): void;
   view(name: ViewName): void;
   fit(): void;
+  /** The lines to work against (SolidViewOptions.grid), on or off. Nothing while presenting. */
+  setGrid(on: boolean): void;
   /** Layers apart, a way of looking: spread 0 is as drawn, 1 is stacked with clear air between. Ids are layers' ids. */
   setLayers(o: { spread: number; hidden?: string[]; faded?: string[] }): void;
   /** Presenting: frame a place on the slate from an angle. Resolves when it has settled; a newer call takes over from where the last one is. feel: smooth (when not said), soft (sets out quickly, lands slowly), swoop (goes back on the way and comes in again). */

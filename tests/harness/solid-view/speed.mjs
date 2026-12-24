@@ -1,6 +1,7 @@
 // How 3D feels on a weak device, one row at a time (about a minute each):
 //   node tests/harness/solid-view/speed.mjs <slate> <device> [json file]
 //   slate: real:20, real:200, real:1000, many:500, or a talk: talk-system, talk-roadmap, talk-part
+//   GRID=1: with the lines to work against (SolidViewOptions.grid), as the app has them.
 //   device: see DEVICES. It starts the page itself (vite, a free port) and stops it.
 // What it says is of two kinds: work (draws, triangles, pixels, uploads; the same on every run) and time (this machine's,
 // slowed as the device says; compare only runs made beside each other).
@@ -65,7 +66,7 @@ export async function row(browser, origin, slate, device) {
   const context = await browser.newContext(it.page), page = await context.newPage(), cdp = await context.newCDPSession(page), out = { slate, device, load: +os.loadavg()[0].toFixed(0) }
   const errors = []; page.on('pageerror', (e) => errors.push(e.message.slice(0, 200)))
   await page.addInitScript(count); await page.addInitScript(kit)
-  await page.goto(`${origin}/tests/harness/solid-view/index.html?bare&wait&slate=${name}${n ? `&n=${n}` : ''}${it.phone ? '&phone' : ''}${talk ? '&present' : ''}`)
+  await page.goto(`${origin}/tests/harness/solid-view/index.html?bare&wait&slate=${name}${n ? `&n=${n}` : ''}${it.phone ? '&phone' : ''}${talk ? '&present' : ''}${process.env.GRID ? '&grid' : ''}`)
   await page.waitForFunction(() => window.harness?.ready, null, { timeout: 120000 })
   // The worker is asked something first: how long its file takes to start is the network's row, not this one's.
   await page.evaluate(() => window.harness.engine.build({ slate: { ...window.harness.slate, nodes: [] } }))

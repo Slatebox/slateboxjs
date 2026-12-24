@@ -147,12 +147,30 @@ describe("opening", () => {
     expect(scene.frames - before).toBeGreaterThan(0);
     expect(scene.frames - before).toBeLessThan(8);
   });
+  it("has a grid to work against under the picture when asked for one, never while presenting, and draws nothing more at rest", async () => {
+    const papers = (root: HTMLElement) => [...root.children].filter((e) => e.tagName === "CANVAS"), { scene, root, view } = await mount({ grid: true }), before = scene.frames;
+    expect(papers(root)).toHaveLength(2);
+    expect(papers(root)[1]).toBe(scene.canvas);
+    expect((papers(root)[0] as HTMLElement).style.pointerEvents).toBe("none");
+    expect(papers(root)[0].getAttribute("aria-hidden")).toBe("true");
+    expect(await settle()).toBe(0);
+    expect(scene.frames).toBe(before);
+    // What the camera sees is the same without it.
+    const reach = JSON.stringify((view as any).reach);
+    view.setGrid(false);
+    await settle();
+    expect(JSON.stringify((view as any).reach)).toBe(reach);
+    const talk = await mount({ grid: true, presenting: true });
+    expect(papers(talk.root)).toEqual([talk.scene.canvas]);
+    talk.view.setGrid(true);
+    expect(papers(talk.root)).toEqual([talk.scene.canvas]);
+  });
   it("gives a handle that does nothing when there is no WebGL2", () => {
     drawn.fail = new Error("no_webgl");
     const host = document.createElement("div"), onProblem = vi.fn(), box = { x: 1, y: 2, width: 3, height: 4 };
     const view = mountSolidView(host, { slate: diagram(), engine: createStubEngine(simpleModel), readOnly: true, phone: false, startView: box, onProblem, onSelect() {}, onEdit() {}, onOpenIn2D() {} });
     expect(onProblem.mock.calls).toEqual([["no_webgl"]]);
-    view.refresh(); view.fit(); view.view("top"); view.setGhosts([]); view.setPeers([]); view.select([]); view.setLayers({ spread: 1 });
+    view.refresh(); view.fit(); view.view("top"); view.setGhosts([]); view.setPeers([]); view.select([]); view.setGrid(true); view.setLayers({ spread: 1 });
     expect(view.frame2d()).toEqual(box);
     view.cast({});
     expect(view.frameFor({}, {}, { top: 0, right: 0, bottom: 0, left: 0 })).toEqual(box);
