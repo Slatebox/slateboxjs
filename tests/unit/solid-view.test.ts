@@ -296,7 +296,7 @@ describe("the pointer", () => {
   });
 });
 
-describe("a note in the hand, seen from the side", () => {
+describe("a note in the hand, with the floor nearly edge-on", () => {
   /** The slate from low down, turned a little. */
   const side = async (more: Parameters<typeof mount>[0] = {}, tilt = 84) => { const all = await mount(more); all.view.camera = { ...all.view.camera, tilt }; return all; };
   const changes = (on: any) => on.onEdit.mock.lastCall![0].operations.map((o: any) => [o.target.ids[0], o.changes]);
@@ -383,10 +383,27 @@ describe("a note in the hand, seen from the side", () => {
     view.camera = { ...view.camera, tilt: 80 };
     fire("pointermove", up(from, 0, 20)); fire("pointerup", up(from, 0, 20));
     expect(changes(on)[0][1].solid).toBeUndefined();
-    // Seen from above, up to where the names all stand, a hand moves a note over the floor.
-    const above = await side({}, 66), p = above.at(250, 300, 48);
-    above.drag(p, above.at(250, 260, 48))();
-    expect(changes(above.on)).toEqual([["web", { x: expect.closeTo(150, 3), y: expect.closeTo(210, 3) }]]);
+  });
+  it("tells the height at once, before it has changed", async () => {
+    const { at, drag, host } = await side({}, 78), from = at(250, 300, 48);
+    drag(from, up(from, 5, 0));
+    await settle();
+    expect(host.querySelector(".sbv-number")!.textContent).toBe("Raised 8 units");
+    expect(host.querySelector<HTMLElement>(".sbv-plumb")!.closest(".sbv-hide")).toBeNull();
+  });
+  it("never changes its height below that: it stays under the pointer on its own level, and goes no more than five pixels of slate for one of the hand", async () => {
+    for (const tilt of [30, 60, 66, 72, 77.9]) for (const pixels of [-60, 60]) {
+      const { view, at, drag, on, item, host } = await side({}, tilt), from = at(250, 300, 48), before = [...item("web").at], done = drag(from, up(from, 0, pixels));
+      await settle();
+      const now = item("web").at, far = Math.hypot(now[0] - before[0], now[1] - before[1]) / ((2 * view.camera.half) / SCREEN.height), place = at(250 + now[0] - before[0], 300 - (now[1] - before[1]), 48);
+      expect(now[2]).toBe(before[2]);
+      expect(Math.hypot(place.x - from.x, place.y - (from.y - pixels))).toBeLessThan(1);
+      expect(far).toBeLessThan(5 * Math.abs(pixels));
+      expect(host.querySelector(".sbv-number")!.closest(".sbv-hide")).not.toBeNull();
+      done();
+      expect(changes(on)).toEqual([["web", { x: expect.any(Number), y: expect.any(Number) }]]);
+      view.destroy();
+    }
   });
   it("takes all that are chosen up by as much, and what rests on one of them comes along without a height of its own", async () => {
     const { view, at, drag, on, item } = await side(), web = item("web").at[2], from = at(250, 300, 48);
@@ -455,6 +472,91 @@ describe("a note in the hand, seen from the side", () => {
     const after = seen();
     expect(Math.abs(after[0] - 600)).toBeLessThan(500);
     expect(Math.abs(after[1] - before[1])).toBeLessThan(120);
+  });
+});
+
+describe("a note's height, whatever stands beside it", () => {
+  const heights = (scene: any) => scene.items.filter((i: Item) => i.shape).map((i: Item) => [i.at[2], Math.round(i.shape!.max[2] * i.tall * 100) / 100]);
+  const CYAN = { backgroundColor: "#ffcc00" }, engine = () => createStubEngine(resolveSolids);
+  const store = (slate: StoredSlate, operations: any[]) => { for (const { target, changes: { x, y, solid } } of operations) { const { options } = slate.nodes.find((n) => n.options.id === target.ids[0])!; if (x !== undefined) options.xPos = x; if (y !== undefined) options.yPos = y; if (solid?.base !== undefined) options.solidBase = solid.base; } };
+
+  it("is its number half under a raised one, half in a thick one, and when somebody raises the one beside it", async () => {
+    for (const more of [{ solidBase: 200 }, { solidThickness: 240 }, { solidBase: 40 }, { solidBase: 30, solidThickness: 60 }]) {
+      const slate = slateOf([note("other", 0, 0, 240, 160, more), note("db", 180, 20, 130, 150, CYAN)], null) as StoredSlate, { scene, view, at, drag } = await mount({ slate }, engine());
+      expect(heights(scene)[1]).toEqual([0, 40]);
+      view.camera = { ...view.camera, tilt: 50 };
+      const from = at(290, 100, 40);
+      drag(from, at(250, 100, 40));
+      await settle();
+      expect(heights(scene)[1]).toEqual([0, 40]);
+      view.destroy();
+    }
+    const slate = slateOf([note("other", 0, 0, 240, 160), note("db", 180, 20, 130, 150, CYAN)], null) as StoredSlate, { scene, view } = await mount({ slate }, engine());
+    expect(heights(scene)[1][1]).toBeLessThanOrEqual(48);
+    slate.nodes[0].options.solidBase = 260;
+    view.refresh(["other"]);
+    await settle();
+    expect(heights(scene)).toEqual([[260, 40], [0, 40]]);
+  });
+  it("is a small step more over others that are as high, smaller with each in a pile, and never two in one plane", async () => {
+    const pile = Array.from({ length: 30 }, (_, i) => note(`n${String(i).padStart(2, "0")}`, i * 20, i * 12, 200, 150, i % 2 ? CYAN : {})), { scene } = await mount({ slate: slateOf(pile, null) as StoredSlate }, engine()), tall = heights(scene).map(([, z]: number[]) => z);
+    expect(tall[0]).toBe(40);
+    expect(tall[1] - 40).toBeGreaterThanOrEqual(2); expect(tall[1] - 40).toBeLessThanOrEqual(8);
+    tall.slice(1).forEach((z: number, i: number) => { expect(z).toBeGreaterThan(tall[i]); expect(z - tall[i]).toBeLessThanOrEqual(8); });
+    expect(tall[29]).toBeLessThan(72);
+  });
+  it("has no step while a hand gives it a thickness: what is drawn is what the label says, and stays so once let go", async () => {
+    const slate = slateOf([note("low", 0, 0, 240, 160), note("db", 180, 20, 130, 150, CYAN)], null) as StoredSlate, { scene, view } = await mount({ slate }, engine());
+    view.setPeers([{ id: "p1", name: "Ada", color: "#ff0000", cursor: { x: 0, y: 0 }, drag: { ids: ["db"], thickness: 90 } }]);
+    await settle();
+    expect(heights(scene)[1]).toEqual([0, 90]);
+  });
+  it("stands where it says on a note that is a step taller itself", async () => {
+    const { scene } = await mount({ slate: slateOf([note("first", 0, 0, 400, 300, { solidBase: 0 }), note("plate", 300, 0, 500, 300, CYAN), note("top", 500, 60, 200, 100)], null) as StoredSlate }, engine()), [, plate, top] = heights(scene);
+    expect(plate[1]).toBeGreaterThan(41);
+    expect(top).toEqual([40, 40]);
+  });
+  it("stays when it is let go wholly under a raised one, with one undo's worth of change, and it can be taken out again", async () => {
+    const slate = slateOf([note("raised", 0, 0, 420, 300, { solidBase: 300 }), note("db", 620, 80, 130, 150, CYAN), note("words", 900, 80, 100, 40, { text: "Words", backgroundColor: "transparent", borderWidth: 0 })], null) as StoredSlate;
+    const { scene, view, at, drag, on } = await mount({ slate }, engine()), last = () => on.onEdit.mock.lastCall![0].operations;
+    view.camera = { ...view.camera, tilt: 40, turn: 0 };
+    const from = at(685, 155, 40);
+    drag(from, at(205, 155, 40))();
+    expect(on.onEdit).toHaveBeenCalledTimes(1);
+    expect(last()).toEqual([{ kind: "update_nodes", target: { ids: ["db"] }, changes: { x: expect.closeTo(140, 3), y: expect.closeTo(80, 3), solid: { base: 0 } } }]);
+    store(slate, last());
+    view.refresh(["db"]);
+    await settle();
+    expect(heights(scene)[1]).toEqual([0, 40]);
+    // Half under it, or on a frame that lies on the floor, there is nothing to say.
+    slate.nodes[1].options.xPos = 620; delete slate.nodes[1].options.solidBase;
+    view.refresh(["db"]); await settle();
+    drag(from, at(440, 155, 40))();
+    expect(last()[0].changes.solid).toBeUndefined();
+    delete slate.nodes[0].options.solidBase;
+    view.refresh(); await settle();
+    drag(from, at(205, 155, 40))();
+    expect(last()[0].changes.solid).toBeUndefined();
+  });
+  it("keeps what lies on a raised note on it while it is moved about there, and when the two are moved together", async () => {
+    const slate = slateOf([note("raised", 0, 0, 420, 300, { solidBase: 300 }), note("on", 40, 40, 100, 100, CYAN)], null) as StoredSlate, { scene, view, at, drag, on } = await mount({ slate }, engine());
+    view.camera = { ...view.camera, tilt: 40, turn: 0 };
+    expect(heights(scene)[1][0]).toBe(340);
+    const from = at(90, 90, 380);
+    drag(from, at(250, 150, 380))();
+    expect(on.onEdit.mock.lastCall![0].operations[0].changes.solid).toBeUndefined();
+    view.refresh(); await settle();
+    view.select(["raised", "on"]);
+    drag(from, at(400, 150, 380))();
+    for (const { changes } of on.onEdit.mock.lastCall![0].operations) expect(changes.solid).toBeUndefined();
+  });
+  it("leaves words on the floor that lie half under a raised note, and on top of a thick one", async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(new Proxy({}, { get: (_, key) => (key === "measureText" ? (text: string) => ({ width: text.length * 7 }) : () => undefined), set: () => true }) as any);
+    for (const [more, high] of [[{ solidBase: 200 }, 0], [{ solidThickness: 240 }, 240]] as const) {
+      const { scene, view } = await mount({ slate: slateOf([note("other", 100, 100, 200, 100, more), note("words", 0, 120, 200, 40, { text: "Words that lie over an edge", backgroundColor: "transparent", borderWidth: 0 })], null) as StoredSlate }, engine()), [said] = (scene.stickers as Sticker[]).filter(({ kind }) => kind === "words");
+      expect(Math.abs(scene.items[said.item].at[2] + said.z - high)).toBeLessThan(1);
+      view.destroy();
+    }
   });
 });
 

@@ -82,8 +82,10 @@ export function onLevel(sight: { from: V3; way: V3 }, z: number): V3 | null {
   return t > 0 ? [sight.from[0] + sight.way[0] * t, sight.from[1] + sight.way[1] * t, z] : null;
 }
 
-/** From this tilt on the slate is seen from its side: every name stands (View.draw), and a pixel up the screen is more than two and a half units over the floor. */
+/** From this tilt on the slate turns about what is looked at and not about the floor behind it: every name stands (View.draw), and the floor under the middle of the screen is far away. */
 export const SIDE_TILT = 66;
+/** From this tilt on the floor is seen nearly edge-on, and a pixel up the screen is five units over it and more: there a hand that goes up raises what it holds. */
+export const EDGE_TILT = 78;
 
 /** Where a line of sight meets the wall that stands on `along` (a way over the floor) and holds the point `held`: how far that is along it, and how far up. Null when it looks along the wall. */
 export function onWall(sight: { from: V3; way: V3 }, held: V3, along: V3): { across: number; up: number } | null {

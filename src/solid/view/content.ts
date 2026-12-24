@@ -30,8 +30,8 @@ export interface Found { ids: string[]; part?: Part; cut?: Cut; flat?: Flat; poi
 export interface ToDraw { words: Picture[]; fills: Picture[]; stickers: Array<{ sticker: Omit<Sticker, "uv">; key: string; from: "words" | "fills" }> }
 
 const WAITING = 0.42;
-/** How much higher than what it is painted over a thing is: more on a wide slate, so that no edge under it shows through from afar. */
-const STEP = { least: 2, most: 8, share: 1 / 320 };
+/** How much higher than what it is painted over, at the same height, a thing is: more on a wide slate, so that no edge under it shows through from afar. In a pile each step is smaller than the one under it, and all of them together are less than `all`. */
+const STEP = { least: 2, most: 8, share: 1 / 320, all: 32 };
 /** Pixels past the screen that a name may be asked about. */
 const PAST = 240;
 /** Of a very large slate: the least height of a line of words that are drawn, in pixels. */
@@ -240,13 +240,13 @@ export class Content {
     const under = part.restsOn ? this.parts.get(part.restsOn) : undefined;
     if (!under || depth > 50) return 0;
     const change = this.changeOf(under);
-    return this.lift(under, depth + 1) + (change?.thickness !== undefined ? change.thickness - under.thickness : 0) + (this.raised.get(under.id) ?? 0);
+    return this.lift(under, depth + 1) + (change?.thickness !== undefined ? change.thickness - under.thickness : 0);
   }
   /** The same for one that lies flat. */
   private liftFlat(flat: Flat): number {
     const base = this.changes.get(flat.noteId)?.base, under = this.parts.get(flat.restsOn ?? "");
     if (base !== undefined) return base - flat.z;
-    return under && this.noteOf(flat.noteId)?.options.solidBase === undefined ? this.lift(under) + ((this.changeOf(under)?.thickness ?? under.thickness) - under.thickness) + (this.raised.get(under.id) ?? 0) : 0;
+    return under && this.noteOf(flat.noteId)?.options.solidBase === undefined ? this.lift(under) + ((this.changeOf(under)?.thickness ?? under.thickness) - under.thickness) + this.stepOf(under) : 0;
   }
   /** What stands or lies on the floor or on another: a hole and a board have no height of their own. */
   standing = (noteId: string): Part | Flat | undefined => this.partOfNote.get(noteId) ?? this.flatOf.get(noteId);
@@ -266,6 +266,31 @@ export class Content {
     let found: string | undefined;
     if (one && !("base" in one) && this.noteOf(id)?.options.solidBase !== undefined) return found;
     for (let on = this.parts.get(one?.restsOn ?? ""), i = 0; on && i < 50; on = this.parts.get(on.restsOn ?? ""), i++) found = on.noteIds.find((each) => of.has(each)) ?? found;
+    return found;
+  }
+  /**
+   * Of notes that are let go so far from where they were, those that nobody gave a height and that are now wholly under a
+   * raised one: the height each stays at. The slate alone would have them on top of it, as what lies in a frame is.
+   */
+  settling(ids: string[], dx: number, dy: number): Map<string, number> {
+    const mine = new Set(ids), found = new Map<string, number>(), all = [...this.parts.values()], pieces = new Map<string, Part[]>();
+    for (const part of all) for (const id of part.noteIds) if (mine.has(id)) pieces.set(id, [...(pieces.get(id) ?? []), part]);
+    const spots = new Map(all.map((part) => { const goes = part.noteIds.some((id) => mine.has(id)); return [part, [part.origin[0] + (goes ? dx : 0), part.origin[1] + (goes ? dy : 0)] as P] as const; }));
+    for (const id of ids) {
+      const own = pieces.get(id) ?? [], flat = this.flatOf.get(id), note = this.noteOf(id);
+      if (!note || (own.length ? !own.every(({ auto }) => auto.base) : !flat || note.options.solidBase !== undefined)) continue;
+      const top = own.length ? own[0].base + own[0].thickness : flat!.z, r = (note.angle * Math.PI) / 180;
+      let points = own.length
+        ? own.flatMap((part): P[] => { const { min, max } = part.shape, [x, y] = spots.get(part)!; return this.planOf(part.shape).map(([a, b]) => [x + min[0] + a * (max[0] - min[0]), y + min[1] + b * (max[1] - min[1])]); })
+        : [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]): P => { const x = (a * note.w) / 2, y = (b * note.h) / 2; return [note.x + note.w / 2 + x * Math.cos(r) - y * Math.sin(r) + dx, dy - (note.y + note.h / 2 + x * Math.sin(r) + y * Math.cos(r))]; });
+      const mx = points.reduce((sum, p) => sum + p[0], 0) / points.length, my = points.reduce((sum, p) => sum + p[1], 0) / points.length;
+      // (a hair inside its own outline, for one that goes just to the edge)
+      points = points.map(([x, y]) => [mx + (x - mx) * 0.97, my + (y - my) * 0.97]);
+      const round = all.filter((part) => { const [x, y] = spots.get(part)!, { min, max } = part.shape; return !own.includes(part) && points.every(([a, b]) => a >= x + min[0] && a <= x + max[0] && b >= y + min[1] && b <= y + max[1]) && points.every(([a, b]) => coverOf(part.shape)(a - x, b - y)); });
+      const size = ({ shape: { min, max } }: Part) => (max[0] - min[0]) * (max[1] - min[1]), smallest = (parts: Part[]) => parts.reduce<Part | undefined>((least, part) => (!least || size(part) < size(least) ? part : least), undefined);
+      const on = smallest(round), rest = smallest(round.filter((part) => part.base < top - 0.01));
+      if (on && on.base >= top - 0.01) found.set(id, rest ? rest.base + rest.thickness : 0);
+    }
     return found;
   }
   private changeOf(part: Part): Change | undefined {
@@ -298,6 +323,8 @@ export class Content {
   private rankOf = ({ part, flat }: Entry) => this.ranks.get(part ? plainId(part.id) : flat?.noteId ?? "") ?? Infinity;
   /** How much higher than its number says a thing is drawn, by part, flat entry or sheet: what the canvas paints over another is over it here, too, and never lost inside it. */
   private raised = new Map<string, number>();
+  /** The small step of a solid over what it is painted over; none while a hand gives it a thickness of its own. */
+  private stepOf = (part: Part) => (this.changeOf(part)?.thickness === undefined ? this.raised.get(part.id) ?? 0 : 0);
   /** The slate has changed since, or a drawing's picture was not there yet. */
   private unpiled = false;
   /** The dashes of a border that is painted on the solid's top (strokeOf). */
@@ -306,8 +333,9 @@ export class Content {
   private sheetOf = ({ part, note, key }: Entry) => (part && note && !this.talk && (inked(note.options) || (part.noteIds.length === 1 && strokeOf(note)?.length === 0)) ? plainId(key) : "");
 
   /**
-   * Has everything over what it is painted over. A solid whose height is nobody's number gets taller until it is; words,
-   * pictures and what a drawing has beside its pieces lie on the highest thing under them.
+   * Has everything over what it is painted over, where that would lie in one plane with it: a solid whose thickness is
+   * nobody's number is a small step taller (STEP). What is higher, or was raised, stays higher: no solid grows past it.
+   * Words, pictures and what a drawing has beside its pieces lie on the highest thing under them that has no room below it.
    */
   *piling() {
     if (!this.unpiled) return;
@@ -323,7 +351,7 @@ export class Content {
     this.unpiled = false;
     this.raised.clear();
     const boxOf = ({ origin: [x, y], shape: { min, max } }: Part): Box4 => [x + min[0], y + min[1], x + max[0], y + max[1]];
-    const topOf = (part: Part) => part.base + part.thickness + this.lift(part) + (this.raised.get(part.id) ?? 0);
+    const says = (part: Part) => part.base + part.thickness + this.lift(part), topOf = (part: Part) => says(part) + (this.raised.get(part.id) ?? 0);
     const boxes = [...this.parts.values()].map(boxOf), wide = (i: 0 | 1) => boxes.reduce((most, box) => Math.max(most, box[i + 2]), -Infinity) - boxes.reduce((least, box) => Math.min(least, box[i]), Infinity);
     const over = Math.min(STEP.most, Math.max(STEP.least, Math.max(wide(0), wide(1)) * STEP.share));
     const covers = (part: Part, x: number, y: number) => {
@@ -332,13 +360,13 @@ export class Content {
     };
     const stands = (part: Part, on: Part): boolean => { for (let at: Part | undefined = part, i = 0; at && i < 50; at = this.parts.get(at.restsOn ?? ""), i++) if (at.restsOn === on.id) return true; return false; };
     const under = new Near<Part>(Math.max(40, Math.sqrt(boxes.reduce((sum, [x0, y0, x1, y1]) => sum + (x1 - x0) * (y1 - y0), 0) / Math.max(1, boxes.length))));
+    /** On top of what is there from `foot` up, one on the other: under a thing with room below it, it stays. */
+    const climb = (all: Iterable<Part>, foot: number): number => [...all].sort((a, b) => a.base + this.lift(a) - b.base - this.lift(b)).reduce((high, part) => (part.base + this.lift(part) < high + 0.01 ? Math.max(high, topOf(part)) : high), foot);
     /** The highest of what is there already at some places; `least`: nothing lower matters. */
     const highest = (places: P[], least: number): number => {
       if (!places.length) return least;
       const xs = places.map((p) => p[0]), ys = places.map((p) => p[1]);
-      let high = least;
-      for (const part of under.round([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)])) if (topOf(part) > high && places.some(([x, y]) => covers(part, x, y))) high = topOf(part);
-      return high;
+      return climb([...under.round([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)])].filter((part) => topOf(part) > least && places.some(([x, y]) => covers(part, x, y))), least);
     };
     /** Places all over a box in a note's own frame (from its top left, y down), where they are on the slate; `ink`: the shares of the box that hold something. */
     const spread = (note: NoteLook, box: { x: number; y: number; w: number; h: number }, ink?: P[]): P[] => {
@@ -361,13 +389,14 @@ export class Content {
       }
       const sheet = this.sheetOf(same[0]);
       // (a person's number, or the slate's, is the height it has)
-      if (this.space.thickness === null && parts.every(({ auto }) => auto.thickness && auto.base)) {
+      if (this.space.thickness === null && parts.every(({ auto }) => auto.thickness)) {
         let up = 0;
         for (const part of parts) for (const low of under.round(boxOf(part))) {
+          // (what is higher by its own number stays higher)
+          if (says(low) > says(part) + 0.01 || stands(low, part)) continue;
           // (of one color with it, it lies level: nobody sees where it ends)
-          const need = topOf(low) + (!note!.border && !sheet && low.color.every((c, i) => Math.abs(c - part.color[i]) < 0.004) ? 0 : over) - topOf(part);
-          // (what stands on it goes up with it)
-          if (need <= up || stands(low, part)) continue;
+          const by = topOf(low) - says(part), need = Math.min(STEP.all, by + (!note!.border && !sheet && low.color.every((c, i) => Math.abs(c - part.color[i]) < 0.004) ? 0 : over * (1 - Math.max(0, by) / STEP.all)));
+          if (need <= up) continue;
           const [a, b, c, d] = boxOf(part), [e, f, g, h] = boxOf(low), x0 = Math.max(a, e), y0 = Math.max(b, f), w = Math.min(c, g) - x0, t = Math.min(d, h) - y0;
           if (w > 0.5 && t > 0.5 && Array.from({ length: 64 }, (_, i): P => [x0 + (w * ((i % 8) + 0.5)) / 8, y0 + (t * (Math.floor(i / 8) + 0.5)) / 8]).some(([x, y]) => covers(low, x, y) && covers(part, x, y))) up = need;
         }
@@ -381,7 +410,7 @@ export class Content {
       const box = flat && !note && this.boardBox(flat);
       if (!box) continue;
       const places = Array.from({ length: 81 }, (_, i): P => [box.x + (box.w * ((i % 9) + 0.5)) / 9, -(box.y + (box.h * (Math.floor(i / 9) + 0.5)) / 9)]);
-      const high = [...under.round([box.x, -box.y - box.h, box.x + box.w, -box.y])].filter((part) => places.filter(([x, y]) => covers(part, x, y)).length > 40).reduce((most, part) => Math.max(most, topOf(part)), flat.z);
+      const high = climb([...under.round([box.x, -box.y - box.h, box.x + box.w, -box.y])].filter((part) => places.filter(([x, y]) => covers(part, x, y)).length > 40), flat.z);
       if (high > flat.z) this.raised.set(key, high - flat.z);
     }
   }
@@ -393,7 +422,7 @@ export class Content {
 
   private tallOf = ({ part, ghost }: Entry) => {
     if (!part || ghost) return 1;
-    const own = part.thickness, is = (this.changeOf(part)?.thickness ?? own) + (this.raised.get(part.id) ?? 0);
+    const own = part.thickness, is = (this.changeOf(part)?.thickness ?? own) + this.stepOf(part);
     return is === own ? 1 : is / Math.max(1e-6, own);
   };
   private wantedAlpha = (entry: Entry) => (entry.ghost ? WAITING : 1) * (this.hidden.has(entry.layer) ? 0 : this.faded.has(entry.layer) ? 0.16 : 1);
@@ -478,7 +507,7 @@ export class Content {
     const placed: LineItem[] = this.drawnLines.map(({ line, ghost, cut, length, dash }) => {
       const end = cut ? { from: cut.noteId, to: cut.noteId } : this.ends.get(line.id), [z0, z1] = line.zEnds ?? [line.z, line.z];
       const under = cut?.solidIds[0], part = under ? this.parts.get(under) : undefined, layer = this.layerOfPart.get(under ?? "") ?? GROUND;
-      const lift = part ? this.lift(part) + ((this.changeOf(part)?.thickness ?? part.thickness) - part.thickness) + (this.raised.get(part.id) ?? 0) : 0;
+      const lift = part ? this.lift(part) + ((this.changeOf(part)?.thickness ?? part.thickness) - part.thickness) + this.stepOf(part) : 0;
       const a = this.endMove(end?.from, layer), b = this.endMove(end?.to, layer), over = z0 + a[2] - z1 - b[2];
       // Between layers a line comes down onto the top of the lower note, not behind it.
       if (!cut && this.spread && this.layerOfNote.get(end?.from ?? "") !== this.layerOfNote.get(end?.to ?? "")) (over > 0 ? b : a)[2] += this.spread * this.heightOf(over > 0 ? end?.to : end?.from);
@@ -763,8 +792,12 @@ export class Content {
   private readonly plans = new WeakMap<Shape, P[]>();
   /** Where the part has something, low and high, as it stands now: an L has nothing at one corner of its box (corners). */
   rim(part: Part): V3[] {
-    const { shape } = part, { min, max, positions: at } = shape, box = this.corners(new Set(part.noteIds));
+    const { shape } = part, box = this.corners(new Set(part.noteIds));
     const [low, high] = [Math.min, Math.max].map((most) => [0, 1, 2].map((i) => most(...box.map((p) => p[i]))));
+    return this.planOf(shape).flatMap(([x, y]) => [low[2], high[2]].map((z): V3 => [low[0] + x * (high[0] - low[0]), low[1] + y * (high[1] - low[1]), z]));
+  }
+  private planOf(shape: Shape): P[] {
+    const { min, max, positions: at } = shape;
     let plan = this.plans.get(shape);
     if (!plan) {
       // Each corner once, as shares of the box: the part may be on its way to another place or size.
@@ -772,7 +805,7 @@ export class Content {
       for (let i = 0; i < at.length; i += 3) seen.set(`${at[i]} ${at[i + 1]}`, [share(i, 0), share(i, 1)]);
       this.plans.set(shape, (plan = [...seen.values()]));
     }
-    return plan.flatMap(([x, y]) => [low[2], high[2]].map((z): V3 => [low[0] + x * (high[0] - low[0]), low[1] + y * (high[1] - low[1]), z]));
+    return plan;
   }
 
   /**

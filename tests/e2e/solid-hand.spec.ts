@@ -5,7 +5,7 @@ test.use({ viewport: { width: 1200, height: 800 }, launchOptions: async ({ brows
 
 const still = (page: Page) => page.waitForFunction(() => { const { engine, view } = (window as any).harness; return document.querySelector<HTMLElement>(".sbv")?.dataset.state === "still" && engine.builds > 0 && view.opened && !view.anim; });
 /** Two yellow notes joined by a line, as a new slate has them, one of them raised; looked at from low down. */
-const open = async (page: Page, camera: { tilt: number; turn: number; half?: number }) => {
+const open = async (page: Page, camera: { tilt: number; turn: number; half?: number; x?: number; y?: number; z?: number }) => {
   await page.goto("/tests/harness/solid-view/index.html?bare&wait");
   await page.waitForFunction(() => (window as any).harness?.ready);
   await page.evaluate(() => {
@@ -14,7 +14,7 @@ const open = async (page: Page, camera: { tilt: number; turn: number; half?: num
     harness.mount();
   });
   await still(page);
-  await page.evaluate((to) => { const { view } = (window as any).harness; view.camera = { ...view.camera, x: 230, y: -220, z: 80, half: 420, ...to }; view.invalidate(); }, camera);
+  await page.evaluate((to) => { const { view } = (window as any).harness; view.camera = { ...view.camera, x: 230, y: -220, z: 80, half: 420, ...to }; view.invalidate(); return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(null)))); }, camera);
   await still(page);
 };
 /** How much of the two walls of a note that can be seen is there: the share of places on them, as it stands now, that are yellow on the screen. */
@@ -102,4 +102,20 @@ test("seen from low down, a hand raises a note and lets it down again: it stays 
   await page.mouse.up();
   await still(page);
   expect(await now()).toEqual([x, y, 0]);
+});
+
+test("seen from the side the shadows are there for all that is in the picture, high or far back", async ({ page }) => {
+  for (const [tilt, far] of [[60, 160], [76, 500], [86, 1000]]) for (const turn of [0, 142, 250]) {
+    // The lower note is so far behind the place that is looked at, still in the picture.
+    const t = (turn * Math.PI) / 180;
+    await open(page, { tilt, turn, half: 160, x: 100 + Math.sin(t) * far, y: -368 - Math.cos(t) * far, z: 0 });
+    const out = await page.evaluate(() => {
+      const { view } = (window as any).harness, { scene, content } = view, { shadow } = scene.sun, seen: number[] = [];
+      const through = (camera: any, [x, y, z]: number[]) => { const m = camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse).elements, w = m[3] * x + m[7] * y + m[11] * z + m[15]; return [0, 1, 2].map((i) => (m[i] * x + m[i + 4] * y + m[i + 8] * z + m[i + 12]) / w); };
+      for (const p of content.corners() as number[][]) if (through(scene.camera, p).every((v) => Math.abs(v) < 1)) seen.push(Math.max(...through(shadow.camera, p).map(Math.abs)));
+      return { seen: seen.length, most: Math.max(0, ...seen) };
+    });
+    expect(out.seen).toBeGreaterThan(1);
+    expect(out.most, `tilt ${tilt}, turn ${turn}, ${out.seen} corners in sight`).toBeLessThanOrEqual(1);
+  }
 });

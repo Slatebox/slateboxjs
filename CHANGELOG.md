@@ -12,8 +12,10 @@
   slate again. A shot may go round and under the slate and bring its own light and space; notes have their words on both sides.
   A board lies as a plate under its name: a host says where it draws one with a `box` (`x`, `y`, `width`, `height`) on
   `creative` or `boards.<id>`, which is not stored.
-  Seen from the side (tilted past 66 degrees), a note that is dragged up or down is raised or lowered, with its height and a
-  line to the floor beside it, and across it moves along the screen; seen from above it moves over the floor.
+  A note that is dragged moves over the floor and keeps its height. Only when the floor is seen nearly edge-on (tilted 78
+  degrees or more) does a hand that goes up or down raise or lower it, with its height and a line to the floor beside it, and
+  across it moves along the screen. A note is drawn as high as its number, whatever stands beside it, but for a small step
+  (at most 8 units over what it is painted over, 32 in a pile) where two tops would lie in one plane.
 - Notes keep `solidKind`, `solidThickness`, `solidDepth`, `solidBase` and `solidForm`, and a slate keeps `space3d`; plans carry
   them as `solid` and `space3d`. The 2D canvas draws as before. Nothing of 3D is fetched by a page that does not import it,
   but for a small file that comes with a live room, which keeps an undo from taking these fields away.

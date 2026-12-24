@@ -3,7 +3,7 @@ import { plainContainerBackground } from "../../core/containerBackground";
 import { formatLength, hasRealSize, parseLength, SOLID_LIMITS } from "../units";
 import type { Cut, Margins, SlateOperation, SolidCast, SolidGhost, SolidPeer, SolidShot, SolidView, SolidViewOptions, ViewBox, ViewName, ViewProblem } from "../types";
 import {
-  angleOf, between, dot, axes, fitPoints, FLAT, frameOf, lookAt, nearestTurn, onLevel, onWall, orbit, pan, pivotBy, pivotOn, project, ray, SIDE_TILT, straight, unitsPerPixel, ZOOM, zoomAt, type CameraState, type Screen, type V3,
+  angleOf, between, dot, axes, EDGE_TILT, fitPoints, FLAT, frameOf, lookAt, nearestTurn, onLevel, onWall, orbit, pan, pivotBy, pivotOn, project, ray, SIDE_TILT, straight, unitsPerPixel, ZOOM, zoomAt, type CameraState, type Screen, type V3,
 } from "./camera";
 import { shapePathAt } from "../../core/ShapeRegistry";
 import { shapeOf } from "./notes";
@@ -60,7 +60,7 @@ interface Drag {
   perPixel?: number;
   next?: number | null;
   dx?: number; dy?: number;
-  /** Seen from the side: the way over the floor that is to the right on the screen, and the note whose height is told with the height it had. Its new one, once it has one. */
+  /** With the floor nearly edge-on: the way over the floor that is to the right on the screen, and the note whose height is told with the height it had. Its new one, once it has one. */
   side?: { along: V3; lead: string; was: number | undefined };
   base?: number;
 }
@@ -581,9 +581,9 @@ export class View implements SolidView {
   private showHandles() {
     const subject = this.editable ? this.subject() : null, held = this.drag && this.drag.kind !== "orbit" && this.drag.kind !== "pan" && this.drag.kind !== "move" ? this.drag.kind : null;
     const { drag } = this;
-    if (this.editable && drag?.kind === "move" && drag.side && drag.base !== undefined) {
-      const label = `Raised ${this.length(drag.base)}`;
-      this.handles.set({ kind: "thickness", value: 0, canRaise: true, label, name: "", baseValue: drag.base, baseLabel: label, bare: true }, "base");
+    if (this.editable && drag?.kind === "move" && drag.side?.was !== undefined) {
+      const base = drag.base ?? drag.side.was, label = `Raised ${this.length(base)}`;
+      this.handles.set({ kind: "thickness", value: 0, canRaise: true, label, name: "", baseValue: base, baseLabel: label, bare: true }, "base");
       return;
     }
     if (!subject || drag?.kind === "move") { this.handles.set(null, null); return; }
@@ -596,7 +596,7 @@ export class View implements SolidView {
 
   /** Beside the chosen thing, on the side that is clear of it; nowhere when the camera looks almost straight down. */
   private handlePlace() {
-    const { drag } = this, lead = drag?.base === undefined ? undefined : drag.side?.lead, s = this.camera;
+    const { drag } = this, held = drag?.side?.was, lead = held === undefined ? undefined : drag!.side!.lead, s = this.camera;
     const subject = !this.editable ? null : lead === undefined ? this.subject() : { part: this.content.partOf(lead), cut: undefined };
     if (!subject || s.tilt < 14 || s.rise < 0.5) return null;
     let corners: V3[], low: number, high: number;
@@ -613,7 +613,7 @@ export class View implements SolidView {
       low = Math.min(...corners.map((c) => c[2])); high = Math.max(...corners.map((c) => c[2]));
     }
     const side = (left: boolean) => corners.reduce((best, c) => { const a = dot(c, axes(s).right), b = dot(best, axes(s).right); return left ? (a < b ? c : best) : a > b ? c : best; });
-    const floor = low - (lead === undefined ? subject.cut ? 0 : this.value("base") : drag!.base!);
+    const floor = low - (lead === undefined ? subject.cut ? 0 : this.value("base") : drag!.base ?? held!);
     const spot = (left: boolean) => { const c = side(left), [a, b, under] = [low, high, floor].map((z) => project(s, this.screen, [c[0], c[1], z])); return { x: a.x, low: a.y, high: b.y, left, floor: under.y }; };
     const right = spot(false);
     return right.x > this.screen.width - 120 ? spot(true) : right;
@@ -727,7 +727,8 @@ export class View implements SolidView {
   }
 
   private moveBy(ids: string[], dx: number, dy: number, gesture: boolean, base?: number) {
-    const high = base === undefined ? undefined : this.content.heights(ids, base), operations = this.movePlan(ids, dx, dy, high);
+    // One that is let go wholly under a raised note stays there, and is not on top of it from now on.
+    const high = new Map([...(dx || dy ? this.content.settling(ids, dx, dy) : []), ...(base === undefined ? [] : this.content.heights(ids, base))]), operations = this.movePlan(ids, dx, dy, high);
     if (operations.length) this.show(ids, dx, dy, base);
     // A plan holds 50 changes.
     for (let i = 0; i < operations.length; i += 50) this.edit(`${dx || dy ? "Move" : "Raise"} the note${ids.length > 1 ? "s" : ""}`, operations.slice(i, i + 50), gesture);
@@ -754,7 +755,7 @@ export class View implements SolidView {
       this.tellPointer(at);
       return;
     }
-    // Seen from the side a pixel is many units over the floor, so a hand that goes up lifts what it holds.
+    // With the floor nearly edge-on a pixel is many units over it, so a hand that goes up lifts what it holds.
     const on = onWall(sight, drag.from!, side.along);
     if (!on) return;
     let [across, up] = event.shiftKey ? (Math.abs(on.across) > Math.abs(on.up) ? [on.across, 0] : [0, on.up]) : straight(on.across, on.up, STRAY * unitsPerPixel(this.camera, this.screen));
@@ -904,7 +905,7 @@ export class View implements SolidView {
     drag.ids = this.together(drag.ids);
     // The camera may have gone on since the note was pressed: what is under that place now is what is held.
     const sight = this.sight(drag), from = drag.from!;
-    if (camera.tilt <= SIDE_TILT) { drag.from = onLevel(sight, from[2]) ?? from; return; }
+    if (camera.tilt < EDGE_TILT) { drag.from = onLevel(sight, from[2]) ?? from; return; }
     const along = axes(camera).right, on = onWall(sight, from, along), held = drag.found!.ids[0], lead = content.carrier(held, new Set(drag.ids)) ?? held;
     if (on) drag.from = [from[0] + along[0] * on.across, from[1] + along[1] * on.across, from[2] + on.up];
     drag.side = { along, lead, was: content.changes.get(lead)?.base ?? content.baseOf(lead) };

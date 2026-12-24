@@ -600,7 +600,9 @@ export class SolidScene {
     this.sun.castShadow = this.shadows && this.solid.visible;
     floor.visible = this.sun.castShadow && share > 0.001;
     if (!floor.visible) return;
-    const seen = s.half * Math.max(1, this.screen.width / this.screen.height) * 1.5, whole = Math.max(reach.max[0] - reach.min[0], reach.max[1] - reach.min[1]) / 2 + (reach.max[2] - reach.min[2]) + 40;
+    // (from the side the picture reaches further over the floor than it is wide, and what is high stands far from what is behind it)
+    const tilt = (s.tilt * Math.PI) / 180, high = Math.max(Math.abs(reach.max[2] * s.rise - s.z), Math.abs(reach.min[2] * s.rise - s.z)), deep = (s.half + high * Math.sin(tilt)) / Math.max(0.05, Math.cos(tilt));
+    const seen = Math.max(s.half * Math.max(1, this.screen.width / this.screen.height) * 1.5, deep * 1.05), whole = Math.max(reach.max[0] - reach.min[0], reach.max[1] - reach.min[1]) / 2 + (reach.max[2] - reach.min[2]) + 40;
     const size = Math.min(whole * 1.45, 1.3 ** Math.ceil(Math.log(seen) / Math.log(1.3)));
     const all = size >= whole * 1.4, middle = (i: 0 | 1) => (reach.min[i] + reach.max[i]) / 2, snap = size / 4;
     const x = all ? middle(0) : Math.round(s.x / snap) * snap, y = all ? middle(1) : Math.round(s.y / snap) * snap, tall = Math.max(1, reach.max[2] * s.rise), low = reach.min[2] * s.rise;
