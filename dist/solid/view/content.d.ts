@@ -71,8 +71,10 @@ export declare class Content {
     hidden: Set<string>;
     faded: Set<string>;
     spread: number;
-    /** Words and edges are left out of a very large slate. */
+    /** A very large slate: its edges are left out, and the words that are too small to read or out of sight. */
     plain: boolean;
+    /** For a presentation, which has its own way with drawings and with what lies on what (solid-bodies.ts). */
+    talk: boolean;
     notes: Map<string, {
         look: NoteLook;
         words: Words | null;
@@ -91,13 +93,15 @@ export declare class Content {
         to: string;
         label?: string;
         share: number;
-        size: number;
+        size: number; /** 1: dashes, 2: dots. */
+        dash?: number;
     }>;
     drawnLines: Array<{
         line: SolidLine;
         ghost: boolean;
         cut?: Cut;
         length: number;
+        dash?: number;
     }>;
     private readonly polygons;
     readonly words: Atlas;
@@ -111,7 +115,7 @@ export declare class Content {
     fontsArrived(): void;
     /** The slate's notes as they are drawn, those in `changed` (or all) read again. */
     read(slate: StoredSlate, changed?: string[]): void;
-    /** The same reading, a note at a time and before there is a build: what read() then finds done it does not do again. */
+    /** The same reading, a note at a time and before there is a build: what read() then finds done it does not do again. Its pictures are asked for now, so that they are there when they are wanted. */
     reading(slate: StoredSlate): Generator<void, void, unknown>;
     private readOne;
     private readEnds;
@@ -146,6 +150,26 @@ export declare class Content {
     private changeOf;
     private moveOf;
     private placeOf;
+    /** Where each note comes in the slate's order of painting. */
+    private ranks;
+    private rankOf;
+    /** How much higher than its number says a thing is drawn, by part, flat entry or sheet: what the canvas paints over another is over it here, too, and never lost inside it. */
+    private raised;
+    /** The slate has changed since, or a drawing's picture was not there yet. */
+    private unpiled;
+    /** The dashes of a border that is painted on the solid's top (strokeOf). */
+    private dashed;
+    /** The sheet of a drawing whose lines, words and shades lie on its pieces and round them; and of a shape with lines inside its outline, or past its pieces: a can's rim, a page's fold. */
+    private sheetOf;
+    /**
+     * Has everything over what it is painted over. A solid whose height is nobody's number gets taller until it is; words,
+     * pictures and what a drawing has beside its pieces lie on the highest thing under them.
+     */
+    piling(): Generator<undefined, void, unknown>;
+    private pileUp;
+    private piles;
+    /** Someone sees it. The first picture is flat, where no height shows: they are worked out after it (View.open). */
+    shown: boolean;
     private tallOf;
     private wantedAlpha;
     private alphaOf;
@@ -188,8 +212,14 @@ export declare class Content {
     private sourceOf;
     /** The words on a line: a small plate in the background's color that faces the reader. */
     private label;
-    /** What stands in the way now: → the nearest solid along a line of sight, for many of them in one picture. */
-    sights(rise: number): (sight: {
+    /** What stands in the way now: → the nearest solid along the line of sight through a place on the screen, for many of them in one picture. `on`: where a point is on it. */
+    sights(rise: number, on: (p: V3) => {
+        x: number;
+        y: number;
+    }, { width, height }: {
+        width: number;
+        height: number;
+    }): (x: number, y: number, sight: {
         from: V3;
         way: V3;
     }) => Hit | null;
@@ -230,8 +260,9 @@ export declare class Content {
     names(rise: number, eye: P): Generator<{
         id: string;
         name: string;
-        color: string;
-        places: Place[];
+        color: string; /** The first of its places. */
+        first: V3;
+        places: () => Place[];
         own: string[];
         chosen: boolean;
         stays: boolean;
@@ -241,6 +272,8 @@ export declare class Content {
 export declare class Mirror {
     private readonly parts;
     private shapes;
+    /** For a presentation, whose bodies have a light of their own. */
+    talk: boolean;
     private shapeOf;
     /** The shapes of a build, one at a time: take() then finds them made. */
     shaping(build: SolidBuild): Generator<Shape | undefined, void, unknown>;

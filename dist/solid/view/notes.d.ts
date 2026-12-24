@@ -39,6 +39,8 @@ export interface NoteLook extends Box {
     /** Its box has been made as high as its words. */
     grown?: boolean;
 }
+/** The outline a note stores, read as the solids have it (profile.ts): what is there may be anything, and nothing of it throws. */
+export declare const shapeOf: (o: Record<string, any>) => import("../..").ShapeDefinition | undefined;
 export declare function readNote(node: StoredNode): NoteLook;
 type Pen = Pick<CanvasRenderingContext2D, "measureText"> & {
     font: string;

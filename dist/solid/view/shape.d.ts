@@ -9,6 +9,7 @@ export declare const EDGE: {
     readonly corner: 1;
     readonly foot: 2;
     readonly inner: 3;
+    readonly slot: 4;
 };
 /** Numbers to an edge: a (3), b (3), the way out from the part (2), its kind. */
 export declare const EDGE_SIZE = 9;
@@ -16,7 +17,7 @@ export interface Shape {
     key: string;
     /** x, y, z of each vertex. */
     positions: Float32Array;
-    /** Normal as three bytes, then how high up the part it is, 0 to 127. */
+    /** Normal as three bytes, then how high up the part it is, 0 to 127; under 0 on the wall of a hole that is deep for its width: how much light gets to it (makeShape, `deep`). */
     normals: Int8Array;
     indices: Uint32Array;
     /** EDGE_SIZE numbers each. Rims first. */
@@ -27,4 +28,5 @@ export interface Shape {
     min: [number, number, number];
     max: [number, number, number];
 }
-export declare function makeShape(key: string, mesh: PartMesh): Shape;
+/** `deep`: the walls of a hole are dark where little light gets in, so a clock's hands are still seen when its face is thicker than they are wide. */
+export declare function makeShape(key: string, mesh: PartMesh, deep?: boolean): Shape;

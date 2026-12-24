@@ -43,6 +43,8 @@ export declare class Bodies {
     private isArt;
     private path;
     private read;
+    /** An outline as points, and none of it when it cannot be read (svg.js throws on some of those): the note then has no body, and the slate gets up. */
+    private runs;
     private refusals;
     /** Whether the canvas draws none of a note's drawing (core/ArtworkDraw.ts): then this does not either. */
     private refused;

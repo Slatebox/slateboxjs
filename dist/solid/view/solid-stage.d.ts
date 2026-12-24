@@ -171,7 +171,7 @@ export declare class Stage {
     private rehearse;
     private restore;
     private copy;
-    /** Whether every picture in sight is here and may be drawn. */
+    /** Whether every picture in sight is here and may be drawn, but for those that are nowhere. */
     private picturesReady;
     /** The slate was built, for the first time or again: everything is where it was going. */
     changed(): void;

@@ -1,6 +1,7 @@
 import type { Margins, SolidCast, SolidGhost, SolidPeer, SolidShot, SolidView, SolidViewOptions, ViewBox, ViewName, ViewProblem } from "../types";
 import { angleOf, axes, frameOf, lookAt, nearestTurn, project, unitsPerPixel, type CameraState, type Screen } from "./camera";
-import { resolveShapePath, shapePathAt } from "../../core/ShapeRegistry";
+import { shapePathAt } from "../../core/ShapeRegistry";
+import { shapeOf } from "./notes";
 import { Atlas } from "./atlas";
 import { Content } from "./content";
 import { paintFlat, pictureUrls } from "./fills";
@@ -26,7 +27,7 @@ export declare const KIT: {
     cssColor: typeof cssColor;
     pictureUrls: typeof pictureUrls;
     paintFlat: typeof paintFlat;
-    resolveShapePath: typeof resolveShapePath;
+    shapeOf: typeof shapeOf;
     shapePathAt: typeof shapePathAt;
     EVERYDAY: import("./scene").Answers;
     ROW: number;
@@ -46,7 +47,7 @@ export declare const ANGLES: Record<ViewName, {
     turn: number;
     tilt: number;
 }>;
-/** Past so many solids, words and edges are left out. */
+/** Past so many solids, edges are left out, and words that are too small to read. */
 export declare const MOST: {
     laptop: number;
     phone: number;
@@ -78,7 +79,9 @@ export declare class View implements SolidView {
     gone: boolean;
     private opened;
     private wantsPlace;
-    private wantsPaint;
+    private wantsPaint; /** When the wheel last turned, and when words and pictures were last drawn. */
+    private wheeled;
+    private painted;
     private lost;
     dead: boolean;
     private drag;
@@ -135,6 +138,9 @@ export declare class View implements SolidView {
     /** Where the camera is going, or is. */
     private get goal();
     private opening;
+    /** Its first picture is there, and it is about to rise: it does not stand still yet. */
+    private rising;
+    private trips;
     private open;
     /** On the way to another place; a newer call takes over from where this one is. */
     private go;

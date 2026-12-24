@@ -8,8 +8,8 @@ export interface Sign {
     chosen: boolean;
     /** It is there at every angle. */
     stays?: boolean;
-    /** Its places, the best first (none: it is out of sight); left out, only x and y. Asked for only when it is its turn. */
-    spots?: () => Spot[];
+    /** Its places, the best first (none: it is out of sight); left out, only x and y. Asked for only when it is its turn; `free` says whether the names before it leave one of them. */
+    spots?: (free: (spot: Spot) => boolean) => Spot[];
 }
 /** under: the name hangs below the place. */
 export interface Spot {
