@@ -295,9 +295,9 @@ test.describe("presenting", () => {
   });
 
   test("a step with a picture its host will not share stays flat", async ({ page }) => {
-    // There for the canvas to show, and without the word that lets the page read it.
+    // There for the canvas to show, and without the word that lets the page read it (it names another site: with no word at all, Playwright adds one that lets everybody).
     const body = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
-    await page.route("https://example.com/**", (route) => route.fulfill({ contentType: "image/png", body }));
+    await page.route("https://example.com/**", (route) => route.fulfill({ contentType: "image/png", body, headers: { "access-control-allow-origin": "https://another.example" } }));
     await present(page, "slate=picture-notes");
     const ask = (cast: object) => page.evaluate((c) => (window as any).harness.view.prepare({ frame: { x: 0, y: 0, width: 1100, height: 500 }, tilt: 34 }, c), cast);
     expect(await ask({})).toBe(false);
