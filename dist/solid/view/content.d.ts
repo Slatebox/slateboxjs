@@ -136,9 +136,10 @@ export declare class Content {
     private compose;
     /** Other parts are there: the words and pictures that are still theirs stay on them, and the rest go now and not with the next paint, which waits until the view is still. */
     private keepWritten;
-    private origin;
-    title: string;
+    private slate;
     readBoards(slate: StoredSlate): void;
+    /** What the slate says of a board, which is no note: its first one has a place of its own in it. */
+    private boardOf;
     boardBox: (flat: Flat) => {
         x: number;
         y: number;
@@ -229,7 +230,7 @@ export declare class Content {
         from: V3;
         way: V3;
     }, rise?: number) => Hit | null;
-    /** What a person points at: a hole, a part or a flat note. */
+    /** What a person points at: a hole, a part, a flat note or a board. */
     find(sight: {
         from: V3;
         way: V3;

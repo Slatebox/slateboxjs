@@ -33,12 +33,12 @@ export declare function placeSigns(signs: Sign[], widthOf: (name: string) => num
     height: number;
 }, height?: number): Placed[];
 export declare class Signs {
-    private readonly host;
     private readonly height;
     private readonly shown;
     private readonly spare;
     private readonly widths;
     private readonly pen;
+    private readonly host;
     constructor(host: HTMLElement, height: number);
     width: (name: string) => number;
     /** opacity: of the names that come and go with the angle; stay: of the others. */
