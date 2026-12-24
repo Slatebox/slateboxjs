@@ -231,7 +231,7 @@
     "fflate": "0.8.4",
     "gltf-validator": "2.0.0-dev.3.10",
     "jsdom": "^26.1.0",
-    "magic-string": "^0.30.21",
+    "magic-string": "^1.5.2",
     "manifold-3d": "4.0.0",
     "occt-wasm": "5.28.0",
     "react": "^19.3.1",
