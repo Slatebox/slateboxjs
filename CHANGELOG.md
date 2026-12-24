@@ -22,7 +22,8 @@
   presentation, a picture and a file never have any.
   Letting a note go changes no other note: what lies under it, or was under it, keeps the height and the thickness it showed,
   written as its own numbers in the same step. (A larger note pushed under small ones at their height carries them, and they
-  come down when it is pulled away.) With layers apart, no other layer moves either. Of two notes as high as each other, the
+  come down when it is pulled away.) A finger that lies on a note moves it, also close to its arrows, and two fingers
+  never change a note. With layers apart, no other layer moves either. Of two notes as high as each other, the
   one painted later is seen where they share a place, and one in somebody's hand before all; what stands before them hides
   them both. That goes for see-through notes, too: the one in front shows whole, without the rims and words of one under it.
 - Notes keep `solidKind`, `solidThickness`, `solidDepth`, `solidBase` and `solidForm`, and a slate keeps `space3d`; plans carry

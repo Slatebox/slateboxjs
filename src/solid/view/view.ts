@@ -636,6 +636,11 @@ export class View implements SolidView {
       corners = this.content.rim(subject.part!);
       low = Math.min(...corners.map((c) => c[2])); high = Math.max(...corners.map((c) => c[2]));
     }
+    // A finger can't tell a note from the arrows beside it when it is smaller than one of them.
+    if (this.finger && lead === undefined) {
+      const seen = corners.flatMap(([x, y]) => [low, high].map((z) => project(s, this.screen, [x, y, z]))), wide = (key: "x" | "y") => Math.max(...seen.map((p) => p[key])) - Math.min(...seen.map((p) => p[key]));
+      if (Math.max(wide("x"), wide("y")) < 28) return null;
+    }
     const side = (left: boolean) => corners.reduce((best, c) => { const a = dot(c, axes(s).right), b = dot(best, axes(s).right); return left ? (a < b ? c : best) : a > b ? c : best; });
     const floor = low - (lead === undefined ? subject.cut ? 0 : this.value("base") : drag!.base ?? held!);
     const spot = (left: boolean) => { const c = side(left), [a, b, under] = [low, high, floor].map((z) => project(s, this.screen, [c[0], c[1], z])); return { x: a.x, low: a.y, high: b.y, left, floor: under.y }; };
@@ -646,13 +651,22 @@ export class View implements SolidView {
   /** A step is 5 units, or 1 mm when there is a real size. */
   private step() { const { mmPerUnit } = this.content.space; return hasRealSize({ mmPerUnit: mmPerUnit ?? undefined }) ? 1 / mmPerUnit! : STEP_UNITS; }
 
-  private grab(kind: HandleKind, event: PointerEvent) {
-    const subject = this.subject();
-    if (!subject || !this.editable) return;
+  /** An arrow is pressed. → false: it is not the arrow that was meant. */
+  private grab(kind: HandleKind, event: PointerEvent): boolean {
+    const subject = this.subject(), at = this.spot(event);
+    if (!subject || !this.editable) return false;
+    if (event.pointerType === "touch") {
+      // The browser gives an arrow every finger that comes near it, also one that lies on the note beside it: that one is there to move the note.
+      const { x, y, width, height } = (event.currentTarget as Element).getBoundingClientRect(), beside = Math.hypot(event.clientX - x - width / 2, event.clientY - y - height / 2) > width / 2 + 7;
+      if (beside || this.content.find(this.sight(at), this.camera.rise)?.ids.some((id) => this.content.selected.has(id))) { this.down(event); return false; }
+      if (this.fingers(event, at)) return false;
+    }
+    if (this.drag) return false;
     const tilt = (this.camera.tilt * Math.PI) / 180, ids = subject.cut ? [subject.cut.noteId] : subject.part!.noteIds;
     this.anim = null;
     this.drag = { kind, pointer: event.pointerId, x: event.clientX, y: event.clientY, started: false, ids, value: this.value(kind), perPixel: unitsPerPixel(this.camera, this.screen) / Math.max(0.2, Math.sin(tilt)) };
     this.capture(event);
+    return true;
   }
 
   private limit(kind: HandleKind, value: number): number | null {
@@ -882,17 +896,24 @@ export class View implements SolidView {
 
   private stop() { if (this.anim) { const { done } = this.anim; this.anim = null; done(); } }
 
+  /** The last press was a finger's. */
+  private finger = false;
+  /** One more finger is down, wherever. → true: there are two, which move the slate and never a note: what the first one had begun is taken back. */
+  private fingers(event: PointerEvent, at: { x: number; y: number }): boolean {
+    this.finger = true;
+    this.touches.set(event.pointerId, at);
+    this.capture(event);
+    if (this.touches.size === 2) { this.dropDrag(); this.stop(); this.pinch = this.spanOf(); }
+    return this.touches.size > 1;
+  }
+
   private down = (event: PointerEvent) => {
     if (this.gone || this.dead || !this.opened) return;
     const at = this.spot(event), touch = event.pointerType === "touch";
     this.turned = false;
     this.root.focus({ preventScroll: true });
-    if (touch) {
-      this.touches.set(event.pointerId, at);
-      this.capture(event);
-      if (this.touches.size === 2) { this.dropDrag(); this.stop(); this.pinch = this.spanOf(); return; }
-      if (this.touches.size > 2) return;
-    }
+    this.finger = touch;
+    if (touch && this.fingers(event, at)) return;
     if (this.drag) return;
     const found = this.content.find(this.sight(at), this.camera.rise), base = { pointer: event.pointerId, x: at.x, y: at.y, started: false, ids: found?.ids ?? [], found: found ?? undefined };
     const chosen = Boolean(found?.ids.some((id) => this.content.selected.has(id)));

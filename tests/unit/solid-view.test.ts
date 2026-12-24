@@ -734,6 +734,80 @@ describe("handles", () => {
     expect(scene.lines[0].from[2]).toBeCloseTo(line + grown);
     expect(item("queue").at[2]).toBe(0);
   });
+  describe("under a finger", () => {
+    const finger = (pointerId = 1) => ({ pointerId, pointerType: "touch" });
+    /** With its arrow drawn at this place. */
+    const ready = async () => {
+      const all = await mount();
+      all.view.select(["web"]);
+      await settle();
+      const top = knob(all.host, 0), on = (x: number, y: number) => { top.getBoundingClientRect = () => ({ x: x - 14, y: y - 14, width: 28, height: 28 }) as DOMRect; return { x, y }; };
+      const [x, y, z] = all.item("web").at, face = all.at(x + 10, -y + 10, z + all.item("web").shape!.max[2]);
+      return { ...all, top, arrow: on, face };
+    };
+    it("changes the thickness by its arrow", async () => {
+      const { top, arrow, fire, on } = await ready(), p = arrow(1100, 700);
+      fire("pointerdown", p, { ...finger(), on: top });
+      fire("pointermove", { x: p.x, y: p.y - 60 }, finger());
+      fire("pointerup", { x: p.x, y: p.y - 60 }, finger());
+      expect(on.onEdit.mock.lastCall![0].operations[0].changes.solid.thickness).toBeGreaterThan(40);
+    });
+    it("moves the note when it lies on the note, though the browser takes it for the arrow", async () => {
+      const { top, arrow, face, fire, on, item } = await ready();
+      arrow(face.x + 10, face.y);
+      fire("pointerdown", face, { ...finger(), on: top });
+      for (const more of [20, 60]) fire("pointermove", { x: face.x + more, y: face.y + more }, finger());
+      await settle();
+      expect(item("web").tall).toBe(1);
+      fire("pointerup", { x: face.x + 60, y: face.y + 60 }, finger());
+      expect(Object.keys(on.onEdit.mock.lastCall![0].operations[0].changes).sort()).toEqual(["x", "y"]);
+      // Two quick taps there don't give it another thickness either.
+      const { length } = on.onEdit.mock.calls;
+      top.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      expect(on.onEdit.mock.calls.length).toBe(length);
+    });
+    it("leaves the thickness when it comes down beside the arrow and beside the note", async () => {
+      const { top, arrow, fire, on } = await ready(), p = arrow(1100, 700);
+      fire("pointerdown", { x: p.x + 30, y: p.y }, { ...finger(), on: top });
+      fire("pointermove", { x: p.x + 30, y: p.y - 60 }, finger());
+      fire("pointerup", { x: p.x + 30, y: p.y - 60 }, finger());
+      expect(on.onEdit).not.toHaveBeenCalled();
+    });
+    it("moves the slate with a second one, wherever the two are, and takes back what the first had begun", async () => {
+      for (const [first, second] of [["arrow", "floor"], ["note", "floor"], ["floor", "arrow"]] as const) {
+        const { view, top, arrow, face, fire, on, item } = await ready(), said = `${first}, then ${second}`, before = [...item("web").at, item("web").tall], places = { arrow: arrow(1100, 700), note: face, floor: { x: 60, y: 740 } };
+        const press = (id: number, what: keyof typeof places) => fire("pointerdown", places[what], { ...finger(id), ...(what === "arrow" && { on: top }) }), from = places[first];
+        press(1, first);
+        fire("pointermove", { x: from.x, y: from.y - 40 }, finger(1));
+        await settle();
+        if (first !== "floor") expect([...item("web").at, item("web").tall], said).not.toEqual(before);
+        press(2, second);
+        const { half } = view.camera;
+        fire("pointermove", { x: from.x + (first === "floor" ? -50 : 100), y: from.y - 40 }, finger(1));
+        await settle();
+        expect([...item("web").at, item("web").tall], said).toEqual(before);
+        expect(view.camera.half, said).toBeLessThan(half);
+        fire("pointerup", from, finger(1));
+        fire("pointermove", { x: 300, y: 300 }, finger(2));
+        fire("pointerup", { x: 300, y: 300 }, finger(2));
+        expect(on.onEdit, said).not.toHaveBeenCalled();
+        view.destroy();
+      }
+    });
+    it("is offered no arrows for a note smaller than they are", async () => {
+      const { view, host, root, face, fire } = await ready(), shown = () => !host.querySelector(".sbv-handles")!.classList.contains("sbv-hide");
+      const far = async (times: number) => { for (let i = 0; i < times; i++) { root.dispatchEvent(new WheelEvent("wheel", { deltaY: 400, ctrlKey: true, bubbles: true, cancelable: true, clientX: face.x, clientY: face.y })); await settle(); } };
+      await far(12);
+      const px = 200 * (SCREEN.height / 2 / view.camera.half);
+      expect(px).toBeLessThan(28);
+      expect(shown()).toBe(true);
+      fire("pointerdown", { x: 5, y: 5 }, finger());
+      fire("pointercancel", { x: 5, y: 5 }, finger());
+      view.select([]); view.select(["web"]);
+      await settle();
+      expect(shown()).toBe(false);
+    });
+  });
   it("raises a note, and a double click rests it again", async () => {
     const { host, view, fire, on } = await mount();
     view.select(["web"]);

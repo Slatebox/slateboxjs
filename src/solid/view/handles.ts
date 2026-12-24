@@ -19,7 +19,8 @@ export interface HandlePlace {
 export interface HandleState { kind: "thickness" | "depth"; canRaise: boolean; label: string; /** For a screen reader. */ value: number; name: string; baseLabel: string; baseValue: number; /** Only its height is told, while the note itself is in the hand. */ bare?: boolean }
 
 export interface HandleEvents {
-  grab(kind: HandleKind, event: PointerEvent): void;
+  /** → false: the press was not meant for the arrow. */
+  grab(kind: HandleKind, event: PointerEvent): boolean;
   /** Up or down one step, or (null) back to automatic. */
   nudge(kind: HandleKind, steps: number | null, large: boolean): void;
   /** What was typed; false when it is no length. */
@@ -50,12 +51,13 @@ export class Handles {
 
   private knob(arrow: keyof typeof ARROW, kind: () => HandleKind): HTMLButtonElement {
     const el = make("button", "sbv-knob", this.box);
+    let meant = true;
     el.type = "button";
     el.setAttribute("role", "slider");
     el.setAttribute("aria-orientation", "vertical");
     el.innerHTML = `<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ARROW[arrow]}"/></svg>`;
-    el.addEventListener("pointerdown", (event) => { if (event.button) return; event.preventDefault(); event.stopPropagation(); el.focus({ preventScroll: true }); this.events.grab(kind(), event); });
-    el.addEventListener("dblclick", (event) => { event.stopPropagation(); this.events.nudge(kind(), null, false); });
+    el.addEventListener("pointerdown", (event) => { if (event.button) return; event.preventDefault(); event.stopPropagation(); el.focus({ preventScroll: true }); meant = this.events.grab(kind(), event); });
+    el.addEventListener("dblclick", (event) => { event.stopPropagation(); if (meant) this.events.nudge(kind(), null, false); });
     el.addEventListener("keydown", (event) => {
       const steps = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 1, PageDown: -1 }[event.key];
       if (!steps) return;
