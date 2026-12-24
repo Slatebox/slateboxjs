@@ -15,6 +15,8 @@ export class Player {
   private finger: CDPSession | null = null;
   /** After every step (a picture, say). */
   after?: () => Promise<unknown>;
+  /** Something to do in the middle of a drag, as a picture. */
+  midway?: () => Promise<unknown>;
   /** Where the slate in 3D is in the window. */
   room = { left: 0, top: 0, right: 1200, bottom: 800 };
   constructor(readonly page: Page, /** What such a page says anyway. */ private readonly usual = /^$/) {
@@ -81,6 +83,7 @@ export class Player {
         if (step.touch) await this.touch("touchMove", [{ x, y }]); else await mouse.move(x, y);
         if (step.style !== "flick") await rest();
         if (step.theirs && i === middle) await this.theirs(step.theirs);
+        if (i === middle) await this.midway?.();
       }
       if (step.touch) await this.touch("touchEnd", []); else await mouse.up();
       return this.told(await this.call("end"));

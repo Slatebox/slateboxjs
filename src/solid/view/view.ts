@@ -13,6 +13,7 @@ import { CSS, make, put } from "./css";
 import { paintFlat, pictureUrls } from "./fills";
 import { parseArtwork } from "../../operations/artwork-sanitize";
 import { Grid } from "./grid";
+import type { Kept } from "./drop";
 import { Handles, type HandleKind } from "./handles";
 import { cssColor, lightness, lookOf } from "./look";
 import { Peers } from "./peers";
@@ -723,11 +724,16 @@ export class View implements SolidView {
     return all.filter((id) => !content.noteOf(id)?.options.isLocked);
   }
 
-  private movePlan(ids: string[], dx: number, dy: number, base?: Map<string, number>): SlateOperation[] {
-    return ids.flatMap((id) => {
-      const note = this.content.noteOf(id), high = base?.get(id), changes = note && { ...((dx || dy) && { x: round(note.x + dx), y: round(note.y - dy) }), ...(high !== undefined && { solid: { base: high } }) };
+  /** `solid`: the numbers of these notes and of others that go with it. */
+  private movePlan(ids: string[], dx: number, dy: number, solid: Map<string, Kept>): SlateOperation[] {
+    const plan = ids.flatMap((id) => {
+      const note = this.content.noteOf(id), own = solid.get(id), changes = note && { ...((dx || dy) && { x: round(note.x + dx), y: round(note.y - dy) }), ...(own && { solid: own }) };
       return changes && Object.keys(changes).length && !note.options.isLocked ? [{ kind: "update_nodes" as const, target: { ids: [id] }, changes }] : [];
     });
+    // Those that only keep what they show: all with the same numbers in one change.
+    const same = new Map<string, string[]>();
+    for (const [id, own] of solid) if (!ids.includes(id) && !this.content.noteOf(id)?.options.isLocked) { const key = JSON.stringify(own); same.set(key, [...(same.get(key) ?? []), id]); }
+    return [...plan, ...[...same].map(([own, ids]) => ({ kind: "update_nodes" as const, target: { ids }, changes: { solid: JSON.parse(own) } }))];
   }
 
   private snapped(id: string, dx: number, dy: number): { dx: number; dy: number } {
@@ -738,8 +744,10 @@ export class View implements SolidView {
   }
 
   private moveBy(ids: string[], dx: number, dy: number, gesture: boolean, base?: number) {
-    // One that is let go wholly under a raised note stays there, and is not on top of it from now on.
-    const high = new Map([...(dx || dy ? this.content.settling(ids, dx, dy) : []), ...(base === undefined ? [] : this.content.heights(ids, base))]), operations = this.movePlan(ids, dx, dy, high);
+    // What is over it or under it now, and how thick each of them is, stays as it was seen.
+    const high = base === undefined ? undefined : this.content.heights(ids, base), solid = this.content.kept(ids, dx, dy, high);
+    for (const [id, to] of high ?? []) solid.set(id, { ...solid.get(id), base: to });
+    const operations = this.movePlan(ids, dx, dy, solid);
     if (operations.length) this.show(ids, dx, dy, base);
     // A plan holds 50 changes.
     for (let i = 0; i < operations.length; i += 50) this.edit(`${dx || dy ? "Move" : "Raise"} the note${ids.length > 1 ? "s" : ""}`, operations.slice(i, i + 50), gesture);

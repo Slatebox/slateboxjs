@@ -96,7 +96,7 @@ else for (const seed of PLAY_CASE ? [0] : PLAY_SEED ? PLAY_SEED.split(/[ ,]+/).m
   await player.start();
   // (a case can be looked at: a picture after every step)
   let shots = 0;
-  if (PLAY_SHOTS) { mkdirSync(PLAY_SHOTS, { recursive: true }); player.after = async () => { await page.screenshot({ path: join(PLAY_SHOTS, `${String(shots++).padStart(2, "0")}.png`) }); }; }
+  if (PLAY_SHOTS) { mkdirSync(PLAY_SHOTS, { recursive: true }); player.after = player.midway = async () => { await page.screenshot({ path: join(PLAY_SHOTS, `${String(shots++).padStart(2, "0")}.png`) }); }; }
   const { all, done } = await player.play(one, { on: Boolean(PLAY_CASE) });
   if (!all.length) { expect(done, "it did something").toBeGreaterThanOrEqual(PLAY_CASE ? 0 : 5); return; }
   await page.screenshot({ path: test.info().outputPath("wonky.png") });

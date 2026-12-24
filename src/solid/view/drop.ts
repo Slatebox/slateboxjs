@@ -1,0 +1,142 @@
+/**
+ * What a drop would change by itself, and the numbers that keep it as it was seen. What a note stands on, and how thick
+ * one is that nobody gave a thickness, follow from which note lies inside which (resolve.ts, THE RULES), so letting one go
+ * may turn others into something else. Pure.
+ */
+import type { Flat, P } from "../types";
+import type { Part } from "./content";
+import type { NoteLook } from "./notes";
+import { insidePolygon } from "./pick";
+import type { Shape } from "./shape";
+import { oneLine } from "../words";
+
+/** For one note: the numbers it is to have from now on; null takes its own height away. */
+export interface Kept { base?: number | null; thickness?: number }
+export interface Slate {
+  parts: Iterable<Part>;
+  flats: Flat[];
+  noteOf(id: string): NoteLook | undefined;
+  /** Whether a line begins or ends at a note. */
+  linked: Set<string>;
+  /** The slate gives a thickness to every note without its own. */
+  even: boolean;
+}
+
+const rings = new WeakMap<Shape, { loops: P[][]; area: number }>();
+/** The outlines of a part's foot, without its holes, and what they hold: the soft strip round the foot follows them (shape.ts). */
+function ringOf(shape: Shape) {
+  let ring = rings.get(shape);
+  if (ring) return ring;
+  const { hem, hemIndices: strip } = shape, next = new Map<number, number>();
+  for (let i = 0; i < strip.length; i += 6) next.set(strip[i], strip[i + 5]);
+  ring = { loops: [], area: 0 };
+  while (next.size) {
+    const loop: P[] = [];
+    for (let [at] = next.keys(), to = next.get(at); to !== undefined; to = next.get(at)) { loop.push([hem[4 * at], hem[4 * at + 1]]); next.delete(at); at = to; }
+    const area = loop.reduce((sum, [x, y], i) => { const [a, b] = loop[(i + 1) % loop.length]; return sum + (x * b - a * y) / 2; }, 0);
+    if (area > 0) { ring.loops.push(loop); ring.area += area; }
+  }
+  rings.set(shape, ring);
+  return ring;
+}
+
+/** What stands, holds and lies as one: a part, all pieces of a drawing, or a flat note. */
+interface Thing { ids: string[]; parts: Part[]; loops: P[][]; area: number; box: [number, number, number, number]; points?: P[]; on?: Thing; mine: boolean; own: boolean; foot: number; thick: number; says: boolean; tied: boolean; group?: string; /** A drawing is never a card. */ drawn: boolean }
+
+/** How exactly a note is asked to lie inside another: a hair less than all of it, and a hair more. What is on the edge is then kept, too. */
+const NEARLY = 0.98, WHOLE = 1.002, EVEN = 0.01;
+
+/** `ids` are let go so far from where they are; `to`: the heights that a hand has given some of them. */
+export function kept(slate: Slate, ids: string[], dx: number, dy: number, to = new Map<string, number>()): Map<string, Kept> {
+  const out = new Map<string, Kept>(), hand = new Set(ids), things: Thing[] = [], byPart = new Map<string, Thing>(), drawings = new Map<string, Thing>(), { linked } = slate;
+  if (!dx && !dy) return out;
+  const notes = (all: string[]) => all.flatMap((id) => slate.noteOf(id)?.options ?? []);
+  const thing = (all: string[], more: Pick<Thing, "parts" | "loops" | "area" | "own" | "foot" | "thick" | "says" | "drawn">): Thing => {
+    const xs = more.loops.flat().map((p) => p[0]), ys = more.loops.flat().map((p) => p[1]), least = (v: number[]) => v.reduce((a, b) => Math.min(a, b), Infinity), most = (v: number[]) => v.reduce((a, b) => Math.max(a, b), -Infinity);
+    const made: Thing = { ids: all, ...more, box: [least(xs), least(ys), most(xs), most(ys)], mine: all.some((id) => hand.has(id)), tied: all.some((id) => linked.has(id)), group: notes(all)[0]?.groupId || undefined };
+    things.push(made);
+    return made;
+  };
+  for (const part of slate.parts) {
+    const { loops, area } = ringOf(part.shape), [x, y] = part.origin, here = loops.map((loop) => loop.map(([a, b]): P => [a + x, b + y])), drawn = /#\d+$/.test(part.id), whole = drawn && drawings.get(part.noteIds[0]);
+    if (whole) {
+      const { box } = whole;
+      for (const [a, b] of here.flat()) { box[0] = Math.min(box[0], a); box[1] = Math.min(box[1], b); box[2] = Math.max(box[2], a); box[3] = Math.max(box[3], b); }
+      whole.parts.push(part); whole.loops.push(...here); whole.area += area;
+      byPart.set(part.id, whole);
+      continue;
+    }
+    const made = thing(part.noteIds, { parts: [part], loops: here, area, own: !part.auto.base, foot: part.base, thick: part.thickness, says: notes(part.noteIds).some((o) => oneLine(o.text)), drawn });
+    byPart.set(part.id, made);
+    if (drawn) drawings.set(part.noteIds[0], made);
+  }
+  for (const flat of slate.flats) {
+    const note = slate.noteOf(flat.noteId);
+    if (!note) continue;
+    const { x, y, w, h, angle } = note, r = (angle * Math.PI) / 180, corner = (a: number, b: number): P => [x + w / 2 + a * w * Math.cos(r) - b * h * Math.sin(r), -(y + h / 2 + a * w * Math.sin(r) + b * h * Math.cos(r))];
+    const made = thing([flat.noteId], { parts: [], loops: [[corner(-0.5, -0.5), corner(0.5, -0.5), corner(0.5, 0.5), corner(-0.5, 0.5)]], area: w * h * (1 - 1e-9), own: note.options.solidBase !== undefined, foot: flat.z, thick: 0, says: Boolean(flat.name), drawn: false });
+    made.on = byPart.get(flat.restsOn ?? "");
+  }
+  const solid = things.filter(({ parts }) => parts.length).sort((a, b) => a.area - b.area);
+  for (const each of solid) each.on = byPart.get(each.parts[0].restsOn ?? each.parts[0].over ?? "");
+
+  /** Whether one goes round the other; `then`: once they are let go. */
+  const round = (outer: Thing, inner: Thing, share: number, then: boolean): boolean => {
+    if (outer === inner || outer.area <= inner.area * (1 + 1e-9)) return false;
+    const by = then ? Number(inner.mine) - Number(outer.mine) : 0, x = by * dx, y = by * dy, [a, b, c, d] = inner.box, [e, f, g, h] = outer.box, mx = (a + c) / 2, my = (b + d) / 2, slack = 0.02 * Math.max(c - a, d - b);
+    if (a + x < e - slack || b + y < f - slack || c + x > g + slack || d + y > h + slack) return false;
+    // (also between its corners: a straight side may run over a notch)
+    inner.points ??= inner.loops.flatMap((loop) => loop.flatMap(([px, py], i): P[] => { const [qx, qy] = loop[(i + 1) % loop.length], n = Math.ceil((16 * Math.hypot(qx - px, qy - py)) / Math.max(1e-6, c - a, d - b)); return Array.from({ length: Math.max(1, n) }, (_, k) => [px + ((qx - px) * k) / n, py + ((qy - py) * k) / n]); }));
+    return inner.points.every(([px, py]) => outer.loops.some((loop) => insidePolygon(loop, mx + (px - mx) * share + x, my + (py - my) * share + y)));
+  };
+  const hands = solid.filter(({ mine }) => mine), others = solid.filter(({ mine }) => !mine);
+  const holders = (share: number) => {
+    const found = new Map<Thing, Thing | undefined>();
+    for (const each of things) {
+      // Of two that both move, or both stay, the one is on the other as it was.
+      const { on, mine } = each, still = on?.mine === mine ? on : undefined, among = on && !still ? solid : mine ? others : hands;
+      found.set(each, among.find((other) => other.area < (still?.area ?? Infinity) && round(other, each, share, true)) ?? still);
+    }
+    return (each: Thing) => found.get(each);
+  };
+
+  // ─── What each one stands on ───────────────────────────────────────
+
+  const after = holders(NEARLY), feet = new Map<Thing, number>(), put = (each: Thing, more: Kept) => { for (const id of each.ids) out.set(id, { ...out.get(id), ...more }); };
+  /** Whether something with its foot there is under `each`, and not over it. */
+  const under = (each: Thing, foot: number) => (each.thick ? foot < each.foot + each.thick - EVEN : foot <= each.foot + EVEN);
+  /** The top of what it would stand on, but for what is over it. */
+  const rest = (each: Thing, then: boolean) => { const on = solid.find((other) => round(other, each, NEARLY, then) && under(each, then ? footOf(other) : other.foot)); return on ? (then ? footOf(on) : on.foot) + on.thick : 0; };
+  function footOf(each: Thing): number {
+    let foot = feet.get(each);
+    if (foot === undefined) feet.set(each, (foot = settle(each)));
+    return foot;
+  }
+  function settle(each: Thing): number {
+    const given = each.ids.map((id) => to.get(id)).find((high) => high !== undefined), on = after(each), { foot, own, mine } = each;
+    if (given !== undefined) return given;
+    const high = on ? footOf(on) + on.thick : 0;
+    if (on === each.on) return own ? foot : high;
+    // Nothing goes on top of what is let go over it, nor of a raised one that it is let go under: one with air below it, and not one that stands on others.
+    const covered = Boolean(on?.mine && !mine), least = !on || covered ? foot : rest(each, true), over = on && footOf(on) > least + EVEN && (covered || !under(each, footOf(on))), is = over ? least : high;
+    // One with a height of its own keeps it. But where that is only what it stood on, it is not lost inside what it is let go on.
+    if (own && (!mine || is < foot + EVEN || Math.abs(rest(each, false) - foot) > EVEN)) return foot;
+    if (over || own) put(each, { base: over ? is : null });
+    return is;
+  }
+  things.forEach(footOf);
+
+  // ─── How thick each one is ─────────────────────────────────────────
+
+  if (slate.even) return out;
+  /** 1: a card, for something that says something is on it; 2: a part of what holds it; 0: by itself. */
+  const kinds = (on: (each: Thing) => Thing | undefined) => {
+    const cards = new Set<Thing>(), card = (each?: Thing) => { for (; each; each = on(each)) if (!each.drawn) cards.add(each); }, holds = new Set(solid.map(on));
+    for (const each of solid) if (each.says || each.tied) card(on(each));
+    for (const each of things) if (!each.parts.length && each.says && holds.has(on(each))) card(on(each));
+    return (each: Thing) => (cards.has(each) ? 1 : each.group && !each.tied && notes(on(each)?.ids ?? []).some(({ groupId }) => groupId === each.group) ? 2 : 0);
+  };
+  const was = kinds(({ on }) => on);
+  for (const now of [kinds(after), kinds(holders(WHOLE))]) for (const each of solid) if (now(each) !== was(each) && each.parts.every(({ auto }) => auto.thickness)) put(each, { thickness: each.thick });
+  return out;
+}

@@ -137,6 +137,8 @@ interface Now {
   step: any; start: Frame; before: any; held: Set<string>; grabbed?: string; hold?: P3; down?: { x: number; y: number }; at?: { x: number; y: number }; away: number; going: boolean; last: Frame; touched: Set<string>; aim?: { id: string; hold: P3 } | null; unit: number; /** The hand has let go: what falls or settles now is judged once it is at rest. */ released?: boolean;
   /** What was in the hand when it let go. */ inHand?: Frame;
 }
+/** The last stroke that turned the slate: what was in the middle, and how the slate was looked at after it. */
+let turned: { slate: any; cam: string; aim: Now["aim"] } | null = null;
 let now: Now | null = null, truthNow = new Map<string, any>();
 const past: Array<{ edits: Array<{ id: string; was: any; is: any }>; bodies: Map<string, Body>; clean: boolean }> = [], undone: typeof past = [];
 const optionsOf = (id: string) => harness.slate.nodes.find((n: any) => String(n.options.id) === id)?.options;
@@ -180,6 +182,7 @@ function look(f: Frame) {
     if (step.do !== "pinch" && off > 6) wonky("the slate slips", off, `what was ${step.do === "turn" ? "in the middle" : "under the pointer"} is ${Math.round(off)} px away from it during "${step.do}"`);
   }
   if (step.do === "turn" && Math.abs(f.cam.half - start.cam.half) > 1e-6 * start.cam.half) wonky("the camera jumps", Math.abs(f.cam.half - start.cam.half), "turning changed how near the slate is");
+  if (step.do === "turn" && turned && (f.cam.turn !== start.cam.turn || f.cam.tilt !== start.cam.tilt)) { const { x, y, z, half, spread } = f.cam; turned.cam = [x, y, z, half, spread].join(); }
   now.last = f;
 }
 
@@ -335,7 +338,7 @@ const again = (bodies: Map<string, Body>, f: Frame) => { for (const [id, was] of
 const play = {
   async open(spec: any) {
     harness.view?.destroy();
-    now = null; found = new Map(); soft = new Map(); past.length = undone.length = 0; mirror.clear();
+    now = turned = null; found = new Map(); soft = new Map(); past.length = undone.length = 0; mirror.clear();
     harness.slate = storedSlate(spec);
     harness.calls.length = 0;
     harness.mount();
@@ -346,7 +349,7 @@ const play = {
   },
   /** The view that is there already, looked at from here on (a page that mounts its own). */
   async adopt(before?: Array<[string, Body]>) {
-    now = null; past.length = undone.length = 0; mirror.clear();
+    now = turned = null; past.length = undone.length = 0; mirror.clear();
     listen();
     harness.view.draw(performance.now());
     await idle();
@@ -449,7 +452,9 @@ const play = {
       return { at };
     }
     if (step.do === "turn") {
-      const aim = under(middle().x, middle().y), at = empty();
+      // From stroke to stroke it goes about one place, until somebody goes elsewhere or something is moved: what was in the middle at the first of them stays there.
+      const { x, y, z, half, spread } = f.cam, is = [x, y, z, half, spread].join(), same = turned && turned.slate === harness.slate && turned.cam === is ? turned : null, aim = same ? same.aim : under(middle().x, middle().y), at = empty();
+      turned = { slate: harness.slate, cam: same ? is : "", aim };
       begun({ aim });
       const to = ((step.turn - f.cam.turn) % 360 + 540) % 360 - 180;
       return { at: at ?? part(0.5, 0.5), right: !at, dx: Math.round(-to / 0.35), dy: Math.round((f.cam.tilt - step.tilt) / 0.35) };
@@ -518,8 +523,12 @@ const play = {
     if (!/^(undo|redo|theirs|reload)$/.test(step.do) && before !== harness.slate) {
       const edits = before.nodes.flatMap((n: any) => { const id = String(n.options.id), is = optionsOf(id); return is && !hold.touched.has(id) && JSON.stringify(is) !== JSON.stringify(n.options) ? [{ id, was: n.options, is }] : []; });
       if (edits.length) { past.push({ edits, bodies: hold.start.bodies, clean: !hold.touched.size && hold.start.cam.spread === 0 }); undone.length = 0; }
-      // (a note under what was dropped or pulled away may be given the thickness it showed as its number: then what a person sees stays)
-      const kept = ({ id, was, is }: any) => { const { solidThickness: a, ...rest } = was, { solidThickness: b, ...now } = is, part = [...truthNow.values()].find((t) => t.noteIds.includes(id)); return a === undefined && part && near(b, part.thickness, 0.01) && JSON.stringify(rest) === JSON.stringify(now); };
+      // (a note under what was dropped or pulled away may be given the thickness and the height it showed as its numbers: then what a person sees stays)
+      const kept = ({ id, was, is }: any) => {
+        const { solidThickness: a, solidBase: low, ...rest } = was, { solidThickness: b, solidBase: high, ...now } = is, part = [...truthNow.values()].find((t) => t.noteIds.includes(id)), flat = hold.start.bodies.get(`f:${id}`);
+        const same = (before: any, after: any, shown?: number) => before === after || (before === undefined && shown !== undefined && near(after, shown, 0.01));
+        return (part || flat) && same(a, b, part?.thickness) && same(low, high, part?.base ?? flat?.at[2]) && JSON.stringify(rest) === JSON.stringify(now);
+      };
       const strangers = edits.filter((one: any) => !held.has(one.id) && !kept(one));
       if (strangers.length) wonky("others move", 1, `"${step.do}" also changed ${strangers.map(({ id }: any) => id)}`);
     }
@@ -530,7 +539,7 @@ const play = {
   async reload() {
     const before = read();
     harness.view.destroy();
-    now = null;
+    now = turned = null;
     harness.mount();
     listen();
     await idle();

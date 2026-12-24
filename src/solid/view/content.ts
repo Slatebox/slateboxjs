@@ -10,6 +10,7 @@ import type { P } from "../types";
 import { Atlas, type Picture } from "./atlas";
 import type { V3 } from "./camera";
 import { inked, inkOf, Pictures, paintBoard, paintFlat, paintTop, pictureUrls, strokeOf } from "./fills";
+import { kept, type Kept } from "./drop";
 import { cssColor } from "./look";
 import { SOLID_LIMITS } from "../units";
 import { coverOf, Near, type Box4 } from "./near";
@@ -268,31 +269,9 @@ export class Content {
     for (let on = this.parts.get(one?.restsOn ?? ""), i = 0; on && i < 50; on = this.parts.get(on.restsOn ?? ""), i++) found = on.noteIds.find((each) => of.has(each)) ?? found;
     return found;
   }
-  /**
-   * Of notes that are let go so far from where they were, those that nobody gave a height and that are now wholly under a
-   * raised one: the height each stays at. The slate alone would have them on top of it, as what lies in a frame is.
-   */
-  settling(ids: string[], dx: number, dy: number): Map<string, number> {
-    const mine = new Set(ids), found = new Map<string, number>(), all = [...this.parts.values()], pieces = new Map<string, Part[]>();
-    for (const part of all) for (const id of part.noteIds) if (mine.has(id)) pieces.set(id, [...(pieces.get(id) ?? []), part]);
-    const spots = new Map(all.map((part) => { const goes = part.noteIds.some((id) => mine.has(id)); return [part, [part.origin[0] + (goes ? dx : 0), part.origin[1] + (goes ? dy : 0)] as P] as const; }));
-    for (const id of ids) {
-      const own = pieces.get(id) ?? [], flat = this.flatOf.get(id), note = this.noteOf(id);
-      if (!note || (own.length ? !own.every(({ auto }) => auto.base) : !flat || note.options.solidBase !== undefined)) continue;
-      const top = own.length ? own[0].base + own[0].thickness : flat!.z, r = (note.angle * Math.PI) / 180;
-      let points = own.length
-        ? own.flatMap((part): P[] => { const { min, max } = part.shape, [x, y] = spots.get(part)!; return this.planOf(part.shape).map(([a, b]) => [x + min[0] + a * (max[0] - min[0]), y + min[1] + b * (max[1] - min[1])]); })
-        : [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]): P => { const x = (a * note.w) / 2, y = (b * note.h) / 2; return [note.x + note.w / 2 + x * Math.cos(r) - y * Math.sin(r) + dx, dy - (note.y + note.h / 2 + x * Math.sin(r) + y * Math.cos(r))]; });
-      const mx = points.reduce((sum, p) => sum + p[0], 0) / points.length, my = points.reduce((sum, p) => sum + p[1], 0) / points.length;
-      // (a hair inside its own outline, for one that goes just to the edge)
-      points = points.map(([x, y]) => [mx + (x - mx) * 0.97, my + (y - my) * 0.97]);
-      const round = all.filter((part) => { const [x, y] = spots.get(part)!, { min, max } = part.shape; return !own.includes(part) && points.every(([a, b]) => a >= x + min[0] && a <= x + max[0] && b >= y + min[1] && b <= y + max[1]) && points.every(([a, b]) => coverOf(part.shape)(a - x, b - y)); });
-      const size = ({ shape: { min, max } }: Part) => (max[0] - min[0]) * (max[1] - min[1]), smallest = (parts: Part[]) => parts.reduce<Part | undefined>((least, part) => (!least || size(part) < size(least) ? part : least), undefined);
-      const on = smallest(round), rest = smallest(round.filter((part) => part.base < top - 0.01));
-      if (on && on.base >= top - 0.01) found.set(id, rest ? rest.base + rest.thickness : 0);
-    }
-    return found;
-  }
+  /** What the slate must be told when notes are let go so far from where they were, or it would change more than their place (drop.ts). `to`: the heights a hand gave them. */
+  kept = (ids: string[], dx: number, dy: number, to?: Map<string, number>): Map<string, Kept> =>
+    kept({ parts: this.parts.values(), flats: this.flats, noteOf: this.noteOf, linked: new Set([...this.ends.values()].flatMap(({ from, to }) => [from, to])), even: this.space.thickness !== null }, ids, dx, dy, to);
   private changeOf(part: Part): Change | undefined {
     if (this.changes.size) for (const id of part.noteIds) { const change = this.changes.get(id); if (change) return change; }
     return undefined;
