@@ -4,8 +4,6 @@
 export const BODIES = ["slab", "dome", "ball", "gem", "drum", "box", "puff", "paper", "panel", "relief"] as const;
 /** Those a note stands as in the working view and in files, too; the others are for a talk. slab is the flat outline. */
 export type BodyKind = "drum" | "box";
-/** What people call them. */
-export const BODY_NAMES = { drum: "cylinder", box: "box" } as const satisfies Record<BodyKind, string>;
 
 const list: readonly string[] = BODIES, wordsOf = (form: unknown) => (typeof form === "string" ? form.split(" ").filter(Boolean) : []);
 /** The body a form names. */

@@ -26,7 +26,7 @@ it("never reads what is only for a talk: a surface, a pose, and every body but a
   // Beside the view, only what decides on a body knows the word.
   const files = readdirSync("src/solid", { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".ts") && !file.startsWith("view"));
   expect(files.length).toBeGreaterThan(20);
-  expect(files.filter((file) => /options\??\.solidForm/.test(readFileSync(`src/solid/${file}`, "utf8"))).sort()).toEqual(["resolve.ts", "standing.ts"]);
+  expect(files.filter((file) => /options\??\.solidForm/.test(readFileSync(`src/solid/${file}`, "utf8"))).sort()).toEqual(["resolve.ts"]);
 });
 
 it("a line that ends at a bare point is for a view that asks, and is in no file's model", () => {

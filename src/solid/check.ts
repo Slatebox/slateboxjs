@@ -3,7 +3,6 @@
  * and says what to do. The shop limits (a hole as wide as the sheet is thick, 0.8 mm of plastic) are common defaults and
  * are worded so; none of them stops a file.
  */
-import { BODY_NAMES } from "./body";
 import { flattenLoop, loopBounds } from "./geom";
 import { boxesMeet, boxOf, holds, joins, relate, type Relation } from "./loops";
 import type { CheckedPart, CheckOptions, CheckResult, FileStop, Flat, FlatReason, Issue, Loop, P, Region, Solid, SolidFormat, SolidModel, SolidPurpose, StopCode, WarnCode } from "./types";
@@ -87,6 +86,8 @@ function widthOf(loop: Loop): number {
 const MOST_WORK = 1e8;
 
 /** The real size, each part, and everything that stops or changes a file made for this purpose or in this format. */
+/** What people call a body. */
+const BODY_NAMES = { drum: "cylinder", box: "box" } as const;
 const WHY = { size: "the slate has a real size", thickness: "its thickness is set", hole: "a hole is over it", card: "it holds other notes, or lies on its own group's note" };
 /** A drawn cylinder or box that keeps its outline: why, and what makes it stand. */
 function standsAs({ keeps, noteIds }: Solid): CheckedPart["stands"] {

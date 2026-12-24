@@ -24,13 +24,14 @@ import { isInkNote } from "../operations/ink-note";
 import { slateBoards } from "../boards/still";
 import { associationsOf, slateLineLayout } from "../core/slateLines";
 import { artworkPieces, countOf, type ArtworkPiece } from "./artwork";
-import { withBody } from "./body";
+import { bodyWord, withBody } from "./body";
 import { noteFill, readColor } from "./color";
 import { boxLoop, loopBounds } from "./geom";
 import { before } from "./layers";
 import { combine, flatArea, holds, joins, loopLength, loopsOf, meets, relate, together, windingAt } from "./loops";
 import { noteBox, noteOutline, ownPath, regionsArea } from "./profile";
-import { chosenBody, pictured, standingOf } from "./standing";
+import type { Picture } from "./pictured";
+import { standingOf } from "./standing";
 import type { Cut, Flat, FlatReason, Issue, Loop, P, Region, ResolveOptions, Rgba, Solid, SolidBody, SolidLine, SolidModel, Space3d, StoredSlate } from "./types";
 import { hasRealSize, isUnit, SOLID_LIMITS } from "./units";
 import { list, oneLine, partName, say, sentence, TOO_MANY, tooMuchIn } from "./words";
@@ -59,8 +60,11 @@ interface Note {
   /** Its outline; for a flat note its box. */
   regions: Region[];
   pieces?: ArtworkPiece[];
+  /** The body its drawing shows, */
+  picture?: Picture;
+  /** the one it stands as, */
   body?: SolidBody;
-  /** Its drawing shows a body, and this is why it keeps its outline. */
+  /** or, where its drawing shows one, this is why it keeps its outline. */
   keeps?: Solid["keeps"];
   area: number;
   error: number;
@@ -190,7 +194,7 @@ function readNotes(slate: StoredSlate, issues: Map<string, Issue[]>): Note[] {
     else if (outline.problem === "outline_crosses") problem(note, "outline_crosses", `The outline of ${name} crosses itself, so it has no clear inside. ${simpler("shape")}`);
     else if (outline.problem) lay(note, "no_outline");
     else {
-      Object.assign(note, { regions: outline.regions, error: outline.error, area: regionsArea(outline.regions) });
+      Object.assign(note, { regions: outline.regions, error: outline.error, picture: outline.picture, area: regionsArea(outline.regions) });
       read.push({ id: note.id, note, segments: outline.segments });
       if (outline.closed) issues.set(note.id, [{ code: "outline_closed", level: "warn", noteIds: [note.id], message: `The outline of ${name} was open. It is closed with a straight line.` }]);
     }
@@ -247,17 +251,15 @@ function stack(solids: Note[], { thickness: slateThickness, sized }: { thickness
   };
   /** How thick it is; and, for a note alone that stands as a body, that body. */
   const thicknessOf = (unit: Unit): number => {
-    const flat = outlineThickness(unit), [note] = unit.notes, { options } = note, chosen = chosenBody(options);
-    if (unit.notes.length > 1 || note.pieces || options.svgContent || options.svgString || options.image || chosen === null) return flat;
-    if (!chosen) {
-      const drawn = pictured(options)?.kind;
-      if (!drawn) return flat;
-      const why = sized ? "size" : (note.thickness ?? slateThickness) !== null ? "thickness" : cuts.some((cut) => relate(note.regions, cut.regions).overlap) ? "hole" : unit.holding || partOfHolder(unit) ? "card" : undefined;
-      if (why) { note.keeps = { kind: drawn, why, form: withBody(drawn, options.solidForm) }; return flat; }
-    }
-    const stands = standingOf(options, chosen, note.regions);
+    const flat = outlineThickness(unit), [note] = unit.notes, { options, picture } = note, word = bodyWord(options.solidForm), chosen = Boolean(word), kind = chosen ? word : picture?.kind;
+    // (the other words are the flat outline, and what is only for a talk)
+    if (unit.notes.length > 1 || note.pieces || options.svgContent || options.svgString || options.image || (kind !== "drum" && kind !== "box")) return flat;
+    const form = withBody(kind, options.solidForm);
+    const why = chosen ? undefined : sized ? "size" : (note.thickness ?? slateThickness) !== null ? "thickness" : cuts.some((cut) => relate(note.regions, cut.regions).overlap) ? "hole" : unit.holding || partOfHolder(unit) ? "card" : undefined;
+    if (why) { note.keeps = { kind, why, form }; return flat; }
+    const stands = standingOf(options, kind, chosen, picture, note.regions);
     if (!stands) return flat;
-    note.body = { kind: stands.kind, chosen: Boolean(chosen), outline: note.regions, flat, foot: stands.regions, form: withBody(stands.kind, options.solidForm) };
+    note.body = { kind, chosen, outline: note.regions, flat, foot: stands.foot, form };
     return note.thickness ?? slateThickness ?? stands.high;
   };
   for (const unit of units) unit.thickness = thicknessOf(unit);
