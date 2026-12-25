@@ -5,7 +5,7 @@ import { artworkPieces } from "../../src/solid/artwork";
 import { auditMesh } from "../../src/solid/audit";
 import { loadKernel } from "../../src/solid/kernel";
 import { flatArea } from "../../src/solid/loops";
-import { meshSolids } from "../../src/solid/mesh";
+import { meshSolids } from "../../src/solid/meshes";
 import { regionsArea } from "../../src/solid/profile";
 import { resolveSolids } from "../../src/solid/resolve";
 import type { Kernel } from "../../src/solid/types";

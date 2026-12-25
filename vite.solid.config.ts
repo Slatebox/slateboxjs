@@ -44,7 +44,7 @@ const kernel: Plugin = {
 
 /** Which part of the ES build a module belongs to: the entry's own few (a chunk both parts import, solid-shared-*), the files' part, and all else in the core. */
 const ENTRY = /\/src\/solid\/(index|engine|types|units|refusal|escape|kernel|manifoldModule|write\/formats)\.ts$/
-const FILES = /\/src\/solid\/(files|check|terrace|picture|png|lineMesh|write\/\w+)\.ts$|\/node_modules\/fflate\//
+const FILES = /\/src\/solid\/(files|check|terrace|picture|meshes|png|lineMesh|write\/\w+)\.ts$|\/node_modules\/fflate\//
 const part = (id: string) => /manifold-3d/.test(id) ? undefined : ENTRY.test(id) ? 'shared' : FILES.test(id) ? 'files' : 'core'
 
 const chunkName = (ext: string) => (chunk: { name: string }) => 'solid-' + (chunk.name === 'manifold' ? 'kernel' : '[name]') + '-[hash].' + ext
