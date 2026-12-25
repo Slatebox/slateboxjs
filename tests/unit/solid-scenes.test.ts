@@ -62,6 +62,11 @@ describe("the back of a body", () => {
       expect(y).toBeLessThan(body.max[1] + 0.1); expect(y).toBeGreaterThan(body.min[1] - 0.1);
     }
     expect(rear).toBe(front);
+    // Nothing of it can be looked through: its bands, too, run all the way round.
+    const ends = new Map<string, [number, number[][]]>();
+    for (const face of faces(whole)) for (const k of [0, 1, 2]) { const pair = [face[k], face[(k + 1) % 3]], key = pair.map(name).sort().join("|"); if (name(pair[0]) !== name(pair[1])) ends.set(key, [(ends.get(key)?.[0] ?? 0) + 1, pair]); }
+    const loose = [...ends.values()].filter(([n, pair]) => n === 1 && pair.some(([x, y, z]) => Math.hypot(x - body.mid, z / cos) > 1 && y + (z * sin) / cos < body.foot + body.high! * cos - 0.5));
+    expect(loose).toEqual([]);
   });
   it("leaves an exact part as it is, and nothing as nothing", () => {
     const { slab } = bodies();

@@ -85,6 +85,39 @@ test("a real size keeps the outline of a drawn cylinder, a chosen one stands, an
   expect([post.body?.kind, post.size[0], post.thickness]).toEqual(["cylinder", expect.closeTo(160, 0), 60]);
 });
 
+for (const tilt of [35, 72]) test(`in a talk every body covers what the exact part of the slate and the files covers, seen from ${tilt} degrees`, async ({ page }) => {
+  const errors: string[] = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/tests/harness/solid-view/index.html?bare&present&wait&slate=standing-talk"); await page.waitForFunction(() => (window as any).harness?.ready);
+  // Each has a color of its own kind, red, green or blue: where the shader draws it, and where the camera has the corners of its exact part.
+  for (const group of [["node", "tall", "post"], ["low", "crate", "disc"]]) {
+    const want = await page.evaluate(async ([group, tilt]) => {
+      const { harness } = window as any, all = (harness.all ??= harness.slate); harness.slate = { ...all, nodes: all.nodes.filter(({ options }: any) => group.includes(options.id)) };
+      document.getElementById("host")!.replaceChildren(); harness.mount();
+      const { view } = harness, up = { frame: { x: 0, y: 0, width: 900, height: 500 }, rise: 1, tilt, turn: 12 }, out: Record<string, number[]> = {};
+      await view.prepare(up, {}); view.cast({}); await view.shot(up, { ms: 0 }); await new Promise((r) => setTimeout(r, 700));
+      const c = view.scene.camera, m = c.projectionMatrix.clone().multiply(c.matrixWorldInverse).elements, r = document.querySelector(".sbv")!.getBoundingClientRect();
+      for (const id of group) {
+        const { origin, base, shape: { positions: p, min } } = view.content.parts.get(id), xs: number[] = [], ys: number[] = [];
+        for (let i = 0; i < p.length; i += 3) { const [x, y, z] = [origin[0] + p[i], origin[1] + p[i + 1], base + p[i + 2] - min[2]], w = m[3] * x + m[7] * y + m[11] * z + m[15]; xs.push(r.left + (((m[0] * x + m[4] * y + m[8] * z + m[12]) / w + 1) / 2) * r.width); ys.push(r.top + ((1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) / 2) * r.height); }
+        out[id] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+      }
+      return out;
+    }, [group, tilt] as [string[], number]);
+    const got = await page.evaluate(async (shown) => {
+      const image = new Image(); image.src = `data:image/png;base64,${shown}`; await image.decode();
+      const c = document.createElement("canvas"); c.width = image.width; c.height = image.height; const pen = c.getContext("2d")!; pen.drawImage(image, 0, 0); const { data } = pen.getImageData(0, 0, c.width, c.height), k = image.width / innerWidth;
+      return [0, 1, 2].map((ch) => {
+        const rows = new Map<number, number>(), cols = new Map<number, number>();
+        for (let i = 0; i < data.length; i += 4) if (data[i + ch] > 1.35 * data[i + ((ch + 1) % 3)] && data[i + ch] > 1.35 * data[i + ((ch + 2) % 3)]) { const x = (i / 4) % c.width, y = Math.floor(i / 4 / c.width); rows.set(y, (rows.get(y) ?? 0) + 1); cols.set(x, (cols.get(x) ?? 0) + 1); }
+        const span = (all: Map<number, number>) => { const on = [...all].filter(([, n]) => n > 3).map(([at]) => at / k); return [Math.min(...on), Math.max(...on)]; }, [x0, x1] = span(cols), [y0, y1] = span(rows);
+        return [x0, y0, x1, y1];
+      });
+    }, (await page.screenshot({ path: test.info().outputPath(`${group[0]}.png`) })).toString("base64"));
+    group.forEach((id, i) => got[i].forEach((v, k) => expect(Math.abs(v - want[id][k]), `${id}: ${got[i].map(Math.round)} for ${want[id].map(Math.round)}`).toBeLessThan(5)));
+  }
+  expect(errors).toEqual([]);
+});
+
 for (const role of ["low", "flat"]) test(`in a talk a note on the front of a cylinder goes up as far as it does, though the step leaves it ${role}`, async ({ page }) => {
   const errors: string[] = []; page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/tests/harness/solid-view/index.html?bare&present&wait&slate=standing-carried"); await page.waitForFunction(() => (window as any).harness?.ready);

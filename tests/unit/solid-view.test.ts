@@ -1785,6 +1785,12 @@ describe("one body everywhere", () => {
   };
   const shapes = { ...menu, rectangle: "rectangle", ellipse: "ellipse", roundedrectangle: "roundedrectangle", triangle: "triangle", star: "star" } as Record<string, string>;
   const kinds = { automatic: {}, cylinder: { solidForm: "cylinder" }, box: { solidForm: "box" }, "a cylinder, a set height": { solidForm: "cylinder", solidThickness: 260 }, "a box, a set height": { solidForm: "box metal", solidThickness: 30 }, "an old drum": { solidForm: "drum" }, "a real size": { size: true }, "a real size, a cylinder": { size: true, solidForm: "cylinder" } } as Record<string, any>;
+  it("words stay where the note has them while a drawn cylinder gets up, where its front has room; else they are on its lid", async () => {
+    const db = (id: string, x: number, text: string, more = {}) => note(id, x, 0, 150, 190, { shape: DRAWN.cylinder, text, fontSize: 18, ...more }), { stage, view } = await present(slateOf([db("short", 0, "Orders"), db("long", 300, "The orders of every customer since the beginning of the company and all that was sent back"), db("low", 600, "Orders", { solidForm: "cylinder", solidThickness: 30 })], null) as StoredSlate);
+    const of = (id: string) => { const i = view.content.index.get(`p:${id}`)!; return [stage.bodies.worn[i].body.kind, view.content.upright.has(id)]; };
+    expect(["short", "long", "low"].map(of)).toEqual([["drum", true], ["cylinder", false], ["cylinder", false]]);
+    view.destroy();
+  });
   it.each(Object.keys(kinds))("over every shape of the menu, %s: the talk has the body of the slate, the picture and the files, as wide and as high", async (kind) => {
     const { size, ...more } = kinds[kind], ids = Object.keys(shapes), slate = slateOf(ids.map((id, i) => note(id, (i % 10) * 400, Math.floor(i / 10) * 400, 150, 120, { shape: shapes[id], text: "Orders", borderWidth: 2, borderColor: "#112233", ...more })), size ? { v: 1, mmPerUnit: 1, unit: "mm" } : null) as StoredSlate;
     const { stage, view } = await present(slate), { solids } = resolveSolids(slate), { parts } = checkSolids(resolveSolids(slate, size ? undefined : { space: { mmPerUnit: 1, unit: "mm" } } as any), { for: "print" });

@@ -652,7 +652,7 @@ export class Content {
       if (this.plain && this.talk) return;
       const ids = part ? (/#\d+$/.test(part.id) ? [] : part.noteIds) : [flat!.noteId];
       for (const id of ids) {
-        const key = entry.ghost ? `ghost\n${entry.ghost}\n${id}` : id, one = this.notes.get(key), said = one?.words && part?.body?.kind === "cylinder" ? this.onLid(one.look, one.words) : one?.words;
+        const key = entry.ghost ? `ghost\n${entry.ghost}\n${id}` : id, one = this.notes.get(key), said = one?.words && part?.body?.kind === "cylinder" && !this.upright.has(id) ? this.onLid(one.look, one.words) : one?.words;
         if (one?.words && !said && id === part?.id) this.homeless.add(id);
         if (!one || !said) continue;
         // A suggestion that leaves a note's face as it is: the note has its words already, clear of the holes.
@@ -705,6 +705,8 @@ export class Content {
   });
   /** Parts whose words have nowhere to lie: holes take the place. Their names stand up at every angle. */
   private homeless = new Set<string>();
+  /** In a talk: cylinders with their words on their front, where the note has them. */
+  upright = new Set<string>();
 
   private lying = new WeakMap<NoteLook, ReturnType<typeof wordsPlace>>();
   /** Where a note's words lie clear of the holes in it (places.ts), worked out once for a note in a build. */

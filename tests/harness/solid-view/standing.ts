@@ -62,6 +62,12 @@ export const bracket = (): StoredSlate => slate([
   put("plate", 60, 60, 200, 200, "circle", "", "#94a3b8", "#0f172a"), put("bore", 130, 130, 60, 60, "circle", "", "#ffffff", "#0f172a", { solidKind: "cut" }), put("pin", 340, 100, 120, 120, "cylinder", "", "#64748b", "#ffffff"), put("post", 520, 100, 120, 120, "cylinder", "", "#64748b", "#ffffff", { solidForm: "cylinder" }),
 ], { ...paper, space3d: { v: 1, mmPerUnit: 0.5, unit: "mm" } });
 
+/** One note of each way to a body, red, green and blue by threes, with no words and no border: how much of the screen each covers. */
+export const talk = (): StoredSlate => slate([
+  put("node", 60, 190, 150, 140, "node", "", "#d92020", "#ffffff"), put("tall", 380, 170, 150, 190, "cylinder", "", "#18a030", "#ffffff", { solidForm: "cylinder", solidThickness: 260 }), put("post", 660, 190, 180, 120, "rectangle", "", "#2040e0", "#ffffff", { solidForm: "cylinder" }),
+  put("low", 60, 170, 150, 190, "cylinder", "", "#d92020", "#ffffff", { solidForm: "cylinder", solidThickness: 40 }), put("crate", 360, 200, 180, 110, "rectangle", "", "#18a030", "#ffffff", { solidForm: "box" }), put("disc", 660, 190, 190, 110, "disk", "", "#2040e0", "#ffffff"),
+], paper);
+
 /** Many notes, three in ten of them bodies, as the plain ones of speed.mjs stand: rows of parts joined by lines. */
 export const crowd = (n: number, bodies = true): StoredSlate => slate(Array.from({ length: n }, (_, i) => {
   const x = (i % 40) * 230, y = Math.floor(i / 40) * 190, kind = i % 10 < 2 ? "cylinder" : i % 10 === 2 ? "node" : "";

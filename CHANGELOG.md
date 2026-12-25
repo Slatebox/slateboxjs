@@ -9,7 +9,8 @@
 - A note drawn as a cylinder or a box (three outlines: a front, and what is over and beside it) stands as one, in
   `slateboxjs/solid`, in the view and in every file: `Solid.body`, `ViewPart.body`, and `shape` and `stands` on a checked part. A
   cylinder is as wide as the short side of its drawing, and as high as it is drawn. A real size, a thickness of its own, a hole over it and
-  notes that lie on it keep the outline, unless `solid: { form }` says `drum` or the new word `box`; `slab` is the flat outline. A height
+  notes that lie on it keep the outline, unless `solid: { form }` says one of the new words `cylinder` and `box`; `slab` is the flat outline, and `drum` stays a
+  look for a talk, so the files of slates with a real size stay as they were. `checkSolids` says first (`shape_chosen`) where a chosen body takes the place of the outline. A height
   given by hand, and a first real size (`rescaleOperations`), write down the body that stands.
 - `slateboxjs/solid/view`: the same slate in 3D on a page (`mountSolidView`), to turn, choose, move and make thicker, with
   teammates' pointers and an agent's suggestions. It presents too: `prepare`, `cast` and `shot` lift the notes off the slate,

@@ -175,7 +175,8 @@ export class Bodies {
 
   private said = new Map<string, Laid>();
   /** Where the words on a note are, its own and those laid over it, in its box. */
-  private wordsOf(id: string) { const { content } = this.view, one = content.notes.get(id), words = one?.words && content.parts.get(id)?.body?.kind === "cylinder" ? content.onLid(one.look, one.words) : one?.words; return wordsWith(words?.box, this.said.get(id)); }
+  /** lid: on the top of its cylinder, not where the note has them. */
+  private wordsOf(id: string, lid = false) { const { content } = this.view, one = content.notes.get(id), words = one?.words && lid && content.parts.get(id)?.body?.kind === "cylinder" ? content.onLid(one.look, one.words) : one?.words; return wordsWith(words?.box, this.said.get(id)); }
   /** The notes that get up: what is dark at the feet of their pieces goes. */
   private standing = new Set<string>();
   /** How everything lies on everything else (stage/pile.ts), by thing. */
@@ -225,7 +226,7 @@ export class Bodies {
 
   /** own: a body of its own, with nothing of the note's drawing on it but its color and its border. */
   private facts(entry: Entry, how: { linked: boolean; stands: boolean; bar?: boolean; carries?: boolean; asked: Facts["asked"] }, rings: P[][], tall: number, own = false): Facts {
-    const note = entry.note!, o = note.options, d = own ? null : this.path(note), path = d && d.length < 40000 && (note.border || o.shape !== "custom") ? this.read(d) : null, said = this.wordsOf(note.id), base = { path, w: note.w, h: note.h, rings };
+    const note = entry.note!, o = note.options, d = own ? null : this.path(note), path = d && d.length < 40000 && (note.border || o.shape !== "custom") ? this.read(d) : null, said = this.wordsOf(note.id, own), base = { path, w: note.w, h: note.h, rings };
     const wide = note.border ? note.border.inside + note.border.outside : 0, room = screenWide(note) ? 3 * wide : wide;
     // Lines inside its outline, or a place too narrow for a border on both sides of it: both are painted as the canvas has them.
     const lines = wide > 0 && (linesInside(base).length + flapsOf(base).length > 0 || rings.some((ring) => !inset(ring, wide)));
@@ -245,7 +246,9 @@ export class Bodies {
     // Which body it is, how wide and how high, is what the slate and the files have (../standing.ts). A cylinder that is
     // drawn as one gets up from its picture, with its words and what is small on it on its front, where they have room.
     const { share } = body, r = Math.min(note!.w, note!.h) / 2, facts = this.facts(entry, how, own(body.outline), body.flat), { words, holding, carries } = facts, free = thickness > 0.7 * note!.h * (1 - 2 * (share ?? 0));
-    if (body.kind === "cylinder" && share !== undefined && rings.length < 2 && (!holding || (carries && free)) && (!words || (free && words.w < 1.9 * r))) return formOf({ ...facts, round: { r, high: thickness, share } });
+    // (from how low to how high its front is there, in its drawing)
+    const lean = share === undefined ? 0 : Math.min(0.95, (2 * share * note!.h) / note!.w), tall = (thickness * Math.sqrt(1 - lean * lean)) / 2, front = -r * lean, room = words && words.w < 1.9 * r && words.y + words.h / 2 < front + tall + 3 && words.y - words.h / 2 > front - tall - 3;
+    if (body.kind === "cylinder" && share !== undefined && rings.length < 2 && (!holding || (carries && free)) && (!words || (free && room))) return formOf({ ...facts, round: { r, high: thickness, share } });
     // Any other rises where it stands, and takes the place of the note's picture as it does.
     const made = formOf(this.facts(entry, { ...how, bar: false, asked: { ...how.asked, body: "slab" } }, rings, thickness, true));
     return made && { ...made, kind: body.kind, begins: share !== undefined || Math.abs(body.area / area(rings[0]) - 1) > 0.01 };
@@ -402,7 +405,9 @@ export class Bodies {
 
   /** Every note's words and pictures, in their places on the bodies. */
   toDraw(size: (entry: Entry, item: number, reach: number) => number): ToDraw {
-    const { content } = this.view, { entries, pictures } = content, fonts = content["fonts"], todo = content.toDraw(size), whole = new Map<number, Worn>();
+    const { content } = this.view, { entries, pictures } = content, fonts = content["fonts"], whole = new Map<number, Worn>();
+    content.upright = new Set(this.worn.flatMap((one, i) => (one && one.on < 0 && one.body.bend ? entries[i].note!.id : [])));
+    const todo = content.toDraw(size);
     this.worn.forEach((one, i) => { if (one?.body.picture === "whole" || one?.body.begins) whole.set(i, one); });
     // (one that only begins as its picture keeps what it wears itself)
     const keys = new Set(this.worn.flatMap((one, i) => (one?.body.picture === "whole" || one?.body.kind === "refused" ? i : [])).map((i) => entries[i].key)), fills = todo.fills.filter(({ key }) => !keys.has(key)), stickers: ToDraw["stickers"] = todo.stickers.filter(({ key }) => !keys.has(key)).map((each) => {
