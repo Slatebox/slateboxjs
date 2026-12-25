@@ -3,7 +3,6 @@
  * one is that nobody gave a thickness, follow from which note lies inside which (resolve.ts, THE RULES), so letting one go
  * may turn others into something else. Pure.
  */
-import { withBody } from "../body";
 import type { Flat, P } from "../types";
 import type { Part } from "./content";
 import type { NoteLook } from "./notes";
@@ -131,8 +130,8 @@ export function kept(slate: Slate, ids: string[], dx: number, dy: number, to = n
 
   // ─── How thick each one is ─────────────────────────────────────────
 
-  /** Keeps a body that nobody chose, or the outline of a drawn one, as it is seen: by itself either may turn into the other. */
-  const stay = (each: Thing) => { const [{ body, keeps }] = each.parts, form = body ? body.form : keeps && keeps.why !== "size" ? withBody("slab", keeps.form) : undefined; if (form) put(each, { form }); };
+  /** Keeps a body that nobody chose, or the outline of a drawn one, as it is seen: by itself either may turn into the other. (body.ts stays out of this file: the view's first part would have to share it with those that come later.) */
+  const stay = (each: Thing) => { const [{ body, keeps }] = each.parts, form = body ? body.form : keeps && keeps.why !== "size" ? keeps.form.replace(keeps.kind, "slab") : undefined; if (form) put(each, { form }); };
   /** A hole that moves against a note is over it once it is let go; `was`: is over it now. */
   const holed = (each: Thing, was = false) => slate.cuts?.some(([id, loops]) => {
     const off = +hand.has(id) - +each.mine, meets = (some: P[][], others: P[][], by: number) => some.some((loop) => loop.some(([x, y]) => others.some((other) => insidePolygon(other, x + by * dx, y + by * dy))));
