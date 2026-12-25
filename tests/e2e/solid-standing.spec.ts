@@ -28,6 +28,8 @@ test("a hand gives a cylinder a height: it stays round, one undo is enough, and 
   await open(page, "owner");
   const before = await page.evaluate(() => JSON.stringify((window as any).harness.slate));
   await page.evaluate(() => (window as any).harness.view.select(["db"]));
+  // (the arrows take their place with the next picture)
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   await still(page);
   const box = (await page.locator(".sbv-knob").first().boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2;
   await page.mouse.move(x, y); await page.mouse.down();
