@@ -274,3 +274,11 @@ it("the words a plan takes are the ones the rules know", async () => {
   expect(FORM_WORDS[0].split(", ")).toEqual([...BODIES]);
   expect(readFileSync("src/solid/body.ts", "utf8")).not.toMatch(/^import/m);
 });
+
+describe("drawn bodies in one group", () => {
+  const two = (x: number, y = 0) => resolveSolids(free(cylinder("a", 0, 0, 100, 130, { groupId: "g" }), cylinder("b", x, y, 100, 130, { groupId: "g" }))).solids.map(({ id, body }) => [id, body?.kind]);
+  it("stand each by itself, side by side too, and are one outline only where they lie over each other", () => {
+    for (const [x, y] of [[300, 0], [100, 0], [0, 130]]) expect(two(x, y)).toEqual([["a", "cylinder"], ["b", "cylinder"]]);
+    expect(two(40)).toHaveLength(1);
+  });
+});

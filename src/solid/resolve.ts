@@ -223,7 +223,8 @@ function stack(solids: Note[], slateThickness: number | null, sized: boolean, te
   // A group's notes that will be one part stand, hold and take their thickness as one.
   const key = ({ notes: [note], holder }: Unit) => [note.group, holder?.id, note.base, note.thickness ?? slateThickness].join("\n");
   const groups = groupedBy(units.filter(({ notes: [note] }) => note.group && !note.pieces), key).filter((group) => group.length > 1);
-  const made = groups.flatMap((group) => clusters(group, (a, b) => joins(a.regions, b.regions))).filter((set) => set.length > 1);
+  // (drawn bodies that only stand side by side are each their own)
+  const made = groups.flatMap((group) => clusters(group, (a, b) => (!sized && a.notes[0].picture && b.notes[0].picture ? relate(a.regions, b.regions).overlap : joins(a.regions, b.regions)))).filter((set) => set.length > 1);
   if (made.length) {
     const taken = new Set(made.flat());
     units = [...units.filter((unit) => !taken.has(unit)), ...made.map((set) => alone(set.flatMap((unit) => unit.notes).sort(largestFirst)))];
