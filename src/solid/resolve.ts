@@ -211,7 +211,7 @@ function readNotes(slate: StoredSlate, issues: Map<string, Issue[]>): Note[] {
 const holderOf = (regions: Region[], area: number, sorted: Unit[], self?: Unit) => sorted.find((unit) => unit !== self && unit.area > area && holds(unit.regions, regions));
 
 /** sized: the slate has a real size of its own. One that is only asked about lays nothing flat that is seen standing. */
-function stack(solids: Note[], { thickness: slateThickness, sized }: { thickness: number | null; sized: boolean }, texts: Note[], cuts: Note[]): Unit[] {
+function stack(solids: Note[], slateThickness: number | null, sized: boolean, texts: Note[], cuts: Note[]): Unit[] {
   const alone = (notes: Note[]): Unit => {
     const regions = notes.length > 1 ? notes.flatMap((note) => note.regions) : notes[0].regions;
     return { id: notes[0].id, notes, regions, area: notes.length > 1 ? flatArea(regions, []) : notes[0].area, holding: false };
@@ -299,7 +299,7 @@ function draft(notes: Note[], more: Partial<Solid> = {}, regions?: Region[]): Dr
       id: main.id, noteIds: notes.map(({ id }) => id).sort(), ...(main.group ? { groupId: main.group } : {}), name: partName(main.id, main.words), color: paint,
       regions: [], pockets: [], crossCuts: [], base: main.unit!.base!, thickness: main.unit!.thickness!,
       auto: { kind: all((note) => !note.set), base: all((note) => note.base === undefined), thickness: all((note) => note.thickness === undefined) },
-      ...(main.body && { body: main.body }), ...(main.keeps && { keeps: main.keeps }), outlineError: Math.max(...notes.map(({ error }) => error)), ...more,
+      body: main.body, keeps: main.keeps, outlineError: Math.max(...notes.map(({ error }) => error)), ...more,
     },
   };
 }
@@ -357,9 +357,9 @@ const HEAD = 0.4;
 
 /**
  * `meets` says how high a line meets a note at a point, or undefined when the note is not in 3D. `onTo`: how far on, the way
- * it was going, it reaches the foot of the body that stands in the note's place; null where it is there already.
+ * it came from `before`, it reaches the foot of the body that stands in the note's place; null where it is there already.
  */
-function linesOf(slate: StoredSlate, meets: (id: string, at?: P) => number | undefined, onTo: (id: string, at: P, way: P) => P | null, free?: boolean): SolidLine[] {
+function linesOf(slate: StoredSlate, meets: (id: string, at?: P) => number | undefined, onTo: (id: string, at: P, before: P) => P | null, free?: boolean): SolidLine[] {
   const stored = new Map(associationsOf(slate).map((line) => [String(line.id ?? `${line.parentId}->${line.childId}`), line]));
   if (!stored.size) return [];
   const up = (x: number, y: number): P => [x, 0 - y];
@@ -394,12 +394,13 @@ function linesOf(slate: StoredSlate, meets: (id: string, at?: P) => number | und
       return [[up(x, y), up(x - cos + HEAD * sin, y - sin - HEAD * cos), up(x - cos - HEAD * sin, y - sin + HEAD * cos)]];
     });
     const reach = (id: string, end: boolean) => {
-      const seg = path[end ? path.length - 1 : 0], head = end ? line.arrowEnd : line.arrowStart, tip = head ? up(...(head.tip as P)) : end ? seg.b : seg.a;
-      const before = seg.k === "C" ? (end ? seg.c2 : seg.c1) : end ? seg.a : seg.b, long = Math.hypot(tip[0] - before[0], tip[1] - before[1]), by = long ? onTo(id, tip, [(tip[0] - before[0]) / long, (tip[1] - before[1]) / long]) : null;
+      // (only a curve has c1 and c2)
+      const { a: first, b: last, c1 = last, c2 = first } = path[end ? path.length - 1 : 0] as any, from: P = end ? last : first, head = end ? line.arrowEnd : line.arrowStart;
+      const by = onTo(id, head ? up(...(head.tip as P)) : from, end ? c2 : c1);
       if (!by) return;
-      const from = end ? seg.b : seg.a, to: P = [from[0] + by[0], from[1] + by[1]];
-      if (end) path.push({ k: "L", a: from, b: to }); else path.unshift({ k: "L", a: to, b: from });
-      if (head) for (const p of heads[end ? heads.length - 1 : 0]) { p[0] += by[0]; p[1] += by[1]; }
+      const move = (p: P): P => [p[0] + by[0], p[1] + by[1]];
+      if (end) path.push({ k: "L", a: from, b: move(from) }); else path.unshift({ k: "L", a: move(from), b: from });
+      if (head) { const i = end ? heads.length - 1 : 0; heads[i] = heads[i].map(move); }
     };
     if (path.length) { reach(line.from, false); if (!loose) reach(line.to, true); }
     const label = oneLine(line.label);
@@ -445,7 +446,7 @@ const MOST_WORK = 1e8;
 function resolved(slate: StoredSlate, options: ResolveOptions): SolidModel {
   const space = spaceOf(slate, options.space), issues = new Map<string, Issue[]>(), wanted = options.ids && new Set(options.ids.map(String));
   const every = readNotes(slate, issues), order = new Map(every.map((note, i) => [note.id, i]));
-  const sorted = [...every].sort(byId), units = stack(sorted.filter(({ kind }) => kind === "add"), { thickness: space.thickness, sized: hasRealSize(slate.options?.space3d as Space3d | undefined) }, sorted.filter(({ kind, words, reason }) => kind === "flat" && words && reason !== "hidden" && reason !== "not_exportable"), sorted.filter(({ kind }) => kind === "cut")).sort((a, b) => a.area - b.area || byId(a, b));
+  const sorted = [...every].sort(byId), units = stack(sorted.filter(({ kind }) => kind === "add"), space.thickness, hasRealSize(slate.options?.space3d as Space3d | undefined), sorted.filter(({ kind, words, reason }) => kind === "flat" && words && reason !== "hidden" && reason !== "not_exportable"), sorted.filter(({ kind }) => kind === "cut")).sort((a, b) => a.area - b.area || byId(a, b));
   const notes = wanted ? every.filter(({ id }) => wanted.has(id)) : every, chosen = new Set(notes);
   const solidNotes = sorted.filter((note) => note.kind === "add" && chosen.has(note));
 
@@ -559,17 +560,17 @@ function resolved(slate: StoredSlate, options: ResolveOptions): SolidModel {
     if (foot === undefined || !own || !at) return foot;
     const [x, y] = at, d = 0.01, spot: Region[] = [{ outer: boxLoop(x - d, y - d, x + d, y + d), holes: [] }];
     return Math.max(foot, ...drafts.filter((each) => topOf(each) > foot && topOf(each) < topOf(own) - EVEN && holds(each.whole, spot)).map(topOf));
-  }, (id, at, way) => {
+  }, (id, at, before) => {
     const own = draftsOf.get(id)?.[0];
     if (!own?.solid.body) return null;
-    const foot = own.whole, { min, max } = loopBounds([foot[0].outer])!, middle: P = [(min[0] + max[0]) / 2 - at[0], (min[1] + max[1]) / 2 - at[1]];
-    const inside = (by: number) => windingAt(foot, [at[0] + way[0] * by, at[1] + way[1] * by]) !== 0;
+    const { min, max } = loopBounds([own.whole[0].outer])!, inside = (by: number) => windingAt(own.whole, [at[0] + way[0] * by, at[1] + way[1] * by]) !== 0;
+    const middle: P = [(min[0] + max[0]) / 2 - at[0], (min[1] + max[1]) / 2 - at[1]];
     // One that would pass it by turns to its middle; one that ends in it goes back to its edge.
-    let to = middle[0] * way[0] + middle[1] * way[1];
-    if (to <= 0 || !inside(to)) { to = Math.hypot(...middle) || 1; way = [middle[0] / to, middle[1] / to]; }
-    let out = inside(0) ? to - max[0] + min[0] - max[1] + min[1] : 0;
+    let way: P = [at[0] - before[0], at[1] - before[1]], to = (middle[0] * way[0] + middle[1] * way[1]) / (way[0] ** 2 + way[1] ** 2);
+    if (!(to > 0 && inside(to))) { way = middle; to = 1; }
+    let out = inside(0) ? to - (max[0] - min[0] + max[1] - min[1]) / Math.hypot(...way) : 0;
     for (let i = 0; i < 24; i++) { const half = (out + to) / 2; if (inside(half)) to = half; else out = half; }
-    return Math.abs(to) < 0.05 ? null : [way[0] * to, way[1] * to];
+    return Math.hypot(...way) * Math.abs(to) < 0.05 ? null : [way[0] * to, way[1] * to];
   }, options.free);
 
   // Some notes alone stand on the floor.

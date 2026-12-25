@@ -25,7 +25,7 @@ function wordsOf(model: SolidModel, solid: Solid, [x, y, z]: Vec, coarse: boolea
   ]);
 }
 
-const bodyOf = ({ kind, chosen, flat, form, outline }: SolidBody, [x, y]: Vec): ViewPart["body"] => ({ kind, chosen, flat, form, outline: outline.map(({ outer }) => flattenLoop(outer, COARSE).map(([a, b]) => [a - x, b - y])) });
+const bodyOf = ({ foot, outline, ...rest }: SolidBody, [x, y]: Vec): ViewPart["body"] => ({ ...rest, outline: outline.map(({ outer }) => flattenLoop(outer, COARSE).map(([a, b]) => [a - x, b - y])) });
 
 /** kernel: how to get the mesh kernel, asked for by the first solid that needs it. Builds one at a time: each is told as what differs from the one before. */
 export function solidBuilder(kernel?: () => Promise<Kernel>): SolidEngine["build"] {

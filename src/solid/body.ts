@@ -5,11 +5,11 @@ export const BODIES = ["slab", "dome", "ball", "gem", "drum", "box", "puff", "pa
 /** Those a note stands as in the working view and in files, too; the others are for a talk. slab is the flat outline. */
 export type BodyKind = "drum" | "box";
 
-const list: readonly string[] = BODIES, wordsOf = (form: unknown) => (typeof form === "string" ? form.split(" ").filter(Boolean) : []);
+const words = new RegExp(`\\b(${BODIES.join("|")})\\b ?`, "g"), textOf = (form: unknown) => String(form ?? "");
 /** The body a form names. */
-export const bodyWord = (form: unknown): string | undefined => wordsOf(form).find((word) => list.includes(word));
+export const bodyWord = (form: unknown): string | undefined => textOf(form).match(words)?.[0].trim();
 /** A form with another body; what it is made of stays. */
-export const withBody = (kind: BodyKind, form: unknown): string => [kind, ...wordsOf(form).filter((word) => !list.includes(word))].join(" ");
+export const withBody = (kind: BodyKind, form: unknown): string => `${kind} ${textOf(form).replace(words, "")}`.trim();
 
 /**
  * Whether something inside an outline is the lid of a cylinder: an oval along the whole of its upper edge. All are shares
