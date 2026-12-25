@@ -604,6 +604,9 @@ export declare class Slate {
      * a promise: the history takes it in once it has settled.
      */
     othersChange<T>(change: () => T | Promise<T>): Promise<T>;
+    /** Under way while {@link othersChange} or {@link ownStep} draws: an undo waits for it. */
+    othersDrawing: Promise<unknown> | null;
+    private drawForOthers;
     /**
      * Draw a change of this person's own that their server already holds (a Keep in Ask
      * Slatebox, an import into this slate) as one step of their undo history: everything it
@@ -669,6 +672,8 @@ export declare class Slate {
      * or lands on the wrong notes. Collab waits on this between packages.
      */
     whenBuilt(): Promise<void> | null;
+    /** `told` hears first whenever the view pans or zooms, then whoever heard before. */
+    private onView;
     /** Tell a host's bar over the selection when the view pans or zooms. */
     private setupFrameCallbacks;
     private setupCoordinateCallbacks;

@@ -59,7 +59,6 @@ export declare class NodesManager {
     addRelationship(relationshipData: any, waited?: boolean): void;
     /** Remove an association from a collab package: `{parentId, childId, id?}` */
     removeRelationship(relationshipData: any): void;
-    private generateId;
     count(): number;
     forEach(callback: (node: Node, id: string) => void): void;
     filter(predicate: (node: Node) => boolean): Node[];

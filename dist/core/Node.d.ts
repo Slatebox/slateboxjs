@@ -287,7 +287,6 @@ export declare class Node {
      * ```
      */
     constructor(options: NodeOptions, slate: Slate);
-    private generateId;
     private createAsync;
     private finishCreate;
     /** Small "↗" badge shown on a node that has a link; clicking it follows the

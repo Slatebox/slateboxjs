@@ -3,6 +3,8 @@
  *
  * Provides all utility functions used by the app.
  */
+/** An id for a note that was given none. */
+export declare const newNoteId: () => string;
 /** Generate a unique ID string */
 export declare function guid(length?: number): string;
 /**
