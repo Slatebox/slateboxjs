@@ -1,5 +1,7 @@
 /** Where a note stands while it is animated. A module of its own: only the canvas needs it, not the operations. */
-import { ANIMATION_HOST_ATTR, isNestedSvg } from "./Animations";
+import { isNestedSvg } from "./Animations";
+// @ts-ignore - vendored JS without type declarations
+import { withoutHostFrame } from "../vendor/svg-connectable/utils/geometry.js";
 
 /**
  * The element's screen matrix at rest: what it would be with no node animation
@@ -14,18 +16,8 @@ export function restingScreenCTM(el: SVGGraphicsElement | null | undefined): DOM
   if (!ctm) return null;
   try {
     // A nested <svg> animated through its host: undo the host's frame.
-    let node: Element | null = el;
-    while (node && node.nodeType === 1) {
-      if ((node as Element).hasAttribute?.(ANIMATION_HOST_ATTR)) {
-        const host = node as SVGGElement;
-        const hostCtm = host.getScreenCTM();
-        const parentCtm = (host.parentNode as SVGGraphicsElement | null)?.getScreenCTM?.();
-        if (!hostCtm || !parentCtm) return ctm;
-        return parentCtm.multiply(hostCtm.inverse()).multiply(ctm);
-      }
-      if (node.tagName?.toLowerCase() === "svg" && !(node as SVGSVGElement).ownerSVGElement) break;
-      node = node.parentNode as Element | null;
-    }
+    const still = withoutHostFrame(el, ctm);
+    if (still) return still;
     // An element animated directly (a rectangle or circle note): its own
     // transform attribute is the resting one, the animation only overrides it.
     if (el.classList?.contains("sb-node-animation") && !isNestedSvg(el)) {

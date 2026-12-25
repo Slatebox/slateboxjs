@@ -6,6 +6,9 @@
 
 import { pathBBox, transformPath } from "./core/PathGeometry";
 
+/** An id for a note that was given none. */
+export const newNoteId = (): string => "node_" + Math.random().toString(36).substr(2, 9);
+
 /** Generate a unique ID string */
 export function guid(length: number = 10): string {
   const chars =

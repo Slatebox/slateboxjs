@@ -42,7 +42,7 @@ import { shapeTextBox, type ShapeTextBox } from "../shapes";
 /** Text boxes measured for raw-path notes that carry none, per path string (memory only). */
 const measuredTextBoxes = new Map<string, ShapeTextBox | null>();
 import { normalizeLegacyTextOffset, v2NodeToV1 } from "./compat";
-import { whiteOrBlack, contrastRatio } from "../utils";
+import { whiteOrBlack, contrastRatio, newNoteId } from "../utils";
 import { prefersReducedMotion, threw } from "./DragPolicy";
 import { DEFAULT_NOTE_STYLE } from "./NoteDefaults";
 import { wrapWords } from "./wrapText";
@@ -490,7 +490,7 @@ export class Node {
    * ```
    */
   constructor(options: NodeOptions, slate: Slate) {
-    this.id = options.id || this.generateId();
+    this.id = options.id || newNoteId();
     this.slate = slate;
 
 
@@ -551,10 +551,6 @@ export class Node {
     });
 
     this.createAsync();
-  }
-
-  private generateId(): string {
-    return "node_" + Math.random().toString(36).substr(2, 9);
   }
 
   private async createAsync() {

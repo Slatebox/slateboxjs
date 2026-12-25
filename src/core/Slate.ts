@@ -658,9 +658,7 @@ export class Slate {
     scopeSvgjsIds();
 
     // Accessibility: label the canvas for screen readers
-    this.canvas.node.setAttribute("role", this.options.enabled === false ? "img" : "group");
-    this.canvas.node.setAttribute("aria-label", this.options.name || "Diagram canvas");
-    this.canvas.node.setAttribute("tabindex", "0");
+    this.canvas.attr({ role: this.options.enabled === false ? "img" : "group", "aria-label": this.options.name || "Diagram canvas", tabindex: 0 });
 
     // Accessibility: create hidden live region for screen-reader announcements
     this._liveRegion = document.createElement("div");
@@ -873,28 +871,20 @@ export class Slate {
     this._destroyed = true;
     this._dragPolicies = [];
     this._governedDragNode = null;
-    if (this._frameViewTimer) clearTimeout(this._frameViewTimer);
-    if (this._frameSettleTimer) clearTimeout(this._frameSettleTimer);
-    if (this._frameRecheck !== null && typeof cancelAnimationFrame !== "undefined") cancelAnimationFrame(this._frameRecheck);
+    if (this._frameRecheck !== null) cancelAnimationFrame(this._frameRecheck);
     this._selectedLine = null;
 
-    if (this._resizeObserver) {
-      this._resizeObserver.disconnect();
-      this._resizeObserver = null;
-    }
+    this._resizeObserver?.disconnect();
+    this._resizeObserver = null;
 
     // Deregister from the window instance list
     if (typeof window !== "undefined") {
       const w = window as any;
-      if (Array.isArray(w.__slateboxInstances)) {
-        w.__slateboxInstances = w.__slateboxInstances.filter(
-          (s: any) => s !== this
-        );
-      }
+      w.__slateboxInstances = w.__slateboxInstances?.filter((s: any) => s !== this);
     }
 
     // Clear all pending timeouts
-    for (const timer of ["_birdsEyeTimeoutId", "_coordDisplayTimeoutId", "_nodeNotifyTimeoutId", "_coordinateIntervalId"] as const) {
+    for (const timer of ["_birdsEyeTimeoutId", "_coordDisplayTimeoutId", "_nodeNotifyTimeoutId", "_coordinateIntervalId", "_frameViewTimer", "_frameSettleTimer"] as const) {
       clearTimeout(this[timer]!); // (which stops an interval too)
       this[timer] = null;
     }
@@ -1033,15 +1023,13 @@ export class Slate {
     } catch {
       // collab is optional — no users available
     }
+    const failed = (error: unknown) => console.warn("SLATE: onSlateChanged threw", error);
     try {
-      const result: any = cb(pkg, users);
       // Host handlers are often async — surface rejections as warnings
       // instead of unhandled promise rejections
-      result?.catch?.((error: unknown) =>
-        console.warn("SLATE: onSlateChanged threw", error)
-      );
+      (cb(pkg, users) as any)?.catch?.(failed);
     } catch (error) {
-      console.warn("SLATE: onSlateChanged threw", error);
+      failed(error);
     }
   }
 
@@ -1196,13 +1184,9 @@ export class Slate {
   private setupUndoGestures(): void {
     if (typeof window === "undefined" || !this.element) return;
     const end = (id?: number) => {
-      if (id !== undefined) {
-        if (!this._undoPointers.delete(id)) return;
-        if (this._undoPointers.size) return;
-      } else {
-        if (!this._undoPointers.size) return;
-        this._undoPointers.clear();
-      }
+      const down = this._undoPointers;
+      if (id === undefined ? !down.size : !down.delete(id) || down.size) return;
+      down.clear();
       this.undoRedo?.endGesture?.();
     };
     const down = ((e: PointerEvent) => {

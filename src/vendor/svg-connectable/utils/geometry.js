@@ -167,26 +167,28 @@ function getElementCenter(element) {
   return localToSvgCoords(element, bbox.cx, bbox.cy);
 }
 
+/** `ctm`, a screen matrix, without the frame of the node animation host `node` is or stands in; null where there is none. */
+function withoutHostFrame(node, ctm) {
+  while (node && node.nodeType === 1) {
+    if (node.hasAttribute?.("data-sb-animation-host")) {
+      const hostCtm = node.getScreenCTM?.();
+      const parentCtm = node.parentNode?.getScreenCTM?.();
+      return hostCtm && parentCtm ? parentCtm.multiply(hostCtm.inverse()).multiply(ctm) : ctm;
+    }
+    if (node.tagName?.toLowerCase() === "svg" && !node.ownerSVGElement) break;
+    node = node.parentNode;
+  }
+  return null;
+}
+
 /** A path's screen CTM without the frame of a node animation host around it. */
 function restingPathCTM(pathEl) {
   const ctm = pathEl.getScreenCTM && pathEl.getScreenCTM();
-  if (!ctm) return ctm;
   try {
-    let node = pathEl.parentNode;
-    while (node && node.nodeType === 1) {
-      if (node.hasAttribute && node.hasAttribute("data-sb-animation-host")) {
-        const hostCtm = node.getScreenCTM && node.getScreenCTM();
-        const parentCtm = node.parentNode && node.parentNode.getScreenCTM && node.parentNode.getScreenCTM();
-        if (!hostCtm || !parentCtm) return ctm;
-        return parentCtm.multiply(hostCtm.inverse()).multiply(ctm);
-      }
-      if (node.tagName && node.tagName.toLowerCase() === "svg" && !node.ownerSVGElement) break;
-      node = node.parentNode;
-    }
+    return (ctm && withoutHostFrame(pathEl.parentNode, ctm)) || ctm;
   } catch (e) {
-    /* the drawn matrix */
+    return ctm; /* the drawn matrix */
   }
-  return ctm;
 }
 
 /**
@@ -580,6 +582,7 @@ function computeConnectorCoordinates(con) {
 }
 
 export {
+  withoutHostFrame,
   boxOf,
   calculateAngle,
   getTangentAngle,
