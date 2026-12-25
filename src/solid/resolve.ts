@@ -213,8 +213,8 @@ const holderOf = (regions: Region[], area: number, sorted: Unit[], self?: Unit) 
 /** sized: the slate has a real size of its own. One that is only asked about lays nothing flat that is seen standing. */
 function stack(solids: Note[], slateThickness: number | null, sized: boolean, texts: Note[], cuts: Note[]): Unit[] {
   const alone = (notes: Note[]): Unit => {
-    const regions = notes.length > 1 ? notes.flatMap((note) => note.regions) : notes[0].regions;
-    return { id: notes[0].id, notes, regions, area: notes.length > 1 ? flatArea(regions, []) : notes[0].area, holding: false };
+    const [first, more] = notes, regions = more ? notes.flatMap((note) => note.regions) : first.regions;
+    return { id: first.id, notes, regions, area: more ? flatArea(regions, []) : first.area, holding: false };
   };
   const smallest = (units: Unit[]) => [...units].sort((a, b) => a.area - b.area || byId(a, b));
   const put = (units: Unit[]) => { const sorted = smallest(units); for (const unit of units) unit.holder = holderOf(unit.regions, unit.area * (1 + 1e-9), sorted, unit); };
@@ -222,9 +222,9 @@ function stack(solids: Note[], slateThickness: number | null, sized: boolean, te
   put(units);
   // A group's notes that will be one part stand, hold and take their thickness as one.
   const key = ({ notes: [note], holder }: Unit) => [note.group, holder?.id, note.base, note.thickness ?? slateThickness].join("\n");
-  const groups = groupedBy(units.filter(({ notes: [note] }) => note.group && !note.pieces), key).filter((group) => group.length > 1);
+  const groups = groupedBy(units.filter(({ notes: [note] }) => note.group && !note.pieces), key);
   // (drawn bodies that only stand side by side are each their own)
-  const made = groups.flatMap((group) => clusters(group, (a, b) => (!sized && a.notes[0].picture && b.notes[0].picture ? relate(a.regions, b.regions).overlap : joins(a.regions, b.regions)))).filter((set) => set.length > 1);
+  const made = groups.flatMap((group) => clusters(group, (a, b) => joins(a.regions, b.regions, !sized && a.notes[0].picture && b.notes[0].picture))).filter((set) => set.length > 1);
   if (made.length) {
     const taken = new Set(made.flat());
     units = [...units.filter((unit) => !taken.has(unit)), ...made.map((set) => alone(set.flatMap((unit) => unit.notes).sort(largestFirst)))];

@@ -277,10 +277,10 @@ export function together(lists: Region[][]): { whole: Region[]; loose: Region[][
   return { whole: whole ?? a.whole, loose: [...a.loose, ...(whole ? [] : [b.whole]), ...b.loose] };
 }
 
-/** Whether two outlines make one piece: they overlap or share a border, and are not just a hair apart. */
-export function joins(a: Region[], b: Region[]): boolean {
+/** Whether two outlines make one piece: they overlap or share a border, and are not just a hair apart. onlyOver: a shared border does not count. */
+export function joins(a: Region[], b: Region[], onlyOver?: unknown): boolean {
   const how = relate(a, b);
-  if (how.clear) return how.overlap;
+  if (how.clear || onlyOver) return how.overlap;
   if (how.one === undefined) { const both = combine("union", a, b); how.one = both ? both.length < a.length + b.length : how.overlap || how.touch; }
   return how.one;
 }
