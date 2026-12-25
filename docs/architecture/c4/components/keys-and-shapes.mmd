@@ -1,20 +1,20 @@
-%% slatebox:b96fbcd2e9 rev:34 hash:00f8ce4bcfe9a8aa
-%% Components: Shape and key tools
-%% As of Slatebox/slateboxjs @ c0658f9
-%% Shape and key tools: Handles the shape and key parts of the canvas. Each part links to its folder on GitHub.
+%% slatebox:b96fbcd2e9 rev:37 hash:f4509b4a57e08d00
+%% Components: Keys and shapes
+%% As of Slatebox/slateboxjs @ 9ea819b
+%% Keys and shapes: Holds the code for keys and shapes. Each part links to its folder on GitHub.
 %% Not drawn: more links between these parts; single-import links.
-%% Icons from Noun Project (public domain): Package by zahrotul fuadah, code by BlockSurvey, polygon by Yohan Boniface.
+%% Icons from Noun Project (public domain): Package by zahrotul fuadah, Puzzle by CRUIZY GRAPHIC, code by BlockSurvey, polygon by Yohan Boniface.
 flowchart LR
-  ga_gyrbw54soqng["Design features<br>5 components"]
-  subgraph ga_jfk46tkcde45["Shape and key tools"]
+  ga_gyrbw54soqng["Design<br>5 components"]
+  subgraph ga_jfk46tkcde45["Keys and shapes"]
     ga_6daxivcqmvwh["Index"]
     ga_acbc4tjo4kal[/"Slate"/]
     ga_j2st3pv2anrk[/"Artwork"/]
     ga_yeo5aapabzmz[/"Type"/]
     ga_yt6lzg77ri5q[/"Values"/]
   end
-  ga_tknkfh2dvxdi["Public interface<br>7 components"]
-  ga_wacdoyqydfut[/"Main change handling<br>5 components"/]
+  ga_tknkfh2dvxdi["Public API<br>10 components"]
+  ga_wacdoyqydfut[/"Operations core<br>5 components"/]
   ga_acbc4tjo4kal -->|"uses"| ga_yt6lzg77ri5q
   ga_tknkfh2dvxdi -->|"uses"| ga_acbc4tjo4kal
   ga_tknkfh2dvxdi -->|"uses"| ga_j2st3pv2anrk

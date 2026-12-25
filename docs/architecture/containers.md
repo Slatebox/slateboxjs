@@ -12,60 +12,57 @@ The parts that run or ship, each on its own.
 flowchart LR
   ga_s577qz22elfp["Developers"]
   subgraph ga_xb26gvrjbf5k["SlateboxJS"]
-    ga_266vaskkl4pf["Stage display"]
-    ga_2aff4q4ipipa["Board features<br>5 components"]
-    ga_4aclbwwbnkjs["Core foundation<br>7 components"]
-    ga_bhvgocob3vqf[/"Shape and key tools<br>5 components"/]
-    ga_ck6jiaw2gd66["Artwork and drawing"]
-    ga_gyrbw54soqng["Design features<br>5 components"]
-    ga_ppt3tvy3cn5y("Writing tools<br>5 components")
-    ga_tknkfh2dvxdi["Public interface<br>7 components"]
-    ga_tu2orbe4a4qo["Display and body parts<br>8 components"]
-    ga_wacdoyqydfut[/"Main change handling<br>5 components"/]
-    ga_yzfai3hcxpxl["Workshop areas<br>10 components"]
+    ga_2aff4q4ipipa["Boards<br>5 components"]
+    ga_4aclbwwbnkjs["Solid core<br>8 components"]
+    ga_b25uzq3cxcx4["View and stage<br>10 components"]
+    ga_bhvgocob3vqf[/"Keys and shapes<br>5 components"/]
+    ga_ck6jiaw2gd66["Art and draw"]
+    ga_gyrbw54soqng["Design<br>5 components"]
+    ga_ppt3tvy3cn5y["Write<br>5 components"]
+    ga_tknkfh2dvxdi["Public API<br>10 components"]
+    ga_wacdoyqydfut[/"Operations core<br>5 components"/]
+    ga_yzfai3hcxpxl["Workshops and darkroom<br>9 components"]
   end
   ga_2aff4q4ipipa -->|"uses"| ga_yzfai3hcxpxl
   ga_4aclbwwbnkjs <-->|"uses"| ga_ppt3tvy3cn5y
+  ga_b25uzq3cxcx4 -->|"uses"| ga_4aclbwwbnkjs
+  ga_b25uzq3cxcx4 -->|"uses"| ga_tknkfh2dvxdi
   ga_bhvgocob3vqf <-->|"uses"| ga_wacdoyqydfut
   ga_ck6jiaw2gd66 -->|"uses"| ga_wacdoyqydfut
   ga_gyrbw54soqng -->|"uses"| ga_bhvgocob3vqf
   ga_gyrbw54soqng <-->|"uses"| ga_tknkfh2dvxdi
   ga_s577qz22elfp -->|"import it [npm]"| ga_tknkfh2dvxdi
   ga_tknkfh2dvxdi -->|"uses"| ga_bhvgocob3vqf
-  ga_tknkfh2dvxdi -->|"uses"| ga_wacdoyqydfut
-  ga_tu2orbe4a4qo -->|"uses"| ga_4aclbwwbnkjs
-  ga_tu2orbe4a4qo -->|"uses"| ga_tknkfh2dvxdi
   ga_yzfai3hcxpxl -->|"uses"| ga_tknkfh2dvxdi
 ```
 
-As of Slatebox/slateboxjs @ c0658f9.
+As of Slatebox/slateboxjs @ 9ea819b.
 
 Not drawn: tooling, tests and build files; services seen only once; more links between these parts.
 
-Icons from Noun Project (public domain): Cursor by Cagri Yurtbasi, Package by zahrotul fuadah, Paint Brush by Kurt Rasos, code by BlockSurvey, group by Icons8, website by Selot Lo.
+Icons from Noun Project (public domain): Package by zahrotul fuadah, Paint Brush by Kurt Rasos, Puzzle by CRUIZY GRAPHIC, code by BlockSurvey, group by Icons8, website by Selot Lo.
 
 ## Parts
 
-- **Artwork and drawing**: Handles the artwork and drawing parts of the canvas.
-- **Board features**: Handles the board features of the whiteboard.
-- **Design features**: Handles the design features of the canvas.
-- **Shape and key tools**: Handles the shape and key parts of the canvas.
-- **Main change handling**: Handles the main operations that make changes on the board.
-- **Public interface**: Provides the main public interface others use to work with the engine.
-- **Core foundation**: Provides the solid core foundation of the engine.
-- **Stage display**: Handles the stage display part of the view.
-- **Display and body parts**: Handles how things are viewed and their body parts.
-- **Workshop areas**: Handles the workshop areas including the darkroom.
-- **Writing tools**: Handles the writing tools for the board.
+- **Art and draw**: Holds the code for art and drawing.
+- **Boards**: Holds the code for boards.
+- **Design**: Holds the code for design.
+- **Keys and shapes**: Holds the code for keys and shapes.
+- **Operations core**: Holds the core code for operations.
+- **Public API**: Holds the main public code.
+- **Solid core**: Holds the solid core code.
+- **View and stage**: Holds the code for the view and stage.
+- **Workshops and darkroom**: Holds the code for workshops and the darkroom.
+- **Write**: Holds the code for writing.
 
 ## Drill into
 
-- [Board features](components/board-features.md): Handles the board features of the whiteboard.
-- [Design features](components/design-features.md): Handles the design features of the canvas.
-- [Shape and key tools](components/shape-and-key-tools.md): Handles the shape and key parts of the canvas.
-- [Main change handling](components/main-change-handling.md): Handles the main operations that make changes on the board.
-- [Public interface](components/public-interface.md): Provides the main public interface others use to work with the engine.
-- [Core foundation](components/core-foundation.md): Provides the solid core foundation of the engine.
-- [Display and body parts](components/display-and-body-parts.md): Handles how things are viewed and their body parts.
-- [Workshop areas](components/workshop-areas.md): Handles the workshop areas including the darkroom.
-- [Writing tools](components/writing-tools.md): Handles the writing tools for the board.
+- [Boards](components/boards.md): Holds the code for boards.
+- [Design](components/design.md): Holds the code for design.
+- [Keys and shapes](components/keys-and-shapes.md): Holds the code for keys and shapes.
+- [Operations core](components/operations-core.md): Holds the core code for operations.
+- [Public API](components/public-api.md): Holds the main public code.
+- [Solid core](components/solid-core.md): Holds the solid core code.
+- [View and stage](components/view-and-stage.md): Holds the code for the view and stage.
+- [Workshops and darkroom](components/workshops-and-darkroom.md): Holds the code for workshops and the darkroom.
+- [Write](components/write.md): Holds the code for writing.

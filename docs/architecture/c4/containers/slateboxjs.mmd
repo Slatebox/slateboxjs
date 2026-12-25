@@ -1,43 +1,40 @@
-%% slatebox:5fce1aff88 rev:31 hash:572bc9869c360fe1
+%% slatebox:5fce1aff88 rev:34 hash:6daa17802810efbf
 %% Containers: SlateboxJS
-%% As of Slatebox/slateboxjs @ c0658f9
+%% As of Slatebox/slateboxjs @ 9ea819b
 %% Not drawn: tooling, tests and build files; services seen only once; more links between these parts.
-%% Icons from Noun Project (public domain): Cursor by Cagri Yurtbasi, Package by zahrotul fuadah, Paint Brush by Kurt Rasos, code by BlockSurvey, group by Icons8, website by Selot Lo.
+%% Icons from Noun Project (public domain): Package by zahrotul fuadah, Paint Brush by Kurt Rasos, Puzzle by CRUIZY GRAPHIC, code by BlockSurvey, group by Icons8, website by Selot Lo.
 flowchart LR
   ga_s577qz22elfp["Developers"]
   subgraph ga_xb26gvrjbf5k["SlateboxJS"]
-    ga_266vaskkl4pf["Stage display"]
-    ga_2aff4q4ipipa["Board features<br>5 components"]
-    ga_4aclbwwbnkjs["Core foundation<br>7 components"]
-    ga_bhvgocob3vqf[/"Shape and key tools<br>5 components"/]
-    ga_ck6jiaw2gd66["Artwork and drawing"]
-    ga_gyrbw54soqng["Design features<br>5 components"]
-    ga_ppt3tvy3cn5y("Writing tools<br>5 components")
-    ga_tknkfh2dvxdi["Public interface<br>7 components"]
-    ga_tu2orbe4a4qo["Display and body parts<br>8 components"]
-    ga_wacdoyqydfut[/"Main change handling<br>5 components"/]
-    ga_yzfai3hcxpxl["Workshop areas<br>10 components"]
+    ga_2aff4q4ipipa["Boards<br>5 components"]
+    ga_4aclbwwbnkjs["Solid core<br>8 components"]
+    ga_b25uzq3cxcx4["View and stage<br>10 components"]
+    ga_bhvgocob3vqf[/"Keys and shapes<br>5 components"/]
+    ga_ck6jiaw2gd66["Art and draw"]
+    ga_gyrbw54soqng["Design<br>5 components"]
+    ga_ppt3tvy3cn5y["Write<br>5 components"]
+    ga_tknkfh2dvxdi["Public API<br>10 components"]
+    ga_wacdoyqydfut[/"Operations core<br>5 components"/]
+    ga_yzfai3hcxpxl["Workshops and darkroom<br>9 components"]
   end
   ga_2aff4q4ipipa -->|"uses"| ga_yzfai3hcxpxl
   ga_4aclbwwbnkjs <-->|"uses"| ga_ppt3tvy3cn5y
+  ga_b25uzq3cxcx4 -->|"uses"| ga_4aclbwwbnkjs
+  ga_b25uzq3cxcx4 -->|"uses"| ga_tknkfh2dvxdi
   ga_bhvgocob3vqf <-->|"uses"| ga_wacdoyqydfut
   ga_ck6jiaw2gd66 -->|"uses"| ga_wacdoyqydfut
   ga_gyrbw54soqng -->|"uses"| ga_bhvgocob3vqf
   ga_gyrbw54soqng <-->|"uses"| ga_tknkfh2dvxdi
   ga_s577qz22elfp -->|"import it [npm]"| ga_tknkfh2dvxdi
   ga_tknkfh2dvxdi -->|"uses"| ga_bhvgocob3vqf
-  ga_tknkfh2dvxdi -->|"uses"| ga_wacdoyqydfut
-  ga_tu2orbe4a4qo -->|"uses"| ga_4aclbwwbnkjs
-  ga_tu2orbe4a4qo -->|"uses"| ga_tknkfh2dvxdi
   ga_yzfai3hcxpxl -->|"uses"| ga_tknkfh2dvxdi
-  click ga_266vaskkl4pf "https://github.com/Slatebox/slateboxjs/tree/main/src/solid/view/stage" _blank
   click ga_2aff4q4ipipa "https://app.slatebox.com/canvas/163866e85d" _blank
   click ga_4aclbwwbnkjs "https://app.slatebox.com/canvas/5388d495ef" _blank
+  click ga_b25uzq3cxcx4 "https://app.slatebox.com/canvas/dd33e68ea1" _blank
   click ga_bhvgocob3vqf "https://app.slatebox.com/canvas/b96fbcd2e9" _blank
   click ga_ck6jiaw2gd66 "https://github.com/Slatebox/slateboxjs/tree/main/src" _blank
   click ga_gyrbw54soqng "https://app.slatebox.com/canvas/039a73235d" _blank
   click ga_ppt3tvy3cn5y "https://app.slatebox.com/canvas/53fd91f58d" _blank
   click ga_tknkfh2dvxdi "https://app.slatebox.com/canvas/c795534836" _blank
-  click ga_tu2orbe4a4qo "https://app.slatebox.com/canvas/fa28ffb1f0" _blank
   click ga_wacdoyqydfut "https://app.slatebox.com/canvas/a3e0748768" _blank
   click ga_yzfai3hcxpxl "https://app.slatebox.com/canvas/1d86eb9d25" _blank

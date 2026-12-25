@@ -2,24 +2,24 @@
 
 Up: [Containers](../containers.md)
 
-Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Board features
+Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Boards
 
-# Board features: components
+# Boards: components
 
-Handles the board features of the whiteboard.
+Holds the code for boards.
 
 [Open the live slate](https://app.slatebox.com/canvas/163866e85d): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
-  subgraph ga_kkxzadwsjsuu["Board features"]
+  subgraph ga_kkxzadwsjsuu["Boards"]
     ga_5ebtiwukmiy2["Still"]
     ga_aiw56dguwfbm["Grid kit"]
     ga_gv7havarar6d["Shared"]
     ga_pxf354pphte5["Axis"]
     ga_u5mk4pbqzt4z["Nest"]
   end
-  ga_yzfai3hcxpxl["Workshop areas<br>10 components"]
+  ga_yzfai3hcxpxl["Workshops and darkroom<br>9 components"]
   ga_aiw56dguwfbm -->|"uses"| ga_gv7havarar6d
   ga_aiw56dguwfbm -->|"uses"| ga_yzfai3hcxpxl
   ga_pxf354pphte5 -->|"uses"| ga_aiw56dguwfbm
@@ -27,9 +27,9 @@ flowchart LR
   ga_pxf354pphte5 -->|"uses"| ga_yzfai3hcxpxl
 ```
 
-As of Slatebox/slateboxjs @ c0658f9.
+As of Slatebox/slateboxjs @ 9ea819b.
 
-Board features: Handles the board features of the whiteboard. Each part links to its folder on GitHub.
+Boards: Holds the code for boards. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 
