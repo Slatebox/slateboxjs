@@ -168,10 +168,11 @@ export class Stage {
     const at = (i: number, depth = 0): Standing => {
       const known = found.get(i);
       if (known) return known;
-      const entry = entries[i], { part, flat } = entry, role = cast.role(this.chain(i)), tall = LEAST + (1 - LEAST) * role.tall * (cast.to.exact ? 1 : role.seen) * rise;
+      const entry = entries[i], { part, flat } = entry, role = cast.role(this.chain(i)); let tall = LEAST + (1 - LEAST) * role.tall * (cast.to.exact ? 1 : role.seen) * rise;
       const under = parts.get((part ? part.restsOn : flat?.restsOn) ?? ""), sits = this.bodies?.under(i) ?? (under && { on: index.get(`p:${under.id}`) ?? -1, high: under.thickness });
       let foot = entry.at[2] * (LEAST + (1 - LEAST) * rise);
-      if (sits && sits.on >= 0 && depth < 50) { const below = at(sits.on, depth + 1); foot = below.foot - below.role.up * rise + (this.bodies?.rides(i) ? 0 : sits.high * below.tall); }
+      // What is on the front of a thing that gets up does so just as far, or it is left inside it.
+      if (sits && sits.on >= 0 && depth < 50) { const below = at(sits.on, depth + 1), rides = this.bodies?.rides(i); foot = below.foot - below.role.up * rise + (rides ? 0 : sits.high * below.tall); if (rides && below.role.seen) tall = below.tall; }
       const stands = { role, tall, foot: foot + role.up * rise + (this.bodies?.lift(i, rise) ?? 0) };
       found.set(i, stands);
       return stands;
@@ -310,7 +311,7 @@ export class Stage {
     const all = this.stand(cast, at.rise), lit = entries.map((_, i) => i).filter((i) => !entries[i].key.startsWith("l:") && all[i].role.seen && !all[i].role.dim), span = [0, 1].map((k) => lit.reduce((sum, i) => sum + entries[i].at[k], 0) / Math.max(1, lit.length));
     const reach = Math.max(1, ...entries.map(({ at: p }) => Math.hypot(p[0] - span[0], p[1] - span[1])));
     // What holds others keeps their time, or they would sink into it. Heights that are numbers all keep one time.
-    const { exact } = cast.to, roots = entries.map((_, i) => (exact ? "" : this.chain(i).at(-1)!.join("\n"))), holding = new Set(entries.map((_, i) => this.ground(i))), holds = (i: number) => exact || holding.has(i);
+    const { exact } = cast.to, roots = entries.map((_, i) => (exact ? "" : this.chain(i).at(-1)!.join("\n"))), holding = new Set(entries.map((_, i) => this.ground(i))), holds = (i: number) => exact || holding.has(i) || this.bodies?.rides(i);
     const wait = (i: number) => (cast.to.lit && all[i].role.dim && kind === "lift" ? STAGGER * Math.min(1, Math.hypot(entries[i].at[0] - span[0], entries[i].at[1] - span[1]) / reach) : 0);
     const rootWait = new Map<string, number>(), rootMoves = new Set<string>();
     entries.forEach((_, i) => {

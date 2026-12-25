@@ -1,4 +1,4 @@
-/** Slates of notes that stand as cylinders and boxes, as they are drawn (standing.ts), beside others that do not: ?slate=standing-owner, cloudMap, arch, chosen, bracket, crowd (&n=1000). */
+/** Slates of notes that stand as cylinders and boxes, as they are drawn (standing.ts), beside others that do not: ?slate=standing-owner, cloudMap, carried, arch, chosen, bracket, crowd (&n=1000). */
 import { prepareShape, storeCustomShape } from "../../../src/shapes";
 import type { StoredSlate } from "../../../src/solid/types";
 import { line, note, slate } from "./slates";
@@ -31,6 +31,11 @@ export const cloudMap = (): StoredSlate => slate([
   put("stream", 600, 470, 220, 100, "pipe", "Stream", "#ffedd5", "#7c2d12", { borderWidth: 2, borderColor: "#c2410c", lines: [line("stream", "files")] }),
   put("files", 930, 455, 180, 130, "bucket", "Files", "#f5ede3", "#5b3a1e", { borderWidth: 2, borderColor: "#8b5e34" }),
   put("node", 930, 240, 140, 140, "node", "", "#e2e8f0", "#1e293b", { borderWidth: 2, borderColor: "#475569" }),
+], paper);
+
+/** A cylinder with a note on its front, beside another. */
+export const carried = (): StoredSlate => slate([
+  note("web", 60, 90, 180, 110, { text: "Web", backgroundColor: "#dbeafe" }), put("db", 400, 60, 170, 220, "cylinder", "", "#dcfce7", "#14532d", { borderWidth: 2, borderColor: "#16a34a" }), note("dot", 455, 140, 60, 60, { shape: "ellipse", vectorPath: "ellipse", text: "", backgroundColor: "#f87171" }),
 ], paper);
 
 /** What a person can choose: a body on any outline, or none. */

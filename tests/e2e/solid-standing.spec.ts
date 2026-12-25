@@ -84,3 +84,33 @@ test("a real size keeps the outline of a drawn cylinder, a chosen one stands, an
   expect(flat.body).toBeUndefined();
   expect([post.body?.kind, post.size[0], post.thickness]).toEqual(["drum", expect.closeTo(160, 0), 60]);
 });
+
+for (const role of ["low", "flat"]) test(`in a talk a note on the front of a cylinder goes up as far as it does, though the step leaves it ${role}`, async ({ page }) => {
+  const errors: string[] = []; page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/tests/harness/solid-view/index.html?bare&present&wait&slate=standing-carried"); await page.waitForFunction(() => (window as any).harness?.ready);
+  const way = await page.evaluate(async (role) => {
+    const w = window as any, view = (w.view = w.harness.mount()), flat = { frame: view.frame2d(), rise: 0 }, up = { frame: { x: 330, y: -40, width: 330, height: 220 }, rise: 1, tilt: 42 }, cast = { lit: ["web", "db"], [role]: ["dot"] }, { stage, content } = view, at = (id: string) => 4 * content.index.get(`p:${id}`), out: number[][] = [];
+    view.invalidate = () => {};
+    await view.prepare(up, cast); view.cast(cast); await view.shot(flat, { ms: 0 });
+    view.stage.last = 0; void view.shot(up);
+    const { start, ms } = view.stage.moving;
+    for (let u = 0; u <= 1.001; u += 0.1) { view.stage.draw(start + u * ms); out.push(["db", "dot"].map((id) => view.stage.notes.at(at(id) + 1, view.stage.clock))); }
+    void stage;
+    return out;
+  }, role);
+  expect(way.at(-1)![0]).toBeCloseTo(1, 3);
+  for (const [db, dot] of way) expect(dot).toBeCloseTo(db, 3);
+  // It is seen on the front, and nothing of it on the lid: there the picture is the same as without it.
+  const reds = async () => page.evaluate(async (shown) => {
+    const image = new Image(); image.src = `data:image/png;base64,${shown}`; await image.decode();
+    const c = document.createElement("canvas"); c.width = image.width; c.height = image.height; const pen = c.getContext("2d")!; pen.drawImage(image, 0, 0); const { data } = pen.getImageData(0, 0, c.width, c.height);
+    let red = 0, dark = 0; for (let i = 0; i < data.length; i += 4) { if (data[i] > data[i + 1] * 1.6) red++; if (Math.max(data[i], data[i + 1], data[i + 2]) < 90) dark++; }
+    return { red, dark };
+  }, (await page.screenshot({ path: test.info().outputPath("carried.png") })).toString("base64"));
+  const on = await reds();
+  await page.evaluate(async () => { const { view } = window as any; view.cast({ lit: ["web", "db"], hidden: ["dot"] }); view.stage.draw(performance.now() + 1e5); });
+  const off = await reds();
+  expect(on.red).toBeGreaterThan(1500);
+  expect(on.dark - off.dark).toBeLessThan(200);
+  expect(errors).toEqual([]);
+});
