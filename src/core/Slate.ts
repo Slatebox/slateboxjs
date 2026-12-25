@@ -1287,8 +1287,9 @@ export class Slate {
         return await change();
       } finally {
         this._othersChange--;
-        drawn();
+        // (cleared first: were `drawn` to throw, a room waiting for it would wait without end)
         if (!this._othersChange) this.othersDrawing = null;
+        drawn();
       }
     })();
     if (this._othersChange) this.othersDrawing = Promise.allSettled([this.othersDrawing, work]);

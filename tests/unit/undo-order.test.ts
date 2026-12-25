@@ -220,6 +220,15 @@ describe("an undo and what happens after it is pressed", () => {
     });
   });
 
+  // (The field itself: waiting for a change that never ends would hold the whole run.)
+  it("a fault as someone else's change is recorded leaves nothing to wait for", async () => {
+    const { s, history } = await start();
+    history.absorbRemote = () => { throw new Error("not recorded"); };
+    await expect(s.othersChange(() => settle())).rejects.toThrow("not recorded");
+    await settle();
+    expect(s.othersDrawing).toBe(null);
+  });
+
   it("nothing done meanwhile: it is one message, and the redo is still there", async () => {
     const { s, sent, history } = await start();
     history.undo();
