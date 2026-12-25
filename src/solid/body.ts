@@ -9,11 +9,11 @@ export const BODIES = ["slab", "dome", "ball", "gem", "drum", "cylinder", "box",
 export type BodyKind = "cylinder" | "box";
 export const isBody = (word: unknown): word is BodyKind => word === "cylinder" || word === "box";
 
-const words = new RegExp(`\\b(${BODIES.join("|")})\\b ?`, "g"), textOf = (form: unknown) => String(form ?? "");
+const wordsOf = (form: unknown) => String(form ?? "").split(" "), body = (word: string) => (BODIES as readonly string[]).includes(word);
 /** The body a form names. */
-export const bodyWord = (form: unknown): string | undefined => textOf(form).match(words)?.[0].trim();
+export const bodyWord = (form: unknown): string | undefined => wordsOf(form).find(body);
 /** A form with another body; what it is made of stays. */
-export const withBody = (kind: BodyKind | "slab", form: unknown): string => `${kind} ${textOf(form).replace(words, "")}`.trim();
+export const withBody = (kind: BodyKind | "slab", form: unknown): string => [kind, ...wordsOf(form).filter((word) => word && !body(word))].join(" ");
 
 /**
  * Whether something inside an outline is the lid of a cylinder: an oval along the whole of its upper edge. All are shares

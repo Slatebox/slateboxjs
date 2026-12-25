@@ -242,16 +242,11 @@ function stack(solids: Note[], slateThickness: number | null, sized: boolean, te
     if (carries.has(on)) holding(on);
   }
   const partOfHolder = (unit: Unit) => unit.notes.every(({ linked, group }) => !linked && group && unit.holder?.notes.some((other) => other.group === group));
-  const outlineThickness = (unit: Unit) => {
-    const [note] = unit.notes, { width, height } = noteBox(note.options);
-    const set = note.thickness ?? slateThickness;
-    if (set !== null) return set;
-    if (unit.holding) return 0.2 * AUTO_THICKNESS;
-    return partOfHolder(unit) ? 0.1 * AUTO_THICKNESS : Math.min(AUTO_THICKNESS, width, height);
-  };
   /** How thick it is; and, for a note alone that stands as a body, that body. */
   const thicknessOf = (unit: Unit): number => {
-    const flat = outlineThickness(unit), [note] = unit.notes, { options, picture } = note, word = bodyWord(options.solidForm), chosen = isBody(word), kind = chosen ? word : !word || (word === "drum" && picture?.kind === "cylinder") ? picture?.kind : undefined;
+    const [note] = unit.notes, { options, picture } = note, { width, height } = noteBox(options), set = note.thickness ?? slateThickness;
+    const flat = set ?? (unit.holding ? 0.2 * AUTO_THICKNESS : partOfHolder(unit) ? 0.1 * AUTO_THICKNESS : Math.min(AUTO_THICKNESS, width, height));
+    const word = bodyWord(options.solidForm), chosen = isBody(word), kind = chosen ? word : !word || (word === "drum" && picture?.kind === "cylinder") ? picture?.kind : undefined;
     // (the other words are the flat outline, and what is only for a talk: "drum" leaves a drawn cylinder what it is by itself)
     if (unit.notes.length > 1 || note.pieces || options.svgContent || options.svgString || options.image || !kind) return flat;
     const form = withBody(kind, options.solidForm);
@@ -261,7 +256,7 @@ function stack(solids: Note[], slateThickness: number | null, sized: boolean, te
     if (why) { note.keeps = { kind, why, form }; return flat; }
     if (!stands) return flat;
     note.body = { kind, chosen, outline: note.regions, area: note.area, flat, ...stands, ...(chosen ? { lays: withBody("slab", options.solidForm) } : { form }) };
-    return note.thickness ?? slateThickness ?? stands.high;
+    return set ?? stands.high;
   };
   for (const unit of units) unit.thickness = thicknessOf(unit);
   // A holder is larger than what it holds, so this ends.
@@ -569,9 +564,9 @@ function resolved(slate: StoredSlate, options: ResolveOptions): SolidModel {
     // One that would pass it by turns to its middle; one that ends in it goes back to its edge.
     let way: P = [at[0] - before[0], at[1] - before[1]], to = (middle[0] * way[0] + middle[1] * way[1]) / (way[0] ** 2 + way[1] ** 2);
     if (!(to > 0 && inside(to))) { way = middle; to = 1; }
-    let out = inside(0) ? to - (max[0] - min[0] + max[1] - min[1]) / Math.hypot(...way) : 0;
-    for (let i = 0; i < 24; i++) { const half = (out + to) / 2; if (inside(half)) to = half; else out = half; }
-    return Math.hypot(...way) * Math.abs(to) < 0.05 ? null : [way[0] * to, way[1] * to];
+    let out = inside(0) ? -1e9 : 0;
+    for (let i = 0; i < 70; i++) { const half = (out + to) / 2; if (inside(half)) to = half; else out = half; }
+    return Math.hypot(way[0] * to, way[1] * to) < 0.05 ? null : [way[0] * to, way[1] * to];
   }, options.free);
 
   // Some notes alone stand on the floor.
