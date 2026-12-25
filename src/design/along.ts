@@ -97,22 +97,6 @@ export function beside(sources: readonly Options[], notes: readonly Note[]): { x
   return { x, y: 0 };
 }
 
-/**
- * Copies made with their pages (`copied` knows those): where the notes they are from were a group, they are one of their
- * own, which `name` gives its id. Call what this returns with each copy, while it still says which page it is from.
- */
-export function regroup(copied: { has(id: string): boolean }, name: (options: Options) => string): (options: Options) => Options {
-  const groups = new Map<string, string>();
-  return (options) => {
-    const { groupId, pageId } = options;
-    // (a page can be in the group of what is on it: its copy goes with theirs)
-    if (!groupId || !(copied.has(pageId) || pageIn(options))) return options;
-    if (!groups.has(groupId)) groups.set(groupId, name(options));
-    options.groupId = groups.get(groupId);
-    return options;
-  };
-}
-
 /** Copies made together: each is on the copy of its page, and each page in the copy of its set, where those were copied too. */
 export function rejoin(options: Options, copyOf: Map<string, string>): void {
   for (const key of ["pageId", "pageSet"]) if (options[key]) options[key] = copyOf.get(options[key]) ?? options[key];

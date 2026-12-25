@@ -54,8 +54,8 @@ export class SlatePages {
     change(slate.nodes, "moveNodes", (was) => (sent, options) => was(this.takes(sent), options));
     change(slate, "addNode", (was) => (options = {}) => { this.place(options); return was(options); });
     change(slate, "addCopies", (was) => (sources, offset, edges) => {
-      const by = rules.beside(sources, this.notes), own = rules.regroup(new Set(sources.map(({ id }: any) => id)), () => Math.random().toString(36).slice(2));
-      return was(by ? sources.map((each: any) => own({ ...each, x: (each.x || 0) + by.x - offset, y: (each.y || 0) + by.y - offset })) : sources, offset, edges);
+      const by = rules.beside(sources, this.notes);
+      return was(by ? sources.map((each: any) => ({ ...each, x: (each.x || 0) + by.x - offset, y: (each.y || 0) + by.y - offset })) : sources, offset, edges);
     });
     change(slate, "removeNode", (was) => (id) => {
       const node = slate.nodes.one(id);

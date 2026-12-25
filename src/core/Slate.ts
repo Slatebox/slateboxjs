@@ -1539,13 +1539,15 @@ export class Slate {
   /**
    * Paste and Duplicate: copies of these notes (their options, each with the id of the note it is from), `offset` right
    * and down, then the lines between them (`edges`), then the copies selected. A copy is on the copy of its page when
-   * that was copied too. addNode says each one is new, so they are saved and reach everyone.
+   * that was copied too, and copies of notes that were a group are a group of their own (one of them alone is in none).
+   * addNode says each one is new, so they are saved and reach everyone.
    */
   public addCopies(sources: any[], offset: number, edges: any[]): Node[] {
     const ids = new Map<string, string>(sources.map(({ id }) => [id, guid()]));
-    const copies = new Map<string, any>();
+    const copies = new Map<string, any>(), groups = new Map<string, any>();
+    for (const { groupId } of sources) groups.set(groupId, groupId && groups.has(groupId) ? guid() : undefined);
     for (const source of sources) {
-      const options = { ...source, id: ids.get(source.id), x: (source.x || 0) + offset, y: (source.y || 0) + offset };
+      const options = { ...source, groupId: groups.get(source.groupId), id: ids.get(source.id), x: (source.x || 0) + offset, y: (source.y || 0) + offset };
       designNow()?.pages.rejoin(options, ids);
       try {
         copies.set(source.id, this.addNode(options));

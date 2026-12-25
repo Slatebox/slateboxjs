@@ -586,14 +586,19 @@ export function applyPlanToJSON(input: any, plan: SlateOperationPlan, options: A
           }
         }
         const copyOf = new Map(notes.map((node, position) => [noteId(node), copyIds[position]]));
-        // (a copied group is named by the first copy in it, so a replay and every page name it the same)
-        const made = new Map<string, StoredNode>(), pages = designNow()?.pages, regroup = pages?.regroup(copyOf, ({ id }) => id);
+        // Copies of notes that were a group are a group of their own, and one of them alone is in none.
+        // (it is named by the first copy in it, so a replay and every page name it the same)
+        const made = new Map<string, StoredNode>(), pages = designNow()?.pages, groups = new Map<unknown, string[]>();
+        for (const { options } of notes) groups.set(options.groupId, [...(groups.get(options.groupId) ?? []), copyOf.get(options.id)!]);
         notes.forEach((node, position) => {
           const id = copyIds[position];
           if (existingIds.has(id)) return;
           // Ctrl+D copies every option of the note (Keyboard.snapshotNode).
           const copy: StoredNode = { options: { ...clone(node.options), id, name: id }, relationships: { associations: [] } };
-          regroup?.(copy.options);
+          if (copy.options.groupId) {
+            const [first, second] = groups.get(copy.options.groupId)!;
+            if (second) copy.options.groupId = first; else delete copy.options.groupId;
+          }
           pages?.rejoin(copy.options, copyOf);
           NODE_KEYS.x.store(copy.options, read(node, "x") + offset.x, lists);
           NODE_KEYS.y.store(copy.options, read(node, "y") + offset.y, lists);
