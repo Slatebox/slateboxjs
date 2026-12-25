@@ -124,7 +124,7 @@ function checked(model: SolidModel, options: CheckOptions): CheckResult {
   if (solids.length > SOLID_LIMITS.solidsPerFile) stop("too_complex", [], `This slate has ${solids.length} solids; one file holds up to ${SOLID_LIMITS.solidsPerFile}. Select some of the notes and export those.`);
   // First of all a body that somebody chose, where the file would hold something else without it.
   const chosen = solids.filter(({ body, thickness }) => body?.chosen && (scale !== null || body.share === undefined) && (thickness !== body.flat || !holds(body.foot, body.outline)));
-  if (chosen[0]) warn("shape_chosen", notesOf(chosen), `This file does not keep the flat outline of ${list(chosen.map((solid) => `${named(solid)} (a ${solid.body!.kind}, ${sizes.get(solid)!.map(show).join(" × ")})`))}.`,
+  if (chosen[0]) warn("shape_chosen", notesOf(chosen), `This file does not keep the flat outline of ${list(chosen.map((solid) => `${named(solid)} (a ${solid.body!.kind}, ${sizes.get(solid)!.map((side) => show(side * real)).join(" × ")})`))}.`,
     { fix: { label: "Flat outline", operations: [...new Set(chosen.map(({ body }) => body!.lays!))].map((form) => ({ kind: "update_nodes", target: { ids: notesOf(chosen.filter(({ body }) => body!.lays === form)) }, changes: { solid: { form } } })) } });
   issues.push(...model.issues);
   for (const issue of model.issues) if (issue.level === "stop") reasons.push([EVERY, issue]);

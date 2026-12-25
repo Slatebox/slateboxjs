@@ -210,6 +210,9 @@ describe("a chosen body in a file", () => {
     expect(more).toEqual([]);
     expect(issues.filter(({ noteIds }) => noteIds.includes("bore")).map(({ message }) => message)).toEqual([expect.stringMatching(/^The hole bore cuts nothing: no solid is under it\./)]);
     expect(said.message).toBe("This file does not keep the flat outline of “Plate” (a cylinder, 120 mm × 120 mm × 10 mm).");
+    // In real millimeters, whatever a unit is.
+    const half = plate(); (half.options as any).space3d = { ...MM, mmPerUnit: 0.5 };
+    expect(look(half)[0].message).toBe("This file does not keep the flat outline of “Plate” (a cylinder, 60 mm × 60 mm × 5 mm).");
     expect(said).toMatchObject({ level: "warn", noteIds: ["a"], fix: { label: "Flat outline", operations: [{ kind: "update_nodes", target: { ids: ["a"] }, changes: { solid: { form: "slab metal" } } }] } });
     const { slate: after } = applyPlanToJSON(slate as any, { message: "Flat outline", operations: said.fix!.operations } as any) as any;
     expect(look(after)).toEqual([]);
