@@ -527,6 +527,13 @@ for (const file of dist.filter(file => file.endsWith('.mjs'))) {
     if (!(solidParts.test(file) && solidParts.test(target) && target !== 'solid.mjs')) problems.push(`${file} imports ${target}: 3D loads on its own (slateboxjs/solid, slateboxjs/solid/view).`)
   }
 }
+// The built 3D view holds neither headsets nor mirrored surroundings of three.js, and nothing of ours asks for them (withoutUnused in vite-lean-build.mjs).
+for (const file of ['solid-view.mjs', 'solid-view.cjs']) {
+  const text = read(file).toString('utf8')
+  for (const word of ['local-floor', 'index-finger-tip', 'PMREMGGXConvolution']) if (text.includes(word)) problems.push(`${file} carries a part of three.js that a slate never uses ("${word}"): see NOT_IN_IT in scripts/vite-lean-build.mjs.`)
+  for (const words of ['WebXR is not in this build', 'Environment maps are not in this build']) if (!text.includes(words)) problems.push(`${file} lacks the stand-in that says "${words}": see NOT_IN_IT in scripts/vite-lean-build.mjs.`)
+}
+for (const file of dist.filter((name) => /^solid-(stage|bodies|scenes)-[\w-]{8}\.mjs$/.test(name))) if (/\benvMap\b|\.environment\b|\.xr\b/.test(readFileSync(new URL(file, distDir), 'utf8'))) problems.push(`${file} asks three.js for a headset or for mirrored surroundings: neither is in the build (scripts/vite-lean-build.mjs).`)
 {
   // What a worker and a server run takes nothing from the canvas, and none of the libraries that do not belong in it.
   const text = ['solid.mjs', 'solid-shared-*.mjs', 'solid-core-*.mjs', 'solid-files-*.mjs'].map(name => read(name).toString('utf8')).join('\n')

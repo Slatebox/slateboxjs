@@ -207,6 +207,42 @@ export function withoutShaders(code, asked) {
 }
 const TEXT = /^((?:var|const) ([\w$]+) = )("(?:[^"\\\n]|\\.)*")(?=;?$)/gm
 
+/**
+ * What takes the place of two parts of the graphics library that a slate never uses, about 6 KB gzip that its renderer holds
+ * on to by name: headsets (WebXR), and pictures of what is around a scene, for it to mirror. `asks` is all the rest of the
+ * library asks of each. Whoever turns one on gets a plain error, never a black material: then take it off this list.
+ */
+const NOT_IN_IT = [
+  {
+    name: 'WebXRManager', asks: /\bxr\.(\w+)/g,
+    known: ['addEventListener', 'cameraAutoUpdate', 'dispose', 'enabled', 'getCamera', 'getDepthSensingMesh', 'getEnvironmentBlendMode', 'hasDepthSensing', 'isPresenting', 'removeEventListener', 'setAnimationLoop', 'updateCamera'],
+    text: `class WebXRManager { constructor() { this.isPresenting = false; } get enabled() { return false; } set enabled(on) { if (on) throw new Error("WebXR is not in this build of three (scripts/vite-lean-build.mjs)."); } addEventListener() {} removeEventListener() {} setAnimationLoop() {} getEnvironmentBlendMode() {} hasDepthSensing() { return false; } dispose() {} }`,
+  },
+  {
+    name: 'WebGLEnvironments', asks: /\benvironments\.(\w+)/g, known: ['dispose', 'get'],
+    text: `function WebGLEnvironments() { return { get(texture) { if (texture) throw new Error("Environment maps are not in this build of three (scripts/vite-lean-build.mjs)."); return null; }, dispose() {} }; }`,
+  },
+]
+/**
+ * The graphics library without them. Every other line keeps its number. A release that has them elsewhere, or asks more of
+ * them than the stand-ins answer, stops the build.
+ * @param {string} code @returns {string}
+ */
+export function withoutUnused(code) {
+  const { body } = parse(code, { ecmaVersion: 'latest', sourceType: 'module' }), out = new MagicString(code)
+  const stop = (what) => { throw new Error(`three.js has changed: ${what}. See NOT_IN_IT in scripts/vite-lean-build.mjs: bring it in line with this release, or take the part off the list.`) }
+  for (const { name, asks, known, text } of NOT_IN_IT) {
+    const found = body.filter((node) => node.id?.name === name)
+    if (found.length !== 1) stop(`${name} is there ${found.length} times, not once`)
+    const [{ start, end }] = found, rest = code.slice(0, start) + code.slice(end)
+    const asked = [...new Set([...rest.matchAll(asks)].map((match) => match[1]))], more = asked.filter((one) => !known.includes(one))
+    if (!asked.length) stop(`nothing asks anything of ${name}`)
+    if (more.length) stop(`it asks ${more.join(', ')} of ${name}`)
+    out.overwrite(start, end, text + code.slice(start, end).replace(/[^\n]/g, ''))
+  }
+  return out.toString()
+}
+
 /** @param {string[]} [asked] the shader texts of the library that the build uses; left out, all of them stay @returns {import('vite').Plugin} */
 export function leanShaders(asked) {
   return {
@@ -216,7 +252,7 @@ export function leanShaders(asked) {
     // Only text inside lines goes, so each line of the map still names its line.
     transform(code, id) {
       const lean = /\/three\/build\/three\.\w+\.js$/.test(id) ? leanShaderText : /\/src\/solid\/view\/(?:scene|\w+\/glsl)\.ts$/.test(id) ? leanOwnShaders : null
-      return lean && process.env.SLATEBOX_KEEP_COMMENTS !== '1' ? { code: lean(asked && id.endsWith('/three.module.js') ? withoutShaders(code, asked) : code), map: null } : null
+      return lean && process.env.SLATEBOX_KEEP_COMMENTS !== '1' ? { code: lean(asked && id.endsWith('/three.module.js') ? withoutShaders(withoutUnused(code), asked) : code), map: null } : null
     },
   }
 }
