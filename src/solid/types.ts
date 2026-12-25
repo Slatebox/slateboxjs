@@ -115,8 +115,8 @@ export interface Solid {
   thickness: number;
   /** It stands as a body: `regions` is that body's foot, not the note's outline. */
   body?: SolidBody;
-  /** Its drawing shows a body, and it keeps its outline: the slate has a real size, its thickness is set, a hole lies over it, or it is a card for other notes. */
-  keeps?: { kind: "cylinder" | "box"; why: "size" | "thickness" | "hole" | "card"; /** The `solidForm` that makes it stand. */ form: string };
+  /** Its drawing shows a body, and it keeps its outline: the slate has a real size, a hole or a note on it goes past the foot it would have, or it lies as an icon on its own group's note. */
+  keeps?: { kind: "cylinder" | "box"; why: "size" | "hole" | "card"; /** The `solidForm` that makes it stand. */ form: string };
   /** Its notes could not be joined exactly, so `regions` may overlap or lie a hair apart. */
   unjoined?: boolean;
   auto: AutoFlags;

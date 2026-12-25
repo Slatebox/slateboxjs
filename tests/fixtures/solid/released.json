@@ -26,24 +26,6 @@
    "dxf": "783a2e7d62cf"
   }
  },
- "no size, a drawn cylinder with a thickness": {
-  "parts": [
-   { "name": "A", "size": [ 100, 140, 12 ], "volume": 157905 }
-  ],
-  "files": {
-   "step": "5167ae89efea",
-   "dxf": "f3a6d7ee5550"
-  }
- },
- "no size, a slate's thickness, a drawn cylinder": {
-  "parts": [
-   { "name": "A", "size": [ 100, 140, 12 ], "volume": 157905 }
-  ],
-  "files": {
-   "step": "5167ae89efea",
-   "dxf": "f3a6d7ee5550"
-  }
- },
  "a size, a drawn cylinder with a hole": {
   "parts": [
    { "name": "A", "size": [ 50, 70, 20 ], "volume": 64223 }

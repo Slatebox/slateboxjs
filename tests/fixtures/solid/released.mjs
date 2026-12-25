@@ -14,8 +14,6 @@ export const CASES = {
   "a size, a drawn cylinder": [real, [n("A", 0, 0, 100, 140, db)]],
   "a size and a slate's thickness, a drawn cylinder": [thick, [n("A", 0, 0, 100, 140, db)]],
   "a size, a drawn cylinder with a thickness": [real, [n("A", 0, 0, 100, 140, { ...db, solidThickness: 12 })]],
-  "no size, a drawn cylinder with a thickness": [{}, [n("A", 0, 0, 100, 140, { ...db, solidThickness: 12 })]],
-  "no size, a slate's thickness, a drawn cylinder": [{ space3d: { v: 1, thickness: 12 } }, [n("A", 0, 0, 100, 140, db)]],
   "a size, a drawn cylinder with a hole": [real, [n("A", 0, 0, 100, 140, db), n("H", 40, 60, 20, 20, hole)]],
   "a size, a plate with a hole that a talk shows as a drum": [thick, [n("Plate", 0, 0, 300, 120, { solidForm: "drum metal" }), n("H", 20, 20, 20, 20, hole)]],
   "a size, a drawn cylinder that a talk shows as a drum": [thick, [n("A", 0, 0, 100, 140, { ...db, solidForm: "drum" })]],
@@ -27,6 +25,11 @@ export const CASES = {
   "a size and no thickness, a square that a talk shows as a drum": [real, [n("A", 0, 0, 120, 120, { solidForm: "drum glass" })]],
   "a size, a drawn box that a talk shows as a drum": [real, [n("A", 0, 0, 100, 100, { ...as(NODE), solidForm: "drum" })]],
   "no size, a plate with a hole that a talk shows as a drum": [{}, [n("Plate", 0, 0, 300, 120, { solidForm: "drum" }), n("H", 20, 20, 20, 20, hole)]],
+};
+/** Drawn cylinders of a slate without a real size: a thickness, which 3D also wrote down by itself when notes were let go, is how high they are. */
+export const ROUND = {
+  "no size, a drawn cylinder with a thickness": [{}, [n("A", 0, 0, 100, 140, { ...db, solidThickness: 12 })]],
+  "no size, a slate's thickness, a drawn cylinder": [{ space3d: { v: 1, thickness: 12 } }, [n("A", 0, 0, 100, 140, db)]],
 };
 for (const word of ["dome", "ball", "gem", "puff", "paper", "panel", "relief"]) CASES[`a size, a plate that a talk shows as a ${word}`] = [thick, [n("A", 0, 0, 160, 90, { solidForm: word }), n("H", 20, 20, 20, 20, hole)]];
 

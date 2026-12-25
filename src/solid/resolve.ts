@@ -255,9 +255,10 @@ function stack(solids: Note[], slateThickness: number | null, sized: boolean, te
     // (the other words are the flat outline, and what is only for a talk: "drum" leaves a drawn cylinder what it is by itself)
     if (unit.notes.length > 1 || note.pieces || options.svgContent || options.svgString || options.image || !kind) return flat;
     const form = withBody(kind, options.solidForm);
-    const why = chosen ? undefined : sized ? "size" : (note.thickness ?? slateThickness) !== null ? "thickness" : cuts.some((cut) => relate(note.regions, cut.regions).overlap) ? "hole" : unit.holding || partOfHolder(unit) ? "card" : undefined;
+    // On a slate without a real size a drawn body stands. What would have no hold on its foot keeps the outline: a hole beside it would be gone, and a note beside it in the air.
+    const stands = standingOf(options, kind, chosen, picture, note.regions), off = ({ regions }: { regions: Region[] }) => !stands || !holds(stands.foot, regions);
+    const why = chosen ? undefined : sized ? "size" : cuts.some((cut) => relate(note.regions, cut.regions).overlap && off(cut)) ? "hole" : partOfHolder(unit) || (unit.holding && units.some((on) => on.holder === unit && off(on))) ? "card" : undefined;
     if (why) { note.keeps = { kind, why, form }; return flat; }
-    const stands = standingOf(options, kind, chosen, picture, note.regions);
     if (!stands) return flat;
     note.body = { kind, chosen, outline: note.regions, area: note.area, flat, ...stands, ...(chosen ? { lays: withBody("slab", options.solidForm) } : { form }) };
     return note.thickness ?? slateThickness ?? stands.high;

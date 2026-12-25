@@ -3,6 +3,7 @@
  * one is that nobody gave a thickness, follow from which note lies inside which (resolve.ts, THE RULES), so letting one go
  * may turn others into something else. Pure.
  */
+import { withBody } from "../body";
 import type { Flat, P } from "../types";
 import type { Part } from "./content";
 import type { NoteLook } from "./notes";
@@ -130,16 +131,15 @@ export function kept(slate: Slate, ids: string[], dx: number, dy: number, to = n
 
   // ─── How thick each one is ─────────────────────────────────────────
 
-  /** Keeps a body that nobody chose, or an outline, as it is seen. */
-  const stay = (each: Thing, form = each.parts[0].body?.form) => put(each, form ? { form } : { thickness: each.thick });
-  // A hole that comes over a body goes into it, and does not turn it back into its outline; one that leaves an outline does not make it stand up.
-  const holed = (each: Thing) => slate.cuts?.some(([id, loops]) => {
-    const by = +hand.has(id) - +each.mine, meets = (some: P[][], others: P[][], by: number) => some.some((loop) => loop.some(([x, y]) => others.some((other) => insidePolygon(other, x + by * dx, y + by * dy))));
-    return meets(loops, each.loops, by) || meets(each.loops, loops, -by);
+  /** Keeps a body that nobody chose, or the outline of a drawn one, as it is seen: by itself either may turn into the other. */
+  const stay = (each: Thing) => { const [{ body, keeps }] = each.parts, form = body ? body.form : keeps && keeps.why !== "size" ? withBody("slab", keeps.form) : undefined; if (form) put(each, { form }); };
+  /** A hole that moves against a note is over it once it is let go; `was`: is over it now. */
+  const holed = (each: Thing, was = false) => slate.cuts?.some(([id, loops]) => {
+    const off = +hand.has(id) - +each.mine, meets = (some: P[][], others: P[][], by: number) => some.some((loop) => loop.some(([x, y]) => others.some((other) => insidePolygon(other, x + by * dx, y + by * dy))));
+    return off && (meets(loops, each.loops, was ? 0 : off) || meets(each.loops, loops, was ? 0 : -off));
   });
-  for (const each of solid) if (each.parts[0].body?.form ? holed(each) : each.parts[0].keeps?.why === "hole" && !holed(each)) stay(each);
+  for (const each of solid) if (each.parts[0].body ? holed(each) : each.parts[0].keeps?.why === "hole" && holed(each, true)) stay(each);
 
-  if (slate.even) return out;
   /** 1: a card, for something that says something is on it; 2: a part of what holds it; 0: by itself. */
   const kinds = (on: (each: Thing) => Thing | undefined) => {
     const cards = new Set<Thing>(), card = (each?: Thing) => { for (; each; each = on(each)) if (!each.drawn) cards.add(each); }, holds = new Set(solid.map(on));
@@ -148,6 +148,12 @@ export function kept(slate: Slate, ids: string[], dx: number, dy: number, to = n
     return (each: Thing) => (cards.has(each) ? 1 : each.group && !each.tied && notes(on(each)?.ids ?? []).some(({ groupId }) => groupId === each.group) ? 2 : 0);
   };
   const was = kinds(({ on }) => on);
-  for (const now of [kinds(after), kinds(holders(WHOLE))]) for (const each of solid) if (now(each) !== was(each) && !each.parts[0].body?.chosen && each.parts.every(({ auto }) => auto.thickness)) { stay(each); put(each, { thickness: each.thick }); }
+  /** Whether what lies on it, or did, moves against it: it may go past the foot of a body, or no longer. */
+  const stirred = (each: Thing) => things.some((one) => one.mine !== each.mine && (one.on === each || after(one) === each));
+  for (const now of [kinds(after), kinds(holders(WHOLE))]) for (const each of solid) {
+    const changes = now(each) !== was(each), [{ body, keeps }] = each.parts;
+    if (changes || (now(each) === 1 && (body || keeps) && stirred(each))) stay(each);
+    if (changes && !slate.even && !body?.chosen && each.parts.every(({ auto }) => auto.thickness)) put(each, { thickness: each.thick });
+  }
   return out;
 }

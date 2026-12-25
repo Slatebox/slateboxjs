@@ -158,17 +158,33 @@ describe("a cylinder that stands by itself", () => {
   it("still stands when it is let go under a hole", async () => {
     expect(body((await drop(plain(cylinder("db", 0), note("in", 570, 100, 60, 40, { ...BARE, solidKind: "cut" })), ["db"], 500, 0)).after)).toEqual(["cylinder", high]);
   });
-  it("lies as flat as it was seen when a hole and it part, and stays so", async () => {
-    const holed = plain(cylinder("db", 0), note("in", 70, 100, 60, 40, { ...BARE, solidKind: "cut" }));
+  it("lies as flat as it was seen when a hole past its foot and it part, and stays so", async () => {
+    const holed = plain(cylinder("db", 0), note("in", 85, 8, 30, 16, { ...BARE, solidKind: "cut" }));
     expect(body(holed)).toEqual([undefined, 40]);
     for (const [ids, x] of [[["in"], 500], [["db"], 500]] as const) {
       const { written, after } = await drop(holed, [...ids], x, 0);
-      expect(written).toEqual({ db: { thickness: 40 } });
+      expect(written).toEqual({ db: { form: "slab" } });
       expect(body(after)).toEqual([undefined, 40]);
     }
+    // Let go where its foot could hold the hole, it does not get up either.
+    expect(body((await drop(holed, ["in"], 0, 100)).after)).toEqual([undefined, 40]);
     // Together, or while the hole stays over it, nothing is written.
     expect((await drop(holed, ["in", "db"], 500, 0)).written).toEqual({});
-    expect((await drop(holed, ["in"], 20, 0)).written).toEqual({});
+    expect((await drop(plain(cylinder("db", 0), note("in", 85, 8, 30, 16, { ...BARE, solidKind: "cut" }), note("b", 500, 0, 100, 100, WORDS)), ["b"], 40, 0)).written).toEqual({});
+  });
+  it("is as it was seen, with a thickness of its own or the slate's too, wherever a card or a hole on it goes", async () => {
+    const card = note("in", 70, 100, 60, 40, WORDS), cut = note("in", 70, 100, 60, 40, { ...BARE, solidKind: "cut" });
+    for (const other of [card, cut]) for (const set of [{}, { solidThickness: 60 }]) for (const [dx, dy] of [[0, -98], [0, -20], [500, 0], [-500, 0]]) {
+      const slate = plain(cylinder("db", 0, set), other), was = body(slate);
+      expect(was).toEqual(["cylinder", (set as any).solidThickness ?? high]);
+      expect(body((await drop(slate, ["in"], dx, dy)).after)).toEqual(was);
+      // The same the other way: from past its foot onto it, and off it.
+      const low = plain(cylinder("db", 0, set), { ...other, options: { ...other.options, yPos: 4 } }), lay = body(low);
+      expect(lay[0]).toBeUndefined();
+      expect(body((await drop(low, ["in"], dx, -dy)).after)).toEqual(lay);
+    }
+    const even = { ...plain(cylinder("db", 0), note("in", 570, 4, 60, 40, WORDS)), options: { id: "s", space3d: { v: 1, thickness: 25 } } } as any;
+    expect(body((await drop(even, ["in"], -500, 0)).after)).toEqual(["cylinder", 25]);
   });
   it("is written nothing when it is moved beside others, and a chosen one never", async () => {
     expect((await drop(plain(cylinder("db", 0), note("b", 500, 0, 100, 100, WORDS)), ["db"], 100, 30)).written).toEqual({});

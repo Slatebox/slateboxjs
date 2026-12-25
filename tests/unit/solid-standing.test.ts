@@ -14,7 +14,7 @@ import { rescaleOperations } from "../../src/solid/write/rescale";
 import { writeSolids } from "../../src/solid/write";
 import { note, slate as slateOf } from "../fixtures/solid/build.mjs";
 import { DRAWN, FLAT } from "../fixtures/solid/drawings";
-import { CASES, filesOf } from "../fixtures/solid/released.mjs";
+import { CASES, filesOf, ROUND } from "../fixtures/solid/released.mjs";
 import released from "../fixtures/solid/released.json";
 import { line } from "../harness/solid-view/slates";
 
@@ -79,13 +79,25 @@ describe("a drawing of a body", () => {
 
 describe("what keeps the outline", () => {
   const kept = (slate: StoredSlate) => { const s = solid(slate); return [s.body?.kind, s.keeps?.why, s.thickness]; };
-  it("a real size, a thickness, a hole, words that lie on it, an icon on its own group's note", () => {
+  it("a real size; a hole or words that go past its round foot; an icon on its own group's note", () => {
     expect(kept(real(cylinder()))).toEqual([undefined, "size", 40]);
-    expect(kept(free(cylinder("a", 0, 0, 100, 130, { solidThickness: 12 })))).toEqual([undefined, "thickness", 12]);
-    expect(kept(slateOf([cylinder()], { v: 1, thickness: 25 }) as StoredSlate)).toEqual([undefined, "thickness", 25]);
-    expect(kept(free(cylinder(), note("hole", 30, 50, 20, 20, { solidKind: "cut" })))).toEqual([undefined, "hole", 40]);
-    expect(kept(free(cylinder(), note("on", 30, 50, 40, 30, { text: "Hi" })))).toEqual([undefined, "card", 8]);
+    expect(kept(free(cylinder(), note("hole", 40, 4, 20, 20, { solidKind: "cut" })))).toEqual([undefined, "hole", 40]);
+    expect(kept(free(cylinder(), note("on", 30, 4, 40, 30, { text: "Hi" })))).toEqual([undefined, "card", 8]);
     expect(kept(free(note("frame", -50, -50, 300, 300, { groupId: "g" }), cylinder("a", 0, 0, 100, 130, { groupId: "g" })))).toEqual([undefined, "card", 4]);
+  });
+  it("nothing else on a slate without a real size: with a thickness of its own or the slate's it is a round body that high", () => {
+    for (const [slate, high] of [[free(cylinder("a", 0, 0, 170, 130, { solidThickness: 12 })), 12], [slateOf([cylinder("a", 0, 0, 170, 130)], { v: 1, thickness: 25 }) as StoredSlate, 25]] as const) {
+      const s = solid(slate);
+      expect([s.body?.kind, s.body?.chosen, s.keeps, s.thickness]).toEqual(["cylinder", false, undefined, high]);
+      expect(volumeOf(s)).toBeCloseTo(Math.PI * 65 * 65 * high, 3);
+    }
+  });
+  it("nor a hole or words that its foot can hold: the one goes through it, the others lie on its lid", () => {
+    const high = drawnHigh(100, 130, 0.14), holed = solid(free(cylinder(), note("hole", 40, 55, 20, 20, { solidKind: "cut", shape: "circle" })));
+    expect(holed.body?.kind).toBe("cylinder");
+    expect(volumeOf(holed)).toBeCloseTo((Math.PI * 2500 - Math.PI * 100) * high, 3);
+    const { solids } = resolveSolids(free(cylinder(), note("on", 30, 50, 40, 30, { text: "Hi" })));
+    expect(solids.map(({ id, body, base }) => [id, body?.kind, base])).toEqual([["a", "cylinder", 0], ["on", undefined, solids[0].thickness]]);
   });
   it("but a bare icon on it does not, and lies on its lid", () => {
     const { solids } = resolveSolids(free(cylinder("a", 0, 0, 100, 130, { groupId: "g" }), note("icon", 40, 50, 20, 20, { groupId: "g" })));
@@ -147,6 +159,10 @@ describe("files of slates people have", () => {
   it.each(Object.keys(CASES))("%s: as the released engine made them", async (name) => {
     const engine = { resolveSolids, checkSolids, writeSolids } as any;
     expect(await filesOf(engine, (CASES as any)[name])).toEqual((released as any)[name]);
+  });
+  it.each(Object.keys(ROUND))("%s: round, for nobody gave that slate a real size", async (name) => {
+    const { parts } = await filesOf({ resolveSolids, checkSolids, writeSolids } as any, (ROUND as any)[name]);
+    expect(parts).toEqual([{ name: "A", size: [100, 100, 12], volume: Math.round(Math.PI * 2500 * 12) }]);
   });
 });
 

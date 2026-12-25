@@ -712,7 +712,7 @@ export class View implements SolidView {
   }
 
   private setSolid(kind: HandleKind, ids: string[], value: number | null, gesture: boolean) {
-    // The first height a body gets is also the choice of it: with a number of its own it would be its outline again.
+    // The first height a body gets is also the choice of it: a real size set later leaves it standing.
     const body = kind === "thickness" ? this.subject()?.part?.body : undefined, form = value === null ? undefined : body?.form;
     const words = { thickness: `Set the ${body ? "height" : "thickness"}`, depth: "Set the depth of the hole", base: "Raise the note" }[kind];
     this.edit(value === null && kind === "base" ? "Rest the note on what holds it" : words, [{ kind: "update_nodes", target: { ids }, changes: { solid: { [kind]: value, ...(form && { form }) } } }], gesture);

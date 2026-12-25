@@ -85,7 +85,7 @@ function widthOf(loop: Loop): number {
 /** What a check may take (work.ts), some seconds. */
 const MOST_WORK = 1e8;
 
-const WHY = { size: "the slate has a real size", thickness: "its thickness is set", hole: "a hole is over it", card: "it holds other notes, or lies on its own group's note" };
+const WHY = { size: "the slate has a real size", hole: "a hole goes past its round foot", card: "it holds other notes, or lies on its own group's note" };
 /** A drawn cylinder or box that keeps its outline: why, and what makes it stand. */
 function standsAs({ keeps, noteIds }: Solid): CheckedPart["stands"] {
   const { kind, why, form } = keeps!;
