@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 // Copies of notes that were a group are a group of their own, so what is done to one of the two is not done to the other;
-// a copy of one of them alone is in no group.
+// a copy of one of them alone is in no group. One undo takes the whole copy back.
 test("copies of a group are a group of their own, and one of them alone is in none", async ({ page }) => {
   await page.goto("/test.html");
   await page.waitForFunction(() => (window as any).Slatebox);
@@ -16,7 +16,10 @@ test("copies of a group are a group of their own, and one of them alone is in no
     await wait(100);
     const groups = async (press: string[]) => { for (const each of press) { key(each); await wait(500); } const now = all().filter(({ id }: any) => !before.has(id)); now.forEach(({ id }: any) => before.add(id)); return Object.fromEntries(now.map(({ options }: any) => [options.text, options.groupId ?? null])); };
     const duplicate = await groups(["d"]), paste = await groups(["c", "v"]);
-    return { duplicate, paste, was: ["db", "icon", "other", "mate"].map((id) => s.v2.nodes.one(id).options.groupId) };
+    // One step back takes all copies of the paste away, one more those of the duplicate.
+    const left: number[] = [];
+    for (let i = 0; i < 2; i++) { s.v2.undo(); await wait(600); left.push(all().length); }
+    return { duplicate, paste, left, was: ["db", "icon", "other", "mate"].map((id) => s.v2.nodes.one(id).options.groupId) };
   });
   expect(made.was).toEqual(["g", "g", "h", "h"]);
   for (const copy of [made.duplicate, made.paste]) {
@@ -24,5 +27,6 @@ test("copies of a group are a group of their own, and one of them alone is in no
     expect(copy.db).not.toBe("g");
     expect(copy).toEqual({ db: copy.db, icon: copy.db, other: null, free: null });
   }
+  expect(made.left).toEqual([9, 5]);
   expect(made.paste.db).not.toBe(made.duplicate.db);
 });
