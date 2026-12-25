@@ -54,11 +54,16 @@ export function lidOf(part: Part): Lid {
 }
 /** The outline of a part on the slate: of a body, the one it has in 2D. */
 export const outlineOf = ({ body, shape, origin: [x, y] }: Part): P[][] => (body?.outline ?? ringOf(shape).loops).map((loop) => loop.map(([a, b]): P => [a + x, b + y]));
-const middleOf = (points: P[]): P => [0, 1].map((i) => { const all = points.map((p) => p[i]); return (all.reduce((a, b) => Math.min(a, b)) + all.reduce((a, b) => Math.max(a, b))) / 2; }) as P;
+const spanOf = (points: P[]) => { let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]; for (const [x, y] of points) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } return [x0, y0, x1, y1]; };
+const middleOf = (points: P[]): P => { const [x0, y0, x1, y1] = spanOf(points); return [(x0 + x1) / 2, (y0 + y1) / 2]; };
 /** Points along the sides of an outline, not only at its corners; a hair inside, so that what only stands beside it does not touch it. */
 const along = (outer: P[]) => { const [mx, my] = middleOf(outer), loop = outer.map(([x, y]): P => [mx + (x - mx) * 0.98, my + (y - my) * 0.98]); return loop.flatMap(([x, y], i): P[] => { const [a, b] = loop[(i + 1) % loop.length]; return [0, 0.25, 0.5, 0.75].map((k) => [x + (a - x) * k, y + (b - y) * k]); }); };
 /** Whether an outline moved so far shares a place with a body's top. */
-export const touches = ({ foot }: Lid, outline: P[][], dx: number, dy: number): boolean => outline.some((loop) => along(loop).some(([x, y]) => insidePolygon(foot, x + dx, y + dy)) || along(foot).some(([x, y]) => insidePolygon(loop, x - dx, y - dy)));
+export const touches = ({ foot }: Lid, outline: P[][], dx: number, dy: number): boolean => {
+  const [a, b, c, d] = spanOf(foot), [x0, y0, x1, y1] = spanOf(outline.flat());
+  if (x0 + dx > c || x1 + dx < a || y0 + dy > d || y1 + dy < b) return false;
+  return outline.some((loop) => along(loop).some(([x, y]) => insidePolygon(foot, x + dx, y + dy)) || along(foot).some(([x, y]) => insidePolygon(loop, x - dx, y - dy)));
+};
 /** A note as it is brought over a body: its outline, how much that holds, and whether anything stands on it. */
 export interface Plan { outline: P[][]; area: number; frame: boolean }
 /** The highest body a note would be inside: any part of one no larger than that, and the middle of a larger one. A larger one that things stand on is a frame: it goes round a body, or under it. */
