@@ -96,21 +96,6 @@ export function diffSlates(before: SlateJSON, after: SlateJSON): SlateDelta | nu
   return { options, added, removed, changed };
 }
 
-/** Options one change sets together: half of a place, a size or some words means nothing beside another change's half. */
-const TOGETHER = [["xPos", "yPos"], ["width", "height"], ["text", "textLines"]];
-
-/** `delta`, with both halves of what one change sets together as `now` has them, where it says only the half that differs. */
-export function wholePairs(delta: SlateDelta | null, now: SlateJSON): SlateDelta | null {
-  if (!delta?.changed.length) return delta;
-  const notes = byId(now.nodes ?? []);
-  const changed = delta.changed.map((change) => {
-    const options: Record<string, any> = notes.get(change.id)?.options ?? {}, set = { ...change.set };
-    for (const pair of TOGETHER) if (pair.some((key) => key in set)) for (const key of pair) if (key in options) set[key] = options[key];
-    return { ...change, set };
-  });
-  return { ...delta, changed };
-}
-
 /**
  * `record` with `delta` carried into it. The record is not modified: the result
  * shares the notes the delta does not touch.
