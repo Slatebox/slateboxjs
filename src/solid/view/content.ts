@@ -8,15 +8,15 @@ import type { Cut, Flat, SolidBuild, SolidGhost, SolidLayer, SolidLine, SolidMod
 import { flattenLoop } from "../geom";
 import type { P } from "../types";
 import { Atlas, type Picture } from "./atlas";
-import type { V3 } from "./camera";
+import { onLevel, type V3 } from "./camera";
 import { inked, inkOf, Pictures, paintBoard, paintFlat, paintTop, pictureUrls, strokeOf } from "./fills";
-import { kept, type Kept } from "./drop";
+import { kept, lidOf, outlineOf, settled, touches, under, type Aim, type Kept, type Lid } from "./drop";
 import { cssColor } from "./look";
 import { SOLID_LIMITS } from "../units";
 import { coverOf, Near, type Box4 } from "./near";
 import { drawWords, layWords, readNote, type NoteLook, type Words } from "./notes";
 import { insidePolygon, pick, type Hit, type Target } from "./pick";
-import { namePlaces, wordsPlace, type Place } from "./places";
+import { lidRooms, namePlaces, wordsPlace, type Place } from "./places";
 import { alongPath, flatPath, makeRibbons } from "./ribbons";
 import type { Item, LineItem, SolidScene, Sticker } from "./scene";
 import { makeShape, type Shape } from "./shape";
@@ -41,6 +41,11 @@ export const GHOST_COLOR = { light: "#6d28d9", dark: "#a78bfa" };
 
 /** The note a part is of: a drawing is several parts of one. */
 const plainId = (id: string) => id.replace(/#\d+$/, "");
+/** A part's box on the slate, and the corners of one. */
+const boxOnSlate = ({ origin: [x, y], shape: { min, max } }: Pick<Part, "origin" | "shape">): Box4 => [x + min[0], y + min[1], x + max[0], y + max[1]];
+const cornersOf = ([a, b, c, d]: Box4): P[] => [[a, b], [c, b], [c, d], [a, d]];
+/** Places on the slate as a note has them: about its middle, turned with it, y down. */
+const inNote = ({ x, y, w, h, angle }: NoteLook) => { const r = (angle * Math.PI) / 180, cos = Math.cos(r), sin = Math.sin(r), mx = x + w / 2, my = -(y + h / 2); return (points: P[]) => points.map(([px, py]): P => [(px - mx) * cos - (py - my) * sin, -(px - mx) * sin - (py - my) * cos]); };
 type Written = { look: NoteLook; words: Words | null };
 const sameWords = (a: Written | undefined, b: Written) => Boolean(a) && [a!, b].map(({ look: { x, y, w, h, angle }, words }) => JSON.stringify([x, y, w, h, angle, words])).every((one, _, all) => one === all[0]);
 
@@ -74,6 +79,8 @@ export class Content {
   partOfNote = new Map<string, Part>();
   private flatOf = new Map<string, Flat>();
   private restingOn = new Map<string, Part[]>();
+  /** What lies only partly on the top of a body, by the height it was given there. */
+  private partlyOn = new Map<string, Part[]>();
   private alphas = new Map<string, number>();
   ends = new Map<string, { from: string; to: string; label?: string; share: number; size: number; /** 1: dashes, 2: dots. */ dash?: number }>();
   drawnLines: Array<{ line: SolidLine; ghost: boolean; cut?: Cut; length: number; dash?: number }> = [];
@@ -156,11 +163,17 @@ export class Content {
     this.partOfNote.clear();
     this.flatOf = new Map(this.flats.filter((flat) => flat.reason !== "board").map((flat) => [flat.noteId, flat]));
     this.restingOn.clear();
-    this.lying = new WeakMap();
+    this.cleared = new WeakMap();
     this.homeless.clear();
     for (const part of parts.values()) {
       for (const id of part.noteIds) this.partOfNote.set(id, part);
       if (part.restsOn) this.restingOn.set(part.restsOn, [...(this.restingOn.get(part.restsOn) ?? []), part]);
+    }
+    this.partlyOn.clear();
+    const raised = [...parts.values()].filter((part) => !part.restsOn && part.base > 0);
+    if (raised.length) for (const { id, body, base, thickness, ...at } of parts.values()) if (body) {
+      const [a, b, c, d] = boxOnSlate(at), on = raised.filter((part) => { const [x0, y0, x1, y1] = boxOnSlate(part); return part.id !== id && Math.abs(part.base - base - thickness) < 0.01 && x0 < c && x1 > a && y0 < d && y1 > b; });
+      if (on.length) this.partlyOn.set(id, on);
     }
     this.setLayers(build.layers ?? []);
     this.unpiled = !this.talk;
@@ -282,8 +295,45 @@ export class Content {
     return found;
   }
   /** What the slate must be told when notes are let go so far from where they were, or it would change more than their place (drop.ts). `to`: the heights a hand gave them. */
-  kept = (ids: string[], dx: number, dy: number, to?: Map<string, number>): Map<string, Kept> =>
-    kept({ parts: this.parts.values(), flats: this.flats, noteOf: this.noteOf, cuts: this.cuts.map((cut) => [cut.noteId, cut.regions.map((r) => this.polygon(r.outer))]), linked: new Set([...this.ends.values()].flatMap(({ from, to }) => [from, to])), even: this.space.thickness !== null }, ids, dx, dy, to);
+  kept = (ids: string[], dx: number, dy: number, to?: Map<string, number>, aim?: Aim, feet?: Map<string, number>): Map<string, Kept> =>
+    kept({ parts: this.parts.values(), flats: this.flats, noteOf: this.noteOf, cuts: this.cuts.map((cut) => [cut.noteId, cut.regions.map((r) => this.polygon(r.outer))]), linked: new Set([...this.ends.values()].flatMap(({ from, to }) => [from, to])), even: this.space.thickness !== null }, ids, dx, dy, to, aim, feet);
+  /** The bodies that notes in a hand can go on: not those in it, nor what stands on them. With layers apart every note stays in its own. */
+  private lidsFor(ids: string[]): Lid[] {
+    const hand = new Set(ids);
+    return this.spread ? [] : [...this.parts.values()].filter((part) => part.body && !part.noteIds.some((id) => hand.has(id)) && !this.carrier(part.noteIds[0], hand)).map(lidOf);
+  }
+  /** A note's outline on the slate, and what that holds. */
+  private planOn(id: string): { outline: P[][]; area: number } {
+    const part = this.partOf(id), note = this.noteOf(id)!, shape = part?.shape;
+    return { outline: part ? outlineOf(part) : [cornersOf([note.x, -note.y - note.h, note.x + note.w, -note.y])], area: part?.body?.area ?? (shape ? (shape.max[0] - shape.min[0]) * (shape.max[1] - shape.min[1]) * 0.7 : note.w * note.h) };
+  }
+  /** The body that a note is over, so far from where it is, if it is `high` and would be inside it. */
+  lidUnder(ids: string[], lead: string, dx: number, dy: number, high: number): string | undefined {
+    const lids = this.lidsFor(ids), { outline, area } = this.planOn(lead), lid = lids.length ? under(lids, outline, area, dx, dy) : undefined;
+    return lid && lid.top > high + 0.01 ? lid.id : undefined;
+  }
+  /**
+   * Where a hand brings notes when it points at a body, or takes them from one's top: by their level over the floor they would
+   * be behind it. `from`: where the first of them, `lead`, was taken hold of; `go`: how far they go when the hand goes so far
+   * (the grid, a straight way); `loose`: just so far, and nothing is pulled onto a top. → how far, and onto which body; null:
+   * there is none near.
+   */
+  onto(ids: string[], lead: string, sight: { from: V3; way: V3 }, rise: number, from: V3, go: (x: number, y: number) => P, loose: boolean): { by: P; on?: string } | null {
+    const lids = this.lidsFor(ids);
+    if (!lids.length) return null;
+    const { outline, area } = this.planOn(lead), base = this.baseOf(lead) ?? 0, hand = new Set(ids), grip: P = [from[0], from[1]];
+    const to = (z: number) => { const at = onLevel(sight, from[2] + (z - base) * rise); return at && go(at[0] - from[0], at[1] - from[1]); };
+    // What lies on a body is over its top, too.
+    let at = this.entries[this.index.get(pick([...this.targets()].filter(({ id }) => !this.entries[this.index.get(id)!].part!.noteIds.some((each) => hand.has(each))), sight, rise)?.id ?? "") ?? -1]?.part;
+    while (at && !lids.some(({ id }) => id === at!.id)) at = this.parts.get(at.restsOn ?? "");
+    const aimed = lids.find(({ id }) => id === at?.id), lay = lids.find((lid) => Math.abs(lid.top - base) < 0.01 && touches(lid, outline, 0, 0));
+    for (const lid of [aimed, lay]) {
+      const by = lid && to(lid.top);
+      if (by && ((lid === aimed && !loose) || touches(lid, outline, ...by))) return { by: loose ? by : settled(lid, outline, by, grip), on: lid.id };
+    }
+    const by = to(lay ? 0 : base), lid = by && under(lids, outline, area, ...by);
+    return by && (lid || lay) ? { by: lid && !loose ? settled(lid, outline, by, grip) : by, on: lid?.id } : null;
+  }
   private changeOf(part: Part): Change | undefined {
     if (this.changes.size) for (const id of part.noteIds) { const change = this.changes.get(id); if (change) return change; }
     return undefined;
@@ -342,7 +392,7 @@ export class Content {
     if (!there || mine !== this.piles) return;
     this.unpiled = false;
     this.raised.clear();
-    const boxOf = ({ origin: [x, y], shape: { min, max } }: Part): Box4 => [x + min[0], y + min[1], x + max[0], y + max[1]];
+    const boxOf = boxOnSlate;
     const says = (part: Part) => part.base + part.thickness + this.lift(part), topOf = (part: Part) => says(part) + (this.raised.get(part.id) ?? 0);
     const boxes = [...this.parts.values()].map(boxOf), wide = (i: 0 | 1) => boxes.reduce((most, box) => Math.max(most, box[i + 2]), -Infinity) - boxes.reduce((least, box) => Math.min(least, box[i]), Infinity);
     const over = Math.min(STEP.most, Math.max(STEP.least, Math.max(wide(0), wide(1)) * STEP.share));
@@ -652,7 +702,7 @@ export class Content {
       if (this.plain && this.talk) return;
       const ids = part ? (/#\d+$/.test(part.id) ? [] : part.noteIds) : [flat!.noteId];
       for (const id of ids) {
-        const key = entry.ghost ? `ghost\n${entry.ghost}\n${id}` : id, one = this.notes.get(key), said = one?.words && part?.body?.kind === "cylinder" && !this.upright.has(id) ? this.onLid(one.look, one.words) : one?.words;
+        const key = entry.ghost ? `ghost\n${entry.ghost}\n${id}` : id, one = this.notes.get(key), said = one?.words && part?.body?.kind === "cylinder" && !this.upright.has(id) ? this.onLid(id, one.look, one.words, entry.ghost) : one?.words;
         if (one?.words && !said && id === part?.id) this.homeless.add(id);
         if (!one || !said) continue;
         // A suggestion that leaves a note's face as it is: the note has its words already, clear of the holes.
@@ -673,25 +723,39 @@ export class Content {
     if (!this.talk) { const rank = (item: number) => this.rankOf(this.entries[item]); stickers.sort((a, b) => { const [p, q] = [rank(a.sticker.item), rank(b.sticker.item)]; return p < q ? -1 : p > q ? 1 : 0; }); }
     return { words, fills, stickers };
   }
-  private lids = new WeakMap<Words, Words | null>();
-  /** A note's words on the top of its cylinder: as in 2D where they have room there, else wrapped to it, and as much smaller as they must be; null when they would be too small to read. */
-  onLid(look: NoteLook, words: Words): Words | null {
-    let own = this.lids.get(words);
-    if (own === undefined) {
-      // (how far the furthest corner of a box is from the middle)
-      const { w, h } = look, r = Math.min(w, h) / 2, off = (from: number, size: number, all: number) => Math.abs(from + size / 2 - all / 2) + size / 2, fits = ({ box }: Words) => Math.hypot(off(box.x, box.w, w), off(box.y, box.h, h)) <= 0.96 * r;
-      own = words;
-      if (!fits(words)) {
-        const line = ({ box, lines }: Words) => box.h / lines.length, size = Number(look.options.fontSize) || 14;
-        own = null;
-        // Few long lines or more short ones, whichever stay larger.
-        for (const by of [1, 0.8, 0.65, 0.5]) for (const [wide, high] of [[1.6, 1], [1.3, 1.35]]) {
-          const laid = layWords({ ...look, options: { ...look.options, fontSize: size * by, textXAlign: 0, textYAlign: 0, textOffset: 0 } }, this.pen, { x: w / 2 - (wide / 2) * r, y: h / 2 - (high / 2) * r, w: wide * r, h: high * r });
-          if (laid && fits(laid) && line(laid) >= Math.min(9, 0.6 * line(words)) && (!own || line(laid) > 1.02 * line(own))) own = laid;
-        }
+  private lids = new WeakMap<Words, { key: string; own: Words | null }>();
+  /** What lies on the top of a part, as boxes about its note's middle, turned as the note is, y down. */
+  private lying(id: string, look: NoteLook, ghost = ""): Box4[] {
+    const own = inNote(look);
+    return [
+      ...[...(this.restingOn.get(id) ?? []), ...(this.partlyOn.get(id) ?? []), ...(this.ghosts.get(ghost)?.parts.filter((part) => part.restsOn === id) ?? [])].map(boxOnSlate),
+      ...this.flats.flatMap((flat): Box4[] => { const note = flat.restsOn === id && this.noteOf(flat.noteId); return note ? [[note.x, -note.y - note.h, note.x + note.w, -note.y]] : []; }),
+    ].map((box) => { const at = own(cornersOf(box)), [xs, ys] = [0, 1].map((i) => at.map((p) => p[i])); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; });
+  }
+  /**
+   * A note's words on the top of its cylinder, clear of what lies there (its icon, another note): as in 2D where they have
+   * room there, else wrapped to the room that is left on that side, or on another, and as much smaller as they must be; null
+   * when they would be too small to read. Then the note's name stands over it.
+   */
+  onLid(id: string, look: NoteLook, words: Words, ghost?: string): Words | null {
+    const taken = this.lying(id, look, ghost), key = JSON.stringify(taken), known = this.lids.get(words);
+    if (known?.key === key) return known.own;
+    const { w, h } = look, r = 0.96 * (Math.min(w, h) / 2), line = ({ box, lines }: Words) => box.h / lines.length, size = Number(look.options.fontSize) || 14;
+    const fits = ({ box, lines }: Words) => {
+      // (over and under its letters a line is blank)
+      const x = box.x - w / 2, y = box.y - h / 2, blank = (0.18 * box.h) / lines.length;
+      return Math.hypot(Math.max(-x, x + box.w), Math.max(-y, y + box.h)) <= r && !taken.some(([a, b, c, d]) => x < c && x + box.w > a && y + blank < d && y + box.h - blank > b);
+    };
+    let own: Words | null = fits(words) ? words : null;
+    for (const rooms of own ? [] : lidRooms(r, taken, words.box.x + words.box.w / 2 - w / 2, words.box.y + words.box.h / 2 - h / 2)) {
+      for (const by of [1, 0.8, 0.65, 0.5]) for (const [a, b, c, d] of rooms) {
+        // (layWords leaves some of its place free on every side; the rim and what lies there are asked about here)
+        const pad = taken.length ? 6 : 0, laid = layWords({ ...look, options: { ...look.options, fontSize: size * by, textXAlign: 0, textYAlign: 0, textOffset: 0 } }, this.pen, { x: w / 2 + a - pad, y: h / 2 + b - pad, w: c - a + 2 * pad, h: d - b + 2 * pad });
+        if (laid && fits(laid) && line(laid) >= Math.min(9, 0.6 * line(words)) && (!own || line(laid) > 1.02 * line(own))) own = laid;
       }
-      this.lids.set(words, own);
+      if (own) break;
     }
+    this.lids.set(words, { key, own });
     return own;
   }
 
@@ -708,19 +772,18 @@ export class Content {
   /** In a talk: cylinders with their words on their front, where the note has them. */
   upright = new Set<string>();
 
-  private lying = new WeakMap<NoteLook, ReturnType<typeof wordsPlace>>();
+  private cleared = new WeakMap<NoteLook, ReturnType<typeof wordsPlace>>();
   /** Where a note's words lie clear of the holes in it (places.ts), worked out once for a note in a build. */
   private clear(part: Part, look: NoteLook, words: { x: number; y: number; w: number; h: number }) {
-    let lies = this.lying.get(look);
-    if (lies === undefined) this.lying.set(look, (lies = this.findClear(part, look, words)));
+    let lies = this.cleared.get(look);
+    if (lies === undefined) this.cleared.set(look, (lies = this.findClear(part, look, words)));
     return lies;
   }
   private findClear(part: Part, look: NoteLook, words: { x: number; y: number; w: number; h: number }) {
     const holes = this.cuts.filter((c) => c.solidIds.includes(part.id)).flatMap((c) => c.regions.map((r) => this.polygon(r.outer)));
     if (!holes.length) return { x: words.x, y: words.y, k: 1 };
     const r = (look.angle * Math.PI) / 180, cos = Math.cos(r), sin = Math.sin(r), mx = look.x + look.w / 2, my = -(look.y + look.h / 2);
-    const own = (points: P[]) => points.map(([x, y]): P => [(x - mx) * cos - (y - my) * sin, -(x - mx) * sin - (y - my) * cos]);
-    const standing = (this.restingOn.get(part.id) ?? []).map(({ origin: [x, y], shape: { min, max } }) => own([[x + min[0], y + min[1]], [x + max[0], y + min[1]], [x + max[0], y + max[1]], [x + min[0], y + max[1]]]));
+    const own = inNote(look), standing = (this.restingOn.get(part.id) ?? []).map((on) => own(cornersOf(boxOnSlate(on))));
     const target = [{ id: "", shape: part.shape, at: [mx - part.origin[0], my - part.origin[1], 0].map((v) => -v) as V3, tall: 1 }];
     return wordsPlace(words, look, holes.map(own), standing, (x, y) => (pick(target, { from: [x * cos - y * sin, -x * sin - y * cos, 1e6], way: [0, 0, -1] })?.point[2] ?? -1) > part.shape.max[2] - 1e-3);
   }

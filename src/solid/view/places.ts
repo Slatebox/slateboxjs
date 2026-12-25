@@ -42,6 +42,21 @@ export function wordsPlace(words: Half, size: { w: number; h: number }, holes: P
   return null;
 }
 
+/**
+ * Boxes for words on a round top of radius `r` about (0, 0) that something lies on already (`taken`, each left, top, right,
+ * bottom; y down): beside it on each side, the side first where the words are in 2D (`x`, `y`: their middle). With nothing
+ * on it, about its middle: wide for a few long lines, or high for more short ones.
+ */
+export function lidRooms(r: number, taken: Side[], x: number, y: number): Side[][] {
+  if (!taken.length) return [[[-0.8, -0.5, 0.8, 0.5], [-0.65, -0.675, 0.65, 0.675]].map((room) => room.map((v) => v * r) as Side)];
+  const [left, top, right, bottom] = [0, 1, 2, 3].map((i) => (i < 2 ? Math.min : Math.max)(...taken.map((box) => box[i])));
+  // (from the edge of what lies there on, so far towards the rim, and as wide as the round is there)
+  const beside = (from: number): Side[] => (from < r ? [0.4, 0.6, 0.8].map((share) => { const to = from + (r - from) * share, half = Math.sqrt(Math.max(0, r * r - Math.max(from * from, to * to))); return [-half, from, half, to]; }) : []);
+  return ([[y - bottom, beside(bottom)], [top - y, beside(-top).map(([a, b, c, d]) => [a, -d, c, -b])], [x - right, beside(right).map(([a, b, c, d]) => [b, a, d, c])], [left - x, beside(-left).map(([a, b, c, d]) => [-d, a, -b, c])]] as Array<[number, Side[]]>)
+    .sort((a, b) => b[0] - a[0]).map(([, rooms]) => rooms);
+}
+type Side = [number, number, number, number];
+
 /** A place a name may stand at. under: it hangs below, from the part's foot. */
 export interface Place { at: V3; under?: boolean }
 

@@ -10,7 +10,7 @@ import { createStubEngine } from "../harness/solid-view/stubEngine";
 import { flattenLoop } from "../../src/solid/geom";
 import { resolveSolids } from "../../src/solid/resolve";
 import { Mirror } from "../../src/solid/view/content";
-import { kept, type Kept } from "../../src/solid/view/drop";
+import { kept, settled, type Aim, type Kept } from "../../src/solid/view/drop";
 import { readNote } from "../../src/solid/view/notes";
 import { applyPlanToJSON } from "../../src/operations";
 import type { StoredSlate } from "../../src/solid/types";
@@ -18,9 +18,9 @@ import type { StoredSlate } from "../../src/solid/types";
 const WORDS = { text: "Words" }, BARE = { text: "" };
 const plain = (...notes: any[]) => slateOf(notes, null) as StoredSlate;
 /** Lets notes go so far away (y down, as stored). → what is written beside their place, and the slate with it */
-async function drop(slate: StoredSlate, ids: string[], x: number, y: number, to?: Map<string, number>) {
+async function drop(slate: StoredSlate, ids: string[], x: number, y: number, to?: Map<string, number>, aim?: Aim) {
   const build = await createStubEngine(resolveSolids).build({ slate }), notes = new Map(slate.nodes.map((node) => [String(node.options.id), readNote(node)])), linked = new Set(slate.nodes.flatMap((node) => (node.relationships?.associations ?? []).flatMap((a: any) => [String(a.parentId), String(a.childId)])));
-  const written = kept({ parts: new Mirror().take(build).values(), flats: build.flats, noteOf: (id) => notes.get(id), cuts: build.cuts.map(({ noteId, regions }) => [noteId, regions.map(({ outer }) => flattenLoop(outer, 0.25))]), linked, even: build.space.thickness !== null }, ids, x, -y, to), after = structuredClone(slate);
+  const written = kept({ parts: new Mirror().take(build).values(), flats: build.flats, noteOf: (id) => notes.get(id), cuts: build.cuts.map(({ noteId, regions }) => [noteId, regions.map(({ outer }) => flattenLoop(outer, 0.25))]), linked, even: build.space.thickness !== null }, ids, x, -y, to, aim), after = structuredClone(slate);
   for (const { options } of after.nodes) {
     const own: Kept = { ...written.get(String(options.id)), ...(to?.has(options.id) && { base: to.get(options.id) }) };
     if (ids.includes(options.id)) { options.xPos += x; options.yPos += y; }
@@ -193,5 +193,37 @@ describe("a cylinder that stands by itself", () => {
   it("goes by its outline, not by its foot: what is let go on its corner is on it as in 2D", async () => {
     const { after } = await drop(plain(cylinder("db", 0), note("in", 500, 60, 24, 24, BARE)), ["in"], -494, 0);
     expect(heights(after).in[0]).toBeCloseTo(high, 6);
+  });
+});
+
+describe("a note let go over the top of a body", () => {
+  const db = (more = {}) => note("db", 0, 0, 200, 260, { ...BARE, shape: DRAWN.cylinder, ...more }), high = resolveSolids(plain(db())).solids[0].thickness;
+  it("lies on it, whatever its size, and never in it or behind it", async () => {
+    for (const [w, h] of [[40, 30], [120, 60], [190, 170], [260, 60]]) for (const [dx, dy] of [[0, 0], [40, 30], [-60, 50], [90, -20]]) {
+      const { after } = await drop(plain(db(), note("in", 600, 130 - h / 2, w, h, BARE)), ["in"], -500 - w / 2 + dx, dy, undefined, { id: "in", on: "db" });
+      expect(heights(after).in[0], `${w}x${h} at ${dx}, ${dy}`).toBeCloseTo(high, 6);
+      expect(heights(after).db).toEqual([0, high]);
+    }
+  });
+  it("lies on it by its middle when nobody points at it: an arrow key, a chat or the other hand's drag", async () => {
+    expect(heights((await drop(plain(db(), note("in", 600, 100, 260, 60, BARE)), ["in"], -630, 0)).after).in[0]).toBeCloseTo(high, 6);
+  });
+  it("comes down again when it is taken off, and keeps a height that a person gave it", async () => {
+    const { after } = await drop(plain(db(), note("in", 600, 100, 260, 60, BARE)), ["in"], -630, 0);
+    expect(heights((await drop(after, ["in"], 700, 0)).after).in).toEqual([0, 40]);
+    expect(heights((await drop(plain(db(), note("in", 600, 100, 60, 60, { ...BARE, solidBase: 300 })), ["in"], -530, 0)).after).in[0]).toBe(300);
+  });
+  it("a frame that goes round it stays on the floor, under it", async () => {
+    const { after } = await drop(plain(db(), note("frame", 600, -50, 500, 400, BARE)), ["frame"], -750, 0);
+    expect(heights(after).frame[0]).toBe(0);
+    expect(heights(after).db[0]).toBe(heights(after).frame[1]);
+  });
+  it("brings all of it onto the top when there is room, and else the place it is held by", () => {
+    const lid = { id: "db", foot: flattenLoop([{ k: "A", a: [100, 0], b: [-100, 0], c: [0, 0], r: 100, ccw: true }, { k: "A", a: [-100, 0], b: [100, 0], c: [0, 0], r: 100, ccw: true }] as any, 0.25), top: 90, area: 40000 };
+    const box = (w: number, h: number) => [[[0, 0], [w, 0], [w, h], [0, h]]] as any, [x, y] = settled(lid, box(60, 40), [60, 40], [10, 10]);
+    for (const [px, py] of box(60, 40)[0]) expect(Math.hypot(px + x, py + y)).toBeLessThan(100);
+    expect(settled(lid, box(60, 40), [-30, -20], [10, 10])).toEqual([-30, -20]);
+    const [a, b] = settled(lid, box(300, 40), [-110, 80], [10, 10]);
+    expect(Math.hypot(a + 10, b + 10)).toBeLessThan(100.5);
   });
 });

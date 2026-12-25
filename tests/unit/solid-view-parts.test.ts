@@ -8,7 +8,7 @@ import { frameFor } from "../../src/solid/view/stage/frame";
 import { angleOf, axes, between, fitPoints, FLAT, frameOf, lookAt, onLevel, orbit, pan, pivotOn, project, ray, TILT_MAX, zoomAt, type CameraState, type V3, onWall, pivotBy, straight } from "../../src/solid/view/camera";
 import { layWords, readNote } from "../../src/solid/view/notes";
 import { pick } from "../../src/solid/view/pick";
-import { namePlaces, wordsPlace } from "../../src/solid/view/places";
+import { lidRooms, namePlaces, wordsPlace } from "../../src/solid/view/places";
 import { alongPath, makeRibbons, RIBBON_SIZE } from "../../src/solid/view/ribbons";
 import { EDGE, EDGE_SIZE, makeShape } from "../../src/solid/view/shape";
 import { placeSigns, type Sign } from "../../src/solid/view/signs";
@@ -345,5 +345,27 @@ describe("where a part's name can stand", () => {
     expect(one.at(-1)).toMatchObject({ under: true });
     expect(one.at(-1)!.at[1]).toBeLessThan(-290);
     expect(namePlaces(low, high, false, [1, 0]).at(-1)!.at[0]).toBeGreaterThan(490);
+  });
+});
+
+describe("room for words on a round top", () => {
+  const within = (r: number, [a, b, c, d]: number[]) => Math.hypot(Math.max(-a, c), Math.max(-b, d)) <= r + 1e-9;
+  it("is beside what lies there, on the side where the words are first, and never past the rim or over it", () => {
+    const icon: [number, number, number, number] = [-20, -13, 20, 27];
+    for (const [x, y, side] of [[0, 45, 1], [0, -40, -1]] as const) {
+      const sides = lidRooms(82, [icon], x, y);
+      expect(sides).toHaveLength(4);
+      for (const room of sides[0]) expect(side > 0 ? room[1] : -room[3]).toBe(side > 0 ? 27 : 13);
+      for (const room of sides.flat()) {
+        expect(within(82, room)).toBe(true);
+        expect(room[2] <= icon[0] || room[0] >= icon[2] || room[3] <= icon[1] || room[1] >= icon[3]).toBe(true);
+        expect(room[2] > room[0] && room[3] > room[1]).toBe(true);
+      }
+    }
+    expect(lidRooms(82, [[-70, -20, -30, 20]], 30, 0)[0].every(([a]) => a === -30)).toBe(true);
+  });
+  it("is about the middle when nothing lies there, and none beside what covers it all", () => {
+    expect(lidRooms(100, [], 0, 45)).toEqual([[[-80, -50, 80, 50], [-65, -67.5, 65, 67.5]]]);
+    expect(lidRooms(50, [[-60, -60, 60, 60]], 0, 0).flat()).toEqual([]);
   });
 });

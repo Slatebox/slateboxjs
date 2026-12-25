@@ -42,14 +42,49 @@ function ringOf(shape: Shape) {
   return ring;
 }
 
+// ─── The tops of bodies ──────────────────────────────────────────────
+// A cylinder or a box is higher than what is let go on it, so nothing may be left at the floor there: it would be inside it,
+// or out of sight behind it. What lies wholly inside its outline stands on it by the rules; the rest gets its height here.
+
+/** A body where it stands: the outline of its top, and how high that is. */
+export interface Lid { id: string; foot: P[]; top: number; area: number }
+export function lidOf(part: Part): Lid {
+  const { origin: [x, y], id, base, thickness, body, shape } = part;
+  return { id, foot: (ringOf(shape).loops[0] ?? []).map(([a, b]): P => [a + x, b + y]), top: base + thickness, area: body!.area };
+}
+/** The outline of a part on the slate: of a body, the one it has in 2D. */
+export const outlineOf = ({ body, shape, origin: [x, y] }: Part): P[][] => (body?.outline ?? ringOf(shape).loops).map((loop) => loop.map(([a, b]): P => [a + x, b + y]));
+const middleOf = (points: P[]): P => [0, 1].map((i) => { const all = points.map((p) => p[i]); return (all.reduce((a, b) => Math.min(a, b)) + all.reduce((a, b) => Math.max(a, b))) / 2; }) as P;
+/** Points along the sides of an outline, not only at its corners. */
+const along = (loop: P[]) => loop.flatMap(([x, y], i): P[] => { const [a, b] = loop[(i + 1) % loop.length]; return [0, 0.25, 0.5, 0.75].map((k) => [x + (a - x) * k, y + (b - y) * k]); });
+/** Whether an outline moved so far shares a place with a body's top. */
+export const touches = ({ foot }: Lid, outline: P[][], dx: number, dy: number): boolean => outline.some((loop) => along(loop).some(([x, y]) => insidePolygon(foot, x + dx, y + dy)) || along(foot).some(([x, y]) => insidePolygon(loop, x - dx, y - dy)));
+/** The highest body a note is over: with its middle, and it is no larger than that. A frame goes round one, or under it. */
+export function under(lids: Lid[], outline: P[][], area: number, dx: number, dy: number): Lid | undefined {
+  const [x, y] = middleOf(outline.flat());
+  return lids.filter((lid) => area <= lid.area && insidePolygon(lid.foot, x + dx, y + dy)).sort((a, b) => b.top - a.top)[0];
+}
+/** How far to move an outline that is brought onto a body's top by (dx, dy): all of it is on it, if it is small enough; else the place it is held by (`grip`) is. */
+export function settled({ foot }: Lid, outline: P[][], [dx, dy]: P, grip: P): P {
+  const points = outline.flat(), [x, y] = middleOf(points), [mx, my] = middleOf(foot), all = (k: number, size: number) => points.every(([a, b]) => insidePolygon(foot, x + dx + (mx - x - dx) * k + (a - x) * size, y + dy + (my - y - dy) * k + (b - y) * size));
+  const nearest = (inside: (k: number) => boolean) => { let out = 0, to = 1; for (let i = 0; i < 20; i++) { const half = (out + to) / 2; if (inside(half)) to = half; else out = half; } return to; };
+  if (all(0, 1)) return [dx, dy];
+  // (a hair more than all of it: what lies right on the edge would be past it by a rounding)
+  if (all(1, 1.02)) { const k = nearest((k) => all(k, 1.02)); return [dx + (mx - x - dx) * k, dy + (my - y - dy) * k]; }
+  const [a, b] = [grip[0] + dx, grip[1] + dy], at = (k: number): P => [(mx - a) * k, (my - b) * k], [u, v] = insidePolygon(foot, a, b) ? [0, 0] : at(nearest((k) => insidePolygon(foot, a + at(k)[0], b + at(k)[1])));
+  return [dx + u, dy + v];
+}
+/** The body a hand brings a note onto, whatever its size: the one it points at. None when it only leaves one. */
+export interface Aim { id: string; on?: string }
+
 /** What stands, holds and lies as one: a part, all pieces of a drawing, or a flat note. */
 interface Thing { ids: string[]; parts: Part[]; loops: P[][]; area: number; box: [number, number, number, number]; points?: P[]; on?: Thing; mine: boolean; own: boolean; foot: number; thick: number; says: boolean; tied: boolean; group?: string; /** A drawing is never a card. */ drawn: boolean }
 
 /** How exactly a note is asked to lie inside another: a hair less than all of it, and a hair more. What is on the edge is then kept, too. */
 const NEARLY = 0.98, WHOLE = 1.002, EVEN = 0.01;
 
-/** `ids` are let go so far from where they are; `to`: the heights that a hand has given some of them. */
-export function kept(slate: Slate, ids: string[], dx: number, dy: number, to = new Map<string, number>()): Map<string, Kept> {
+/** `ids` are let go so far from where they are; `to`: the heights that a hand has given some of them. `feet` is told how high those of them stand then that stand elsewhere, where there are bodies. */
+export function kept(slate: Slate, ids: string[], dx: number, dy: number, to = new Map<string, number>(), aim?: Aim, feet?: Map<string, number>): Map<string, Kept> {
   const out = new Map<string, Kept>(), hand = new Set(ids), things: Thing[] = [], byPart = new Map<string, Thing>(), drawings = new Map<string, Thing>(), { linked } = slate;
   if (!dx && !dy) return out;
   const notes = (all: string[]) => all.flatMap((id) => slate.noteOf(id)?.options ?? []);
@@ -60,7 +95,7 @@ export function kept(slate: Slate, ids: string[], dx: number, dy: number, to = n
     return made;
   };
   for (const part of slate.parts) {
-    const { loops, area } = part.body ? { ...part.body, loops: part.body.outline } : ringOf(part.shape), [x, y] = part.origin, here = loops.map((loop) => loop.map(([a, b]): P => [a + x, b + y])), drawn = /#\d+$/.test(part.id), whole = drawn && drawings.get(part.noteIds[0]);
+    const { area } = part.body ?? ringOf(part.shape), here = outlineOf(part), drawn = /#\d+$/.test(part.id), whole = drawn && drawings.get(part.noteIds[0]);
     if (whole) {
       const { box } = whole;
       for (const [a, b] of here.flat()) { box[0] = Math.min(box[0], a); box[1] = Math.min(box[1], b); box[2] = Math.max(box[2], a); box[3] = Math.max(box[3], b); }
@@ -104,29 +139,41 @@ export function kept(slate: Slate, ids: string[], dx: number, dy: number, to = n
 
   // ─── What each one stands on ───────────────────────────────────────
 
-  const after = holders(NEARLY), feet = new Map<Thing, number>(), put = (each: Thing, more: Kept) => { for (const id of each.ids) out.set(id, { ...out.get(id), ...more }); };
+  const after = holders(NEARLY), stood = new Map<Thing, number>(), put = (each: Thing, more: Kept) => { for (const id of each.ids) out.set(id, { ...out.get(id), ...more }); };
   /** Whether something with its foot there is under `each`, and not over it. */
-  const under = (each: Thing, foot: number) => (each.thick ? foot < each.foot + each.thick - EVEN : foot <= each.foot + EVEN);
+  const below = (each: Thing, foot: number) => (each.thick ? foot < each.foot + each.thick - EVEN : foot <= each.foot + EVEN);
   /** The top of what it would stand on, but for what is over it. */
-  const rest = (each: Thing, then: boolean) => { const on = solid.find((other) => round(other, each, NEARLY, then) && under(each, then ? footOf(other) : other.foot)); return on ? (then ? footOf(on) : on.foot) + on.thick : 0; };
+  const rest = (each: Thing, then: boolean) => { const on = solid.find((other) => round(other, each, NEARLY, then) && below(each, then ? footOf(other) : other.foot)); return on ? (then ? footOf(on) : on.foot) + on.thick : 0; };
   function footOf(each: Thing): number {
-    let foot = feet.get(each);
-    if (foot === undefined) feet.set(each, (foot = settle(each)));
+    let foot = stood.get(each);
+    if (foot === undefined) stood.set(each, (foot = settle(each)));
     return foot;
   }
+  const lids = others.flatMap((other) => (other.parts[0].body ? [{ other, lid: lidOf(other.parts[0]) }] : [])), rests = (each: Thing | undefined, on: Thing): boolean => Boolean(each) && (after(each!) === on || rests(after(each!), on));
   function settle(each: Thing): number {
-    const given = each.ids.map((id) => to.get(id)).find((high) => high !== undefined), on = after(each), { foot, own, mine } = each;
+    const given = each.ids.map((id) => to.get(id)).find((high) => high !== undefined), { own, mine, loops, area, foot } = each;
     if (given !== undefined) return given;
-    const high = on ? footOf(on) + on.thick : 0;
-    if (on === each.on) return own ? foot : high;
+    if (!mine || !lids.length) return level(each);
+    // One that lay partly on a body has its height from it, and comes down when it leaves it.
+    const free = lids.filter(({ other }) => !rests(other, each)), is = level(each, own && lids.some(({ lid }) => Math.abs(lid.top - foot) < EVEN && touches(lid, loops, 0, 0)));
+    const lid = free.find(({ lid }) => lid.id === aim?.on && each.ids.includes(aim.id))?.lid ?? under(free.map(({ lid }) => lid), loops, area, dx, dy);
+    if (!lid || lid.top < is + EVEN) return is;
+    put(each, { base: after(each)?.parts[0].id === lid.id ? null : lid.top });
+    return lid.top;
+  }
+  /** `lay`: its own height is only what it lay on. */
+  function level(each: Thing, lay = false): number {
+    const on = after(each), { foot, own, mine } = each, high = on ? footOf(on) + on.thick : 0;
+    if (on === each.on && !lay) return own ? foot : high;
     // Nothing goes on top of what is let go over it, nor of a raised one that it is let go under: one with air below it, and not one that stands on others.
-    const covered = Boolean(on?.mine && !mine), least = !on || covered ? foot : rest(each, true), over = on && footOf(on) > least + EVEN && (covered || !under(each, footOf(on))), is = over ? least : high;
+    const covered = Boolean(on?.mine && !mine), least = !on || covered ? foot : rest(each, true), over = on && footOf(on) > least + EVEN && (covered || !below(each, footOf(on))), is = over ? least : high;
     // One with a height of its own keeps it. But where that is only what it stood on, it is not lost inside what it is let go on.
-    if (own && (!mine || is < foot + EVEN || Math.abs(rest(each, false) - foot) > EVEN)) return foot;
+    if (own && !lay && (!mine || is < foot + EVEN || Math.abs(rest(each, false) - foot) > EVEN)) return foot;
     if (over || own) put(each, { base: over ? is : null });
     return is;
   }
   things.forEach(footOf);
+  if (feet && lids.length) for (const each of hands.concat(things.filter(({ mine, parts }) => mine && !parts.length))) if (footOf(each) !== each.foot) for (const id of each.ids) feet.set(id, footOf(each));
 
   // ─── How thick each one is ─────────────────────────────────────────
 

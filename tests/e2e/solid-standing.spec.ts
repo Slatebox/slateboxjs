@@ -147,3 +147,80 @@ for (const role of ["low", "flat"]) test(`in a talk a note on the front of a cyl
   expect(on.dark - off.dark).toBeLessThan(200);
   expect(errors).toEqual([]);
 });
+
+/** The words on each lid: their box and what lies there, about the middle of the lid (y down), and how high a line is. */
+const written = (page: Page) => page.evaluate(() => {
+  const { content } = (window as any).harness.view, out: Record<string, any> = {};
+  for (const [id, part] of content.parts) {
+    const { look, words } = part.body ? content.notes.get(id) : ({} as any);
+    if (!words) continue;
+    const said = content.onLid(id, look, words), about = ({ x, y, w, h }: any) => [x - look.w / 2, y - look.h / 2, x + w - look.w / 2, y + h - look.h / 2];
+    out[id] = { r: Math.min(look.w, look.h) / 2, words: said && { box: about(said.box), lines: said.lines.length, line: said.box.h / said.lines.length }, as2d: said === words, name: content.homeless.has(id), on: [...content.parts.values()].filter(({ restsOn }: any) => restsOn === id).map(({ noteIds }: any) => about((({ x, y, w, h }) => ({ x: x - look.x, y: y - look.y, w, h }))(content.noteOf(noteIds[0])))) };
+  }
+  return out;
+});
+const LIDS = ["orders", "customer", "product", "ledger", "left", "bare", "noted"];
+
+test("words on a lid are on it whole, clear of the icon and of any note there, and can be read", async ({ page }) => {
+  const errors = await open(page, "lids"), all = await written(page);
+  await page.screenshot({ path: test.info().outputPath("lids.png") });
+  for (const id of LIDS) {
+    const { r, words, on, name } = all[id];
+    expect(words, id).toBeTruthy();
+    expect(name, id).toBe(false);
+    expect(words.line, id).toBeGreaterThanOrEqual(9);
+    const [a, b, c, d] = words.box, blank = 0.18 * words.line;
+    expect(Math.hypot(Math.max(-a, c), Math.max(-b, d)), id).toBeLessThanOrEqual(r);
+    for (const [e, f, g, h] of on) expect(a >= g || c <= e || b + blank >= h || d - blank <= f, `${id}: ${words.box.map(Math.round)} on ${[e, f, g, h].map(Math.round)}`).toBe(true);
+  }
+  expect(LIDS.map((id) => all[id].on.length)).toEqual([1, 1, 1, 1, 1, 0, 1]);
+  // Where they stand in 2D: under the icon, right of it, and in the middle of one with nothing on it.
+  for (const id of ["orders", "customer", "product", "ledger", "noted"]) expect(all[id].words.box[1], id).toBeGreaterThan(all[id].on[0][3] - 0.2 * all[id].words.line);
+  expect(all.left.words.box[0]).toBeGreaterThanOrEqual(all.left.on[0][2]);
+  expect(Math.abs(all.bare.words.box[1] + all.bare.words.box[3])).toBeLessThan(2);
+  expect([all.orders.as2d, all.ledger.words.lines > 1]).toEqual([true, true]);
+  // With no room that can be read its name stands over it, as over a lone one.
+  expect([all.full.words, all.full.name]).toEqual([null, true]);
+  expect(errors).toEqual([]);
+});
+
+test("words make room when a note is put on their lid, and take it back when it goes", async ({ page }) => {
+  await open(page, "lids");
+  const move = async (x: number, y: number) => { await page.evaluate(([x, y]) => (window as any).harness.apply({ operations: [{ kind: "update_nodes", target: { ids: ["chip"] }, changes: { xPos: x, yPos: y } }] }), [x, y]); await still(page); return (await written(page)).bare; };
+  const was = (await written(page)).bare, on = await move(375, 387), off = await move(60, 620);
+  expect(on.on).toHaveLength(1);
+  const [, top, , bottom] = on.words.box, [, from, , to] = on.on[0];
+  expect(top >= to - 0.2 * on.words.line || bottom <= from + 0.2 * on.words.line).toBe(true);
+  expect(off).toEqual(was);
+});
+
+/** Where a place is on the screen. */
+const spot = (page: Page, id: string) => page.evaluate((id) => {
+  const { view } = (window as any).harness, part = view.content.parts.get(id), { min, max } = part.shape, [x, y, z] = [part.origin[0] + (min[0] + max[0]) / 2, part.origin[1] + (min[1] + max[1]) / 2, part.base + part.thickness], c = view.scene.camera, m = c.projectionMatrix.clone().multiply(c.matrixWorldInverse).elements, w = m[3] * x + m[7] * y + m[11] * z + m[15], r = document.querySelector(".sbv")!.getBoundingClientRect();
+  return [r.left + (((m[0] * x + m[4] * y + m[8] * z + m[12]) / w + 1) / 2) * r.width, r.top + ((1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) / 2) * r.height];
+}, id);
+for (const angle of ["corner", "top"]) for (const id of ["chip", "wide", "big"]) test(`a note is brought onto a lid from the ${angle}, seen there at once and when it is let go: ${id}`, async ({ page }) => {
+  const errors = await open(page, "lids");
+  await page.evaluate((angle) => (window as any).harness.view.view(angle), angle); await still(page);
+  const [ax, ay] = await spot(page, id), [x, y] = await spot(page, "bare"), top = await page.evaluate(() => { const { base, thickness } = (window as any).harness.view.content.parts.get("bare"); return base + thickness; });
+  await page.mouse.move(ax, ay); await page.mouse.down();
+  for (let i = 1; i <= 12; i++) await page.mouse.move(ax + ((x - ax) * i) / 12, ay + ((y - ay) * i) / 12);
+  const held = await page.evaluate((id) => { const { view, calls } = (window as any).harness; return { base: view.content.changes.get(id).base, told: calls.filter(([what, drag]: any) => what === "drag" && drag).at(-1)?.[1] }; }, id);
+  await page.screenshot({ path: test.info().outputPath(`held-${angle}-${id}.png`) });
+  expect(held.base).toBeCloseTo(top, 3);
+  await page.mouse.up(); await still(page);
+  await page.screenshot({ path: test.info().outputPath(`let-go-${angle}-${id}.png`) });
+  const now = await page.evaluate((id) => { const { parts } = (window as any).harness.view.content; return [parts.get(id).base, parts.get("bare").base + parts.get("bare").thickness, parts.get("bare").body?.kind]; }, id);
+  expect(now[0]).toBeCloseTo(now[1], 3);
+  expect(now[2]).toBe("cylinder");
+  // The hand is still over it: what it holds is not left behind.
+  const [bx, by] = await spot(page, id);
+  expect(Math.hypot(bx - x, by - y)).toBeLessThan(id === "chip" ? 12 : 40);
+  if (held.told) expect(held.told).toMatchObject({ base: expect.closeTo(top, 3) });
+  // Off again: it comes down to the floor.
+  await page.mouse.move(bx, by); await page.mouse.down();
+  for (let i = 1; i <= 12; i++) await page.mouse.move(bx + ((ax - bx) * i) / 12, by + ((ay - by) * i) / 12);
+  await page.mouse.up(); await still(page);
+  expect(await page.evaluate((id) => (window as any).harness.view.content.parts.get(id).base, id)).toBeCloseTo(0, 6);
+  expect(errors).toEqual([]);
+});

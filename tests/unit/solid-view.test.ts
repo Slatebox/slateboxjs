@@ -1836,9 +1836,9 @@ describe("a cylinder that stands by itself", () => {
   it("has no sheet of its drawing on its lid, and its words lie on the lid or stand beside it", async () => {
     const { view } = await mount({ slate: db({ borderWidth: 2, borderColor: "#112233" }) }, createStubEngine(resolveSolids)), { content } = view as any, entry = content.entries.find((each: any) => each.key === "p:db");
     expect(content.sheetOf(entry)).toBe("");
-    const one = content.notes.get("db"), lid = content.onLid(one.look, one.words);
+    const one = content.notes.get("db"), lid = content.onLid("db", one.look, one.words);
     expect(lid).toBe(one.words);
-    const long = { ...one.words, box: { x: 2, y: 100, w: 196, h: 40 } }, laid = content.onLid({ ...one.look, text: "Orders of every customer" }, long);
+    const long = { ...one.words, box: { x: 2, y: 100, w: 196, h: 40 } }, laid = content.onLid("db", { ...one.look, text: "Orders of every customer" }, long);
     expect(laid).not.toBeNull();
     expect(Math.max(...[laid.box.x, laid.box.x + laid.box.w].flatMap((x) => [laid.box.y, laid.box.y + laid.box.h].map((y) => Math.hypot(x - 100, y - 130))))).toBeLessThanOrEqual(100);
     // A box's top is all of the note: its words lie where the note has them.

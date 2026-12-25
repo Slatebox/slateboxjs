@@ -1,4 +1,4 @@
-/** Slates of notes that stand as cylinders and boxes, as they are drawn (standing.ts), beside others that do not: ?slate=standing-owner, cloudMap, carried, arch, chosen, bracket, crowd (&n=1000). */
+/** Slates of notes that stand as cylinders and boxes, as they are drawn (standing.ts), beside others that do not: ?slate=standing-owner, cloudMap, carried, arch, lids, chosen, bracket, crowd (&n=1000). */
 import { prepareShape, storeCustomShape } from "../../../src/shapes";
 import type { StoredSlate } from "../../../src/solid/types";
 import { line, note, slate } from "./slates";
@@ -55,6 +55,18 @@ export const arch = (): StoredSlate => {
     note("frame", 40, 40, 960, 420, { text: "Data", backgroundColor: "#e6edfb", fontSize: 17, fontColor: "#3a4661", textXAlign: "left", textYAlign: "top" }),
     ...part("svc", 90, 100, 170, 110, "roundedrectangle", "Accounts", "#dbeafe", "#2563eb", "server", [line("svc", "pg"), line("svc", "redis")]), ...part("cdn", 700, 90, 180, 120, "cloud", "CDN", "#ede9fe", "#7c3aed", "globe", [line("cdn", "s3")]),
     ...part("pg", 90, 290, 170, 130, "cylinder", "Orders", "#dcfce7", "#16a34a", "database"), ...part("redis", 400, 300, 190, 110, "disk", "Sessions", "#ccfbf1", "#0d9488", "speed"), ...part("s3", 700, 290, 180, 130, "bucket", "Uploads", "#f5ede3", "#8b5e34", "bucket"),
+  ], paper);
+};
+/** Cylinders with an icon and names of every length, words beside an icon, with nothing and with a real note on the lid; and three notes to bring onto one. */
+export const lids = (): StoredSlate => {
+  const db = (id: string, x: number, y: number, w: number, h: number, text: string, icon?: [number, number], more: Record<string, any> = {}) => {
+    const [d, fillRule] = ICONS.database, o: any = {}, made: any = prepareShape({ name: "database", d, fillRule } as any); storeCustomShape(o, made.shape);
+    return [put(id, x, y, w, h, "cylinder", text, "#dcfce7", "#0f172a", { fontSize: 20, borderWidth: 2, borderColor: "#16a34a", ...(icon && { groupId: id }), ...more }), ...(icon ? [note(`${id}-icon`, x + icon[0], y + icon[1], 40, 40, { ...o, text: "", backgroundColor: "#16a34a", groupId: id })] : [])];
+  }, under = { textOffset: { x: 0, y: 45 } };
+  return slate([
+    ...db("orders", 60, 60, 170, 174, "Orders", [65, 74], under), ...db("customer", 290, 60, 170, 174, "Customer data", [65, 74], under), ...db("product", 520, 60, 170, 174, "Product search", [65, 74], under), ...db("ledger", 750, 60, 230, 174, "Payments ledger of every country", [95, 74], under),
+    ...db("left", 60, 320, 200, 200, "Billing data", [20, 80], { textOffset: { x: 30, y: 0 } }), ...db("bare", 320, 320, 170, 174, "Billing database"), ...db("noted", 550, 320, 200, 200, "User sessions", undefined, { textOffset: { x: 0, y: 50 } }), note("on", 610, 380, 80, 44, { text: "Hot", backgroundColor: "#fde68a", fontSize: 16 }), ...db("full", 810, 320, 170, 174, "Payments ledger of every country and region", [65, 74], { ...under, fontSize: 34 }),
+    note("chip", 60, 620, 60, 40, { text: "Chip", backgroundColor: "#fde68a", fontSize: 14 }), note("wide", 200, 600, 260, 60, { text: "Wide", backgroundColor: "#bfdbfe", fontSize: 14 }), note("big", 520, 580, 320, 260, { text: "Big", backgroundColor: "#fecaca", fontSize: 14 }),
   ], paper);
 };
 /** A bracket with a real size: a round plate, a hole through it, and a cylinder somebody drew beside it. */
