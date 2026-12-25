@@ -176,9 +176,7 @@ export function paintTop(pen: Pen, note: NoteLook, pictures: Pictures, under: st
     const { color, opacity, inside, outside } = note.border, longer = (inside + outside) / (Number(note.options.borderWidth) || 1) * (outside ? 1 : 2);
     pen.globalAlpha = opacity; pen.strokeStyle = color; pen.lineWidth = 2 * (inside + outside) + 2;
     pen.setLineDash(dash.map((n) => n * longer));
-    const edge = body ? new Path2D() : outlineOf(note);
-    if (body === "drum") edge.arc(note.w / 2, note.h / 2, Math.min(note.w, note.h) / 2, 0, 2 * Math.PI); else if (body) edge.rect(0, 0, note.w, note.h);
-    pen.stroke(edge);
+    if (body) { pen.beginPath(); if (body === "drum") pen.arc(note.w / 2, note.h / 2, Math.min(note.w, note.h) / 2, 0, 7); else pen.rect(0, 0, note.w, note.h); pen.stroke(); } else pen.stroke(outlineOf(note));
   }
 }
 

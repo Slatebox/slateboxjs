@@ -37,7 +37,7 @@ export function rescaleOperations(slate: StoredSlate, next: Space3d, { keep }: {
     set.ids.push(options.id);
     alike.set(key, set);
   }
-  if (!hasRealSize(now) && hasRealSize(next)) for (const { body, noteIds: [id] } of resolveSolids(slate).solids) if (body && !body.chosen) {
+  if (!hasRealSize(now) && hasRealSize(next)) for (const { body, noteIds: [id] } of resolveSolids(slate).solids) if (body?.form) {
     const { form } = body, set = alike.get(form) ?? { solid: { form }, ids: [] };
     set.ids.push(id);
     alike.set(form, set);

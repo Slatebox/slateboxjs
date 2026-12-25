@@ -20,7 +20,7 @@ const plain = (...notes: any[]) => slateOf(notes, null) as StoredSlate;
 /** Lets notes go so far away (y down, as stored). → what is written beside their place, and the slate with it */
 async function drop(slate: StoredSlate, ids: string[], x: number, y: number, to?: Map<string, number>) {
   const build = await createStubEngine(resolveSolids).build({ slate }), notes = new Map(slate.nodes.map((node) => [String(node.options.id), readNote(node)])), linked = new Set(slate.nodes.flatMap((node) => (node.relationships?.associations ?? []).flatMap((a: any) => [String(a.parentId), String(a.childId)])));
-  const written = kept({ parts: new Mirror().take(build).values(), flats: build.flats, noteOf: (id) => notes.get(id), cuts: build.cuts.map(({ noteId, regions }) => ({ id: noteId, loops: regions.map(({ outer }) => flattenLoop(outer, 0.25)) })), linked, even: build.space.thickness !== null }, ids, x, -y, to), after = structuredClone(slate);
+  const written = kept({ parts: new Mirror().take(build).values(), flats: build.flats, noteOf: (id) => notes.get(id), cuts: build.cuts.map(({ noteId, regions }) => [noteId, regions.map(({ outer }) => flattenLoop(outer, 0.25))]), linked, even: build.space.thickness !== null }, ids, x, -y, to), after = structuredClone(slate);
   for (const { options } of after.nodes) {
     const own: Kept = { ...written.get(String(options.id)), ...(to?.has(options.id) && { base: to.get(options.id) }) };
     if (ids.includes(options.id)) { options.xPos += x; options.yPos += y; }
@@ -157,6 +157,18 @@ describe("a cylinder that stands by itself", () => {
   });
   it("still stands when it is let go under a hole", async () => {
     expect(body((await drop(plain(cylinder("db", 0), note("in", 570, 100, 60, 40, { ...BARE, solidKind: "cut" })), ["db"], 500, 0)).after)).toEqual(["drum", high]);
+  });
+  it("lies as flat as it was seen when a hole and it part, and stays so", async () => {
+    const holed = plain(cylinder("db", 0), note("in", 70, 100, 60, 40, { ...BARE, solidKind: "cut" }));
+    expect(body(holed)).toEqual([undefined, 40]);
+    for (const [ids, x] of [[["in"], 500], [["db"], 500]] as const) {
+      const { written, after } = await drop(holed, [...ids], x, 0);
+      expect(written).toEqual({ db: { thickness: 40 } });
+      expect(body(after)).toEqual([undefined, 40]);
+    }
+    // Together, or while the hole stays over it, nothing is written.
+    expect((await drop(holed, ["in", "db"], 500, 0)).written).toEqual({});
+    expect((await drop(holed, ["in"], 20, 0)).written).toEqual({});
   });
   it("is written nothing when it is moved beside others, and a chosen one never", async () => {
     expect((await drop(plain(cylinder("db", 0), note("b", 500, 0, 100, 100, WORDS)), ["db"], 100, 30)).written).toEqual({});

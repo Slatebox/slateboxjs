@@ -15,8 +15,8 @@ export interface Kept { base?: number | null; thickness?: number; /** The body t
 export interface Slate {
   parts: Iterable<Part>;
   flats: Flat[];
-  /** The outlines of the holes, by note. */
-  cuts?: Array<{ id: string; loops: P[][] }>;
+  /** Each hole's note and its outlines. */
+  cuts?: Array<[string, P[][]]>;
   noteOf(id: string): NoteLook | undefined;
   /** Whether a line begins or ends at a note. */
   linked: Set<string>;
@@ -24,7 +24,6 @@ export interface Slate {
   even: boolean;
 }
 
-const areaOf = (loop: P[]) => loop.reduce((sum, [x, y], i) => { const [a, b] = loop[(i + 1) % loop.length]; return sum + (x * b - a * y) / 2; }, 0);
 const rings = new WeakMap<Shape, { loops: P[][]; area: number }>();
 /** The outlines of a part's foot, without its holes, and what they hold: the soft strip round the foot follows them (shape.ts). */
 function ringOf(shape: Shape) {
@@ -36,7 +35,7 @@ function ringOf(shape: Shape) {
   while (next.size) {
     const loop: P[] = [];
     for (let [at] = next.keys(), to = next.get(at); to !== undefined; to = next.get(at)) { loop.push([hem[4 * at], hem[4 * at + 1]]); next.delete(at); at = to; }
-    const area = areaOf(loop);
+    const area = loop.reduce((sum, [x, y], i) => { const [a, b] = loop[(i + 1) % loop.length]; return sum + (x * b - a * y) / 2; }, 0);
     if (area > 0) { ring.loops.push(loop); ring.area += area; }
   }
   rings.set(shape, ring);
@@ -61,7 +60,7 @@ export function kept(slate: Slate, ids: string[], dx: number, dy: number, to = n
     return made;
   };
   for (const part of slate.parts) {
-    const { loops, area } = part.body ? { loops: part.body.outline, area: part.body.outline.reduce((sum, loop) => sum + areaOf(loop), 0) } : ringOf(part.shape), [x, y] = part.origin, here = loops.map((loop) => loop.map(([a, b]): P => [a + x, b + y])), drawn = /#\d+$/.test(part.id), whole = drawn && drawings.get(part.noteIds[0]);
+    const { loops, area } = part.body ? { ...part.body, loops: part.body.outline } : ringOf(part.shape), [x, y] = part.origin, here = loops.map((loop) => loop.map(([a, b]): P => [a + x, b + y])), drawn = /#\d+$/.test(part.id), whole = drawn && drawings.get(part.noteIds[0]);
     if (whole) {
       const { box } = whole;
       for (const [a, b] of here.flat()) { box[0] = Math.min(box[0], a); box[1] = Math.min(box[1], b); box[2] = Math.max(box[2], a); box[3] = Math.max(box[3], b); }
@@ -86,7 +85,7 @@ export function kept(slate: Slate, ids: string[], dx: number, dy: number, to = n
   /** Whether one goes round the other; `then`: once they are let go. */
   const round = (outer: Thing, inner: Thing, share: number, then: boolean): boolean => {
     if (outer === inner || outer.area <= inner.area * (1 + 1e-9)) return false;
-    const by = then ? Number(inner.mine) - Number(outer.mine) : 0, x = by * dx, y = by * dy, [a, b, c, d] = inner.box, [e, f, g, h] = outer.box, mx = (a + c) / 2, my = (b + d) / 2, slack = 0.02 * Math.max(c - a, d - b);
+    const by = then ? +inner.mine - +outer.mine : 0, x = by * dx, y = by * dy, [a, b, c, d] = inner.box, [e, f, g, h] = outer.box, mx = (a + c) / 2, my = (b + d) / 2, slack = 0.02 * Math.max(c - a, d - b);
     if (a + x < e - slack || b + y < f - slack || c + x > g + slack || d + y > h + slack) return false;
     // (also between its corners: a straight side may run over a notch)
     inner.points ??= inner.loops.flatMap((loop) => loop.flatMap(([px, py], i): P[] => { const [qx, qy] = loop[(i + 1) % loop.length], n = Math.ceil((16 * Math.hypot(qx - px, qy - py)) / Math.max(1e-6, c - a, d - b)); return Array.from({ length: Math.max(1, n) }, (_, k) => [px + ((qx - px) * k) / n, py + ((qy - py) * k) / n]); }));
@@ -131,12 +130,14 @@ export function kept(slate: Slate, ids: string[], dx: number, dy: number, to = n
 
   // ─── How thick each one is ─────────────────────────────────────────
 
-  const body = (each: Thing) => (each.parts[0].body?.chosen === false ? each.parts[0].body : undefined), stay = (each: Thing) => put(each, { form: body(each)!.form });
-  // A hole that comes over a body goes into it, and does not turn it back into its outline.
-  for (const each of solid) if (body(each)) for (const { id, loops } of slate.cuts ?? []) {
-    const by = Number(hand.has(id)) - Number(each.mine), at = loops.map((loop) => loop.map(([x, y]): P => [x + by * dx, y + by * dy]));
-    if (by && at.some((loop) => loop.some(([x, y]) => each.loops.some((own) => insidePolygon(own, x, y)))) || (by && each.loops.some((own) => own.some(([x, y]) => at.some((loop) => insidePolygon(loop, x, y)))))) stay(each);
-  }
+  /** Keeps a body that nobody chose, or an outline, as it is seen. */
+  const stay = (each: Thing, form = each.parts[0].body?.form) => put(each, form ? { form } : { thickness: each.thick });
+  // A hole that comes over a body goes into it, and does not turn it back into its outline; one that leaves an outline does not make it stand up.
+  const holed = (each: Thing) => slate.cuts?.some(([id, loops]) => {
+    const by = +hand.has(id) - +each.mine, meets = (some: P[][], others: P[][], by: number) => some.some((loop) => loop.some(([x, y]) => others.some((other) => insidePolygon(other, x + by * dx, y + by * dy))));
+    return meets(loops, each.loops, by) || meets(each.loops, loops, -by);
+  });
+  for (const each of solid) if (each.parts[0].body?.form ? holed(each) : each.parts[0].holed && !holed(each)) stay(each);
 
   if (slate.even) return out;
   /** 1: a card, for something that says something is on it; 2: a part of what holds it; 0: by itself. */
@@ -147,6 +148,6 @@ export function kept(slate: Slate, ids: string[], dx: number, dy: number, to = n
     return (each: Thing) => (cards.has(each) ? 1 : each.group && !each.tied && notes(on(each)?.ids ?? []).some(({ groupId }) => groupId === each.group) ? 2 : 0);
   };
   const was = kinds(({ on }) => on);
-  for (const now of [kinds(after), kinds(holders(WHOLE))]) for (const each of solid) if (now(each) !== was(each) && !each.parts[0].body?.chosen && each.parts.every(({ auto }) => auto.thickness)) { put(each, { thickness: each.thick }); if (body(each)) stay(each); }
+  for (const now of [kinds(after), kinds(holders(WHOLE))]) for (const each of solid) if (now(each) !== was(each) && !each.parts[0].body?.chosen && each.parts.every(({ auto }) => auto.thickness)) { stay(each); put(each, { thickness: each.thick }); }
   return out;
 }

@@ -283,7 +283,7 @@ export class Content {
   }
   /** What the slate must be told when notes are let go so far from where they were, or it would change more than their place (drop.ts). `to`: the heights a hand gave them. */
   kept = (ids: string[], dx: number, dy: number, to?: Map<string, number>): Map<string, Kept> =>
-    kept({ parts: this.parts.values(), flats: this.flats, noteOf: this.noteOf, cuts: this.cuts.map((cut) => ({ id: cut.noteId, loops: cut.regions.map(({ outer }) => this.polygon(outer)) })), linked: new Set([...this.ends.values()].flatMap(({ from, to }) => [from, to])), even: this.space.thickness !== null }, ids, dx, dy, to);
+    kept({ parts: this.parts.values(), flats: this.flats, noteOf: this.noteOf, cuts: this.cuts.map((cut) => [cut.noteId, cut.regions.map((r) => this.polygon(r.outer))]), linked: new Set([...this.ends.values()].flatMap(({ from, to }) => [from, to])), even: this.space.thickness !== null }, ids, dx, dy, to);
   private changeOf(part: Part): Change | undefined {
     if (this.changes.size) for (const id of part.noteIds) { const change = this.changes.get(id); if (change) return change; }
     return undefined;
@@ -652,7 +652,7 @@ export class Content {
       if (this.plain && this.talk) return;
       const ids = part ? (/#\d+$/.test(part.id) ? [] : part.noteIds) : [flat!.noteId];
       for (const id of ids) {
-        const key = entry.ghost ? `ghost\n${entry.ghost}\n${id}` : id, one = this.notes.get(key), body = part?.body, said = one?.words && body ? this.onLid(one.look, one.words, body.kind) : one?.words;
+        const key = entry.ghost ? `ghost\n${entry.ghost}\n${id}` : id, one = this.notes.get(key), said = one?.words && part?.body?.kind === "drum" ? this.onLid(one.look, one.words) : one?.words;
         if (one?.words && !said && id === part?.id) this.homeless.add(id);
         if (!one || !said) continue;
         // A suggestion that leaves a note's face as it is: the note has its words already, clear of the holes.
@@ -673,20 +673,21 @@ export class Content {
     if (!this.talk) { const rank = (item: number) => this.rankOf(this.entries[item]); stickers.sort((a, b) => { const [p, q] = [rank(a.sticker.item), rank(b.sticker.item)]; return p < q ? -1 : p > q ? 1 : 0; }); }
     return { words, fills, stickers };
   }
-  private lids = new WeakMap<Words, { kind: string; words: Words | null }>();
-  /** A note's words on the top of its body: as in 2D where they have room there, else wrapped to it; null when they would be too small to read. */
-  private onLid(look: NoteLook, words: Words, kind: string): Words | null {
-    let known = this.lids.get(words);
-    if (known?.kind !== kind) {
-      const { w, h } = look, r = Math.min(w, h) / 2, fits = ({ box }: Words, room: number) => kind !== "drum" || [box.x, box.x + box.w].every((x) => [box.y, box.y + box.h].every((y) => Math.hypot(x - w / 2, y - h / 2) <= r * room));
-      let own: Words | null = words;
-      if (!fits(words, 0.96)) {
-        own = layWords({ ...look, options: { ...look.options, textXAlign: "center", textYAlign: "center", textOffset: undefined, textInset: undefined } }, this.pen, { x: w / 2 - 0.8 * r, y: h / 2 - 0.5 * r, w: 1.6 * r, h: r });
-        if (own && (!fits(own, 1) || own.box.h / own.lines.length < 0.6 * (words.box.h / words.lines.length))) own = null;
+  private lids = new WeakMap<Words, Words | null>();
+  /** A note's words on the top of its cylinder: as in 2D where they have room there, else wrapped to it; null when they would be too small to read. */
+  private onLid(look: NoteLook, words: Words): Words | null {
+    let own = this.lids.get(words);
+    if (own === undefined) {
+      // (how far the furthest corner of a box is from the middle)
+      const { w, h } = look, r = Math.min(w, h) / 2, off = (from: number, size: number, all: number) => Math.abs(from + size / 2 - all / 2) + size / 2, fits = ({ box }: Words) => Math.hypot(off(box.x, box.w, w), off(box.y, box.h, h)) <= 0.96 * r;
+      own = words;
+      if (!fits(words)) {
+        own = layWords({ ...look, options: { ...look.options, textXAlign: 0, textYAlign: 0, textOffset: 0 } }, this.pen, { x: w / 2 - 0.8 * r, y: h / 2 - 0.5 * r, w: 1.6 * r, h: r });
+        if (own && (!fits(own) || own.box.h / own.lines.length < 0.6 * (words.box.h / words.lines.length))) own = null;
       }
-      this.lids.set(words, (known = { kind, words: own }));
+      this.lids.set(words, own);
     }
-    return known!.words;
+    return own;
   }
 
   private laid: Array<Omit<Sticker, "uv">> = [];
