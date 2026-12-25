@@ -656,11 +656,13 @@ export class UndoRedo {
           // authoritative full-state baseline so remote peers restore the same
           // document and the host's onSlateChanged persistence path runs.
           const snapshotJSON = JSON.stringify(snapshot);
-          this.slate.broadcast?.("onSlateReplaced", {
+          // (One that did nothing tells nothing: a whole slate could only take away what this page has not heard of yet.)
+          const did = this.changesSince(this.live[0], snapshot); // out of all the snapshot holds (ownSteps.ts)
+          if (!did || Object.values(did).some((part: any) => part.length !== 0)) this.slate.broadcast?.("onSlateReplaced", {
             action,
             snapshot: snapshotJSON,
             removed: lacks(before, snapshot), // a page keeps a note this one never had (solidKeep.ts)
-            did: this.changesSince(this.live[0], snapshot), // out of all the snapshot holds (ownSteps.ts)
+            did,
           });
 
           // The Meteor host persists named snapshots through this callback and

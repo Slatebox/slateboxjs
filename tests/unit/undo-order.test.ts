@@ -5,6 +5,7 @@ import "../../src/vendor/svg-connectable/svg.connectable.js";
 import "../../src/core/mainParts";
 import { Slate } from "../../src/core/Slate";
 import { Collab } from "../../src/core/Collab";
+import { stepMethods } from "../../src/core/ownSteps";
 
 beforeEach(() => {
   for (const k of ["log", "warn", "error"] as const) vi.spyOn(console, k).mockImplementation(() => {});
@@ -239,5 +240,17 @@ describe("an undo and what happens after it is pressed", () => {
     history.redo();
     await history.whenRestored();
     expect(said(doc(s)).a).toBe("two@0");
+  });
+
+  it("one that changes nothing tells the room nothing; one that only changes which note lies in front does", async () => {
+    const { s, sent, history } = await start();
+    s.collab = Object.assign(new Collab(s), stepMethods); // as in a live room (collabRoom.ts)
+    history.restore(history.beforeRemote(), "undo");
+    await history.whenRestored();
+    expect(sent).toEqual([]);
+    const now = history.beforeRemote();
+    history.restore({ ...now, nodes: [...now.nodes].reverse() }, "undo");
+    await history.whenRestored();
+    expect(sent.map((json) => json.nodes.map((n: any) => n.options.id))).toEqual([["c", "b", "a"]]);
   });
 });
