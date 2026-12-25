@@ -1799,8 +1799,8 @@ describe("one body everywhere", () => {
     for (const { id, body, regions, thickness } of solids) {
       const i = view.content.index.get(`p:${id}`)!, { body: worn } = stage.bodies.worn[i], file = parts.find((each) => each.id === id)!, part = view.content.parts.get(id)!;
       expect([id, file.shape, part.body?.kind]).toEqual([id, body?.kind ?? "outline", body?.kind]);
-      // An outline is never a cylinder or a box in a talk either; only the older word, which is a talk's own, and a drawing a talk alone may stand up.
-      if (!body) { if (!/drum/.test(more.solidForm) && !solids.find((each) => each.id === id)!.keeps) expect([id, worn.kind]).not.toEqual([id, "drum"]); expect(worn.kind).not.toMatch(/^(cylinder|box)$/); continue; }
+      // An outline is never a cylinder or a box in a talk either; only the older word, which is a talk's own, and a drawn cylinder, which a talk alone may stand up.
+      if (!body) { if (!/drum/.test(more.solidForm) && solids.find((each) => each.id === id)!.keeps?.kind !== "cylinder") expect([id, worn.kind]).not.toEqual([id, "drum"]); expect(worn.kind).not.toMatch(/^(cylinder|box)$/); continue; }
       bodies++;
       expect([id, worn.kind]).toEqual([id, worn.kind === "drum" ? (body.kind === "cylinder" ? "drum" : "box") : body.kind]);
       const { lo, hi } = stood(stage, i), { min, max } = loopBounds(regions.map(({ outer }) => outer))!;
