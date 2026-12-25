@@ -701,7 +701,8 @@ export declare class Slate {
     /**
      * Paste and Duplicate: copies of these notes (their options, each with the id of the note it is from), `offset` right
      * and down, then the lines between them (`edges`), then the copies selected. A copy is on the copy of its page when
-     * that was copied too. addNode says each one is new, so they are saved and reach everyone.
+     * that was copied too, and copies of notes that were a group are a group of their own (one of them alone is in none).
+     * addNode says each one is new, so they are saved and reach everyone.
      */
     addCopies(sources: any[], offset: number, edges: any[]): Node[];
     /** Remove a node by ID. */

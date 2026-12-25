@@ -60,13 +60,6 @@ export declare function beside(sources: readonly Options[], notes: readonly Note
     x: number;
     y: number;
 } | undefined;
-/**
- * Copies made with their pages (`copied` knows those): where the notes they are from were a group, they are one of their
- * own, which `name` gives its id. Call what this returns with each copy, while it still says which page it is from.
- */
-export declare function regroup(copied: {
-    has(id: string): boolean;
-}, name: (options: Options) => string): (options: Options) => Options;
 /** Copies made together: each is on the copy of its page, and each page in the copy of its set, where those were copied too. */
 export declare function rejoin(options: Options, copyOf: Map<string, string>): void;
 /** What a note made from another by its connection handles takes: not which page, set or part the other one is. */

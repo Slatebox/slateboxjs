@@ -225,8 +225,10 @@ export declare class View implements SolidView {
     private movePlan;
     private snapped;
     private moveBy;
-    /** Notes in the hand: so far over the floor, and up or down with the first of them. */
+    /** Notes in the hand: so far over the floor, and how high those of them are that go up or down. */
     private show;
+    /** The same while they are dragged, for everybody: with the first of them, or on top of the body it is brought onto. */
+    private hold;
     /** Where a hand that holds notes has brought them. */
     private carry;
     private listen;

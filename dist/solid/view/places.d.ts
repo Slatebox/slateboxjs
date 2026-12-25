@@ -24,6 +24,13 @@ export declare function wordsPlace(words: Half, size: {
     y: number;
     k: number;
 } | null;
+/**
+ * Boxes for words on a round top of radius `r` about (0, 0) that something lies on already (`taken`, each left, top, right,
+ * bottom; y down): beside it on each side, the side first where the words are in 2D (`x`, `y`: their middle). With nothing
+ * on it, about its middle: wide for a few long lines, or high for more short ones.
+ */
+export declare function lidRooms(r: number, taken: Side[], x: number, y: number): Side[][];
+type Side = [number, number, number, number];
 /** A place a name may stand at. under: it hangs below, from the part's foot. */
 export interface Place {
     at: V3;
