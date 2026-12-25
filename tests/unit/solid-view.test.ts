@@ -5,8 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixture } from "../fixtures/solid/index.mjs";
 import { note, slate as slateOf } from "../fixtures/solid/build.mjs";
 import { DRAWN } from "../fixtures/solid/drawings";
+import menu from "../fixtures/solid/menu.json";
 import { createStubEngine, simpleModel, type StubEngine } from "../harness/solid-view/stubEngine";
 import { solidEngine } from "../../src/solid/engine";
+import { checkSolids } from "../../src/solid/check";
+import { loopBounds } from "../../src/solid/geom";
 import { resolveSolids } from "../../src/solid/resolve";
 import { line as lineOf, note as noteOf, slate as drawnSlate } from "../harness/solid-view/slates";
 import type { CameraState } from "../../src/solid/view/camera";
@@ -1761,6 +1764,50 @@ describe("trouble", () => {
   });
 });
 
+describe("one body everywhere", () => {
+  /** Every vertex of a body as it stands: what standOn (stage/glsl.ts) does at its full height. */
+  const stood = (stage: any, i: number) => {
+    const { body: { positions: p, raw }, angle, x, y, high, thin = 1 } = stage.bodies.worn[i], [hinge, foot, shift, bend] = stage.bodies.numbers(i), lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    expect([angle, raw ?? false]).toEqual([0, false]);
+    for (let k = 0; k < p.length; k += 3) {
+      let at = [p[k] + x, p[k + 1] + y, p[k + 2] * thin + high];
+      if (hinge) { const t = 1 / Math.tan(hinge), v = at[1] - foot, z = at[2] + (bend ? t * (v + at[2] * t) : 0); at = [at[0], v * Math.cos(hinge) - z * Math.sin(hinge) + foot + shift, v * Math.sin(hinge) + z * Math.cos(hinge)]; }
+      at.forEach((v, n) => { lo[n] = Math.min(lo[n], v); hi[n] = Math.max(hi[n], v); });
+    }
+    return { lo, hi };
+  };
+  const present = async (slate: StoredSlate) => {
+    const page = await mount({ presenting: { calm: false }, slate }, createStubEngine(resolveSolids)), { stage } = page.view as any;
+    await stage?.file; await settle();
+    let done = false; void page.view.prepare({ frame: { x: 0, y: 0, width: 600, height: 400 }, tilt: 30 }, {}).then(() => { done = true; });
+    while (!done) { await settle(); await new Promise((go) => setTimeout(go, 0)); }
+    return { ...page, stage };
+  };
+  const shapes = { ...menu, rectangle: "rectangle", ellipse: "ellipse", roundedrectangle: "roundedrectangle", triangle: "triangle", star: "star" } as Record<string, string>;
+  const kinds = { automatic: {}, cylinder: { solidForm: "cylinder" }, box: { solidForm: "box" }, "a cylinder, a set height": { solidForm: "cylinder", solidThickness: 260 }, "a box, a set height": { solidForm: "box metal", solidThickness: 30 }, "an old drum": { solidForm: "drum" }, "a real size": { size: true }, "a real size, a cylinder": { size: true, solidForm: "cylinder" } } as Record<string, any>;
+  it.each(Object.keys(kinds))("over every shape of the menu, %s: the talk has the body of the slate, the picture and the files, as wide and as high", async (kind) => {
+    const { size, ...more } = kinds[kind], ids = Object.keys(shapes), slate = slateOf(ids.map((id, i) => note(id, (i % 10) * 400, Math.floor(i / 10) * 400, 150, 120, { shape: shapes[id], text: "Orders", borderWidth: 2, borderColor: "#112233", ...more })), size ? { v: 1, mmPerUnit: 1, unit: "mm" } : null) as StoredSlate;
+    const { stage, view } = await present(slate), { solids } = resolveSolids(slate), { parts } = checkSolids(resolveSolids(slate, size ? undefined : { space: { mmPerUnit: 1, unit: "mm" } } as any), { for: "print" });
+    expect(solids.length).toBe(ids.length);
+    let bodies = 0;
+    for (const { id, body, regions, thickness } of solids) {
+      const i = view.content.index.get(`p:${id}`)!, { body: worn } = stage.bodies.worn[i], file = parts.find((each) => each.id === id)!, part = view.content.parts.get(id)!;
+      expect([id, file.shape, part.body?.kind]).toEqual([id, body?.kind ?? "outline", body?.kind]);
+      // An outline is never a cylinder or a box in a talk either; only the older word, which is a talk's own, and a drawing a talk alone may stand up.
+      if (!body) { if (!/drum/.test(more.solidForm) && !solids.find((each) => each.id === id)!.keeps) expect([id, worn.kind]).not.toEqual([id, "drum"]); expect(worn.kind).not.toMatch(/^(cylinder|box)$/); continue; }
+      bodies++;
+      expect([id, worn.kind]).toEqual([id, worn.kind === "drum" ? (body.kind === "cylinder" ? "drum" : "box") : body.kind]);
+      const { lo, hi } = stood(stage, i), { min, max } = loopBounds(regions.map(({ outer }) => outer))!;
+      expect([id, hi[2] - Math.max(0, lo[2])], id).toEqual([id, expect.closeTo(thickness, 0)]);
+      expect(Math.abs(hi[2] / thickness - 1), id).toBeLessThan(0.012);
+      expect(file.size.z, id).toBeCloseTo(thickness, 6);
+      for (const [got, want] of [[lo[0], min[0] - part.origin[0]], [hi[0], max[0] - part.origin[0]], [hi[1], max[1] - part.origin[1]], ...(worn.kind === "drum" ? [] : [[lo[1], min[1] - part.origin[1]]])]) expect(Math.abs(got - want), `${id} ${lo} ${hi} ${min} ${max}`).toBeLessThan(1.2);
+    }
+    expect(bodies).toBeGreaterThan(/drum|size$/.test(kind) ? -1 : 3);
+    view.destroy();
+  }, 60_000);
+});
+
 describe("a cylinder that stands by itself", () => {
   const db = (more = {}) => slateOf([note("db", 0, 0, 200, 260, { shape: DRAWN.cylinder, text: "Orders", ...more })], null) as StoredSlate;
   const solid = (on: any) => on.onEdit.mock.lastCall![0];
@@ -1769,16 +1816,16 @@ describe("a cylinder that stands by itself", () => {
     view.select(["db"]);
     key("PageUp");
     expect(solid(on).message).toBe("Set the height");
-    expect(solid(on).operations).toEqual([{ kind: "update_nodes", target: { ids: ["db"] }, changes: { solid: { thickness: expect.any(Number), form: "drum metal" } } }]);
+    expect(solid(on).operations).toEqual([{ kind: "update_nodes", target: { ids: ["db"] }, changes: { solid: { thickness: expect.any(Number), form: "cylinder metal" } } }]);
     expect(solid(on).operations[0].changes.solid.thickness).toBeGreaterThan(high);
-    const chosen = await mount({ slate: db({ solidForm: "drum" }) }, createStubEngine(resolveSolids));
+    const chosen = await mount({ slate: db({ solidForm: "cylinder" }) }, createStubEngine(resolveSolids));
     chosen.view.select(["db"]);
     chosen.key("PageUp");
     expect(solid(chosen.on).operations[0].changes.solid).toEqual({ thickness: expect.any(Number) });
   });
   it("is raised without a choice: that does not lay it flat", async () => {
     const slate = db({ solidBase: 50 }), [one] = resolveSolids(slate).solids;
-    expect(one).toMatchObject({ base: 50, body: { kind: "drum", chosen: false } });
+    expect(one).toMatchObject({ base: 50, body: { kind: "cylinder", chosen: false } });
   });
   it("has no sheet of its drawing on its lid, and its words lie on the lid or stand beside it", async () => {
     const { view } = await mount({ slate: db({ borderWidth: 2, borderColor: "#112233" }) }, createStubEngine(resolveSolids)), { content } = view as any, entry = content.entries.find((each: any) => each.key === "p:db");
@@ -1786,9 +1833,10 @@ describe("a cylinder that stands by itself", () => {
     const one = content.notes.get("db"), lid = content.onLid(one.look, one.words);
     expect(lid).toBe(one.words);
     const long = { ...one.words, box: { x: 2, y: 100, w: 196, h: 40 } }, laid = content.onLid({ ...one.look, text: "Orders of every customer" }, long);
-    if (laid) expect(Math.max(...[laid.box.x, laid.box.x + laid.box.w].flatMap((x) => [laid.box.y, laid.box.y + laid.box.h].map((y) => Math.hypot(x - 100, y - 130))))).toBeLessThanOrEqual(100);
+    expect(laid).not.toBeNull();
+    expect(Math.max(...[laid.box.x, laid.box.x + laid.box.w].flatMap((x) => [laid.box.y, laid.box.y + laid.box.h].map((y) => Math.hypot(x - 100, y - 130))))).toBeLessThanOrEqual(100);
     // A box's top is all of the note: its words lie where the note has them.
     const { content: flat } = (await mount({ slate: db({ shape: DRAWN.node, vectorPath: DRAWN.node }) }, createStubEngine(resolveSolids))).view as any;
-    expect([content, flat].map((each) => [each.entries.find(({ key }: any) => key === "p:db").part.body.kind, each.lids.has(each.notes.get("db").words)])).toEqual([["drum", true], ["box", false]]);
+    expect([content, flat].map((each) => [each.entries.find(({ key }: any) => key === "p:db").part.body.kind, each.lids.has(each.notes.get("db").words)])).toEqual([["cylinder", true], ["box", false]]);
   });
 });

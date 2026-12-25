@@ -4,7 +4,7 @@
  * choose, and `solidForm` is for who wants another. The exact part never changes: this is only how it is shown. (A cylinder
  * and a box are that in the exact part, too: standing.ts.) Sizes are in slate units, in the note's own frame: from its middle, y up, before its turn. Pure.
  */
-import { BODIES, isLid } from "../../body";
+import { BODIES, isBody, isLid } from "../../body";
 import type { P } from "../../types";
 import type { Shape } from "../shape";
 import { area, bends, boxOf, boxy, cornersOf, curved, finer, flatPath, INNER, inset, middleOf, nearest, simpler, starred, toward, within, type Commands, type Matrix, type V } from "./rings";
@@ -14,8 +14,9 @@ export const MATERIAL = { matte: 1, glossy: 2, glass: 3, metal: 4, glow: 5 } as 
 /** A note's `solidForm`, read. */
 export interface Asked { body?: string; material?: keyof typeof MATERIAL; pose?: string }
 export function askedOf(form: unknown): Asked {
-  const words = typeof form === "string" ? form.split(" ") : [], one = (list: readonly string[]) => words.find((word) => list.includes(word));
-  return { body: one(BODIES), material: one(Object.keys(MATERIAL)) as Asked["material"], pose: one(["stands", "lies"]) };
+  const words = typeof form === "string" ? form.split(" ") : [], one = (list: readonly string[]) => words.find((word) => list.includes(word)), body = one(BODIES);
+  // (a cylinder or a box somebody chose is the one the slate has (../solid-bodies.ts); where it has none, it is the outline there too)
+  return { body: isBody(body) ? "slab" : body, material: one(Object.keys(MATERIAL)) as Asked["material"], pose: one(["stands", "lies"]) };
 }
 
 /** How far a body swings up about its foot when it stands: a title, a picture. */
@@ -37,6 +38,10 @@ export interface Body extends Skin {
   hollow?: boolean;
   /** In the part's own frame, not the note's. */
   raw?: boolean;
+  /** While the slate lies flat the note's own picture is there in its place: it is no picture of this body. */
+  begins?: boolean;
+  /** A drum: how high it stands. */
+  high?: number;
 }
 
 export interface Facts {
@@ -44,6 +49,8 @@ export interface Facts {
   rings: P[][];
   /** The exact part's thickness. */
   tall: number;
+  /** It stands as a cylinder so wide and high (../../standing.ts), and its drawing shows one: share is half its lid's height, of the drawing's. */
+  round?: { r: number; high: number; share: number };
   w: number; h: number;
   name: string;
   /** The outline as drawn, for the lines inside it. */
@@ -162,10 +169,13 @@ export function formOf(facts: Facts): Body | null {
     return { ...skin, ...PLAIN, kind, material, seat: skin.max[2], picture: facts.picture, ...more, ...(asked.material && { material }) };
   };
   const slab = (kind = "slab", round = Math.min(7, s * 0.08), to = T, more: Partial<Body> = {}) => make(kind, 40, (sheet) => Boolean(plate(sheet, rings, { to, round, steps: level.steps, border, seat, dip, under: true })), more) ?? make(kind, 40, (sheet) => Boolean(plate(sheet, rings, { to, round: 0, steps: 1, seat, dip, under: true })), more, 0.02);
-  const glossy = { material: MATERIAL.glossy }, stands = facts.free && asked.pose !== "lies" ? LEAN.card : 0;
+  const glossy = { material: MATERIAL.glossy }, drawn = (share: number, up?: Facts["round"]) => { const at = measured(ring, share, up); return make("drum", 50, (sheet) => { drum(sheet, ring, at, level.round, h > 0.5 * w, words); }, { ...glossy, ...drumOf(at), ...(!at.same && { picture: "whole" }) }, at.same ? 0.15 : 99); };
+  // What it is on the slate and in files is settled there.
+  if (facts.round) return drawn(facts.round.share, facts.round);
+  const stands = facts.free && asked.pose !== "lies" ? LEAN.card : 0;
 
   const inner = outs.length === 1 && (!holding || facts.carries) ? linesInside(facts) : [], ellipse = (r: P[]) => { const [a, b, d, e] = boxOf(r); return Math.abs(area(r) / ((d - a) * (e - b)) - Math.PI / 4) < 0.03; };
-  const auto = !asked.body, lid = auto || asked.body === "drum" ? inner.find((r) => { const [a, b, d, e] = boxOf(r); return isLid((a - x0) / w, (y1 - e) / h, (d - x0) / w, (y1 - b) / h, Math.abs(area(r) / ((d - a) * (e - b)))); }) : undefined;
+  const auto = !asked.body, lid = auto || asked.body === "drum" ? inner.find((r) => { const [a, b, d, e] = boxOf(r); return curved(r) > 0.5 && isLid((a - x0) / w, (y1 - e) / h, (d - x0) / w, (y1 - b) / h, Math.abs(area(r) / ((d - a) * (e - b)))); }) : undefined;
   if (holding && !lid) return slab("tray", Math.min(5, T / 2));
   if (facts.bar && auto) return slab("bar", Math.min(5, s * 0.07), Math.min(T, s * 0.8), { hinge: LEAN.bar, foot: y0 });
   if (asked.body === "slab") return slab();
@@ -174,7 +184,7 @@ export function formOf(facts: Facts): Body | null {
   if (plainBox && !asked.body) return slab();
 
   if (auto || asked.body === "drum") {
-    if (lid) { const made = make("drum", 50, (sheet) => { drum(sheet, ring, lid, level.round, h > 0.5 * w, words); }, { ...glossy, ...drumOf(ring, lid) }, 0.15); if (made) return made; }
+    if (lid) { const made = drawn((y1 - boxOf(lid)[1]) / 2 / h); if (made) return made; }
     if (holding) return slab("tray", Math.min(5, T / 2));
     const end = inner.find((r) => { const [a, b, d, e] = boxOf(r); return Math.abs(b - y0) < 0.03 * h && Math.abs(e - y1) < 0.03 * h && (Math.abs(a - x0) < 0.02 * w || Math.abs(d - x1) < 0.02 * w) && d - a < 0.5 * w && ellipse(r); });
     if (end) { const made = make("pipe", 50, (sheet) => pipe(sheet, ring, end, level.round), { ...glossy, seat: h / 2 }, 0.02); if (made) return made; }
@@ -230,26 +240,30 @@ const soft = (ring: P[]) => !boxy(ring) && curved(ring) > 0.5;
 
 /**
  * The usual drawing of a cylinder is what a real one looks like from a little above: half its lid's height against half
- * its width is the sine of that angle. So this is that cylinder, already in its place, and it only has to get up.
+ * its width is the sine of that angle. So this is that cylinder, already in its place, and it only has to get up: swung
+ * about its foot, and set upright on it as it does (../stage/glsl.ts). `up`: as wide and as high as the one on the slate,
+ * which may be more or less than the drawing shows; `same`: it is not, so the drawing is a picture of it from the start.
  */
-function measured(ring: P[], lid: P[]) {
-  const [x0, y0, x1, y1] = boxOf(ring), [, b] = boxOf(lid), R = (x1 - x0) / 2, sin = Math.min(0.95, (y1 - b) / 2 / R), low = y0 + R * sin, cx = (x0 + x1) / 2;
-  const foot = ring.filter((p) => Math.abs(p[1] - low) < (y1 - y0) * 0.05).map((p) => Math.abs(p[0] - cx));
-  return { R, R2: foot.length ? Math.max(...foot) : R, sin, cos: Math.sqrt(1 - sin * sin), low, top: y1 - R * sin, cx, y0, y1 };
+function measured(ring: P[], share: number, up?: Facts["round"]) {
+  const [x0, y0, x1, y1] = boxOf(ring), R = (x1 - x0) / 2, sin = Math.min(0.95, (share * (y1 - y0)) / R), cos = Math.sqrt(1 - sin * sin), low = y0 + R * sin, top = y1 - R * sin, cx = (x0 + x1) / 2;
+  const foot = ring.filter((p) => Math.abs(p[1] - low) < (y1 - y0) * 0.05).map((p) => Math.abs(p[0] - cx)), { r = R, high = (top - low) / cos } = up ?? {}, long = high * cos, mid = (y0 + y1) / 2;
+  // from: its foot line in the drawing, or as far from the middle as it is high.
+  return { R, R2: foot.length ? Math.max(...foot) : R, sin, cos, low, top, cx, k: r / R, long, from: mid - long / 2, mid, same: Math.abs(r / R - 1) < 0.01 && Math.abs(long / (top - low) - 1) < 0.01 };
 }
-const drumOf = (ring: P[], lid: P[]): Partial<Body> => { const { R, sin, cos, low, cx, y0, y1 } = measured(ring, lid); return { hinge: Math.PI / 2 - Math.asin(sin), foot: low, shift: (y0 + y1) / 2 - low, bend: R, mid: cx, seat: R * cos }; };
-function drum(sheet: Sheet, ring: P[], lid: P[], n: number, banded: boolean, words: Facts["words"]) {
-  const { R, R2, sin, cos, low, top, cx } = measured(ring, lid), wall = (r: number, y: number, a: number): number => { const x = cx + r * Math.cos(a), dy = r * sin * Math.sin(a); return sheet.add(x, y - dy, r * cos * Math.sin(a), 1e3, 0, cx + (x - cx) * 0.99, y - dy); };
+const drumOf = ({ R, k, sin, cos, from, mid, cx, long }: ReturnType<typeof measured>): Partial<Body> => ({ hinge: Math.PI / 2 - Math.asin(sin), foot: from, shift: mid - from, bend: R * k, mid: cx, seat: R * k * cos, high: long / cos });
+function drum(sheet: Sheet, ring: P[], { R, R2, sin, cos, low, top, cx, k, long, from }: ReturnType<typeof measured>, n: number, banded: boolean, words: Facts["words"]) {
+  // t: how far up it; r, a: from its middle, as in the drawing, where its color comes from.
+  const wall = (r: number, t: number, a: number): number => { const x = r * Math.cos(a), dy = r * sin * Math.sin(a); return sheet.add(cx + x * k, from + long * t - dy * k, r * k * cos * Math.sin(a), 1e3, 0, cx + x * 0.99, low + (top - low) * t - dy); };
   // Two shallow bands: a database is a stack. They go round above and below its words, not through them.
-  const up = (y: number) => (y + R * sin - low) / (top - low), under = words ? Math.min(0.36, up(words.y - words.h / 2) - 0.05) : 0.36, over = words ? Math.max(under + 0.3, up(words.y + words.h / 2) + 0.05) : 0.7, bands = [under, over].filter((t) => t > 0.08 && t < 0.92);
+  const up = (y: number) => (y + R * k * sin - from) / long, under = words ? Math.min(0.36, up(words.y - words.h / 2) - 0.05) : 0.36, over = words ? Math.max(under + 0.3, up(words.y + words.h / 2) + 0.05) : 0.7, bands = [under, over].filter((t) => t > 0.08 && t < 0.92);
   const steps: Array<[number, number]> = banded && Math.abs(R - R2) < 1 && n > 12 ? bands.reduce((all, t) => [...all, [t - 0.018, 1], [t - 0.006, 0.955], [t + 0.006, 0.955], [t + 0.018, 1]] as Array<[number, number]>, [[0, 1]] as Array<[number, number]>).concat([[1, 1]]) : [[0, 1], [1, 1]];
-  const rows = steps.map(([t, k]) => Array.from({ length: n + 1 }, (_, i) => wall((R2 + (R - R2) * t) * k, low + (top - low) * t, Math.PI - (i / n) * Math.PI)));
-  for (let k = 0; k + 1 < rows.length; k++) for (let i = 0; i < n; i++) sheet.tri.push(rows[k][i], rows[k][i + 1], rows[k + 1][i + 1], rows[k][i], rows[k + 1][i + 1], rows[k + 1][i]);
+  const rows = steps.map(([t, by]) => Array.from({ length: n + 1 }, (_, i) => wall((R2 + (R - R2) * t) * by, t, Math.PI - (i / n) * Math.PI)));
+  for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j < n; j++) sheet.tri.push(rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i][j], rows[i + 1][j + 1], rows[i + 1][j]);
   // The lid, with a low rim round it. It is painted as the drawing is inside its border, which stays on the wall.
-  const disc = (r: number, up: number) => Array.from({ length: 2 * n }, (_, i) => { const a = -Math.PI + (i / n) * Math.PI, x = r * Math.cos(a), y = r * Math.sin(a); return sheet.add(cx + x, top + y * sin + up * cos, -y * cos + up * sin, 1e3, 0, cx + x * 0.955, top + y * sin * 0.9); });
+  const disc = (r: number, up: number) => Array.from({ length: 2 * n }, (_, i) => { const a = -Math.PI + (i / n) * Math.PI, x = r * Math.cos(a), y = r * Math.sin(a); return sheet.add(cx + x * k, from + long + (y * sin + up * cos) * k, (up * sin - y * cos) * k, 1e3, 0, cx + x * 0.955, top + y * sin * 0.9); });
   const discs = [disc(R, 0), disc(R * 0.94, 0), disc(R * 0.9, -R * 0.045), disc(1e-3, -R * 0.045)];
-  for (let k = 0; k < 3; k++) sheet.loft(discs[k], discs[k + 1]);
-  sheet.line(ring, (i) => (ring[i][1] > top ? -R * cos * Math.min(1, (ring[i][1] - top) / (R * sin)) : 1));
+  for (let i = 0; i < 3; i++) sheet.loft(discs[i], discs[i + 1]);
+  sheet.line(ring.map(([x, y]): P => [cx + (x - cx) * k, y > top ? from + long + (y - top) * k : y < low ? from + (y - low) * k : from + ((y - low) / (top - low)) * long]), (i) => (ring[i][1] > top ? -R * k * cos * Math.min(1, (ring[i][1] - top) / (R * sin)) : 1));
 }
 /** A cylinder on its side. */
 function pipe(sheet: Sheet, ring: P[], end: P[], n: number): boolean {

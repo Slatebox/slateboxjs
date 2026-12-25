@@ -674,16 +674,21 @@ export class Content {
     return { words, fills, stickers };
   }
   private lids = new WeakMap<Words, Words | null>();
-  /** A note's words on the top of its cylinder: as in 2D where they have room there, else wrapped to it; null when they would be too small to read. */
-  private onLid(look: NoteLook, words: Words): Words | null {
+  /** A note's words on the top of its cylinder: as in 2D where they have room there, else wrapped to it, and as much smaller as they must be; null when they would be too small to read. */
+  onLid(look: NoteLook, words: Words): Words | null {
     let own = this.lids.get(words);
     if (own === undefined) {
       // (how far the furthest corner of a box is from the middle)
       const { w, h } = look, r = Math.min(w, h) / 2, off = (from: number, size: number, all: number) => Math.abs(from + size / 2 - all / 2) + size / 2, fits = ({ box }: Words) => Math.hypot(off(box.x, box.w, w), off(box.y, box.h, h)) <= 0.96 * r;
       own = words;
       if (!fits(words)) {
-        own = layWords({ ...look, options: { ...look.options, textXAlign: 0, textYAlign: 0, textOffset: 0 } }, this.pen, { x: w / 2 - 0.8 * r, y: h / 2 - 0.5 * r, w: 1.6 * r, h: r });
-        if (own && (!fits(own) || own.box.h / own.lines.length < 0.6 * (words.box.h / words.lines.length))) own = null;
+        const line = ({ box, lines }: Words) => box.h / lines.length, size = Number(look.options.fontSize) || 14;
+        own = null;
+        // Few long lines or more short ones, whichever stay larger.
+        for (const by of [1, 0.8, 0.65, 0.5]) for (const [wide, high] of [[1.6, 1], [1.3, 1.35]]) {
+          const laid = layWords({ ...look, options: { ...look.options, fontSize: size * by, textXAlign: 0, textYAlign: 0, textOffset: 0 } }, this.pen, { x: w / 2 - (wide / 2) * r, y: h / 2 - (high / 2) * r, w: wide * r, h: high * r });
+          if (laid && fits(laid) && line(laid) >= Math.min(9, 0.6 * line(words)) && (!own || line(laid) > 1.02 * line(own))) own = laid;
+        }
       }
       this.lids.set(words, own);
     }
