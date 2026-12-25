@@ -753,7 +753,7 @@ export class Slate {
         if (this._destroyed) return;
         this.birdsEye = new module.BirdsEye(this, this.options.birdsEye);
         enable();
-      }).catch(error => console.warn("SLATE: bird's-eye could not load", error));
+      }).catch(error => console.warn("SLATE: the map could not load", error));
     }
 
     // Initialize undo/redo + take an empty baseline so the very first edit on a
@@ -1038,10 +1038,10 @@ export class Slate {
       // Host handlers are often async — surface rejections as warnings
       // instead of unhandled promise rejections
       result?.catch?.((error: unknown) =>
-        console.warn("SLATE_EVENTS_DEBUG: onSlateChanged threw", error)
+        console.warn("SLATE: onSlateChanged threw", error)
       );
     } catch (error) {
-      console.warn("SLATE_EVENTS_DEBUG: onSlateChanged threw", error);
+      console.warn("SLATE: onSlateChanged threw", error);
     }
   }
 
@@ -2313,7 +2313,7 @@ export class Slate {
   public disableNodeResizeRotate(node: Node) {
     // Disable the node's resize/rotate directly
     if (node.resizeRotate?.isEnabled?.()) {
-      node.resizeRotate?.disable?.();
+      node.resizeRotate.disable();
     }
 
     // Also hide connection handles during resize/rotate operations

@@ -4,5 +4,5 @@
  * lands, unless the slate was destroyed meanwhile.
  */
 export function removeLayoutOverlaps(slate: any, gap?: number): void {
-  import("./tidyLayout").then((m) => slate._destroyed || m.removeLayoutOverlaps(slate, gap)).catch((error) => console.warn("SLATE: Optimize Layout could not load", error));
+  import("./tidyLayout").then((m) => slate._destroyed || m.removeLayoutOverlaps(slate, gap)).catch((error) => console.warn("SLATE: the layout could not load", error));
 }

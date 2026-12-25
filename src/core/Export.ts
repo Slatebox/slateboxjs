@@ -658,7 +658,7 @@ export async function exportPNG(
       img.src = url;
     });
   } catch (error) {
-    console.error("EXPORT_DEBUG: PNG export failed:", error);
+    console.error("EXPORT_DEBUG: PNG rendering failed:", error);
     return nothing();
   }
 }
