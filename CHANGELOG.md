@@ -2,6 +2,30 @@
 
 ## [Unreleased]
 
+## [4.3.2] — 2026-12-25
+
+4.3.0 and 4.3.1 were never on npm. This version brings all of theirs to it; both are described below.
+
+### Security
+
+- **Security fixes: update as soon as you can.**
+
+### Fixed
+
+- With a live provider of your own (`collab.init({ WebsocketProvider })`) that has no `sync` event, what people change reaches
+  the others. `synced` counts as well, and either event may come with nothing beside it, which means yes. With a provider that
+  says neither, the page waits until something comes from the room, and 5 seconds more.
+
+### What you may notice, coming from 4.2
+
+- Live editing with `y-websocket`: two pages see each other's changes once a relay has answered. Two tabs of one browser with
+  no server running, or a relay that only passes messages on, are not enough anymore: until the relay's first answer a page
+  keeps its changes to itself, since the room may hold newer words. Your save callbacks get them all the while.
+- Escape while typing keeps the words. It used to drop them.
+- An icon (`svgContent`) uses only its own gradients, symbols and other parts, none from elsewhere on the page.
+- A drawing with more than 100,000 elements is not drawn. What is stored stays.
+- The static `Node.drawToolIcon()` is gone. It was in the types, never in the documentation.
+
 ## [4.3.1] — 2026-12-23
 
 ### Added
