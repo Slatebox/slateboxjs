@@ -1,15 +1,15 @@
-%% slatebox:c795534836 rev:9 hash:0082755a91057e54
-%% Components: Main public interface
-%% As of Slatebox/slateboxjs @ 5e1b5cd
-%% Main public interface: Contains the main public code and core code. Each part links to its folder on GitHub.
+%% slatebox:c795534836 rev:12 hash:a17f3eec1cf84822
+%% Components: Public interface
+%% As of Slatebox/slateboxjs @ c30b983
+%% Public interface: Contains the main public code of the engine. A part with modules opens them; the others link to their folder on GitHub.
 %% Not drawn: more links between these parts; single-import links.
 %% Icons from Noun Project (public domain): Cursor by Cagri Yurtbasi, Package by zahrotul fuadah, Paint Brush by Kurt Rasos, Puzzle by CRUIZY GRAPHIC, broadcast by Consumer Financial Protection Bureau, code by BlockSurvey, export by Marina Rizo, group by Icons8.
 flowchart LR
-  ga_4aclbwwbnkjs["Core library code<br>7 components"]
-  ga_bhvgocob3vqf[/"Key and shape handling<br>5 components"/]
+  ga_4aclbwwbnkjs["Core engine<br>7 components"]
+  ga_bhvgocob3vqf[/"Shape and key support<br>5 components"/]
   ga_s577qz22elfp["Developers"]
-  subgraph ga_ttqownbdrpnz["Main public interface"]
-    ga_7rmgfsb7x7ue["Camera and navigation"]
+  subgraph ga_ttqownbdrpnz["Public interface"]
+    ga_7rmgfsb7x7ue["Camera and navigation<br>9 modules"]
     ga_7swuist65gm3["Shape registry"]
     ga_eui3cqo6hlhn("Selection and rotation")
     ga_fefe3euohybs("Line tools")
@@ -22,9 +22,9 @@ flowchart LR
     ga_q6i7abo6ab7i["Slate package"]
     ga_rzocxgrr43gz["Camera and note view"]
   end
-  ga_tu2orbe4a4qo["View and body display<br>8 components"]
-  ga_yzfai3hcxpxl("Workshop and darkroom tools<br>12 components")
-  ga_zjover6fjmgs[/"Drawing and operation tools<br>5 components"/]
+  ga_tu2orbe4a4qo["Viewing and content<br>8 components"]
+  ga_yzfai3hcxpxl("Workshop tools<br>12 components")
+  ga_zjover6fjmgs[/"Drawing operations<br>5 components"/]
   ga_4aclbwwbnkjs -->|"uses"| ga_7swuist65gm3
   ga_7rmgfsb7x7ue -->|"uses"| ga_bhvgocob3vqf
   ga_7rmgfsb7x7ue -->|"uses"| ga_fefe3euohybs
@@ -32,14 +32,13 @@ flowchart LR
   ga_7rmgfsb7x7ue -->|"uses"| ga_iojqxzojnma2
   ga_7rmgfsb7x7ue -->|"uses"| ga_lhyrlitym2w2
   ga_7rmgfsb7x7ue -->|"uses"| ga_q6i7abo6ab7i
-  ga_7rmgfsb7x7ue -->|"uses"| ga_rzocxgrr43gz
   ga_7rmgfsb7x7ue -->|"uses"| ga_zjover6fjmgs
-  ga_iojqxzojnma2 -->|"uses"| ga_zjover6fjmgs
+  ga_ggsd5qqbej6k -->|"uses"| ga_zjover6fjmgs
   ga_s577qz22elfp -->|"import it [npm]"| ga_ttqownbdrpnz
   ga_tu2orbe4a4qo -->|"uses"| ga_7rmgfsb7x7ue
   ga_yzfai3hcxpxl -->|"uses"| ga_7rmgfsb7x7ue
   click ga_4aclbwwbnkjs "https://app.slatebox.com/canvas/5388d495ef" _blank
-  click ga_7rmgfsb7x7ue "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
+  click ga_7rmgfsb7x7ue "https://app.slatebox.com/canvas/3819089c20" _blank
   click ga_7swuist65gm3 "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
   click ga_bhvgocob3vqf "https://app.slatebox.com/canvas/b96fbcd2e9" _blank
   click ga_eui3cqo6hlhn "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank

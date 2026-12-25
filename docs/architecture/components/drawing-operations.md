@@ -1,27 +1,27 @@
-<!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS". Change the code or the slates, not this file: the next update replaces it. -->
+<!-- Kept by Slatebox (Living architecture) from the slates of "Slatebox canvas engine". Change the code or the slates, not this file: the next update replaces it. -->
 
 Up: [Containers](../containers.md)
 
-Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Drawing and operation tools
+Path: [Slatebox canvas engine](../README.md) › [Containers](../containers.md) › Drawing operations
 
-# Drawing and operation tools: components
+# Drawing operations: components
 
-Contains the code for operations and drawing.
+Contains code for drawing and operations.
 
 [Open the live slate](https://app.slatebox.com/canvas/df3ae61ec1): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
-  ga_bhvgocob3vqf[/"Key and shape handling<br>5 components"/]
-  subgraph ga_ko66i6hilcbx["Drawing and operation tools"]
+  ga_bhvgocob3vqf[/"Shape and key support<br>5 components"/]
+  subgraph ga_ko66i6hilcbx["Drawing operations"]
     ga_3wgz7ldtk2ns[/"SVG"/]
     ga_7tnyh7f6wgb4[/"Apply JSON"/]
     ga_esimx62h36cx[/"Errors"/]
     ga_shpuzol6n3ml[/"Ink"/]
     ga_vwu3o2m56frd[/"Infographic"/]
   end
-  ga_tknkfh2dvxdi["Main public interface<br>12 components"]
-  ga_tu2orbe4a4qo["View and body display<br>8 components"]
+  ga_tknkfh2dvxdi["Public interface<br>12 components"]
+  ga_tu2orbe4a4qo["Viewing and content<br>8 components"]
   ga_7tnyh7f6wgb4 -->|"uses"| ga_bhvgocob3vqf
   ga_7tnyh7f6wgb4 <-->|"uses"| ga_shpuzol6n3ml
   ga_esimx62h36cx -->|"uses"| ga_7tnyh7f6wgb4
@@ -32,9 +32,9 @@ flowchart LR
   ga_tu2orbe4a4qo -->|"uses"| ga_3wgz7ldtk2ns
 ```
 
-As of Slatebox/slateboxjs @ 5e1b5cd.
+As of Slatebox/slateboxjs @ c30b983.
 
-Drawing and operation tools: Contains the code for operations and drawing. Each part links to its folder on GitHub.
+Drawing operations: Contains code for drawing and operations. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 

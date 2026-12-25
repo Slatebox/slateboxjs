@@ -1,50 +1,50 @@
-%% slatebox:1d86eb9d25 rev:27 hash:45de59b826c73493
-%% Components: Workshop and darkroom tools
-%% As of Slatebox/slateboxjs @ 5e1b5cd
-%% Workshop and darkroom tools: Contains the code for workshops and the darkroom. A part with modules opens them; the others link to their folder on GitHub.
+%% slatebox:1d86eb9d25 rev:30 hash:bce55a845396113d
+%% Components: Workshop tools
+%% As of Slatebox/slateboxjs @ c30b983
+%% Workshop tools: Contains code for workshops and darkroom. A part with modules opens them; the others link to their folder on GitHub.
 %% Not drawn: more links between these parts; single-import links.
 %% Icons from Noun Project (public domain): Package by zahrotul fuadah, Paint Brush by Kurt Rasos, grid by Leman Kwok, polygon by Yohan Boniface, website by Selot Lo.
 flowchart LR
-  ga_2aff4q4ipipa["Board features<br>5 components"]
-  subgraph ga_cglvqjy2izfx["Workshop and darkroom tools"]
+  ga_2aff4q4ipipa["Board handling<br>5 components"]
+  subgraph ga_cglvqjy2izfx["Workshop tools"]
     ga_27qfcwbbzjww["Board drawing"]
     ga_2clow4m6vawe["Edits and catalog"]
     ga_d3fnustmfwnz["Board appearance and maps"]
-    ga_fo4jww33vnfk["Learning boards"]
     ga_g6tkcmwkb7zq["Planning boards"]
-    ga_kkkawzysg3ft["Grid and QR"]
-    ga_mmt3wqzjwxun["Board rendering<br>6 modules"]
+    ga_mlvdhgcmwj3m["Gallery map release"]
+    ga_mmt3wqzjwxun["Board rendering<br>3 modules"]
+    ga_n4dal5vrwu2j["Darkroom focus"]
     ga_ntanancgzntf["Rules and nesting"]
-    ga_vdmuwricraqs["Kinds pipeline"]
+    ga_voto26pqmcwn["Grid pipeline types"]
     ga_wxict7pl53lv["Rule controls"]
     ga_yedxgk436osc["Listening room"]
     ga_zby7oqqr74gq["Workshop boards"]
   end
-  ga_tknkfh2dvxdi["Main public interface<br>12 components"]
-  ga_27qfcwbbzjww -->|"uses"| ga_mmt3wqzjwxun
+  ga_tknkfh2dvxdi["Public interface<br>12 components"]
   ga_2aff4q4ipipa -->|"uses"| ga_d3fnustmfwnz
   ga_2aff4q4ipipa -->|"uses"| ga_zby7oqqr74gq
   ga_2clow4m6vawe -->|"uses"| ga_zby7oqqr74gq
   ga_d3fnustmfwnz <-->|"uses"| ga_mmt3wqzjwxun
   ga_d3fnustmfwnz -->|"uses"| ga_tknkfh2dvxdi
   ga_d3fnustmfwnz -->|"uses"| ga_zby7oqqr74gq
-  ga_fo4jww33vnfk -->|"uses"| ga_zby7oqqr74gq
   ga_g6tkcmwkb7zq -->|"uses"| ga_mmt3wqzjwxun
-  ga_mmt3wqzjwxun <-->|"uses"| ga_fo4jww33vnfk
+  ga_mlvdhgcmwj3m -->|"uses"| ga_zby7oqqr74gq
   ga_mmt3wqzjwxun -->|"uses"| ga_tknkfh2dvxdi
   ga_mmt3wqzjwxun <-->|"uses"| ga_zby7oqqr74gq
   ga_ntanancgzntf -->|"uses"| ga_2clow4m6vawe
+  ga_voto26pqmcwn -->|"uses"| ga_2clow4m6vawe
+  ga_voto26pqmcwn -->|"uses"| ga_zby7oqqr74gq
   click ga_27qfcwbbzjww "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
   click ga_2aff4q4ipipa "https://app.slatebox.com/canvas/163866e85d" _blank
   click ga_2clow4m6vawe "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
   click ga_d3fnustmfwnz "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
-  click ga_fo4jww33vnfk "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
   click ga_g6tkcmwkb7zq "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
-  click ga_kkkawzysg3ft "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
+  click ga_mlvdhgcmwj3m "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
   click ga_mmt3wqzjwxun "https://app.slatebox.com/canvas/ed67f56601" _blank
+  click ga_n4dal5vrwu2j "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops/darkroom" _blank
   click ga_ntanancgzntf "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
   click ga_tknkfh2dvxdi "https://app.slatebox.com/canvas/c795534836" _blank
-  click ga_vdmuwricraqs "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
+  click ga_voto26pqmcwn "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
   click ga_wxict7pl53lv "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
   click ga_yedxgk436osc "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
   click ga_zby7oqqr74gq "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
