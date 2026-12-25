@@ -71,9 +71,13 @@ describe("a drawing of a body", () => {
     expect(names.length).toBeGreaterThan(12);
     for (const shape of names) expect([shape, solid(free(note("a", 0, 0, 120, 100, { shape })))?.body]).toEqual([shape, undefined]);
   });
-  it("keeps its outline where it lies very wide", () => {
-    expect(solid(free(cylinder("a", 0, 0, 250, 100))).body).toBeDefined();
-    expect(solid(free(cylinder("a", 0, 0, 260, 100))).body).toBeUndefined();
+  it("is round however wide it lies", () => {
+    for (const w of [250, 260, 500]) {
+      const s = solid(free(cylinder("a", 0, 0, w, 100)));
+      expect(s.body?.kind).toBe("cylinder");
+      expect(box(s)).toEqual([w / 2 - 50, -100, w / 2 + 50, 0].map((v) => expect.closeTo(v, 6)));
+      expect(s.thickness).toBeCloseTo(drawnHigh(w, 100, 0.14), 6);
+    }
   });
 });
 

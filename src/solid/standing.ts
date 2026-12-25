@@ -11,8 +11,6 @@ import type { Picture } from "./pictured";
 import { noteBox, noteMatrix, placeAll } from "./profile";
 import type { Loop, Region } from "./types";
 
-/** Lying wider than this many times its height, a drawing keeps its outline: a round foot in it would be tiny. */
-const WIDEST = 2.5;
 /** The most a drawn cylinder is higher than wide. */
 const TALLEST = 1.5;
 
@@ -23,9 +21,9 @@ const isPlain = ([one, ...more]: Region[]): boolean => !more.length && !one.hole
 });
 
 /** The foot and the height of a note's body, or null where its outline stays. */
-export function standingOf(options: Record<string, any>, kind: BodyKind, chosen: boolean, picture: Picture | undefined, outline: Region[]): { foot: Region[]; high: number; share?: number } | null {
+export function standingOf(options: Record<string, any>, kind: BodyKind, picture: Picture | undefined, outline: Region[]): { foot: Region[]; high: number; share?: number } | null {
   const { width: w, height: h } = noteBox(options), short = Math.min(w, h), r = short / 2, own = picture?.kind === kind ? picture.share : undefined;
-  if (chosen ? kind === "cylinder" && own === undefined && !isPlain(outline) : w > WIDEST * h) return null;
+  if (kind === "cylinder" && own === undefined && !isPlain(outline)) return null;
   const outer: Loop = kind === "box" ? boxLoop(0, 0, w, h) : [r, -r].map((x) => ({ k: "A", a: [w / 2 + x, h / 2], b: [w / 2 - x, h / 2], c: [w / 2, h / 2], r, ccw: true }));
   return {
     share: own,

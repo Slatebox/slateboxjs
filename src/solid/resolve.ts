@@ -256,7 +256,7 @@ function stack(solids: Note[], slateThickness: number | null, sized: boolean, te
     if (unit.notes.length > 1 || note.pieces || options.svgContent || options.svgString || options.image || !kind) return flat;
     const form = withBody(kind, options.solidForm);
     // On a slate without a real size a drawn body stands. What would have no hold on its foot keeps the outline: a hole beside it would be gone, and a note beside it in the air.
-    const stands = standingOf(options, kind, chosen, picture, note.regions), off = ({ regions }: { regions: Region[] }) => !stands || !holds(stands.foot, regions);
+    const stands = standingOf(options, kind, picture, note.regions), off = ({ regions }: { regions: Region[] }) => !stands || !holds(stands.foot, regions);
     const why = chosen ? undefined : sized ? "size" : cuts.some((cut) => relate(note.regions, cut.regions).overlap && off(cut)) ? "hole" : partOfHolder(unit) || (unit.holding && units.some((on) => on.holder === unit && off(on))) ? "card" : undefined;
     if (why) { note.keeps = { kind, why, form }; return flat; }
     if (!stands) return flat;
