@@ -175,10 +175,10 @@ export declare class Content {
     /** The body that a note is over, so far from where it is, if it is `high` and would be inside it. */
     lidUnder(ids: string[], lead: string, dx: number, dy: number, high: number): string | undefined;
     /**
-     * Where a hand brings notes when it points at a body, or takes them from one's top: by their level over the floor they would
-     * be behind it. `from`: where the first of them, `lead`, was taken hold of; `go`: how far they go when the hand goes so far
-     * (the grid, a straight way); `loose`: just so far, and nothing is pulled onto a top. → how far, and onto which body; null:
-     * there is none near.
+     * Where a hand brings notes when it points at a body, when the note would be inside one, or when it takes them from one's
+     * top: by their level over the floor they would be in it or behind it. `from`: where the first of them, `lead`, was taken
+     * hold of; `go`: how far they go when the hand goes so far (the grid, a straight way); `loose`: just so far, and nothing is
+     * pulled onto a top. → how far, and onto which body; null: there is none near.
      */
     onto(ids: string[], lead: string, sight: {
         from: V3;
