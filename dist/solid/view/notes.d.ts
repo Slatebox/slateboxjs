@@ -42,6 +42,8 @@ export interface NoteLook extends Box {
 /** The outline a note stores, read as the solids have it (profile.ts): what is there may be anything, and nothing of it throws. */
 export declare const shapeOf: (o: Record<string, any>) => import("../..").ShapeDefinition | undefined;
 export declare function readNote(node: StoredNode): NoteLook;
+/** Node.isCustomShape's test. */
+export declare const isCustom: (o: Record<string, any>) => boolean;
 type Pen = Pick<CanvasRenderingContext2D, "measureText"> & {
     font: string;
 };

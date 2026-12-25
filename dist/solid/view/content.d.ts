@@ -258,6 +258,8 @@ export declare class Content {
     private lids;
     /** What lies on the top of a part, as boxes about its note's middle, turned as the note is, y down. */
     private lying;
+    /** Whether a part's words may lie elsewhere on its top than in 2D: on a cylinder, and on a box that is drawn with its words in one face. */
+    moved: (part: Part | undefined, look: NoteLook) => boolean;
     /**
      * A note's words on the top of its cylinder, clear of what lies there (its icon, another note): as in 2D where they have
      * room there, else wrapped to the room that is left on that side, or on another, and as much smaller as they must be; null
