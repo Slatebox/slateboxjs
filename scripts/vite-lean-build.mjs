@@ -430,6 +430,27 @@ export function stripBlanks() {
   }
 }
 
+// svg.js's own build (3.2.10) carries core-js-pure for one thing only: `.includes` on its arrays and strings, at seven
+// places of the form `(0, import_includes.default)(x).call(x, y)`. Every browser this build is for (es2020) has
+// Array.prototype.includes and String.prototype.includes, and for an array or a string core-js answers exactly as they
+// do; for anything else it hands back the object's own `includes`. So that one import becomes the object's own method,
+// and the 12 KB of core-js it pulled in has nothing left that asks for it (about 4 KB gzip on every page with a slate).
+const SVGJS_INCLUDES = 'var import_includes = /* @__PURE__ */ __toESM(require_includes(), 1)'
+/** @returns {import('vite').Plugin} */
+export function svgjsNativeIncludes() {
+  return {
+    name: 'slatebox-svgjs-native-includes',
+    transform(code, id) {
+      if (!/[\\/]@svgdotjs[\\/]svg\.js[\\/]dist[\\/]svg\.esm\.js$/.test(id)) return null
+      // (a later svg.js that writes it otherwise stops the build here, so nothing is shipped half changed)
+      if (code.split(SVGJS_INCLUDES).length !== 2 || /require_includes\(\)/.test(code.replace(SVGJS_INCLUDES, ''))) this.error('svg.js no longer takes core-js includes as expected: look at svgjsNativeIncludes in scripts/vite-lean-build.mjs')
+      const out = new MagicString(code), at = code.indexOf(SVGJS_INCLUDES)
+      out.overwrite(at, at + SVGJS_INCLUDES.length, 'var import_includes = { default: (it) => it.includes }')
+      return { code: out.toString(), map: out.generateMap({ hires: 'boundary' }) }
+    },
+  }
+}
+
 /**
  * The notices of code vendored into src/vendor/<name>/ that a bundle holds, for each such folder with a LICENSE file
  * (uqr, the QR encoder the grid sheet carries). A vendored file's own header comment is not a legal comment, so the
