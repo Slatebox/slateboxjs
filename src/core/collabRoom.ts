@@ -249,8 +249,11 @@ export const roomMethods = {
       // The room is in hand once the first exchange with the relay is done: only then can this
       // client tell whether the room has been told of a trade (see tellRoomOfTrades). A room that
       // is empty (a relay that restarted) changes no key, so the exchange itself is the signal.
-      this.provider.on("sync", (synced: boolean) => this.roomSynced(synced));
+      // (`synced` is the same by another name. Either comes with a yes or no, with an object that holds it, or with nothing,
+      // which means yes. A provider that has neither event nor field is taken at what it brings: roomWait.ts.)
+      for (const name of ["sync", "synced"]) this.provider.on(name, (is: any) => this.roomSynced(is?.state ?? is?.synced ?? is ?? true));
       if (this.provider.synced) this.roomSynced(true);
+      this.provider.synced ?? import("./roomWait").then((wait) => wait.awaitRoom(this)).catch(console.warn);
 
       // Reconcile cursor DOM against awareness every 4s even when no
       // 'change' event fires (missed events, provider-internal removals,
@@ -279,10 +282,7 @@ export const roomMethods = {
         e.code === "MODULE_NOT_FOUND" ||
         e.message?.includes("Cannot find module")
       ) {
-        console.warn(
-          "COLLAB_DEBUG: yjs/y-websocket not installed. Collaboration disabled.",
-          "Install with: npm install yjs y-websocket"
-        );
+        console.warn("COLLAB: live editing needs: npm install yjs y-websocket");
       } else {
         console.error("COLLAB_DEBUG: Failed to initialize collaboration:", e);
       }
