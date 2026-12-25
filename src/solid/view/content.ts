@@ -10,7 +10,7 @@ import type { P } from "../types";
 import { Atlas, type Picture } from "./atlas";
 import { onLevel, type V3 } from "./camera";
 import { inked, inkOf, Pictures, paintBoard, paintFlat, paintTop, pictureUrls, strokeOf } from "./fills";
-import { kept, lidOf, outlineOf, settled, touches, under, type Aim, type Kept, type Lid } from "./drop";
+import { kept, lidOf, outlineOf, settled, touches, under, type Aim, type Kept, type Lid, type Plan } from "./drop";
 import { cssColor } from "./look";
 import { SOLID_LIMITS } from "../units";
 import { coverOf, Near, type Box4 } from "./near";
@@ -302,14 +302,14 @@ export class Content {
     const hand = new Set(ids);
     return this.spread ? [] : [...this.parts.values()].filter((part) => part.body && !part.noteIds.some((id) => hand.has(id)) && !this.carrier(part.noteIds[0], hand)).map(lidOf);
   }
-  /** A note's outline on the slate, and what that holds. */
-  private planOn(id: string): { outline: P[][]; area: number } {
+  /** A note's outline on the slate, how much that holds, and whether anything stands on it. */
+  private planOn(id: string): Plan {
     const part = this.partOf(id), note = this.noteOf(id)!, shape = part?.shape;
-    return { outline: part ? outlineOf(part) : [cornersOf([note.x, -note.y - note.h, note.x + note.w, -note.y])], area: part?.body?.area ?? (shape ? (shape.max[0] - shape.min[0]) * (shape.max[1] - shape.min[1]) * 0.7 : note.w * note.h) };
+    return { outline: part ? outlineOf(part) : [cornersOf([note.x, -note.y - note.h, note.x + note.w, -note.y])], area: part?.body?.area ?? (shape ? (shape.max[0] - shape.min[0]) * (shape.max[1] - shape.min[1]) * 0.7 : note.w * note.h), frame: Boolean(part && (this.holdsOthers(part) || this.flats.some(({ restsOn }) => restsOn === part.id))) };
   }
   /** The body that a note is over, so far from where it is, if it is `high` and would be inside it. */
   lidUnder(ids: string[], lead: string, dx: number, dy: number, high: number): string | undefined {
-    const lids = this.lidsFor(ids), { outline, area } = this.planOn(lead), lid = lids.length ? under(lids, outline, area, dx, dy) : undefined;
+    const lids = this.lidsFor(ids), lid = lids.length ? under(lids, this.planOn(lead), dx, dy) : undefined;
     return lid && lid.top > high + 0.01 ? lid.id : undefined;
   }
   /**
@@ -321,18 +321,18 @@ export class Content {
   onto(ids: string[], lead: string, sight: { from: V3; way: V3 }, rise: number, from: V3, go: (x: number, y: number) => P, loose: boolean): { by: P; on?: string } | null {
     const lids = this.lidsFor(ids);
     if (!lids.length) return null;
-    const { outline, area } = this.planOn(lead), base = this.baseOf(lead) ?? 0, hand = new Set(ids), grip: P = [from[0], from[1]];
+    const plan = this.planOn(lead), { outline } = plan, base = this.baseOf(lead) ?? 0, hand = new Set(ids), grip: P = [from[0], from[1]];
     const to = (z: number) => { const at = onLevel(sight, from[2] + (z - base) * rise); return at && go(at[0] - from[0], at[1] - from[1]); };
     // What lies on a body is over its top, too.
     let at = this.entries[this.index.get(pick([...this.targets()].filter(({ id }) => !this.entries[this.index.get(id)!].part!.noteIds.some((each) => hand.has(each))), sight, rise)?.id ?? "") ?? -1]?.part;
     while (at && !lids.some(({ id }) => id === at!.id)) at = this.parts.get(at.restsOn ?? "");
-    const aimed = lids.find(({ id }) => id === at?.id), lay = lids.find((lid) => Math.abs(lid.top - base) < 0.01 && touches(lid, outline, 0, 0));
+    const aimed = lids.find((lid) => lid.id === at?.id && (!plan.frame || plan.area <= lid.area)), lay = lids.find((lid) => Math.abs(lid.top - base) < 0.01 && touches(lid, outline, 0, 0));
     for (const lid of [aimed, lay]) {
       const by = lid && to(lid.top);
       if (by && ((lid === aimed && !loose) || touches(lid, outline, ...by))) return { by: loose ? by : settled(lid, outline, by, grip), on: lid.id };
     }
-    const by = to(lay ? 0 : base), lid = by && under(lids, outline, area, ...by);
-    return by && (lid || lay) ? { by: lid && !loose ? settled(lid, outline, by, grip) : by, on: lid?.id } : null;
+    const by = to(lay ? 0 : base), lid = by && under(lids, plan, ...by);
+    return by && (lid || lay) ? { by: lid && !loose && plan.area <= lid.area ? settled(lid, outline, by, grip) : by, on: lid?.id } : null;
   }
   private changeOf(part: Part): Change | undefined {
     if (this.changes.size) for (const id of part.noteIds) { const change = this.changes.get(id); if (change) return change; }
@@ -740,7 +740,7 @@ export class Content {
   onLid(id: string, look: NoteLook, words: Words, ghost?: string): Words | null {
     const taken = this.lying(id, look, ghost), key = JSON.stringify(taken), known = this.lids.get(words);
     if (known?.key === key) return known.own;
-    const { w, h } = look, r = 0.96 * (Math.min(w, h) / 2), line = ({ box, lines }: Words) => box.h / lines.length, size = Number(look.options.fontSize) || 14;
+    const { w, h } = look, r = 0.96 * (Math.min(w, h) / 2), line = ({ box, lines }: Words) => box.h / lines.length, size = Number(look.options.fontSize) || 14, count = (texts: string[]) => texts.join(" ").trim().split(/\s+/).length, { textLines } = look.options;
     const fits = ({ box, lines }: Words) => {
       // (over and under its letters a line is blank)
       const x = box.x - w / 2, y = box.y - h / 2, blank = (0.18 * box.h) / lines.length;
@@ -748,10 +748,11 @@ export class Content {
     };
     let own: Words | null = fits(words) ? words : null;
     for (const rooms of own ? [] : lidRooms(r, taken, words.box.x + words.box.w / 2 - w / 2, words.box.y + words.box.h / 2 - h / 2)) {
-      for (const by of [1, 0.8, 0.65, 0.5]) for (const [a, b, c, d] of rooms) {
+      for (const by of [1, 0.8, 0.65, 0.5, 0.4, 0.3, 0.2]) for (const [a, b, c, d] of rooms) {
         // (layWords leaves some of its place free on every side; the rim and what lies there are asked about here)
-        const pad = taken.length ? 6 : 0, laid = layWords({ ...look, options: { ...look.options, fontSize: size * by, textXAlign: 0, textYAlign: 0, textOffset: 0 } }, this.pen, { x: w / 2 + a - pad, y: h / 2 + b - pad, w: c - a + 2 * pad, h: d - b + 2 * pad });
-        if (laid && fits(laid) && line(laid) >= Math.min(9, 0.6 * line(words)) && (!own || line(laid) > 1.02 * line(own))) own = laid;
+        const pad = taken.length ? 6 : 0, laid = layWords({ ...look, options: { ...look.options, fontSize: size * by, ...(Array.isArray(textLines) && { textLines: textLines.map((each) => (each?.fontSize ? { ...each, fontSize: each.fontSize * by } : each)) }), textXAlign: 0, textYAlign: 0, textOffset: 0 } }, this.pen, { x: w / 2 + a - pad, y: h / 2 + b - pad, w: c - a + 2 * pad, h: d - b + 2 * pad });
+        // (a word that is broken is not a name to read)
+        if (laid && fits(laid) && count(laid.lines.map(({ text }) => text)) <= count([look.text]) && line(laid) >= Math.min(9, 0.6 * line(words)) && (!own || line(laid) > 1.02 * line(own))) own = laid;
       }
       if (own) break;
     }

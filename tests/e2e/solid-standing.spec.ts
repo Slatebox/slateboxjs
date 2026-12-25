@@ -159,7 +159,7 @@ const written = (page: Page) => page.evaluate(() => {
   }
   return out;
 });
-const LIDS = ["orders", "customer", "product", "ledger", "left", "bare", "noted"];
+const LIDS = ["orders", "customer", "product", "ledger", "left", "bare", "noted", "large"];
 
 test("words on a lid are on it whole, clear of the icon and of any note there, and can be read", async ({ page }) => {
   const errors = await open(page, "lids"), all = await written(page);
@@ -173,20 +173,22 @@ test("words on a lid are on it whole, clear of the icon and of any note there, a
     expect(Math.hypot(Math.max(-a, c), Math.max(-b, d)), id).toBeLessThanOrEqual(r);
     for (const [e, f, g, h] of on) expect(a >= g || c <= e || b + blank >= h || d - blank <= f, `${id}: ${words.box.map(Math.round)} on ${[e, f, g, h].map(Math.round)}`).toBe(true);
   }
-  expect(LIDS.map((id) => all[id].on.length)).toEqual([1, 1, 1, 1, 1, 0, 1]);
+  expect(LIDS.map((id) => all[id].on.length)).toEqual([1, 1, 1, 1, 1, 0, 1, 1]);
   // Where they stand in 2D: under the icon, right of it, and in the middle of one with nothing on it.
   for (const id of ["orders", "customer", "product", "ledger", "noted"]) expect(all[id].words.box[1], id).toBeGreaterThan(all[id].on[0][3] - 0.2 * all[id].words.line);
   expect(all.left.words.box[0]).toBeGreaterThanOrEqual(all.left.on[0][2]);
   expect(Math.abs(all.bare.words.box[1] + all.bare.words.box[3])).toBeLessThan(2);
   expect([all.orders.as2d, all.ledger.words.lines > 1]).toEqual([true, true]);
-  // With no room that can be read its name stands over it, as over a lone one.
+  // Large words are made as small as they must be, on their own side and with no word broken.
+  expect(all.large.words.box[1]).toBeGreaterThan(all.large.on[0][3] - 0.2 * all.large.words.line);
+  // With no room that can be read its name stands over it.
   expect([all.full.words, all.full.name]).toEqual([null, true]);
   expect(errors).toEqual([]);
 });
 
 test("words make room when a note is put on their lid, and take it back when it goes", async ({ page }) => {
   await open(page, "lids");
-  const move = async (x: number, y: number) => { await page.evaluate(([x, y]) => (window as any).harness.apply({ operations: [{ kind: "update_nodes", target: { ids: ["chip"] }, changes: { xPos: x, yPos: y } }] }), [x, y]); await still(page); return (await written(page)).bare; };
+  const move = async (x: number, y: number) => { await page.evaluate(([x, y]) => (window as any).harness.apply({ operations: [{ kind: "update_nodes", target: { ids: ["chip"] }, changes: { x, y } }] }), [x, y]); await still(page); return (await written(page)).bare; };
   const was = (await written(page)).bare, on = await move(375, 387), off = await move(60, 620);
   expect(on.on).toHaveLength(1);
   const [, top, , bottom] = on.words.box, [, from, , to] = on.on[0];
@@ -199,7 +201,7 @@ const spot = (page: Page, id: string) => page.evaluate((id) => {
   const { view } = (window as any).harness, part = view.content.parts.get(id), { min, max } = part.shape, [x, y, z] = [part.origin[0] + (min[0] + max[0]) / 2, part.origin[1] + (min[1] + max[1]) / 2, part.base + part.thickness], c = view.scene.camera, m = c.projectionMatrix.clone().multiply(c.matrixWorldInverse).elements, w = m[3] * x + m[7] * y + m[11] * z + m[15], r = document.querySelector(".sbv")!.getBoundingClientRect();
   return [r.left + (((m[0] * x + m[4] * y + m[8] * z + m[12]) / w + 1) / 2) * r.width, r.top + ((1 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) / 2) * r.height];
 }, id);
-for (const angle of ["corner", "top"]) for (const id of ["chip", "wide", "big"]) test(`a note is brought onto a lid from the ${angle}, seen there at once and when it is let go: ${id}`, async ({ page }) => {
+for (const angle of ["corner", "top"]) for (const id of ["chip", "wide", "long"]) test(`a note is brought onto a lid from the ${angle}, seen there at once and when it is let go: ${id}`, async ({ page }) => {
   const errors = await open(page, "lids");
   await page.evaluate((angle) => (window as any).harness.view.view(angle), angle); await still(page);
   const [ax, ay] = await spot(page, id), [x, y] = await spot(page, "bare"), top = await page.evaluate(() => { const { base, thickness } = (window as any).harness.view.content.parts.get("bare"); return base + thickness; });

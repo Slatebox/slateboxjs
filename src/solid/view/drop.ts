@@ -55,14 +55,16 @@ export function lidOf(part: Part): Lid {
 /** The outline of a part on the slate: of a body, the one it has in 2D. */
 export const outlineOf = ({ body, shape, origin: [x, y] }: Part): P[][] => (body?.outline ?? ringOf(shape).loops).map((loop) => loop.map(([a, b]): P => [a + x, b + y]));
 const middleOf = (points: P[]): P => [0, 1].map((i) => { const all = points.map((p) => p[i]); return (all.reduce((a, b) => Math.min(a, b)) + all.reduce((a, b) => Math.max(a, b))) / 2; }) as P;
-/** Points along the sides of an outline, not only at its corners. */
-const along = (loop: P[]) => loop.flatMap(([x, y], i): P[] => { const [a, b] = loop[(i + 1) % loop.length]; return [0, 0.25, 0.5, 0.75].map((k) => [x + (a - x) * k, y + (b - y) * k]); });
+/** Points along the sides of an outline, not only at its corners; a hair inside, so that what only stands beside it does not touch it. */
+const along = (outer: P[]) => { const [mx, my] = middleOf(outer), loop = outer.map(([x, y]): P => [mx + (x - mx) * 0.98, my + (y - my) * 0.98]); return loop.flatMap(([x, y], i): P[] => { const [a, b] = loop[(i + 1) % loop.length]; return [0, 0.25, 0.5, 0.75].map((k) => [x + (a - x) * k, y + (b - y) * k]); }); };
 /** Whether an outline moved so far shares a place with a body's top. */
 export const touches = ({ foot }: Lid, outline: P[][], dx: number, dy: number): boolean => outline.some((loop) => along(loop).some(([x, y]) => insidePolygon(foot, x + dx, y + dy)) || along(foot).some(([x, y]) => insidePolygon(loop, x - dx, y - dy)));
-/** The highest body a note is over: with its middle, and it is no larger than that. A frame goes round one, or under it. */
-export function under(lids: Lid[], outline: P[][], area: number, dx: number, dy: number): Lid | undefined {
+/** A note as it is brought over a body: its outline, how much that holds, and whether anything stands on it. */
+export interface Plan { outline: P[][]; area: number; frame: boolean }
+/** The highest body a note would be inside: any part of one no larger than that, and the middle of a larger one. A larger one that things stand on is a frame: it goes round a body, or under it. */
+export function under(lids: Lid[], { outline, area, frame }: Plan, dx: number, dy: number): Lid | undefined {
   const [x, y] = middleOf(outline.flat());
-  return lids.filter((lid) => area <= lid.area && insidePolygon(lid.foot, x + dx, y + dy)).sort((a, b) => b.top - a.top)[0];
+  return lids.filter((lid) => (area <= lid.area ? touches(lid, outline, dx, dy) : !frame && insidePolygon(lid.foot, x + dx, y + dy))).sort((a, b) => b.top - a.top)[0];
 }
 /** How far to move an outline that is brought onto a body's top by (dx, dy): all of it is on it, if it is small enough; else the place it is held by (`grip`) is. */
 export function settled({ foot }: Lid, outline: P[][], [dx, dy]: P, grip: P): P {
@@ -156,7 +158,9 @@ export function kept(slate: Slate, ids: string[], dx: number, dy: number, to = n
     if (!mine || !lids.length) return level(each);
     // One that lay partly on a body has its height from it, and comes down when it leaves it.
     const free = lids.filter(({ other }) => !rests(other, each)), is = level(each, own && lids.some(({ lid }) => Math.abs(lid.top - foot) < EVEN && touches(lid, loops, 0, 0)));
-    const lid = free.find(({ lid }) => lid.id === aim?.on && each.ids.includes(aim.id))?.lid ?? under(free.map(({ lid }) => lid), loops, area, dx, dy);
+    const aimed = free.find(({ lid }) => lid.id === aim?.on && each.ids.includes(aim.id))?.lid, over = under(free.map(({ lid }) => lid), { outline: loops, area, frame: things.some(({ on }) => on === each) }, dx, dy);
+    // (it may be over a higher one beside that, too)
+    const lid = aimed && !(over && over.top > aimed.top) ? aimed : over;
     if (!lid || lid.top < is + EVEN) return is;
     put(each, { base: after(each)?.parts[0].id === lid.id ? null : lid.top });
     return lid.top;

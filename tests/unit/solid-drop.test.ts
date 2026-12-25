@@ -213,10 +213,24 @@ describe("a note let go over the top of a body", () => {
     expect(heights((await drop(after, ["in"], 700, 0)).after).in).toEqual([0, 40]);
     expect(heights((await drop(plain(db(), note("in", 600, 100, 60, 60, { ...BARE, solidBase: 300 })), ["in"], -530, 0)).after).in[0]).toBe(300);
   });
-  it("a frame that goes round it stays on the floor, under it", async () => {
+  it("a frame stays on the floor, round it or partly under it; a larger note with nothing on it lies on it", async () => {
     const { after } = await drop(plain(db(), note("frame", 600, -50, 500, 400, BARE)), ["frame"], -750, 0);
     expect(heights(after).frame[0]).toBe(0);
     expect(heights(after).db[0]).toBe(heights(after).frame[1]);
+    const low = note("frame", 600, 30, 500, 200, BARE), on = note("on", 620, 50, 60, 60, BARE);
+    expect(heights((await drop(plain(db(), low, on), ["frame", "on"], -750, 0)).after).frame[0]).toBe(0);
+    expect(heights((await drop(plain(db(), low), ["frame"], -750, 0)).after).frame[0]).toBeCloseTo(high, 6);
+  });
+  it("lies on the higher of two that it is over", async () => {
+    const tall = note("tall", 210, 0, 200, 260, { ...BARE, shape: DRAWN.cylinder, solidThickness: 300, solidForm: "cylinder" }), { after } = await drop(plain(db(), tall, note("in", 600, 100, 260, 60, BARE)), ["in"], -540, 0, undefined, { id: "in", on: "db" });
+    expect(heights(after).in[0]).toBe(300);
+  });
+  it("lies on it when any part of it would be inside it, and on the floor beside it", async () => {
+    const crate = db({ solidForm: "box" }), [box] = resolveSolids(plain(crate)).solids;
+    for (const [x, on] of [[-40, true], [-60, false], [190, true], [200, false]] as const) {
+      const { after } = await drop(plain(crate, note("in", 600, 100, 60, 60, BARE)), ["in"], x - 600, 0);
+      expect(heights(after).in[0], `at ${x}`).toBeCloseTo(on ? box.thickness : 0, 6);
+    }
   });
   it("brings all of it onto the top when there is room, and else the place it is held by", () => {
     const lid = { id: "db", foot: flattenLoop([{ k: "A", a: [100, 0], b: [-100, 0], c: [0, 0], r: 100, ccw: true }, { k: "A", a: [-100, 0], b: [100, 0], c: [0, 0], r: 100, ccw: true }] as any, 0.25), top: 90, area: 40000 };
