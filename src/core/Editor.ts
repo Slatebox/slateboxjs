@@ -476,7 +476,7 @@ export class Editor {
     }
 
     // Auto-resize if enabled
-    if (!this.node.slate?.options?.autoResizeNodesBasedOnText) return;
+    if (!this.node.slate?.options?.autoResizeNodesBasedOnText || this.node.sizeMeant?.(true)) return;
     try {
       const textBBox = this.node.textElement.bbox();
       const padding = 20; // Minimum padding around text
