@@ -204,11 +204,23 @@ function look(f: Frame) {
   now.last = f;
 }
 
+/** The cylinder or box whose top something lies on that is not in the hand: a note brought over one goes onto it, and comes down when it leaves it. */
+const lidUnder = (f: Frame, one: Body, held: Set<string>) => [...f.bodies.values()].find((b) => harness.view.content.parts.get(b.id)?.body && !b.ids.some((id) => held.has(id)) && near(one.low[2], b.high[2], 0.05) && one.low[0] < b.high[0] && one.high[0] > b.low[0] && one.low[1] < b.high[1] && one.high[1] > b.low[1]);
 /** What is in the hand. */
 function inHand(f: Frame, upp: number) {
   const { start, step, held, grabbed, hold, at, down } = now!, hand = Math.hypot(at!.x - down!.x, at!.y - down!.y), farthest = now!.away;
   if (step.do === "drag") {
-    let lead: P3 | null = null;
+    let lead: P3 | null = null, lid: Body | undefined;
+    // How far those go up or down that a lid holds, or held: what stands on them goes with them.
+    const lifts: number[] = [];
+    for (const [id, was] of start.bodies) {
+      const is = f.bodies.get(id), on = is && was.ids.some((one) => held.has(one)) ? lidUnder(f, is, held) : undefined;
+      lid ??= on;
+      if (is && (on || lidUnder(start, was, held))) lifts.push(is.low[2] - was.low[2]);
+    }
+    // One that is brought onto a lid is all on it, if there is room: from the pointer it is no farther than the two are large.
+    const spans = (b: Body) => { const all = [...placesOf(b)].map((p) => onScreen(f, p)), [x, y] = [all.map((p) => p.x), all.map((p) => p.y)]; return Math.hypot(Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y)); };
+    const pulled = (b: Body) => (lid ? spans(lid) + spans(b) : 0);
     for (const [id, was] of start.bodies) {
       const is = f.bodies.get(id);
       if (!is || !was.ids.some((one) => held.has(one))) continue;
@@ -218,13 +230,13 @@ function inHand(f: Frame, upp: number) {
       // (what stands on a note goes up and down with it, also when somebody else raises that note, or takes it away)
       const carried = [start, f].some((one) => [...now!.touched].some((id) => { const b = [...one.bodies.values()].find((x) => x.ids.includes(id)); return b && b.low[0] < was.high[0] && b.high[0] > was.low[0] && b.low[1] < was.high[1] && b.high[1] > was.low[1]; }));
       if (carried) return;
-      if (Math.abs(by[2]) > 0.05 && f.cam.tilt < EDGE_ON) wonky("goes up unasked", Math.abs(by[2]), `${id} went ${say(by[2])} up while it was dragged over the floor (tilt ${say(f.cam.tilt)})`);
-      const over = Math.hypot(by[0], by[1]), port = harness.slate.options.viewPort, most = 5.2 * upp * Math.max(farthest, 1) + 30 * upp + (port?.snapToGrid ? port.gridSize : 0); // (from close by, one step of the grid is many pixels)
+      if (Math.abs(by[2]) > 0.05 && f.cam.tilt < EDGE_ON && !lifts.some((lift) => near(lift, by[2], 0.05))) wonky("goes up unasked", Math.abs(by[2]), `${id} went ${say(by[2])} up while it was dragged over the floor (tilt ${say(f.cam.tilt)})`);
+      const over = Math.hypot(by[0], by[1]), port = harness.slate.options.viewPort, most = 5.2 * upp * Math.max(farthest, 1) + 30 * upp + (port?.snapToGrid ? port.gridSize : 0) + 5.2 * upp * pulled(is); // (from close by, one step of the grid is many pixels)
       if (over > most) wonky("runs away", over / (upp * Math.max(hand, 1)), `${id} is ${Math.round(over)} units (${Math.round(over / upp)} px of slate) from where it was, the hand went ${Math.round(hand)} px (tilt ${say(f.cam.tilt)})`);
       if (!lead) lead = by; else if (Math.hypot(by[0] - lead[0], by[1] - lead[1]) > 0.05) wonky("do not stay together", Math.hypot(by[0] - lead[0], by[1] - lead[1]), `${id} and the others in the hand do not move by the same`);
       if (is.id === grabbed && hold && f.cam.tilt < EDGE_ON) {
         const s = onScreen(f, [hold[0] + by[0], hold[1] + by[1], hold[2] + by[2]]), off = Math.hypot(s.x - at!.x, s.y - at!.y), port = harness.slate.options.viewPort, loose = port?.snapToGrid ? (0.75 * port.gridSize) / upp : 0;
-        if (off > 4 + loose) wonky("not under the pointer", off, `the place where ${id} was taken is ${Math.round(off)} px from the pointer (tilt ${say(f.cam.tilt)})`);
+        if (off > 4 + loose + pulled(is)) wonky("not under the pointer", off, `the place where ${id} was taken is ${Math.round(off)} px from the pointer (tilt ${say(f.cam.tilt)})`);
       }
     }
     return;

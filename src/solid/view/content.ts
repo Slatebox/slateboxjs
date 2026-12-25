@@ -10,7 +10,7 @@ import type { P } from "../types";
 import { Atlas, type Picture } from "./atlas";
 import { onLevel, type V3 } from "./camera";
 import { inked, inkOf, Pictures, paintBoard, paintFlat, paintTop, pictureUrls, strokeOf } from "./fills";
-import { kept, lidOf, outlineOf, settled, touches, under, type Aim, type Kept, type Lid, type Plan } from "./drop";
+import { goesRound, isBeside, kept, lidOf, outlineOf, settled, touches, under, type Aim, type Kept, type Lid, type Plan } from "./drop";
 import { cssColor } from "./look";
 import { SOLID_LIMITS } from "../units";
 import { coverOf, Near, type Box4 } from "./near";
@@ -305,34 +305,34 @@ export class Content {
   /** A note's outline on the slate, how much that holds, and whether anything stands on it. */
   private planOn(id: string): Plan {
     const part = this.partOf(id), note = this.noteOf(id)!, shape = part?.shape;
-    return { outline: part ? outlineOf(part) : [cornersOf([note.x, -note.y - note.h, note.x + note.w, -note.y])], area: part?.body?.area ?? (shape ? (shape.max[0] - shape.min[0]) * (shape.max[1] - shape.min[1]) * 0.7 : note.w * note.h), frame: Boolean(part && (this.holdsOthers(part) || this.flats.some(({ restsOn }) => restsOn === part.id))) };
+    return { outline: part ? outlineOf(part) : [cornersOf([note.x, -note.y - note.h, note.x + note.w, -note.y])], area: part?.body?.area ?? (shape ? (shape.max[0] - shape.min[0]) * (shape.max[1] - shape.min[1]) * 0.7 : note.w * note.h), thick: part?.thickness ?? 0, frame: Boolean(part && (this.holdsOthers(part) || this.flats.some(({ restsOn }) => restsOn === part.id))) };
   }
   /** The body that a note is over, so far from where it is, if it is `high` and would be inside it. */
   lidUnder(ids: string[], lead: string, dx: number, dy: number, high: number): string | undefined {
-    const lids = this.lidsFor(ids), lid = lids.length ? under(lids, this.planOn(lead), dx, dy) : undefined;
-    return lid && lid.top > high + 0.01 ? lid.id : undefined;
+    const lids = this.lidsFor(ids);
+    return lids.length ? under(lids, this.planOn(lead), dx, dy, high)?.id : undefined;
   }
   /**
-   * Where a hand brings notes when it points at a body, or takes them from one's top: by their level over the floor they would
-   * be behind it. `from`: where the first of them, `lead`, was taken hold of; `go`: how far they go when the hand goes so far
-   * (the grid, a straight way); `loose`: just so far, and nothing is pulled onto a top. → how far, and onto which body; null:
-   * there is none near.
+   * Where a hand brings notes when it points at a body, when the note would be inside one, or when it takes them from one's
+   * top: by their level over the floor they would be in it or behind it. `from`: where the first of them, `lead`, was taken
+   * hold of; `go`: how far they go when the hand goes so far (the grid, a straight way); `loose`: just so far, and nothing is
+   * pulled onto a top. → how far, and onto which body; null: there is none near.
    */
   onto(ids: string[], lead: string, sight: { from: V3; way: V3 }, rise: number, from: V3, go: (x: number, y: number) => P, loose: boolean): { by: P; on?: string } | null {
-    const lids = this.lidsFor(ids);
-    if (!lids.length) return null;
-    const plan = this.planOn(lead), { outline } = plan, base = this.baseOf(lead) ?? 0, hand = new Set(ids), grip: P = [from[0], from[1]];
+    const all = this.lidsFor(ids);
+    if (!all.length) return null;
+    const plan = this.planOn(lead), { outline } = plan, base = this.baseOf(lead) ?? 0, hand = new Set(ids);
     const to = (z: number) => { const at = onLevel(sight, from[2] + (z - base) * rise); return at && go(at[0] - from[0], at[1] - from[1]); };
+    const lay = all.find((lid) => Math.abs(lid.top - base) < 0.01 && touches(lid, outline, 0, 0)), stand = lay ? 0 : base, floor = to(stand), lids = all.filter((lid) => lid.top > stand + 0.01);
     // What lies on a body is over its top, too.
     let at = this.entries[this.index.get(pick([...this.targets()].filter(({ id }) => !this.entries[this.index.get(id)!].part!.noteIds.some((each) => hand.has(each))), sight, rise)?.id ?? "") ?? -1]?.part;
     while (at && !lids.some(({ id }) => id === at!.id)) at = this.parts.get(at.restsOn ?? "");
-    const aimed = lids.find((lid) => lid.id === at?.id && (!plan.frame || plan.area <= lid.area)), lay = lids.find((lid) => Math.abs(lid.top - base) < 0.01 && touches(lid, outline, 0, 0));
-    for (const lid of [aimed, lay]) {
+    const aimed = lids.find((lid) => lid.id === at?.id && (plan.area <= lid.area || (floor && isBeside(lid, plan, stand) && touches(lid, outline, ...floor) && !goesRound(lid, plan, ...floor))));
+    for (const lid of [aimed, lay, floor && under(lids, plan, ...floor, stand)]) {
       const by = lid && to(lid.top);
-      if (by && ((lid === aimed && !loose) || touches(lid, outline, ...by))) return { by: loose ? by : settled(lid, outline, by, grip), on: lid.id };
+      if (by && !goesRound(lid, plan, ...by) && ((lid !== lay || lid === aimed) && !loose || touches(lid, outline, ...by))) return { by: loose ? by : settled(lid, outline, by, [from[0], from[1]]), on: lid.id };
     }
-    const by = to(lay ? 0 : base), lid = by && under(lids, plan, ...by);
-    return by && (lid || lay) ? { by: lid && !loose && plan.area <= lid.area ? settled(lid, outline, by, grip) : by, on: lid?.id } : null;
+    return lay && floor ? { by: floor } : null;
   }
   private changeOf(part: Part): Change | undefined {
     if (this.changes.size) for (const id of part.noteIds) { const change = this.changes.get(id); if (change) return change; }

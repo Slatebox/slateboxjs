@@ -221,19 +221,20 @@ describe("a note let go over the top of a body", () => {
     expect(heights((await drop(plain(db(), low, on), ["frame", "on"], -750, 0)).after).frame[0]).toBe(0);
     expect(heights((await drop(plain(db(), low), ["frame"], -750, 0)).after).frame[0]).toBeCloseTo(high, 6);
   });
-  it("lies on the higher of two that it is over", async () => {
-    const tall = note("tall", 210, 0, 200, 260, { ...BARE, shape: DRAWN.cylinder, solidThickness: 300, solidForm: "cylinder" }), { after } = await drop(plain(db(), tall, note("in", 600, 100, 260, 60, BARE)), ["in"], -540, 0, undefined, { id: "in", on: "db" });
-    expect(heights(after).in[0]).toBe(300);
-  });
-  it("lies on it when any part of it would be inside it, and on the floor beside it", async () => {
+  it("lies on it with its middle over it, and on the floor beside it", async () => {
     const crate = db({ solidForm: "box" }), [box] = resolveSolids(plain(crate)).solids;
-    for (const [x, on] of [[-40, true], [-60, false], [190, true], [200, false]] as const) {
+    for (const [x, on] of [[-20, true], [-40, false], [160, true], [180, false]] as const) {
       const { after } = await drop(plain(crate, note("in", 600, 100, 60, 60, BARE)), ["in"], x - 600, 0);
       expect(heights(after).in[0], `at ${x}`).toBeCloseTo(on ? box.thickness : 0, 6);
     }
   });
+  it("goes under a raised one with room below it, and onto it when a hand points at it", async () => {
+    const slate = plain(db({ solidBase: 300 }), note("wide", 600, 100, 260, 60, BARE));
+    expect(heights((await drop(slate, ["wide"], -630, 0)).after).wide[0]).toBe(0);
+    expect(heights((await drop(slate, ["wide"], -630, 0, undefined, { id: "wide", on: "db" })).after).wide[0]).toBeCloseTo(300 + high, 6);
+  });
   it("brings all of it onto the top when there is room, and else the place it is held by", () => {
-    const lid = { id: "db", foot: flattenLoop([{ k: "A", a: [100, 0], b: [-100, 0], c: [0, 0], r: 100, ccw: true }, { k: "A", a: [-100, 0], b: [100, 0], c: [0, 0], r: 100, ccw: true }] as any, 0.25), top: 90, area: 40000 };
+    const lid = { id: "db", base: 0, outline: [], foot: flattenLoop([{ k: "A", a: [100, 0], b: [-100, 0], c: [0, 0], r: 100, ccw: true }, { k: "A", a: [-100, 0], b: [100, 0], c: [0, 0], r: 100, ccw: true }] as any, 0.25), top: 90, area: 40000 };
     const box = (w: number, h: number) => [[[0, 0], [w, 0], [w, h], [0, h]]] as any, [x, y] = settled(lid, box(60, 40), [60, 40], [10, 10]);
     for (const [px, py] of box(60, 40)[0]) expect(Math.hypot(px + x, py + y)).toBeLessThan(100);
     expect(settled(lid, box(60, 40), [-30, -20], [10, 10])).toEqual([-30, -20]);
