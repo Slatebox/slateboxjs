@@ -1287,16 +1287,30 @@ export class Slate {
    * a promise: the history takes it in once it has settled.
    */
   public async othersChange<T>(change: () => T | Promise<T>): Promise<T> {
+    // An undo is just drawing the slate: this change is made once the notes are there.
+    while (this.undoRedo?.drawing) await this.undoRedo.drawing.catch(() => {});
     const before = this.undoRedo?.beforeRemote?.() ?? null;
-    this._othersChange++;
-    let result: T;
+    const drawn = this.drawsForOthers();
     try {
-      result = await change();
+      return await change();
     } finally {
       this._othersChange--;
       this.undoRedo?.absorbRemote?.(before);
+      drawn();
     }
-    return result;
+  }
+
+  /** Under way while {@link othersChange} or {@link ownStep} draws: an undo waits for it. */
+  public othersDrawing: Promise<void> | null = null;
+
+  private drawsForOthers(): () => void {
+    this._othersChange++;
+    let done!: () => void;
+    const all: Promise<void> = Promise.all([this.othersDrawing, new Promise<void>((end) => { done = end; })]).then(() => {
+      if (this.othersDrawing === all) this.othersDrawing = null;
+    });
+    this.othersDrawing = all;
+    return done;
   }
 
   /**
@@ -1307,15 +1321,14 @@ export class Slate {
    */
   public async ownStep<T>(change: () => T | Promise<T>): Promise<T> {
     this.undoRedo?.beginOwnStep?.();
-    this._othersChange++;
-    let result: T;
+    const drawn = this.drawsForOthers();
     try {
-      result = await change();
+      return await change();
     } finally {
       this._othersChange--;
       this.undoRedo?.endOwnStep?.();
+      drawn();
     }
-    return result;
   }
 
   /** True while {@link othersChange} draws someone else's change: nothing it sends is this person's step. */

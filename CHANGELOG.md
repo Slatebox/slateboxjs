@@ -95,6 +95,9 @@
 
 ### Fixed
 
+- Undo and redo take back this person's own step only, also when others change the slate at that very moment: what the
+  room, an agent or a host still draws is laid first, what arrives while the undo is drawn is laid before the room is told,
+  and what the person changes themselves after pressing stays on top of it.
 - A board's card let go is seen where it lands. The last card of a column went behind the board's columns until something
   else on the board was drawn again.
 - Bottom-aligned words with their own line height that must shrink to fit a custom shape stay on the shape's bottom edge
