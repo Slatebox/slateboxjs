@@ -1290,27 +1290,25 @@ export class Slate {
     // An undo is just drawing the slate: this change is made once the notes are there.
     while (this.undoRedo?.drawing) await this.undoRedo.drawing.catch(() => {});
     const before = this.undoRedo?.beforeRemote?.() ?? null;
-    const drawn = this.drawsForOthers();
-    try {
-      return await change();
-    } finally {
-      this._othersChange--;
-      this.undoRedo?.absorbRemote?.(before);
-      drawn();
-    }
+    return this.drawForOthers(change, () => this.undoRedo?.absorbRemote?.(before));
   }
 
   /** Under way while {@link othersChange} or {@link ownStep} draws: an undo waits for it. */
-  public othersDrawing: Promise<void> | null = null;
+  public othersDrawing: Promise<unknown> | null = null;
 
-  private drawsForOthers(): () => void {
+  private drawForOthers<T>(change: () => T | Promise<T>, drawn: () => void): Promise<T> {
     this._othersChange++;
-    let done!: () => void;
-    const all: Promise<void> = Promise.all([this.othersDrawing, new Promise<void>((end) => { done = end; })]).then(() => {
-      if (this.othersDrawing === all) this.othersDrawing = null;
-    });
-    this.othersDrawing = all;
-    return done;
+    const work = (async () => {
+      try {
+        return await change();
+      } finally {
+        this._othersChange--;
+        drawn();
+        if (!this._othersChange) this.othersDrawing = null;
+      }
+    })();
+    if (this._othersChange) this.othersDrawing = Promise.allSettled([this.othersDrawing, work]);
+    return work;
   }
 
   /**
@@ -1321,14 +1319,7 @@ export class Slate {
    */
   public async ownStep<T>(change: () => T | Promise<T>): Promise<T> {
     this.undoRedo?.beginOwnStep?.();
-    const drawn = this.drawsForOthers();
-    try {
-      return await change();
-    } finally {
-      this._othersChange--;
-      this.undoRedo?.endOwnStep?.();
-      drawn();
-    }
+    return this.drawForOthers(change, () => this.undoRedo?.endOwnStep?.());
   }
 
   /** True while {@link othersChange} draws someone else's change: nothing it sends is this person's step. */
@@ -1467,52 +1458,30 @@ export class Slate {
     return Promise.race([built, patience]);
   }
 
+  /** `told` hears first whenever the view pans or zooms, then whoever heard before. */
+  private onView(told: () => void) {
+    const heard: any = (this.options.panZoom ??= {});
+    for (const name of ["onPan", "onZoom"]) {
+      const before = heard[name];
+      heard[name] = (view: any) => {
+        told();
+        before?.(view);
+      };
+    }
+  }
+
   /** Tell a host's bar over the selection when the view pans or zooms. */
   private setupFrameCallbacks() {
-    if (!this.options.panZoom) this.options.panZoom = {};
-    const pz = this.options.panZoom;
-    const onPan = pz.onPan;
-    const onZoom = pz.onZoom;
-    pz.onPan = (pan: any) => {
-      this.frameViewChanged();
-      onPan?.(pan);
-    };
-    pz.onZoom = (zoom: any) => {
-      this.frameViewChanged();
-      onZoom?.(zoom);
-    };
+    this.onView(() => this.frameViewChanged());
   }
 
   private setupCoordinateCallbacks() {
-    // Store original callbacks
-    const originalOnPan = this.options.panZoom?.onPan;
-    const originalOnZoom = this.options.panZoom?.onZoom;
-
-    // Set up callbacks that will update coordinates
-    if (!this.options.panZoom) {
-      this.options.panZoom = {};
-    }
-
-    this.options.panZoom.onPan = (pan: any) => {
-      this.updateCoordinateDisplay();
-      if (originalOnPan) {
-        originalOnPan(pan);
-      }
-    };
-
-    this.options.panZoom.onZoom = (zoom: any) => {
-      this.updateCoordinateDisplay();
-      if (originalOnZoom) {
-        originalOnZoom(zoom);
-      }
-    };
+    this.onView(() => this.updateCoordinateDisplay());
 
     // v1 contract: a completed pan broadcasts onCanvasMove
-    const originalOnPanEnd = this.options.panZoom.onPanEnd;
-    this.options.panZoom.onPanEnd = (evt: any) => {
-      if (originalOnPanEnd) {
-        originalOnPanEnd(evt);
-      }
+    const panZoom = this.options.panZoom!, originalOnPanEnd = panZoom.onPanEnd;
+    panZoom.onPanEnd = (evt: any) => {
+      originalOnPanEnd?.(evt);
       try {
         const pan = this.getPan();
         this.broadcast("onCanvasMove", {

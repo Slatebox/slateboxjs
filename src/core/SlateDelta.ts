@@ -54,6 +54,12 @@ function diffFields(before: Record<string, any>, after: Record<string, any>, ski
   return { set, unset };
 }
 
+function changedFields(fields: Record<string, any> | undefined, { set, unset }: FieldDelta): any {
+  const next: Record<string, any> = { ...fields, ...set };
+  for (const key of unset) delete next[key];
+  return next;
+}
+
 const emptyFields = (d: FieldDelta) => Object.keys(d.set).length === 0 && d.unset.length === 0;
 
 function byId(nodes: NodeJSON[]): Map<string, NodeJSON> {
@@ -71,7 +77,7 @@ export function diffSlates(before: SlateJSON, after: SlateJSON): SlateDelta | nu
   const was = byId(before?.nodes ?? []);
   const now = byId(after?.nodes ?? []);
   const added: NodeJSON[] = [];
-  const removed: string[] = [];
+  const removed = [...was.keys()].filter((id) => !now.has(id));
   const changed: NodeChange[] = [];
 
   for (const [id, node] of now) {
@@ -90,8 +96,6 @@ export function diffSlates(before: SlateJSON, after: SlateJSON): SlateDelta | nu
     if (emptyFields(fields) && links.set.length === 0 && links.removed.length === 0) continue;
     changed.push({ id, ...fields, links });
   }
-  for (const id of was.keys()) if (!now.has(id)) removed.push(id);
-
   if (emptyFields(options) && added.length === 0 && removed.length === 0 && changed.length === 0) return null;
   return { options, added, removed, changed };
 }
@@ -106,9 +110,7 @@ export function diffSlates(before: SlateJSON, after: SlateJSON): SlateDelta | nu
  *   record taken before the note existed stays without it.
  */
 export function applyDelta(record: SlateJSON, delta: SlateDelta): SlateJSON {
-  const options = { ...(record.options ?? {}) };
-  for (const [key, value] of Object.entries(delta.options.set)) options[key] = value;
-  for (const key of delta.options.unset) delete options[key];
+  const options = changedFields(record.options, delta.options);
 
   const removed = new Set(delta.removed);
   const changes = new Map(delta.changed.map((change) => [change.id, change]));
@@ -117,34 +119,25 @@ export function applyDelta(record: SlateJSON, delta: SlateDelta): SlateJSON {
   const nodes: NodeJSON[] = [];
   for (const node of record.nodes ?? []) {
     const id = idOf(node);
-    if (id != null && removed.has(id)) continue;
-    if (id != null && additions.has(id)) {
-      nodes.push(additions.get(id)!);
-      additions.delete(id);
+    // (a note without an id is in none of the three)
+    if (removed.has(id!)) continue;
+    if (additions.has(id!)) {
+      nodes.push(additions.get(id!)!);
+      additions.delete(id!);
       continue;
     }
-    const change = id != null ? changes.get(id) : undefined;
+    const change = changes.get(id!);
     let next = node;
     if (change) {
-      const nodeOptions = { ...(node.options ?? {}) };
-      for (const [key, value] of Object.entries(change.set)) nodeOptions[key] = value;
-      for (const key of change.unset) delete nodeOptions[key];
-      let links = linksOf(node);
-      if (change.links.set.length || change.links.removed.length) {
-        const gone = new Set(change.links.removed);
-        const replace = new Map(change.links.set.map((link) => [linkKey(link), link]));
-        links = links
-          .filter((link) => !gone.has(linkKey(link)))
-          .map((link) => {
-            const key = linkKey(link);
-            const updated = replace.get(key);
-            if (!updated) return link;
-            replace.delete(key);
-            return updated;
-          });
-        links.push(...replace.values());
-      }
-      next = { ...node, options: nodeOptions, relationships: { ...(node.relationships ?? {}), associations: links } };
+      // (a line set takes the place of the one it was, else it comes last)
+      const set = new Map(change.links.set.map((link) => [linkKey(link), link]));
+      const links = linksOf(node).filter((link) => !change.links.removed.includes(linkKey(link))).map((link) => {
+        const key = linkKey(link), now = set.get(key);
+        set.delete(key);
+        return now ?? link;
+      });
+      links.push(...set.values());
+      next = { ...node, options: changedFields(node.options, change), relationships: { ...node.relationships, associations: links } };
     }
     nodes.push(next);
   }
