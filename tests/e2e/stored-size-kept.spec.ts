@@ -63,6 +63,23 @@ test.describe("a meant size stands; other notes grow to their words as before", 
     expect(Number(r.named!.split("x")[1])).toBeGreaterThan(8);
   });
 
+  test("with a note of its own line height on the slate (ownLines.ts loaded), typing still grows a solid note without a real size", async ({ page }) => {
+    await setUp(page);
+    const r = await page.evaluate(async () => {
+      const slate = (window as any).__slate, wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+      const note = (id: string, text: string, y: number, width: number, height: number, more: any = {}) =>
+        ({ options: { id, text, x: 100, y, xPos: 100, yPos: y, width, height, fontSize: 16, vectorPath: "rectangle", ...more }, relationships: { associations: [] } });
+      await slate.loadJSON({ options: { id: "o" }, nodes: [note("lines", "Words with their own line height", 300, 200, 80, { lineHeight: 1.6 }), note("wall", "North wall", 100, 600, 8, { solidThickness: 60 })] });
+      await wait(2000);
+      const loaded = slate.nodes.one("wall").options.height;
+      slate.nodes.one("wall").setText("North wall, the long one beside the windows, with a door in the middle of it");
+      await wait(800);
+      return { loaded, typed: slate.nodes.one("wall").options.height };
+    });
+    expect(r.loaded).toBe(8);
+    expect(r.typed).toBeGreaterThan(8);
+  });
+
   test("a slate with a real size keeps every note's size, typing too; the same slate without one grows them as before", async ({ page }) => {
     await setUp(page);
     const r = await page.evaluate(async () => {
