@@ -14,8 +14,8 @@
   `drum` stays a look for a talk, so the files of slates with a real size stay as they were. `checkSolids` says first
   (`shape_chosen`) where a chosen body takes the place of the outline. A height
   given by hand, and a first real size (`rescaleOperations`), write down the body that stands.
-  In the view its words lie on its top, clear of what lies there (its icon, a note), and a note that is let go over it gets
-  its top as its height: it is never inside the body or behind it.
+  In the view its words lie on its top, clear of what lies there (its icon, a note), and a note gets its top as its height
+  when it is let go with its middle over the body, or where a hand points at it. Under a raised body with room it stays below.
 - `slateboxjs/solid/view`: the same slate in 3D on a page (`mountSolidView`), to turn, choose, move and make thicker, with
   teammates' pointers and an agent's suggestions. It presents too: `prepare`, `cast` and `shot` lift the notes off the slate,
   each in a body of its own (a cylinder as a drum, a drawing in relief, a picture as a card), and set them down on the flat
@@ -97,14 +97,11 @@
 
 ### Fixed
 
-<<<<<<< HEAD
 - Undo and redo take back this person's own step only, also when others change the slate at that very moment: what the
   room, an agent or a host still draws is laid first, what arrives while the undo is drawn is laid before the room is told,
   and what the person changes themselves after pressing stays on top of it. An undo that changes nothing sends nothing.
-=======
 - Copies of notes that were a group (Ctrl/Cmd+D, Ctrl/Cmd+V, `duplicateSelection`, `duplicate_nodes`) are a group of their
   own; they were in the group of the notes they came from. A copy of one note of a group is in none.
->>>>>>> f057e659 (docs(changelog): copies of a group, and what lies on a body)
 - A board's card let go is seen where it lands. The last card of a column went behind the board's columns until something
   else on the board was drawn again.
 - Bottom-aligned words with their own line height that must shrink to fit a custom shape stay on the shape's bottom edge
