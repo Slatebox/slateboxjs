@@ -6,6 +6,17 @@
 
 - `slateboxjs/solid`: a slate's notes as solids with thickness, holes and a real size, checked, and written as STEP, DXF,
   SVG, 3MF, STL, GLB, OBJ and USDZ. It needs no DOM, so it runs in a worker or on a server.
+- A note drawn as a cylinder or a box (three outlines: a front, and what is over and beside it) stands as one, in
+  `slateboxjs/solid`, in the view and in every file: `Solid.body`, `ViewPart.body`, and `shape` and `stands` on a checked part. A
+  cylinder is as wide as the short side of its drawing, and as high as it is drawn or as its thickness says. On a slate with a
+  real size it keeps the outline, and so does one with a hole or a note with words that goes past its foot, or one that lies on
+  its own group's note, unless `solid: { form }` says one of the new words `cylinder` and `box`. `slab` is the flat outline, and
+  `drum` stays a look for a talk, so the files of slates with a real size stay as they were. `checkSolids` says first
+  (`shape_chosen`) where a chosen body takes the place of the outline. A height
+  given by hand, and a first real size (`rescaleOperations`), write down the body that stands.
+  In the view its words lie on its top, clear of what lies there (its icon, a note), and a note gets its top as its height
+  when it is let go with its middle over the body, or where a hand points at it. Under a raised body with room it stays below.
+  The words of a drawn box lie in the middle of its top while nothing else is there.
 - `slateboxjs/solid/view`: the same slate in 3D on a page (`mountSolidView`), to turn, choose, move and make thicker, with
   teammates' pointers and an agent's suggestions. It presents too: `prepare`, `cast` and `shot` lift the notes off the slate,
   each in a body of its own (a cylinder as a drum, a drawing in relief, a picture as a card), and set them down on the flat
@@ -77,12 +88,35 @@
   browser's own and broke text on a path.
 - `slateboxjs/canvas` fetches Optimize Layout the first time it is asked for, so the notes move a moment later.
 
+- Guides while a note, or several, is turned by its rotate button, in the look of the drag guides: a dashed line through its
+  middle at 0, 45, 90 degrees and so on (with Shift at each 15), one on both notes where it is parallel or square to
+  another turned note in view, and one where an edge lines up. With `viewPort.snapToObjects` a pointer at speed is held
+  within 3 degrees of them; going slowly reaches every degree, and Alt or `viewPort.alignmentGuides: false` turns them off.
+- Two clicks or taps on the rotate button set a note to 0 degrees, as one undo step. Several notes turned as one are turned
+  back as one, so a row is a row again; notes tilted one by one are set upright where they stand. The 0 key does it too
+  (as Home does), and a selection's button now takes the arrow keys as one note's does.
+
 ### Fixed
 
+- Undo and redo take back this person's own step only, also when others change the slate at that very moment: what the
+  room, an agent or a host still draws is laid first, what arrives while the undo is drawn is laid before the room is told,
+  and what the person changes themselves after pressing stays on top of it. An undo that changes nothing sends nothing.
+- Copies of notes that were a group (Ctrl/Cmd+D, Ctrl/Cmd+V, `duplicateSelection`, `duplicate_nodes`) are a group of their
+  own; they were in the group of the notes they came from. A copy of one note of a group is in none.
 - A board's card let go is seen where it lands. The last card of a column went behind the board's columns until something
   else on the board was drawn again.
 - Bottom-aligned words with their own line height that must shrink to fit a custom shape stay on the shape's bottom edge
   again, and no longer reach past the shape.
+- The dots round a note that add a connected note no longer stay behind while the note turns or is resized. They go with the
+  first real move (a press or a click on the rotate button leaves them alone), no other note shows its own meanwhile, and
+  they come back when it is over, each beside its own side. The engine's own buttons over the note do the same. When a
+  teammate or an agent turns the note, its frame now turns along too. When they turn or move it while someone holds its
+  rotate button, the note, its frame and what takes its presses stay together; they came apart for good. The same goes for
+  a note deselected before the button is let go.
+- Several notes turned as one reach everybody with their angles. Teammates saw them move and stay upright until they opened
+  the slate again.
+- A click on the rotate button no longer turns the note by a degree. A teammate's turn past 180 degrees goes the short way.
+- A locked note shows no resize or rotate handles when it is selected again, and could be turned and resized by them.
 - Someone who opens a slate in a room keeps the notes a host saved after the room's last undo. They were gone from that
   person's screen, and from the slate at their next save, when the host stored the slate without its undo marker
   (`options.collabBaseline`). It takes a host that answers `onStoredNotes`; an undo says which notes it takes away

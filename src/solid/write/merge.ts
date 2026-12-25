@@ -1,5 +1,6 @@
 import { auditMesh } from "../audit";
-import { laid, needsMeshKernel, refuse } from "../mesh";
+import { needsMeshKernel, refuse } from "../mesh";
+import { laid } from "../meshes";
 import type { KernelMesh, MeshOptions, SolidModel } from "../types";
 
 export interface MeshNeeds { toleranceMm?: number; format?: string }

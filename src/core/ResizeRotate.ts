@@ -3,16 +3,23 @@ import "@svgdotjs/svg.resize.js";
 import type { Node } from "./Node";
 import { isSecondaryPress } from "./secondaryPress";
 import {
-  AngleReadout,
   ROTATE_CURSOR,
   SHIFT_STEP,
   clientPoint,
   createRotateKnob,
+  mayTurn,
   normalizeAngle,
-  rotationFromPointer,
+  plugsAway,
+  plugsBack,
+  pointerAngle,
+  sayAngle,
   snapAngle,
   updateRotateKnob,
+  withTurning,
 } from "./RotateKnob";
+import type { Turn } from "./turning";
+
+const isTouch = (e: any): boolean => typeof e?.type === "string" && e.type.startsWith("touch");
 
 /**
  * Compute the L-bracket polyline points for one svg.select.js resize handle.
@@ -77,8 +84,17 @@ export class ResizeRotate {
     angle: number;
     centre: { x: number; y: number };
     grab: { x: number; y: number };
+    /** The same grab on the screen, and when. */
+    at: { x: number; y: number };
+    t: number;
   };
-  private _readout = new AngleReadout();
+  // What the turn shows (turning.ts): from the press on, or once its code lands.
+  private _turn?: Turn;
+  private _lastFrame?: any;
+  // The press is on the knob; let go without a turn, it is a click there.
+  private _onKnob = false;
+  // What the release waits to do.
+  private _end?: () => void;
   // Escape cancelled the rotate: the plugin's remaining frames until release are ignored.
   private _cancelled = false;
   // Keyboard turns wait for the key's release (or a pause) to save, so a held arrow
@@ -124,7 +140,9 @@ export class ResizeRotate {
     // resizable or rotatable: it keeps the selection outline and loses the handles.
     // Ordinary notes take the unchanged path below.
     const slate: any = (this.node as any).slate;
-    const caps = slate?.governanceOf?.(this.node) || slate?.isHostNarrowed?.(this.node) ? slate.capabilitiesOf(this.node) : null;
+    // A locked note keeps its outline too, and loses its handles (Node.lock).
+    const caps = this.node.options?.isLocked ? { canResize: false, canRotate: false } :
+      slate?.governanceOf?.(this.node) || slate?.isHostNarrowed?.(this.node) ? slate.capabilitiesOf(this.node) : null;
     const canResize = !!this.options.resizeEnabled && caps?.canResize !== false;
     const canRotate = !!this.options.rotateEnabled && caps?.canRotate !== false;
 
@@ -135,7 +153,7 @@ export class ResizeRotate {
       // Make the whole group selectable / rotatable
       if (typeof element.select === "function") {
         element.select({
-          rotationPoint: caps ? canRotate : this.options.rotateEnabled,
+          rotationPoint: canRotate,
           // svg.select.js' default updateHandle divides by the distance between
           // adjacent handle points; when a transient/degenerate bbox makes points
           // coincide (or the screenCTM collapses), that divide-by-zero plots
@@ -158,9 +176,12 @@ export class ResizeRotate {
           createRot: createRotateKnob,
           updateRot: updateRotateKnob,
         });
-        if (caps ? canRotate : this.options.rotateEnabled) this.wireKnobKeyboard();
+        if (canRotate) this.wireKnobKeyboard();
       }
 
+      // Listen first: drawn again in mid-turn (somebody else moved or turned the note), the plugin repeats its last move
+      // at once, and unheard it would write that turn onto the shape itself, for good.
+      this.addEventListeners();
       // Attach resize capability (applies a transform on the group)
       if ((caps ? canResize || canRotate : this.options.resizeEnabled) && typeof element.resize === "function") {
         element.resize({
@@ -181,10 +202,9 @@ export class ResizeRotate {
         if (shape) shape.setAttribute("visibility", "hidden");
       }
 
-      // Add event listeners
-      this.addEventListeners();
-
       this.isActive = true;
+      // (the repeated move turned the note after its frame was drawn)
+      if (this._interacting) this.syncOverlay();
     } catch (error) {
       console.warn("Failed to enable resize/rotate:", error);
     }
@@ -248,7 +268,7 @@ export class ResizeRotate {
 
   /**
    * The knob is a keyboard control too: Tab reaches it, arrows turn the note by 1°
-   * (Shift: to the next 15°), Home puts it back to 0°. It handles its own keys so
+   * (Shift: to the next 15°), Home or 0 puts it back to 0°. It handles its own keys so
    * the canvas's arrow-key nudge never sees them.
    */
   private wireKnobKeyboard() {
@@ -258,13 +278,7 @@ export class ResizeRotate {
     el.setAttribute("tabindex", "-1");
     el.setAttribute("role", "slider");
     el.setAttribute("aria-label", "Rotate note");
-    el.setAttribute("aria-valuemin", "-180");
-    el.setAttribute("aria-valuemax", "180");
-    const sync = () => {
-      const a = normalizeAngle(this.node?.options.rotate?.rotationAngle ?? 0);
-      el.setAttribute("aria-valuenow", String(Math.round(a)));
-      el.setAttribute("aria-valuetext", `${Math.round(a)} degrees`);
-    };
+    const sync = () => sayAngle(el, this.node?.options.rotate?.rotationAngle ?? 0);
     sync();
     el.addEventListener("focus", () => {
       el.style.outline = "none";
@@ -305,17 +319,22 @@ export class ResizeRotate {
         next = e.shiftKey
           ? (dir > 0 ? Math.floor(current / SHIFT_STEP) + 1 : Math.ceil(current / SHIFT_STEP) - 1) * SHIFT_STEP
           : Math.round(current) + dir;
-      } else if (e.key === "Home") {
+      } else if (e.key === "Home" || (e.key === "0" && !e.ctrlKey && !e.metaKey && !e.altKey)) {
         next = 0;
       }
       if (next === null) return;
       e.preventDefault();
       e.stopPropagation();
-      this.previewKeyRotation(next);
+      if (!mayTurn(this.node?.slate, this.node)) return;
+      if (next !== current) {
+        // One press takes the plug dots along; a held key turns the note on and on: they are away until it is let go.
+        if (e.repeat) plugsAway(this.node);
+        this.previewKeyRotation(next);
+      }
       sync();
     });
     el.addEventListener("keyup", (e: KeyboardEvent) => {
-      if (/^Arrow|^Home$/.test(e.key)) this.commitKeyRotation();
+      if (/^Arrow|^Home$|^0$/.test(e.key)) this.commitKeyRotation();
     });
   }
 
@@ -345,10 +364,13 @@ export class ResizeRotate {
     if (!this._keyPending) return;
     this._keyPending = false;
     const node = this.node;
-    if (node) this.rotateTo(node.options.rotate?.rotationAngle ?? 0);
+    if (!node) return;
+    plugsBack(node);
+    this.rotateTo(node.options.rotate?.rotationAngle ?? 0);
+    this.showPlugs();
   }
 
-  /** Turn the note to an absolute angle as one finished step (keyboard). */
+  /** Turn the note to an absolute angle as one finished step (keyboard; the focused knob's own value says the angle). */
   public rotateTo(angle: number) {
     const node = this.node;
     if (!node) return;
@@ -358,7 +380,6 @@ export class ResizeRotate {
     const { slate } = node;
     this.broadcastBox("onNodeRotated");
     slate?.notifyNodeChanged(node);
-    (slate as any)?.announce?.(`Rotated to ${Math.round(a)} degrees`);
   }
 
   /** Tell the host the note's finished turn or size (a resize also carries its vector path). */
@@ -421,6 +442,10 @@ export class ResizeRotate {
     if (!this.isActive) return;
     // A keyboard turn still waiting for its key's release is saved first.
     this.commitKeyRotation();
+    // The keyboard is on the knob and the handles are drawn again at once: it goes on to the new knob.
+    const knob = this.knobElement();
+    if (knob && document.activeElement === knob)
+      queueMicrotask(() => document.activeElement === document.body && this.focusKnob());
 
     try {
       const element: any = this.target;
@@ -443,13 +468,19 @@ export class ResizeRotate {
   private addEventListeners() {
     this.target.on("beforeresize.resizerotate", (event: any) => {
       // A secondary press on a handle (a Mac's Control-press reaches here as button 1 to the plugin) never resizes
-      // or rotates: it is the context menu's.
-      if (isSecondaryPress(event.detail?.event?.detail?.event)) {
+      // or rotates: it is the context menu's. Nor does one on a note locked since its handles were drawn.
+      const gesture = event.detail?.event;
+      if (isSecondaryPress(gesture?.detail?.event) || this.node.options.isLocked || (gesture?.type === "rot" && !mayTurn(this.node.slate, this.node))) {
         event.preventDefault();
         return;
       }
+      // (a second click may come before the first one's release is dealt with)
+      this._end?.();
       this.finish();
       this._cancelled = false;
+      // A note still turning (a teammate's turn, a double click) is where it is going, once the hand is on it.
+      const { _turn: turning } = this.node as any;
+      if (turning) this.node.setRotation(turning.angle);
       const handler = event.detail.handler;
       const pointer = event.detail.event.detail.event;
       handler.preserveAspectRatio = Boolean(
@@ -466,27 +497,38 @@ export class ResizeRotate {
         localX: box.x,
         localY: box.y,
       };
-      this._rot = undefined;
-      if (event.detail.event?.type === "rot") {
-        const grabClient = clientPoint(pointer);
-        const grab = grabClient && this.toWorld(grabClient);
-        if (grab) {
-          this._rot = {
-            angle: o.rotate?.rotationAngle ?? 0,
+      this._rot = this._lastFrame = undefined;
+      if ((this._onKnob = event.detail.event?.type === "rot")) {
+        const at = clientPoint(pointer);
+        const grab = at && this.toWorld(at);
+        if (at && grab) {
+          const rot = (this._rot = {
+            angle: this._start.angle,
             centre: { x: (o.x ?? 0) + (o.width ?? 0) / 2, y: (o.y ?? 0) + (o.height ?? 0) / 2 },
             grab,
-          };
+            at,
+            t: pointer.timeStamp,
+          });
+          withTurning((m) => {
+            if (this._rot !== rot) return;
+            this._turn = new m.Turn(this.node.slate, [this.node], rot.centre, at, rot.t);
+            // (it landed after the first moves: the guides show without another one)
+            if (!this._lastFrame) return;
+            this.turnWith(this._lastFrame);
+            this.syncOverlay();
+          });
         }
         // Hold the rotate cursor on the whole page until release, so it does not
         // flicker when the pointer leaves the knob.
         document.documentElement.style.cursor = ROTATE_CURSOR;
         window.addEventListener("keydown", this.onGestureKey, true);
-        this.knobElement()?.setAttribute("data-state", "active");
-        (this.knobElement() as any)?.__paintKnob?.();
+        const knob = this.knobElement() as any;
+        knob?.setAttribute("data-state", "active");
+        if (knob) knob.__twice = false;
+        knob?.__paintKnob?.();
       }
       this._interacting = true;
       this._didRotate = this._didResize = false;
-      this.node.disableConnectionHandles();
       // svg.select gives resize its screen-overlay points. The plugin scales a
       // local box around the opposite handle, so that anchor must be local too.
       const points = this.target
@@ -499,37 +541,24 @@ export class ResizeRotate {
     });
     this.target.on("resize.resizerotate", (event: any) => {
       const { box, angle, eventType } = event.detail ?? {};
-      if (this._cancelled) {
-        event.preventDefault(); // Escape ended this gesture; ignore it until release.
-        return;
-      }
-      const start = this._start;
-      if (!start || !box) return;
+      if (!box) return;
       event.preventDefault(); // Slatebox owns the write; the plugin computes the gesture.
+      const start = this._start;
+      // Ended by Escape, or by the note put away: nothing more until the release.
+      if (this._cancelled || !start) return;
+      // A press on the knob is no turn until the pointer leaves the spot: clicks never turn a note by a degree.
+      const raw = event.detail?.event;
+      if (eventType === "rot" && !this._didRotate && this._rot) {
+        const p = clientPoint(raw), { at } = this._rot;
+        if (p && Math.hypot(p.x - at.x, p.y - at.y) < (isTouch(raw) ? 8 : 3)) return;
+      }
       // A host's bar over the selection steps aside until the gesture ends.
       (this.node.slate as any)?.frameGestureStart?.("resize");
+      // So do the plug dots and the engine's own buttons, which do not move with the note: now and not on the press, so
+      // that a click never makes them blink. finish() brings them back round the note as it then lies.
+      plugsAway(this.node);
       if (eventType === "rot") {
-        // Slatebox works out the absolute angle from the pointer and the note's
-        // centre (exact, any start position, Shift = 15° steps, touch sticks to
-        // right angles). The plugin's incremental angle is the fallback only.
-        const raw = event.detail?.event;
-        const client = clientPoint(raw);
-        const p = client && this.toWorld(client);
-        let next: number | null = null;
-        if (this._rot && p) {
-          next = rotationFromPointer(this._rot.angle, this._rot.centre, this._rot.grab, p, {
-            shift: !!raw?.shiftKey,
-            coarse: typeof raw?.type === "string" && raw.type.startsWith("touch"),
-          });
-        } else if (Number.isFinite(angle) && angle) {
-          next = snapAngle((this.node.options.rotate?.rotationAngle ?? 0) + angle);
-        }
-        if (next === null) return;
-        this._didRotate = true;
-        if (next !== (this.node.options.rotate?.rotationAngle ?? 0))
-          this.node.applyInteractionRotation(next);
-        if (client)
-          this._readout.show(next, client.x, client.y, typeof raw?.type === "string" && raw.type.startsWith("touch"));
+        if (!this.turnWith(raw, angle)) return;
         this.options.onRotate?.(event);
       } else {
         this._didResize = true;
@@ -567,6 +596,28 @@ export class ResizeRotate {
   }
 
   /**
+   * One frame of a turn: the absolute angle from the pointer and the note's centre (exact, any start position; held at
+   * the guides, see turning.ts; Shift = 15° steps, touch sticks to right angles). The plugin's incremental `angle` is
+   * the fallback only. Returns whether there was an angle to turn to.
+   */
+  private turnWith(raw: any, angle?: number): boolean {
+    const client = clientPoint(raw), p = client && this.toWorld(client), rot = this._rot;
+    const now = this.node.options.rotate?.rotationAngle ?? 0;
+    const coarse = isTouch(raw);
+    let next: number;
+    if (rot && client && p) {
+      const to = pointerAngle(rot.angle, rot.centre, rot.grab, p);
+      next = this._turn ? this._turn.angle(to, raw, client, coarse) : snapAngle(to, { shift: !!raw.shiftKey, coarse });
+      this._lastFrame = raw;
+    } else if (Number.isFinite(angle) && angle) next = snapAngle(now + angle);
+    else return false;
+    this._didRotate = true;
+    if (next !== now) this.node.applyInteractionRotation(next);
+    if (client) this._turn?.show(next, client, coarse);
+    return true;
+  }
+
+  /**
    * Escape while rotating: put the note back at its start angle and end the gesture
    * without saving (the canvas does not also deselect).
    */
@@ -578,8 +629,9 @@ export class ResizeRotate {
     const startAngle = this._rot.angle;
     this._cancelled = true;
     this._didRotate = this._didResize = false;
-    if (node && (node.options.rotate?.rotationAngle ?? 0) !== startAngle) {
+    if (node) {
       node.applyInteractionRotation(startAngle);
+      plugsBack(node);
       node.finalizeInteraction();
       node.slate?.notifyNodeChanged(node);
     }
@@ -587,31 +639,41 @@ export class ResizeRotate {
     (node?.slate as any)?.announce?.("Rotate cancelled");
   };
 
-  private scheduleFinish = () => {
+  private scheduleFinish = (e?: Event) => {
     // The release after an Escape: once the plugin's last frame has gone by, the
     // next gesture is live again.
     if (this._cancelled) setTimeout(() => (this._cancelled = false), 0);
     if (!this._interacting) return;
     clearTimeout(this._endTimer);
     // svg.resize emits a final size update from its own mouseup listener.
-    this._endTimer = setTimeout(() => this.finish(), 0);
+    const end = (this._end = () => {
+      const { node, _rot: rot } = this, knob = this.knobElement();
+      const click = rot && this._onKnob && !this._didRotate && e && e.type !== "touchcancel";
+      this.finish();
+      // Let go where it was pressed: a click, the second of which straightens the note.
+      if (click) withTurning((m) => m.tapped(node.slate, [node], knob, rot.at, rot.t, isTouch(e)));
+    });
+    this._endTimer = setTimeout(end, 0);
   };
 
   private finish() {
     clearTimeout(this._endTimer);
+    this._end = undefined;
     if (!this._interacting) return;
     this._interacting = false;
     window.removeEventListener("keydown", this.onGestureKey, true);
     this._start = undefined;
     this._rot = undefined;
-    this._readout.hide();
-    if (typeof document !== "undefined") document.documentElement.style.cursor = "";
+    this._turn?.end();
+    this._turn = undefined;
+    document.documentElement.style.cursor = "";
     const knob = this.knobElement();
     if (knob?.getAttribute("data-state") === "active") {
       knob.removeAttribute("data-state");
       (knob as any).__paintKnob?.();
     }
     const { options, slate } = this.node;
+    plugsBack(this.node);
     if (this._didRotate || this._didResize) {
       this.node.finalizeInteraction();
       if (this._didRotate)
@@ -620,14 +682,22 @@ export class ResizeRotate {
       // A frame grown round notes goes behind them (core/frameLayer.ts).
       (slate as any)?.keepFramesBehind?.({ persist: true });
     }
-    if (slate?.getSelectedNodes().includes(this.node))
-      this.node.enableConnectionHandles();
+    this.showPlugs();
     this._didRotate = this._didResize = false;
     (slate as any)?.frameGestureEnd?.("resize");
   }
 
+  /** The plug dots of the one selected note, round it as it lies now. */
+  private showPlugs() {
+    const selected = this.node.slate?.getSelectedNodes();
+    if (selected?.length === 1 && selected[0] === this.node) this.node.enableConnectionHandles();
+  }
+
   private removeEventListeners() {
     this.target.off(".resizerotate");
+    // The plugin goes on with a press until its release, also when the note is put away meanwhile (deselected, Escape
+    // twice): unheard, it would turn or size the shape itself, for good.
+    this.target.on("resize.resizerotate", (event: any) => event.preventDefault());
     window.removeEventListener("mouseup", this.scheduleFinish);
     window.removeEventListener("touchend", this.scheduleFinish);
     window.removeEventListener("touchcancel", this.scheduleFinish);

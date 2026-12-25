@@ -371,6 +371,13 @@ export class Collab {
     return this.applying ?? Promise.resolve();
   }
 
+  /** Resolves once nothing others changed is being drawn here: the room's packages, a run (Slate.othersChange), a slate that loads. */
+  public async whenLaid(): Promise<void> {
+    // (none of the three ever fails; more may have come while the last were waited for)
+    let wait;
+    while ((wait = this.applying ?? (this.slate as any)?.othersDrawing ?? (this.slate as any)?.whenBuilt?.())) await wait;
+  }
+
   /** The slate just before packages from the room are applied, for the undo history (see afterRemote). */
   private beforeRemote(): unknown {
     try {

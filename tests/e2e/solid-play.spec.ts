@@ -3,13 +3,14 @@
 //
 //   npx playwright test solid-play --project=chromium                       a few fixed seeds, about a minute
 //   PLAY_SEED=41 npx playwright test solid-play -g random --project=chromium      one seed again
+//   PLAY_BODIES=1: with half of the notes standing as cylinders and boxes, beside any of these
 //   PLAY_CASE='{"slate":...,"steps":...}' npx playwright test solid-play -g random --project=chromium   the short list a failure prints
 //      (PLAY_SHOTS=folder: a picture after every step of it)
 //   PLAY_MINUTES=20 [PLAY_LANES=4] [PLAY_FROM=1000] [PLAY_OUT=folder] npx playwright test solid-play -g random --project=chromium --workers=4   the long one: goes on after a finding, writes each to PLAY_OUT
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { slateOf, stepsOf } from "../harness/solid-view/playbook.mjs";
+import { slateOf as plainOf, standing, stepsOf } from "../harness/solid-view/playbook.mjs";
 import { Player, tell, type Case, type Step, type Wonky } from "../harness/solid-view/player";
 
 test.use({ viewport: { width: 1200, height: 800 }, hasTouch: true, launchOptions: async ({ browserName }, use) => { await use(browserName === "chromium" ? { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {}); } });
@@ -57,7 +58,8 @@ named("a small note on the floor stays there when a raised one is dragged over i
 // ─── Random play ─────────────────────────────────────────────────────
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
-const { PLAY_SEED, PLAY_CASE, PLAY_MINUTES, PLAY_FROM, PLAY_OUT, PLAY_LANES, PLAY_SHOTS } = process.env, minutes = Number(PLAY_MINUTES) || 0;
+const { PLAY_BODIES, PLAY_SEED, PLAY_CASE, PLAY_MINUTES, PLAY_FROM, PLAY_OUT, PLAY_LANES, PLAY_SHOTS } = process.env, minutes = Number(PLAY_MINUTES) || 0;
+const slateOf = (seed: number, bodies = Boolean(PLAY_BODIES)) => (bodies ? standing(seed, plainOf(seed)) : plainOf(seed));
 
 if (minutes) for (const lane of Array.from({ length: Number(PLAY_LANES) || 1 }, (_, i) => i)) test(`random play, the long one, hand ${lane + 1}`, async ({ page }) => {
   test.setTimeout((minutes * 3 + 12) * 60_000);
@@ -97,9 +99,9 @@ if (minutes) for (const lane of Array.from({ length: Number(PLAY_LANES) || 1 }, 
   console.log(`${seeds} slates, ${steps} steps in ${minutes} minutes: ${known.size} kinds of findings\n` + [...known.values()].map((each) => `- ${each.key} (${each.times} x, seeds ${each.seeds.join(" ")}): ${each.what}\n${each.short ?? ""}`).join("\n"));
   expect([...known.keys()]).toEqual([]);
 });
-else for (const seed of PLAY_CASE ? [0] : PLAY_SEED ? PLAY_SEED.split(/[ ,]+/).map(Number) : SEEDS) test(`random play, ${PLAY_CASE ? "a case" : `seed ${seed}`}`, async ({ page }) => {
+else for (const [seed, bodies] of PLAY_CASE ? [[0, false] as const] : PLAY_SEED ? PLAY_SEED.split(/[ ,]+/).map((each) => [Number(each), Boolean(PLAY_BODIES)] as const) : [...SEEDS.map((seed) => [seed, false] as const), ...SEEDS.map((seed) => [seed, true] as const)]) test(`random play, ${PLAY_CASE ? "a case" : `seed ${seed}${bodies ? ", with cylinders and boxes" : ""}`}`, async ({ page }) => {
   test.setTimeout(150_000);
-  const slate = PLAY_CASE ? null : slateOf(seed), one: Case = PLAY_CASE ? JSON.parse(PLAY_CASE) : { slate, steps: stepsOf(seed, slate) }, player = new Player(page);
+  const slate = PLAY_CASE ? null : slateOf(seed, bodies), one: Case = PLAY_CASE ? JSON.parse(PLAY_CASE) : { slate, steps: stepsOf(seed, slate) }, player = new Player(page);
   await player.start();
   // (a case can be looked at: a picture after every step)
   let shots = 0;
@@ -108,6 +110,6 @@ else for (const seed of PLAY_CASE ? [0] : PLAY_SEED ? PLAY_SEED.split(/[ ,]+/).m
   if (!all.length) { expect(done, "it did something").toBeGreaterThanOrEqual(PLAY_CASE ? 0 : 5); return; }
   await page.screenshot({ path: test.info().outputPath("wonky.png") });
   const [{ check, what, step }] = all, less = PLAY_CASE ? one : await player.shorten(one, check, step);
-  throw new Error(`${PLAY_CASE ? "" : `seed ${seed}, `}step ${step}: ${check}: ${what}\nall: ${all.map((each) => `${each.step} ${each.check}: ${each.what}`).join("\n     ")}\nthe shortest way there:\n${tell(less)}\nagain: PLAY_SEED=${seed}, or\n${again(less)}`);
+  throw new Error(`${PLAY_CASE ? "" : `seed ${seed}, `}step ${step}: ${check}: ${what}\nall: ${all.map((each) => `${each.step} ${each.check}: ${each.what}`).join("\n     ")}\nthe shortest way there:\n${tell(less)}\nagain: ${bodies ? "PLAY_BODIES=1 " : ""}PLAY_SEED=${seed}, or\n${again(less)}`);
 });
 

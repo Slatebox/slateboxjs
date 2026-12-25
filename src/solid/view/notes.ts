@@ -60,7 +60,7 @@ export function readNote(node: StoredNode): NoteLook {
 }
 
 /** Node.isCustomShape's test. */
-const isCustom = (o: Record<string, any>) => o.shape === "custom" && /^[Mm]/.test(String(o.vectorPath || "").trim())
+export const isCustom = (o: Record<string, any>) => o.shape === "custom" && /^[Mm]/.test(String(o.vectorPath || "").trim())
   && (o.fillRule === "evenodd" || o.fillRule === "nonzero" || o.textBox !== undefined || Boolean(o.shapeRef));
 
 const boxes = new Map<string, Box | null>();
@@ -90,18 +90,18 @@ function room(shape: string): number {
 
 type Pen = Pick<CanvasRenderingContext2D, "measureText"> & { font: string };
 
-/** A note's words, laid out as the canvas lays them out; null when it has none to show. */
-export function layWords(note: NoteLook, pen: Pen | null): Words | null {
+/** A note's words, laid out as the canvas lays them out; null when it has none to show. `within`: in this place of its box, not the one its shape leaves. */
+export function layWords(note: NoteLook, pen: Pen | null, within?: Box): Words | null {
   const o = note.options;
   if (!note.text.trim() || o.svgContent || num(o.textOpacity, 1) <= 0) return null;
   // Words with nothing round them never shrink to a low box: the canvas makes the box as high as they need, downward (Node.fitHeightToText).
   const bare = !note.grown && !note.border && !note.rich && /^(none|transparent)?$/.test(note.fill) && !isCustom(o);
   const custom = isCustom(o), share = room(String(o.shape || "rectangle"));
   const full: Box = { x: 0, y: 0, w: note.w, h: note.h };
-  const area = custom
+  const area = within ?? (custom
     ? inset(o, (({ x, y, w, h }) => ({ x: x * note.w, y: y * note.h, w: w * note.w, h: h * note.h }))(textBoxOf(o)))
-    : inset(o, { x: (note.w * (1 - share)) / 2, y: (note.h * (1 - share)) / 2, w: note.w * share, h: note.h * share });
-  const place = custom ? area : inset(o, full);
+    : inset(o, { x: (note.w * (1 - share)) / 2, y: (note.h * (1 - share)) / 2, w: note.w * share, h: note.h * share }));
+  const place = within || custom ? area : inset(o, full);
   const size = num(o.fontSize, DEFAULT_NOTE_STYLE.fontSize) || DEFAULT_NOTE_STYLE.fontSize, family = String(o.fontFamily || DEFAULT_NOTE_STYLE.fontFamily);
   const wide = Math.max(24, area.w - 14), styles: any[] | null = Array.isArray(o.textLines) && o.textLines.some((l: any) => l && typeof l === "object") ? o.textLines : null;
   const leading = lineHeightOf(o);

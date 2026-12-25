@@ -495,3 +495,18 @@ describe("add_nodes photo: one picture note at an exact point, or beside the sla
     expect(both.errors.join(" ")).toMatch(/photo note, so it takes no media/);
   });
 });
+
+describe("copies of a group", () => {
+  const start = () => { const s = slate(); s.nodes[0].options.groupId = "g"; s.nodes[1].options.groupId = "g"; return s; };
+  const copy = (target: Record<string, unknown>) => applyPlanToJSON(start(), { message: "Done.", operations: [{ kind: "duplicate_nodes", target }] } as any, { idFactory: ids("a2", "b2", "c2") } as any) as any;
+  const groups = ({ slate: { nodes } }: any) => Object.fromEntries(nodes.map(({ options }: any) => [options.id, options.groupId]));
+  it("are a group of their own, named the same when it is run again", () => {
+    const done = copy({ ids: ["a", "b", "c"] });
+    expect(groups(done)).toEqual({ a: "g", b: "g", c: undefined, a2: "a2", b2: "a2", c2: undefined });
+    expect(applyPlanToJSON(start(), done.materializedPlan, { replay: true, userMessage: "copy it" } as any).slate.nodes).toEqual(done.slate.nodes);
+  });
+  it("one of them alone is in none", () => {
+    const { a2, ...others } = groups(copy({ ids: ["a"] }));
+    expect([a2, others]).toEqual([undefined, { a: "g", b: "g", c: undefined }]);
+  });
+});

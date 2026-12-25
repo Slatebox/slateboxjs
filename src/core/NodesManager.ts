@@ -1,4 +1,5 @@
 import { Node, NodeOptions } from './Node'
+import { newNoteId } from '../utils'
 import type { Slate } from './Slate'
 import { notePos } from './notePos'
 
@@ -22,7 +23,7 @@ export class NodesManager {
   public add(options: Partial<NodeOptions> = {}): Node {
     // Ensure we have an ID
     if (!options.id) {
-      options.id = this.generateId()
+      options.id = newNoteId() + '_' + Date.now()
     }
 
     // Check if node with this ID already exists
@@ -335,10 +336,6 @@ export class NodesManager {
     // Prefer the exact association id so a peer removes only the intended
     // parallel edge; fall back to childId (removes all edges to that child).
     (parent as any).relationships?.removeAssociation(id || childId);
-  }
-
-  private generateId(): string {
-    return 'node_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now()
   }
 
   public count(): number {

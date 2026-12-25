@@ -7,16 +7,16 @@
 import { auditMesh } from "./audit";
 import { loopArea } from "./geom";
 import { SolidRefusal } from "./refusal";
-import { boxesMeet, boxOf, loopLength, relation, surrounds } from "./loops";
+import { boxesMeet, loopLength, relation, surrounds } from "./loops";
 import { areaOf, inside, noded, outlineOf, ringOf, ringsOf, snap, turned, type Ring } from "./rings";
 import { triangulate } from "./triangulate";
 import type { Kernel, KernelMesh, Loop, MeshOptions, P, Region, Solid, SolidMesh, SolidModel, StopCode } from "./types";
 import { extentOf, volumeOf } from "./volume";
 import { TOO_MANY, tooMuchIn } from "./words";
-import { spend, TOO_MUCH, within } from "./work";
+import { TOO_MUCH, within } from "./work";
 
 /** Slate units: heights closer than this are one height. */
-const LEVEL = 1e-6;
+export const LEVEL = 1e-6;
 /** How finely curves are cut at most: past rooms at 10 mm a unit nobody sees the difference, and a file would only grow. */
 const FINEST = 0.002;
 
@@ -129,24 +129,26 @@ function middle(points: P[], triangles: Uint32Array): P {
 // ─── The last check ──────────────────────────────────────────────────
 
 /** A mesh, the solid with the same short sides for its curves (bent: it has some), and how much its volume may be off that one's. */
-interface Made { mesh: Raw; solid: Solid; off: number; volume: number; bent: boolean }
+export interface Made { mesh: Raw; solid: Solid; off: number; volume: number; bent: boolean }
 
 /** No file is made: which notes, and what to do. */
 export const refuse = (solids: Array<Pick<Solid, "name" | "noteIds">>, message: string, code: StopCode = "too_complex"): never => {
   throw new SolidRefusal([{ code, level: "stop", noteIds: [...new Set(solids.flatMap(({ noteIds }) => noteIds))], message }]);
 };
-const tooMany = (solids: Solid[]) => refuse(solids, solids.length > 1 ? TOO_MANY : tooMuchIn(`“${solids[0].name}”`));
-const tooClose = (solid: Solid) => refuse([solid], `“${solid.name}” can't be made exactly: some of its edges lie too close to each other. Move the hole or the note nearest an edge.`);
+export const tooMany = (solids: Solid[]) => refuse(solids, solids.length > 1 ? TOO_MANY : tooMuchIn(`“${solids[0].name}”`));
+export const tooClose = (solid: Solid) => refuse([solid], `“${solid.name}” can't be made exactly: some of its edges lie too close to each other. Move the hole or the note nearest an edge.`);
 
 /** What one mesh may take (work.ts), and how many cuts the kernel makes in one solid, at some 3 ms each. */
-const MOST_WORK = 1e8, MOST_CUTS = 2000;
+const MOST_WORK = 1e8;
+/** The most cuts one solid, or one file, is worked out with. */
+export const MOST_CUTS = 2000;
 /** What `task` gives, with a fresh allowance of work; when it takes more, no file is made of `solids`. */
-const inTime = <T>(solids: Solid[], task: () => T): T => (within(MOST_WORK, () => ({ is: task() })) ?? tooMany(solids)).is;
+export const inTime = <T>(solids: Solid[], task: () => T): T => (within(MOST_WORK, () => ({ is: task() })) ?? tooMany(solids)).is;
 
 /** Slate units: how far a place in a mesh may be from the one its outline gives. */
 const EXACT = 1e-6;
 /** The most a mesh may be off the volume of its outlines: its whole surface moved by EXACT. A hole of 2 units, the smallest note, is a hundred times that. */
-const slack = ({ regions, pockets, crossCuts, thickness }: Pick<Solid, "regions" | "pockets" | "crossCuts" | "thickness">) => EXACT * [...regions, ...pockets.map((pit) => pit.region), ...crossCuts.map((cut) => cut.region)].reduce((sum, { outer, holes }) =>
+export const slack = ({ regions, pockets, crossCuts, thickness }: Pick<Solid, "regions" | "pockets" | "crossCuts" | "thickness">) => EXACT * [...regions, ...pockets.map((pit) => pit.region), ...crossCuts.map((cut) => cut.region)].reduce((sum, { outer, holes }) =>
   sum + 2 * Math.abs(loopArea(outer)) + thickness * [outer, ...holes].reduce((long, each) => long + loopLength(each), 0), 1);
 
 /** The solid with the sides its mesh has; null when they are not the outlines'. */
@@ -183,7 +185,7 @@ function direct(solid: Solid, tolerance: number): Made | null {
   return null;
 }
 
-const noKernel = (name: string) => Object.assign(new Error(`"${name}" needs the 3D kernel: pass one from loadKernel().`), { name: "NeedsKernel" });
+export const noKernel = (name: string) => Object.assign(new Error(`"${name}" needs the 3D kernel: pass one from loadKernel().`), { name: "NeedsKernel" });
 /** Whether something here was refused only because it was given no kernel. */
 export const needsMeshKernel = (error: unknown): boolean => (error as Error)?.name === "NeedsKernel";
 
@@ -261,26 +263,10 @@ export function faceNormals(positions: ArrayLike<number>, indices: ArrayLike<num
   return out;
 }
 
-/** Pairs of solids, by their place in the list, that share some space; with `touching`, also those that only touch (false). */
-function meeting(parts: Made[], tolerance: number, touching = false): Array<[a: number, b: number, share: boolean]> {
-  const out: ReturnType<typeof meeting> = [], sorted = parts.map(({ solid, bent }, i) => ({ i, solid, bent, box: boxOf(solid.regions) })).filter(({ solid }) => solid.regions.length).sort((a, b) => a.box[0] - b.box[0]);
-  sorted.forEach(({ i, solid: a, bent, box }, n) => {
-    for (let k = n + 1; k < sorted.length && sorted[k].box[0] <= box[2] + LEVEL; k++) {
-      const { i: j, solid: b, bent: other, box: next } = sorted[k], shared = Math.min(a.base + a.thickness, b.base + b.thickness) - Math.max(a.base, b.base);
-      if ((touching ? shared < -LEVEL : shared <= LEVEL) || !boxesMeet(box, next, LEVEL)) continue;
-      spend(1000);
-      // Sides of one curve cut in two ways run over each other a little.
-      const share = shared > LEVEL && relation(a.regions, b.regions, bent || other ? tolerance * 1.5 : LEVEL).overlap;
-      if (share || (touching && (({ overlap, clear }) => overlap || !clear)(relation(a.regions, b.regions, LEVEL)))) out.push([Math.min(i, j), Math.max(i, j), share]);
-    }
-  });
-  return out;
-}
-
-const named = (solid: Solid, mesh: Raw): SolidMesh => ({ id: solid.id, name: solid.name, color: solid.color, ...mesh });
+export const named = (solid: Solid, mesh: Raw): SolidMesh => ({ id: solid.id, name: solid.name, color: solid.color, ...mesh });
 
 /** One solid as a mesh that holds what its outlines say. Throws SolidRefusal where none does. */
-function made(model: SolidModel, solid: Solid, { toleranceMm, kernel }: MeshOptions, drawn = false): Made {
+export function made(model: SolidModel, solid: Solid, { toleranceMm, kernel }: MeshOptions, drawn = false): Made {
   const tolerance = meshTolerance(model.space, toleranceMm), plain = inTime([solid], () => direct(solid, tolerance));
   if (plain) return plain;
   if (!kernel) throw noKernel(solid.name);
@@ -297,31 +283,3 @@ function made(model: SolidModel, solid: Solid, { toleranceMm, kernel }: MeshOpti
 }
 /** One solid of the model on its own, whatever else stands where it does: what the view draws. */
 export const meshSolid = (model: SolidModel, solid: Solid, options: MeshOptions = {}): SolidMesh => named(solid, made(model, solid, options, true).mesh);
-
-/** Every solid, and for each the later ones that take some of its place, with what its volume then is. */
-export function laid(model: SolidModel, options: MeshOptions, touching = false) {
-  const parts = model.solids.map((solid) => made(model, solid, options)), later = new Map<number, Made[]>();
-  return inTime(model.solids, () => {
-    const pairs = meeting(parts, meshTolerance(model.space, options.toleranceMm), touching);
-    if (pairs.length > MOST_CUTS) tooMany(model.solids);
-    for (const [i, j, share] of pairs) if (share) later.set(i, [...(later.get(i) ?? []), parts[j]]);
-    if (pairs.length && !options.kernel) throw noKernel(model.solids[pairs[0][0]].name);
-    return {
-      meets: pairs.length > 0,
-      parts: parts.map((part, i) => {
-        const over = later.get(i) ?? [], want = over.length ? volumeOf(part.solid, over.map(({ solid }) => solid)) : part.volume;
-        return { ...part, over, want, off: [part, ...over].reduce((sum, { solid, off }) => sum + off + slack(solid), 0) };
-      }),
-    };
-  });
-}
-
-/**
- * One closed mesh per solid, in the order of model.solids. Throws when the model needs a kernel and none is given. Where
- * solids overlap, the one painted later keeps the place; one with nothing left has no triangles.
- */
-export const meshSolids = (model: SolidModel, options: MeshOptions = {}): SolidMesh[] => laid(model, options).parts.map(({ mesh, solid, over, want, off }) => {
-  const left = over.length ? finish(options.kernel!.subtract(mesh, over.map((other) => other.mesh)), snap(solid.base + solid.thickness)) : mesh, { ok, volume } = auditMesh(left);
-  if ((left.indices.length && !ok) || !(Math.abs(volume - want) <= off)) tooClose(solid);
-  return named(solid, left);
-});

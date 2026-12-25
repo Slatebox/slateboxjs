@@ -29,7 +29,10 @@ export declare class ResizeRotate {
     private _endTimer?;
     private _start?;
     private _rot?;
-    private _readout;
+    private _turn?;
+    private _lastFrame?;
+    private _onKnob;
+    private _end?;
     private _cancelled;
     private _keyCommitTimer?;
     private _keyPending;
@@ -52,7 +55,7 @@ export declare class ResizeRotate {
     private knobElement;
     /**
      * The knob is a keyboard control too: Tab reaches it, arrows turn the note by 1°
-     * (Shift: to the next 15°), Home puts it back to 0°. It handles its own keys so
+     * (Shift: to the next 15°), Home or 0 puts it back to 0°. It handles its own keys so
      * the canvas's arrow-key nudge never sees them.
      */
     private wireKnobKeyboard;
@@ -62,7 +65,7 @@ export declare class ResizeRotate {
     private previewKeyRotation;
     /** Save the keyboard's pending turn as one step (broadcast + announce), if there is one. */
     private commitKeyRotation;
-    /** Turn the note to an absolute angle as one finished step (keyboard). */
+    /** Turn the note to an absolute angle as one finished step (keyboard; the focused knob's own value says the angle). */
     rotateTo(angle: number): void;
     /** Tell the host the note's finished turn or size (a resize also carries its vector path). */
     private broadcastBox;
@@ -75,12 +78,20 @@ export declare class ResizeRotate {
     disable(): void;
     private addEventListeners;
     /**
+     * One frame of a turn: the absolute angle from the pointer and the note's centre (exact, any start position; held at
+     * the guides, see turning.ts; Shift = 15° steps, touch sticks to right angles). The plugin's incremental `angle` is
+     * the fallback only. Returns whether there was an angle to turn to.
+     */
+    private turnWith;
+    /**
      * Escape while rotating: put the note back at its start angle and end the gesture
      * without saving (the canvas does not also deselect).
      */
     private onGestureKey;
     private scheduleFinish;
     private finish;
+    /** The plug dots of the one selected note, round it as it lies now. */
+    private showPlugs;
     private removeEventListeners;
     syncOverlay(): void;
     isEnabled(): boolean;

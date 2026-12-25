@@ -30,8 +30,8 @@ export declare function strokeOf(note: NoteLook): number[] | null;
 export declare function inked(o: Record<string, any>): boolean;
 /** Where a drawing has anything, as shares of its box; null until its picture is there. The same drawing is looked at once. */
 export declare function inkOf(note: NoteLook, pictures: Pictures): P[] | null;
-/** The whole of a solid's top, corner to corner: the part's own outline cuts it. `under` is its plain color. */
-export declare function paintTop(pen: Pen, note: NoteLook, pictures: Pictures, under: string, dash?: number[] | null): void;
+/** The whole of a solid's top, corner to corner: the part's own outline cuts it. `under` is its plain color; `body`: whose edge a dashed border runs along, when that is not the note's outline. */
+export declare function paintTop(pen: Pen, note: NoteLook, pictures: Pictures, under: string, dash?: number[] | null, body?: "cylinder" | "box"): void;
 /** A note that is not a solid, as the canvas draws it but for its words. */
 export declare function paintFlat(pen: Pen, note: NoteLook, pictures: Pictures): void;
 /** A smart component, which is changed in 2D. */

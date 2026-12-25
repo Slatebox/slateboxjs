@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
 import { resolve } from 'path'
-import { stripComments, stripBlanks, dependencyNotices } from './scripts/vite-lean-build.mjs'
+import { stripComments, stripBlanks, dependencyNotices, svgjsNativeIncludes } from './scripts/vite-lean-build.mjs'
 
 // The engine's trace lines (debugLog, core/debugLog.ts: printed only with globalThis.SLATEBOX_DEBUG on) are left out of
 // the built files, as the canvas entry leaves them out (vite.canvas.config.ts): each call is marked pure, so the bundle
@@ -17,7 +17,7 @@ const dropTraceLines = {
 }
 
 export default defineConfig({
-  plugins: [dropTraceLines, {
+  plugins: [dropTraceLines, svgjsNativeIncludes(), {
     // The main entry's slate has its line tool and bird's-eye view from the start (src/core/slateParts.ts): the build
     // takes slatePartsEager.ts for the slate's parts, and mainParts.ts (which hands them to a source host) is left out.
     name: 'main-entry-slate-parts',

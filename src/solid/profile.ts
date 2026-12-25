@@ -9,6 +9,7 @@ import { getShape, resolveShapePath, ROUNDED_RECT_RADIUS, type ShapeDefinition }
 import { notePos } from "../core/notePos";
 import { arcAngles, loopBounds, regionArea, reverseLoop, same } from "./geom";
 import { fillLoops, SPECK } from "./loops";
+import { pictureOf, type Picture } from "./pictured";
 import type { Loop, P, Region, Seg } from "./types";
 import { SOLID_LIMITS } from "./units";
 
@@ -21,6 +22,8 @@ export interface Outline {
   /** An open end was joined to its start with a straight line, as the canvas fills it. */
   closed: boolean;
   problem?: OutlineProblem;
+  /** The body its drawing shows. */
+  picture?: Picture;
 }
 
 /** x' = a x + c y + e, y' = b x + d y + f */
@@ -115,7 +118,7 @@ export function readPath(path: string): Drawn {
 }
 
 /** A path sorted out. error: how far tidying may have moved its outline. */
-interface Read { /** How many of its units one of the path's own is. */ scale: number; error: number; problem?: OutlineProblem; regions: Region[]; segments: number; closed: boolean; box: [x: number, y: number, width: number, height: number] }
+interface Read { picture?: Picture; /** How many of its units one of the path's own is. */ scale: number; error: number; problem?: OutlineProblem; regions: Region[]; segments: number; closed: boolean; box: [x: number, y: number, width: number, height: number] }
 const reads = new Map<string, Read>();
 const READS_MAX = 400;
 
@@ -134,7 +137,7 @@ export function regionsOf(path: string, rule: "nonzero" | "evenodd"): Read {
     else if (segments > SOLID_LIMITS.segmentsPerNote) read = { ...none, segments, problem: "too_complex" };
     else {
       const size = Math.max(width, height), filled = fillLoops(loops.map((loop) => loop.map((seg) => place(seg, [scale, 0, 0, scale, 0, 0]))), rule, size), regions = filled?.regions;
-      read = { regions: regions ?? [], error: filled?.tidied ? (size * SPECK) / 2 : 0, segments, scale, closed: gap * scale > 1e-3 * size, box: [x, y, width, height], ...(regions?.length ? {} : { problem: regions ? "no_outline" : "outline_crosses" }) };
+      read = { regions: regions ?? [], error: filled?.tidied ? (size * SPECK) / 2 : 0, segments, scale, closed: gap * scale > 1e-3 * size, box: [x, y, width, height], picture: rule === "nonzero" && segments < 60 ? pictureOf(loops, box!) : undefined, ...(regions?.length ? {} : { problem: regions ? "no_outline" : "outline_crosses" }) };
     }
   } catch {
     // svg.js throws on some broken paths; the canvas then draws nothing to lift.
@@ -202,7 +205,7 @@ export function noteOutline(options: Record<string, any>, plain = false): Outlin
   const own = def !== getShape(String(vectorPath ?? "")) && def !== getShape(String(shape));
   const path = def.pathAt?.(width, height) ?? def.path;
   // A space before it is nothing to the canvas (the shape menu's octagon has one).
-  const { regions, box: [left, top, wide, high], problem, segments, closed, error, scale } = regionsOf(path.trimStart(), options.fillRule === "evenodd" ? "evenodd" : "nonzero");
+  const { regions, box: [left, top, wide, high], problem, segments, closed, error, scale, picture } = regionsOf(path.trimStart(), options.fillRule === "evenodd" ? "evenodd" : "nonzero");
   let sx = width / wide, sy = height / high, dx = 0, dy = 0;
   // A circle keeps its form in a box that is not square.
   if (String(vectorPath || shape).toLowerCase() === "circle" && !plain) {
@@ -213,7 +216,7 @@ export function noteOutline(options: Record<string, any>, plain = false): Outlin
   if (problem) return { regions: [], error: 0, segments, closed, problem };
   const [a, b, c, d, e, f] = m, x = dx - left * sx, y = dy - top * sy;
   const placed = placeAll(regions, [a * sx, b * sx, c * sy, d * sy, a * x + c * y + e, b * x + d * y + f]);
-  return { regions: placed, error: ((own ? 0.05 * scale : 0) + error) * Math.max(sx, sy), segments, closed };
+  return { regions: placed, error: ((own ? 0.05 * scale : 0) + error) * Math.max(sx, sy), segments, closed, picture };
 }
 
 export const regionsArea = (regions: Region[]): number => regions.reduce((sum, region) => sum + regionArea(region), 0);

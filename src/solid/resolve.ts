@@ -12,6 +12,9 @@
  * - Thickness: the note's own, else the slate's, else 40 units: a fifth of it for what holds other solids, a tenth for a
  *   note without a line in its holder's group, and never more than the note's shorter side.
  * - Base: the note's own, else the top of what holds it, else the floor.
+ * - Body (standing.ts): a note alone whose drawing shows a cylinder or a box stands as one, as high as the drawing says.
+ *   Not with a thickness (its own or the slate's), a real size, a hole over it, or as a card: then it keeps its outline,
+ *   unless someone chose the body. What lies on what is worked out from the outlines, before any body takes its place.
  * - A hole cuts the topmost solid that it lies wholly inside, and what it is partly over above that one. Inside none, it
  *   cuts the topmost it is over and what that one stands on. In a group with solids it cuts each of them it is over. A
  *   deep one is measured down from the highest of them, and one that leaves something uncut under it says so.
@@ -21,12 +24,15 @@ import { isInkNote } from "../operations/ink-note";
 import { slateBoards } from "../boards/still";
 import { associationsOf, slateLineLayout } from "../core/slateLines";
 import { artworkPieces, countOf, type ArtworkPiece } from "./artwork";
+import { bodyWord, isBody, withBody } from "./body";
 import { noteFill, readColor } from "./color";
 import { boxLoop, loopBounds } from "./geom";
 import { before } from "./layers";
-import { combine, flatArea, holds, joins, loopLength, loopsOf, meets, relate, together } from "./loops";
+import { combine, flatArea, holds, joins, loopLength, loopsOf, meets, relate, together, windingAt } from "./loops";
 import { noteBox, noteOutline, ownPath, regionsArea } from "./profile";
-import type { Cut, Flat, FlatReason, Issue, Loop, P, Region, ResolveOptions, Rgba, Solid, SolidLine, SolidModel, Space3d, StoredSlate } from "./types";
+import type { Picture } from "./pictured";
+import { standingOf } from "./standing";
+import type { Cut, Flat, FlatReason, Issue, Loop, P, Region, ResolveOptions, Rgba, Solid, SolidBody, SolidLine, SolidModel, Space3d, StoredSlate } from "./types";
 import { hasRealSize, isUnit, SOLID_LIMITS } from "./units";
 import { list, oneLine, partName, say, sentence, TOO_MANY, tooMuchIn } from "./words";
 import { extentOf } from "./volume";
@@ -54,6 +60,12 @@ interface Note {
   /** Its outline; for a flat note its box. */
   regions: Region[];
   pieces?: ArtworkPiece[];
+  /** The body its drawing shows, */
+  picture?: Picture;
+  /** the one it stands as, */
+  body?: SolidBody;
+  /** or, where its drawing shows one, this is why it keeps its outline. */
+  keeps?: Solid["keeps"];
   area: number;
   error: number;
   unit?: Unit;
@@ -182,7 +194,7 @@ function readNotes(slate: StoredSlate, issues: Map<string, Issue[]>): Note[] {
     else if (outline.problem === "outline_crosses") problem(note, "outline_crosses", `The outline of ${name} crosses itself, so it has no clear inside. ${simpler("shape")}`);
     else if (outline.problem) lay(note, "no_outline");
     else {
-      Object.assign(note, { regions: outline.regions, error: outline.error, area: regionsArea(outline.regions) });
+      Object.assign(note, { regions: outline.regions, error: outline.error, picture: outline.picture, area: regionsArea(outline.regions) });
       read.push({ id: note.id, note, segments: outline.segments });
       if (outline.closed) issues.set(note.id, [{ code: "outline_closed", level: "warn", noteIds: [note.id], message: `The outline of ${name} was open. It is closed with a straight line.` }]);
     }
@@ -198,10 +210,11 @@ function readNotes(slate: StoredSlate, issues: Map<string, Issue[]>): Note[] {
 /** The smallest unit whose outline goes round `regions`. sorted: smallest first. */
 const holderOf = (regions: Region[], area: number, sorted: Unit[], self?: Unit) => sorted.find((unit) => unit !== self && unit.area > area && holds(unit.regions, regions));
 
-function stack(solids: Note[], slateThickness: number | null, texts: Note[]): Unit[] {
+/** sized: the slate has a real size of its own. One that is only asked about lays nothing flat that is seen standing. */
+function stack(solids: Note[], slateThickness: number | null, sized: boolean, texts: Note[], cuts: Note[]): Unit[] {
   const alone = (notes: Note[]): Unit => {
-    const regions = notes.length > 1 ? notes.flatMap((note) => note.regions) : notes[0].regions;
-    return { id: notes[0].id, notes, regions, area: notes.length > 1 ? flatArea(regions, []) : notes[0].area, holding: false };
+    const [first, more] = notes, regions = more ? notes.flatMap((note) => note.regions) : first.regions;
+    return { id: first.id, notes, regions, area: more ? flatArea(regions, []) : first.area, holding: false };
   };
   const smallest = (units: Unit[]) => [...units].sort((a, b) => a.area - b.area || byId(a, b));
   const put = (units: Unit[]) => { const sorted = smallest(units); for (const unit of units) unit.holder = holderOf(unit.regions, unit.area * (1 + 1e-9), sorted, unit); };
@@ -209,8 +222,9 @@ function stack(solids: Note[], slateThickness: number | null, texts: Note[]): Un
   put(units);
   // A group's notes that will be one part stand, hold and take their thickness as one.
   const key = ({ notes: [note], holder }: Unit) => [note.group, holder?.id, note.base, note.thickness ?? slateThickness].join("\n");
-  const groups = groupedBy(units.filter(({ notes: [note] }) => note.group && !note.pieces), key).filter((group) => group.length > 1);
-  const made = groups.flatMap((group) => clusters(group, (a, b) => joins(a.regions, b.regions))).filter((set) => set.length > 1);
+  const groups = groupedBy(units.filter(({ notes: [note] }) => note.group && !note.pieces), key);
+  // (drawn bodies that only stand side by side are each their own)
+  const made = groups.flatMap((group) => clusters(group, (a, b) => joins(a.regions, b.regions, !sized && a.notes[0].picture && b.notes[0].picture))).filter((set) => set.length > 1);
   if (made.length) {
     const taken = new Set(made.flat());
     units = [...units.filter((unit) => !taken.has(unit)), ...made.map((set) => alone(set.flatMap((unit) => unit.notes).sort(largestFirst)))];
@@ -228,18 +242,28 @@ function stack(solids: Note[], slateThickness: number | null, texts: Note[]): Un
     const on = holderOf(note.regions, note.area * (1 - 1e-9), sorted);
     if (carries.has(on)) holding(on);
   }
-  const thicknessOf = (unit: Unit) => {
-    const [note] = unit.notes, { width, height } = noteBox(note.options);
-    const set = note.thickness ?? slateThickness;
-    if (set !== null) return set;
-    if (unit.holding) return 0.2 * AUTO_THICKNESS;
-    const partOfHolder = unit.notes.every(({ linked, group }) => !linked && group && unit.holder?.notes.some((other) => other.group === group));
-    return partOfHolder ? 0.1 * AUTO_THICKNESS : Math.min(AUTO_THICKNESS, width, height);
+  const partOfHolder = (unit: Unit) => unit.notes.every(({ linked, group }) => !linked && group && unit.holder?.notes.some((other) => other.group === group));
+  /** How thick it is; and, for a note alone that stands as a body, that body. */
+  const thicknessOf = (unit: Unit): number => {
+    const [note] = unit.notes, { options, picture } = note, { width, height } = noteBox(options), set = note.thickness ?? slateThickness;
+    const flat = set ?? (unit.holding ? 0.2 * AUTO_THICKNESS : partOfHolder(unit) ? 0.1 * AUTO_THICKNESS : Math.min(AUTO_THICKNESS, width, height));
+    const word = bodyWord(options.solidForm), chosen = isBody(word), kind = chosen ? word : !word || (word === "drum" && picture?.kind === "cylinder") ? picture?.kind : undefined;
+    // (the other words are the flat outline, and what is only for a talk: "drum" leaves a drawn cylinder what it is by itself)
+    if (unit.notes.length > 1 || note.pieces || options.svgContent || options.svgString || options.image || !kind) return flat;
+    const form = withBody(kind, options.solidForm);
+    // On a slate without a real size a drawn body stands. What would have no hold on its foot keeps the outline: a hole beside it would be gone, and a note beside it in the air.
+    const stands = standingOf(options, kind, picture, note.regions), off = ({ regions }: { regions: Region[] }) => !stands || !holds(stands.foot, regions);
+    const why = chosen ? undefined : sized ? "size" : cuts.some((cut) => relate(note.regions, cut.regions).overlap && off(cut)) ? "hole" : partOfHolder(unit) || (unit.holding && units.some((on) => on.holder === unit && off(on))) ? "card" : undefined;
+    if (why) { note.keeps = { kind, why, form }; return flat; }
+    if (!stands) return flat;
+    note.body = { kind, chosen, outline: note.regions, area: note.area, flat, ...stands, ...(chosen ? { lays: withBody("slab", options.solidForm) } : { form }) };
+    return set ?? stands.high;
   };
   for (const unit of units) unit.thickness = thicknessOf(unit);
   // A holder is larger than what it holds, so this ends.
   const baseOf = (unit: Unit): number => (unit.base ??= unit.notes[0].base ?? (unit.holder ? baseOf(unit.holder) + unit.holder.thickness! : 0));
   units.forEach(baseOf);
+  for (const { notes: [note] } of units) if (note.body) { note.regions = note.body.foot; note.area = regionsArea(note.regions); note.error = 0; }
   return units;
 }
 
@@ -272,7 +296,7 @@ function draft(notes: Note[], more: Partial<Solid> = {}, regions?: Region[]): Dr
       id: main.id, noteIds: notes.map(({ id }) => id).sort(), ...(main.group ? { groupId: main.group } : {}), name: partName(main.id, main.words), color: paint,
       regions: [], pockets: [], crossCuts: [], base: main.unit!.base!, thickness: main.unit!.thickness!,
       auto: { kind: all((note) => !note.set), base: all((note) => note.base === undefined), thickness: all((note) => note.thickness === undefined) },
-      outlineError: Math.max(...notes.map(({ error }) => error)), ...more,
+      body: main.body, keeps: main.keeps, outlineError: Math.max(...notes.map(({ error }) => error)), ...more,
     },
   };
 }
@@ -328,8 +352,11 @@ function carve({ solid, whole, loose, holes }: Draft): void {
 /** Half an arrowhead's width, as a share of its length (the canvas's marker). */
 const HEAD = 0.4;
 
-/** `meets` says how high a line meets a note at a point, or undefined when the note is not in 3D. */
-function linesOf(slate: StoredSlate, meets: (id: string, at?: P) => number | undefined, free?: boolean): SolidLine[] {
+/**
+ * `meets` says how high a line meets a note at a point, or undefined when the note is not in 3D. `onTo`: how far on, the way
+ * it came from `before`, it reaches the foot of the body that stands in the note's place; null where it is there already.
+ */
+function linesOf(slate: StoredSlate, meets: (id: string, at?: P) => number | undefined, onTo: (id: string, at: P, before: P) => P | null, free?: boolean): SolidLine[] {
   const stored = new Map(associationsOf(slate).map((line) => [String(line.id ?? `${line.parentId}->${line.childId}`), line]));
   if (!stored.size) return [];
   const up = (x: number, y: number): P => [x, 0 - y];
@@ -363,6 +390,16 @@ function linesOf(slate: StoredSlate, meets: (id: string, at?: P) => number | und
       const { tip: [x, y], size, angle } = head, cos = Math.cos(angle) * size, sin = Math.sin(angle) * size;
       return [[up(x, y), up(x - cos + HEAD * sin, y - sin - HEAD * cos), up(x - cos - HEAD * sin, y - sin + HEAD * cos)]];
     });
+    const reach = (id: string, end: boolean) => {
+      // (only a curve has c1 and c2)
+      const { a: first, b: last, c1 = last, c2 = first } = path[end ? path.length - 1 : 0] as any, from: P = end ? last : first, head = end ? line.arrowEnd : line.arrowStart;
+      const by = onTo(id, head ? up(...(head.tip as P)) : from, end ? c2 : c1);
+      if (!by) return;
+      const move = (p: P): P => [p[0] + by[0], p[1] + by[1]];
+      if (end) path.push({ k: "L", a: from, b: move(from) }); else path.unshift({ k: "L", a: move(from), b: from });
+      if (head) { const i = end ? heads.length - 1 : 0; heads[i] = heads[i].map(move); }
+    };
+    if (path.length) { reach(line.from, false); if (!loose) reach(line.to, true); }
     const label = oneLine(line.label);
     return [{
       id: line.id, ...(loose ? {} : { ends: [line.from, line.to] }), ...(label && { label }), path, width: line.width, z: Math.max(from, to), ...(even(from, to) ? {} : { zEnds: [from, to] }),
@@ -406,15 +443,15 @@ const MOST_WORK = 1e8;
 function resolved(slate: StoredSlate, options: ResolveOptions): SolidModel {
   const space = spaceOf(slate, options.space), issues = new Map<string, Issue[]>(), wanted = options.ids && new Set(options.ids.map(String));
   const every = readNotes(slate, issues), order = new Map(every.map((note, i) => [note.id, i]));
-  const sorted = [...every].sort(byId), units = stack(sorted.filter(({ kind }) => kind === "add"), space.thickness, sorted.filter(({ kind, words, reason }) => kind === "flat" && words && reason !== "hidden" && reason !== "not_exportable")).sort((a, b) => a.area - b.area || byId(a, b));
+  const sorted = [...every].sort(byId), units = stack(sorted.filter(({ kind }) => kind === "add"), space.thickness, hasRealSize(slate.options?.space3d as Space3d | undefined), sorted.filter(({ kind, words, reason }) => kind === "flat" && words && reason !== "hidden" && reason !== "not_exportable"), sorted.filter(({ kind }) => kind === "cut")).sort((a, b) => a.area - b.area || byId(a, b));
   const notes = wanted ? every.filter(({ id }) => wanted.has(id)) : every, chosen = new Set(notes);
   const solidNotes = sorted.filter((note) => note.kind === "add" && chosen.has(note));
 
   // Parts: a group's notes at one base and thickness that overlap or share a border.
   const plain = solidNotes.filter((note) => !note.pieces);
   const sets = [
-    ...plain.filter((note) => !note.group).map((note) => [note]),
-    ...groupedBy(plain.filter((note) => note.group), (note) => note.group!).flatMap((group) =>
+    ...plain.filter((note) => !note.group || note.body).map((note) => [note]),
+    ...groupedBy(plain.filter((note) => note.group && !note.body), (note) => note.group!).flatMap((group) =>
       clusters(group, (a, b) => even(a.unit!.base!, b.unit!.base!) && even(a.unit!.thickness!, b.unit!.thickness!) && joins(a.regions, b.regions))),
   ];
   const drafts: Draft[] = sets.map((set) => draft(set.sort(largestFirst)));
@@ -520,6 +557,17 @@ function resolved(slate: StoredSlate, options: ResolveOptions): SolidModel {
     if (foot === undefined || !own || !at) return foot;
     const [x, y] = at, d = 0.01, spot: Region[] = [{ outer: boxLoop(x - d, y - d, x + d, y + d), holes: [] }];
     return Math.max(foot, ...drafts.filter((each) => topOf(each) > foot && topOf(each) < topOf(own) - EVEN && holds(each.whole, spot)).map(topOf));
+  }, (id, at, before) => {
+    const own = draftsOf.get(id)?.[0];
+    if (!own?.solid.body) return null;
+    const { min, max } = loopBounds([own.whole[0].outer])!, inside = (by: number) => windingAt(own.whole, [at[0] + way[0] * by, at[1] + way[1] * by]) !== 0;
+    const middle: P = [(min[0] + max[0]) / 2 - at[0], (min[1] + max[1]) / 2 - at[1]];
+    // One that would pass it by turns to its middle; one that ends in it goes back to its edge.
+    let way: P = [at[0] - before[0], at[1] - before[1]], to = (middle[0] * way[0] + middle[1] * way[1]) / (way[0] ** 2 + way[1] ** 2);
+    if (!(to > 0 && inside(to))) { way = middle; to = 1; }
+    let out = inside(0) ? -1e9 : 0;
+    for (let i = 0; i < 70; i++) { const half = (out + to) / 2; if (inside(half)) to = half; else out = half; }
+    return Math.hypot(way[0] * to, way[1] * to) < 0.05 ? null : [way[0] * to, way[1] * to];
   }, options.free);
 
   // Some notes alone stand on the floor.

@@ -1,7 +1,8 @@
 /** What the mesh writers share: parts in a file's own units and exactness, shading, and the check before anything leaves. */
 import { auditMesh } from "../audit";
 import { countBodies } from "./bodies";
-import { faceNormals, meshSolids } from "../mesh";
+import { faceNormals } from "../mesh";
+import { meshSolids } from "../meshes";
 import { SolidRefusal } from "../refusal";
 import type { Issue, KernelMesh, Rgba, SolidMesh, SolidModel, WriteOptions } from "../types";
 

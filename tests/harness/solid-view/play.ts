@@ -35,7 +35,7 @@ export function storedSlate(spec: any) {
     if (d) { const made: any = prepareShape({ name: each.shape, d, fillRule: "nonzero" }); if (made.ok) storeCustomShape(shape as any, made.shape); else Object.assign(shape, { shape: d, vectorPath: d }); }
     return note(each.id, each.x, each.y, each.w, each.h, {
       ...shape, text: each.text ?? "", backgroundColor: each.fill, fontColor: each.ink, fontSize: 15, ...(each.top && { textYAlign: "top" }), ...(each.group && { groupId: each.group }), ...(each.locked && { isLocked: true }),
-      ...(each.border && { borderWidth: each.border, borderColor: "#1f3b2d" }), ...(each.angle && { rotate: { rotationAngle: each.angle } }), ...(each.base !== undefined && { solidBase: each.base }), ...(each.thickness !== undefined && { solidThickness: each.thickness }),
+      ...(each.border && { borderWidth: each.border, borderColor: "#1f3b2d" }), ...(each.angle && { rotate: { rotationAngle: each.angle } }), ...(each.base !== undefined && { solidBase: each.base }), ...(each.thickness !== undefined && { solidThickness: each.thickness }), ...(each.form && { solidForm: each.form }),
       ...(each.cut && { solidKind: "cut", solidDepth: null }), lines: spec.lines.filter((l: any) => l.from === each.id).map((l: any, i: number) => ({ ...line(l.from, l.to, { lineType: l.type, ...(l.label && { label: l.label }) }), id: `${l.from}-${l.to}-${i}` })),
     });
   });
@@ -204,11 +204,23 @@ function look(f: Frame) {
   now.last = f;
 }
 
+/** The cylinder or box whose top something lies on that is not in the hand: a note brought over one goes onto it, and comes down when it leaves it. */
+const lidUnder = (f: Frame, one: Body, held: Set<string>) => [...f.bodies.values()].find((b) => harness.view.content.parts.get(b.id)?.body && !b.ids.some((id) => held.has(id)) && near(one.low[2], b.high[2], 0.05) && one.low[0] < b.high[0] && one.high[0] > b.low[0] && one.low[1] < b.high[1] && one.high[1] > b.low[1]);
 /** What is in the hand. */
 function inHand(f: Frame, upp: number) {
   const { start, step, held, grabbed, hold, at, down } = now!, hand = Math.hypot(at!.x - down!.x, at!.y - down!.y), farthest = now!.away;
   if (step.do === "drag") {
-    let lead: P3 | null = null;
+    let lead: P3 | null = null, lid: Body | undefined;
+    // How far those go up or down that a lid holds, or held: what stands on them goes with them.
+    const lifts: number[] = [];
+    for (const [id, was] of start.bodies) {
+      const is = f.bodies.get(id), on = is && was.ids.some((one) => held.has(one)) ? lidUnder(f, is, held) : undefined;
+      lid ??= on;
+      if (is && (on || lidUnder(start, was, held))) lifts.push(is.low[2] - was.low[2]);
+    }
+    // One that is brought onto a lid is all on it, if there is room: from the pointer it is no farther than the two are large.
+    const spans = (b: Body) => { const all = [...placesOf(b)].map((p) => onScreen(f, p)), [x, y] = [all.map((p) => p.x), all.map((p) => p.y)]; return Math.hypot(Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y)); };
+    const pulled = (b: Body) => (lid ? spans(lid) + spans(b) : 0);
     for (const [id, was] of start.bodies) {
       const is = f.bodies.get(id);
       if (!is || !was.ids.some((one) => held.has(one))) continue;
@@ -218,13 +230,13 @@ function inHand(f: Frame, upp: number) {
       // (what stands on a note goes up and down with it, also when somebody else raises that note, or takes it away)
       const carried = [start, f].some((one) => [...now!.touched].some((id) => { const b = [...one.bodies.values()].find((x) => x.ids.includes(id)); return b && b.low[0] < was.high[0] && b.high[0] > was.low[0] && b.low[1] < was.high[1] && b.high[1] > was.low[1]; }));
       if (carried) return;
-      if (Math.abs(by[2]) > 0.05 && f.cam.tilt < EDGE_ON) wonky("goes up unasked", Math.abs(by[2]), `${id} went ${say(by[2])} up while it was dragged over the floor (tilt ${say(f.cam.tilt)})`);
-      const over = Math.hypot(by[0], by[1]), port = harness.slate.options.viewPort, most = 5.2 * upp * Math.max(farthest, 1) + 30 * upp + (port?.snapToGrid ? port.gridSize : 0); // (from close by, one step of the grid is many pixels)
+      if (Math.abs(by[2]) > 0.05 && f.cam.tilt < EDGE_ON && !lifts.some((lift) => near(lift, by[2], 0.05))) wonky("goes up unasked", Math.abs(by[2]), `${id} went ${say(by[2])} up while it was dragged over the floor (tilt ${say(f.cam.tilt)})`);
+      const over = Math.hypot(by[0], by[1]), port = harness.slate.options.viewPort, most = 5.2 * upp * Math.max(farthest, 1) + 30 * upp + (port?.snapToGrid ? port.gridSize : 0) + 5.2 * upp * pulled(is); // (from close by, one step of the grid is many pixels)
       if (over > most) wonky("runs away", over / (upp * Math.max(hand, 1)), `${id} is ${Math.round(over)} units (${Math.round(over / upp)} px of slate) from where it was, the hand went ${Math.round(hand)} px (tilt ${say(f.cam.tilt)})`);
       if (!lead) lead = by; else if (Math.hypot(by[0] - lead[0], by[1] - lead[1]) > 0.05) wonky("do not stay together", Math.hypot(by[0] - lead[0], by[1] - lead[1]), `${id} and the others in the hand do not move by the same`);
       if (is.id === grabbed && hold && f.cam.tilt < EDGE_ON) {
         const s = onScreen(f, [hold[0] + by[0], hold[1] + by[1], hold[2] + by[2]]), off = Math.hypot(s.x - at!.x, s.y - at!.y), port = harness.slate.options.viewPort, loose = port?.snapToGrid ? (0.75 * port.gridSize) / upp : 0;
-        if (off > 4 + loose) wonky("not under the pointer", off, `the place where ${id} was taken is ${Math.round(off)} px from the pointer (tilt ${say(f.cam.tilt)})`);
+        if (off > 4 + loose + pulled(is)) wonky("not under the pointer", off, `the place where ${id} was taken is ${Math.round(off)} px from the pointer (tilt ${say(f.cam.tilt)})`);
       }
     }
     return;
@@ -578,10 +590,10 @@ const play = {
     if (!/^(undo|redo|theirs|reload)$/.test(step.do) && before !== harness.slate) {
       const edits = before.nodes.flatMap((n: any) => { const id = String(n.options.id), is = optionsOf(id); return is && !hold.touched.has(id) && JSON.stringify(is) !== JSON.stringify(n.options) ? [{ id, was: n.options, is }] : []; });
       if (edits.length) { past.push({ edits, bodies: hold.start.bodies, clean: !hold.touched.size && hold.start.cam.spread === 0 }); undone.length = 0; }
-      // (a note that nobody touched may be given the height and the thickness it showed as its numbers: then what a person sees stays)
+      // (a note that nobody touched may be given the height and the thickness it showed as its numbers, and the body or the outline it showed as its form: then what a person sees stays)
       const kept = ({ id, was, is }: any) => {
-        const { solidThickness: a, solidBase: c, ...rest } = was, { solidThickness: b, solidBase: d, ...now } = is, part = [...truthNow.values()].find((t) => t.noteIds.includes(id)), stays = (old: any, now: any, shown?: number) => old === now || (old === undefined && shown !== undefined && near(now, shown, 0.01));
-        return stays(a, b, part?.thickness) && stays(c, d, part?.base) && JSON.stringify(rest) === JSON.stringify(now);
+        const { solidThickness: a, solidBase: c, solidForm: e, ...rest } = was, { solidThickness: b, solidBase: d, solidForm: f, ...now } = is, of = (all: Map<string, any>) => [...all.values()].find((t) => t.noteIds.includes(id)), part = of(truthNow), shown = part?.body?.form ?? part?.keeps?.form.replace(part.keeps.kind, "slab"), stays = (old: any, now: any, shown?: number) => old === now || (old === undefined && shown !== undefined && near(now, shown, 0.01));
+        return stays(a, b, part?.thickness) && stays(c, d, part?.base) && (e === f || (f === shown && part?.body?.kind === of(parts)?.body?.kind)) && JSON.stringify(rest) === JSON.stringify(now);
       };
       const strangers = edits.filter((one: any) => !held.has(one.id) && !kept(one));
       if (strangers.length) wonky("others move", 1, `"${step.do}" also changed ${strangers.map(({ id }: any) => id)}`);

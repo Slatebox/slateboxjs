@@ -10,9 +10,33 @@
  * Every size here is in screen pixels: the overlay lives in the root SVG, whose
  * viewBox carries the zoom, so sizes are divided by the root's screen scale and the
  * knob looks the same at every zoom.
+ *
+ * What a turn shows and what two clicks on the knob do (guides, the angle beside the pointer, straightening) is
+ * turning.ts, a chunk of its own that the knob fetches the first time a pointer or the keyboard comes to it.
  */
 type Pt = [number, number];
+type XY = {
+    x: number;
+    y: number;
+};
 export { KNOB_HIDE_BELOW, KNOB_HIT, KNOB_HIT_SMALL, KNOB_OFFSET, KNOB_OFFSET_SMALL, KNOB_SIZE, KNOB_SIZE_SMALL, KNOB_SMALL_BELOW, relayoutRotateKnobs } from "./knobBasics";
+type Turning = typeof import("./turning");
+/** Run `fn` with turning.ts: now when it is here, else once it lands. Without it a note still turns, with no guides. */
+export declare function withTurning(fn?: (m: Turning) => void): void;
+/** Whether this person may turn `node` now: not on a view-only slate, not a locked note, nor one its host holds. */
+export declare const mayTurn: (slate: any, node: any) => boolean;
+/**
+ * Notes are turned or sized by hand, `node` first of them: from the first real move on, no note shows its plug dots. They
+ * stand on the slate, not in the note, and would stay where they were (Node.inMotion; a drag does the same).
+ */
+export declare function plugsAway(node: any): void;
+/**
+ * That is over: the selection may draw its dots again, and after it a note still under the pointer gets its own back.
+ * `alone`: a turn that ran on its own is; if a hand has taken the note meanwhile, they stay away until that one ends.
+ */
+export declare function plugsBack(node: any, alone?: boolean): void;
+/** Say a knob's angle to a screen reader: a slider that has the focus reads out its value when it changes. */
+export declare function sayAngle(el: Element, angle: number): void;
 /** Shift snaps to this step (tldraw, Excalidraw and FigJam all use 15°). */
 export declare const SHIFT_STEP = 15;
 /** On touch the angle sticks to a right angle when this close to it. */
@@ -26,6 +50,8 @@ export interface RotationSnap {
     /** Coarse pointer (touch): stick to the nearest right angle within 4°. */
     coarse?: boolean;
 }
+/** The angle a rotate gesture's pointer asks for, before any snap (see rotationFromPointer). */
+export declare function pointerAngle(startAngle: number, centre: XY, grab: XY, p: XY): number;
 /**
  * The note's absolute angle for a pointer position during a rotate gesture.
  *
@@ -34,16 +60,7 @@ export interface RotationSnap {
  * @param grab       - the pointer where the gesture began
  * @param p          - the pointer now
  */
-export declare function rotationFromPointer(startAngle: number, centre: {
-    x: number;
-    y: number;
-}, grab: {
-    x: number;
-    y: number;
-}, p: {
-    x: number;
-    y: number;
-}, snap?: RotationSnap): number;
+export declare function rotationFromPointer(startAngle: number, centre: XY, grab: XY, p: XY, snap?: RotationSnap): number;
 /** Apply the snap rules to a raw angle, and normalise it. */
 export declare function snapAngle(raw: number, snap?: RotationSnap): number;
 /**
@@ -72,10 +89,7 @@ export declare function chooseKnobSide(clearAt: (side: KnobSide) => number, of: 
  * (the slate's own drawing). A host panel over the canvas, the bird's-eye view, or
  * the canvas clipped under a panel beside it, makes a point not clear.
  */
-export declare function clearPoints(points: {
-    x: number;
-    y: number;
-}[], canvas: Element | null | undefined): number;
+export declare function clearPoints(points: XY[], canvas: Element | null | undefined): number;
 export interface KnobMetrics {
     visible: boolean;
     size: number;
@@ -109,21 +123,5 @@ export declare function updateRotateKnob(this: any, group: any, _rotPoint: Pt, p
  * Used for one note (svg.select) and for a multi-note selection (Slate).
  */
 export declare function layoutRotateKnob(group: any, points: Pt[], s: number): void;
-/**
- * A small dark pill beside the pointer that shows the live angle while rotating.
- * A fixed-position div outside the SVG, so it is immune to zoom and never exported.
- */
-export declare class AngleReadout {
-    private el;
-    /**
-     * @param coarse - a finger: the pill goes above the touch point, where the hand
-     *                 does not cover it (a mouse: below and to the right)
-     */
-    show(angle: number, clientX: number, clientY: number, coarse?: boolean): void;
-    hide(): void;
-}
 /** Client coordinates of a mouse or touch event (touch end uses changedTouches). */
-export declare function clientPoint(ev: any): {
-    x: number;
-    y: number;
-} | null;
+export declare function clientPoint(ev: any): XY | null;

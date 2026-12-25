@@ -79,6 +79,18 @@ export class UndoRedo {
   private isRestoring: boolean = false;
   private restoreQueue: Promise<void> = Promise.resolve();
   private pendingRestores: number = 0;
+  /**
+   * While undos and redos wait or are drawn: the slate as it was when the first of them was asked for (then: as the last one
+   * left it), and what each one still to come goes back or forward to. Others' changes are carried into all of them
+   * (absorbRemote), so what differs from the first is what this person has changed since: newer than their undo.
+   */
+  private live: SlateJSON[] = [];
+  /** The slate as the undo or redo under way has drawn it, with others' changes since. */
+  private drawn: SlateJSON | null = null;
+  /** This person changed something meanwhile: a step of its own once all is drawn. */
+  private meanwhile: boolean = false;
+  /** Under way while an undo or a redo draws the slate: what others change waits for it (Slate.othersChange). */
+  public drawing: Promise<void> | null = null;
   /** A record is due as soon as the current gesture has made all its changes (see snapAfterGesture). */
   private gestureRecordDue: boolean = false;
   /**
@@ -120,6 +132,7 @@ export class UndoRedo {
    * @param init - If true, take immediately without debounce (initial state)
    */
   public snap(init: boolean = false): void {
+    if (this.isRestoring) this.meanwhile = true;
     if (!this.options.enabled || this.isRestoring) return;
 
     if (init) {
@@ -133,18 +146,13 @@ export class UndoRedo {
 
     // A drag, resize or rotation is one step: recorded when the pointer is let go.
     if (this.gestureDepth > 0) {
+      this.stopWaiting();
       this.gestureChanged = true;
-      if (this.debounceTimer) {
-        clearTimeout(this.debounceTimer);
-        this.debounceTimer = null;
-      }
       return;
     }
 
     // Debounce
-    if (this.debounceTimer) {
-      clearTimeout(this.debounceTimer);
-    }
+    this.stopWaiting();
 
     this.debounceTimer = setTimeout(() => {
       // Null the handle BEFORE snapshotting so undo()'s "flush pending" check
@@ -165,17 +173,19 @@ export class UndoRedo {
    * before this record is taken.)
    */
   public snapAfterGesture(): void {
+    if (this.isRestoring) this.meanwhile = true;
     if (!this.options.enabled || this.isRestoring) return;
-    if (this.debounceTimer) {
-      clearTimeout(this.debounceTimer);
-      this.debounceTimer = null;
-    }
+    this.stopWaiting();
     // Under a pointer gesture the step is recorded when the pointer is let go.
     if (this.gestureDepth > 0) {
       this.gestureChanged = true;
       return;
     }
     if (this.gestureRecordDue) return;
+    this.recordSoon();
+  }
+
+  private recordSoon(): void {
     this.gestureRecordDue = true;
     // A microtask, not a timer: it runs when the handler of this key press or
     // click has finished, before the browser delivers the next one. A timer can
@@ -197,14 +207,15 @@ export class UndoRedo {
     if (!this.options.enabled || this.isRestoring) return;
 
     // Clear any pending debounced snapshot
-    if (this.debounceTimer) {
-      clearTimeout(this.debounceTimer);
-      this.debounceTimer = null;
-    }
-    this.gestureRecordDue = false;
-    this.gestureChanged = false;
+    this.stopWaiting();
 
     this.takeSnapshot();
+  }
+
+  private stopWaiting(): void {
+    clearTimeout(this.debounceTimer);
+    this.debounceTimer = null;
+    this.gestureRecordDue = this.gestureChanged = false;
   }
 
   /** True while a change of this person's own waits to be recorded. */
@@ -263,13 +274,7 @@ export class UndoRedo {
     this.gestureChanged = false;
     // Packages a gesture sends as it ends (a drop's final move) are sent by the same
     // pointerup: the record is taken once that handler has finished.
-    this.gestureRecordDue = true;
-    queueMicrotask(() => {
-      if (!this.gestureRecordDue) return;
-      this.gestureRecordDue = false;
-      if (!this.slate || this.isRestoring) return;
-      this.takeSnapshot();
-    });
+    this.recordSoon();
   }
 
   /**
@@ -305,11 +310,7 @@ export class UndoRedo {
     this.listeners.add(listener);
     const state = this.state();
     this.lastState = JSON.stringify(state);
-    try {
-      listener(state);
-    } catch (e) {
-      console.warn("UNDOREDO_DEBUG: listener threw", e);
-    }
+    UndoRedo.tell(listener, state);
     return () => {
       this.listeners.delete(listener);
     };
@@ -320,17 +321,16 @@ export class UndoRedo {
     const key = JSON.stringify(state);
     if (!outcome && key === this.lastState) return;
     this.lastState = key;
-    for (const listener of [...this.listeners]) {
-      try {
-        listener(state, outcome);
-      } catch (e) {
-        console.warn("UNDOREDO_DEBUG: listener threw", e);
-      }
-    }
+    const events = this.slate?.options?.events;
+    for (const listener of [...this.listeners, events?.onUndoRedoChanged?.bind(events)]) UndoRedo.tell(listener, state, outcome);
+  }
+
+  /** (A listener that fails is its own fault: the others still hear.) */
+  private static tell(listener: UndoRedoListener | undefined, ...said: Parameters<UndoRedoListener>): void {
     try {
-      this.slate?.options?.events?.onUndoRedoChanged?.(state, outcome);
+      listener?.(...said);
     } catch (e) {
-      console.warn("UNDOREDO_DEBUG: onUndoRedoChanged threw", e);
+      console.warn("UNDOREDO_DEBUG: listener threw", e);
     }
   }
 
@@ -343,38 +343,17 @@ export class UndoRedo {
 
   /** True when going back from record `index` to the one before changes nothing (drawing and host state alike). */
   private sameAsBefore(index: number): boolean {
-    if (index < 1) return false;
+    return index > 0 && UndoRedo.sameStep(this.undoStack[index - 1], this.undoStack[index], this.undoHost[index - 1], this.undoHost[index]);
+  }
+
+  /** Whether two records, and their host states (Map of policy to state), hold the same; not when either can't be compared. */
+  private static sameStep(was: SlateJSON, now: SlateJSON, wasHost: unknown, nowHost: unknown): boolean {
+    const flat = (host: unknown) => JSON.stringify(host instanceof Map ? [...host.values()] : host ?? null);
     try {
-      if (diffSlates(this.undoStack[index - 1], this.undoStack[index]) !== null) return false;
+      return !diffSlates(was, now) && flat(wasHost) === flat(nowHost);
     } catch (e) {
       return false;
     }
-    return UndoRedo.sameHost(this.undoHost[index - 1], this.undoHost[index]);
-  }
-
-  /** True when redoing the top redo record changes nothing from the current record. */
-  private redoChangesNothing(): boolean {
-    const next = this.redoStack[this.redoStack.length - 1];
-    const current = this.undoStack[this.undoStack.length - 1];
-    if (!next || !current) return false;
-    try {
-      if (diffSlates(current, next) !== null) return false;
-    } catch (e) {
-      return false;
-    }
-    return UndoRedo.sameHost(this.undoHost[this.undoStack.length - 1], this.redoHost[this.redoStack.length - 1]);
-  }
-
-  /** Whether two records' host states (Map of policy to state) hold the same. */
-  private static sameHost(a: unknown, b: unknown): boolean {
-    const flat = (v: unknown) => {
-      try {
-        return JSON.stringify(v instanceof Map ? [...v.values()] : v ?? null);
-      } catch (e) {
-        return String(Math.random());
-      }
-    };
-    return flat(a) === flat(b);
   }
 
   /**
@@ -383,41 +362,9 @@ export class UndoRedo {
    * before it is undone instead. Returns false when there was nothing to undo.
    */
   public undo(): boolean {
-    // Capture any pending (debounced) change first, so an edit made moments ago
-    // is on the stack and can be undone immediately.
-    if (this.hasPending()) this.forceSnapshot();
-    let skipped = 0;
-    while (this.undoStack.length > 1) {
-      const top = this.undoStack.length - 1;
-      const step = this.undoSteps[top];
-      if (!step && this.undoTouched[top] && this.sameAsBefore(top)) {
-        // Someone else changed everything this step changed: there is nothing of this
-        // person's to take back. The step goes, and is not offered for redo either.
-        this.undoStack.splice(top, 1);
-        this.undoHost.splice(top, 1);
-        this.undoSteps.splice(top, 1);
-        this.undoTouched.splice(top, 1);
-        skipped += 1;
-        continue;
-      }
-
-      // Save current state to redo stack
-      this.redoStack.push(this.undoStack.pop()!);
-      this.redoHost.push(this.undoHost.pop());
-      this.redoSteps.push(this.undoSteps.pop() ?? null);
-      this.redoTouched.push(this.undoTouched.pop() ?? false);
-
-      // Restore previous state
-      const previous = this.undoStack[this.undoStack.length - 1];
-      const partly = this.leavesTheirs(this.redoStack[this.redoStack.length - 1], previous);
-      this.restore(previous, "undo", this.undoHost[this.undoStack.length - 1], step ?? null, skipped, partly);
-      this.notify();
-      return true;
-    }
-    if (skipped) {
-      this.notify({ action: "undo", done: false, skipped, message: OVERWRITTEN_SENTENCE });
-    }
-    return false;
+    // (Any pending (debounced) change is captured first, so an edit made moments ago
+    // is on the stack and can be undone immediately.)
+    return this.go("undo");
   }
 
   /**
@@ -425,36 +372,38 @@ export class UndoRedo {
    * would change nothing is passed over. Returns false when there was nothing to redo.
    */
   public redo(): boolean {
+    // (A change that still waits to be recorded is a newer step: there is nothing to redo after it.)
+    return this.go("redo");
+  }
+
+  private go(action: "undo" | "redo"): boolean {
+    this.flushPending();
+    const undoing = action === "undo";
     let skipped = 0;
-    while (this.redoStack.length > 0) {
-      const top = this.redoStack.length - 1;
-      const step = this.redoSteps[top];
-      if (!step && this.redoTouched[top] && this.redoChangesNothing()) {
-        this.redoStack.pop();
-        this.redoHost.pop();
-        this.redoSteps.pop();
-        this.redoTouched.pop();
+    while (undoing ? this.canUndo() : this.canRedo()) {
+      const [, , steps, touched] = this.lists(action);
+      const top = steps.length - 1;
+      const step: HostStep | null = steps[top];
+      if (!step && touched[top] && (undoing
+        ? this.sameAsBefore(top)
+        : UndoRedo.sameStep(this.undoStack[this.undoStack.length - 1], this.redoStack[top], this.undoHost[this.undoStack.length - 1], this.redoHost[top]))) {
+        // Someone else changed everything this step changed: there is nothing of this
+        // person's to take back (or to do again). The step goes, and is not offered the other way round either.
+        this.lists(action).forEach((list) => list.pop());
         skipped += 1;
         continue;
       }
-      const partly = this.leavesTheirs(this.undoStack[this.undoStack.length - 1], this.redoStack[top]);
-      const next = this.redoStack.pop()!;
-      const host = this.redoHost.pop();
-      this.redoSteps.pop();
-      const touched = this.redoTouched.pop() ?? false;
-
-      this.undoStack.push(next);
-      this.undoHost.push(host);
-      this.undoSteps.push(step ?? null);
-      this.undoTouched.push(touched);
-
-      this.restore(next, "redo", host, step ?? null, skipped, partly);
+      // The record goes over to the other side, and the slate to the one that is the newest of the undo side then.
+      const from = this.undoStack[this.undoStack.length - 1];
+      const other = this.lists(undoing ? "redo" : "undo");
+      this.lists(action).forEach((list, i) => other[i].push(list.pop()));
+      const now = this.undoStack.length - 1;
+      this.restore(this.undoStack[now], action, this.undoHost[now], step, skipped, this.leavesTheirs(from, this.undoStack[now]));
       this.notify();
       return true;
     }
-    if (skipped) {
-      this.notify({ action: "redo", done: false, skipped, message: OVERWRITTEN_SENTENCE });
-    }
+    // Every step there was had been changed by someone else: that is said.
+    if (skipped) this.notify({ action, done: false, skipped, message: OVERWRITTEN_SENTENCE });
     return false;
   }
 
@@ -492,20 +441,18 @@ export class UndoRedo {
    * @param before - the slate just before those changes (see {@link beforeRemote})
    */
   public absorbRemote(before?: SlateJSON | null): void {
-    if (!this.options.enabled || !this.slate) return;
-    let now: SlateJSON;
-    try {
-      now = UndoRedo.capture(this.slate);
-    } catch (e) {
-      return; /* the slate cannot be serialized right now: keep the records as they are */
-    }
-    if (before && typeof before === "object") {
-      const delta = diffSlates(before, now);
+    const now = this.beforeRemote();
+    if (!now) return; /* no history here, or the slate cannot be serialized right now: keep the records as they are */
+    if (before) {
+      const delta = diffSlates(before, this.drawn ? this.absorbInto(before, this.live[0], now) : now);
       if (delta) {
-        this.undoStack = this.undoStack.map((record) => this.absorbInto(record, before, delta));
-        this.redoStack = this.redoStack.map((record) => this.absorbInto(record, before, delta));
-        this.undoTouched = this.undoTouched.map(() => true);
-        this.redoTouched = this.redoTouched.map(() => true);
+        const carry = (record: SlateJSON) => this.absorbInto(record, before, now, delta);
+        this.undoStack = this.undoStack.map(carry);
+        this.redoStack = this.redoStack.map(carry);
+        this.live = this.live.map(carry);
+        this.drawn &&= carry(this.drawn);
+        this.undoTouched.fill(true);
+        this.redoTouched.fill(true);
       }
     }
     // A change of this person's own is waiting to be recorded: that record is
@@ -513,10 +460,11 @@ export class UndoRedo {
     if (this.isRestoring || this.hasPending() || this.undoStack.length === 0) return;
     // The current record is the slate as it is now.
     this.undoStack[this.undoStack.length - 1] = now;
-    this.undoHost[this.undoStack.length - 1] = this.hostState();
+    this.refreshHostState();
   }
 
-  private absorbInto(record: SlateJSON, before: SlateJSON, delta: SlateDelta): SlateJSON {
+  private absorbInto(record: SlateJSON, before: SlateJSON, now: SlateJSON, delta: SlateDelta | null = diffSlates(before, now)): SlateJSON {
+    if (!delta) return record;
     // `record` with someone else's change carried into it. A note this person's step made (or
     // took away) that the change edits, or draws a line to, is someone else's work too now:
     // a record without it gets it, so no undo or redo of this person's takes their edit away.
@@ -531,18 +479,16 @@ export class UndoRedo {
     for (const id of delta.removed) touched.delete(id);
     const have = UndoRedo.noteIds(record);
     const missing = (before.nodes ?? []).filter((node: any) => touched.has(node?.options?.id) && !have.has(node.options.id));
-    const next = applyDelta(missing.length ? { ...record, nodes: [...(record.nodes ?? []), ...JSON.parse(JSON.stringify(missing))] } : record, delta);
+    const next = applyDelta({ ...record, nodes: [...(record.nodes ?? []), ...JSON.parse(JSON.stringify(missing))] }, delta);
     const kept = new Set([...(this.carried.get(record) ?? []), ...missing.map((node: any) => node.options.id as string)]);
-    if (kept.size) this.carried.set(next, kept);
+    this.carried.set(next, kept);
     return next;
   }
 
   private leavesTheirs(from: SlateJSON | undefined, to: SlateJSON | undefined): boolean {
     // True when going from record `from` to record `to` leaves a note `from` made that someone else changed since.
-    const kept = to ? this.carried.get(to) : undefined;
-    if (!kept) return false;
-    const own = (from && this.carried.get(from)) || new Set<string>();
-    return [...kept].some((id) => !own.has(id));
+    const kept = to && this.carried.get(to), own = from && this.carried.get(from);
+    return [...(kept ?? [])].some((id) => !own?.has(id));
   }
 
   /** Check if undo is available */
@@ -557,20 +503,8 @@ export class UndoRedo {
 
   /** Clear all history */
   public clear(): void {
-    this.undoStack = [];
-    this.redoStack = [];
-    this.undoHost = [];
-    this.redoHost = [];
-    this.undoSteps = [];
-    this.redoSteps = [];
-    this.undoTouched = [];
-    this.redoTouched = [];
-    if (this.debounceTimer) {
-      clearTimeout(this.debounceTimer);
-      this.debounceTimer = null;
-    }
-    this.gestureRecordDue = false;
-    this.gestureChanged = false;
+    for (const list of [...this.lists("undo"), ...this.lists("redo")]) list.length = 0;
+    this.stopWaiting();
     this.notify();
   }
 
@@ -579,6 +513,7 @@ export class UndoRedo {
     this.clear();
     this.listeners.clear();
     this.isRestoring = false;
+    this.live = [];
     this.gestureDepth = 0;
     (this as any).slate = null;
   }
@@ -587,19 +522,11 @@ export class UndoRedo {
 
   private takeSnapshot(step: HostStep | null = null): void {
     this.ownHeld = false;
-    let snapshot: SlateJSON;
-    try {
-      snapshot = UndoRedo.capture(this.slate);
-    } catch (e) {
-      // Slate not fully constructed / serializable yet — skip this snapshot.
-      return;
-    }
+    const snapshot = this.beforeRemote();
+    if (!snapshot) return; // Slate not fully constructed / serializable yet — skip this snapshot.
 
     // Clear redo stack on new change
-    this.redoStack = [];
-    this.redoHost = [];
-    this.redoSteps = [];
-    this.redoTouched = [];
+    for (const list of this.lists("redo")) list.length = 0;
 
     // Add to undo stack
     this.undoStack.push(snapshot);
@@ -609,10 +536,7 @@ export class UndoRedo {
 
     // Trim if exceeds max
     if (this.undoStack.length > this.options.maxHistory!) {
-      this.undoStack.shift();
-      this.undoHost.shift();
-      this.undoSteps.shift();
-      this.undoTouched.shift();
+      this.lists("undo").forEach((list) => list.shift());
       // The oldest record is the starting point now: no step leads to it.
       this.undoSteps[0] = null;
     }
@@ -641,28 +565,23 @@ export class UndoRedo {
 
   /** The ids of the ordinary notes a slate document holds. */
   private static noteIds(json: SlateJSON | null): Set<string> {
-    return new Set((json?.nodes ?? []).map((node: any) => node?.options?.id).filter((id: unknown) => typeof id === "string"));
+    return new Set((json?.nodes ?? []).map((node: any) => node?.options?.id).filter(Boolean));
   }
 
   /** A host step that did nothing is not offered the other way round. */
   private dropStep(step: HostStep, action: "undo" | "redo"): void {
-    const stack = action === "undo" ? this.redoSteps : this.undoSteps;
-    const at = stack.lastIndexOf(step);
-    if (at < 0) return;
-    if (action === "undo") {
-      if (at !== this.redoStack.length - 1) return;
-      this.redoStack.pop();
-      this.redoHost.pop();
-      this.redoSteps.pop();
-      this.redoTouched.pop();
-    } else {
-      // A redo that did nothing: the slate stays where it was before the redo.
-      if (at !== this.undoStack.length - 1 || at < 1) return;
-      this.undoStack.pop();
-      this.undoHost.pop();
-      this.undoSteps.pop();
-      this.undoTouched.pop();
-    }
+    // (a redo that did nothing: the slate stays where it was before the redo)
+    const lists = this.lists(action === "undo" ? "redo" : "undo");
+    const at = lists[2].lastIndexOf(step);
+    if (at < (action === "undo" ? 0 : 1) || at !== lists[0].length - 1) return;
+    lists.forEach((list) => list.pop());
+  }
+
+  /** The four lists of one side, index for index: records, host states, host steps, touched. */
+  private lists(side: "undo" | "redo"): any[][] {
+    return side === "undo"
+      ? [this.undoStack, this.undoHost, this.undoSteps, this.undoTouched]
+      : [this.redoStack, this.redoHost, this.redoSteps, this.redoTouched];
   }
 
   private restore(
@@ -675,7 +594,12 @@ export class UndoRedo {
   ): void {
     // Restoring creates SVG nodes asynchronously. Serialize rapid undo/redo
     // requests so an older restore cannot finish after a newer one and win.
-    this.pendingRestores += 1;
+    if (!this.pendingRestores) {
+      this.live = [this.beforeRemote() ?? snapshot];
+      this.meanwhile = false;
+    }
+    this.live.push(snapshot);
+    this.pendingRestores++;
     this.isRestoring = true;
     let outcome: UndoRedoOutcome = {
       action,
@@ -688,47 +612,57 @@ export class UndoRedo {
         // Packages from the room that are still being applied finish first: a
         // restore that starts in the middle of them would be overwritten by
         // the rest.
-        await this.slate.collab?.whenApplied?.();
-        let before: SlateJSON | null = null;
-        try {
-          before = UndoRedo.capture(this.slate);
-        } catch {
-          /* nothing to compare with */
-        }
+        await this.slate.collab?.whenLaid?.();
+        const before = this.beforeRemote();
+        this.keepLater(this.live[0], before);
+        snapshot = this.live[1];
         // A host step leaves the drawing as it was: the slate is rebuilt (and the whole
         // of it sent to the room) only when the drawing itself goes back or forward.
-        let drawingChanges = true;
-        if (step && before) {
-          try {
-            drawingChanges = diffSlates(before, snapshot) !== null;
-          } catch {
-            /* not comparable: drawn again */
-          }
-        }
+        const drawingChanges = !step || !before || diffSlates(before, snapshot) !== null;
         if (drawingChanges) {
-          // Drawn from a copy: the notes built from it must not share objects with the record
-          // (a rotation made afterwards would change the record with the note).
-          await deserialize(JSON.stringify(snapshot), this.slate, false, true);
+          await this.draw(before);
           // The notes were drawn again: a view cull indexes them again (core/viewCull.ts).
           (this.slate as any).viewCull?.refresh?.();
           // A host keeps its own state beside the drawing (a workshop's cards): it hears
           // which notes this step brought back or took away, with what it kept then.
-          const was = UndoRedo.noteIds(before), now = UndoRedo.noteIds(snapshot);
-          const removed = [...was].filter((id) => !now.has(id));
+          const lacks = (a: SlateJSON | null, b: SlateJSON | null) => {
+            const has = UndoRedo.noteIds(b);
+            return [...UndoRedo.noteIds(a)].filter((id) => !has.has(id));
+          };
+          const { meanwhile } = this;
           this.slate.restoreUndoHostState?.(host, {
-            added: [...now].filter((id) => !was.has(id)),
-            removed,
+            added: lacks(snapshot, before),
+            removed: lacks(before, snapshot),
           });
+          this.meanwhile = meanwhile; // (what the host draws is no change of this person's)
 
+          // What others changed while it was drawn is laid before the room is told: the message takes
+          // the place of all the room holds.
+          for (;;) {
+            await this.slate.collab?.whenLaid?.();
+            const now = this.beforeRemote();
+            if (!now || !this.drawn) break;
+            // What they laid may not know of this undo, drawn but not told yet: where it still says what stood before it, the
+            // undone step stays; where they changed the very same since, theirs does (so also in absorbRemote).
+            const whole = this.absorbInto(this.drawn, this.live[0], now);
+            this.keepLater(this.drawn, whole);
+            // (a whole slate from someone who has not heard of this undo took it off the canvas: it is drawn again)
+            if (!diffSlates(this.drawn, now) || !diffSlates(now, whole)) break;
+            await this.draw(now);
+          }
+          this.drawn = null;
+          snapshot = this.live[1];
           // A local undo/redo is still a document mutation. Broadcast one
           // authoritative full-state baseline so remote peers restore the same
           // document and the host's onSlateChanged persistence path runs.
           const snapshotJSON = JSON.stringify(snapshot);
-          this.slate.broadcast?.("onSlateReplaced", {
+          // (One that did nothing tells nothing: a whole slate could only take away what this page has not heard of yet.)
+          const did = this.changesSince(this.live[0], snapshot); // out of all the snapshot holds (ownSteps.ts)
+          if (!did || Object.values(did).some((part: any) => part.length !== 0)) this.slate.broadcast?.("onSlateReplaced", {
             action,
             snapshot: snapshotJSON,
-            removed, // a page keeps a note this one never had (solidKeep.ts)
-            did: this.changesSince(before, snapshot), // out of all the snapshot holds (ownSteps.ts)
+            removed: lacks(before, snapshot), // a page keeps a note this one never had (solidKeep.ts)
+            did,
           });
 
           // The Meteor host persists named snapshots through this callback and
@@ -747,24 +681,50 @@ export class UndoRedo {
             console.warn("UNDOREDO_DEBUG: host step failed", e);
             result = { ok: false } as any;
           }
-          const ok = result === undefined || result === true || (typeof result === "object" && result !== null && result.ok !== false);
-          const message = typeof (result as any)?.message === "string" ? (result as any).message : null;
-          if (!ok) {
-            this.dropStep(step, action);
-            outcome = { ...outcome, done: drawingChanges, message: message ?? (skipped ? OVERWRITTEN_SENTENCE : null) };
-          } else if (message) {
-            outcome = { ...outcome, message };
-          }
+          const ok = result === undefined || result === true || (typeof result === "object" && result?.ok !== false && result !== null);
+          const said = (result as any)?.message;
+          if (!ok) this.dropStep(step, action);
+          outcome = {
+            ...outcome,
+            done: ok || drawingChanges,
+            message: typeof said === "string" ? said : ok || skipped ? outcome.message : null,
+          };
         }
       })
       .catch((err: Error) =>
         console.error("UNDOREDO_DEBUG: Restore failed", err)
       )
       .finally(() => {
-        this.pendingRestores -= 1;
-        if (this.pendingRestores === 0) this.isRestoring = false;
+        this.live.shift();
+        this.drawn = null;
+        if (!--this.pendingRestores) {
+          this.isRestoring = false;
+          if (this.meanwhile && this.slate) this.snap();
+          else if (this.undoStack.length) this.undoStack[this.undoStack.length - 1] = this.live[0];
+          this.live = [];
+        }
         this.notify(outcome);
       });
+  }
+
+  /** Draw what the undo or redo under way leads to; what this person changes meanwhile goes on top of it. */
+  private async draw(before: SlateJSON | null): Promise<void> {
+    // Drawn from a copy: the notes built from it must not share objects with the record
+    // (a rotation made afterwards would change the record with the note).
+    const record = this.live[1];
+    const work = deserialize(JSON.stringify(record), this.slate, false, true).then(() => {
+      this.drawn = this.beforeRemote();
+      // (Nothing was drawn where the slate is as before.)
+      if (before && this.drawn && diffSlates(before, this.drawn)) this.keepLater(record, this.drawn);
+    });
+    // (the room waits for all of it: a slate it lays must not be taken for this person's own change)
+    this.drawing = this.slate.holdUntilLoaded?.(work) ?? work;
+    await this.drawing!.finally(() => { this.drawing = null; });
+  }
+
+  /** What this person changed from `was` to `now`, after they asked for an undo, stays on top of it and of those that still wait. */
+  private keepLater(was: SlateJSON, now: SlateJSON | null): void {
+    if (now) this.live = this.live.map((record, i) => (i ? this.absorbInto(record, was, now) : record));
   }
 
   /** Resolves once every undo and redo asked for so far has been carried out. */

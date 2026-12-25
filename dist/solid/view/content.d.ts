@@ -1,9 +1,9 @@
 import type { Cut, Flat, SolidBuild, SolidGhost, SolidLine, SolidModel, StoredSlate, ViewPart } from "../types";
 import type { P } from "../types";
 import { Atlas, type Picture } from "./atlas";
-import type { V3 } from "./camera";
+import { type V3 } from "./camera";
 import { Pictures } from "./fills";
-import { type Kept } from "./drop";
+import { type Aim, type Kept } from "./drop";
 import { type NoteLook, type Words } from "./notes";
 import { type Hit } from "./pick";
 import { type Place } from "./places";
@@ -89,6 +89,8 @@ export declare class Content {
     partOfNote: Map<string, Part>;
     private flatOf;
     private restingOn;
+    /** What lies only partly on the top of a body, by the height it was given there. */
+    private partlyOn;
     private alphas;
     ends: Map<string, {
         from: string;
@@ -165,7 +167,26 @@ export declare class Content {
     /** Of some notes, the lowest one that this one rests on, one on the other. */
     carrier(id: string, of: Set<string>): string | undefined;
     /** What the slate must be told when notes are let go so far from where they were, or it would change more than their place (drop.ts). `to`: the heights a hand gave them. */
-    kept: (ids: string[], dx: number, dy: number, to?: Map<string, number>) => Map<string, Kept>;
+    kept: (ids: string[], dx: number, dy: number, to?: Map<string, number>, aim?: Aim, feet?: Map<string, number>) => Map<string, Kept>;
+    /** The bodies that notes in a hand can go on: not those in it, nor what stands on them. With layers apart every note stays in its own. */
+    private lidsFor;
+    /** A note's outline on the slate, how much that holds, and whether anything stands on it. */
+    private planOn;
+    /** The body that a note is over, so far from where it is, if it is `high` and would be inside it. */
+    lidUnder(ids: string[], lead: string, dx: number, dy: number, high: number): string | undefined;
+    /**
+     * Where a hand brings notes when it points at a body, when the note would be inside one, or when it takes them from one's
+     * top: by their level over the floor they would be in it or behind it. `from`: where the first of them, `lead`, was taken
+     * hold of; `go`: how far they go when the hand goes so far (the grid, a straight way); `loose`: just so far, and nothing is
+     * pulled onto a top. → how far, and onto which body; null: there is none near.
+     */
+    onto(ids: string[], lead: string, sight: {
+        from: V3;
+        way: V3;
+    }, rise: number, from: V3, go: (x: number, y: number) => P, loose: boolean): {
+        by: P;
+        on?: string;
+    } | null;
     private changeOf;
     private moveOf;
     private moveOfEntry;
@@ -234,12 +255,25 @@ export declare class Content {
     stickersOf({ stickers }: Pick<ToDraw, "stickers">, words: Atlas, fills: Atlas): Sticker[];
     /** Every note's words and pictures. `size`: the pixels to a unit it would like, for a thing (and its number) and how far it reaches. */
     toDraw(size: (entry: Entry, item: number, reach: number) => number): ToDraw;
+    private lids;
+    /** What lies on the top of a part, as boxes about its note's middle, turned as the note is, y down. */
+    private lying;
+    /** Whether a part's words may lie elsewhere on its top than in 2D: on a cylinder, and on a box that is drawn with its words in one face. */
+    moved: (part: Part | undefined, look: NoteLook) => boolean;
+    /**
+     * A note's words on the top of its cylinder, clear of what lies there (its icon, another note): as in 2D where they have
+     * room there, else wrapped to the room that is left on that side, or on another, and as much smaller as they must be; null
+     * when they would be too small to read. Then the note's name stands over it.
+     */
+    onLid(id: string, look: NoteLook, words: Words, ghost?: string): Words | null;
     private laid;
     /** The corners of all words that lie on notes, where they are now. */
     wordCorners: (rise: number) => V3[][];
     /** Parts whose words have nowhere to lie: holes take the place. Their names stand up at every angle. */
     private homeless;
-    private lying;
+    /** In a talk: cylinders with their words on their front, where the note has them. */
+    upright: Set<string>;
+    private cleared;
     /** Where a note's words lie clear of the holes in it (places.ts), worked out once for a note in a build. */
     private clear;
     private findClear;

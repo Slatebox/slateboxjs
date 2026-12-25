@@ -4,8 +4,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixture } from "../fixtures/solid/index.mjs";
 import { note, slate as slateOf } from "../fixtures/solid/build.mjs";
+import { DRAWN } from "../fixtures/solid/drawings";
+import menu from "../fixtures/solid/menu.json";
 import { createStubEngine, simpleModel, type StubEngine } from "../harness/solid-view/stubEngine";
 import { solidEngine } from "../../src/solid/engine";
+import { checkSolids } from "../../src/solid/check";
+import { loopBounds } from "../../src/solid/geom";
 import { resolveSolids } from "../../src/solid/resolve";
 import { line as lineOf, note as noteOf, slate as drawnSlate } from "../harness/solid-view/slates";
 import type { CameraState } from "../../src/solid/view/camera";
@@ -1055,7 +1059,7 @@ describe("what the flat slate shows, seen in 3D", () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(pen);
     vi.stubGlobal("Path2D", class { addPath() {} rect() {} roundRect() {} moveTo() {} lineTo() {} closePath() {} });
     const CAN = "M0 14A50 14 0 0 1 100 14L100 86A50 14 0 0 1 0 86ZM0 14A50 14 0 0 1 100 14A50 14 0 0 1 0 14";
-    const { item, scene } = await mount({ slate: slateOf([note("plain", 0, 0, 100, 100, { borderWidth: 2 }), note("dashed", 200, 0, 100, 100, { borderWidth: 2, borderStyle: "dashed" }), note("can", 400, 0, 100, 100, { text: "Store", borderWidth: 2, shape: "custom", vectorPath: CAN })], null) as StoredSlate }, createStubEngine(resolveSolids));
+    const { item, scene } = await mount({ slate: slateOf([note("plain", 0, 0, 100, 100, { borderWidth: 2 }), note("dashed", 200, 0, 100, 100, { borderWidth: 2, borderStyle: "dashed" }), note("can", 400, 0, 100, 100, { text: "Store", borderWidth: 2, shape: "custom", vectorPath: CAN, solidForm: "slab" })], null) as StoredSlate }, createStubEngine(resolveSolids));
     expect([item("plain").fill, item("plain").border !== null]).toEqual([null, true]);
     expect([item("dashed").fill !== null, item("dashed").border]).toEqual([true, null]);
     // The near rim is inside the outline: it is on a sheet over the top, and round it. The band along the edge stays.
@@ -1063,6 +1067,18 @@ describe("what the flat slate shows, seen in 3D", () => {
     expect(scene.stickers.filter((s: Sticker) => s.kind === "fill").map((s: Sticker) => [scene.items[s.item] === item("can"), s.w, s.h])).toEqual([[true, 100, 100]]);
     expect(scene.stickers.filter((s: Sticker) => s.kind === "words" && scene.items[s.item] === item("can"))).toHaveLength(1);
     expect(dashes.filter((dash) => dash.length === 2 && Math.abs(dash[0] - 3 * dash[1]) < 1e-9 && dash[1] >= 2).length).toBeGreaterThan(0);
+    vi.unstubAllGlobals();
+  });
+  it("has a drawn box's words in the middle of its top once it stands, and where 2D has them beside what lies there or as an outline", async () => {
+    const pen: any = new Proxy({}, { get: (_, key) => (key === "measureText" ? (text: string) => ({ width: 7 * text.length }) : key === "getTransform" ? () => ({ a: 1, b: 0 }) : () => undefined), set: () => true });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(pen);
+    vi.stubGlobal("Path2D", class { addPath() {} rect() {} roundRect() {} moveTo() {} lineTo() {} closePath() {} });
+    const NODE = "M0 20L80 20L80 100L0 100ZM0 20L20 0L100 0L80 20ZM80 20L100 0L100 80L80 100Z", node = (id: string, x: number, more = {}) => note(id, x, 0, 200, 200, { text: "Server", shape: "custom", vectorPath: NODE, fillRule: "nonzero", solidForm: "box", ...more });
+    const { scene, view } = await mount({ slate: slateOf([node("free", 0), node("holds", 400), note("on", 420, 120, 60, 60), node("flat", 800, { solidForm: "slab" })], null) as StoredSlate }, createStubEngine(resolveSolids));
+    const from = (id: string) => { const { view: { content } } = { view } as any, i = content.entries.findIndex((e: any) => e.part?.noteIds.includes(id)), said = scene.stickers.find((s: Sticker) => s.kind === "words" && s.item === i)!, o = content.noteOf(id); return [said.x + scene.items[i].at[0] - o.x - o.w / 2, said.y + scene.items[i].at[1] + o.y + o.h / 2].map(Math.round); };
+    expect(from("free")).toEqual([0, 0]);
+    expect(from("holds")).toEqual(from("flat"));
+    expect(from("flat")).not.toEqual([0, 0]);
     vi.unstubAllGlobals();
   });
   it("draws a dashed line and a dotted one as they are", async () => {
@@ -1757,5 +1773,90 @@ describe("trouble", () => {
     expect(queue.size).toBe(0);
     window.dispatchEvent(new KeyboardEvent("keyup", { key: " " }));
     expect(on.onProblem).not.toHaveBeenCalled();
+  });
+});
+
+describe("one body everywhere", () => {
+  /** Every vertex of a body as it stands: what standOn (stage/glsl.ts) does at its full height. */
+  const stood = (stage: any, i: number) => {
+    const { body: { positions: p, raw }, angle, x, y, high, thin = 1 } = stage.bodies.worn[i], [hinge, foot, shift, bend] = stage.bodies.numbers(i), lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    expect([angle, raw ?? false]).toEqual([0, false]);
+    for (let k = 0; k < p.length; k += 3) {
+      let at = [p[k] + x, p[k + 1] + y, p[k + 2] * thin + high];
+      if (hinge) { const t = 1 / Math.tan(hinge), v = at[1] - foot, z = at[2] + (bend ? t * (v + at[2] * t) : 0); at = [at[0], v * Math.cos(hinge) - z * Math.sin(hinge) + foot + shift, v * Math.sin(hinge) + z * Math.cos(hinge)]; }
+      at.forEach((v, n) => { lo[n] = Math.min(lo[n], v); hi[n] = Math.max(hi[n], v); });
+    }
+    return { lo, hi };
+  };
+  const present = async (slate: StoredSlate) => {
+    const page = await mount({ presenting: { calm: false }, slate }, createStubEngine(resolveSolids)), { stage } = page.view as any;
+    await stage?.file; await settle();
+    let done = false; void page.view.prepare({ frame: { x: 0, y: 0, width: 600, height: 400 }, tilt: 30 }, {}).then(() => { done = true; });
+    while (!done) { await settle(); await new Promise((go) => setTimeout(go, 0)); }
+    return { ...page, stage };
+  };
+  const shapes = { ...menu, rectangle: "rectangle", ellipse: "ellipse", roundedrectangle: "roundedrectangle", triangle: "triangle", star: "star" } as Record<string, string>;
+  const kinds = { automatic: {}, cylinder: { solidForm: "cylinder" }, box: { solidForm: "box" }, "a cylinder, a set height": { solidForm: "cylinder", solidThickness: 260 }, "a box, a set height": { solidForm: "box metal", solidThickness: 30 }, "an old drum": { solidForm: "drum" }, "a real size": { size: true }, "a real size, a cylinder": { size: true, solidForm: "cylinder" } } as Record<string, any>;
+  it("words stay where the note has them while a drawn cylinder gets up, where its front has room; else they are on its lid", async () => {
+    const db = (id: string, x: number, text: string, more = {}) => note(id, x, 0, 150, 190, { shape: DRAWN.cylinder, text, fontSize: 18, ...more }), { stage, view } = await present(slateOf([db("short", 0, "Orders"), db("long", 300, "The orders of every customer since the beginning of the company and all that was sent back"), db("low", 600, "Orders", { solidForm: "cylinder", solidThickness: 30 })], null) as StoredSlate);
+    const of = (id: string) => { const i = view.content.index.get(`p:${id}`)!; return [stage.bodies.worn[i].body.kind, view.content.upright.has(id)]; };
+    expect(["short", "long", "low"].map(of)).toEqual([["drum", true], ["cylinder", false], ["cylinder", false]]);
+    view.destroy();
+  });
+  it.each(Object.keys(kinds))("over every shape of the menu, %s: the talk has the body of the slate, the picture and the files, as wide and as high", async (kind) => {
+    const { size, ...more } = kinds[kind], ids = Object.keys(shapes), slate = slateOf(ids.map((id, i) => note(id, (i % 10) * 400, Math.floor(i / 10) * 400, 150, 120, { shape: shapes[id], text: "Orders", borderWidth: 2, borderColor: "#112233", ...more })), size ? { v: 1, mmPerUnit: 1, unit: "mm" } : null) as StoredSlate;
+    const { stage, view } = await present(slate), { solids } = resolveSolids(slate), { parts } = checkSolids(resolveSolids(slate, size ? undefined : { space: { mmPerUnit: 1, unit: "mm" } } as any), { for: "print" });
+    expect(solids.length).toBe(ids.length);
+    let bodies = 0;
+    for (const { id, body, regions, thickness } of solids) {
+      const i = view.content.index.get(`p:${id}`)!, { body: worn } = stage.bodies.worn[i], file = parts.find((each) => each.id === id)!, part = view.content.parts.get(id)!;
+      expect([id, file.shape, part.body?.kind]).toEqual([id, body?.kind ?? "outline", body?.kind]);
+      // An outline is never a cylinder or a box in a talk either; only the older word, which is a talk's own, and a drawn cylinder, which a talk alone may stand up.
+      if (!body) { if (!/drum/.test(more.solidForm) && solids.find((each) => each.id === id)!.keeps?.kind !== "cylinder") expect([id, worn.kind]).not.toEqual([id, "drum"]); expect(worn.kind).not.toMatch(/^(cylinder|box)$/); continue; }
+      bodies++;
+      expect([id, worn.kind]).toEqual([id, worn.kind === "drum" ? (body.kind === "cylinder" ? "drum" : "box") : body.kind]);
+      const { lo, hi } = stood(stage, i), { min, max } = loopBounds(regions.map(({ outer }) => outer))!;
+      expect([id, hi[2] - Math.max(0, lo[2])], id).toEqual([id, expect.closeTo(thickness, 0)]);
+      expect(Math.abs(hi[2] / thickness - 1), id).toBeLessThan(0.012);
+      expect(file.size.z, id).toBeCloseTo(thickness, 6);
+      for (const [got, want] of [[lo[0], min[0] - part.origin[0]], [hi[0], max[0] - part.origin[0]], [hi[1], max[1] - part.origin[1]], ...(worn.kind === "drum" ? [] : [[lo[1], min[1] - part.origin[1]]])]) expect(Math.abs(got - want), `${id} ${lo} ${hi} ${min} ${max}`).toBeLessThan(1.2);
+    }
+    expect(bodies).toBeGreaterThan(/drum|size$/.test(kind) ? -1 : 3);
+    view.destroy();
+  }, 60_000);
+});
+
+describe("a cylinder that stands by itself", () => {
+  const db = (more = {}) => slateOf([note("db", 0, 0, 200, 260, { shape: DRAWN.cylinder, text: "Orders", ...more })], null) as StoredSlate;
+  const solid = (on: any) => on.onEdit.mock.lastCall![0];
+  it("is chosen as one with the first height a key gives it, in the same change, and never again", async () => {
+    const { view, key, on } = await mount({ slate: db({ solidForm: "metal" }) }, createStubEngine(resolveSolids)), high = view.content.parts.get("db")!.thickness;
+    view.select(["db"]);
+    key("PageUp");
+    expect(solid(on).message).toBe("Set the height");
+    expect(solid(on).operations).toEqual([{ kind: "update_nodes", target: { ids: ["db"] }, changes: { solid: { thickness: expect.any(Number), form: "cylinder metal" } } }]);
+    expect(solid(on).operations[0].changes.solid.thickness).toBeGreaterThan(high);
+    const chosen = await mount({ slate: db({ solidForm: "cylinder" }) }, createStubEngine(resolveSolids));
+    chosen.view.select(["db"]);
+    chosen.key("PageUp");
+    expect(solid(chosen.on).operations[0].changes.solid).toEqual({ thickness: expect.any(Number) });
+  });
+  it("is raised without a choice: that does not lay it flat", async () => {
+    const slate = db({ solidBase: 50 }), [one] = resolveSolids(slate).solids;
+    expect(one).toMatchObject({ base: 50, body: { kind: "cylinder", chosen: false } });
+  });
+  it("has no sheet of its drawing on its lid, and its words lie on the lid or stand beside it", async () => {
+    const { view } = await mount({ slate: db({ borderWidth: 2, borderColor: "#112233" }) }, createStubEngine(resolveSolids)), { content } = view as any, entry = content.entries.find((each: any) => each.key === "p:db");
+    expect(content.sheetOf(entry)).toBe("");
+    const one = content.notes.get("db"), lid = content.onLid("db", one.look, one.words);
+    expect(lid).toBe(one.words);
+    const long = { ...one.words, box: { x: 2, y: 100, w: 196, h: 40 } }, laid = content.onLid("db", { ...one.look, text: "Orders of every customer" }, long);
+    expect(laid).not.toBeNull();
+    expect(Math.max(...[laid.box.x, laid.box.x + laid.box.w].flatMap((x) => [laid.box.y, laid.box.y + laid.box.h].map((y) => Math.hypot(x - 100, y - 130))))).toBeLessThanOrEqual(100);
+    // A box's top is all of the note: with nothing on it, its words lie in the middle, not in the face that is drawn.
+    const { content: flat } = (await mount({ slate: db({ shape: DRAWN.node, vectorPath: DRAWN.node }) }, createStubEngine(resolveSolids))).view as any;
+    expect([content, flat].map((each) => [each.entries.find(({ key }: any) => key === "p:db").part.body.kind, each.lids.has(each.notes.get("db").words)])).toEqual([["cylinder", true], ["box", true]]);
+    const { look, words } = flat.notes.get("db"), { box } = flat.onLid("db", look, words);
+    expect([box.x + box.w / 2 - look.w / 2, box.y + box.h / 2 - look.h / 2].map((v) => Math.abs(Math.round(v)))).toEqual([0, 0]);
   });
 });

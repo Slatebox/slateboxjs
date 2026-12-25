@@ -16,7 +16,7 @@ function loadGroupRotate(): Promise<GroupRotateModule> {
     (m) => (knob = m),
     (error) => {
       loading = null;
-      console.warn("SLATE: rotate could not load", error);
+      console.warn("SLATE: the turn could not load", error);
       throw error;
     },
   );

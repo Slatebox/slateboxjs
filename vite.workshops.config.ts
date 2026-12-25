@@ -4,7 +4,7 @@ import { defineConfig } from 'vite'
 import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { createRequire } from 'node:module'
-import { stripComments, stripIndent, vendoredNotices } from './scripts/vite-lean-build.mjs'
+import { stripComments, stripIndent, svgjsNativeIncludes, vendoredNotices } from './scripts/vite-lean-build.mjs'
 
 const resolve = createRequire(import.meta.url).resolve
 const dragologyEntry = resolve('dragology')
@@ -12,7 +12,7 @@ const dragologyTypes = join(dirname(dragologyEntry), 'index.d.ts')
 const immerTypes = join(dirname(createRequire(dragologyEntry).resolve('immer/package.json')), 'dist/immer.d.ts')
 const modelEntry = 'slateboxjs-workshop-model-entry'
 export default defineConfig({
-  plugins: [{
+  plugins: [svgjsNativeIncludes(), {
     // Both the host and workshop view use the same package instance of the SVG engine.
     name: 'workshop-native-engine',
     enforce: 'pre',

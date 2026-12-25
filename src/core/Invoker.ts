@@ -236,6 +236,9 @@ export class Invoker {
       if (typeof angle === 'number') {
         // Animate remotely-applied rotation (collab bug #5) so it glides in
         // this window like drag does, instead of snapping.
+        // (the short way round: from 170 to -170 degrees is 20, not 340)
+        const { rotate } = node.options
+        if (rotate) rotate.rotationAngle! += Math.round((angle - (rotate.rotationAngle || 0)) / 360) * 360
         node.setRotation(angle, 400)
       }
       if (pkg.data.width && pkg.data.height) {

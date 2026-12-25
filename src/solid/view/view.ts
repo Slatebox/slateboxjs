@@ -13,7 +13,7 @@ import { CSS, make, put } from "./css";
 import { paintFlat, pictureUrls } from "./fills";
 import { parseArtwork } from "../../operations/artwork-sanitize";
 import { Grid } from "./grid";
-import type { Kept } from "./drop";
+import type { Aim, Kept } from "./drop";
 import { Handles, type HandleKind } from "./handles";
 import { cssColor, lightness, lookOf } from "./look";
 import { Peers } from "./peers";
@@ -68,6 +68,8 @@ interface Drag {
   /** With the floor nearly edge-on: the way over the floor that is to the right on the screen, and the note whose height is told with the height it had. Its new one, once it has one. */
   side?: { along: V3; lead: string; was: number | undefined };
   base?: number;
+  /** Of notes that lie one on the other, the one the others go with; and the body it is brought onto. */
+  lead?: string; aim?: Aim;
 }
 
 export class View implements SolidView {
@@ -712,8 +714,10 @@ export class View implements SolidView {
   }
 
   private setSolid(kind: HandleKind, ids: string[], value: number | null, gesture: boolean) {
-    const words = { thickness: "Set the thickness", depth: "Set the depth of the hole", base: "Raise the note" }[kind];
-    this.edit(value === null && kind === "base" ? "Rest the note on what holds it" : words, [{ kind: "update_nodes", target: { ids }, changes: { solid: { [kind]: value } } }], gesture);
+    // The first height a body gets is also the choice of it: a real size set later leaves it standing.
+    const body = kind === "thickness" ? this.subject()?.part?.body : undefined, form = value === null ? undefined : body?.form;
+    const words = { thickness: `Set the ${body ? "height" : "thickness"}`, depth: "Set the depth of the hole", base: "Raise the note" }[kind];
+    this.edit(value === null && kind === "base" ? "Rest the note on what holds it" : words, [{ kind: "update_nodes", target: { ids }, changes: { solid: { [kind]: value, ...(form && { form }) } } }], gesture);
   }
 
   private nudge(kind: HandleKind, steps: number | null, large: boolean) {
@@ -769,41 +773,46 @@ export class View implements SolidView {
     return { dx: to(note.x + dx) - note.x, dy: -(to(note.y - dy) - note.y) };
   }
 
-  private moveBy(ids: string[], dx: number, dy: number, gesture: boolean, base?: number) {
+  private moveBy(ids: string[], dx: number, dy: number, gesture: boolean, base?: number, aim?: Aim) {
     // What is over it or under it now, and how thick each of them is, stays as it was seen.
-    const high = base === undefined ? undefined : this.content.heights(ids, base), solid = this.content.kept(ids, dx, dy, high);
+    const high = base === undefined ? undefined : this.content.heights(ids, base), feet = new Map<string, number>(), solid = this.content.kept(ids, dx, dy, high, aim, feet);
     for (const [id, to] of high ?? []) solid.set(id, { ...solid.get(id), base: to });
     const operations = this.movePlan(ids, dx, dy, solid);
-    if (operations.length) this.show(ids, dx, dy, base);
+    if (operations.length) this.show(ids, dx, dy, high ?? feet);
     // A plan holds 50 changes.
     for (let i = 0; i < operations.length; i += 50) this.edit(`${dx || dy ? "Move" : "Raise"} the note${ids.length > 1 ? "s" : ""}`, operations.slice(i, i + 50), gesture);
   }
-  /** Notes in the hand: so far over the floor, and up or down with the first of them. */
-  private show(ids: string[], dx: number, dy: number, base?: number) {
-    const high = base === undefined ? undefined : this.content.heights(ids, base);
+  /** Notes in the hand: so far over the floor, and how high those of them are that go up or down. */
+  private show(ids: string[], dx: number, dy: number, high?: Map<string, number>) {
     for (const id of ids) this.content.changes.set(id, { dx, dy, ...(high?.has(id) && { base: high.get(id) }) });
     this.preview([], {});
+  }
+  /** The same while they are dragged, for everybody: with the first of them, or on top of the body it is brought onto. */
+  private hold({ ids, dx, dy, base, aim }: Drag) {
+    let high = base === undefined ? undefined : this.content.heights(ids, base);
+    if (aim) this.content.kept(ids, dx!, dy!, undefined, aim, (high = new Map()));
+    this.show(ids, dx!, dy!, high);
+    const up = aim ? high!.get(aim.id) : base;
+    this.options.onDrag?.({ ids: aim ? [aim.id, ...ids.filter((id) => id !== aim.id)] : ids, dx, dy, ...(up !== undefined && { base: up }) });
   }
 
   /** Where a hand that holds notes has brought them. */
   private carry(drag: Drag, event: PointerEvent, at: { x: number; y: number }) {
     const { side } = drag, held = drag.found!.ids[0], sight = this.sight(at);
-    let dx = 0, dy = 0;
     if (!side) {
-      const point = onLevel(sight, drag.from![2]);
-      if (!point) return;
-      ({ dx, dy } = this.snapped(held, point[0] - drag.from![0], point[1] - drag.from![1]));
-      if (event.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
-      drag.dx = dx; drag.dy = dy;
-      this.show(drag.ids, dx, dy);
-      this.options.onDrag?.({ ids: drag.ids, dx, dy });
+      const go = (x: number, y: number): [number, number] => { const to = this.snapped(held, x, y); return !event.shiftKey ? [to.dx, to.dy] : Math.abs(to.dx) > Math.abs(to.dy) ? [to.dx, 0] : [0, to.dy]; };
+      const onto = this.content.onto(drag.ids, drag.lead!, sight, this.camera.rise, drag.from!, go, event.shiftKey), point = onLevel(sight, drag.from![2]);
+      if (!onto && !point) return;
+      [drag.dx, drag.dy] = onto?.by ?? go(point![0] - drag.from![0], point![1] - drag.from![1]);
+      drag.aim = onto ? { id: drag.lead!, on: onto.on } : undefined;
+      this.hold(drag);
       this.tellPointer(at);
       return;
     }
     // With the floor nearly edge-on a pixel is many units over it, so a hand that goes up lifts what it holds.
     const on = onWall(sight, drag.from!, side.along);
     if (!on) return;
-    let [across, up] = event.shiftKey ? (Math.abs(on.across) > Math.abs(on.up) ? [on.across, 0] : [0, on.up]) : straight(on.across, on.up, STRAY * unitsPerPixel(this.camera, this.screen));
+    let dx = 0, dy = 0, [across, up] = event.shiftKey ? (Math.abs(on.across) > Math.abs(on.up) ? [on.across, 0] : [0, on.up]) : straight(on.across, on.up, STRAY * unitsPerPixel(this.camera, this.screen));
     if (across) {
       // (what does not go along a side of the slate stays on its line of the grid)
       const [x, y] = [across * side.along[0], across * side.along[1]], to = this.snapped(held, x, y);
@@ -813,9 +822,10 @@ export class View implements SolidView {
     let base: number | undefined;
     // (a height between two steps goes on to the next one the hand is on its way to, never back)
     if (was !== undefined && up) { const to = event.altKey ? was + up : Math.round((was + up) / step) * step; base = this.limit("base", (to - was) * up > 0 ? to : was)!; if (base === was) base = undefined; }
-    drag.dx = dx; drag.dy = dy; drag.base = base;
-    this.show(drag.ids, dx, dy, base);
-    this.options.onDrag?.({ ids: drag.ids, dx, dy, ...(base !== undefined && { base }) });
+    // Over a body it is on its top at the least.
+    const lid = this.content.lidUnder(drag.ids, side.lead, dx, dy, base ?? was ?? 0);
+    drag.dx = dx; drag.dy = dy; drag.base = lid ? undefined : base; drag.aim = lid ? { id: side.lead, on: lid } : undefined;
+    this.hold(drag);
     this.tellPointer(at);
   }
 
@@ -961,9 +971,9 @@ export class View implements SolidView {
     if (!drag.ids.some((id) => content.selected.has(id))) this.choose(drag.ids);
     drag.ids = this.together(drag.ids);
     // The camera may have gone on since the note was pressed: what is under that place now is what is held.
-    const sight = this.sight(drag), from = drag.from!;
+    const sight = this.sight(drag), from = drag.from!, held = drag.found!.ids[0], lead = drag.lead = content.carrier(held, new Set(drag.ids)) ?? held;
     if (camera.tilt < EDGE_TILT) { drag.from = onLevel(sight, from[2]) ?? from; return; }
-    const along = axes(camera).right, on = onWall(sight, from, along), held = drag.found!.ids[0], lead = content.carrier(held, new Set(drag.ids)) ?? held;
+    const along = axes(camera).right, on = onWall(sight, from, along);
     if (on) drag.from = [from[0] + along[0] * on.across, from[1] + along[1] * on.across, from[2] + on.up];
     drag.side = { along, lead, was: content.changes.get(lead)?.base ?? content.baseOf(lead) };
     drag.ids = [lead, ...drag.ids.filter((id) => id !== lead)];
@@ -977,7 +987,7 @@ export class View implements SolidView {
     this.drag = null;
     if (!drag.started) { if (event.button === 0 && !["thickness", "depth", "base", "pan"].includes(drag.kind)) this.tap(drag, event); this.hand(); return; }
     this.options.onDrag?.(null);
-    if (drag.kind === "move" && (drag.dx || drag.dy || drag.base !== undefined)) this.moveBy(drag.ids, drag.dx!, drag.dy!, true, drag.base);
+    if (drag.kind === "move" && (drag.dx || drag.dy || drag.base !== undefined)) this.moveBy(drag.ids, drag.dx!, drag.dy!, true, drag.base, drag.aim);
     else if (drag.next !== undefined) this.setSolid(drag.kind as HandleKind, drag.ids, drag.next, true);
     else if (drag.kind === "move") this.letGo();
     this.showHandles();
@@ -1107,7 +1117,7 @@ export class View implements SolidView {
     if (cut) return `Hole, ${cut.depth === null ? "all the way through" : `${this.length(cut.depth)} deep`}${cut.solidIds.length ? `, in ${this.under(cut).name}` : ", with nothing solid around it"}`;
     if (!part) return content.noteOf(id)?.text || "Flat note";
     const { min, max } = part.shape, on = part.restsOn && content.parts.get(part.restsOn)?.name;
-    return `${part.name}, ${this.length(max[0] - min[0])} by ${this.length(max[1] - min[1])}, ${this.length(part.thickness)} thick, ${on ? `on top of ${on}` : part.base ? `raised ${this.length(part.base)}` : "on the floor"}`;
+    return `${part.name}, ${this.length(max[0] - min[0])} by ${this.length(max[1] - min[1])}, ${this.length(part.thickness)} ${part.body ? "high" : "thick"}, ${on ? `on top of ${on}` : part.base ? `raised ${this.length(part.base)}` : "on the floor"}`;
   }
 
   private announce(text: string) { this.voice.textContent = text; }

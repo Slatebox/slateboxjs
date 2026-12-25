@@ -52,8 +52,8 @@ export declare function together(lists: Region[][]): {
     whole: Region[];
     loose: Region[][];
 };
-/** Whether two outlines make one piece: they overlap or share a border, and are not just a hair apart. */
-export declare function joins(a: Region[], b: Region[]): boolean;
+/** Whether two outlines make one piece: they overlap or share a border, and are not just a hair apart. onlyOver: a shared border does not count. */
+export declare function joins(a: Region[], b: Region[], onlyOver?: unknown): boolean;
 /**
  * The area `plus` covers and `minus` does not, each of them regions that may overlap: on flattened sides, so exact only
  * for straight ones. over: more that takes from it, each some regions and what is taken out of those.

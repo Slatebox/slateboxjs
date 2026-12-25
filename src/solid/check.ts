@@ -85,6 +85,13 @@ function widthOf(loop: Loop): number {
 /** What a check may take (work.ts), some seconds. */
 const MOST_WORK = 1e8;
 
+const WHY = { size: "the slate has a real size", hole: "a hole goes past its foot", card: "it holds other notes, or lies on a note of its group" };
+/** A drawn cylinder or box that keeps its outline: why, and what makes it stand. */
+function standsAs({ keeps, noteIds }: Solid): CheckedPart["stands"] {
+  const { kind, why, form } = keeps!;
+  return { shape: kind, message: `It is drawn as a ${kind}, but keeps its flat outline because ${WHY[why]}.`, operations: [{ kind: "update_nodes", target: { ids: noteIds }, changes: { solid: { form } } }] };
+}
+
 /** The real size, each part, and everything that stops or changes a file made for this purpose or in this format. */
 export function checkSolids(model: SolidModel, options: CheckOptions): CheckResult {
   const all = within(MOST_WORK, () => checked(model, options));
@@ -115,10 +122,14 @@ function checked(model: SolidModel, options: CheckOptions): CheckResult {
   if (scale === null) stop("scale_needed", [], "This slate has no real size yet. Say how wide one note is in real life, then make the file.", EVERY.filter((format) => SOLID_FORMATS[format].needsScale));
   if (scale === null && any && !needsScale) warn("scale_needed", [], "This slate has no real size yet, so 1 unit counts as 1 mm in this file. Say how wide one note is in real life to change that.");
   if (solids.length > SOLID_LIMITS.solidsPerFile) stop("too_complex", [], `This slate has ${solids.length} solids; one file holds up to ${SOLID_LIMITS.solidsPerFile}. Select some of the notes and export those.`);
+  // First of all a body that somebody chose, where the file would hold something else without it.
+  const chosen = solids.filter(({ body, thickness }) => body?.chosen && (scale !== null || body.share === undefined) && (thickness !== body.flat || !holds(body.foot, body.outline)));
+  if (chosen[0]) warn("shape_chosen", notesOf(chosen), `This file does not keep the flat outline of ${list(chosen.map((solid) => `${named(solid)} (a ${solid.body!.kind}, ${sizes.get(solid)!.map((side) => show(side * real)).join(" × ")})`))}.`,
+    { fix: { label: "Flat outline", operations: [...new Set(chosen.map(({ body }) => body!.lays!))].map((form) => ({ kind: "update_nodes", target: { ids: notesOf(chosen.filter(({ body }) => body!.lays === form)) }, changes: { solid: { form } } })) } });
   issues.push(...model.issues);
   for (const issue of model.issues) if (issue.level === "stop") reasons.push([EVERY, issue]);
 
-  const loose = new Set(solids.filter(isLoose)), bends = ({ regions }: Solid) => regions.some(({ outer, holes }) => [outer, ...holes].flat().some(({ k }) => k === "E" || k === "C"));
+  const loose = new Set(solids.filter(isLoose)), bent = ({ outer, holes }: Region) => [outer, ...holes].flat().some(({ k }) => k === "E" || k === "C"), bends = ({ regions }: Solid) => regions.some(bent);
   const near = solids.filter((solid) => loose.has(solid) && !solid.crossCuts.length && !bends(solid)), curved = solids.filter((solid) => !near.includes(solid) && (solid.crossCuts.length || loose.has(solid)));
   let told = 0, hidden: SolidFormat[] = [], more = 0;
   pairs(solids, (i, k, { overlap }) => {
@@ -156,14 +167,14 @@ function checked(model: SolidModel, options: CheckOptions): CheckResult {
   }
 
   // ── What changes it ──
-  const automatic = solids.filter((solid) => solid.auto.thickness);
-  if (shop && space.thickness === null && automatic.length) {
+  if (shop && space.thickness === null) for (const body of [false, true]) {
+    const automatic = solids.filter((solid) => solid.auto.thickness && Boolean(solid.body) === body), what = body ? "height" : "thickness";
+    if (!automatic.length) continue;
     const values = [...new Set(automatic.map(({ thickness }) => +(thickness * real).toFixed(4)))].sort((a, b) => a - b);
-    warn("thickness_automatic", notesOf(automatic), `Nobody has set the thickness of ${list(automatic.map(named))}. ${automatic.length > 1 ? "They are" : "It is"} ${values.length > 1 ? `${show(values[0])} to ${show(values[values.length - 1])}` : show(values[0])} thick for now. Set the thickness you will make it in.`);
+    warn("thickness_automatic", notesOf(automatic), `Nobody has set the ${what} of ${list(automatic.map(named))}. ${automatic.length > 1 ? "They are" : "It is"} ${values.length > 1 ? `${show(values[0])} to ${show(values[values.length - 1])}` : show(values[0])} ${body ? "high" : "thick"} for now. Set the ${what} you will make it in.`);
   }
   if (flatFile) {
-    const bent = (region: Region) => [region.outer, ...region.holes].some((loop) => loop.some(({ k }) => k === "E" || k === "C"));
-    const some = files.includes("dxf") ? solids.filter((solid) => curved.includes(solid) || solid.regions.some(bent) || solid.pockets.some(({ region }) => bent(region))) : curved;
+    const some = files.includes("dxf") ? solids.filter((solid) => curved.includes(solid) || bends(solid) || solid.pockets.some(({ region }) => bent(region))) : curved;
     if (some.length) warn("curve_approximated", notesOf(some), `Ovals and free curves in ${list(some.map(named))} are written as short lines, within 0.01 mm of the curve.`, { mm: 0.01 });
   }
   const pocketed = flatFile ? solids.filter((solid) => cuts.some(({ depth, solidIds }) => depth !== null && solidIds.includes(solid.id))) : [];
@@ -212,6 +223,7 @@ function checked(model: SolidModel, options: CheckOptions): CheckResult {
     return {
       id: solid.id, name: solid.name, size: { x, y, z },
       base: measure(solid.base), thickness: measure(solid.thickness), volume: volumeOf(solid) * cube, auto: solid.auto,
+      shape: solid.body?.kind ?? "outline", stands: solid.keeps && standsAs(solid),
     };
   });
   const [x, y, z] = [0, 1, 2].map((i) => measure(bounds.max[i] - bounds.min[i]));

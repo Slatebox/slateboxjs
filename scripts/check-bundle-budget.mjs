@@ -404,6 +404,12 @@ const ceilings = {
   'canvas-alignGuides-*.mjs': { raw: 4937, gzip: 2236 },
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 5,500 / 2,450, the measured size.
   'alignGuides-*.mjs': { raw: 4975, gzip: 2266 },
+  // What turning a note by its rotate knob shows (guides, the angle beside the pointer), straightening it, and the turn of
+  // several notes as one (turning.ts): a chunk of its own, fetched when a pointer or the keyboard comes to a knob, in both
+  // the canvas and the main entry. The angle's box and the group's turn left the first load for it, which got 400 bytes
+  // smaller. Set to its measured size at its first build (feat/rotate-guides-1225), plus a little.
+  'canvas-turning-*.mjs': { raw: 13500, gzip: 6200 },
+  'turning-*.mjs': { raw: 13500, gzip: 6200 },
   // Transient note effects (core/effects.ts: ripple, pulse, glow, shake): fetched the first time a note asks for one
   // (Slate.effect / preloadEffects). Set from its first build, plus a little.
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 5,000 / 2,000, the measured size.
@@ -521,6 +527,13 @@ for (const file of dist.filter(file => file.endsWith('.mjs'))) {
     if (!(solidParts.test(file) && solidParts.test(target) && target !== 'solid.mjs')) problems.push(`${file} imports ${target}: 3D loads on its own (slateboxjs/solid, slateboxjs/solid/view).`)
   }
 }
+// The built 3D view holds neither headsets nor mirrored surroundings of three.js, and nothing of ours asks for them (withoutUnused in vite-lean-build.mjs).
+for (const file of ['solid-view.mjs', 'solid-view.cjs']) {
+  const text = read(file).toString('utf8')
+  for (const word of ['local-floor', 'index-finger-tip', 'PMREMGGXConvolution']) if (text.includes(word)) problems.push(`${file} carries a part of three.js that a slate never uses ("${word}"): see NOT_IN_IT in scripts/vite-lean-build.mjs.`)
+  for (const words of ['WebXR is not in this build', 'Environment maps are not in this build']) if (!text.includes(words)) problems.push(`${file} lacks the stand-in that says "${words}": see NOT_IN_IT in scripts/vite-lean-build.mjs.`)
+}
+for (const file of dist.filter((name) => /^solid-(stage|bodies|scenes)-[\w-]{8}\.mjs$/.test(name))) if (/\benvMap\b|\.environment\b|\.xr\b/.test(readFileSync(new URL(file, distDir), 'utf8'))) problems.push(`${file} asks three.js for a headset or for mirrored surroundings: neither is in the build (scripts/vite-lean-build.mjs).`)
 {
   // What a worker and a server run takes nothing from the canvas, and none of the libraries that do not belong in it.
   const text = ['solid.mjs', 'solid-shared-*.mjs', 'solid-core-*.mjs', 'solid-files-*.mjs'].map(name => read(name).toString('utf8')).join('\n')

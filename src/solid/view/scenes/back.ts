@@ -14,13 +14,15 @@ export function closed(body: Body): Body {
   const add = (i: number, x: number, y: number, z: number, n: number[], by = 1) => { more.at.push(x, y, z); more.way.push(...n); more.pic.push(inner(i, 0, by), inner(i, 1, by)); more.rim.push(rim[2 * i], rim[2 * i + 1]); return count + more.at.length / 3 - 1; };
   const twins = new Map<number, number>(), twin = (i: number, make: () => number) => { let there = twins.get(i); if (there === undefined) twins.set(i, (there = make())); return there; };
   const keep: number[] = [], drum = bend > 0 && hinge > 0, sin = Math.cos(hinge), cos = Math.sin(hinge);
+  /** How far up a drum a point is, and where its lid begins. */
+  const heightOf = (i: number) => at[3 * i + 1] + (at[3 * i + 2] * sin) / cos, lid = body.foot + (body.high ?? 0) * cos - (0.06 * bend) / cos;
   for (let t = 0; t < indices.length; t += 3) {
     const [a, b, c] = [indices[t], indices[t + 1], indices[t + 2]];
     if (!drum && [a, b, c].every((i) => way[4 * i + 2] < -114)) continue;
     keep.push(a, b, c);
     if (drum) {
-      // The wall is what runs along the drum, not across it.
-      if ([a, b, c].some((i) => Math.abs((way[4 * i + 1] * cos + way[4 * i + 2] * sin) / 127) > 0.7)) continue;
+      // The wall is all that is not its lid, with the bands round it.
+      if ([a, b, c].every((i) => heightOf(i) > lid)) continue;
       const other = (i: number) => twin(i, () => add(i, at[3 * i], at[3 * i + 1] + (2 * at[3 * i + 2] * sin) / cos, -at[3 * i + 2], [way[4 * i], -way[4 * i + 1], -way[4 * i + 2], way[4 * i + 3]], 0.88));
       more.tri.push(other(a), other(c), other(b));
       continue;
@@ -38,7 +40,6 @@ export function closed(body: Body): Body {
   if (drum) {
     // What it stands on: the lowest ring of its wall, all the way round.
     const ring: Array<[number, number, number, number]> = [];
-    const heightOf = (i: number) => at[3 * i + 1] + (at[3 * i + 2] * sin) / cos;
     for (let i = 0; i < count; i++) if (Math.abs(heightOf(i) - body.foot) < 0.05 && Math.abs((way[4 * i + 1] * cos + way[4 * i + 2] * sin) / 127) < 0.7) ring.push([at[3 * i], at[3 * i + 1], at[3 * i + 2], i]);
     ring.sort((p, q) => p[0] - q[0]);
     const n = [0, Math.round(-cos * 127), Math.round(-sin * 127), 127], front = ring.map(([x, y, z, i]) => add(i, x, y, z, n, 0.8)), rear = ring.map(([x, y, z, i]) => add(i, x, y + (2 * z * sin) / cos, -z, n, 0.8));

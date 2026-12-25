@@ -16,7 +16,7 @@ const dist = join(root, "dist");
 function checkCopy(change) {
   const copy = mkdtempSync(join(tmpdir(), "slatebox-budget-"));
   try {
-    for (const file of readdirSync(dist)) if (/\.(mjs|wasm)$/.test(file)) copyFileSync(join(dist, file), join(copy, file));
+    for (const file of readdirSync(dist)) if (/\.(mjs|wasm)$|^solid-view\.cjs$/.test(file)) copyFileSync(join(dist, file), join(copy, file));
     change(copy);
     return spawnSync(process.execPath, [join(root, "scripts", "check-bundle-budget.mjs")], {
       cwd: root,

@@ -231,8 +231,6 @@ export declare class Node {
     /** Pointer travel (world units, each axis) at or under which a press on a note is a click, not a drag. */
     private static readonly CLICK_SLOP;
     private _dragStartPointer;
-    /** The plug handles were hidden for the drag in progress (on its first move). */
-    private _handlesHiddenForDrag;
     private _groupDragSiblings;
     /** The alignment guides, with what a slate's pages add (design/guides.ts). */
     private get guide();
@@ -289,7 +287,6 @@ export declare class Node {
      * ```
      */
     constructor(options: NodeOptions, slate: Slate);
-    private generateId;
     private createAsync;
     private finishCreate;
     /** Small "↗" badge shown on a node that has a link; clicking it follows the
@@ -786,6 +783,8 @@ export declare class Node {
      * selection pins them or a connect-drag from them is under way.
      */
     releaseConnHover(): void;
+    /** End the wait after which a pointer that left takes the dots away. */
+    private keepConnHandles;
     private scheduleConnHandlesHide;
     /**
      * Put resize/rotate away and hide the drag-to-connect plug handles for the
@@ -805,6 +804,15 @@ export declare class Node {
      */
     private putBack;
     private hideHandlesForDrag;
+    /**
+     * Its plug dots and buttons stand on the slate, not in the note: they are put away while it is dragged, turned or sized
+     * (slate._moving), until a drop has settled (isDragging, with the drag's start forgotten), or on its way to an angle,
+     * and drawn again round it where it rests. Never again on a note removed from the slate (deleted, or replaced by
+     * undo/redo) that a timer or a stale reference still holds.
+     */
+    private get inMotion();
+    /** Its plug dots round it where it now lies, if the pointer is still on it. */
+    settleHover(): void;
     private showConnectionHandles;
     private hideConnectionHandles;
     /**

@@ -42,7 +42,7 @@ import { shapeTextBox, type ShapeTextBox } from "../shapes";
 /** Text boxes measured for raw-path notes that carry none, per path string (memory only). */
 const measuredTextBoxes = new Map<string, ShapeTextBox | null>();
 import { normalizeLegacyTextOffset, v2NodeToV1 } from "./compat";
-import { whiteOrBlack, contrastRatio } from "../utils";
+import { whiteOrBlack, contrastRatio, newNoteId } from "../utils";
 import { prefersReducedMotion, threw } from "./DragPolicy";
 import { DEFAULT_NOTE_STYLE } from "./NoteDefaults";
 import { wrapWords } from "./wrapText";
@@ -422,8 +422,6 @@ export class Node {
   // Pointer position (client coords) at drag start — drag is positioned from the
   // pointer delta in world units so rotation never distorts the movement.
   private _dragStartPointer: { x: number; y: number } | null = null;
-  /** The plug handles were hidden for the drag in progress (on its first move). */
-  private _handlesHiddenForDrag: boolean = false;
   // Other selected nodes to move together when this node is dragged as part of a
   // multi-selection (each with its own pre-drag position).
   private _groupDragSiblings: Array<{ node: Node; x: number; y: number; moved?: boolean }> = [];
@@ -492,7 +490,7 @@ export class Node {
    * ```
    */
   constructor(options: NodeOptions, slate: Slate) {
-    this.id = options.id || this.generateId();
+    this.id = options.id || newNoteId();
     this.slate = slate;
 
 
@@ -553,10 +551,6 @@ export class Node {
     });
 
     this.createAsync();
-  }
-
-  private generateId(): string {
-    return "node_" + Math.random().toString(36).substr(2, 9);
   }
 
   private async createAsync() {
@@ -1789,7 +1783,7 @@ export class Node {
       debugLog("DRAG_DEBUG: Drag started on", this.id);
 
       // Pressed again before the drag that just ended was settled: this one settles it when it ends (settleAfterDrag).
-      if (this._dragEndTimeoutId !== null) clearTimeout(this._dragEndTimeoutId);
+      clearTimeout(this._dragEndTimeoutId!);
       this._dragEndTimeoutId = null;
 
       // A finger the system takes away (a call, the notification shade, an edge swipe) ends in touchcancel, which
@@ -1824,7 +1818,7 @@ export class Node {
       // press: a click on a selected note is a drag that never moves, and putting
       // them away then made them blink and left a click on a plug in the next
       // moment with nothing to hit.
-      this._handlesHiddenForDrag = false;
+      (this.slate as any)._moving = null;
 
       // Store the transform at drag start so we can calculate drag delta later
       const transform = this.svgGroup.transform();
@@ -2063,7 +2057,6 @@ export class Node {
     if (this._destroyed || !this.isOnSlate()) return;
     if (!this.slate.getSelectedNodes().includes(this)) return;
     this.slate.updateSelectionResizeRotate?.();
-    if (this._connHandlesPinned) this.showConnectionHandles();
   }
 
   private settleAfterDrag(governed = false): void {
@@ -2106,10 +2099,8 @@ export class Node {
         // Notify slate of node position change (for BirdsEye refresh)
         this.slate.notifyNodeChanged(this);
 
-        // Re-anchor the plug handles at the node's NEW position (they were hidden
-        // for the drag). Only if still pinned/selected — otherwise they stay
-        // hidden until the next hover, at the correct spot.
-        if (this._connHandlesPinned) this.showConnectionHandles();
+        // The plug handles, hidden for the drag, came back with the selection
+        // above, at the node's NEW position; unselected they wait for a hover.
         // (native-workshop-hardening.spec.ts and note-pressed-again.spec.ts know this wait by its exact 10 ms, and the glide's
         // by its 400: change one, change it there too.)
       }, 10); // Reduced from 50ms to 10ms
@@ -2263,7 +2254,6 @@ export class Node {
       drag.started = true;
       // Its handles and plug dots stay where it was: away with them until it rests. (The drag library, which tells an
       // ordinary note that it moves, says nothing of a note the engine moves itself.)
-      this._handlesHiddenForDrag = true;
       // ... nor does a note it is carried across show its plug dots (revealConnHandlesOnHover): left showing, they
       // would stay behind when that note glides aside, where the next press meant for it would hit them.
       (this.slate as any)._moving = this;
@@ -3179,6 +3169,9 @@ export class Node {
     if (canAnimate) {
       // Tween the angle so a remotely-applied rotation animates in this window
       // instead of snapping (collab bug #5) — same easing as the move tween.
+      // Its plug dots and buttons come back when it is there (refreshSelectionDecorations).
+      this.hideConnectionHandles();
+      this.hideNodeCog();
       const delta = angle - start;
       const t0 = performance.now();
       const step = () => {
@@ -3192,14 +3185,15 @@ export class Node {
         this.options.rotate.rotationAngle = start + delta * e;
         this.applyPositionAndRotation();
         if (p < 1) {
+          if (this.isSelected()) this.resizeRotate?.syncOverlay?.();
           requestAnimationFrame(step);
         } else {
           this._turn = null;
           this.options.rotate.rotationAngle = angle;
           this.applyPositionAndRotation();
           // Tween finished: re-key the selection decorations to the final
-          // geometry (stale mid-tween ring during flight is intentional —
-          // rebuilding every frame thrashes the overlay's listeners).
+          // geometry (in flight the outline is moved, not rebuilt: that
+          // would thrash its listeners).
           this.refreshSelectionDecorations();
         }
       };
@@ -3223,7 +3217,7 @@ export class Node {
   private refreshSelectionDecorations() {
     const slate: any = this.slate;
     if (!slate || this._destroyed) return;
-    if (!slate.selectedNodes?.includes?.(this)) return;
+    if (!slate.selectedNodes?.includes?.(this)) return this.settleHover();
     slate.queueSelectionDecorationRefresh?.();
   }
 
@@ -3806,7 +3800,7 @@ export class Node {
     this.hideNodeCog();
     const slate: any = this.slate;
     // A host that draws its own context toolbar gets no pill from the engine.
-    if (slate.hostDrawsToolbar?.()) return;
+    if (this.inMotion || slate.hostDrawsToolbar?.()) return;
     const container: any = slate.markersContainer || slate.canvas;
     if (!container || !this.svgGroup) return;
     let cx: number, topY: number;
@@ -4210,11 +4204,11 @@ export class Node {
 
     // Create container for all connection handles at canvas level
     // IMPORTANT: Must be outside svgGroup to avoid affecting group's bbox during drag
-    this.connectionHandles.container = this.slate.canvas.group();
+    const container = (this.connectionHandles.container = this.slate.canvas.group());
     // Made late (when the note first shows its dots), it lands on top of everything: the line ends go back over it, so
     // a line's end sitting on a plug is the line's to grab (WebKit ordered it so, and then the plug took the press).
     // Already on top, they stay where they are and the plugs go in under them: moving them moves every line's ends.
-    const ends = (this.slate as any).markersContainer, plugs = this.connectionHandles.container.node;
+    const ends = (this.slate as any).markersContainer, plugs = container.node;
     if (ends && plugs.previousSibling === ends.node) ends.node.before(plugs);
     else ends?.front();
     // The circles sit just OUTSIDE the node, so moving from node → circle briefly
@@ -4222,16 +4216,16 @@ export class Node {
     // the handle container (cancels the hide debounce).
     // Only while this note still holds the slate's hover: its circles may sit
     // over a neighbour the pointer has since moved onto, and must not come back.
-    this.connectionHandles.container.on("mouseenter", () =>
+    container.on("mouseenter", () =>
       this.revealConnHandlesOnHover(true)
     );
-    this.connectionHandles.container.on("mouseleave", () =>
+    container.on("mouseleave", () =>
       this.scheduleConnHandlesHide()
     );
 
     // The plug group is painted above the artwork, outside its normal tab order.
     // Include its buttons in sequential navigation only while the group has focus.
-    const controls = this.connectionHandles.container.attr("tabindex", -1);
+    const controls = container.attr("tabindex", -1);
     controls.on("focusin", () => {
       for (const direction of plugDirections) this.connectionHandles[direction]?.attr("tabindex", 0);
     });
@@ -4244,8 +4238,6 @@ export class Node {
     // Four plug dots round the note. Each is a small dot drawn over a larger invisible hit circle that takes
     // the same pointer events; both are sized in screen pixels (updateConnectionHandlePositions).
     plugDirections.forEach(direction => {
-      const container = this.connectionHandles.container;
-      if (!container) return;
       const hit = container.circle(0).attr({ "fill-opacity": 0 }).addClass("connection-handle-hit");
       const handle = container
         .circle(0)
@@ -4306,12 +4298,6 @@ export class Node {
         });
       }
     });
-
-    // Initially hidden
-    if (this.connectionHandles.container) {
-      this.connectionHandles.container.hide();
-    }
-    this.updateConnectionHandlePositions();
   }
 
   /** A touch on empty canvas can start at most 14 displayed CSS pixels from a selected plug. */
@@ -4425,10 +4411,9 @@ export class Node {
    * members) never leaves several notes' circles on screen together.
    */
   private revealConnHandlesOnHover(fromHandles = false): void {
-    if (!this.canUseConnectionHandles()) return;
     const slate: any = this.slate;
     const owner: Node | null | undefined = slate?._connHoverOwner;
-    if (fromHandles && owner !== this) return;
+    if ((fromHandles && owner !== this) || !this.canUseConnectionHandles()) return;
     // Don't reveal while this node is being dragged. The pointer stays over the
     // moving node so mouseenter re-fires, which re-showed the plug handles at their
     // stale (pre-drag) position — leaving "ghost" dots behind at the old spot while
@@ -4438,10 +4423,7 @@ export class Node {
     if (this.isDragging || slate?._moving) return;
     if (owner && owner !== this) owner.releaseConnHover();
     if (slate) slate._connHoverOwner = this;
-    if (this._connHandleHideTimer) {
-      clearTimeout(this._connHandleHideTimer);
-      this._connHandleHideTimer = null;
-    }
+    this.keepConnHandles();
     if (!this.connectionHandlesVisible) this.showConnectionHandles();
   }
 
@@ -4452,17 +4434,20 @@ export class Node {
   public releaseConnHover(): void {
     const slate: any = this.slate;
     if (slate?._connHoverOwner === this) slate._connHoverOwner = null;
-    if (this._connHandleHideTimer) {
-      clearTimeout(this._connHandleHideTimer);
-      this._connHandleHideTimer = null;
-    }
+    this.keepConnHandles();
     if (this._connHandlesPinned || (this as any)._connectDragging) return;
-    if (this.connectionHandlesVisible) this.hideConnectionHandles();
+    this.hideConnectionHandles();
+  }
+
+  /** End the wait after which a pointer that left takes the dots away. */
+  private keepConnHandles(): void {
+    clearTimeout(this._connHandleHideTimer!);
+    this._connHandleHideTimer = null;
   }
 
   private scheduleConnHandlesHide(): void {
     if (this._connHandlesPinned) return; // selected → keep shown
-    if (this._connHandleHideTimer) clearTimeout(this._connHandleHideTimer);
+    this.keepConnHandles();
     this._connHandleHideTimer = setTimeout(() => {
       this._connHandleHideTimer = null;
       if (this._connHandlesPinned || (this as any)._connectDragging) return;
@@ -4505,43 +4490,49 @@ export class Node {
   }
 
   private hideHandlesForDrag(): void {
-    if (this._handlesHiddenForDrag) return;
-    this._handlesHiddenForDrag = true;
+    if ((this.slate as any)._moving === this) return;
     (this.slate as any)._moving = this;
     // The note really moves: a host's bar over the selection steps aside until it stops.
     (this.slate as any).frameGestureStart?.("drag");
     // Temporarily disable resize/rotate during drag for clean dragging. The
     // selection system restores it through updateSelectionResizeRotate.
     this.slate.disableNodeResizeRotate(this);
-    this.hideConnectionHandles();
-    this.slate.getSelectedNodes?.().forEach((n) => {
-      if (n !== this) (n as any).hideConnectionHandles?.();
-    });
+    this.slate.getSelectedNodes?.().forEach((n) => (n as any).hideConnectionHandles?.());
+  }
+
+  /**
+   * Its plug dots and buttons stand on the slate, not in the note: they are put away while it is dragged, turned or sized
+   * (slate._moving), until a drop has settled (isDragging, with the drag's start forgotten), or on its way to an angle,
+   * and drawn again round it where it rests. Never again on a note removed from the slate (deleted, or replaced by
+   * undo/redo) that a timer or a stale reference still holds.
+   */
+  private get inMotion(): boolean {
+    return this._removed || !!this._turn || (this.slate as any)?._moving === this || (this.isDragging && !this.preDragPosition);
+  }
+
+  /** Its plug dots round it where it now lies, if the pointer is still on it. */
+  public settleHover(): void {
+    if (!this._connHandleHideTimer) this.revealConnHandlesOnHover(true);
+    this.updateConnectionHandlePositions();
   }
 
   private showConnectionHandles() {
-    // Removed from the slate (deleted, or replaced by undo/redo): a note still
-    // held by a timer or a stale reference must not draw connectors again.
-    if (this._removed) return;
-    if (!this.connectionHandles.container) {
-      this.createConnectionHandles();
-    }
+    if (this.inMotion) return;
+    this.createConnectionHandles();
 
     this.connectionHandlesVisible = true;
-    this.connectionHandles.container?.attr("aria-hidden", !this._connHandlesPinned);
-    if (this.connectionHandles.container) {
-      this.connectionHandles.container.show();
-    }
+    this.connectionHandles.container!.attr({ "aria-hidden": !this._connHandlesPinned, transform: null }).show();
     this.updateConnectionHandlePositions();
   }
 
   private hideConnectionHandles() {
-    if (!this.connectionHandles.container) return;
+    const { container } = this.connectionHandles;
+    if (!container) return;
 
     this.connectionHandlesVisible = false;
-    if (this.connectionHandles.container) {
-      this.connectionHandles.container.hide();
-    }
+    // The keyboard may be on a dot while the note moves: it keeps its place there, with nothing left to see or press.
+    if (this.inMotion && container.node.contains(document.activeElement)) container.attr("transform", "scale(0)");
+    else container.hide();
     this.hideConnectionPreview();
   }
 
@@ -4588,18 +4579,10 @@ export class Node {
     if (!this.canUseConnectionHandles()) return;
     // Pinned by selection → hover-leave won't hide them.
     this._connHandlesPinned = true;
-    if (this._connHandleHideTimer) {
-      clearTimeout(this._connHandleHideTimer);
-      this._connHandleHideTimer = null;
-    }
-    // While THIS node is mid-drag, don't show the plug handles: they live in a
-    // global canvas group (not the node's group) so they wouldn't follow the node
-    // and would leave "ghost" dots at the old position. Selection re-runs
-    // updateSelectionResizeRotate() during drag (resize/rotate toggling), which
-    // lands here — stay pinned but hidden; drag-end re-anchors them at the new spot.
-    // A press that has not moved yet (a click on the note) is not such a drag:
-    // the handles are still where the note is.
-    if (this.isDragging && this._handlesHiddenForDrag) return;
+    this.keepConnHandles();
+    // Selection re-runs updateSelectionResizeRotate() during a drag or a turn, which
+    // lands here: pinned but hidden then (inMotion), until it ends. A press that has
+    // not moved yet (a click on the note) is no drag: the dots stay where they are.
     this.showConnectionHandles();
   }
 

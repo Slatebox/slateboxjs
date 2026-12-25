@@ -6,7 +6,7 @@ import MagicString from 'magic-string'
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
 // @ts-expect-error: a plain .mjs build script, no declarations
-import { leanOwnShaders, leanShaderText, withoutShaders, withoutIndent, shiftMappings } from '../../scripts/vite-lean-build.mjs'
+import { leanOwnShaders, leanShaderText, withoutShaders, withoutUnused, withoutIndent, shiftMappings } from '../../scripts/vite-lean-build.mjs'
 
 const run = (code: string) => new Function(code)()
 // magic-string's own map codec, as the build script reads it
@@ -99,6 +99,33 @@ describe('withoutShaders', () => {
   })
   it('refuses a text the library does not have, so that a new release of it is noticed', () => {
     expect(() => withoutShaders(three, ['no_such_text'])).toThrow('no_such_text')
+  })
+})
+
+describe('withoutUnused', () => {
+  const three = readFileSync(createRequire(import.meta.url).resolve('three').replace('three.cjs', 'three.module.js'), 'utf8')
+  const standIns = () => new Function(`${['class WebXRManager', 'function WebGLEnvironments'].map((start) => { const lean = withoutUnused(three), at = lean.indexOf(start); return lean.slice(at, lean.indexOf('\n', at)) }).join('\n')}; return { xr: new WebXRManager(), environments: new WebGLEnvironments() }`)()
+  it('takes headsets and mirrored surroundings out, and leaves every other line where it was', () => {
+    const lean = withoutUnused(three), before = three.split('\n'), after = lean.split('\n')
+    expect(three).toContain('local-floor')
+    expect(lean).not.toContain('local-floor')
+    expect(lean).not.toContain('new PMREMGenerator')
+    expect(after.length).toBe(before.length)
+    const other = after.flatMap((line, i) => (line === before[i] ? [] : [i])), at = ['class WebXRManager ', 'function WebGLEnvironments('].map((start) => before.findIndex((line) => line.startsWith(start)))
+    for (const line of other) expect(at.some((from) => line >= from && line <= before.indexOf('}', from)), `line ${line + 1}`).toBe(true)
+  })
+  it('answers what the renderer asks of them, and says so when one is turned on', () => {
+    const { xr, environments } = standIns()
+    expect([xr.enabled, xr.isPresenting, xr.hasDepthSensing(), environments.get(null), environments.get(undefined)]).toEqual([false, false, false, null, null])
+    xr.enabled = false
+    for (const quiet of ['addEventListener', 'removeEventListener', 'setAnimationLoop', 'getEnvironmentBlendMode', 'dispose']) expect(xr[quiet]()).toBeUndefined()
+    expect(() => { xr.enabled = true }).toThrow('WebXR is not in this build')
+    expect(() => environments.get({ isTexture: true })).toThrow('Environment maps are not in this build')
+  })
+  it('stops the build when a release has them elsewhere or asks more of them', () => {
+    expect(() => withoutUnused(three.replace('class WebXRManager ', 'class XRManager '))).toThrow('three.js has changed: WebXRManager is there 0 times')
+    expect(() => withoutUnused(`${three}\nxr.somethingNew();`)).toThrow('it asks somethingNew of WebXRManager')
+    expect(() => withoutUnused(`${three}\nenvironments.blur();`)).toThrow('it asks blur of WebGLEnvironments')
   })
 })
 

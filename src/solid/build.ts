@@ -1,11 +1,11 @@
 /** A slate as what the view draws: each solid's mesh, and only what changed since the time before. */
-import { loopBounds } from "./geom";
+import { flattenLoop, loopBounds } from "./geom";
 import { solidLayers } from "./layers";
 import { meshSolid, needsMeshKernel } from "./mesh";
 import { resolveSolids } from "./resolve";
 import type { SolidRefusal } from "./refusal";
 import { tooMuchIn } from "./words";
-import type { Issue, Kernel, Region, Solid, SolidBuild, SolidEngine, SolidMesh, SolidModel, ViewPart } from "./types";
+import type { Issue, Kernel, Region, Solid, SolidBody, SolidBuild, SolidEngine, SolidMesh, SolidModel, ViewPart } from "./types";
 
 type Vec = [number, number, number];
 /** Slate units: how far a side may be from its curve in a coarse build. A quarter of a pixel with the slate at its own size; 0.1 otherwise. */
@@ -24,6 +24,8 @@ function wordsOf(model: SolidModel, solid: Solid, [x, y, z]: Vec, coarse: boolea
     solid.crossCuts.map(({ region, z0, z1 }) => [round(z0 - z), round(z1 - z), own([region])]),
   ]);
 }
+
+const bodyOf = ({ foot, outline, lays, ...rest }: SolidBody, [x, y]: Vec): ViewPart["body"] => ({ ...rest, outline: outline.map(({ outer }) => flattenLoop(outer, COARSE).map(([a, b]) => [a - x, b - y])) });
 
 /** kernel: how to get the mesh kernel, asked for by the first solid that needs it. Builds one at a time: each is told as what differs from the one before. */
 export function solidBuilder(kernel?: () => Promise<Kernel>): SolidEngine["build"] {
@@ -65,8 +67,8 @@ export function solidBuilder(kernel?: () => Promise<Kernel>): SolidEngine["build
     for (const solid of model.solids) {
       const drawn = await draw(model, solid, issues, coarse);
       if (!drawn) continue;
-      const { id, noteIds, groupId, name, color, base, thickness, auto, restsOn, over } = solid, { mesh, ...at } = drawn;
-      const part: ViewPart = { id, noteIds, groupId, name, color, base, thickness, auto, restsOn, over, ...at }, old = before.get(id);
+      const { id, noteIds, groupId, name, color, base, thickness, auto, restsOn, over, body, keeps } = solid, { mesh, ...at } = drawn;
+      const part: ViewPart = { id, noteIds, groupId, name, color, base, thickness, auto, restsOn, over, body: body && bodyOf(body, at.origin), keeps, ...at }, old = before.get(id);
       now.set(id, part);
       // Asked for all of it, it sends all of it: whoever asks may be new, or have seen another slate in between.
       if (!changed || old?.shape !== part.shape) parts.push({ ...part, mesh });

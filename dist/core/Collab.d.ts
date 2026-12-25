@@ -237,6 +237,8 @@ export declare class Collab {
     private run;
     /** Resolves when every package received from the room so far has been applied. */
     whenApplied(): Promise<void>;
+    /** Resolves once nothing others changed is being drawn here: the room's packages, a run (Slate.othersChange), a slate that loads. */
+    whenLaid(): Promise<void>;
     /** The slate just before packages from the room are applied, for the undo history (see afterRemote). */
     private beforeRemote;
     /**

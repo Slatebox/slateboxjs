@@ -41,7 +41,10 @@ float lineUp(vec4 at, float over, float flat0) { return mix(flat0, at.z + over *
 // where: placeAt() of the same thing, which says how it stands.
 vec3 standOn(vec4 where, vec3 p) {
   p.z *= where.w;
-  if (gBody.x > 0.) { float k = upright(where.w); vec2 up = vec2(sin(gMore.x), cos(gMore.x)); p.xy -= up * gBody.y; p = swung(p, k); p.xy += up * (gBody.y + gBody.z * k); }
+  if (gBody.x > 0.) { float k = upright(where.w); vec2 up = vec2(sin(gMore.x), cos(gMore.x)); p.xy -= up * gBody.y;
+    // A drum, and what it takes along on its front (-): its drawing is of an upright one, so that is what gets up, not one that leans back.
+    if (gBody.w != 0.) { float t = 1. / tan(gBody.x); p.z += k * t * (dot(p.xy, up) + p.z * t); }
+    p = swung(p, k); p.xy += up * (gBody.y + gBody.z * k); }
   return p + where.xyz;
 }
 #define onItem(where, p) standOn(where, p)

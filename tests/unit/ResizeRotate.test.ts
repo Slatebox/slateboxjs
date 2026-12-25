@@ -393,12 +393,23 @@ describe("ResizeRotate", () => {
           beforeResize(event);
           return event.preventDefault;
         };
+        // (whether that press sizes the note once it moves)
+        const move = () => {
+          const { calls } = node.setSize.mock, before = calls.length;
+          getHandler(node.backgroundRect.on, "resize.resizerotate")({ detail: { eventType: "rb", box: { x: 0, y: 0, width: 210, height: 130 } }, preventDefault: vi.fn() });
+          return calls.length - before;
+        };
         setPlatform("MacIntel");
         expect(press({ type: "mousedown", button: 0, ctrlKey: true })).toHaveBeenCalled();
         expect(press({ type: "mousedown", button: 2 })).toHaveBeenCalled();
+        expect(move()).toBe(0);
         expect(node.disableConnectionHandles).not.toHaveBeenCalled();
         setPlatform("Win32");
         expect(press({ type: "mousedown", button: 0, ctrlKey: true })).not.toHaveBeenCalled();
+        // (the plug dots go with the first real move, not with the press)
+        expect(node.disableConnectionHandles).not.toHaveBeenCalled();
+        expect(move()).toBe(1);
+        expect(move()).toBe(1);
         expect(node.disableConnectionHandles).toHaveBeenCalledTimes(1);
       } finally {
         if (realPlatform) Object.defineProperty(window.navigator, "platform", realPlatform);
@@ -500,6 +511,41 @@ describe("ResizeRotate", () => {
       await Promise.resolve();
       expect(node.finalizeInteraction).toHaveBeenCalledOnce();
       expect(node.slate.broadcast).toHaveBeenCalledWith("onNodeResized", expect.objectContaining({ width: node.options.width }));
+    });
+    it("handles drawn again mid-press: the plugin repeats its last move at once, and the note, not its shape, answers it", () => {
+      const live = new Map<string, any>();
+      node.backgroundRect.on.mockImplementation((name: string, fn: any) => live.set(name, fn));
+      node.backgroundRect.off.mockImplementation(() => live.clear());
+      const rr = new ResizeRotate(node);
+      rr.enable();
+      begin();
+      frame("rot", 15);
+      const repeat = { detail: { eventType: "rot", angle: 15, box: { x: 0, y: 0, width: 200, height: 120 } }, preventDefault: vi.fn() };
+      node.backgroundRect.resize.mockImplementation((on: any) => on && live.get("resize.resizerotate")?.(repeat));
+      rr.disable();
+      rr.enable();
+      expect(repeat.preventDefault).toHaveBeenCalledOnce();
+    });
+    it("a note put away mid-press: the rest of the press never reaches its shape, also when it is chosen again", () => {
+      const live: [string, any][] = [];
+      node.backgroundRect.on.mockImplementation((name: string, fn: any) => live.push([name, fn]));
+      node.backgroundRect.off.mockImplementation(() => (live.length = 0));
+      const rest = () => {
+        const e = { detail: { eventType: "rot", angle: 15, box: { x: 0, y: 0, width: 200, height: 120 } }, defaultPrevented: false, preventDefault: () => (e.defaultPrevented = true) };
+        for (const [name, fn] of [...live]) if (name === "resize.resizerotate") fn(e);
+        return e.defaultPrevented;
+      };
+      const rr = new ResizeRotate(node);
+      rr.enable();
+      begin();
+      frame("rot", 15);
+      rr.disable();
+      expect(rest()).toBe(true);
+      rr.enable();
+      expect(rest()).toBe(true);
+      // One such listener, however often the handles come and go.
+      for (let i = 0; i < 3; i++) (rr.disable(), rr.enable());
+      expect(live.filter(([name]) => name === "resize.resizerotate")).toHaveLength(2);
     });
     it("destroy() ends a live resize at once, while the note is still there to save it", () => {
       const rr = new ResizeRotate(node);

@@ -1,9 +1,3 @@
-/**
- * What a note turns into when it stands up while presenting, worked out from its own outline: a round one a pebble or a
- * ball, a star or a diamond a cut stone, a cloud a cushion, a cylinder a drum that gets up, a card a card. Nobody has to
- * choose, and `solidForm` is for who wants another. The exact part (its thickness, its files) never changes: this is only
- * how it is shown. Sizes are in slate units, in the note's own frame: from its middle, y up, before its turn. Pure.
- */
 import type { P } from "../../types";
 import type { Shape } from "../shape";
 import { type Commands } from "./rings";
@@ -15,7 +9,6 @@ export declare const MATERIAL: {
     readonly metal: 4;
     readonly glow: 5;
 };
-export declare const BODIES: readonly ["slab", "dome", "ball", "gem", "drum", "puff", "paper", "panel", "relief"];
 /** A note's `solidForm`, read. */
 export interface Asked {
     body?: string;
@@ -48,12 +41,22 @@ export interface Body extends Skin {
     hollow?: boolean;
     /** In the part's own frame, not the note's. */
     raw?: boolean;
+    /** While the slate lies flat the note's own picture is there in its place: it is no picture of this body. */
+    begins?: boolean;
+    /** A drum: how high it stands. */
+    high?: number;
 }
 export interface Facts {
     /** The outline, holes with it. */
     rings: P[][];
     /** The exact part's thickness. */
     tall: number;
+    /** It stands as a cylinder so wide and high (../../standing.ts), and its drawing shows one: share is half its lid's height, of the drawing's. */
+    round?: {
+        r: number;
+        high: number;
+        share: number;
+    };
     w: number;
     h: number;
     name: string;

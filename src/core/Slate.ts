@@ -658,9 +658,7 @@ export class Slate {
     scopeSvgjsIds();
 
     // Accessibility: label the canvas for screen readers
-    this.canvas.node.setAttribute("role", this.options.enabled === false ? "img" : "group");
-    this.canvas.node.setAttribute("aria-label", this.options.name || "Diagram canvas");
-    this.canvas.node.setAttribute("tabindex", "0");
+    this.canvas.attr({ role: this.options.enabled === false ? "img" : "group", "aria-label": this.options.name || "Diagram canvas", tabindex: 0 });
 
     // Accessibility: create hidden live region for screen-reader announcements
     this._liveRegion = document.createElement("div");
@@ -753,7 +751,7 @@ export class Slate {
         if (this._destroyed) return;
         this.birdsEye = new module.BirdsEye(this, this.options.birdsEye);
         enable();
-      }).catch(error => console.warn("SLATE: bird's-eye could not load", error));
+      }).catch(error => console.warn("SLATE: the map could not load", error));
     }
 
     // Initialize undo/redo + take an empty baseline so the very first edit on a
@@ -873,28 +871,20 @@ export class Slate {
     this._destroyed = true;
     this._dragPolicies = [];
     this._governedDragNode = null;
-    if (this._frameViewTimer) clearTimeout(this._frameViewTimer);
-    if (this._frameSettleTimer) clearTimeout(this._frameSettleTimer);
-    if (this._frameRecheck !== null && typeof cancelAnimationFrame !== "undefined") cancelAnimationFrame(this._frameRecheck);
+    if (this._frameRecheck !== null) cancelAnimationFrame(this._frameRecheck);
     this._selectedLine = null;
 
-    if (this._resizeObserver) {
-      this._resizeObserver.disconnect();
-      this._resizeObserver = null;
-    }
+    this._resizeObserver?.disconnect();
+    this._resizeObserver = null;
 
     // Deregister from the window instance list
     if (typeof window !== "undefined") {
       const w = window as any;
-      if (Array.isArray(w.__slateboxInstances)) {
-        w.__slateboxInstances = w.__slateboxInstances.filter(
-          (s: any) => s !== this
-        );
-      }
+      w.__slateboxInstances = w.__slateboxInstances?.filter((s: any) => s !== this);
     }
 
     // Clear all pending timeouts
-    for (const timer of ["_birdsEyeTimeoutId", "_coordDisplayTimeoutId", "_nodeNotifyTimeoutId", "_coordinateIntervalId"] as const) {
+    for (const timer of ["_birdsEyeTimeoutId", "_coordDisplayTimeoutId", "_nodeNotifyTimeoutId", "_coordinateIntervalId", "_frameViewTimer", "_frameSettleTimer"] as const) {
       clearTimeout(this[timer]!); // (which stops an interval too)
       this[timer] = null;
     }
@@ -1033,15 +1023,13 @@ export class Slate {
     } catch {
       // collab is optional — no users available
     }
+    const failed = (error: unknown) => console.warn("SLATE: onSlateChanged threw", error);
     try {
-      const result: any = cb(pkg, users);
       // Host handlers are often async — surface rejections as warnings
       // instead of unhandled promise rejections
-      result?.catch?.((error: unknown) =>
-        console.warn("SLATE_EVENTS_DEBUG: onSlateChanged threw", error)
-      );
+      (cb(pkg, users) as any)?.catch?.(failed);
     } catch (error) {
-      console.warn("SLATE_EVENTS_DEBUG: onSlateChanged threw", error);
+      failed(error);
     }
   }
 
@@ -1196,13 +1184,9 @@ export class Slate {
   private setupUndoGestures(): void {
     if (typeof window === "undefined" || !this.element) return;
     const end = (id?: number) => {
-      if (id !== undefined) {
-        if (!this._undoPointers.delete(id)) return;
-        if (this._undoPointers.size) return;
-      } else {
-        if (!this._undoPointers.size) return;
-        this._undoPointers.clear();
-      }
+      const down = this._undoPointers;
+      if (id === undefined ? !down.size : !down.delete(id) || down.size) return;
+      down.clear();
       this.undoRedo?.endGesture?.();
     };
     const down = ((e: PointerEvent) => {
@@ -1287,16 +1271,29 @@ export class Slate {
    * a promise: the history takes it in once it has settled.
    */
   public async othersChange<T>(change: () => T | Promise<T>): Promise<T> {
+    // An undo is just drawing the slate: this change is made once the notes are there.
+    while (this.undoRedo?.drawing) await this.undoRedo.drawing.catch(() => {});
     const before = this.undoRedo?.beforeRemote?.() ?? null;
+    return this.drawForOthers(change, () => this.undoRedo?.absorbRemote?.(before));
+  }
+
+  /** Under way while {@link othersChange} or {@link ownStep} draws: an undo waits for it. */
+  public othersDrawing: Promise<unknown> | null = null;
+
+  private drawForOthers<T>(change: () => T | Promise<T>, drawn: () => void): Promise<T> {
     this._othersChange++;
-    let result: T;
-    try {
-      result = await change();
-    } finally {
-      this._othersChange--;
-      this.undoRedo?.absorbRemote?.(before);
-    }
-    return result;
+    const work = (async () => {
+      try {
+        return await change();
+      } finally {
+        this._othersChange--;
+        // (cleared first: were `drawn` to throw, a room waiting for it would wait without end)
+        if (!this._othersChange) this.othersDrawing = null;
+        drawn();
+      }
+    })();
+    if (this._othersChange) this.othersDrawing = Promise.allSettled([this.othersDrawing, work]);
+    return work;
   }
 
   /**
@@ -1307,15 +1304,7 @@ export class Slate {
    */
   public async ownStep<T>(change: () => T | Promise<T>): Promise<T> {
     this.undoRedo?.beginOwnStep?.();
-    this._othersChange++;
-    let result: T;
-    try {
-      result = await change();
-    } finally {
-      this._othersChange--;
-      this.undoRedo?.endOwnStep?.();
-    }
-    return result;
+    return this.drawForOthers(change, () => this.undoRedo?.endOwnStep?.());
   }
 
   /** True while {@link othersChange} draws someone else's change: nothing it sends is this person's step. */
@@ -1454,52 +1443,30 @@ export class Slate {
     return Promise.race([built, patience]);
   }
 
+  /** `told` hears first whenever the view pans or zooms, then whoever heard before. */
+  private onView(told: () => void) {
+    const heard: any = (this.options.panZoom ??= {});
+    for (const name of ["onPan", "onZoom"]) {
+      const before = heard[name];
+      heard[name] = (view: any) => {
+        told();
+        before?.(view);
+      };
+    }
+  }
+
   /** Tell a host's bar over the selection when the view pans or zooms. */
   private setupFrameCallbacks() {
-    if (!this.options.panZoom) this.options.panZoom = {};
-    const pz = this.options.panZoom;
-    const onPan = pz.onPan;
-    const onZoom = pz.onZoom;
-    pz.onPan = (pan: any) => {
-      this.frameViewChanged();
-      onPan?.(pan);
-    };
-    pz.onZoom = (zoom: any) => {
-      this.frameViewChanged();
-      onZoom?.(zoom);
-    };
+    this.onView(() => this.frameViewChanged());
   }
 
   private setupCoordinateCallbacks() {
-    // Store original callbacks
-    const originalOnPan = this.options.panZoom?.onPan;
-    const originalOnZoom = this.options.panZoom?.onZoom;
-
-    // Set up callbacks that will update coordinates
-    if (!this.options.panZoom) {
-      this.options.panZoom = {};
-    }
-
-    this.options.panZoom.onPan = (pan: any) => {
-      this.updateCoordinateDisplay();
-      if (originalOnPan) {
-        originalOnPan(pan);
-      }
-    };
-
-    this.options.panZoom.onZoom = (zoom: any) => {
-      this.updateCoordinateDisplay();
-      if (originalOnZoom) {
-        originalOnZoom(zoom);
-      }
-    };
+    this.onView(() => this.updateCoordinateDisplay());
 
     // v1 contract: a completed pan broadcasts onCanvasMove
-    const originalOnPanEnd = this.options.panZoom.onPanEnd;
-    this.options.panZoom.onPanEnd = (evt: any) => {
-      if (originalOnPanEnd) {
-        originalOnPanEnd(evt);
-      }
+    const panZoom = this.options.panZoom!, originalOnPanEnd = panZoom.onPanEnd;
+    panZoom.onPanEnd = (evt: any) => {
+      originalOnPanEnd?.(evt);
       try {
         const pan = this.getPan();
         this.broadcast("onCanvasMove", {
@@ -1572,13 +1539,15 @@ export class Slate {
   /**
    * Paste and Duplicate: copies of these notes (their options, each with the id of the note it is from), `offset` right
    * and down, then the lines between them (`edges`), then the copies selected. A copy is on the copy of its page when
-   * that was copied too. addNode says each one is new, so they are saved and reach everyone.
+   * that was copied too, and copies of notes that were a group are a group of their own (one of them alone is in none).
+   * addNode says each one is new, so they are saved and reach everyone.
    */
   public addCopies(sources: any[], offset: number, edges: any[]): Node[] {
     const ids = new Map<string, string>(sources.map(({ id }) => [id, guid()]));
-    const copies = new Map<string, any>();
+    const copies = new Map<string, any>(), groups = new Map<string, any>();
+    for (const { groupId } of sources) groups.set(groupId, groupId && groups.has(groupId) ? guid() : undefined);
     for (const source of sources) {
-      const options = { ...source, id: ids.get(source.id), x: (source.x || 0) + offset, y: (source.y || 0) + offset };
+      const options = { ...source, groupId: groups.get(source.groupId), id: ids.get(source.id), x: (source.x || 0) + offset, y: (source.y || 0) + offset };
       designNow()?.pages.rejoin(options, ids);
       try {
         copies.set(source.id, this.addNode(options));
@@ -2269,19 +2238,7 @@ export class Slate {
     // not run yet (async creation, collab seeds, paste) — those have no
     // resizeRotate/connection handles; an unguarded call threw the WHOLE
     // selection pipeline (selectNodes → clearSelection → this loop).
-    this.nodes.allNodes.forEach((node) => {
-      if (node.resizeRotate?.isEnabled?.()) {
-        node.resizeRotate.disable();
-      }
-
-      // Also disable connection handles on all nodes
-      if (node.isConnectionHandlesEnabled?.()) {
-        node.disableConnectionHandles();
-      }
-
-      // Remove any node-properties cog affordance (M1)
-      (node as any).hideNodeCog?.();
-    });
+    this.nodes.allNodes.forEach((node) => this.putAwaySelectionUi(node));
 
     // Remove any existing group controller
     this.disableGroupResizeRotate();
@@ -2318,20 +2275,18 @@ export class Slate {
     if (!this.selectedNodes.includes(node)) {
       // Select the node (which will enable its resize/rotate)
       this.selectNodes([node], false);
-    }
+    } else this.queueSelectionDecorationRefresh(); // (unlocked while selected: its handles come back)
   }
 
   /** Disable resize/rotate for a specific node. */
   public disableNodeResizeRotate(node: Node) {
     // Disable the node's resize/rotate directly
     if (node.resizeRotate?.isEnabled?.()) {
-      node.resizeRotate?.disable?.();
+      node.resizeRotate.disable();
     }
 
     // Also hide connection handles during resize/rotate operations
-    if (node.isConnectionHandlesEnabled()) {
-      node.disableConnectionHandles();
-    }
+    node.disableConnectionHandles();
   }
 
   private disableGroupResizeRotate() {
@@ -2830,7 +2785,8 @@ export class Slate {
   public putAwaySelectionUi(node: Node) {
     try {
       if (node.resizeRotate?.isEnabled?.()) node.resizeRotate.disable();
-      if (node.isConnectionHandlesEnabled?.()) node.disableConnectionHandles();
+      // (also dots hidden for a turn or a drag: they must not come back)
+      node.disableConnectionHandles?.();
       (node as any).hideNodeCog?.();
     } catch (error) {
       /* its drawing is already gone */

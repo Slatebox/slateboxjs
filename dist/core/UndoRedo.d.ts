@@ -72,6 +72,18 @@ export declare class UndoRedo {
     private isRestoring;
     private restoreQueue;
     private pendingRestores;
+    /**
+     * While undos and redos wait or are drawn: the slate as it was when the first of them was asked for (then: as the last one
+     * left it), and what each one still to come goes back or forward to. Others' changes are carried into all of them
+     * (absorbRemote), so what differs from the first is what this person has changed since: newer than their undo.
+     */
+    private live;
+    /** The slate as the undo or redo under way has drawn it, with others' changes since. */
+    private drawn;
+    /** This person changed something meanwhile: a step of its own once all is drawn. */
+    private meanwhile;
+    /** Under way while an undo or a redo draws the slate: what others change waits for it (Slate.othersChange). */
+    drawing: Promise<void> | null;
     /** A record is due as soon as the current gesture has made all its changes (see snapAfterGesture). */
     private gestureRecordDue;
     /**
@@ -111,12 +123,14 @@ export declare class UndoRedo {
      * before this record is taken.)
      */
     snapAfterGesture(): void;
+    private recordSoon;
     /**
      * Take an immediate snapshot, bypassing the debounce timer.
      * Useful for programmatic undo/redo sequences where you need
      * guaranteed snapshot state right now (e.g., tests, scripts).
      */
     forceSnapshot(): void;
+    private stopWaiting;
     /** True while a change of this person's own waits to be recorded. */
     private hasPending;
     /**
@@ -156,14 +170,14 @@ export declare class UndoRedo {
      */
     subscribe(listener: UndoRedoListener): () => void;
     private notify;
+    /** (A listener that fails is its own fault: the others still hear.) */
+    private static tell;
     /** Bring what the host keeps with the current record up to date (see Slate.beginHostStep). */
     refreshHostState(): void;
     /** True when going back from record `index` to the one before changes nothing (drawing and host state alike). */
     private sameAsBefore;
-    /** True when redoing the top redo record changes nothing from the current record. */
-    private redoChangesNothing;
-    /** Whether two records' host states (Map of policy to state) hold the same. */
-    private static sameHost;
+    /** Whether two records, and their host states (Map of policy to state), hold the same; not when either can't be compared. */
+    private static sameStep;
     /**
      * Undo this person's last step. A step someone else has since changed so that going
      * back would change nothing is passed over (and listeners are told so); the step
@@ -175,6 +189,7 @@ export declare class UndoRedo {
      * would change nothing is passed over. Returns false when there was nothing to redo.
      */
     redo(): boolean;
+    private go;
     /**
      * The slate as it is now, taken just before other people's changes are
      * applied to it; pass it to {@link absorbRemote} once they have been. Null
@@ -222,7 +237,13 @@ export declare class UndoRedo {
     private static noteIds;
     /** A host step that did nothing is not offered the other way round. */
     private dropStep;
+    /** The four lists of one side, index for index: records, host states, host steps, touched. */
+    private lists;
     private restore;
+    /** Draw what the undo or redo under way leads to; what this person changes meanwhile goes on top of it. */
+    private draw;
+    /** What this person changed from `was` to `now`, after they asked for an undo, stays on top of it and of those that still wait. */
+    private keepLater;
     /** Resolves once every undo and redo asked for so far has been carried out. */
     whenRestored(): Promise<void>;
 }
