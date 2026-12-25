@@ -14,7 +14,7 @@ import { goesRound, isBeside, kept, lidOf, outlineOf, settled, touches, under, t
 import { cssColor } from "./look";
 import { SOLID_LIMITS } from "../units";
 import { coverOf, Near, type Box4 } from "./near";
-import { drawWords, layWords, readNote, type NoteLook, type Words } from "./notes";
+import { drawWords, isCustom, layWords, readNote, type NoteLook, type Words } from "./notes";
 import { insidePolygon, pick, type Hit, type Target } from "./pick";
 import { lidRooms, namePlaces, wordsPlace, type Place } from "./places";
 import { alongPath, flatPath, makeRibbons } from "./ribbons";
@@ -702,7 +702,7 @@ export class Content {
       if (this.plain && this.talk) return;
       const ids = part ? (/#\d+$/.test(part.id) ? [] : part.noteIds) : [flat!.noteId];
       for (const id of ids) {
-        const key = entry.ghost ? `ghost\n${entry.ghost}\n${id}` : id, one = this.notes.get(key), said = one?.words && part?.body?.kind === "cylinder" && !this.upright.has(id) ? this.onLid(id, one.look, one.words, entry.ghost) : one?.words;
+        const key = entry.ghost ? `ghost\n${entry.ghost}\n${id}` : id, one = this.notes.get(key), said = one?.words && this.moved(part, one.look) && !this.upright.has(id) ? this.onLid(id, one.look, one.words, entry.ghost) : one?.words;
         if (one?.words && !said && id === part?.id) this.homeless.add(id);
         if (!one || !said) continue;
         // A suggestion that leaves a note's face as it is: the note has its words already, clear of the holes.
@@ -732,6 +732,8 @@ export class Content {
       ...this.flats.flatMap((flat): Box4[] => { const note = flat.restsOn === id && this.noteOf(flat.noteId); return note ? [[note.x, -note.y - note.h, note.x + note.w, -note.y]] : []; }),
     ].map((box) => { const at = own(cornersOf(box)), [xs, ys] = [0, 1].map((i) => at.map((p) => p[i])); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; });
   }
+  /** Whether a part's words may lie elsewhere on its top than in 2D: on a cylinder, and on a box that is drawn with its words in one face. */
+  moved = (part: Part | undefined, look: NoteLook) => part?.body?.kind === "cylinder" || (part?.body?.kind === "box" && isCustom(look.options));
   /**
    * A note's words on the top of its cylinder, clear of what lies there (its icon, another note): as in 2D where they have
    * room there, else wrapped to the room that is left on that side, or on another, and as much smaller as they must be; null
@@ -740,6 +742,8 @@ export class Content {
   onLid(id: string, look: NoteLook, words: Words, ghost?: string): Words | null {
     const taken = this.lying(id, look, ghost), key = JSON.stringify(taken), known = this.lids.get(words);
     if (known?.key === key) return known.own;
+    // A drawn box has its words in the face that is drawn; one that stands has all of its top for them.
+    if (this.parts.get(id)?.body?.kind === "box") { const own = taken.length ? words : layWords(look, this.pen, { x: 0, y: 0, w: look.w, h: look.h }); this.lids.set(words, { key, own }); return own; }
     const { w, h } = look, r = 0.96 * (Math.min(w, h) / 2), line = ({ box, lines }: Words) => box.h / lines.length, size = Number(look.options.fontSize) || 14, count = (texts: string[]) => texts.join(" ").trim().split(/\s+/).length, { textLines } = look.options;
     const fits = ({ box, lines }: Words) => {
       // (over and under its letters a line is blank)

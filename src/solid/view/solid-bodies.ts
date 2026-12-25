@@ -176,7 +176,7 @@ export class Bodies {
   private said = new Map<string, Laid>();
   /** Where the words on a note are, its own and those laid over it, in its box. */
   /** lid: on the top of its cylinder, not where the note has them. */
-  private wordsOf(id: string, lid = false) { const { content } = this.view, one = content.notes.get(id), words = one?.words && lid && content.parts.get(id)?.body?.kind === "cylinder" ? content.onLid(id, one.look, one.words) : one?.words; return wordsWith(words?.box, this.said.get(id)); }
+  private wordsOf(id: string, lid = false) { const { content } = this.view, one = content.notes.get(id), words = one?.words && lid && content.moved(content.parts.get(id), one.look) ? content.onLid(id, one.look, one.words) : one?.words; return wordsWith(words?.box, this.said.get(id)); }
   /** The notes that get up: what is dark at the feet of their pieces goes. */
   private standing = new Set<string>();
   /** How everything lies on everything else (stage/pile.ts), by thing. */

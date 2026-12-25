@@ -16,6 +16,7 @@
   given by hand, and a first real size (`rescaleOperations`), write down the body that stands.
   In the view its words lie on its top, clear of what lies there (its icon, a note), and a note gets its top as its height
   when it is let go with its middle over the body, or where a hand points at it. Under a raised body with room it stays below.
+  The words of a drawn box lie in the middle of its top while nothing else is there.
 - `slateboxjs/solid/view`: the same slate in 3D on a page (`mountSolidView`), to turn, choose, move and make thicker, with
   teammates' pointers and an agent's suggestions. It presents too: `prepare`, `cast` and `shot` lift the notes off the slate,
   each in a body of its own (a cylinder as a drum, a drawing in relief, a picture as a card), and set them down on the flat

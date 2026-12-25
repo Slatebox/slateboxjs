@@ -60,7 +60,7 @@ export function readNote(node: StoredNode): NoteLook {
 }
 
 /** Node.isCustomShape's test. */
-const isCustom = (o: Record<string, any>) => o.shape === "custom" && /^[Mm]/.test(String(o.vectorPath || "").trim())
+export const isCustom = (o: Record<string, any>) => o.shape === "custom" && /^[Mm]/.test(String(o.vectorPath || "").trim())
   && (o.fillRule === "evenodd" || o.fillRule === "nonzero" || o.textBox !== undefined || Boolean(o.shapeRef));
 
 const boxes = new Map<string, Box | null>();

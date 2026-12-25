@@ -1069,6 +1069,18 @@ describe("what the flat slate shows, seen in 3D", () => {
     expect(dashes.filter((dash) => dash.length === 2 && Math.abs(dash[0] - 3 * dash[1]) < 1e-9 && dash[1] >= 2).length).toBeGreaterThan(0);
     vi.unstubAllGlobals();
   });
+  it("has a drawn box's words in the middle of its top once it stands, and where 2D has them beside what lies there or as an outline", async () => {
+    const pen: any = new Proxy({}, { get: (_, key) => (key === "measureText" ? (text: string) => ({ width: 7 * text.length }) : key === "getTransform" ? () => ({ a: 1, b: 0 }) : () => undefined), set: () => true });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(pen);
+    vi.stubGlobal("Path2D", class { addPath() {} rect() {} roundRect() {} moveTo() {} lineTo() {} closePath() {} });
+    const NODE = "M0 20L80 20L80 100L0 100ZM0 20L20 0L100 0L80 20ZM80 20L100 0L100 80L80 100Z", node = (id: string, x: number, more = {}) => note(id, x, 0, 200, 200, { text: "Server", shape: "custom", vectorPath: NODE, fillRule: "nonzero", solidForm: "box", ...more });
+    const { scene, view } = await mount({ slate: slateOf([node("free", 0), node("holds", 400), note("on", 420, 120, 60, 60), node("flat", 800, { solidForm: "slab" })], null) as StoredSlate }, createStubEngine(resolveSolids));
+    const from = (id: string) => { const { view: { content } } = { view } as any, i = content.entries.findIndex((e: any) => e.part?.noteIds.includes(id)), said = scene.stickers.find((s: Sticker) => s.kind === "words" && s.item === i)!, o = content.noteOf(id); return [said.x + scene.items[i].at[0] - o.x - o.w / 2, said.y + scene.items[i].at[1] + o.y + o.h / 2].map(Math.round); };
+    expect(from("free")).toEqual([0, 0]);
+    expect(from("holds")).toEqual(from("flat"));
+    expect(from("flat")).not.toEqual([0, 0]);
+    vi.unstubAllGlobals();
+  });
   it("draws a dashed line and a dotted one as they are", async () => {
     const slate = slateOf([note("a", 0, 0, 100, 100), note("b", 400, 0, 100, 100)]) as StoredSlate;
     slate.nodes[0].relationships = { ...slate.nodes[0].relationships, associations: ["", "dashed", "dotted", "solid"].map((lineDash, i) => ({ id: `l${i}`, parentId: "a", childId: "b", lineType: "straight", ...(lineDash && { lineDash }) })) } as any;
@@ -1841,8 +1853,10 @@ describe("a cylinder that stands by itself", () => {
     const long = { ...one.words, box: { x: 2, y: 100, w: 196, h: 40 } }, laid = content.onLid("db", { ...one.look, text: "Orders of every customer" }, long);
     expect(laid).not.toBeNull();
     expect(Math.max(...[laid.box.x, laid.box.x + laid.box.w].flatMap((x) => [laid.box.y, laid.box.y + laid.box.h].map((y) => Math.hypot(x - 100, y - 130))))).toBeLessThanOrEqual(100);
-    // A box's top is all of the note: its words lie where the note has them.
+    // A box's top is all of the note: with nothing on it, its words lie in the middle, not in the face that is drawn.
     const { content: flat } = (await mount({ slate: db({ shape: DRAWN.node, vectorPath: DRAWN.node }) }, createStubEngine(resolveSolids))).view as any;
-    expect([content, flat].map((each) => [each.entries.find(({ key }: any) => key === "p:db").part.body.kind, each.lids.has(each.notes.get("db").words)])).toEqual([["cylinder", true], ["box", false]]);
+    expect([content, flat].map((each) => [each.entries.find(({ key }: any) => key === "p:db").part.body.kind, each.lids.has(each.notes.get("db").words)])).toEqual([["cylinder", true], ["box", true]]);
+    const { look, words } = flat.notes.get("db"), { box } = flat.onLid("db", look, words);
+    expect([box.x + box.w / 2 - look.w / 2, box.y + box.h / 2 - look.h / 2].map((v) => Math.abs(Math.round(v)))).toEqual([0, 0]);
   });
 });
