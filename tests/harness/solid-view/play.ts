@@ -578,10 +578,10 @@ const play = {
     if (!/^(undo|redo|theirs|reload)$/.test(step.do) && before !== harness.slate) {
       const edits = before.nodes.flatMap((n: any) => { const id = String(n.options.id), is = optionsOf(id); return is && !hold.touched.has(id) && JSON.stringify(is) !== JSON.stringify(n.options) ? [{ id, was: n.options, is }] : []; });
       if (edits.length) { past.push({ edits, bodies: hold.start.bodies, clean: !hold.touched.size && hold.start.cam.spread === 0 }); undone.length = 0; }
-      // (a note that nobody touched may be given the height and the thickness it showed as its numbers: then what a person sees stays)
+      // (a note that nobody touched may be given the height and the thickness it showed as its numbers, and the body or the outline it showed as its form: then what a person sees stays)
       const kept = ({ id, was, is }: any) => {
-        const { solidThickness: a, solidBase: c, ...rest } = was, { solidThickness: b, solidBase: d, ...now } = is, part = [...truthNow.values()].find((t) => t.noteIds.includes(id)), stays = (old: any, now: any, shown?: number) => old === now || (old === undefined && shown !== undefined && near(now, shown, 0.01));
-        return stays(a, b, part?.thickness) && stays(c, d, part?.base) && JSON.stringify(rest) === JSON.stringify(now);
+        const { solidThickness: a, solidBase: c, solidForm: e, ...rest } = was, { solidThickness: b, solidBase: d, solidForm: f, ...now } = is, of = (all: Map<string, any>) => [...all.values()].find((t) => t.noteIds.includes(id)), part = of(truthNow), shown = part?.body?.form ?? part?.keeps?.form.replace(part.keeps.kind, "slab"), stays = (old: any, now: any, shown?: number) => old === now || (old === undefined && shown !== undefined && near(now, shown, 0.01));
+        return stays(a, b, part?.thickness) && stays(c, d, part?.base) && (e === f || (f === shown && part?.body?.kind === of(parts)?.body?.kind)) && JSON.stringify(rest) === JSON.stringify(now);
       };
       const strangers = edits.filter((one: any) => !held.has(one.id) && !kept(one));
       if (strangers.length) wonky("others move", 1, `"${step.do}" also changed ${strangers.map(({ id }: any) => id)}`);
