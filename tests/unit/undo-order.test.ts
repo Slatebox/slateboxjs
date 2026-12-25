@@ -155,6 +155,71 @@ describe("an undo and what happens after it is pressed", () => {
     });
   }
 
+  describe("a teammate's whole slate, sent before they heard of the undo, laid as soon as it is drawn", () => {
+    /** Ben undid something of his own: his slate is `was` with what he changed. */
+    const bens = (s: any, was: any, change: (notes: Record<string, any>) => void) => {
+      change(Object.fromEntries(was.nodes.map((n: any) => [n.options.id, n.options])));
+      s.collab ??= new Collab(s);
+      s.collab.run(async () => {
+        await s.whenBuilt();
+        const before = s.undoRedo.beforeRemote();
+        await s.collab.handleRemotePackage({ type: "onSlateReplaced", data: { snapshot: JSON.stringify(was) } });
+        s.undoRedo.absorbRemote(before);
+      });
+    };
+
+    it("does not take the undo back, and what he changed stays", async () => {
+      const { s, sent, history } = await start();
+      const was = doc(s);
+      history.undo();
+      await whileDrawn(history, () => bens(s, was, ({ b }) => { b.x = b.xPos = 350; }));
+      await history.whenRestored();
+      expect(said(doc(s))).toEqual({ a: "one@0", b: "b@350", c: "c@600" });
+      expect(sent.map(said)).toEqual([{ a: "one@0", b: "b@350", c: "c@600" }]);
+      history.redo();
+      await history.whenRestored();
+      expect(said(doc(s))).toEqual({ a: "two@0", b: "b@350", c: "c@600" });
+    });
+
+    it("where he changed the very words the undo takes back, his stay", async () => {
+      const { s, sent, history } = await start();
+      const was = doc(s);
+      history.undo();
+      await whileDrawn(history, () => bens(s, was, ({ a }) => { a.text = "his"; }));
+      await history.whenRestored();
+      expect(said(doc(s)).a).toBe("his@0");
+      expect(said(sent.at(-1)).a).toBe("his@0");
+    });
+
+    it("a deleted note the undo brings back is there, and one it takes away is not", async () => {
+      const { s, sent, history } = await start();
+      s.removeNode("c");
+      history.forceSnapshot();
+      const was = doc(s);
+      history.undo();
+      await whileDrawn(history, () => bens(s, was, ({ b }) => { b.x = b.xPos = 350; }));
+      await history.whenRestored();
+      expect(said(doc(s))).toEqual({ a: "two@0", b: "b@350", c: "c@600" });
+      expect(said(sent.at(-1))).toEqual({ a: "two@0", b: "b@350", c: "c@600" });
+      const now = doc(s);
+      history.redo();
+      await whileDrawn(history, () => bens(s, now, ({ b }) => { b.x = b.xPos = 400; }));
+      await history.whenRestored();
+      expect(said(doc(s))).toEqual({ a: "two@0", b: "b@400" });
+      expect(said(sent.at(-1))).toEqual({ a: "two@0", b: "b@400" });
+    });
+
+    it("the person's own move meanwhile stays too", async () => {
+      const { s, sent, history } = await start();
+      const was = doc(s);
+      history.undo();
+      await whileDrawn(history, () => { mine(s, "c", { x: 650 }); bens(s, was, ({ b }) => { b.x = b.xPos = 350; }); });
+      await history.whenRestored();
+      expect(said(doc(s))).toEqual({ a: "one@0", b: "b@350", c: "c@650" });
+      expect(said(sent.at(-1))).toEqual({ a: "one@0", b: "b@350", c: "c@650" });
+    });
+  });
+
   it("nothing done meanwhile: it is one message, and the redo is still there", async () => {
     const { s, sent, history } = await start();
     history.undo();
