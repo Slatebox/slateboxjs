@@ -188,8 +188,8 @@ test("words on a lid are on it whole, clear of the icon and of any note there, a
 
 test("words make room when a note is put on their lid, and take it back when it goes", async ({ page }) => {
   await open(page, "lids");
-  const move = async (x: number, y: number) => { await page.evaluate(([x, y]) => (window as any).harness.apply({ operations: [{ kind: "update_nodes", target: { ids: ["chip"] }, changes: { x, y } }] }), [x, y]); await still(page); return (await written(page)).bare; };
-  const was = (await written(page)).bare, on = await move(375, 387), off = await move(60, 620);
+  const move = async (x: number, y: number, rests?: string) => { await page.evaluate(([x, y]) => (window as any).harness.apply({ operations: [{ kind: "update_nodes", target: { ids: ["chip"] }, changes: { x, y } }] }), [x, y]); await page.waitForFunction((rests) => (window as any).harness.view.content.parts.get("chip").restsOn === rests, rests); await still(page); return (await written(page)).bare; };
+  const was = (await written(page)).bare, on = await move(375, 387, "bare"), off = await move(60, 620);
   expect(on.on).toHaveLength(1);
   const [, top, , bottom] = on.words.box, [, from, , to] = on.on[0];
   expect(top >= to - 0.2 * on.words.line || bottom <= from + 0.2 * on.words.line).toBe(true);
