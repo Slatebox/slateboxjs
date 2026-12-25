@@ -3,17 +3,20 @@
  * one is that nobody gave a thickness, follow from which note lies inside which (resolve.ts, THE RULES), so letting one go
  * may turn others into something else. Pure.
  */
-import type { Flat } from "../types";
+import type { Flat, P } from "../types";
 import type { Part } from "./content";
 import type { NoteLook } from "./notes";
 /** For one note: the numbers it is to have from now on; null takes its own height away. */
 export interface Kept {
     base?: number | null;
-    thickness?: number;
+    thickness?: number; /** The body that stands there, now by choice: by itself it would be its outline again. */
+    form?: string;
 }
 export interface Slate {
     parts: Iterable<Part>;
     flats: Flat[];
+    /** Each hole's note and its outlines. */
+    cuts?: Array<[string, P[][]]>;
     noteOf(id: string): NoteLook | undefined;
     /** Whether a line begins or ends at a note. */
     linked: Set<string>;

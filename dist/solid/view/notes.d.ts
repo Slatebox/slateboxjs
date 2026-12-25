@@ -45,8 +45,8 @@ export declare function readNote(node: StoredNode): NoteLook;
 type Pen = Pick<CanvasRenderingContext2D, "measureText"> & {
     font: string;
 };
-/** A note's words, laid out as the canvas lays them out; null when it has none to show. */
-export declare function layWords(note: NoteLook, pen: Pen | null): Words | null;
+/** A note's words, laid out as the canvas lays them out; null when it has none to show. `within`: in this place of its box, not the one its shape leaves. */
+export declare function layWords(note: NoteLook, pen: Pen | null, within?: Box): Words | null;
 export declare function drawWords(pen: CanvasRenderingContext2D, words: Words): void;
 /** The note's outline in its own box, for a note that is drawn flat. */
 export declare function outlineOf(note: NoteLook): Path2D;

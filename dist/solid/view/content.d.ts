@@ -234,11 +234,16 @@ export declare class Content {
     stickersOf({ stickers }: Pick<ToDraw, "stickers">, words: Atlas, fills: Atlas): Sticker[];
     /** Every note's words and pictures. `size`: the pixels to a unit it would like, for a thing (and its number) and how far it reaches. */
     toDraw(size: (entry: Entry, item: number, reach: number) => number): ToDraw;
+    private lids;
+    /** A note's words on the top of its cylinder: as in 2D where they have room there, else wrapped to it, and as much smaller as they must be; null when they would be too small to read. */
+    onLid(look: NoteLook, words: Words): Words | null;
     private laid;
     /** The corners of all words that lie on notes, where they are now. */
     wordCorners: (rise: number) => V3[][];
     /** Parts whose words have nowhere to lie: holes take the place. Their names stand up at every angle. */
     private homeless;
+    /** In a talk: cylinders with their words on their front, where the note has them. */
+    upright: Set<string>;
     private lying;
     /** Where a note's words lie clear of the holes in it (places.ts), worked out once for a note in a build. */
     private clear;

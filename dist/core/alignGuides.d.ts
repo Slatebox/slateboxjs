@@ -29,6 +29,8 @@ export interface GuideLine {
 export declare function rotatedBox(x: number, y: number, w: number, h: number, angle?: number): GuideBox;
 /** Index boxes for the guide search: each one's left, center and right (top, middle, bottom), sorted. */
 export declare function buildGuideIndex(boxes: GuideBox[]): GuideIndex;
+/** The first stop at or above `v` (binary search). */
+export declare const lowerBound: (stops: Float64Array, v: number) => number;
 /**
  * The nearest stop to any of `mine` (a moving box's three values on one axis) strictly within `tol`: the shift that
  * lines them up, or null when nothing is that close.
@@ -65,6 +67,10 @@ export declare function snapRectToNeighbors(rect: SnapRect, others: SnapRect[], 
     x: number;
     y: number;
 };
+/** Whether the slate's own color is a dark one. */
+export declare const darkSlate: (slate: any) => boolean;
+/** A guide reads on any background: magenta on a light slate (apart from the selection's blue), pink on a dark one. */
+export declare const guideColor: (dark: boolean) => string;
 /**
  * Where the dragged note goes for a pointer that would put it at (x, y): snapped to a guide on each axis that is within
  * a few screen pixels (when the slate snaps to objects), else to the grid (when it snaps to the grid), and the guides

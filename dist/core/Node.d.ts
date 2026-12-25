@@ -9,6 +9,7 @@ import { Editor } from "./Editor";
 import { Links } from "./Links";
 import { Filters } from "./Filters";
 import { Menu } from "./Menu";
+import type { DesignFields } from "../design/types";
 import type { DragCancelReason } from "./DragPolicy";
 export interface NodeLinkOptions {
     show?: boolean;
@@ -28,7 +29,8 @@ export interface NodeAIOptions {
     textToChildNodes?: any;
     textToImage?: any;
 }
-export interface NodeOptions {
+/** With what makes a note a page of a design, or a part of one (design/types.ts). */
+export interface NodeOptions extends DesignFields {
     id: string;
     x?: number;
     y?: number;
@@ -229,9 +231,9 @@ export declare class Node {
     /** Pointer travel (world units, each axis) at or under which a press on a note is a click, not a drag. */
     private static readonly CLICK_SLOP;
     private _dragStartPointer;
-    /** The plug handles were hidden for the drag in progress (on its first move). */
-    private _handlesHiddenForDrag;
     private _groupDragSiblings;
+    /** The alignment guides, with what a slate's pages add (design/guides.ts). */
+    private get guide();
     /** The governed drag in progress on this note (see DragPolicy.ts). */
     private _governed;
     private _governanceApplied;
@@ -307,6 +309,12 @@ export declare class Node {
      */
     setShape(shape: string, vectorPath?: string): void;
     private createText;
+    /**
+     * After its words are drawn: grown to fit them (from `height`), the host is told (events.onNotesSettled); drawn before
+     * their font was here, they are fitted again once it is. That code (core/noteSettle.ts) is its own chunk, fetched when
+     * a note is first drawn. `drawn`: the height a note had once first drawn.
+     */
+    private wordsDrawn;
     /**
      * Apply the node's fill opacity (options.opacity) to the shape element. Mirrors
      * what createBackground does on load, for the edit path (color pane opacity
@@ -531,6 +539,8 @@ export declare class Node {
     hide(): void;
     /** Show the node after hide(). */
     show(): void;
+    /** What a screen reader says the note is: its words, else the words of the photo it shows. */
+    label(): void;
     /**
      * Set the node[s text content. No-op on SVG content nodes.
      *
@@ -774,6 +784,8 @@ export declare class Node {
      * selection pins them or a connect-drag from them is under way.
      */
     releaseConnHover(): void;
+    /** End the wait after which a pointer that left takes the dots away. */
+    private keepConnHandles;
     private scheduleConnHandlesHide;
     /**
      * Put resize/rotate away and hide the drag-to-connect plug handles for the
@@ -793,6 +805,15 @@ export declare class Node {
      */
     private putBack;
     private hideHandlesForDrag;
+    /**
+     * Its plug dots and buttons stand on the slate, not in the note: they are put away while it is dragged, turned or sized
+     * (slate._moving), until a drop has settled (isDragging, with the drag's start forgotten), or on its way to an angle,
+     * and drawn again round it where it rests. Never again on a note removed from the slate (deleted, or replaced by
+     * undo/redo) that a timer or a stale reference still holds.
+     */
+    private get inMotion();
+    /** Its plug dots round it where it now lies, if the pointer is still on it. */
+    settleHover(): void;
     private showConnectionHandles;
     private hideConnectionHandles;
     /**

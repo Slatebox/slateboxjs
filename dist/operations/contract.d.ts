@@ -35,8 +35,11 @@ export declare const LIMITS: Readonly<Limits>;
 /** A new note id: letters, digits, _ and -, up to 64 characters, not the free-end prefix. */
 export declare const NOTE_ID_PATTERN: RegExp;
 export declare const CONNECTOR_ID_MAX_LENGTH = 200;
-/** The fonts the Slatebox app offers (its picker list plus the default, Manrope). */
-export declare const DEFAULT_FONTS: readonly string[];
+/**
+ * The fonts the Slatebox app offers (its picker list plus the default, Manrope). An instance that serves more adds them
+ * here once, as it starts: every plan, read and description after that takes them.
+ */
+export declare const DEFAULT_FONTS: string[];
 /** What an instance may change about the contract: its own fonts, shapes and limits, and the smallest note a plan may make. */
 export interface ContractOptions {
     fonts?: readonly string[];
@@ -157,10 +160,4 @@ export interface SlateOperationReport {
     /** True when the plan changes nothing on the slate. */
     unchanged: boolean;
 }
-/** A refusal with the HTTP status and code a server answers with. */
-export declare class OperationPlanError extends Error {
-    status: number;
-    code: string;
-    details?: Record<string, any>;
-    constructor(code: string, status: number, message: string, details?: Record<string, any>);
-}
+export { OperationPlanError } from "./planError";

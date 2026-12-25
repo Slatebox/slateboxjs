@@ -6,7 +6,8 @@
 import { type Lists, type ValueSpec } from "./values";
 export interface NodeKey {
     spec: (lists: Lists) => ValueSpec;
-    description: string;
+    /** What the key is for: put here by operations/words.ts, which a page that only draws does not load. */
+    description?: string;
     /** Write the (already valid) value into stored note options. */
     store: (options: Record<string, any>, value: any, lists: Lists) => void;
     /** Read the value back from stored note options. */
@@ -33,7 +34,7 @@ export declare const NODE_KEYS: Record<string, NodeKey>;
  */
 export declare const NODE_INTENT_KEYS: Record<string, {
     spec: ValueSpec;
-    description: string;
+    description?: string;
 }>;
 /** Every key update_nodes accepts in changes. */
 export declare const NODE_CHANGE_KEYS: string[];

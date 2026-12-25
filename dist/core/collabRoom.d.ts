@@ -8,7 +8,7 @@ export declare function installRoom(target: {
 export type RoomMethods = typeof roomMethods;
 export declare const byStamp: (a: RoomEntry, b: RoomEntry) => number;
 /** Which fields this engine knows, by number: every replacement it sends says so (solidKeep.ts KEPT_OPTIONS). */
-export declare const KNOWN_FIELDS = 2;
+export declare const KNOWN_FIELDS = 3;
 export declare const roomMethods: {
     /** The room itself (init's second half, once the room's code is here): yjs, the host's details, the provider and presence. */
     joinRoom(this: any): Promise<void>;

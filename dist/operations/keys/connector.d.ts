@@ -5,7 +5,8 @@
 import type { ValueSpec } from "./values";
 export interface ConnectorKey {
     spec: ValueSpec;
-    description: string;
+    /** What the key is for (operations/words.ts). */
+    description?: string;
     /** Stored association field; defaults to the key itself. */
     field?: string;
 }

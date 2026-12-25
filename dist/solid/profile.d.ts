@@ -1,4 +1,5 @@
 import { loopBounds } from "./geom";
+import { type Picture } from "./pictured";
 import type { Loop, Region } from "./types";
 export type OutlineProblem = "no_outline" | "outline_crosses" | "too_complex";
 export interface Outline {
@@ -9,6 +10,8 @@ export interface Outline {
     /** An open end was joined to its start with a straight line, as the canvas fills it. */
     closed: boolean;
     problem?: OutlineProblem;
+    /** The body its drawing shows. */
+    picture?: Picture;
 }
 /** x' = a x + c y + e, y' = b x + d y + f */
 export type Matrix = [a: number, b: number, c: number, d: number, e: number, f: number];
@@ -25,6 +28,7 @@ interface Drawn {
 export declare function readPath(path: string): Drawn;
 /** A path sorted out. error: how far tidying may have moved its outline. */
 interface Read {
+    picture?: Picture; /** How many of its units one of the path's own is. */
     scale: number;
     error: number;
     problem?: OutlineProblem;

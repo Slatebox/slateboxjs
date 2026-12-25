@@ -12,9 +12,9 @@ export declare const loadSolids: () => Promise<{
     GROUND_LAYER: "#ground";
     solidLayers: typeof import("./layers").solidLayers;
     meshSolid: typeof import("./mesh").meshSolid;
-    meshSolids: typeof import("./mesh").meshSolids;
     needsMeshKernel: typeof import("./mesh").needsMeshKernel;
     solidBuilder: typeof import("./build").solidBuilder;
+    meshSolids: typeof import("./meshes").meshSolids;
     checkSolids: typeof import("./check").checkSolids;
     writeSolids: typeof import("./write").writeSolids;
     drawSolids: typeof import("./picture").drawSolids;

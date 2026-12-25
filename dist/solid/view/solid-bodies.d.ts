@@ -64,6 +64,7 @@ export declare class Bodies {
     private keep;
     private said;
     /** Where the words on a note are, its own and those laid over it, in its box. */
+    /** lid: on the top of its cylinder, not where the note has them. */
     private wordsOf;
     /** The notes that get up: what is dark at the feet of their pieces goes. */
     private standing;
@@ -85,6 +86,7 @@ export declare class Bodies {
     private together;
     /** A hole that does not go through, or a cut below the top: only the exact part has it. */
     private pocketed;
+    /** own: a body of its own, with nothing of the note's drawing on it but its color and its border. */
     private facts;
     /** A filled note. */
     private solid;

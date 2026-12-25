@@ -71,12 +71,12 @@ export type ValueSpec = ({
 }
 /**
  * A structured value with its own check and schema (the infographic keys: a gradient, an
- * artwork, a part). check returns its error sentence or sentences, or null; schema is its JSON Schema.
+ * artwork, a part). check returns its error sentence or sentences, or null (saved: as in valueErrors); schema is its JSON Schema.
  * Kept generic so a new structured key never needs a new case here.
  */
  | {
     type: "custom";
-    check: (value: unknown, label: string) => string | string[] | null;
+    check: (value: unknown, label: string, saved?: boolean) => string | string[] | null;
     schema: Record<string, any>;
 }) & {
     /** What the value is, in its JSON Schema. */

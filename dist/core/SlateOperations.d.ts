@@ -6,7 +6,9 @@
  * exactly as it does for a saved slate. The carried-out plan is then sent to
  * the canvas and the room as collaboration packages.
  */
-import { type ContractOptions, type SlateOperation, type SlateOperationPlan, type SlateOperationReport, type StoredSlate } from "../operations";
+import { type ContractOptions, type SlateOperation, type SlateOperationPlan, type SlateOperationReport, type StoredSlate } from "../operations/light";
+export { designReady } from "../design/planKeys";
+export { describeOperations } from "../operations/light";
 /** Collaboration packages that carry a materialized operation from `before` to `after`. */
 export declare function packagesForOperation(operation: SlateOperation, before: StoredSlate, after: StoredSlate): any[];
 export declare function applySlateOperations(slate: any, plan: SlateOperationPlan, { userMessage, replay, send, as, ...contract }?: {

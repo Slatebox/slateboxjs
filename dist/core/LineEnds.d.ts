@@ -24,6 +24,8 @@ export type NoteBox = {
     height: number;
     rotation?: number;
 };
+/** A note's box, for finding a spot on it. */
+export declare const boxOf: (node: any) => NoteBox;
 /** A drop this close to an edge (a quarter of the note's width or height) pins; nearer the middle follows. */
 export declare const PIN_BAND = 0.25;
 /** How far one arrow key press slides a pinned end along the edge (a twentieth of that side). */
