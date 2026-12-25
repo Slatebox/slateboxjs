@@ -75,7 +75,7 @@ export function partOf(solid: Solid): ViewPart {
   const { origin, mesh } = meshSolid(solid);
   const shape = `${text(solid.thickness)}|${Array.from(mesh.positions, text).join()}`;
   const { id, noteIds, groupId, name, color, base, thickness, auto, restsOn, over, body, keeps } = solid;
-  return { id, noteIds, groupId, name, color, base, thickness, auto, restsOn, ...(over && { over }), ...(keeps?.why === "hole" && { holed: true }), ...(body && { body: { kind: body.kind, chosen: body.chosen, flat: body.flat, form: body.form, area: body.area, outline: body.outline.map(({ outer }) => flattenLoop(outer, 0.25).map(([x, y]): [number, number] => [x - origin[0], y - origin[1]])) } }), origin, shape, mesh };
+  return { id, noteIds, groupId, name, color, base, thickness, auto, restsOn, ...(over && { over }), ...(keeps && { keeps }), ...(body && { body: { kind: body.kind, chosen: body.chosen, flat: body.flat, form: body.form, share: body.share, area: body.area, outline: body.outline.map(({ outer }) => flattenLoop(outer, 0.25).map(([x, y]): [number, number] => [x - origin[0], y - origin[1]])) } }), origin, shape, mesh };
 }
 
 export interface StubEngine extends SolidEngine { builds: number }

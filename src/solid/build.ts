@@ -25,7 +25,7 @@ function wordsOf(model: SolidModel, solid: Solid, [x, y, z]: Vec, coarse: boolea
   ]);
 }
 
-const bodyOf = ({ foot, outline, ...rest }: SolidBody, [x, y]: Vec): ViewPart["body"] => ({ ...rest, outline: outline.map(({ outer }) => flattenLoop(outer, COARSE).map(([a, b]) => [a - x, b - y])) });
+const bodyOf = ({ foot, outline, lays, ...rest }: SolidBody, [x, y]: Vec): ViewPart["body"] => ({ ...rest, outline: outline.map(({ outer }) => flattenLoop(outer, COARSE).map(([a, b]) => [a - x, b - y])) });
 
 /** kernel: how to get the mesh kernel, asked for by the first solid that needs it. Builds one at a time: each is told as what differs from the one before. */
 export function solidBuilder(kernel?: () => Promise<Kernel>): SolidEngine["build"] {
@@ -68,7 +68,7 @@ export function solidBuilder(kernel?: () => Promise<Kernel>): SolidEngine["build
       const drawn = await draw(model, solid, issues, coarse);
       if (!drawn) continue;
       const { id, noteIds, groupId, name, color, base, thickness, auto, restsOn, over, body, keeps } = solid, { mesh, ...at } = drawn;
-      const part: ViewPart = { id, noteIds, groupId, name, color, base, thickness, auto, restsOn, over, body: body && bodyOf(body, at.origin), holed: keeps?.why === "hole" || undefined, ...at }, old = before.get(id);
+      const part: ViewPart = { id, noteIds, groupId, name, color, base, thickness, auto, restsOn, over, body: body && bodyOf(body, at.origin), keeps, ...at }, old = before.get(id);
       now.set(id, part);
       // Asked for all of it, it sends all of it: whoever asks may be new, or have seen another slate in between.
       if (!changed || old?.shape !== part.shape) parts.push({ ...part, mesh });

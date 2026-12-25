@@ -1,0 +1,200 @@
+{
+ "a size, a drawn cylinder": {
+  "parts": [
+   { "name": "A", "size": [ 50, 70, 20 ], "volume": 65794 }
+  ],
+  "files": {
+   "step": "8a7dcf70d134",
+   "dxf": "783a2e7d62cf"
+  }
+ },
+ "a size and a slate's thickness, a drawn cylinder": {
+  "parts": [
+   { "name": "A", "size": [ 50, 70, 5 ], "volume": 16448 }
+  ],
+  "files": {
+   "step": "764bd9339dbd",
+   "dxf": "783a2e7d62cf"
+  }
+ },
+ "a size, a drawn cylinder with a thickness": {
+  "parts": [
+   { "name": "A", "size": [ 50, 70, 6 ], "volume": 19738 }
+  ],
+  "files": {
+   "step": "3d42b17c32c8",
+   "dxf": "783a2e7d62cf"
+  }
+ },
+ "no size, a drawn cylinder with a thickness": {
+  "parts": [
+   { "name": "A", "size": [ 100, 140, 12 ], "volume": 157905 }
+  ],
+  "files": {
+   "step": "5167ae89efea",
+   "dxf": "f3a6d7ee5550"
+  }
+ },
+ "no size, a slate's thickness, a drawn cylinder": {
+  "parts": [
+   { "name": "A", "size": [ 100, 140, 12 ], "volume": 157905 }
+  ],
+  "files": {
+   "step": "5167ae89efea",
+   "dxf": "f3a6d7ee5550"
+  }
+ },
+ "a size, a drawn cylinder with a hole": {
+  "parts": [
+   { "name": "A", "size": [ 50, 70, 20 ], "volume": 64223 }
+  ],
+  "files": {
+   "step": "361cd689f443",
+   "dxf": "8e06b00b24b6"
+  }
+ },
+ "a size, a plate with a hole that a talk shows as a drum": {
+  "parts": [
+   { "name": "Plate", "size": [ 150, 60, 5 ], "volume": 44607 }
+  ],
+  "files": {
+   "step": "cb136096e089",
+   "dxf": "85ff55398950"
+  }
+ },
+ "a size, a drawn cylinder that a talk shows as a drum": {
+  "parts": [
+   { "name": "A", "size": [ 50, 70, 5 ], "volume": 16448 }
+  ],
+  "files": {
+   "step": "764bd9339dbd",
+   "dxf": "783a2e7d62cf"
+  }
+ },
+ "a size, a circle that a talk shows as a drum": {
+  "parts": [
+   { "name": "A", "size": [ 50, 50, 5 ], "volume": 9817 }
+  ],
+  "files": {
+   "step": "93f1da6c54ac",
+   "dxf": "bbdb3a0642c6"
+  }
+ },
+ "a size, two grouped plates, one a drum in a talk": {
+  "parts": [
+   { "name": "Foot", "size": [ 150, 160, 5 ], "volume": 70000 }
+  ],
+  "files": {
+   "step": "83d216564dd4",
+   "dxf": "93eb0aa6b6bc"
+  }
+ },
+ "a size, a star that a talk shows as a drum": {
+  "parts": [
+   { "name": "A", "size": [ 50, 50, 5 ], "volume": 4078 }
+  ],
+  "files": {
+   "step": "5eacb0589a25",
+   "dxf": "74c2fd216594"
+  }
+ },
+ "a size, a flat drawn cylinder": {
+  "parts": [
+   { "name": "A", "size": [ 50, 70, 5 ], "volume": 16448 }
+  ],
+  "files": {
+   "step": "764bd9339dbd",
+   "dxf": "783a2e7d62cf"
+  }
+ },
+ "a size and no thickness, a square that a talk shows as a drum": {
+  "parts": [
+   { "name": "A", "size": [ 60, 60, 20 ], "volume": 72000 }
+  ],
+  "files": {
+   "step": "e24abe6c04d9",
+   "dxf": "2f3833eb524b"
+  }
+ },
+ "a size, a drawn box that a talk shows as a drum": {
+  "parts": [
+   { "name": "A", "size": [ 50, 50, 20 ], "volume": 48000 }
+  ],
+  "files": {
+   "step": "1b6aa31e1d4b",
+   "dxf": "210e0b63e790"
+  }
+ },
+ "no size, a plate with a hole that a talk shows as a drum": {
+  "parts": [
+   { "name": "Plate", "size": [ 300, 120, 40 ], "volume": 1427434 }
+  ],
+  "files": {
+   "step": "5c6bd55cca7a",
+   "dxf": "8320576423e9"
+  }
+ },
+ "a size, a plate that a talk shows as a dome": {
+  "parts": [
+   { "name": "A", "size": [ 80, 45, 5 ], "volume": 17607 }
+  ],
+  "files": {
+   "step": "8006b2278823",
+   "dxf": "1d549bee82d5"
+  }
+ },
+ "a size, a plate that a talk shows as a ball": {
+  "parts": [
+   { "name": "A", "size": [ 80, 45, 5 ], "volume": 17607 }
+  ],
+  "files": {
+   "step": "8006b2278823",
+   "dxf": "1d549bee82d5"
+  }
+ },
+ "a size, a plate that a talk shows as a gem": {
+  "parts": [
+   { "name": "A", "size": [ 80, 45, 5 ], "volume": 17607 }
+  ],
+  "files": {
+   "step": "8006b2278823",
+   "dxf": "1d549bee82d5"
+  }
+ },
+ "a size, a plate that a talk shows as a puff": {
+  "parts": [
+   { "name": "A", "size": [ 80, 45, 5 ], "volume": 17607 }
+  ],
+  "files": {
+   "step": "8006b2278823",
+   "dxf": "1d549bee82d5"
+  }
+ },
+ "a size, a plate that a talk shows as a paper": {
+  "parts": [
+   { "name": "A", "size": [ 80, 45, 5 ], "volume": 17607 }
+  ],
+  "files": {
+   "step": "8006b2278823",
+   "dxf": "1d549bee82d5"
+  }
+ },
+ "a size, a plate that a talk shows as a panel": {
+  "parts": [
+   { "name": "A", "size": [ 80, 45, 5 ], "volume": 17607 }
+  ],
+  "files": {
+   "step": "8006b2278823",
+   "dxf": "1d549bee82d5"
+  }
+ },
+ "a size, a plate that a talk shows as a relief": {
+  "parts": [
+   { "name": "A", "size": [ 80, 45, 5 ], "volume": 17607 }
+  ],
+  "files": {
+   "step": "8006b2278823",
+   "dxf": "1d549bee82d5"
+  }
+ }
+}

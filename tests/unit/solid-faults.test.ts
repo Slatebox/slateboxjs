@@ -250,7 +250,7 @@ describe("the last check", () => {
 });
 
 it("a cylinder and a box that stand hold pi r r h and w d h when another program opens the file, with a hole through them too", async () => {
-  const post = note("post", 0, 0, 1000, 1300, { shape: DRAWN.cylinder, solidForm: "drum", solidThickness: 900 }), crate = note("crate", 2000, 0, 800, 800, { shape: DRAWN.node, solidForm: "box", solidThickness: 640 });
+  const post = note("post", 0, 0, 1000, 1300, { shape: DRAWN.cylinder, solidForm: "cylinder", solidThickness: 900 }), crate = note("crate", 2000, 0, 800, 800, { shape: DRAWN.node, solidForm: "box", solidThickness: 640 });
   // (a mesh's sides stay within 0.02 mm of a circle of r mm: 4 / 3 of that share of it is missing)
   const short = (r: number, deep: number) => DISC(r, deep) * ((4 / 3) * (0.02 / r)) * 1.05, round = short(50, 90);
   await holds([post, crate], DISC(50, 90) + 80 * 80 * 64, round);

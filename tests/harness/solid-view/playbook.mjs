@@ -33,7 +33,7 @@ export function standing(seed, slate) {
   return { ...slate, notes: slate.notes.map((each) => {
     if (each.id === "frame" || each.cut || each.fill === "transparent" || !chance(0.55)) return each;
     const { thickness, ...rest } = each, own = chance(0.25) && thickness !== undefined ? { thickness } : {};
-    return chance(0.7) ? { ...rest, ...own, shape: one(["cylinder", "cylinder", "disk", "node"]) } : { ...rest, ...own, form: one(["drum", "box", "drum glass"]) };
+    return chance(0.7) ? { ...rest, ...own, shape: one(["cylinder", "cylinder", "disk", "node"]) } : { ...rest, ...own, form: one(["cylinder", "box", "cylinder glass"]) };
   }) };
 }
 

@@ -24,7 +24,7 @@ import { isInkNote } from "../operations/ink-note";
 import { slateBoards } from "../boards/still";
 import { associationsOf, slateLineLayout } from "../core/slateLines";
 import { artworkPieces, countOf, type ArtworkPiece } from "./artwork";
-import { bodyWord, withBody } from "./body";
+import { bodyWord, isBody, withBody } from "./body";
 import { noteFill, readColor } from "./color";
 import { boxLoop, loopBounds } from "./geom";
 import { before } from "./layers";
@@ -251,15 +251,15 @@ function stack(solids: Note[], slateThickness: number | null, sized: boolean, te
   };
   /** How thick it is; and, for a note alone that stands as a body, that body. */
   const thicknessOf = (unit: Unit): number => {
-    const flat = outlineThickness(unit), [note] = unit.notes, { options, picture } = note, word = bodyWord(options.solidForm), chosen = Boolean(word), kind = chosen ? word : picture?.kind;
-    // (the other words are the flat outline, and what is only for a talk)
-    if (unit.notes.length > 1 || note.pieces || options.svgContent || options.svgString || options.image || (kind !== "drum" && kind !== "box")) return flat;
+    const flat = outlineThickness(unit), [note] = unit.notes, { options, picture } = note, word = bodyWord(options.solidForm), chosen = isBody(word), kind = chosen ? word : !word || (word === "drum" && picture?.kind === "cylinder") ? picture?.kind : undefined;
+    // (the other words are the flat outline, and what is only for a talk: "drum" leaves a drawn cylinder what it is by itself)
+    if (unit.notes.length > 1 || note.pieces || options.svgContent || options.svgString || options.image || !kind) return flat;
     const form = withBody(kind, options.solidForm);
     const why = chosen ? undefined : sized ? "size" : (note.thickness ?? slateThickness) !== null ? "thickness" : cuts.some((cut) => relate(note.regions, cut.regions).overlap) ? "hole" : unit.holding || partOfHolder(unit) ? "card" : undefined;
     if (why) { note.keeps = { kind, why, form }; return flat; }
     const stands = standingOf(options, kind, chosen, picture, note.regions);
     if (!stands) return flat;
-    note.body = { kind, chosen, outline: note.regions, area: note.area, flat, foot: stands.foot, form: chosen ? undefined : form };
+    note.body = { kind, chosen, outline: note.regions, area: note.area, flat, foot: stands.foot, share: stands.share, ...(chosen ? { lays: withBody("slab", options.solidForm) } : { form }) };
     return note.thickness ?? slateThickness ?? stands.high;
   };
   for (const unit of units) unit.thickness = thicknessOf(unit);

@@ -23,11 +23,12 @@ const isPlain = ([one, ...more]: Region[]): boolean => !more.length && !one.hole
 });
 
 /** The foot and the height of a note's body, or null where its outline stays. */
-export function standingOf(options: Record<string, any>, kind: BodyKind, chosen: boolean, picture: Picture | undefined, outline: Region[]): { foot: Region[]; high: number } | null {
+export function standingOf(options: Record<string, any>, kind: BodyKind, chosen: boolean, picture: Picture | undefined, outline: Region[]): { foot: Region[]; high: number; share?: number } | null {
   const { width: w, height: h } = noteBox(options), short = Math.min(w, h), r = short / 2, own = picture?.kind === kind ? picture.share : undefined;
-  if (chosen ? kind === "drum" && own === undefined && !isPlain(outline) : w > WIDEST * h) return null;
+  if (chosen ? kind === "cylinder" && own === undefined && !isPlain(outline) : w > WIDEST * h) return null;
   const outer: Loop = kind === "box" ? boxLoop(0, 0, w, h) : [r, -r].map((x) => ({ k: "A", a: [w / 2 + x, h / 2], b: [w / 2 - x, h / 2], c: [w / 2, h / 2], r, ccw: true }));
   return {
+    share: own,
     foot: placeAll([{ outer, holes: [] }], noteMatrix(options)),
     // The drawing says how high it is: half its lid against half its width is the angle a cylinder is seen from.
     high: own === undefined ? short : kind === "box" ? h * (1 - own) : Math.min(TALLEST * w, (h * (1 - 2 * own)) / Math.sqrt(1 - Math.min(0.95, (2 * own * h) / w) ** 2)),

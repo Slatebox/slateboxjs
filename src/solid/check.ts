@@ -85,16 +85,14 @@ function widthOf(loop: Loop): number {
 /** What a check may take (work.ts), some seconds. */
 const MOST_WORK = 1e8;
 
-/** The real size, each part, and everything that stops or changes a file made for this purpose or in this format. */
-/** What people call a body. */
-const BODY_NAMES = { drum: "cylinder", box: "box" } as const;
 const WHY = { size: "the slate has a real size", thickness: "its thickness is set", hole: "a hole is over it", card: "it holds other notes, or lies on its own group's note" };
 /** A drawn cylinder or box that keeps its outline: why, and what makes it stand. */
 function standsAs({ keeps, noteIds }: Solid): CheckedPart["stands"] {
-  const { kind, why, form } = keeps!, shape = BODY_NAMES[kind];
-  return { shape, message: `It is drawn as a ${shape}, but keeps its flat outline because ${WHY[why]}.`, operations: [{ kind: "update_nodes", target: { ids: noteIds }, changes: { solid: { form } } }] };
+  const { kind, why, form } = keeps!;
+  return { shape: kind, message: `It is drawn as a ${kind}, but keeps its flat outline because ${WHY[why]}.`, operations: [{ kind: "update_nodes", target: { ids: noteIds }, changes: { solid: { form } } }] };
 }
 
+/** The real size, each part, and everything that stops or changes a file made for this purpose or in this format. */
 export function checkSolids(model: SolidModel, options: CheckOptions): CheckResult {
   const all = within(MOST_WORK, () => checked(model, options));
   if (all) return all;
@@ -124,7 +122,18 @@ function checked(model: SolidModel, options: CheckOptions): CheckResult {
   if (scale === null) stop("scale_needed", [], "This slate has no real size yet. Say how wide one note is in real life, then make the file.", EVERY.filter((format) => SOLID_FORMATS[format].needsScale));
   if (scale === null && any && !needsScale) warn("scale_needed", [], "This slate has no real size yet, so 1 unit counts as 1 mm in this file. Say how wide one note is in real life to change that.");
   if (solids.length > SOLID_LIMITS.solidsPerFile) stop("too_complex", [], `This slate has ${solids.length} solids; one file holds up to ${SOLID_LIMITS.solidsPerFile}. Select some of the notes and export those.`);
-  issues.push(...model.issues);
+  // First of all a body that somebody chose in place of the flat outline: without a real size only where a hole misses it.
+  const lay = (label: string, some: Solid[]) => ({ fix: { label, operations: [...new Set(some.map(({ body }) => body!.lays!))].map((form) => ({ kind: "update_nodes" as const, target: { ids: notesOf(some.filter(({ body }) => body!.lays === form)) }, changes: { solid: { form } } })) } });
+  const bodied = solids.filter(({ body }) => body?.chosen).map((solid) => ({ solid, missed: cuts.filter(({ regions }) => relate(solid.body!.outline, regions).overlap && !holds(solid.body!.foot, regions) && (holds(solid.body!.outline, regions) || !relate(solid.body!.foot, regions).overlap)) }));
+  const whole = scale === null ? [] : bodied.filter(({ missed }) => !missed.length), spoken = bodied.filter(({ missed }) => missed.length || whole.length === 1);
+  for (const { solid, missed } of spoken) {
+    const { kind, outline, flat } = solid.body!, { min, max } = loopBounds(outline.map(({ outer }) => outer))!, size = (sides: number[]) => `${sides.map((side) => numberText(side * real, 2)).join(" × ")}${scale === null ? " units" : " mm"}`, holes = list(missed.map((cut) => say("the hole", cut.noteId, cut.name)));
+    warn("shape_chosen", notesOf([solid]).concat(missed.map(({ noteId }) => noteId)), `${sentence(named(solid))} is a ${kind} in the file, ${size(sizes.get(solid)!)}. Its flat outline is ${size([max[0] - min[0], max[1] - min[1], flat])}.${holes && ` ${sentence(holes)} ${missed.length > 1 ? "lie" : "lies"} outside the ${kind} or across its edge.`}`, lay("Flat outline", [solid]));
+  }
+  if (whole.length > 1) warn("shape_chosen", notesOf(whole.map(({ solid }) => solid)), `${list(whole.map(({ solid }) => named(solid)))} are cylinders or boxes in the file, not their flat outlines.`, lay("Flat outline", whole.map(({ solid }) => solid)));
+  // (a hole that its body misses is said there)
+  const missing = new Set(bodied.flatMap(({ missed }) => missed.map(({ noteId }) => noteId)));
+  issues.push(...model.issues.filter(({ code, noteIds }) => code !== "hole_cuts_nothing" || !missing.has(noteIds[0])));
   for (const issue of model.issues) if (issue.level === "stop") reasons.push([EVERY, issue]);
 
   const loose = new Set(solids.filter(isLoose)), bends = ({ regions }: Solid) => regions.some(({ outer, holes }) => [outer, ...holes].flat().some(({ k }) => k === "E" || k === "C"));
@@ -222,7 +231,7 @@ function checked(model: SolidModel, options: CheckOptions): CheckResult {
     return {
       id: solid.id, name: solid.name, size: { x, y, z },
       base: measure(solid.base), thickness: measure(solid.thickness), volume: volumeOf(solid) * cube, auto: solid.auto,
-      shape: solid.body ? BODY_NAMES[solid.body.kind] : "outline", ...(solid.keeps && { stands: standsAs(solid) }),
+      shape: solid.body?.kind ?? "outline", ...(solid.keeps && { stands: standsAs(solid) }),
     };
   });
   const [x, y, z] = [0, 1, 2].map((i) => measure(bounds.max[i] - bounds.min[i]));

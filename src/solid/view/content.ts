@@ -652,7 +652,7 @@ export class Content {
       if (this.plain && this.talk) return;
       const ids = part ? (/#\d+$/.test(part.id) ? [] : part.noteIds) : [flat!.noteId];
       for (const id of ids) {
-        const key = entry.ghost ? `ghost\n${entry.ghost}\n${id}` : id, one = this.notes.get(key), said = one?.words && part?.body?.kind === "drum" ? this.onLid(one.look, one.words) : one?.words;
+        const key = entry.ghost ? `ghost\n${entry.ghost}\n${id}` : id, one = this.notes.get(key), said = one?.words && part?.body?.kind === "cylinder" ? this.onLid(one.look, one.words) : one?.words;
         if (one?.words && !said && id === part?.id) this.homeless.add(id);
         if (!one || !said) continue;
         // A suggestion that leaves a note's face as it is: the note has its words already, clear of the holes.

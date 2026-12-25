@@ -16,7 +16,7 @@ const edits = (page: Page) => page.evaluate(() => (window as any).harness.calls.
 
 test("a cylinder that is drawn is a round body in the view, as wide as its short side and as high as it is drawn", async ({ page }) => {
   const errors = await open(page, "owner"), db = await drawn(page, "db");
-  expect(db.body).toEqual({ kind: "drum", chosen: false });
+  expect(db.body).toEqual({ kind: "cylinder", chosen: false });
   expect(db.size[0]).toBeCloseTo(93.5, 0);
   expect(db.size[1]).toBeCloseTo(93.5, 0);
   expect(db.reach).toBeLessThan(47.3);
@@ -34,12 +34,12 @@ test("a hand gives a cylinder a height: it stays round, one undo is enough, and 
   const box = (await page.locator(".sbv-knob").first().boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2;
   await page.mouse.move(x, y); await page.mouse.down();
   for (let i = 1; i <= 8; i++) await page.mouse.move(x, y - i * 8);
-  expect((await drawn(page, "db")).body?.kind).toBe("drum");
+  expect((await drawn(page, "db")).body?.kind).toBe("cylinder");
   await page.mouse.up(); await still(page);
   const all = await edits(page), high = all[0].operations[0].changes.solid.thickness;
-  expect(all).toEqual([{ message: "Set the height", operations: [{ kind: "update_nodes", target: { ids: ["db"] }, changes: { solid: { thickness: expect.any(Number), form: "drum" } } }] }]);
+  expect(all).toEqual([{ message: "Set the height", operations: [{ kind: "update_nodes", target: { ids: ["db"] }, changes: { solid: { thickness: expect.any(Number), form: "cylinder" } } }] }]);
   expect(high).toBeGreaterThan(110);
-  expect(await drawn(page, "db")).toMatchObject({ body: { kind: "drum", chosen: true }, thickness: high });
+  expect(await drawn(page, "db")).toMatchObject({ body: { kind: "cylinder", chosen: true }, thickness: high });
   expect((await drawn(page, "db")).reach).toBeLessThan(47.3);
   // Back, and then flat by its word.
   await page.evaluate((was) => { const { harness } = window as any; harness.slate = JSON.parse(was); harness.view.refresh(["db"]); }, before);
@@ -62,14 +62,14 @@ test("a cylinder is taken hold of where it is seen, and a note with words that i
   for (let i = 1; i <= 10; i++) await page.mouse.move(ax + ((x - ax) * i) / 10, ay + ((y - ay) * i) / 10);
   await page.mouse.up(); await still(page);
   const [plan] = await edits(page);
-  expect(JSON.stringify(plan)).toContain('"form":"drum"');
-  expect(await drawn(page, "db")).toMatchObject({ body: { kind: "drum", chosen: true }, thickness: expect.closeTo(93.03, 1) });
+  expect(JSON.stringify(plan)).toContain('"form":"cylinder"');
+  expect(await drawn(page, "db")).toMatchObject({ body: { kind: "cylinder", chosen: true }, thickness: expect.closeTo(93.03, 1) });
 });
 
 test("the parts of an architecture stand, their icons on their lids, and everything else is as it was", async ({ page }) => {
   const errors = await open(page, "arch");
   const kinds = await page.evaluate(() => Object.fromEntries([...(window as any).harness.view.content.parts].map(([id, part]: any) => [id, part.body?.kind ?? "-"])));
-  expect(kinds).toMatchObject({ pg: "drum", redis: "drum", svc: "-", cdn: "-", s3: "-" });
+  expect(kinds).toMatchObject({ pg: "cylinder", redis: "cylinder", svc: "-", cdn: "-", s3: "-" });
   const pg = await drawn(page, "pg"), on = await page.evaluate(() => { const { base, restsOn } = (window as any).harness.view.content.parts.get("pg-icon"); return { base, restsOn }; });
   expect(on.base).toBeCloseTo(pg.base + pg.thickness, 1);
   expect(errors).toEqual([]);
@@ -77,12 +77,12 @@ test("the parts of an architecture stand, their icons on their lids, and everyth
 
 test("a real size keeps the outline of a drawn cylinder, a chosen one stands, and a box is a box", async ({ page }) => {
   await open(page, "bracket");
-  expect([(await drawn(page, "pin")).body, (await drawn(page, "post")).body]).toEqual([undefined, { kind: "drum", chosen: true }]);
+  expect([(await drawn(page, "pin")).body, (await drawn(page, "post")).body]).toEqual([undefined, { kind: "cylinder", chosen: true }]);
   await open(page, "chosen");
   const crate = await drawn(page, "crate"), flat = await drawn(page, "flat"), post = await drawn(page, "post");
   expect([crate.body?.kind, crate.size[0], crate.size[1], crate.thickness]).toEqual(["box", expect.closeTo(160, 0), expect.closeTo(140, 0), expect.closeTo(112, 1)]);
   expect(flat.body).toBeUndefined();
-  expect([post.body?.kind, post.size[0], post.thickness]).toEqual(["drum", expect.closeTo(160, 0), 60]);
+  expect([post.body?.kind, post.size[0], post.thickness]).toEqual(["cylinder", expect.closeTo(160, 0), 60]);
 });
 
 for (const role of ["low", "flat"]) test(`in a talk a note on the front of a cylinder goes up as far as it does, though the step leaves it ${role}`, async ({ page }) => {

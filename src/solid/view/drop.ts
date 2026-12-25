@@ -137,7 +137,7 @@ export function kept(slate: Slate, ids: string[], dx: number, dy: number, to = n
     const by = +hand.has(id) - +each.mine, meets = (some: P[][], others: P[][], by: number) => some.some((loop) => loop.some(([x, y]) => others.some((other) => insidePolygon(other, x + by * dx, y + by * dy))));
     return meets(loops, each.loops, by) || meets(each.loops, loops, -by);
   });
-  for (const each of solid) if (each.parts[0].body?.form ? holed(each) : each.parts[0].holed && !holed(each)) stay(each);
+  for (const each of solid) if (each.parts[0].body?.form ? holed(each) : each.parts[0].keeps?.why === "hole" && !holed(each)) stay(each);
 
   if (slate.even) return out;
   /** 1: a card, for something that says something is on it; 2: a part of what holds it; 0: by itself. */

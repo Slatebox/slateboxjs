@@ -14,6 +14,8 @@ import { rescaleOperations } from "../../src/solid/write/rescale";
 import { writeSolids } from "../../src/solid/write";
 import { note, slate as slateOf } from "../fixtures/solid/build.mjs";
 import { DRAWN, FLAT } from "../fixtures/solid/drawings";
+import { CASES, filesOf } from "../fixtures/solid/released.mjs";
+import released from "../fixtures/solid/released.json";
 import { line } from "../harness/solid-view/slates";
 
 const free = (...notes: any[]) => slateOf(notes, null) as StoredSlate, MM = { v: 1, mmPerUnit: 1, unit: "mm" };
@@ -40,7 +42,7 @@ describe("a drawing of a body", () => {
   it("is a cylinder as high as it is drawn, round, with the short side across, in the middle of the note", () => {
     for (const [w, h] of [[100, 130], [170, 130], [93.5, 120.5]]) {
       const s = solid(free(cylinder("a", 40, 20, w, h))), d = Math.min(w, h);
-      expect(s.body).toMatchObject({ kind: "drum", chosen: false });
+      expect(s.body).toMatchObject({ kind: "cylinder", chosen: false });
       expect(s.thickness).toBeCloseTo(drawnHigh(w, h, 0.14), 6);
       expect(regionArea(s.regions[0])).toBeCloseTo((Math.PI * d * d) / 4, 6);
       const [x0, , x1] = box(s);
@@ -50,7 +52,7 @@ describe("a drawing of a body", () => {
   });
   it("is a low cylinder for a cache, and a box for a deployment node", () => {
     const low = solid(free(note("a", 0, 0, 190, 110, { shape: DRAWN.disk })));
-    expect(low.body?.kind).toBe("drum");
+    expect(low.body?.kind).toBe("cylinder");
     expect(low.thickness).toBeCloseTo(drawnHigh(190, 110, 0.2), 6);
     const node = solid(free(note("a", 10, 20, 140, 120, { shape: DRAWN.node })));
     expect(node).toMatchObject({ body: { kind: "box", chosen: false }, base: 0 });
@@ -61,7 +63,7 @@ describe("a drawing of a body", () => {
     const turned = solid(free(cylinder("a", 0, 0, 100, 130, { turn: 90 }))), plain = solid(free(cylinder()));
     expect(turned.thickness).toBeCloseTo(plain.thickness, 6);
     expect(box(turned).map((v) => +v.toFixed(6))).toEqual(box(plain).map((v) => +v.toFixed(6)));
-    expect(solid(free(note("a", 0, 0, 100, 130, { shape: ` ${DRAWN.cylinder}` }))).body?.kind).toBe("drum");
+    expect(solid(free(note("a", 0, 0, 100, 130, { shape: ` ${DRAWN.cylinder}` }))).body?.kind).toBe("cylinder");
   });
   it("is not what a flat figure is, nor what comes in a later step, nor any shape of the engine's own", () => {
     for (const [name, shape] of Object.entries(FLAT)) expect([name, solid(free(note("a", 0, 0, 120, 100, { shape }))).body]).toEqual([name, undefined]);
@@ -87,14 +89,14 @@ describe("what keeps the outline", () => {
   });
   it("but a bare icon on it does not, and lies on its lid", () => {
     const { solids } = resolveSolids(free(cylinder("a", 0, 0, 100, 130, { groupId: "g" }), note("icon", 40, 50, 20, 20, { groupId: "g" })));
-    expect(solids.map(({ id, body, base }) => [id, body?.kind, base])).toEqual([["a", "drum", 0], ["icon", undefined, solids[0].thickness]]);
+    expect(solids.map(({ id, body, base }) => [id, body?.kind, base])).toEqual([["a", "cylinder", 0], ["icon", undefined, solids[0].thickness]]);
   });
   it("not a real size that is only asked about: the file is what is seen", () => {
-    expect(resolveSolids(free(cylinder()), { space: { mmPerUnit: 1 } }).solids[0]).toMatchObject({ body: { kind: "drum" }, thickness: solid(free(cylinder())).thickness });
+    expect(resolveSolids(free(cylinder()), { space: { mmPerUnit: 1 } }).solids[0]).toMatchObject({ body: { kind: "cylinder" }, thickness: solid(free(cylinder())).thickness });
   });
   it("a real size leaves the slate's model as it was before there were bodies", () => {
     const { keeps, ...rest } = solid(real(cylinder()));
-    expect(keeps?.form).toBe("drum");
+    expect(keeps?.form).toBe("cylinder");
     expect(rest.regions[0].outer.some(({ k }) => k === "L")).toBe(true);
     expect(rest.thickness).toBe(40);
   });
@@ -102,26 +104,49 @@ describe("what keeps the outline", () => {
 
 describe("a body somebody chose", () => {
   it("stands with a real size, a thickness, a hole and a card's load", () => {
-    const form = { solidForm: "drum" }, high = drawnHigh(100, 130, 0.14);
-    expect(solid(real(cylinder("a", 0, 0, 100, 130, form)))).toMatchObject({ body: { kind: "drum", chosen: true }, thickness: expect.closeTo(high, 6) });
-    expect(solid(real(cylinder("a", 0, 0, 100, 130, { ...form, solidThickness: 12 })))).toMatchObject({ body: { kind: "drum" }, thickness: 12 });
-    expect(solid(free(cylinder("a", 0, 0, 100, 130, form), note("on", 30, 50, 40, 30, { text: "Hi" })))).toMatchObject({ body: { kind: "drum" }, thickness: expect.closeTo(high, 6) });
+    const form = { solidForm: "cylinder" }, high = drawnHigh(100, 130, 0.14);
+    expect(solid(real(cylinder("a", 0, 0, 100, 130, form)))).toMatchObject({ body: { kind: "cylinder", chosen: true }, thickness: expect.closeTo(high, 6) });
+    expect(solid(real(cylinder("a", 0, 0, 100, 130, { ...form, solidThickness: 12 })))).toMatchObject({ body: { kind: "cylinder" }, thickness: 12 });
+    expect(solid(free(cylinder("a", 0, 0, 100, 130, form), note("on", 30, 50, 40, 30, { text: "Hi" })))).toMatchObject({ body: { kind: "cylinder" }, thickness: expect.closeTo(high, 6) });
     const holed = solid(real(cylinder("a", 0, 0, 100, 130, form), note("hole", 40, 55, 20, 20, { solidKind: "cut", shape: "circle" })));
     expect(volumeOf(holed)).toBeCloseTo((Math.PI * 2500 - Math.PI * 100) * high, 3);
   });
   it("leaves a gear its teeth and a star its points: a talk's word for them does not make them a round post", () => {
     const gear = `M${Array.from({ length: 32 }, (_, i) => { const r = i % 4 < 2 ? 50 : 38, t = (i * Math.PI) / 16; return `${50 + r * Math.cos(t)} ${50 + r * Math.sin(t)}`; }).join("L")}Z`;
     for (const shape of [gear, "star", FLAT.cloud]) {
-      const plain = solid(free(note("a", 0, 0, 120, 120, { shape }))), talk = solid(free(note("a", 0, 0, 120, 120, { shape, solidForm: "drum metal" })));
+      const plain = solid(free(note("a", 0, 0, 120, 120, { shape }))), talk = solid(free(note("a", 0, 0, 120, 120, { shape, solidForm: "cylinder metal" })));
       expect([talk.body, talk.thickness, talk.regions]).toEqual([undefined, plain.thickness, plain.regions]);
     }
-    for (const shape of ["circle", "ellipse", "hexagon", "roundedrectangle"]) expect([shape, solid(free(note("a", 0, 0, 120, 120, { shape, solidForm: "drum" }))).body?.kind]).toEqual([shape, "drum"]);
+    for (const shape of ["circle", "ellipse", "hexagon", "roundedrectangle"]) expect([shape, solid(free(note("a", 0, 0, 120, 120, { shape, solidForm: "cylinder" }))).body?.kind]).toEqual([shape, "cylinder"]);
   });
   it("is a cylinder or a box on a plain outline, and slab is the flat outline of a drawn one", () => {
-    expect(solid(free(note("a", 0, 0, 160, 90, { solidForm: "drum glass" })))).toMatchObject({ body: { kind: "drum", chosen: true }, thickness: 90 });
+    expect(solid(free(note("a", 0, 0, 160, 90, { solidForm: "cylinder glass" })))).toMatchObject({ body: { kind: "cylinder", chosen: true }, thickness: 90 });
     expect(solid(free(note("a", 0, 0, 160, 90, { shape: "triangle", solidForm: "box" })))).toMatchObject({ body: { kind: "box", chosen: true }, thickness: 90 });
     for (const solidForm of ["slab", "ball", "slab glass"]) { const s = solid(free(cylinder("a", 0, 0, 100, 130, { solidForm }))); expect([s.body, s.keeps, s.thickness]).toEqual([undefined, undefined, 40]); }
     expect(solid(free(cylinder("a", 0, 0, 100, 130, { solidForm: "glass" }))).body).toMatchObject({ chosen: false });
+  });
+});
+
+describe("the older word for a cylinder", () => {
+  // It was for a talk only, and what chose it said that files keep the flat outline.
+  it("gives no file and no slate with a real size another body", () => {
+    for (const shape of ["rectangle", "circle", DRAWN.node, DRAWN.cylinder]) for (const solidForm of ["drum", "drum metal"]) {
+      const s = solid(real(note("a", 0, 0, 120, 100, { shape, solidForm }))), plain = solid(real(note("a", 0, 0, 120, 100, { shape })));
+      expect([shape, s.body, s.thickness, s.regions]).toEqual([shape, undefined, plain.thickness, plain.regions]);
+    }
+    expect(solid(free(note("a", 0, 0, 120, 100, { solidForm: "drum" }))).body).toBeUndefined();
+  });
+  it("leaves a drawn cylinder what it is by itself, and gives way to a new choice", () => {
+    const s = solid(free(cylinder("a", 0, 0, 100, 130, { solidForm: "drum glass" })));
+    expect([s.body?.kind, s.body?.chosen, s.body?.form]).toEqual(["cylinder", false, "cylinder glass"]);
+    expect(solid(real(cylinder("a", 0, 0, 100, 130, { solidForm: "drum glass" }))).keeps).toEqual({ kind: "cylinder", why: "size", form: "cylinder glass" });
+  });
+});
+
+describe("files of slates people have", () => {
+  it.each(Object.keys(CASES))("%s: as the released engine made them", async (name) => {
+    const engine = { resolveSolids, checkSolids, writeSolids } as any;
+    expect(await filesOf(engine, (CASES as any)[name])).toEqual((released as any)[name]);
   });
 });
 
@@ -144,7 +169,7 @@ describe("lines", () => {
 });
 
 describe("files hold what is seen", () => {
-  const post = () => real(cylinder("a", 0, 0, 100, 130, { solidForm: "drum" })), high = drawnHigh(100, 130, 0.14), exact = Math.PI * 2500 * high;
+  const post = () => real(cylinder("a", 0, 0, 100, 130, { solidForm: "cylinder" })), high = drawnHigh(100, 130, 0.14), exact = Math.PI * 2500 * high;
   it("a closed mesh and a check with pi r r h", () => {
     const model = resolveSolids(post()), [s] = model.solids;
     expect(volumeOf(s)).toBeCloseTo(exact, 3);
@@ -167,12 +192,40 @@ describe("files hold what is seen", () => {
     const slate = real(cylinder("a", 0, 0, 100, 130, { solidForm: "metal" })), { parts: [part] } = checkSolids(resolveSolids(slate), { for: "cad" });
     expect(part).toMatchObject({ shape: "outline", stands: { shape: "cylinder", message: "It is drawn as a cylinder, but keeps its flat outline because the slate has a real size." } });
     const { slate: after } = applyPlanToJSON(slate as any, { message: "Stand it up", operations: part.stands!.operations } as any) as any;
-    expect((after ?? slate).nodes[0].options.solidForm).toBe("drum metal");
+    expect((after ?? slate).nodes[0].options.solidForm).toBe("cylinder metal");
     expect(checkSolids(resolveSolids(after ?? slate), { for: "cad" }).parts[0].shape).toBe("cylinder");
   });
   it("nobody has set the height of a cylinder, and the thickness of a plate", () => {
-    const { issues } = checkSolids(resolveSolids(real(cylinder("a", 0, 0, 100, 130, { solidForm: "drum", text: "Post" }), note("b", 300, 0, 80, 80, { text: "Plate" }))), { for: "cad" });
+    const { issues } = checkSolids(resolveSolids(real(cylinder("a", 0, 0, 100, 130, { solidForm: "cylinder", text: "Post" }), note("b", 300, 0, 80, 80, { text: "Plate" }))), { for: "cad" });
     expect(issues.filter(({ code }) => code === "thickness_automatic").map(({ message }) => message.split(".")[0])).toEqual([expect.stringMatching(/^Nobody has set the thickness of .*Plate/), expect.stringMatching(/^Nobody has set the height of .*Post/)]);
+  });
+});
+
+describe("a chosen body in a file", () => {
+  const look = (slate: StoredSlate) => checkSolids(resolveSolids(slate), { for: "print" }).issues.filter(({ code }) => code === "shape_chosen");
+  const plate = (more: any = {}) => real(note("a", 0, 0, 300, 120, { text: "Plate", solidThickness: 10, solidForm: "cylinder metal", ...more }), note("bore", 20, 20, 20, 20, { shape: "circle", solidKind: "cut" }));
+  it("is said before anything else that changes the file, with the hole that falls away and a way back", () => {
+    const slate = plate(), { issues } = checkSolids(resolveSolids(slate), { for: "print" }), [said, ...more] = look(slate);
+    expect(issues.find(({ level }) => level === "warn")).toEqual(said);
+    expect(more).toEqual([]);
+    expect(issues.filter(({ noteIds }) => noteIds.includes("bore"))).toEqual([said]);
+    expect(said.message).toBe("“Plate” is a cylinder in the file, 120 × 120 × 10 mm. Its flat outline is 300 × 120 × 10 mm. The hole bore lies outside the cylinder or across its edge.");
+    expect(said).toMatchObject({ level: "warn", noteIds: ["a", "bore"], fix: { label: "Flat outline", operations: [{ kind: "update_nodes", target: { ids: ["a"] }, changes: { solid: { form: "slab metal" } } }] } });
+    const { slate: after } = applyPlanToJSON(slate as any, { message: "Flat outline", operations: said.fix!.operations } as any) as any;
+    expect(look(after)).toEqual([]);
+    expect(regionArea(resolveSolids(after).solids[0].regions[0])).toBeCloseTo(36000 - Math.PI * 100, 0);
+  });
+  it("is said without a hole too, and once for many", () => {
+    const [one] = look(real(cylinder("a", 0, 0, 100, 130, { solidForm: "cylinder", text: "Post" })));
+    expect(one.message).toBe("“Post” is a cylinder in the file, 100 × 100 × 93.63 mm. Its flat outline is 100 × 130 × 40 mm.".replace("93.63", String(+drawnHigh(100, 130, 0.14).toFixed(2))));
+    const many = look(real(...["a", "b", "c"].map((id, i) => cylinder(id, 200 * i, 0, 100, 130, { solidForm: i ? "cylinder" : "cylinder metal", text: id }))));
+    expect(many.map(({ message, fix }) => [message, fix!.operations.length])).toEqual([["“a”, “b” and “c” are cylinders or boxes in the file, not their flat outlines.", 2]]);
+  });
+  it("is not said of a body its drawing shows, of a flat outline, nor of the older word", () => {
+    for (const slate of [free(cylinder()), real(cylinder()), plate({ solidForm: "slab" }), plate({ solidForm: "drum metal" }), free(cylinder("a", 0, 0, 100, 130, { solidForm: "cylinder" }))]) expect(look(slate)).toEqual([]);
+    // Without a real size a hole that falls away is still said.
+    const slate = plate(); (slate.options as any).space3d = null;
+    expect(look(slate)).toHaveLength(1);
   });
 });
 
@@ -180,7 +233,7 @@ describe("a first real size", () => {
   it("writes down the bodies that stand, so that none of them falls flat", () => {
     const slate = free(cylinder("a", 0, 0, 100, 130, { solidForm: "metal" }), cylinder("b", 300), note("c", 600, 0, 90, 90), cylinder("d", 800, 0, 100, 130, { solidForm: "slab" })), before = resolveSolids(slate).solids.map(({ id, thickness, body }) => [id, thickness, body?.kind]);
     const operations = rescaleOperations(slate, MM as any, { keep: "proportions" });
-    expect(operations.slice(1)).toEqual([{ kind: "update_nodes", target: { ids: ["a"] }, changes: { solid: { form: "drum metal" } } }, { kind: "update_nodes", target: { ids: ["b"] }, changes: { solid: { form: "drum" } } }]);
+    expect(operations.slice(1)).toEqual([{ kind: "update_nodes", target: { ids: ["a"] }, changes: { solid: { form: "cylinder metal" } } }, { kind: "update_nodes", target: { ids: ["b"] }, changes: { solid: { form: "cylinder" } } }]);
     const after = structuredClone(slate) as any; after.options.space3d = MM; for (const { target, changes } of operations.slice(1) as any[]) for (const id of target.ids) after.nodes.find((n: any) => n.options.id === id).options.solidForm = changes.solid.form;
     expect(resolveSolids(after).solids.map(({ id, thickness, body }) => [id, thickness, body?.kind])).toEqual(before);
     // Another size later: nothing more to write.

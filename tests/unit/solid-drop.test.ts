@@ -151,12 +151,12 @@ describe("a cylinder that stands by itself", () => {
   it("still stands, and as high, when a note with words is let go on it, or a hole", async () => {
     for (const other of [note("in", 500, 100, 60, 40, WORDS), note("in", 500, 100, 60, 40, { ...BARE, solidKind: "cut" })]) {
       const { written, after } = await drop(plain(cylinder("db", 0, { solidForm: "metal" }), other), ["in"], -430, 0);
-      expect(written.db).toMatchObject({ form: "drum metal" });
-      expect(body(after)).toEqual(["drum", high]);
+      expect(written.db).toMatchObject({ form: "cylinder metal" });
+      expect(body(after)).toEqual(["cylinder", high]);
     }
   });
   it("still stands when it is let go under a hole", async () => {
-    expect(body((await drop(plain(cylinder("db", 0), note("in", 570, 100, 60, 40, { ...BARE, solidKind: "cut" })), ["db"], 500, 0)).after)).toEqual(["drum", high]);
+    expect(body((await drop(plain(cylinder("db", 0), note("in", 570, 100, 60, 40, { ...BARE, solidKind: "cut" })), ["db"], 500, 0)).after)).toEqual(["cylinder", high]);
   });
   it("lies as flat as it was seen when a hole and it part, and stays so", async () => {
     const holed = plain(cylinder("db", 0), note("in", 70, 100, 60, 40, { ...BARE, solidKind: "cut" }));
@@ -172,7 +172,7 @@ describe("a cylinder that stands by itself", () => {
   });
   it("is written nothing when it is moved beside others, and a chosen one never", async () => {
     expect((await drop(plain(cylinder("db", 0), note("b", 500, 0, 100, 100, WORDS)), ["db"], 100, 30)).written).toEqual({});
-    expect((await drop(plain(cylinder("db", 0, { solidForm: "drum" }), note("in", 500, 100, 60, 40, WORDS)), ["in"], -430, 0)).written.db).toBeUndefined();
+    expect((await drop(plain(cylinder("db", 0, { solidForm: "cylinder" }), note("in", 500, 100, 60, 40, WORDS)), ["in"], -430, 0)).written.db).toBeUndefined();
   });
   it("goes by its outline, not by its foot: what is let go on its corner is on it as in 2D", async () => {
     const { after } = await drop(plain(cylinder("db", 0), note("in", 500, 60, 24, 24, BARE)), ["in"], -494, 0);
