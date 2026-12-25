@@ -1,0 +1,45 @@
+%% slatebox:a3e0748768 rev:21 hash:e36b2bcd9931d863
+%% Components: Main change handling
+%% As of Slatebox/slateboxjs @ c0658f9
+%% Main change handling: Handles the main operations that make changes on the board. Each part links to its folder on GitHub.
+%% Not drawn: more links between these parts; single-import links.
+%% Icons from Noun Project (public domain): Package by zahrotul fuadah, Paint Brush by Kurt Rasos, code by BlockSurvey.
+flowchart LR
+  ga_4aclbwwbnkjs["Core foundation<br>7 components"]
+  ga_bhvgocob3vqf[/"Shape and key tools<br>5 components"/]
+  ga_ck6jiaw2gd66["Artwork and drawing"]
+  ga_gyrbw54soqng["Design features<br>5 components"]
+  ga_tknkfh2dvxdi["Public interface<br>7 components"]
+  ga_tu2orbe4a4qo["Display and body parts<br>8 components"]
+  subgraph ga_ynwjq7mev6lg["Main change handling"]
+    ga_4lyckcktml2m[/"Light"/]
+    ga_asnkcrslyiry[/"Contract"/]
+    ga_fzcenr4cheqn[/"Read"/]
+    ga_l6v5oezumvxv[/"Infographic"/]
+    ga_luttho4j2bs2[/"Ink"/]
+  end
+  ga_4aclbwwbnkjs -->|"uses"| ga_asnkcrslyiry
+  ga_4lyckcktml2m -->|"uses"| ga_asnkcrslyiry
+  ga_4lyckcktml2m -->|"uses"| ga_bhvgocob3vqf
+  ga_4lyckcktml2m -->|"uses"| ga_fzcenr4cheqn
+  ga_4lyckcktml2m -->|"uses"| ga_gyrbw54soqng
+  ga_4lyckcktml2m -->|"uses"| ga_l6v5oezumvxv
+  ga_4lyckcktml2m -->|"uses"| ga_luttho4j2bs2
+  ga_asnkcrslyiry -->|"uses"| ga_bhvgocob3vqf
+  ga_asnkcrslyiry <-->|"uses"| ga_fzcenr4cheqn
+  ga_asnkcrslyiry -->|"uses"| ga_luttho4j2bs2
+  ga_ck6jiaw2gd66 -->|"uses"| ga_4lyckcktml2m
+  ga_luttho4j2bs2 -->|"uses"| ga_fzcenr4cheqn
+  ga_tknkfh2dvxdi -->|"uses"| ga_fzcenr4cheqn
+  ga_tknkfh2dvxdi -->|"uses"| ga_l6v5oezumvxv
+  ga_tu2orbe4a4qo -->|"uses"| ga_l6v5oezumvxv
+  click ga_4aclbwwbnkjs "https://app.slatebox.com/canvas/5388d495ef" _blank
+  click ga_4lyckcktml2m "https://github.com/Slatebox/slateboxjs/tree/main/src/operations" _blank
+  click ga_asnkcrslyiry "https://github.com/Slatebox/slateboxjs/tree/main/src/operations" _blank
+  click ga_bhvgocob3vqf "https://app.slatebox.com/canvas/b96fbcd2e9" _blank
+  click ga_fzcenr4cheqn "https://github.com/Slatebox/slateboxjs/tree/main/src/operations" _blank
+  click ga_gyrbw54soqng "https://app.slatebox.com/canvas/039a73235d" _blank
+  click ga_l6v5oezumvxv "https://github.com/Slatebox/slateboxjs/tree/main/src/operations" _blank
+  click ga_luttho4j2bs2 "https://github.com/Slatebox/slateboxjs/tree/main/src/operations" _blank
+  click ga_tknkfh2dvxdi "https://app.slatebox.com/canvas/c795534836" _blank
+  click ga_tu2orbe4a4qo "https://app.slatebox.com/canvas/fa28ffb1f0" _blank

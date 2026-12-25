@@ -1,25 +1,25 @@
-<!-- Kept by Slatebox (Living architecture) from the slates of "Slatebox canvas engine". Change the code or the slates, not this file: the next update replaces it. -->
+<!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS". Change the code or the slates, not this file: the next update replaces it. -->
 
 Up: [Containers](../containers.md)
 
-Path: [Slatebox canvas engine](../README.md) › [Containers](../containers.md) › Board handling
+Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Board features
 
-# Board handling: components
+# Board features: components
 
-Contains code for boards in the engine.
+Handles the board features of the whiteboard.
 
 [Open the live slate](https://app.slatebox.com/canvas/163866e85d): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
-  subgraph ga_kkxzadwsjsuu["Board handling"]
+  subgraph ga_kkxzadwsjsuu["Board features"]
     ga_5ebtiwukmiy2["Still"]
     ga_aiw56dguwfbm["Grid kit"]
     ga_gv7havarar6d["Shared"]
     ga_pxf354pphte5["Axis"]
     ga_u5mk4pbqzt4z["Nest"]
   end
-  ga_yzfai3hcxpxl("Workshop tools<br>12 components")
+  ga_yzfai3hcxpxl["Workshop areas<br>10 components"]
   ga_aiw56dguwfbm -->|"uses"| ga_gv7havarar6d
   ga_aiw56dguwfbm -->|"uses"| ga_yzfai3hcxpxl
   ga_pxf354pphte5 -->|"uses"| ga_aiw56dguwfbm
@@ -27,13 +27,13 @@ flowchart LR
   ga_pxf354pphte5 -->|"uses"| ga_yzfai3hcxpxl
 ```
 
-As of Slatebox/slateboxjs @ c30b983.
+As of Slatebox/slateboxjs @ c0658f9.
 
-Board handling: Contains code for boards in the engine. Each part links to its folder on GitHub.
+Board features: Handles the board features of the whiteboard. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 
-Icons from Noun Project (public domain): Cursor by Cagri Yurtbasi, grid by Leman Kwok, website by Selot Lo.
+Icons from Noun Project (public domain): grid by Leman Kwok, website by Selot Lo.
 
 ## Parts
 
