@@ -25,7 +25,7 @@ export declare function describeOperations(options?: ContractOptions): {
     connectorStyleKeys: string[];
     slateKeys: {
         [k: string]: {
-            description: string;
+            description: string | undefined;
         };
     };
     selector: Record<string, any>;
@@ -65,6 +65,10 @@ export declare function operationsDescription(notesPerAdd?: number): string;
 export declare const SLATE_OPERATION_TOOL: Readonly<{
     name: "applySlateOperations";
     description: "Edit the existing slate without starting a new slate, replacing its content, or changing its theme unless the user explicitly asked for that. Always include a natural completion message.";
-    parameters: Record<string, any>;
+    /**
+     * Made when it is first read, not as this module loads: the words for each key and the keys of a design are put in the
+     * tables after them (index.ts). Kept once they are all there.
+     */
+    readonly parameters: Record<string, any>;
 }>;
 export declare function operationPlanRetryPrompt(errors: string[]): string;

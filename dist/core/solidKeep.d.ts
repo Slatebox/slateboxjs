@@ -5,8 +5,8 @@
  * must not go for everyone else. There are three such things:
  *
  * - Fields. A page from before 3D does not take the packages that set it. Every replacement says which fields its page knows
- *   (data.solid, a number, collabRoom.writeToRoom: 3D is 1, the bodies of a presentation 2, a page from before 3D says
- *   nothing), and a clear someone means always comes from a page that knows the field. For the others this page's own values stand, for the slate, for every note
+ *   (data.solid, a number, collabRoom.writeToRoom: 3D is 1, the bodies of a presentation 2, designs 3, a page from before
+ *   3D says nothing), and a clear someone means always comes from a page that knows the field. For the others this page's own values stand, for the slate, for every note
  *   on both, and for a note that was here until it was deleted.
  * - Sizes. Such a page draws a note under 20 units at 20 (a saved run is stored for it that way).
  * - Notes. A run an agent saved is drawn by every page itself and is never in the room, so a page may lack notes of one. A

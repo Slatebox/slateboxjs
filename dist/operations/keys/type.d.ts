@@ -6,11 +6,8 @@
  * The stored text never changes: textTransform changes only how the text is drawn.
  */
 import type { NodeKey } from "./node";
-/**
- * A stored weight as a number from 100 to 900: numbers as stored, the legacy "bold" as 700, and
- * "normal", nothing or anything unreadable as 400.
- */
-export declare function readFontWeight(value: unknown): number;
+import { readFontWeight } from "../fontWeight";
+export { readFontWeight };
 /** fontWeight, fontStyle, letterSpacing, lineHeight, textTransform, numeric. */
 export declare const TYPE_KEYS: Record<string, NodeKey>;
 /**

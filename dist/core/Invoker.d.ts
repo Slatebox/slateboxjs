@@ -19,7 +19,7 @@ export declare class Invoker {
     onNodeLocked(pkg: SlatePackage): void;
     /**
      * A note's plain data, set by chat and exec (operations keys templateCategory,
-     * hiddenControls and solid): only these keys ride on the package; null removes one.
+     * hiddenControls, solid, page and design): only these keys ride on the package; null removes one.
      */
     onNodeOptionsChanged(pkg: SlatePackage): void;
     onNodeToBack(pkg: SlatePackage): void;

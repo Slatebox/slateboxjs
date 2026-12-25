@@ -54,8 +54,8 @@ export declare class Keyboard {
     private deselect;
     /**
      * A serializable snapshot of a node's paintable options — enough to recreate
-     * it, minus identity (id) and relationship arrays (which reference the OLD node
-     * ids and would create dangling connections on a copy).
+     * it, minus relationship arrays (which reference the OLD node ids and would
+     * create dangling connections on a copy). Its id says which note a copy is from.
      */
     private snapshotNode;
     /**
@@ -76,10 +76,11 @@ export declare class Keyboard {
     private duplicateSelected;
     /**
      * Create fresh nodes from option snapshots, offset by (offset,offset) and each
-     * given a new id, then select the new nodes. addNode() broadcasts onNodeAdded,
-     * so copies persist + sync to collab peers like any other added node.
+     * given a new id, then select the new nodes (Slate.addCopies).
      */
     private createCopies;
+    /** With the notes on the pages among them (design/view.ts). */
+    private withParts;
     private nudge;
     private handleArrowKey;
     private selectFocused;

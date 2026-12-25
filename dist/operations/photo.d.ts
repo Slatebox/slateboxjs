@@ -29,7 +29,7 @@ export interface PhotoValue {
  * A photo value as an operation sends it ({url, width, height, alt?}), read into
  * what a note stores, or a sentence saying why it cannot be.
  */
-export declare function readPhotoValue(value: unknown): {
+export declare function readPhotoValue(input: any): {
     ok: true;
     photo: PhotoValue;
 } | {
@@ -43,5 +43,11 @@ export declare function photoNoteSize(width: number, height: number): {
 };
 /** The stored note options a photo sets: the picture fills the note, with no text. */
 export declare function storePhoto(options: Record<string, any>, photo: PhotoValue): void;
+/**
+ * Another picture on a note that is there already (update_nodes changes.photo), or nothing to take it off. The note's
+ * place, size, shape, words and lines stay; the part of the old picture that was shown (imageCrop) goes with it. The
+ * same address again only changes the words that say what the photo shows.
+ */
+export declare function changePhoto(options: Record<string, any>, photo?: PhotoValue): void;
 /** How a photo note reads back to an agent: the picture, its size and its words. */
 export declare function readPhoto(options: Record<string, any>): PhotoValue | null;

@@ -9,6 +9,7 @@ import { Editor } from "./Editor";
 import { Links } from "./Links";
 import { Filters } from "./Filters";
 import { Menu } from "./Menu";
+import type { DesignFields } from "../design/types";
 import type { DragCancelReason } from "./DragPolicy";
 export interface NodeLinkOptions {
     show?: boolean;
@@ -28,7 +29,8 @@ export interface NodeAIOptions {
     textToChildNodes?: any;
     textToImage?: any;
 }
-export interface NodeOptions {
+/** With what makes a note a page of a design, or a part of one (design/types.ts). */
+export interface NodeOptions extends DesignFields {
     id: string;
     x?: number;
     y?: number;
@@ -232,6 +234,8 @@ export declare class Node {
     /** The plug handles were hidden for the drag in progress (on its first move). */
     private _handlesHiddenForDrag;
     private _groupDragSiblings;
+    /** The alignment guides, with what a slate's pages add (design/guides.ts). */
+    private get guide();
     /** The governed drag in progress on this note (see DragPolicy.ts). */
     private _governed;
     private _governanceApplied;
@@ -307,6 +311,12 @@ export declare class Node {
      */
     setShape(shape: string, vectorPath?: string): void;
     private createText;
+    /**
+     * After its words are drawn: grown to fit them (from `height`), the host is told (events.onNotesSettled); drawn before
+     * their font was here, they are fitted again once it is. That code (core/noteSettle.ts) is its own chunk, fetched when
+     * a note is first drawn. `drawn`: the height a note had once first drawn.
+     */
+    private wordsDrawn;
     /**
      * Apply the node's fill opacity (options.opacity) to the shape element. Mirrors
      * what createBackground does on load, for the edit path (color pane opacity
@@ -531,6 +541,8 @@ export declare class Node {
     hide(): void;
     /** Show the node after hide(). */
     show(): void;
+    /** What a screen reader says the note is: its words, else the words of the photo it shows. */
+    label(): void;
     /**
      * Set the node[s text content. No-op on SVG content nodes.
      *

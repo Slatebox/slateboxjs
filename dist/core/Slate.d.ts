@@ -28,7 +28,7 @@ import { Camera } from "./Camera";
 import { type ViewCullHandle } from "./viewCullHandle";
 import { type AnimationDef } from "./Animations";
 import { type DragCancelReason, type DragPolicy, type NodeCapabilities, type NodeGovernance, type WorldPoint } from "./DragPolicy";
-/** Whether a note is an infographic's page: role backdrop, or role background with part page/backdrop or page/glow. */
+/** Whether a note is an infographic's page: role backdrop, or role background with part page/backdrop or page/glow; or a design's page. */
 export declare const isPageBackdrop: (node: {
     options?: Record<string, any>;
 } | null | undefined) => boolean;
@@ -106,6 +106,17 @@ export interface SlateEvents {
      * server's first view, an export, Present) draws the note as the canvas does.
      */
     onNotesSettled?: (notes: SettledNote[]) => void;
+    /**
+     * A font could not be had (no internet, or a font this host does not serve), so these notes' words are drawn in
+     * another: the canvas, its measuring and its exports all use `drawnIn`. Fired for each batch of such notes, once a
+     * note, for a host to say so. The notes keep the font they name. It is asked for again
+     * by the next slate made in the page and by loadAllFonts(), and every note drawn without it is drawn in it once it comes.
+     */
+    onFontStandIn?: (standIn: {
+        family: string;
+        drawnIn: string;
+        notes: string[];
+    }) => void;
     isReadOnly?: () => boolean;
     isCommentOnly?: () => boolean;
     canRemoveComments?: () => boolean;
@@ -354,6 +365,10 @@ export declare class Slate {
     camera: Camera;
     /** Leaves notes far outside the view out of layout and paint, once a host enables it (core/viewCull.ts, fetched then). */
     viewCull: ViewCullHandle;
+    /** The pages of this slate, once it has one: they change what some of its methods do (design/view.ts). */
+    pages?: import("../design/view").SlatePages;
+    /** Until what draws them is here (design/link.ts). */
+    pagesReady?: Promise<void>;
     options: SlateOptions;
     linesContainer?: any;
     markersContainer?: any;
@@ -631,7 +646,10 @@ export declare class Slate {
      * its own. Emission resumes when every begin has ended.
      */
     beginRemoteApply(): void;
-    /** Re-enable emitSlateChange after a remote package has been applied. */
+    /**
+     * Re-enable emitSlateChange after a remote package has been applied. Every package (an agent's plan, another
+     * person's change, a host pane's) and every load, undo and redo ends here, so the overview map draws it too.
+     */
     endRemoteApply(): void;
     /**
      * Set by a host that makes the canvas, and joins the room, before it loads the slate's document: done once that is in,
@@ -675,6 +693,12 @@ export declare class Slate {
      * ```
      */
     addNode(options?: Partial<NodeOptions>): Node;
+    /**
+     * Paste and Duplicate: copies of these notes (their options, each with the id of the note it is from), `offset` right
+     * and down, then the lines between them (`edges`), then the copies selected. A copy is on the copy of its page when
+     * that was copied too. addNode says each one is new, so they are saved and reach everyone.
+     */
+    addCopies(sources: any[], offset: number, edges: any[]): Node[];
     /** Remove a node by ID. */
     removeNode(id: string): boolean;
     /**

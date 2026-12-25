@@ -4,6 +4,8 @@ export type Box = {
     width?: number;
     height?: number;
 };
+/** Whether this is a box, every side of it a number. */
+export declare const isBox: (box?: Box | null) => box is Required<Box>;
 /**
  * The box round some boxes or points (of none: x is Infinity), grown so that `words` (lineWords) reach no further than
  * `room` past it: the room a frame leaves round the notes.

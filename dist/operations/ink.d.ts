@@ -47,7 +47,7 @@ export interface StoredInk {
  * A stroke value ({points, tool?, color?, size?}) read into a stroke, or a
  * sentence saying why it cannot be. points is a list of [x, y] or [x, y, pressure].
  */
-export declare function readInkValue(value: unknown): {
+export declare function readInkValue(input: any): {
     ok: true;
     ink: InkValue;
 } | {

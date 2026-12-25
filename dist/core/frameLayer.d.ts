@@ -18,6 +18,9 @@ export interface FrameBox {
     y: number;
     width: number;
     height: number;
+    id?: string;
+    /** The page of a design this note is on (design/pages.ts): it is in front of that page, and in the order it was stacked in with the others there. */
+    pageId?: string | false;
 }
 /** Whether `outer` wholly holds `inner` (and is larger, so two equal boxes never hold each other). */
 export declare const holdsBox: (outer: FrameBox, inner: FrameBox) => boolean;

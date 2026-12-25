@@ -48,7 +48,8 @@ export declare const PICTURE_URL_MAX_LENGTH = 2000;
 export declare function isPictureUrl(value: unknown): value is string;
 export interface SlateKey {
     spec: ValueSpec;
-    description: string;
+    /** What the key is for (operations/words.ts). */
+    description?: string;
     /** Write the (already valid) value into the stored slate. */
     store: (slate: {
         options: Record<string, any>;

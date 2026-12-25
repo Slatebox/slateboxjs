@@ -98,7 +98,7 @@ export declare function mediaEmbedUrl(media: Pick<MediaValue, "provider" | "id" 
  * A media value as an operation sends it ({url, title?, author?, poster?, ...}),
  * read into what a note stores, or a sentence saying why it cannot be.
  */
-export declare function readMediaValue(value: unknown): {
+export declare function readMediaValue(input: any): {
     ok: true;
     media: MediaValue;
 } | {
