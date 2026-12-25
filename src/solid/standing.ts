@@ -18,8 +18,8 @@ const TALLEST = 1.5;
 
 /** Whether an outline is one figure that never turns inwards: a cylinder can stand for it. A gear's teeth and a star's points are the thing itself, and a word an older talk gave it does not take them away. */
 const isPlain = ([one, ...more]: Region[]): boolean => !more.length && !one.holes.length && flattenLoop(one.outer, 0.5).every(([x, y], i, ring) => {
-  const [a, b] = ring.at(i - 1)!, [c, d] = ring[(i + 1) % ring.length];
-  return (x - a) * (d - y) - (y - b) * (c - x) > -1;
+  const [a, b] = ring[(i + 1) % ring.length], [c, d] = ring[(i + 2) % ring.length];
+  return (a - x) * (d - b) - (b - y) * (c - a) > -1;
 });
 
 /** The foot and the height of a note's body, or null where its outline stays. */

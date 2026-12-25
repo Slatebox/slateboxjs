@@ -259,7 +259,7 @@ function stack(solids: Note[], slateThickness: number | null, sized: boolean, te
     if (why) { note.keeps = { kind, why, form }; return flat; }
     const stands = standingOf(options, kind, chosen, picture, note.regions);
     if (!stands) return flat;
-    note.body = { kind, chosen, outline: note.regions, area: note.area, flat, foot: stands.foot, share: stands.share, ...(chosen ? { lays: withBody("slab", options.solidForm) } : { form }) };
+    note.body = { kind, chosen, outline: note.regions, area: note.area, flat, ...stands, ...(chosen ? { lays: withBody("slab", options.solidForm) } : { form }) };
     return note.thickness ?? slateThickness ?? stands.high;
   };
   for (const unit of units) unit.thickness = thicknessOf(unit);

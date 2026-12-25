@@ -208,22 +208,27 @@ describe("a chosen body in a file", () => {
     const slate = plate(), { issues } = checkSolids(resolveSolids(slate), { for: "print" }), [said, ...more] = look(slate);
     expect(issues.find(({ level }) => level === "warn")).toEqual(said);
     expect(more).toEqual([]);
-    expect(issues.filter(({ noteIds }) => noteIds.includes("bore"))).toEqual([said]);
-    expect(said.message).toBe("“Plate” is a cylinder in the file, 120 × 120 × 10 mm. Its flat outline is 300 × 120 × 10 mm. The hole bore lies outside the cylinder or across its edge.");
-    expect(said).toMatchObject({ level: "warn", noteIds: ["a", "bore"], fix: { label: "Flat outline", operations: [{ kind: "update_nodes", target: { ids: ["a"] }, changes: { solid: { form: "slab metal" } } }] } });
+    expect(issues.filter(({ noteIds }) => noteIds.includes("bore")).map(({ message }) => message)).toEqual([expect.stringMatching(/^The hole bore cuts nothing: no solid is under it\./)]);
+    expect(said.message).toBe("This file does not keep the flat outline of “Plate” (a cylinder, 120 mm × 120 mm × 10 mm).");
+    expect(said).toMatchObject({ level: "warn", noteIds: ["a"], fix: { label: "Flat outline", operations: [{ kind: "update_nodes", target: { ids: ["a"] }, changes: { solid: { form: "slab metal" } } }] } });
     const { slate: after } = applyPlanToJSON(slate as any, { message: "Flat outline", operations: said.fix!.operations } as any) as any;
     expect(look(after)).toEqual([]);
     expect(regionArea(resolveSolids(after).solids[0].regions[0])).toBeCloseTo(36000 - Math.PI * 100, 0);
   });
   it("is said without a hole too, and once for many", () => {
     const [one] = look(real(cylinder("a", 0, 0, 100, 130, { solidForm: "cylinder", text: "Post" })));
-    expect(one.message).toBe("“Post” is a cylinder in the file, 100 × 100 × 93.63 mm. Its flat outline is 100 × 130 × 40 mm.".replace("93.63", String(+drawnHigh(100, 130, 0.14).toFixed(2))));
+    expect(one.message).toBe("This file does not keep the flat outline of “Post” (a cylinder, 100 mm × 100 mm × 93.63 mm).".replace("93.63", String(+drawnHigh(100, 130, 0.14).toFixed(2))));
     const many = look(real(...["a", "b", "c"].map((id, i) => cylinder(id, 200 * i, 0, 100, 130, { solidForm: i ? "cylinder" : "cylinder metal", text: id }))));
-    expect(many.map(({ message, fix }) => [message, fix!.operations.length])).toEqual([["“a”, “b” and “c” are cylinders or boxes in the file, not their flat outlines.", 2]]);
+    expect(many.map(({ message, fix }) => [message, fix!.operations.length])).toEqual([[expect.stringMatching(/^This file does not keep the flat outline of “a” \(a cylinder, .*\), “b” \(.*\) and “c” \(.*\)\.$/), 2]]);
+    // One press for all of them, however many: a plan holds 50 changes.
+    const [all] = look(real(...Array.from({ length: 60 }, (_, i) => cylinder(`n${i}`, 200 * i, 0, 100, 130, { solidForm: "cylinder" }))));
+    expect(all.fix!.operations).toHaveLength(1);
+    expect((all.fix!.operations[0] as any).target.ids).toHaveLength(60);
   });
   it("is not said of a body its drawing shows, of a flat outline, nor of the older word", () => {
     for (const slate of [free(cylinder()), real(cylinder()), plate({ solidForm: "slab" }), plate({ solidForm: "drum metal" }), free(cylinder("a", 0, 0, 100, 130, { solidForm: "cylinder" }))]) expect(look(slate)).toEqual([]);
-    // Without a real size a hole that falls away is still said.
+    // A box over a note that is one already changes nothing; a plate made round does, with a real size or without.
+    expect(look(real(note("a", 0, 0, 100, 60, { solidForm: "box", solidThickness: 10 })))).toEqual([]);
     const slate = plate(); (slate.options as any).space3d = null;
     expect(look(slate)).toHaveLength(1);
   });
