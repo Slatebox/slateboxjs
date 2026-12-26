@@ -2,8 +2,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { GRAPHICS_REMARK } from "../harness/solid-view/graphics-remark";
 
-// One pixel to a pixel of the page: places are read from pictures of it.
-test.use({ viewport: { width: 1440, height: 810 }, deviceScaleFactor: 1, launchOptions: async ({ browserName }, use) => { await use(browserName === "chromium" ? { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", "--font-render-hinting=none", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {}); } });
+// One pixel to a pixel of the page: places are read from pictures of it. Letters are smoothed in grays, as in 3D: Chromium on Linux gives those of a page colored edges, on a Mac it does not.
+test.use({ viewport: { width: 1440, height: 810 }, deviceScaleFactor: 1, launchOptions: async ({ browserName }, use) => { await use(browserName === "chromium" ? { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", "--font-render-hinting=none", "--disable-lcd-text", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {}); } });
 
 const open = async (page: Page, query: string) => {
   page.on("console", (message) => { if (/shader|webgl/i.test(message.text()) && message.type() !== "info" && !GRAPHICS_REMARK.test(message.text())) wrong.push(message.text().slice(0, 300)); });
@@ -176,12 +176,14 @@ test("a move sends the graphics card a few numbers and nothing else: no picture,
   const sent = await page.evaluate(async () => {
     const w = window as any, { view } = w.harness, gl = view.scene.renderer.getContext(), sent: string[] = [];
     for (const name of ["texImage2D", "texSubImage2D", "texStorage2D", "bufferData", "bufferSubData", "createTexture", "createBuffer", "createProgram", "compileShader", "linkProgram", "createFramebuffer", "renderbufferStorageMultisample"]) { const own = gl[name].bind(gl); gl[name] = (...args: any[]) => { sent.push(name); return own(...args); }; }
+    const done = (await import("/tests/harness/solid-view/spare.ts" as any)).spare(gl);
     for (let u = 0; u <= 1.001; u += 0.02) w.at(u);
     const lift = sent.splice(0);
     // The way back was drawn already as well.
     w.play({ frame: w.flat, rise: 0 });
     sent.splice(0);
     for (let u = 0; u <= 1.001; u += 0.02) w.at(u);
+    done();
     return { lift, settle: sent };
   });
   expect(sent).toEqual({ lift: [], settle: [] });

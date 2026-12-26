@@ -82,7 +82,7 @@ test("with scenes there a drawing gets up with everything else, and lies flat be
 });
 
 for (const dark of [false, true]) test(`from flat to under and behind the slate and back, ${dark ? "night" : "day"}: both ends are the flat slate, and nothing jumps on the way`, async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000); // 100 seconds on GitHub
   await open(page, "slate=talk-system", undefined, dark ? "#141a28" : undefined);
   expect(await page.evaluate(() => (window as any).harness.view.content.dark)).toBe(dark);
   await page.evaluate(async (angle) => { const w = window as any; w.flat = { frame: { x: 20, y: -10, width: 1600, height: 1000 }, rise: 0 }; await w.show({ ...angle, frame: w.flat.frame }); w.there = { ...w.whole(angle), space: { top: "#0b1030", low: "#3a2a5c" }, light: { from: 20, high: 35, warmth: 0.8 } }; await w.show(w.there); await w.show(w.flat); await w.harness.view.prepare(w.there, {}); }, ANGLE);
@@ -183,6 +183,7 @@ test("one scene glides into the next, also when Next is pressed on the way: plac
     for (const name of ["texImage2D", "texStorage2D", "bufferData", "createTexture", "createBuffer", "createProgram", "compileShader", "linkProgram", "createFramebuffer"]) { const own = gl[name].bind(gl); gl[name] = (...args: any[]) => { kinds.push(name); return own(...args); }; }
     let at: number[] = numbers(), speed: number[] | null = null;
     const step = (u: number) => { w.at(u); const now = numbers(), fast = now.map((v, i) => v - at[i]); fast.forEach((v, i) => { jumps.place = Math.max(jumps.place, Math.abs(v)); const what = i > 5 && i < 12 ? "color" : "speed"; if (speed) jumps[what] = Math.max(jumps[what], Math.abs(v - speed[i])); }); at = now; speed = fast; turned.push(now[2]); };
+    const done = (await import("/tests/harness/solid-view/spare.ts" as any)).spare(gl);
     // 1000 steps in a whole move, and Next in the middle of each.
     w.play(scenes[1]); kinds.length = 0;
     for (let k = 0; k <= 400; k++) step(k / 1000);
@@ -193,6 +194,7 @@ test("one scene glides into the next, also when Next is pressed on the way: plac
     w.play(scenes[0]);
     for (let k = 1; k <= 1000; k++) step(k / 1000);
     const { turn, tilt } = view.camera;
+    done();
     return { jumps, turned: [Math.min(...turned), Math.max(...turned)], sent: one, ends: [turn, tilt, u.uFace.value] };
   });
   console.log("gliding, by a thousandth of a move:", jumps, "turned", turned, "sent", sent);
@@ -280,11 +282,13 @@ test("a hand moves the scene at once, draws nothing again, and lets go into flat
     await w.show({ frame, turn: -20, tilt: 45, lens: 0.5, rise: 1 });
     const scenes = await view.scenes(), { stage } = view, gl = view.scene.renderer.getContext(), sent: string[] = [];
     for (const name of ["texImage2D", "texSubImage2D", "bufferData", "compileShader"]) { const own = gl[name].bind(gl); gl[name] = (...args: any[]) => { sent.push(name); return own(...args); }; }
+    const done = (await import("/tests/harness/solid-view/spare.ts" as any)).spare(gl);
     let to = scenes.now(), slowest = 0;
     const began = { turn: to.turn, tilt: to.tilt }, seen = [];
     for (let k = 0; k < 60; k++) { to = { ...to, turn: to.turn + 2.8, tilt: to.tilt + (k < 30 ? 2.1 : -3.15) }; const t = performance.now(); scenes.hand(to); slowest = Math.max(slowest, performance.now() - t); stage.draw(performance.now()); seen.push([view.camera.turn, view.camera.tilt]); }
     const drawn = [...sent], end = { ...to, turn: 0, tilt: 0, rise: 0 };
     await view.shot(end, { ms: 0 });
+    done();
     return { began, seen: [seen[29], seen[59]], drawn, slowest, end, flat: [view.camera.turn, view.camera.tilt, view.camera.rise, view.scene.u.uSpace.value] };
   });
   console.log("by hand", out);

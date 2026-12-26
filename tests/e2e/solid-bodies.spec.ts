@@ -118,6 +118,7 @@ test("a move of every kind sends the graphics card a few numbers and nothing els
     await view.shot({ frame: flat, rise: 0 }, { ms: 0 });
     const gl = view.scene.renderer.getContext(), sent: string[] = [], begin = (to: object) => { const { stage } = view; stage.last = 0; void view.shot(to); }, run = (to = 1) => { const { start, ms } = view.stage.moving ?? { start: 0, ms: 1 }; for (let u = 0; u <= to + 0.001; u += 0.02) view.stage.draw(start + u * ms); };
     for (const name of ["texImage2D", "texSubImage2D", "texStorage2D", "bufferData", "bufferSubData", "createTexture", "createBuffer", "createProgram", "compileShader", "linkProgram", "createFramebuffer", "renderbufferStorageMultisample"]) { const own = gl[name].bind(gl); gl[name] = (...args: any[]) => { sent.push(name); return own(...args); }; }
+    const done = (await import("/tests/harness/solid-view/spare.ts" as any)).spare(gl);
     view.cast(cast);
     begin(shot);
     // At the press a table of numbers goes over, and the shadow gets its place; from there on nothing does. (Steps longer than this are a machine that cannot keep up, which gets a smaller shadow.)
@@ -125,6 +126,7 @@ test("a move of every kind sends the graphics card a few numbers and nothing els
     const up = sent.splice(0);
     begin({ frame: flat, rise: 0 });
     run(0); sent.splice(0); run();
+    done();
     return { up, back: sent };
   });
   expect(sent).toEqual({ up: [], back: [] });
