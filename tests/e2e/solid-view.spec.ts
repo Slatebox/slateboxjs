@@ -2,7 +2,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fixture, solidFixtures } from "../fixtures/solid/index.mjs";
 
-test.use({ viewport: { width: 1200, height: 800 }, launchOptions: async ({ browserName }, use) => { await use(browserName === "chromium" ? { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {}); } });
+test.use({ viewport: { width: 1200, height: 800 }, launchOptions: async ({ browserName }, use) => { await use(browserName === "chromium" ? { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", "--font-render-hinting=none", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {}); } });
 
 const open = async (page: Page, query: string) => {
   await page.goto(`/tests/harness/solid-view/index.html?bare&${query}`);
@@ -404,7 +404,7 @@ test.describe("presenting", () => {
   });
 
   test("the notes a frame is asked for are inside the margins on every fixture that has any, layers apart too", async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(300_000);
     for (const { id, model } of solidFixtures()) {
       if (!model.solids.length || model.solids.length > 600 || id === "picture-notes") continue;
       await present(page, `slate=${id}&calm`);

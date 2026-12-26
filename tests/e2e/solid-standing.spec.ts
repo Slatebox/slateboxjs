@@ -1,7 +1,7 @@
 // Notes that stand as cylinders and boxes, on the page: what is drawn, what a hand does to them, and the way back to flat.
 import { expect, test, type Page } from "@playwright/test";
 
-test.use({ viewport: { width: 1200, height: 800 }, launchOptions: async ({ browserName }, use) => { await use(browserName === "chromium" ? { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {}); } });
+test.use({ viewport: { width: 1200, height: 800 }, launchOptions: async ({ browserName }, use) => { await use(browserName === "chromium" ? { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", "--font-render-hinting=none", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {}); } });
 
 const still = (page: Page) => page.waitForFunction(() => { const { engine, view } = (window as any).harness; return document.querySelector<HTMLElement>(".sbv")?.dataset.state === "still" && engine.builds > 0 && view.opened && !view.anim && !view.wantsPaint; });
 const open = async (page: Page, slate: string) => { const errors: string[] = []; page.on("pageerror", (e) => errors.push(e.message)); await page.goto(`/tests/harness/solid-view/index.html?bare&slate=standing-${slate}`); await page.waitForFunction(() => (window as any).harness?.view); await still(page); return errors; };

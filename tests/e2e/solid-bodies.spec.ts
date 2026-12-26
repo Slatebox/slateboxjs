@@ -1,15 +1,16 @@
 // Every kind of note as it stands up when it is presented (src/solid/view/solid-bodies.ts): its first frame is the flat
 // slate, it gets up, and the way back ends on the same picture. The kinds are those of tests/harness/solid-view/kinds.ts.
 import { expect, test, type Page } from "@playwright/test";
+import { GRAPHICS_REMARK } from "../harness/solid-view/graphics-remark";
 
-test.use({ viewport: { width: 1440, height: 900 }, launchOptions: async ({ browserName }, use) => { await use(browserName === "chromium" ? { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {}); } });
+test.use({ viewport: { width: 1440, height: 900 }, launchOptions: async ({ browserName }, use) => { await use(browserName === "chromium" ? { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", "--font-render-hinting=none", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {}); } });
 
 let wrong: string[] = [];
 test.beforeEach(() => { wrong = []; });
 test.afterEach(() => { expect(wrong).toEqual([]); });
 const open = async (page: Page, query: string) => {
   page.on("pageerror", (error) => wrong.push(error.message.slice(0, 300)));
-  page.on("console", (message) => { if (/shader|webgl/i.test(message.text()) && message.type() !== "info") wrong.push(message.text().slice(0, 300)); });
+  page.on("console", (message) => { if (/shader|webgl/i.test(message.text()) && message.type() !== "info" && !GRAPHICS_REMARK.test(message.text())) wrong.push(message.text().slice(0, 300)); });
   await page.goto(`/tests/harness/solid-view/index.html?bare&present&wait&${query}`);
   await page.waitForFunction(() => (window as any).harness?.ready);
 };

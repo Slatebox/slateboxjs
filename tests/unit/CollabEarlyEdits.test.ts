@@ -48,7 +48,7 @@ const hollow = (room: Y.Doc) => {
 const undo = (room: Y.Doc, slate: any, at?: number) => wrote(room, "onSlateReplaced", { action: "undo", snapshot: JSON.stringify(slate) }, at);
 
 /** One browser: the slate it loaded from the store, its room asked for and not there yet. */
-async function open(stored: any, room: Y.Doc, { clientID = ++last, role = "write", ask = async () => {}, seen, taken, server = () => stored.nodes.map((n: any) => n.options.id) }: { clientID?: number; role?: string; ask?: () => Promise<void>; seen?: (id: string, text: string) => boolean; server?: () => string[] | null; taken?: string[] } = {}) {
+async function open(stored: any, room: Y.Doc, { clientID = ++last, role = "write", ask = async () => {}, seen, taken, keepsSaves = true, server = () => stored.nodes.map((n: any) => n.options.id) }: { clientID?: number; role?: string; ask?: () => Promise<void>; seen?: (id: string, text: string) => boolean; server?: () => string[] | null; taken?: string[]; keepsSaves?: boolean } = {}) {
   let provider: any = null;
   class Provider {
     awareness = { setLocalStateField() {}, on() {}, getStates: () => new Map() };
@@ -67,7 +67,7 @@ async function open(stored: any, room: Y.Doc, { clientID = ++last, role = "write
     ...(seen && { onWordsSeen: seen }),
     onStoredNotes: server,
     ...(taken && { onTakenAway: () => taken }),
-    onSlateChanged: (pkg: any) => { saves.push({ type: pkg.type, action: pkg.data?.action, texts: texts(s) }); },
+    onSlateChanged: (pkg: any) => { if (keepsSaves) saves.push({ type: pkg.type, action: pkg.data?.action, texts: texts(s) }); },
     onInitCollaboration: async () => { await ask(); return { websocketParams: token(role), refreshWebsocketParams: async () => ({ websocketParams: token("write") }) }; },
   } } as any);
   await s.loadJSON(structuredClone(stored), false, true);
@@ -792,7 +792,8 @@ describe("changed before the page has its room", () => {
     const room = new Y.Doc();
     undo(room, stored);
     let answer = () => {};
-    const ben = await open(stored, room, { ask: () => new Promise<void>((r) => { answer = r; }) });
+    // (its saves are not looked at: each is a copy of the whole slate, and 1220 of them took most of this test's time)
+    const ben = await open(stored, room, { ask: () => new Promise<void>((r) => { answer = r; }), keepsSaves: false });
     await settle();
     for (let i = 1; i <= 700; i += 1) {
       if (i <= 520) add(ben, `n${i}`, `Note ${i}`);
