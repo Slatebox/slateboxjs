@@ -162,7 +162,8 @@ test("a note is chosen, dragged and made thicker by hand", async ({ page }) => {
   await open(page, "slate=system");
   await still(page);
   const spot = (id: string) => page.evaluate((note) => { const { view } = (window as any).harness, part = view.content.parts.get(note), s = view.camera, [x, y, z] = part.origin, m = part.shape.max; const t = (s.turn * Math.PI) / 180, k = (s.tilt * Math.PI) / 180, p = [x + m[0] / 2 - s.x, y + m[1] / 2 - s.y, z + m[2] - s.z], scale = innerHeight / 2 / s.half; return { x: innerWidth / 2 + (p[0] * Math.cos(t) + p[1] * Math.sin(t)) * scale, y: innerHeight / 2 - (-p[0] * Math.sin(t) * Math.cos(k) + p[1] * Math.cos(t) * Math.cos(k) + p[2] * Math.sin(k)) * scale }; }, id);
-  const at = await spot("live"), calls = () => page.evaluate(() => (window as any).harness.calls.filter(([what]: [string]) => what !== "drag"));
+  // (a machine without a graphics card says in between that it is slow: not a word about the hand)
+  const at = await spot("live"), calls = () => page.evaluate(() => (window as any).harness.calls.filter(([what, which]: string[]) => what !== "drag" && !(what === "problem" && which === "slow")));
   await page.mouse.click(at.x, at.y);
   expect(await calls()).toEqual([["select", ["live"]]]);
   await page.mouse.move(at.x, at.y);
@@ -403,10 +404,10 @@ test.describe("presenting", () => {
     expect(off(await at("search"), await at("data"))).toBeLessThan(12);
   });
 
-  test("the notes a frame is asked for are inside the margins on every fixture that has any, layers apart too", async ({ page }) => {
-    test.setTimeout(300_000);
-    for (const { id, model } of solidFixtures()) {
-      if (!model.solids.length || model.solids.length > 600 || id === "picture-notes") continue;
+  // Each of the 26 by itself, with the time a test of many frames has: drawn in software, all of them together took longer than five minutes.
+  for (const { id, model } of solidFixtures()) if (model.solids.length && model.solids.length <= 600 && id !== "picture-notes") {
+    test(`the notes a frame is asked for are inside the margins, layers apart too: ${id}`, async ({ page }) => {
+      test.setTimeout(120_000);
       await present(page, `slate=${id}&calm`);
       const off = await page.evaluate(async (margins) => {
         const { view } = (window as any).harness, { project } = await import("/src/solid/view/camera.ts" as any), screen = { width: innerWidth, height: innerHeight }, out: any[] = [];
@@ -419,8 +420,8 @@ test.describe("presenting", () => {
         return out;
       }, margins);
       expect([id, ...off]).toEqual([id, true, true, true, true]);
-    }
-  });
+    });
+  }
 
   test("a step with a picture its host will not share stays flat", async ({ page }) => {
     // There for the canvas to show, and without the word that lets the page read it (it names another site: with no word at all, Playwright adds one that lets everybody).

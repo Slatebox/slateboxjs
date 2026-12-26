@@ -43,13 +43,15 @@ test.describe("the first frame is the flat slate", () => {
       return content.entries.filter((e: any) => !e.key.startsWith("l:")).map((e: any) => project(harness.view.camera, { width: innerWidth, height: innerHeight }, stage.topOf(e.key))).map((p: any) => [p.x, p.y]).filter(([x, y]: number[]) => x > 3 && y > 3 && x < innerWidth - 3 && y < innerHeight - 3);
     }, { view, roll });
     const three = await page.screenshot({ path: test.info().outputPath("first.png") });
-    await page.evaluate(({ view, roll }) => {
+    await page.evaluate(({ view, roll, exact }) => {
       const { harness } = window as any, two = document.getElementById("two")!;
       harness.two.canvas.viewbox(view.x, view.y, view.width, view.height);
       two.style.visibility = "visible";
       if (roll) { two.style.transform = `rotate(${roll}deg)`; }
+      // On a screen of one pixel to a pixel, Chromium on Linux fits letters to whole pixels; on other systems it does not. Asked for exact ones, it draws them where the canvas puts them, and the picture to compare with is right.
+      if (exact) { two.style.textRendering = "geometricPrecision"; }
       document.getElementById("host")!.style.visibility = "hidden";
-    }, { view, roll });
+    }, { view, roll, exact: process.platform === "linux" });
     if (roll) {
       // Past the corners of the turned canvas there is nothing to compare with.
       const mask = `polygon(${[[0.3, 0.3], [0.7, 0.3], [0.7, 0.7], [0.3, 0.7]].map(([x, y]) => `${x * 100}% ${y * 100}%`).join(",")})`;
