@@ -1,11 +1,12 @@
 // Presenting in 3D as it is drawn (src/solid/view/solid-stage.ts), on the real engine in a worker, with the clock in the test's hands.
 import { expect, test, type Page } from "@playwright/test";
+import { GRAPHICS_REMARK } from "../harness/solid-view/graphics-remark";
 
 // One pixel to a pixel of the page: places are read from pictures of it.
-test.use({ viewport: { width: 1440, height: 810 }, deviceScaleFactor: 1, launchOptions: async ({ browserName }, use) => { await use(browserName === "chromium" ? { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {}); } });
+test.use({ viewport: { width: 1440, height: 810 }, deviceScaleFactor: 1, launchOptions: async ({ browserName }, use) => { await use(browserName === "chromium" ? { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", "--font-render-hinting=none", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {}); } });
 
 const open = async (page: Page, query: string) => {
-  page.on("console", (message) => { if (/shader|webgl/i.test(message.text()) && message.type() !== "info") wrong.push(message.text().slice(0, 300)); });
+  page.on("console", (message) => { if (/shader|webgl/i.test(message.text()) && message.type() !== "info" && !GRAPHICS_REMARK.test(message.text())) wrong.push(message.text().slice(0, 300)); });
   await page.goto(`/tests/harness/solid-view/index.html?bare&present&wait&${query}`);
   await page.waitForFunction(() => (window as any).harness?.ready);
   await page.evaluate((dark) => { const { harness } = window as any; if (dark) harness.slate = { ...harness.slate, options: { ...harness.slate.options, containerStyle: { backgroundColor: "#0b1030" } } }; harness.mount().invalidate = () => {}; }, /&dark/.test(query));

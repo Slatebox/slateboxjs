@@ -35,7 +35,9 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      // Letters as they are drawn on every computer: a Chromium on Linux with no screen fits them to whole pixels, so they are
+      // narrower there and look unlike those in 3D. (A spec with launch options of its own names this one itself.)
+      use: { ...devices["Desktop Chrome"], launchOptions: { args: ["--font-render-hinting=none"] } },
     },
 
     {

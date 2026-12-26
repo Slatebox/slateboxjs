@@ -201,6 +201,8 @@ test.describe("a note's font is really here, or said not to be", () => {
 
   test("a list that brings its own fallbacks is drawn in them, its words as they were, and the host is told which", async ({ page }) => {
     await open(page, "gone");
+    // Not every computer has a Georgia (GitHub's have none): the page brings one, so there is one to fall back to.
+    await page.evaluate(async (bytes) => { document.fonts.add(await new FontFace("Georgia", Uint8Array.from(bytes)).load()); }, Array.from(wideFont("Georgia")));
     const lists = { a: "Poppins, 'Courier New', monospace", b: "'EB Garamond', Georgia, serif", c: "Lora, Nobody Has This, Courier New" };
     await page.evaluate((lists) => Object.entries(lists).forEach(([id, list], i) => (window as any).add(id, list, 20 + i * 215)), lists);
     const before = [await look(page, "a"), await look(page, "b"), await look(page, "c")];

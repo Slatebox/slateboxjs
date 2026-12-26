@@ -1,16 +1,18 @@
 // Scenes (src/solid/view/solid-scenes.ts), as they are drawn: a camera that goes all the way round and under the slate,
 // both sides of a note, light and space, and one scene gliding into the next. The clock is in the test's hands.
 import { expect, test, type Page } from "@playwright/test";
+import { GRAPHICS_REMARK } from "../harness/solid-view/graphics-remark";
 
-test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, launchOptions: async ({ browserName }, use) => { await use(browserName === "chromium" ? { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {}); } });
+test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, launchOptions: async ({ browserName }, use) => { await use(browserName === "chromium" ? { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", "--font-render-hinting=none", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {}); } });
 
+// (a test of many frames or many pictures has two minutes: drawn in software, as on GitHub's machines, each takes its time)
 let wrong: string[] = [];
 test.beforeEach(() => { wrong = []; });
 test.afterEach(() => { expect(wrong).toEqual([]); });
 /** Notes in place of the page's own slate, if any are given. */
 const open = async (page: Page, query: string, notes?: Array<Record<string, any>>, ground?: string) => {
   page.on("pageerror", (error) => wrong.push(error.message.slice(0, 300)));
-  page.on("console", (message) => { if (/shader|webgl/i.test(message.text()) && message.type() !== "info") wrong.push(message.text().slice(0, 300)); });
+  page.on("console", (message) => { if (/shader|webgl/i.test(message.text()) && message.type() !== "info" && !GRAPHICS_REMARK.test(message.text())) wrong.push(message.text().slice(0, 300)); });
   await page.goto(`/tests/harness/solid-view/index.html?bare&present&wait&${query}`);
   await page.waitForFunction(() => (window as any).harness?.ready);
   await page.evaluate(async ({ notes, ground }) => {
@@ -23,6 +25,8 @@ const open = async (page: Page, query: string, notes?: Array<Record<string, any>
     w.whole = (shot: any, cast: any = {}) => ({ ...shot, frame: view.frameFor(shot, cast, { top: 30, right: 30, bottom: 30, left: 30 }) });
     w.play = (shot: object) => { const { stage } = view; stage.last = 0; void view.shot(shot); w.began = stage.moving.start; w.long = stage.moving.ms; };
     w.at = (u: number) => view.stage.draw(w.began + u * w.long);
+    // Goes on moving without painting: for the many steps of which only the numbers are read.
+    w.unpainted = (off: boolean) => { if (off) view.scene.show = () => {}; else delete view.scene.show; };
   }, { notes, ground });
 };
 const show = (page: Page, shot: object, cast: object = {}) => page.evaluate(([shot, cast]) => (window as any).show(shot, cast), [shot, cast]);
@@ -53,6 +57,7 @@ for (const slate of ["kinds-registry", "kinds-looks", "kinds-drawings", "kinds-f
 
 // The build takes the comments out of the shaders, which are put into each other by their text (scripts/vite-lean-build.mjs, leanShaders).
 test("the built files (npm run build) draw what their source draws, in a talk and in a scene", async ({ page }) => {
+  test.setTimeout(120_000);
   const seen: Buffer[][] = [];
   for (const from of ["", "&built"]) {
     await open(page, `slate=kinds-forms${from}`);
@@ -77,6 +82,7 @@ test("with scenes there a drawing gets up with everything else, and lies flat be
 });
 
 for (const dark of [false, true]) test(`from flat to under and behind the slate and back, ${dark ? "night" : "day"}: both ends are the flat slate, and nothing jumps on the way`, async ({ page }) => {
+  test.setTimeout(120_000);
   await open(page, "slate=talk-system", undefined, dark ? "#141a28" : undefined);
   expect(await page.evaluate(() => (window as any).harness.view.content.dark)).toBe(dark);
   await page.evaluate(async (angle) => { const w = window as any; w.flat = { frame: { x: 20, y: -10, width: 1600, height: 1000 }, rise: 0 }; await w.show({ ...angle, frame: w.flat.frame }); w.there = { ...w.whole(angle), space: { top: "#0b1030", low: "#3a2a5c" }, light: { from: 20, high: 35, warmth: 0.8 } }; await w.show(w.there); await w.show(w.flat); await w.harness.view.prepare(w.there, {}); }, ANGLE);
@@ -148,6 +154,7 @@ test("from below, what lies in a frame is seen through it, with its words", asyn
 });
 
 test("whatever the light, the place of a lit note's words keeps its color, from the front and from below", async ({ page }) => {
+  test.setTimeout(120_000);
   await open(page, "slate=system", [{ ...NOTE, text: "Lit" }, { ...NOTE, id: "m", x: 420, text: "Dim" }]);
   const seen: Record<string, number[]> = {};
   for (const light of [undefined, { from: 200, high: 25, strength: 2, warmth: 1 }, { from: 20, high: 30, strength: 0, warmth: -1 }, { from: 90, high: 90, strength: 1, warmth: 0.5 }]) for (const look of ["day", "dusk", "night"]) for (const tilt of [20, 160]) {
@@ -163,6 +170,7 @@ test("whatever the light, the place of a lit note's words keeps its color, from 
 });
 
 test("one scene glides into the next, also when Next is pressed on the way: place, speed, light and space, the short way round", async ({ page }) => {
+  test.setTimeout(120_000);
   await open(page, "slate=talk-system");
   const { jumps, turned, sent, ends } = await page.evaluate(async () => {
     const w = window as any, { view } = w.harness, frame = { x: 20, y: -10, width: 1600, height: 1000 };
@@ -178,6 +186,7 @@ test("one scene glides into the next, also when Next is pressed on the way: plac
     w.play(scenes[1]); kinds.length = 0;
     for (let k = 0; k <= 400; k++) step(k / 1000);
     const one = [...kinds];
+    w.unpainted(true);
     w.play(scenes[2]);
     for (let k = 1; k <= 300; k++) step(k / 1000);
     w.play(scenes[0]);
@@ -208,6 +217,7 @@ for (const feel of ["smooth", "soft", "swoop"]) test(`a glide that is ${feel} ha
     // A whole turn more is the same place: the stage counts from 0 again once it is there.
     const short = (turn: number) => ((((turn + 180) % 360) + 360) % 360) - 180;
     const step = (u: number) => { w.at(u); const now = numbers(), fast = now.map((v, i) => (i ? v - at[i] : short(v - at[i]))); fast.forEach((v, i) => { place = Math.max(place, Math.abs(v)); if (speed) change = Math.max(change, Math.abs(v - speed[i])); }); at = now; speed = fast; half.push(view.camera.half); turned.push((turned.at(-1) ?? 0) + (turned.length ? fast[0] : 0)); };
+    w.unpainted(true);
     play(scenes[1], feel); for (let k = 0; k <= 400; k++) step(k / 1000);
     // Another feel takes over from it, and then it from that one.
     play(scenes[2], feel === "soft" ? "swoop" : "soft"); for (let k = 1; k <= 300; k++) step(k / 1000);
@@ -226,6 +236,7 @@ for (const feel of ["smooth", "soft", "swoop"]) test(`a glide that is ${feel} ha
 });
 
 test("stars, a paper's grain and a drafting board's lines: in the space only, round once in a whole turn, gone with it", async ({ page }) => {
+  test.setTimeout(120_000);
   await open(page, "slate=talk-system");
   const top = "#101a3a", shot = await page.evaluate(async () => { const w = window as any, to = { turn: 20, tilt: 40, lens: 0.5, rise: 1, look: "day" }; await w.show({ frame: { x: 0, y: 0, width: 1600, height: 1000 }, ...to }); return w.whole(to); });
   const picture = async (name: string, to: object) => { await show(page, { ...shot, ...to }); return page.screenshot({ path: test.info().outputPath(`${name}.png`) }); };
