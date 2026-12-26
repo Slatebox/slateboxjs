@@ -13,7 +13,7 @@ import type { Atlas } from "./atlas";
 import type { CameraState, V3 } from "./camera";
 import type { Entry, ToDraw } from "./content";
 import type { View } from "./view";
-import type { Bodies } from "./solid-bodies";
+import type { Bodies, Worn } from "./solid-bodies";
 import type { Scenes } from "./solid-scenes";
 import { Cast, type Role } from "./stage/cast";
 import { frameFor } from "./stage/frame";
@@ -188,13 +188,19 @@ export class Stage {
 
   private shift = (entry: Entry): V3 => this.view.content.moves.get(entry.layer) ?? [0, 0, 0];
 
+  /** Words alone, standing up: they lean to the side they are read from. */
+  leans = ({ body, on }: Worn) => body.kind === "title" && body.hinge > 0 && on < 0;
+  /** The corners asked for are for a look from behind. */
+  private behind = false;
   /** The corners of notes as they will stand with a cast. */
   private corners(cast: Cast, { rise, spread }: { rise: number; spread: number }, ids?: Set<string>): V3[] {
     const { content } = this.view, out: V3[] = [], all = this.stand(cast, rise);
     content.entries.forEach((entry, i) => {
       if (entry.key.startsWith("l:") || !all[i].role.seen || (ids && !(entry.part ? entry.part.noteIds : [entry.flat!.noteId]).some((id) => ids.has(id)))) return;
       const { min, max } = content.boxOf(entry), [dx, dy, dz] = this.shift(entry), { foot, tall } = all[i];
-      const own = this.bodies?.corners(i, tall) ?? [min[0], max[0]].flatMap((a) => [min[1], max[1]].flatMap((b) => [min[2], max[2]].map((c): V3 => [a, b, c * tall])));
+      const one = this.behind && this.bodies?.worn[i], round = one && this.leans(one) ? this.bodies!.numbers(i) : undefined;
+      if (round) { round[1] = -round[1] - (one as Worn).h; round[4] += Math.PI; }
+      const own = this.bodies?.corners(i, tall, round) ?? [min[0], max[0]].flatMap((a) => [min[1], max[1]].flatMap((b) => [min[2], max[2]].map((c): V3 => [a, b, c * tall])));
       for (const [a, b, c] of own) out.push([entry.at[0] + a + dx * spread, entry.at[1] + b + dy * spread, foot + c + dz * spread]);
     });
     return out;
@@ -766,10 +772,10 @@ export class Stage {
 
   frameFor(to: Omit<SolidShot, "frame">, cast: SolidCast, margins: Margins): ViewBox {
     this.dress();
-    const { kit, view, bodies } = this, who = new Cast(cast), { spread } = kit.angleOf(to), at = { rise: 1, spread };
-    if (bodies) bodies.behind = Boolean(this.more?.behind(to));
+    const { kit, view } = this, who = new Cast(cast), { spread } = kit.angleOf(to), at = { rise: 1, spread };
+    this.behind = Boolean(this.more?.behind(to));
     const lit = this.corners(who, at, cast.lit && new Set(cast.lit)), points = lit.length ? lit : this.corners(who, at);
-    if (bodies) bodies.behind = false;
+    this.behind = false;
     return points.length ? (free(to as SolidShot) && this.more?.frameFor(points, to, margins)) || frameFor(kit, points, to, view.screen, margins) : view.frame2d();
   }
 
