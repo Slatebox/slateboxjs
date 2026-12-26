@@ -2,23 +2,23 @@
 
 Up: [Containers](../containers.md)
 
-Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Operations core
+Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Operations code
 
-# Operations core: components
+# Operations code: components
 
-Holds the core code for operations.
+It holds the main operations code.
 
 [Open the live slate](https://app.slatebox.com/canvas/a3e0748768): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
-  ga_4aclbwwbnkjs["Solid core<br>8 components"]
-  ga_b25uzq3cxcx4["View and stage<br>10 components"]
-  ga_bhvgocob3vqf[/"Keys and shapes<br>5 components"/]
-  ga_ck6jiaw2gd66["Art and draw"]
-  ga_gyrbw54soqng["Design<br>5 components"]
-  ga_tknkfh2dvxdi["Public API<br>10 components"]
-  subgraph ga_ynwjq7mev6lg["Operations core"]
+  ga_4aclbwwbnkjs["Solid code<br>8 components"]
+  ga_b25uzq3cxcx4["View and stage code<br>10 components"]
+  ga_bhvgocob3vqf[/"Key shape code<br>5 components"/]
+  ga_ck6jiaw2gd66["Art drawing code"]
+  ga_gyrbw54soqng["Design code<br>5 components"]
+  ga_tknkfh2dvxdi["Public code<br>12 components"]
+  subgraph ga_ynwjq7mev6lg["Operations code"]
     ga_4lyckcktml2m[/"Light"/]
     ga_asnkcrslyiry[/"Contract"/]
     ga_fzcenr4cheqn[/"Read"/]
@@ -42,13 +42,13 @@ flowchart LR
   ga_tknkfh2dvxdi -->|"uses"| ga_l6v5oezumvxv
 ```
 
-As of Slatebox/slateboxjs @ 9ea819b.
+As of Slatebox/slateboxjs @ 44b3873.
 
-Operations core: Holds the core code for operations. Each part links to its folder on GitHub.
+Operations code: It holds the main operations code. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 
-Icons from Noun Project (public domain): Package by zahrotul fuadah, Paint Brush by Kurt Rasos, Puzzle by CRUIZY GRAPHIC, code by BlockSurvey, website by Selot Lo.
+Icons from Noun Project (public domain): Package by zahrotul fuadah, Paint Brush by Kurt Rasos, code by BlockSurvey, website by Selot Lo.
 
 ## Parts
 
