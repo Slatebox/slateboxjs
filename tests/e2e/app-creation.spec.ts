@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { openGuestCanvas } from "./app-host.shared";
 import { dismissWelcome, getSlate, removeTestGuest, userId } from "./workshop-guests.shared";
 import { conversation, messageBox, slateTitle, standing, starter, workshopReady } from "./app-native-workshop.shared";
+import { addFirstNote, chooseEmptySlate, expectEmptySlate, studioOn } from "./start-door.shared";
 
 const appUrl = process.env.SLATEBOX_APP_URL || "http://localhost:3000";
 
@@ -34,27 +35,29 @@ test("map entry, library and dashboard New open their respective editors", async
     await expect(page.getByRole("navigation", { name: "Slatebox" }).getByRole("link", { name: "Create slate" })).toHaveAttribute("href", "/new");
     await page.keyboard.press("Escape");
     await page.locator(".sb-board-toolbar").getByRole("link", { name: "My slates" }).click();
+    // Which start page this server has: "What should we make?" (New asks it), or none among slates already made.
+    const studio = await studioOn(page);
     await page.getByRole("button", { name: "New", exact: true }).click();
+    if (studio) await chooseEmptySlate(page, studio);
     await expect(page).toHaveURL(/\/canvas\/[a-f0-9]{10}$/);
     const second = page.url();
     expect(second).not.toBe(canvas);
     // A new slate opens empty, on its welcome (no note until the person adds one), and is the same slate after a reload.
-    const node = page.getByRole("region", { name: "Your slate is ready" });
-    await expect(node).toBeVisible();
-    await expect(page.locator("#slateCanvas [data-node-id]")).toHaveCount(0);
+    await expectEmptySlate(page, studio);
     await page.reload();
-    await expect(node).toBeVisible();
+    await expectEmptySlate(page, studio);
     expect(page.url()).toBe(second);
     await page.goBack();
     await expect(page.getByRole("button", { name: "New", exact: true })).toBeVisible();
-    // From another page of the app (the library), the navigation's Create slate opens a new slate.
+    // From another page of the app (the library), the navigation's Create slate opens the start page.
     await page.goto(appUrl + "/library");
-    // A guest who has not answered the first run is asked what the slate should do; an empty slate is one click away.
+    // A guest who has not answered the first run is asked there what the slate should do (with the design studio on,
+    // everyone is, every time); an empty slate is one click away, and its first note one more.
     await page.getByRole("link", { name: "Create slate", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "What should your first slate do?", level: 1 })).toBeVisible();
-    await page.getByRole("button", { name: "Start with an empty slate" }).click();
+    await chooseEmptySlate(page, studio);
     await expect(page).toHaveURL(/\/canvas\/[a-f0-9]{10}$/);
-    await expect(node).toBeVisible();
+    await expectEmptySlate(page, studio);
+    await addFirstNote(page);
     // The first slate still holds its note.
     await page.goto(canvas);
     await expect(page.locator("#slateCanvas [data-node-id]").first()).toBeVisible();
@@ -210,8 +213,8 @@ test("old template creation links open a new empty slate and carry neither templ
       expect(new URL(page.url()).search).toBe("");
       expect(opened.has(page.url())).toBe(false);
       opened.add(page.url());
-      await expect(page.getByRole("region", { name: "Your slate is ready" })).toBeVisible();
-      await expect(page.locator("#slateCanvas [data-node-id]")).toHaveCount(0);
+      // (such a link makes the slate at once with the design studio on too: no start page in between)
+      await expectEmptySlate(page, await studioOn(page));
       await expect(page.getByText(topic)).toHaveCount(0);
     }
   } finally {
