@@ -561,7 +561,9 @@ export class SolidScene {
   private later?: ReturnType<typeof setTimeout>;
   /** Makes the programs of these. */
   async programs(what: Object3D[]) {
-    const { renderer, scene, camera } = this, made = Promise.all(what.map((each) => renderer.compileAsync(each, camera, scene)));
+    const { renderer, scene, camera } = this;
+    // A browser that cannot say when a program is made is not asked: three would write a warning into the host's console for it.
+    const made = renderer.extensions.has("KHR_parallel_shader_compile") ? Promise.all(what.map((each) => renderer.compileAsync(each, camera, scene))) : what.map((each) => renderer.compile(each, camera, scene));
     // Sent off now. What a page asks of its graphics card may lie there until it draws, and nothing is drawn before these are
     // made: on a quiet page the first picture came a second late.
     renderer.getContext().flush();
@@ -644,7 +646,9 @@ export class SolidScene {
         depth.visible = false;
         Object.assign(through, clear, { stencilZPass: ZeroStencilOp });
         only(this.glassDepth);
-        Object.assign(through, { polygonOffset: false, depthWrite: true, stencilWrite: false });
+        // (a little further back, as solid ones are: drawn in software the walls of a covered one, which end in the plane of the
+        // one over it, came through that in a row of dots)
+        Object.assign(through, BACK, { depthWrite: true, stencilWrite: false });
         only(this.glassDepth);
         for (let time = times; time >= 0; time--) {
           u.uLayer.value = time;
@@ -662,6 +666,7 @@ export class SolidScene {
     for (const child of drawn) child.visible = true;
     for (const mesh of [this.glass, this.glassEdges, this.glassStickers]) Object.assign(mesh.material, { stencilWrite: false, polygonOffset: false });
     for (const mesh of hidden) (mesh.material as ShaderMaterial).stencilWrite = false;
+    through.polygonOffset = false;
     Object.assign(solid, BACK, { depthWrite: true, stencilWrite: false });
     renderer.autoClear = true;
     u.uLayer.value = -1;
