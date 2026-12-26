@@ -193,11 +193,20 @@ function settleLater(slate: any, node: any): Promise<void> {
     });
 }
 
+// Changing the ink for contrast leaves line breaks and crops alone. On a page without stored
+// line breaks, measuring these labels would turn one color pick into another send per label.
+// Filter per package so an actual text or size edit in the same batch still lays out the note.
+const inkOnly = (type: string, data: any) => type === "onNodeTextChanged" && data?.fontColor !== undefined
+  && Object.keys(data).every(key => key === "id" || key === "fontColor" || key === "textOpacity");
+
 /** The packages a person's own change sends, with what it left to be written (Collab.send): one step for them, for the room and for a save. */
 export function withContent(slate: any, packages: any[]): any[] {
   if (slate.drawingOthersChange?.()) return packages;
   // (a move changes neither words nor pictures: its notes are left as they are)
-  const ids = new Set(packages.flatMap(({ type, data }) => [data?.id, ...(type === "onNodeAdded" ? [data?.nodeOptions].flat().map((each: any) => each?.id) : [])]).filter(Boolean));
+  const ids = new Set(packages.flatMap(({ type, data }) => {
+    if (inkOnly(type, data)) return [];
+    return [data?.id, ...(type === "onNodeAdded" ? [data?.nodeOptions].flat().map((each: any) => each?.id) : [])];
+  }).filter(Boolean));
   const more: any[] = [];
   for (const id of ids) {
     const node = slate.nodes?.one?.(id);
@@ -213,7 +222,10 @@ export function withContent(slate: any, packages: any[]): any[] {
  * name. `notes` are the ones there were then, not the ones an undo may have put in their place.
  */
 export function settleNotes(slate: any, packages: any[], notes: any[]): void {
-  const ids = new Set(packages.flatMap(({ data }) => [data?.id, ...[data?.nodeOptions].flat().map((each) => each?.id)]));
+  const ids = new Set(packages.flatMap(({ type, data }) => {
+    if (inkOnly(type, data)) return [];
+    return [data?.id, ...[data?.nodeOptions].flat().map((each) => each?.id)];
+  }));
   for (const node of notes) {
     if (ids.has(node.id) && (node.options.pageId || node.options.textFit || node.options.imageCrop) && writes(slate, node)) settleLater(slate, node);
   }
