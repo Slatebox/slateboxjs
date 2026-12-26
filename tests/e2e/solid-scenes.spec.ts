@@ -153,11 +153,12 @@ test("from below, what lies in a frame is seen through it, with its words", asyn
   expect(words.far).toBeGreaterThan(0.01);
 });
 
-test("whatever the light, the place of a lit note's words keeps its color, from the front and from below", async ({ page }) => {
+// (a test for each light: all 24 pictures in one took longer than its two minutes, drawn in software)
+for (const [lamp, light] of [["the look's own light", undefined], ["a strong, warm one", { from: 200, high: 25, strength: 2, warmth: 1 }], ["none, and cold", { from: 20, high: 30, strength: 0, warmth: -1 }], ["one from above", { from: 90, high: 90, strength: 1, warmth: 0.5 }]] as const) test(`whatever the light, the place of a lit note's words keeps its color, from the front and from below: ${lamp}`, async ({ page }) => {
   test.setTimeout(120_000);
   await open(page, "slate=system", [{ ...NOTE, text: "Lit" }, { ...NOTE, id: "m", x: 420, text: "Dim" }]);
   const seen: Record<string, number[]> = {};
-  for (const light of [undefined, { from: 200, high: 25, strength: 2, warmth: 1 }, { from: 20, high: 30, strength: 0, warmth: -1 }, { from: 90, high: 90, strength: 1, warmth: 0.5 }]) for (const look of ["day", "dusk", "night"]) for (const tilt of [20, 160]) {
+  for (const look of ["day", "dusk", "night"]) for (const tilt of [20, 160]) {
     await show(page, { frame: SQUARE, turn: 0, tilt, rise: 1, look, light, space: { top: "#0b1030" } }, { lit: ["n"] });
     const data = (await page.screenshot()).toString("base64");
     seen[`${JSON.stringify(light)} ${look} ${tilt}`] = await page.evaluate(async (data) => {
@@ -205,6 +206,7 @@ test("one scene glides into the next, also when Next is pressed on the way: plac
 });
 
 for (const feel of ["smooth", "soft", "swoop"]) test(`a glide that is ${feel} has no jump in it, in place or in speed, also when Next is pressed on the way`, async ({ page }) => {
+  test.setTimeout(120_000);
   await open(page, "slate=talk-system");
   const out = await page.evaluate(async (feel) => {
     const w = window as any, { view } = w.harness, frame = { x: 20, y: -10, width: 1600, height: 1000 };
