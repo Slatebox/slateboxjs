@@ -82,10 +82,10 @@ export function fitOwnLines(node: Node, from?: number): Promise<void> {
 const P: any = Node.prototype;
 for (const name of ["fitHeightToText", "fitTextToNode"]) {
   const before = P[name];
-  P[name] = function (this: any) {
+  P[name] = function (this: any, ...args: any[]) {
     const text = this.textElement?.node;
     const need = text && this.options.lineHeight != null ? wordsNeed(this) : 1 / 0;
-    if (!(need < 1 / 0)) return before.call(this);
+    if (!(need < 1 / 0)) return before.apply(this, args);
     this._byLines = true;
     const align = this.options.textYAlign;
     text.getBBox = () => {
@@ -95,7 +95,7 @@ for (const name of ["fitHeightToText", "fitTextToNode"]) {
       return { x, y: y + (height + 14 - need) * (align === "top" ? 0 : align === "bottom" ? 1 : 0.5), width, height: need - 14 };
     };
     try {
-      return before.call(this);
+      return before.apply(this, args);
     } finally {
       delete text.getBBox;
     }

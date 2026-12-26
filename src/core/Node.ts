@@ -1581,19 +1581,28 @@ export class Node {
   }
 
   /**
+   * Its width and height are meant, so its words do not change them: on a slate with a real size always, and for a note
+   * given solid values unless its words are being typed (`typed`).
+   */
+  public sizeMeant(typed = false): boolean {
+    const o: any = this.options;
+    return !!this.slate?.options?.space3d?.mmPerUnit || (!typed && ["solidKind", "solidThickness", "solidDepth", "solidBase"].some((key) => o[key] != null));
+  }
+
+  /**
    * Grow the node's height so wrapped text fits inside it (Miro-style: nodes
    * grow to fit typed content). Only ever grows — never shrinks — to avoid
    * jumpiness when text is removed. Derived from the text, so it's re-applied on
    * load without needing to be persisted separately. No-op in headless tests
    * where getBBox is unavailable.
    */
-  private fitHeightToText(): void {
-    if (!this.textElement || this.nestedSvg) return;
+  private fitHeightToText(typed = false): void {
+    if (!this.textElement || this.nestedSvg || this.sizeMeant(typed)) return;
     // Growing a custom outline would distort it: its text shrinks to fit instead. A page is the size it says. Words on a
     // page are fitted, and the note grown, by the edit that changes them (design/content.ts), never by being drawn.
     if (this.isCustomShape() || this.options.page || this.options.pageId || this.options.textFit) return;
     const g = this.svgGroup?.node;
-    if (g?.hasAttribute?.(CULLED)) return unculled(g, () => this.fitHeightToText());
+    if (g?.hasAttribute?.(CULLED)) return unculled(g, () => this.fitHeightToText(typed));
     let textHeight = 0;
     try {
       textHeight = (this.textElement.node as any).getBBox?.()?.height || 0;
@@ -2811,7 +2820,7 @@ export class Node {
     this.options.text = text;
     this.renderWrappedText(text);
     this.centerText();
-    this.fitHeightToText();
+    this.fitHeightToText(true);
     // Update accessibility label
     this.label();
     if (changed) {

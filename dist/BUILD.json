@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.3.1",
-  "commit": "5b3588e168755f6282a5a706a8410d308bb9b4c7",
-  "branch": "fix/tests-without-a-graphics-card-1225",
+  "commit": "f13591df28477b13f8c01f488c51226d25bb5214",
+  "branch": "patch/engine-try-1-1225",
   "dirty": false,
-  "builtAt": "2026-12-26T00:38:17.840Z"
+  "builtAt": "2026-12-26T00:15:38.903Z"
 }

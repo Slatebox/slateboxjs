@@ -98,6 +98,9 @@
 
 ### Fixed
 
+- A size that is meant stands: on a slate with a real size, or for a note given solid values (kind, thickness, depth, base),
+  its words do not change its width and height on a load, an undo or redo, a copy or a teammate's page (a wall 8 deep with a
+  name became 38 after an undo). Typing grows such a note only on a slate without a real size. Other notes grow as before.
 - Undo and redo take back this person's own step only, also when others change the slate at that very moment: what the
   room, an agent or a host still draws is laid first, what arrives while the undo is drawn is laid before the room is told,
   and what the person changes themselves after pressing stays on top of it. An undo that changes nothing sends nothing.
