@@ -68,9 +68,12 @@ export class Stage {
   private front: Sheets; private back: Sheets; private on: Sheets;
 
   goal: CameraState; private cast = new Cast(); private wanted: SolidCast | null = null;
-  private moving: { start: number; ms: number; feel?: Feel; /** The share of its time that has gone. */ gone: number; done: () => void } | null = null;
+  private moving: { start: number; ms: number; feel?: Feel; /** The share of its time that has gone. */ gone: number; done: () => void; /** The page's own: how long it has been on its way, in ms. */ clock?: () => number } | null = null;
   /** How far the picture is pulled back in the middle of the move, as a share of its size. */
   swoop = 0;
+  /** Laid on the camera by a page that plays by a clock: degrees round and up, and how much nearer. No part of any move. */
+  sway?: () => readonly number[];
+  private timed = false;
   clock = FOREVER; private last = 0; private shots = 0; opened = false; lookName: string | undefined;
   private readonly keeping: InstanceType<Kit["Pace"]>; private tired = 0; private measured = false; compiled = false; private queue: Promise<unknown> = Promise.resolve(); private counted = 0;
   private reach = { min: [0, 0, 0] as V3, max: [1, 1, 1] as V3 };
@@ -241,7 +244,7 @@ export class Stage {
 
   setCast(to: SolidCast) { this.wanted = { ...to }; }
 
-  shot(to: SolidShot, how: { ms?: number; feel?: Feel } = {}): Promise<void> {
+  shot(to: SolidShot, how: { ms?: number; feel?: Feel; clock?: () => number; sway?: () => readonly number[] } = {}): Promise<void> {
     const { view } = this, turn = ++this.shots;
     if (view.gone || view.dead) return Promise.resolve();
     // There is nothing to see before the first build.
@@ -261,6 +264,8 @@ export class Stage {
     this.moving?.done();
     this.moving = null;
     this.lookName = to.look;
+    this.sway = how.sway;
+    this.timed = Boolean(how.clock);
     // The first one sets out from its own frame, flat.
     if (first) { this.goal = before; this.seat(before, new Cast()); }
     const key = this.keyOf(to, cast.to);
@@ -280,7 +285,7 @@ export class Stage {
     }
     this.measureReach();
     // The page never shows the view before it is drawn.
-    const going = ms <= 0 ? Promise.resolve() : new Promise<void>((done) => { this.moving = { start: 0, ms, feel, gone: 0, done }; });
+    const going = ms <= 0 ? Promise.resolve() : new Promise<void>((done) => { this.moving = { start: 0, ms, feel, gone: 0, done, clock: how.clock }; });
     this.clock = ms <= 0 ? FOREVER : 0;
     this.draw(this.last || performance.now());
     view.root.style.visibility = "";
@@ -313,9 +318,11 @@ export class Stage {
     const far = kind === "lift" && Math.max(Math.abs(Math.log2(at.half / before.half)), Math.hypot(at.x - before.x, at.y - before.y) / before.half) > 0.3;
     // The last step's shadows do not come back for a moment on the way up to a step without any.
     const bare = at.share === 0 && !this.number(N.shadow);
+    // By a clock any second is the same however it is come to: the light on the way up is this step's from the start, not where the last one left it.
+    const dark = this.timed && kind === "lift" && !this.number(N.pool) && !this.number(N.shadow), shone = (i: number) => (i >= N.px && i <= N.off) || (i >= N.look && i < WHOLE && i !== N.look + LOOK_AT.share);
     whole.forEach((goal, i) => {
       const what = WINDOW_OF[i] ?? this.more?.window(i) ?? "room", [from, to] = what === "travel" && far ? [0, windows.travel[1]] : windows[what];
-      if (now || (bare && i === N.look + LOOK_AT.share)) this.whole.set(i, goal); else this.whole.bend(i, t, goal, from * ms, to * ms);
+      if (now || (bare && i === N.look + LOOK_AT.share) || (dark && shone(i))) this.whole.set(i, goal); else this.whole.bend(i, t, goal, from * ms, to * ms);
     });
     if (now) this.whole.set(N.turn, ((at.turn % 360) + 360) % 360);
 
@@ -511,7 +518,8 @@ export class Stage {
   /** Puts every number where it is at the clock, and the light and the camera with them. */
   private pose() {
     const { view, kit, whole, clock } = this, { scene, content } = view, { u } = scene, n = (i: number) => whole.at(i, clock), L = N.look, three = (name: keyof typeof LOOK_AT, into: number[]) => { for (const k of [0, 1, 2]) into[k] = n(L + LOOK_AT[name] + k); };
-    const s = view.camera = { x: n(N.x), y: n(N.y), z: this.more?.high() ?? 0, half: n(N.half) * this.far()[0], turn: n(N.turn), tilt: Math.max(0, n(N.tilt)), lens: Math.max(0, n(N.lens)), rise: n(N.rise), light: n(N.shadow), spread: n(N.spread) };
+    const [round, up, near] = this.sway?.() ?? [0, 0, 0];
+    const s = view.camera = { x: n(N.x), y: n(N.y), z: this.more?.high() ?? 0, half: n(N.half) * this.far()[0] * Math.exp(-near), turn: n(N.turn) + round, tilt: Math.max(0, n(N.tilt) + up), lens: Math.max(0, n(N.lens)), rise: n(N.rise), light: n(N.shadow), spread: n(N.spread) };
     const light = s.light, share = n(L + LOOK_AT.share), key: V3 = [Math.sin(n(N.off) * RAD) * Math.cos(n(N.from) * RAD), Math.sin(n(N.off) * RAD) * Math.sin(n(N.from) * RAD), Math.cos(n(N.off) * RAD)];
     u.uT.value = clock; u.uRise.value = 1; u.uSpread.value = s.spread;
     u.uLight.value = light; u.uRoom.value = n(N.room); u.uPoolOn.value = n(N.pool);
@@ -549,7 +557,7 @@ export class Stage {
     let done: (() => void) | null = null;
     if (moving) {
       moving.start ||= now;
-      moving.gone = Math.max(0, now - moving.start) / moving.ms;
+      moving.gone = Math.max(0, moving.clock ? moving.clock() : now - moving.start) / moving.ms;
       this.clock = moving.ms * pace(moving.feel, moving.gone);
       if (moving.gone >= 1) { this.moving = null; this.clock = FOREVER; done = moving.done; }
     }
@@ -560,7 +568,8 @@ export class Stage {
     const { dataset } = view.root;
     dataset.state = this.moving ? "moving" : "still";
     dataset.tilt = String(Math.round(view.camera.tilt));
-    if (this.moving) view.invalidate(); else if (moving) this.landed();
+    // (a page with a clock says when it has gone on)
+    if (this.moving) { if (!this.timed) view.invalidate(); } else if (moving) this.landed();
     done?.();
   }
 

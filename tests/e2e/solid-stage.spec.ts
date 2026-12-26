@@ -166,6 +166,33 @@ test("something happens: the shadow first, while the camera still looks straight
   expect((await against(page, start, await page.screenshot())).moved).toBeGreaterThan(0.25);
 });
 
+test("by a page's own clock, any moment of a move is one picture however it is come to, and a sway is no part of it", async ({ page }) => {
+  await open(page, "slate=talk-system");
+  // Up from the flat slate, and on to a second place in another light: each made from where it sets out, at its own ms.
+  await page.evaluate(async () => {
+    const w = window as any, { view } = w.harness, frame = { x: 20, y: -10, width: 1600, height: 900 };
+    const flat = { frame, rise: 0 }, one = { frame, rise: 1, tilt: 48, turn: 24 }, two = { frame: { x: 500, y: 200, width: 700, height: 394 }, rise: 1, tilt: 30, turn: -30, look: "night" };
+    await view.prepare(one, {}); await view.prepare(two, {});
+    // (pictures are taken between the frames here, which looks like a slow machine, and that gets smaller shadows for good)
+    view.stage.keeping.add = () => {};
+    let now = 1000;
+    w.byClock = (k: number, ms: number, sway = [0, 0, 0]) => { const [from, to] = [[flat, one], [one, two]][k]; view.cast({}); void view.shot(from, { ms: 0 }); void view.shot(to, { ms: 1500, clock: () => ms, sway: () => sway }); view.draw(now += 16); view.draw(now += 16); return { ...view.camera }; };
+  });
+  // Words are drawn again for the place they stand in, so the edges of their letters may be smoothed another way: patches are compared, all over the picture.
+  const all: Array<[number, number]> = []; for (let x = 20; x < 1440; x += 40) for (let y = 15; y < 810; y += 30) all.push([x, y]);
+  const off = async (a: Buffer, b: Buffer) => (await against(page, a, b, all)).places.filter((p) => p.patch > 6).length;
+  const seen = new Map<string, Buffer>();
+  for (const [k, ms] of [[0, 200], [0, 700], [0, 1500], [1, 400], [1, 900], [1, 1500], [1, 400], [0, 1500], [1, 900], [0, 200], [1, 1500], [0, 700]]) {
+    await page.evaluate(([k, ms]) => (window as any).byClock(k, ms), [k, ms]);
+    const name = `${k} ${ms}`, now = await page.screenshot(), before = seen.get(name);
+    if (before) expect(await off(before, now), name).toBe(0);
+    else { for (const other of seen.values()) expect(await off(other, now), name).toBeGreaterThan(40); seen.set(name, now); }
+  }
+  const [still, swayed, after] = await page.evaluate(() => { const w = window as any; return [w.byClock(1, 1500), w.byClock(1, 1500, [5, 2, 0.1]), w.byClock(1, 1500)]; });
+  expect(swayed.turn - still.turn).toBeCloseTo(5, 6); expect(swayed.tilt - still.tilt).toBeCloseTo(2, 6); expect(swayed.half / still.half).toBeCloseTo(Math.exp(-0.1), 6);
+  expect(after).toEqual(still);
+});
+
 test("a move sends the graphics card a few numbers and nothing else: no picture, no shader, no shape", async ({ page }) => {
   await open(page, "slate=talk-system");
   await lift(page);

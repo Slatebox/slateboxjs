@@ -709,7 +709,10 @@ export interface SolidView {
   /** Layers apart, a way of looking: spread 0 is as drawn, 1 is stacked with clear air between. Ids are layers' ids. */
   setLayers(o: { spread: number; hidden?: string[]; faded?: string[] }): void;
   /** Presenting: frame a place on the slate from an angle. Resolves when it has settled; a newer call takes over from where the last one is. feel: smooth (when not said), soft (sets out quickly, lands slowly), swoop (goes back on the way and comes in again). */
-  shot(to: SolidShot, how?: { ms?: number; feel?: "smooth" | "soft" | "swoop" }): Promise<void>;
+  /** clock: for a page that plays by a time of its own, how many ms this move has been on its way, read at each frame; the page asks for the frames (invalidate), and any moment of a move is the same picture however it is come to. sway: laid on the camera at each frame, also when the move is over: degrees round and up, and how much nearer (a power of e). */
+  shot(to: SolidShot, how?: { ms?: number; feel?: "smooth" | "soft" | "swoop"; clock?: () => number; sway?: () => readonly number[] }): Promise<void>;
+  /** Presenting by a clock: one more frame. */
+  invalidate(): void;
   /** Presenting: who is lit, hidden, flat and floating. Moves with the next shot. */
   cast(to: SolidCast): void;
   /** Builds pictures, shaders and the shadow map for this shot out of sight. false: it cannot be shown; stay flat. */

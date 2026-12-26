@@ -43,6 +43,8 @@
   each in a body of its own (a cylinder as a drum, a drawing in relief, a picture as a card), and set them down on the flat
   slate again. A shot may go round and under the slate and bring its own light and space; notes have their words on both sides,
   and lines and words with nothing under them get paler or darker where such a space would hide them.
+  A page that plays by a clock of its own gives `shot` a `clock` (how long the move has been on its way), so any moment of it is one
+  picture however it is come to, and a `sway` for the camera, and asks for each frame with `invalidate()`.
   A board lies as a plate under its name: a host says where it draws one with a `box` (`x`, `y`, `width`, `height`) on
   `creative` or `boards.<id>`, which is not stored.
   A note that is dragged moves over the floor and keeps its height. Only when the floor is seen nearly edge-on (tilted 78
