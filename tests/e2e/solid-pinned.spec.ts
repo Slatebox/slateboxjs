@@ -4,7 +4,7 @@
 import { expect, test } from "@playwright/test";
 import { Player, type Step } from "../harness/solid-view/player";
 
-test.use({ viewport: { width: 1200, height: 800 }, hasTouch: true, launchOptions: async ({ browserName }, use) => { await use(browserName === "chromium" ? { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {}); } });
+test.use({ viewport: { width: 1200, height: 800 }, hasTouch: true, launchOptions: async ({ browserName }, use) => { await use(browserName === "chromium" ? { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", "--font-render-hinting=none", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {}); } });
 test.skip(({ browserName }) => browserName !== "chromium", "the hands are made with Chrome's own protocol");
 
 const box = (id: string, x: number, y: number, more: object = {}) => ({ id, x, y, w: 180, h: 110, shape: "rectangle", fill: "#12a594", ink: "#ffffff", text: "", ...more });
@@ -143,7 +143,8 @@ test("what stands before a note hides it, also when that note lies over others a
   for (const held of [null, "a"]) for (const tilt of [0, 30, 45, 62, 74, 86]) for (const turn of [0, 20, 90, 200, 320]) for (const half of [200, 500, 1400]) {
     const { read, out }: { read: number; out: Record<string, number> } = await page.evaluate(([held, tilt, turn, half]) => {
       const { harness: { view }, play } = window as any;
-      view.setPeers(held ? [{ id: "p1", name: "Ada", color: "#ff0000", cursor: { x: -9000, y: 0 }, drag: { ids: [held], dx: 0, dy: 0 } }] : []);
+      // (black: her frame round the note has a white rim, and red smoothed into white is the color of the tall note)
+      view.setPeers(held ? [{ id: "p1", name: "Ada", color: "#000000", cursor: { x: -9000, y: 0 }, drag: { ids: [held], dx: 0, dy: 0 } }] : []);
       view.camera = { ...view.camera, tilt, turn, half, x: 160, y: -120, z: 20 };
       view.content.place();
       return play.strangers();

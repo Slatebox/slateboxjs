@@ -1,11 +1,12 @@
 // Presenting in 3D as it is drawn (src/solid/view/solid-stage.ts), on the real engine in a worker, with the clock in the test's hands.
 import { expect, test, type Page } from "@playwright/test";
+import { GRAPHICS_REMARK } from "../harness/solid-view/graphics-remark";
 
-// One pixel to a pixel of the page: places are read from pictures of it.
-test.use({ viewport: { width: 1440, height: 810 }, deviceScaleFactor: 1, launchOptions: async ({ browserName }, use) => { await use(browserName === "chromium" ? { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {}); } });
+// One pixel to a pixel of the page: places are read from pictures of it. Letters are smoothed in grays, as in 3D: Chromium on Linux gives those of a page colored edges, on a Mac it does not.
+test.use({ viewport: { width: 1440, height: 810 }, deviceScaleFactor: 1, launchOptions: async ({ browserName }, use) => { await use(browserName === "chromium" ? { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", "--font-render-hinting=none", "--disable-lcd-text", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {}); } });
 
 const open = async (page: Page, query: string) => {
-  page.on("console", (message) => { if (/shader|webgl/i.test(message.text()) && message.type() !== "info") wrong.push(message.text().slice(0, 300)); });
+  page.on("console", (message) => { if (/shader|webgl/i.test(message.text()) && message.type() !== "info" && !GRAPHICS_REMARK.test(message.text())) wrong.push(message.text().slice(0, 300)); });
   await page.goto(`/tests/harness/solid-view/index.html?bare&present&wait&${query}`);
   await page.waitForFunction(() => (window as any).harness?.ready);
   await page.evaluate((dark) => { const { harness } = window as any; if (dark) harness.slate = { ...harness.slate, options: { ...harness.slate.options, containerStyle: { backgroundColor: "#0b1030" } } }; harness.mount().invalidate = () => {}; }, /&dark/.test(query));
@@ -27,10 +28,8 @@ const against = (page: Page, a: Buffer, b: Buffer, places: Array<[number, number
 
 test.describe("the first frame is the flat slate", () => {
   const whole = { x: 0, y: 0, width: 1360, height: 765 };
-  for (const [name, query, frame] of [
-    ["a system map", "talk-system", { x: 20, y: -10, width: 1600, height: 900 }], ["a roadmap with drawn shapes", "talk-roadmap", { x: -200, y: -680, width: 2400, height: 1350 }], ["a part with holes", "talk-part", { x: 180, y: 30, width: 1280, height: 720 }],
-    ["long words", "long-words", whole], ["pictures", "pictures", { ...whole, width: 1520, height: 855 }], ["a gradient behind it all", "gradient", whole], ["frames with notes in them", "system-in-layers", { x: -60, y: -60, width: 1920, height: 1080 }], ["a turned view", "talk-system&roll", { x: 20, y: -10, width: 1600, height: 900 }],
-  ] as const) for (const [size, width, height] of [["wide", 1440, 810], ["a phone", 390, 844]] as const) test(`${name}, ${size}`, async ({ page }) => {
+  /** The first frame of a slate in 3D against the flat slate: how much of it is the same, and what is off. */
+  const compare = async (page: Page, query: string, frame: { x: number; y: number; width: number; height: number }, width: number, height: number) => {
     await page.setViewportSize({ width, height });
     await open(page, `slate=${query}&two`);
     const roll = query.endsWith("&roll") ? 12 : 0, tall = (frame.width * height) / width, view = { ...frame, y: frame.y - (tall - frame.height) / 2, height: tall };
@@ -58,12 +57,29 @@ test.describe("the first frame is the flat slate", () => {
     let first = three;
     if (roll) { await page.evaluate(() => { document.getElementById("two")!.style.visibility = "hidden"; document.getElementById("host")!.style.visibility = "visible"; }); first = await page.screenshot(keep("first")); }
     const inside = roll ? middles.filter(([x, y]: number[]) => x > width * 0.31 && x < width * 0.69 && y > height * 0.31 && y < height * 0.69) : middles;
-    const { near, far, places } = await against(page, first, two, inside);
+    return against(page, first, two, inside);
+  };
+  for (const [name, query, frame] of [
+    ["a system map", "talk-system", { x: 20, y: -10, width: 1600, height: 900 }], ["a roadmap with drawn shapes", "talk-roadmap", { x: -200, y: -680, width: 2400, height: 1350 }], ["a part with holes", "talk-part", { x: 180, y: 30, width: 1280, height: 720 }],
+    ["long words", "long-words", whole], ["pictures", "pictures", { ...whole, width: 1520, height: 855 }], ["a gradient behind it all", "gradient", whole], ["frames with notes in them", "system-in-layers", { x: -60, y: -60, width: 1920, height: 1080 }], ["a turned view", "talk-system&roll", { x: 20, y: -10, width: 1600, height: 900 }],
+  ] as const) for (const [size, width, height] of [["wide", 1440, 810], ["a phone", 390, 844]] as const) test(`${name}, ${size}`, async ({ page }) => {
+    const { near, far, places } = await compare(page, query, frame, width, height);
     console.log(`first frame, ${name}, ${size}: ${(near * 100).toFixed(2)}% within 8, ${(far * 100).toFixed(2)}% over 48, ${places.filter((p) => p.patch > 8).length} of ${places.length} middles off`);
     test.info().annotations.push({ type: "difference", description: JSON.stringify({ near, far }) });
     expect(near).toBeGreaterThanOrEqual(0.96);
     expect(far).toBeLessThan(0.01);
     expect(places.filter((p) => p.patch > 8)).toEqual([]);
+  });
+
+  // What the comparison is for: words that stand one pixel off in 3D are noticed, on every system.
+  for (const by of [-1, 1]) test(`words one pixel too ${by < 0 ? "high" : "low"} in 3D are not the flat slate`, async ({ page }) => {
+    await page.addInitScript((off) => {
+      const write = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...rest) { write.call(this, text, x, y + off, ...rest); };
+    }, (by * whole.width) / 1440);
+    const { near, far } = await compare(page, "long-words", whole, 1440, 810);
+    console.log(`first frame, words ${by} pixel off: ${(near * 100).toFixed(2)}% within 8, ${(far * 100).toFixed(2)}% over 48`);
+    expect(far).toBeGreaterThan(0.01);
   });
 });
 
@@ -173,12 +189,14 @@ test("a move sends the graphics card a few numbers and nothing else: no picture,
   const sent = await page.evaluate(async () => {
     const w = window as any, { view } = w.harness, gl = view.scene.renderer.getContext(), sent: string[] = [];
     for (const name of ["texImage2D", "texSubImage2D", "texStorage2D", "bufferData", "bufferSubData", "createTexture", "createBuffer", "createProgram", "compileShader", "linkProgram", "createFramebuffer", "renderbufferStorageMultisample"]) { const own = gl[name].bind(gl); gl[name] = (...args: any[]) => { sent.push(name); return own(...args); }; }
+    const done = (await import("/tests/harness/solid-view/spare.ts" as any)).spare(gl);
     for (let u = 0; u <= 1.001; u += 0.02) w.at(u);
     const lift = sent.splice(0);
     // The way back was drawn already as well.
     w.play({ frame: w.flat, rise: 0 });
     sent.splice(0);
     for (let u = 0; u <= 1.001; u += 0.02) w.at(u);
+    done();
     return { lift, settle: sent };
   });
   expect(sent).toEqual({ lift: [], settle: [] });
