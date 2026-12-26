@@ -427,6 +427,11 @@ export declare class Node {
     private baselineLines;
     private wrapTextToWidth;
     /**
+     * Its width and height are meant, so its words do not change them: on a slate with a real size always, and for a note
+     * given solid values unless its words are being typed (`typed`).
+     */
+    sizeMeant(typed?: boolean): boolean;
+    /**
      * Grow the node's height so wrapped text fits inside it (Miro-style: nodes
      * grow to fit typed content). Only ever grows — never shrinks — to avoid
      * jumpiness when text is removed. Derived from the text, so it's re-applied on
