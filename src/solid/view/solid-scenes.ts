@@ -186,7 +186,7 @@ export class Scenes implements SolidScenes {
     const at = stage.stateOf({ ...to, rise: stage.goal.rise, spread: stage.goal.spread }), all = Array.from(whole.b.subarray(0, WHOLE)), k = N.look + LOOK_AT.floor;
     [at.x, at.y, at.half, at.turn, at.tilt, at.lens].forEach((value, i) => { all[i] = value; });
     this.whole(all, at, { floor: all.slice(k, k + 3) } as unknown as StageLook);
-    stage.goal = at; stage.swoop = 0; stage.sway = undefined;
+    stage.goal = at; stage.swoop = 0; stage.how = {};
     all.forEach((value, i) => { if (i < N.spread || i === N.from || i === N.off || i >= WHOLE) whole.set(i, value); });
     this.put(M.edge, SIDE);
     view.invalidate();

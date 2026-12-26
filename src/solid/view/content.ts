@@ -85,6 +85,8 @@ export class Content {
   ends = new Map<string, { from: string; to: string; label?: string; share: number; size: number; /** 1: dashes, 2: dots. */ dash?: number }>();
   drawnLines: Array<{ line: SolidLine; ghost: boolean; cut?: Cut; length: number; dash?: number }> = [];
   private readonly polygons = new WeakMap<object, P[]>();
+  /** Notes whose words the page writes itself (cast's quiet): they are left out. */
+  quiet?: readonly string[];
   readonly words: Atlas;
   readonly fills: Atlas;
   readonly pictures: Pictures;
@@ -709,7 +711,7 @@ export class Content {
         if (entry.ghost && sameWords(this.notes.get(id), one)) continue;
         const { look } = one, pad = 3, w = said.box.w + 2 * pad, h = said.box.h + 2 * pad, name = `${entry.key}\n${id}`, scale = near(w + h);
         if (this.plain && (said.box.h / said.lines.length) * scale < READABLE) continue;
-        words.push({ key: name, mark: `${this.fonts}${JSON.stringify(said)}`, w, h, scale, paint: (pen) => { pen.translate(pad - said.box.x, pad - said.box.y); drawWords(pen, said); } });
+        if (!this.quiet?.includes(id)) words.push({ key: name, mark: `${this.fonts}${JSON.stringify(said)}`, w, h, scale, paint: (pen) => { pen.translate(pad - said.box.x, pad - said.box.y); drawWords(pen, said); } });
         // The middle of the words, turned with the note about the note's own middle.
         const dx = said.box.x + said.box.w / 2 - look.w / 2, dy = said.box.y + said.box.h / 2 - look.h / 2, r = (look.angle * Math.PI) / 180;
         const lies = part && !entry.ghost ? this.clear(part, look, { x: dx, y: dy, w: w / 2, h: h / 2 }) : { x: dx, y: dy, k: 1 };
