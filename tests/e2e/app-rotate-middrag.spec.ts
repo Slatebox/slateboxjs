@@ -67,7 +67,8 @@ async function waitForPlugs(page: Page, id: string) {
 }
 
 async function grip(page: Page, selector: string) {
-  const handle = page.locator("#slateCanvas > svg " + selector).filter({visible:true}).first();
+  // The editor moves its root SVG into the camera layer after the first pointer gesture.
+  const handle = page.locator(":is(#slateCanvas > svg, #slateCanvas > .sb-gpu-camera > svg) " + selector).filter({visible:true}).first();
   await expect(handle).toBeVisible();
   return handle.evaluate(el => {
     const poly = el as SVGPolylineElement;
