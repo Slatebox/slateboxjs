@@ -22,3 +22,5 @@ flowchart LR
 As of Slatebox/slateboxjs @ fa01a13.
 
 Workshop boards: Handles calendars, hiring, launch and release plans, numbers, budgets and runway scheduling. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
+
+Icons from Noun Project (public domain): Server by YOSHA.
