@@ -1,14 +1,17 @@
-%% slatebox:f70be4c5ed rev:11 hash:b237d315ca76136c
+%% slatebox:f70be4c5ed rev:13 hash:f9802d0992e6806b
 %% Modules: Workshop boards
-%% As of Slatebox/slateboxjs @ fa01a13
-%% Workshop boards: Handles calendars, hiring, launch and release plans, numbers, budgets and runway scheduling. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
+%% As of Slatebox/slateboxjs @ 8aba174
+%% Workshop boards: Provides the learning boards, their hooks, axis and scale handling, layer animation, and underlying learning model. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
 %% Icons from Noun Project (public domain): Server by YOSHA.
 flowchart LR
   subgraph ga_kpq3pzfnnvpw["Workshop boards"]
-    ga_6huqkfl5nj4i("Core workshop boards<br>Calendars, hiring, launch, numbers and plans")
-    ga_7pxlvu3i4nfg("Release<br>Release plan display and logic")
-    ga_tfhtdtv3ria3("Learn<br>Learning rules and tally counting")
+    ga_6huqkfl5nj4i("Core<br>Boards, animation, scheduling and tallying…")
+    ga_inb3qfxykjra("Axis<br>Axis and scale handling")
+    ga_tfhtdtv3ria3("Learn<br>Learning boards, hooks, rules and model")
   end
+  ga_6huqkfl5nj4i <-->|"uses"| ga_inb3qfxykjra
+  ga_inb3qfxykjra <-->|"uses"| ga_tfhtdtv3ria3
+  ga_tfhtdtv3ria3 <-->|"uses"| ga_6huqkfl5nj4i
   click ga_6huqkfl5nj4i "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
-  click ga_7pxlvu3i4nfg "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
+  click ga_inb3qfxykjra "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
   click ga_tfhtdtv3ria3 "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
