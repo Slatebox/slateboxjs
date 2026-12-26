@@ -45,6 +45,10 @@
   and lines and words with nothing under them get paler or darker where such a space would hide them.
   A page that plays by a clock of its own gives `shot` a `clock` (how long the move has been on its way), so any moment of it is one
   picture however it is come to, and a `sway` for the camera, and asks for each frame with `invalidate()`.
+  For such a page `scenes()` has `timed()`, a file of its own: a cast may then say what `comes` inside a shot (a note appears, gets
+  up, comes into the light, or is moved there by hand) and whose words the page writes itself (`quiet`), and lights are seen: a
+  glow, a shaft that falls through a hole, a beam that sweeps over the slate. It says where a place on the slate is on the screen
+  and how high a note is, and calls the page after each frame, for what is drawn over it.
   A board lies as a plate under its name: a host says where it draws one with a `box` (`x`, `y`, `width`, `height`) on
   `creative` or `boards.<id>`, which is not stored.
   A note that is dragged moves over the floor and keeps its height. Only when the floor is seen nearly edge-on (tilted 78

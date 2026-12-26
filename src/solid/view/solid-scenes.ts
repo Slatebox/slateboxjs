@@ -168,6 +168,9 @@ export class Scenes implements SolidScenes {
   }
   private frame(s: CameraState) { const { width, height } = this.stage.view.screen, tall = 2 * s.half, wide = (tall * width) / Math.max(1, height); return { x: s.x - wide / 2, y: -s.y - tall / 2, width: wide, height: tall, z: s.z }; }
 
+  /** For a page with a clock of its own: a file of its own. */
+  timed() { return import("./solid-timed").then(({ Timed }) => new Timed(this.stage).begin(), () => null); }
+
   // ─── By hand ───────────────────────────────────────────────────────
 
   now(): SolidShot {

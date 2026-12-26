@@ -5,6 +5,7 @@ import { Cast } from "../../src/solid/view/stage/cast";
 import { GLOW, STAGE_FLOOR, stageAnswers, stageUnder } from "../../src/solid/view/stage/glsl";
 import { LOOK_AT, LOOK_SIZE, LOOKS, lookFor, numbersOf } from "../../src/solid/view/stage/looks";
 import { back, backSpeed, LENGTH, pace, place, rate, speed, Tracks, WINDOWS, type Kind } from "../../src/solid/view/stage/windows";
+import { paced } from "../../src/solid/view/solid-timed";
 import { LINES, SKIN, STICKS } from "../../src/solid/view/bodies/glsl";
 import { BORDER_V, EDGE_V, FLOOR_F, FLOOR_V, HEM_V, LINE_V, SOLID_F, SOLID_V, STICKER_F, STICKER_V } from "../../src/solid/view/scene";
 
@@ -115,5 +116,13 @@ describe("the stage's shaders", () => {
     expect(SKIN.vertex(SOLID_V)).toContain("attribute vec2 pic, rim;"); expect(SKIN.fragment(SOLID_F)).toContain("vec3 studio("); expect(STICKS.vertex(STICKER_V)).toContain("kind == 3."); expect(STICKS.fragment(STICKER_F)).toContain("LIT_WORDS(c)"); expect(LINES.edges(EDGE_V)).toContain("noteAt(item, 9)"); expect(LINES.border(BORDER_V)).toContain("1. - uLight : 1.");
     expect(() => GLOW.vertex("void main() {}")).toThrow(/does not fit/);
     for (const name of ["placeAt", "inkAt", "fillAt", "hemAt", "endsOf", "litAt", "edgeAt", "LIT_V", "LINE_LIT"]) expect(stageAnswers(1024).vertex).toMatch(new RegExp(`(\\bvec[34]|void|#define) ${name}\\(`));
+  });
+});
+
+describe("a page's own clock", () => {
+  it("knows a soft move's time as the stage has it", () => {
+    for (const at of [0, 100, 450, 999, 1000]) expect(paced(1000, true, at)).toBeCloseTo(1000 * pace("soft", at / 1000), 9);
+    expect(paced(1000, false, 450)).toBe(450);
+    expect(paced(1000, true, 1800)).toBe(1800);
   });
 });

@@ -59,7 +59,7 @@ interface Standing { role: Role; foot: number; tall: number }
 export class Stage {
   readonly whole = new Tracks(WHOLE + MORE);
   readonly order = { N, LOOK_AT, WHOLE };
-  private notes = new Tracks(0); private links = new Tracks(0);
+  notes = new Tracks(0); private links = new Tracks(0);
   /** By note: when a link's light wakes it (0: it does not) and how long that takes. By line: the way the light runs. */
   private wakes = new Float64Array(0); private wakeLong = new Float64Array(0); private ways: number[] = [];
   private notesTable: DataTexture | null = null; private linksTable: DataTexture | null = null;
@@ -67,8 +67,8 @@ export class Stage {
   /** On screen, and for the next step; `on` is the one being drawn. */
   private front: Sheets; private back: Sheets; private on: Sheets;
 
-  goal: CameraState; private cast = new Cast(); private wanted: SolidCast | null = null;
-  private moving: { start: number; ms: number; feel?: Feel; /** The share of its time that has gone. */ gone: number; done: () => void; /** The page's own: how long it has been on its way, in ms. */ clock?: () => number } | null = null;
+  goal: CameraState; cast = new Cast(); private wanted: SolidCast | null = null;
+  moving: { start: number; ms: number; feel?: Feel; /** The share of its time that has gone. */ gone: number; done: () => void; /** The page's own: how long it has been on its way, in ms. */ clock?: () => number } | null = null;
   /** How far the picture is pulled back in the middle of the move, as a share of its size. */
   swoop = 0;
   /** Laid on the camera by a page that plays by a clock: degrees round and up, and how much nearer. No part of any move. */
@@ -240,7 +240,7 @@ export class Stage {
   stateOf = (to: SolidShot): CameraState => { const at = { ...this.kit.FLAT, ...this.kit.lookAt(to.frame, this.view.screen), ...this.kit.angleOf(to), ...(to.shadow === false && { share: 0 }) }; return this.more?.state(to, at) ?? at; };
   private flatOf = (at: CameraState): CameraState => ({ ...at, turn: 0, tilt: 0, lens: 0, rise: 0, light: 0, spread: 0 });
   private calm = () => Boolean(this.view.options.presenting?.calm);
-  private keyOf = (to: SolidShot, cast: SolidCast) => JSON.stringify([this.counted, to.frame, to.tilt ?? 0, to.lens ?? 0, to.spread ?? 0, to.rise ?? 1, cast.up, cast.hidden, this.view.screen, this.more && to.turn]);
+  private keyOf = (to: SolidShot, cast: SolidCast) => JSON.stringify([this.counted, to.frame, to.tilt ?? 0, to.lens ?? 0, to.spread ?? 0, to.rise ?? 1, cast.up, cast.hidden, cast.quiet, this.view.screen, this.more && to.turn]);
 
   setCast(to: SolidCast) { this.wanted = { ...to }; }
 
@@ -312,7 +312,7 @@ export class Stage {
   }
 
   /** Sends everything on its way to a state and a cast. With no time it is there. */
-  private set(at: CameraState, cast: Cast, kind: Kind, ms: number, before: CameraState) {
+  set(at: CameraState, cast: Cast, kind: Kind, ms: number, before: CameraState) {
     const { content } = this.view, { entries } = content, windows = WINDOWS[kind], t = this.clock, whole = this.wholeOf(at, cast), now = ms <= 0;
     // A long way in is one swoop with the lift: the travel does not wait for the light.
     const far = kind === "lift" && Math.max(Math.abs(Math.log2(at.half / before.half)), Math.hypot(at.x - before.x, at.y - before.y) / before.half) > 0.3;
@@ -388,7 +388,7 @@ export class Stage {
   }
 
   /** The notes' and lines' numbers, to the graphics card: once at a press, a few thousand bytes. */
-  private send() {
+  send() {
     if (this.bodies) this.bodies.px = this.on.px ?? 1;
     const { view, kit, notes, links } = this, { content, scene } = view, { entries, index } = content, rows = (count: number) => Math.max(1, Math.ceil(count / kit.ROW));
     const table = (old: DataTexture | null, count: number) => { if (old && old.image.height >= rows(count)) return old; old?.dispose(); return scene.numbers(rows(count)); };
@@ -495,13 +495,14 @@ export class Stage {
     this.more?.places(sheets.places, stickers);
     sheets.key = key;
   }
-  private toDraw = (size: Parameters<Bodies["toDraw"]>[0]): ToDraw => (this.bodies ?? this.view.content).toDraw(size);
+  /** Words the page writes itself (quiet) are left out. */
+  private toDraw = (size: Parameters<Bodies["toDraw"]>[0], { to: { quiet } }: Cast): ToDraw => { const todo = (this.bodies ?? this.view.content).toDraw(size); return quiet ? { ...todo, words: todo.words.filter(({ key }) => !quiet.includes(key.split("\n")[1])) } : todo; };
   /** Where the slate lies flat before or after this. */
   private lies(at: CameraState): number { const flat = at.rise > 0 && this.opened && !this.goal.rise ? this.goal : at, px = 1 / this.kit.unitsPerPixel(flat, this.view.screen); if (this.bodies && (!flat.rise || !this.opened)) this.bodies.px = px; return this.bodies?.px ?? px; }
   /** All of it now, for a shot nobody prepared. */
   private paint(sheets: Sheets, key: string, states: CameraState[], cast: Cast, ratio?: number) {
     sheets.px = this.lies(states[0]);
-    const todo = this.toDraw(this.sizes(states, [cast, this.cast], ratio));
+    const todo = this.toDraw(this.sizes(states, [cast, this.cast], ratio), cast);
     this.fill(sheets, todo);
     this.lay(sheets, todo, key);
   }
@@ -516,7 +517,7 @@ export class Stage {
   // ─── Drawing ───────────────────────────────────────────────────────
 
   /** Puts every number where it is at the clock, and the light and the camera with them. */
-  private pose() {
+  pose() {
     const { view, kit, whole, clock } = this, { scene, content } = view, { u } = scene, n = (i: number) => whole.at(i, clock), L = N.look, three = (name: keyof typeof LOOK_AT, into: number[]) => { for (const k of [0, 1, 2]) into[k] = n(L + LOOK_AT[name] + k); };
     const [round, up, near] = this.sway?.() ?? [0, 0, 0];
     const s = view.camera = { x: n(N.x), y: n(N.y), z: this.more?.high() ?? 0, half: n(N.half) * this.far()[0] * Math.exp(-near), turn: n(N.turn) + round, tilt: Math.max(0, n(N.tilt) + up), lens: Math.max(0, n(N.lens)), rise: n(N.rise), light: n(N.shadow), spread: n(N.spread) };
@@ -604,7 +605,7 @@ export class Stage {
     if (!(await this.ready()) || off() || this.tired > 2) return false;
     if (free(to)) { await this.scenes(); if (off()) return false; }
     // Asking for them is what fetches them.
-    const at = this.stateOf(to), flat = this.flatOf(at), all = () => this.toDraw(this.sizes([at, flat, ...(this.opened ? [this.goal] : [])], [cast, cast, this.cast]));
+    const at = this.stateOf(to), flat = this.flatOf(at), all = () => this.toDraw(this.sizes([at, flat, ...(this.opened ? [this.goal] : [])], [cast, cast, this.cast]), cast);
     all();
     await this.pictures();
     if (off()) return false;
@@ -658,7 +659,7 @@ export class Stage {
     return best;
   }
 
-  private kept: { whole: Tracks; notes: Tracks; links: Tracks; wakes: Float64Array; wakeLong: Float64Array; ways: number[]; goal: CameraState; cast: Cast; lookName?: string; clock: number; camera: CameraState } | null = null;
+  kept: { whole: Tracks; notes: Tracks; links: Tracks; wakes: Float64Array; wakeLong: Float64Array; ways: number[]; goal: CameraState; cast: Cast; lookName?: string; clock: number; camera: CameraState } | null = null;
   /** Draws a state as it would be, out of sight: before the page shows any of it, restore() draws what is on screen again. */
   private rehearse(at: CameraState, cast: Cast, sheets: Sheets, show = true) {
     const { view, whole, notes, links, wakes, wakeLong, ways, goal, clock, lookName } = this;

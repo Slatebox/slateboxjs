@@ -663,7 +663,24 @@ export interface SolidScenes {
   now(): SolidShot;
   /** Follows a hand: the camera, the light and the space are there at the next frame. Nothing is drawn again and nothing is sent but a few numbers. End with a shot(); where a hand stops is the page's to say. */
   hand(to: SolidShot): void;
+  /** For a page that plays by a clock of its own (shot's `clock`): what comes inside a shot, and light that is seen. null: there is none to be had. */
+  timed(): Promise<SolidTimed | null>;
 }
+/** One light that is seen, at one moment. place: x, y and height, in the slate's units; strength: 0 to 1 and a little over. glow: a ball of light, r wide. shaft: light that falls, `long` down from its place. beam: one that sweeps over the slate, turned so many degrees, `long` away, `fall` down on the way, `wide` at its end. */
+export interface SolidLamp { kind: "glow" | "shaft" | "beam"; place: readonly number[]; strength: number; r?: number; long?: number; wide?: number; fall?: number; turn?: number; /** What stands in front of a glow hides it. */ behind?: boolean }
+/** What a shot's cast says of `comes` and `quiet` is played from the moment there is one. */
+export interface SolidTimed {
+  /** The lights of the moment, asked for at each frame. */
+  lights(now: () => readonly SolidLamp[]): void;
+  /** Called after each frame has its camera: for what the page draws over it. */
+  onFrame(call: () => void): void;
+  /** Where a place on the slate is on the screen now, in pixels. */
+  at(x: number, y: number, z?: number): { x: number; y: number };
+  /** How high the top of a note is now, in the slate's units; 0: there is no such note. */
+  top(noteId: string): number;
+}
+/** What is not there when a shot sets out: from when on it comes, and how long that takes, in ms after the shot set out. */
+export interface SolidComing { ids: string[]; at: number; ms: number; /** stand: it gets up as it comes. light: it is there, and comes into the light. move: it is there, `by` so far (x, y) from its place, and goes there. */ how?: "stand" | "light" | "move"; by?: readonly number[] }
 
 /** Who is in the light while presenting. Used by the next shot(), and kept until it is set again. */
 export interface SolidCast {
@@ -683,6 +700,10 @@ export interface SolidCast {
   stand?: string[];
   /** The heights are numbers: nothing is `low` or `up`, and at every moment of a move all notes, hidden ones too, have the same share of their own. */
   exact?: boolean;
+  /** By a page's own clock (SolidTimed): what comes inside this shot. */
+  comes?: SolidComing[];
+  /** Notes whose words the page writes itself: not drawn. */
+  quiet?: string[];
 }
 
 /** Room to leave at the sides of the screen, in pixels. */
