@@ -1,0 +1,40 @@
+%% slatebox:5fce1aff88 rev:43 hash:c4d3b29b404d0c5e
+%% Containers: Team whiteboard engine
+%% As of Slatebox/slateboxjs @ fa01a13
+%% Not drawn: tooling, tests and build files; services seen only once; more links between these parts.
+%% Icons from Noun Project (public domain): Cursor by Cagri Yurtbasi, Package by zahrotul fuadah, Paint Brush by Kurt Rasos, Puzzle by CRUIZY GRAPHIC, code by BlockSurvey, group by Icons8, website by Selot Lo.
+flowchart LR
+  ga_s577qz22elfp["Developers"]
+  subgraph ga_xb26gvrjbf5k["Team whiteboard engine"]
+    ga_2aff4q4ipipa["Board features<br>5 components"]
+    ga_4aclbwwbnkjs["Core foundation<br>8 components"]
+    ga_b25uzq3cxcx4["Display and stage<br>10 components"]
+    ga_bhvgocob3vqf[/"Shape and key handling<br>5 components"/]
+    ga_ck6jiaw2gd66["Drawing tools"]
+    ga_gyrbw54soqng("Design tools<br>5 components")
+    ga_ppt3tvy3cn5y("Writing tools<br>5 components")
+    ga_tknkfh2dvxdi["Main entry point<br>9 components"]
+    ga_wacdoyqydfut[/"Main actions<br>5 components"/]
+    ga_yzfai3hcxpxl["Workshop areas<br>12 components"]
+  end
+  ga_2aff4q4ipipa -->|"uses"| ga_yzfai3hcxpxl
+  ga_4aclbwwbnkjs <-->|"uses"| ga_ppt3tvy3cn5y
+  ga_b25uzq3cxcx4 -->|"uses"| ga_4aclbwwbnkjs
+  ga_b25uzq3cxcx4 -->|"uses"| ga_tknkfh2dvxdi
+  ga_bhvgocob3vqf <-->|"uses"| ga_wacdoyqydfut
+  ga_ck6jiaw2gd66 -->|"uses"| ga_wacdoyqydfut
+  ga_gyrbw54soqng -->|"uses"| ga_bhvgocob3vqf
+  ga_gyrbw54soqng <-->|"uses"| ga_tknkfh2dvxdi
+  ga_s577qz22elfp -->|"import it [npm]"| ga_tknkfh2dvxdi
+  ga_tknkfh2dvxdi -->|"uses"| ga_bhvgocob3vqf
+  ga_yzfai3hcxpxl -->|"uses"| ga_tknkfh2dvxdi
+  click ga_2aff4q4ipipa "https://app.slatebox.com/canvas/163866e85d" _blank
+  click ga_4aclbwwbnkjs "https://app.slatebox.com/canvas/5388d495ef" _blank
+  click ga_b25uzq3cxcx4 "https://app.slatebox.com/canvas/dd33e68ea1" _blank
+  click ga_bhvgocob3vqf "https://app.slatebox.com/canvas/b96fbcd2e9" _blank
+  click ga_ck6jiaw2gd66 "https://github.com/Slatebox/slateboxjs/tree/main/src" _blank
+  click ga_gyrbw54soqng "https://app.slatebox.com/canvas/039a73235d" _blank
+  click ga_ppt3tvy3cn5y "https://app.slatebox.com/canvas/53fd91f58d" _blank
+  click ga_tknkfh2dvxdi "https://app.slatebox.com/canvas/c795534836" _blank
+  click ga_wacdoyqydfut "https://app.slatebox.com/canvas/a3e0748768" _blank
+  click ga_yzfai3hcxpxl "https://app.slatebox.com/canvas/1d86eb9d25" _blank
