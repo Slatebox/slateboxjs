@@ -1,12 +1,12 @@
-<!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS". Change the code or the slates, not this file: the next update replaces it. -->
+<!-- Kept by Slatebox (Living architecture) from the slates of "Drawing canvas engine". Change the code or the slates, not this file: the next update replaces it. -->
 
-Up: [Workshops and darkroom code](../components/workshops-and-darkroom-code.md)
+Up: [Workshop tools](../components/workshop-tools.md)
 
-Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › [Workshops and darkroom code](../components/workshops-and-darkroom-code.md) › Workshop boards modules
+Path: [Drawing canvas engine](../README.md) › [Containers](../containers.md) › [Workshop tools](../components/workshop-tools.md) › Workshop boards modules
 
 # Workshop boards: modules
 
-Contains moon gallery, native map and release plan boards plus the darkroom with fit lanes and entry.
+Collects gallery, map, release and darkroom boards with fit-lane layout and the workshops entry point.
 
 [Open the live slate](https://app.slatebox.com/canvas/f70be4c5ed): click through, drill in and change it on the canvas.
 
@@ -27,8 +27,8 @@ flowchart LR
   ga_tfhtdtv3ria3 <-->|"uses"| ga_6huqkfl5nj4i
 ```
 
-As of Slatebox/slateboxjs @ 44b3873.
+As of Slatebox/slateboxjs @ 064df04.
 
-Workshop boards: Contains moon gallery, native map and release plan boards plus the darkroom with fit lanes and entry. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
+Workshop boards: Collects gallery, map, release and darkroom boards with fit-lane layout and the workshops entry point. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
 
 Icons from Noun Project (public domain): Server by YOSHA.
