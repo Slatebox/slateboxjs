@@ -1,51 +1,50 @@
-<!-- Kept by Slatebox (Living architecture) from the slates of "Drawing canvas engine". Change the code or the slates, not this file: the next update replaces it. -->
+<!-- Kept by Slatebox (Living architecture) from the slates of "Team whiteboard engine". Change the code or the slates, not this file: the next update replaces it. -->
 
-Up: [Main public interface](../components/main-public-interface.md)
+Up: [Main entry point](../components/main-entry-point.md)
 
-Path: [Drawing canvas engine](../README.md) › [Containers](../containers.md) › [Main public interface](../components/main-public-interface.md) › Camera and navigation modules
+Path: [Team whiteboard engine](../README.md) › [Containers](../containers.md) › [Main entry point](../components/main-entry-point.md) › Camera and navigation modules
 
 # Camera and navigation: modules
 
-Implements ink and artwork drawing, shape registries, line layers, path geometry and line ends.
+Provides editor interactions, connectors, drag policy, multi-selection and resize and rotate controls.
 
 [Open the live slate](https://app.slatebox.com/canvas/3819089c20): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
   subgraph ga_a5kufpwn7kwy["Camera and navigation"]
-    ga_3bvjqlmq67ew["Core editing tools<br>Tools, nodes, relationships and pan-zoom"]
-    ga_4rsorzijl5wd("Coordinate readout<br>Coordinate display, lazily loaded")
-    ga_aatphrqdojpl("Solid keep and mark<br>Solid keep and marking state")
-    ga_baz4rrbnb3hl("Collaboration room links<br>Shared collaboration room links")
-    ga_fsmhxyaedvoy("Artwork<br>Artwork drawing implementation")
-    ga_gdfdgrf5b7qn("Slate lines and parts<br>Lines, parts and operations")
-    ga_lfq4xxfqxlz7("Note<br>Note defaults and settling")
-    ga_oeqelntranam["+4 more folders"]
-    ga_owvx2vn3raf2("Own lines and steps<br>Own lines and steps")
-    ga_revq4uflmqum("Paint<br>Paint handling, lazily loaded")
-    ga_ua6r34sndydz("Path<br>Path geometry and effects")
-    ga_xm6fuywl3atj("Line<br>Line tool, layers and ends")
+    ga_3b4xgeggid2h("Group rotation<br>Rotating grouped elements")
+    ga_3bvjqlmq67ew["Editor core<br>Editor, connectors, drag, selection tools"]
+    ga_4rsorzijl5wd("Coordinate readout<br>Showing position coordinates")
+    ga_aatphrqdojpl("Solid marking<br>Marking and keeping solids")
+    ga_baz4rrbnb3hl("Collaboration rooms<br>Shared collaboration room links")
+    ga_gdfdgrf5b7qn("Slate operations<br>Slate editing operations and parts")
+    ga_lfq4xxfqxlz7("Note defaults<br>Default notes and settling")
+    ga_oeqelntranam["+3 more folders"]
+    ga_owvx2vn3raf2("Own lines<br>Owned lines and steps")
+    ga_revq4uflmqum("Paint<br>Paint operations")
+    ga_wrjhq7by4lu4("Resize rotate<br>Resize and rotate controls")
+    ga_zbjhmme2qcma("Tidy layout<br>Automatic layout tidying")
   end
+  ga_3b4xgeggid2h -->|"uses"| ga_3bvjqlmq67ew
+  ga_3bvjqlmq67ew -->|"uses"| ga_aatphrqdojpl
   ga_3bvjqlmq67ew -->|"uses"| ga_baz4rrbnb3hl
   ga_3bvjqlmq67ew <-->|"uses"| ga_lfq4xxfqxlz7
   ga_3bvjqlmq67ew -->|"uses"| ga_oeqelntranam
-  ga_3bvjqlmq67ew -->|"uses"| ga_ua6r34sndydz
-  ga_3bvjqlmq67ew -->|"uses"| ga_xm6fuywl3atj
-  ga_fsmhxyaedvoy <-->|"uses"| ga_gdfdgrf5b7qn
+  ga_4rsorzijl5wd -->|"uses"| ga_3bvjqlmq67ew
   ga_gdfdgrf5b7qn <-->|"uses"| ga_3bvjqlmq67ew
   ga_gdfdgrf5b7qn -->|"uses"| ga_oeqelntranam
-  ga_gdfdgrf5b7qn -->|"uses"| ga_ua6r34sndydz
-  ga_gdfdgrf5b7qn -->|"uses"| ga_xm6fuywl3atj
   ga_owvx2vn3raf2 <-->|"uses"| ga_3bvjqlmq67ew
   ga_revq4uflmqum <-->|"uses"| ga_3bvjqlmq67ew
   ga_revq4uflmqum -->|"uses"| ga_gdfdgrf5b7qn
+  ga_wrjhq7by4lu4 <-->|"uses"| ga_3bvjqlmq67ew
 ```
 
-As of Slatebox/slateboxjs @ 064df04.
+As of Slatebox/slateboxjs @ fa01a13.
 
-Camera and navigation: Implements ink and artwork drawing, shape registries, line layers, path geometry and line ends. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
+Camera and navigation: Provides editor interactions, connectors, drag policy, multi-selection and resize and rotate controls. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
 
-4 smaller folders are shown together as one box.
+3 smaller folders are shown together as one box.
 
 Not drawn: more imports between these folders.
 

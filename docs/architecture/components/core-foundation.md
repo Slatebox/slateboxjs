@@ -1,18 +1,18 @@
-<!-- Kept by Slatebox (Living architecture) from the slates of "Drawing canvas engine". Change the code or the slates, not this file: the next update replaces it. -->
+<!-- Kept by Slatebox (Living architecture) from the slates of "Team whiteboard engine". Change the code or the slates, not this file: the next update replaces it. -->
 
 Up: [Containers](../containers.md)
 
-Path: [Drawing canvas engine](../README.md) › [Containers](../containers.md) › Solid base
+Path: [Team whiteboard engine](../README.md) › [Containers](../containers.md) › Core foundation
 
-# Solid base: components
+# Core foundation: components
 
-Contains the solid core code.
+It provides the core foundation code.
 
 [Open the live slate](https://app.slatebox.com/canvas/5388d495ef): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
-  subgraph ga_5m55m5umoyzv["Solid base"]
+  subgraph ga_5m55m5umoyzv["Core foundation"]
     ga_2fk3zb5hfiwo["Body"]
     ga_4ffci5xdkmsg["Mesh"]
     ga_emcne6mdv3bn["Types"]
@@ -22,9 +22,9 @@ flowchart LR
     ga_xslne7wx4ta5["Picture"]
     ga_ykadrmydpmti["Geom"]
   end
-  ga_b25uzq3cxcx4["Screen view<br>10 components"]
+  ga_b25uzq3cxcx4["Display and stage<br>10 components"]
   ga_ppt3tvy3cn5y("Writing tools<br>5 components")
-  ga_tknkfh2dvxdi["Main public interface<br>9 components"]
+  ga_tknkfh2dvxdi["Main entry point<br>9 components"]
   ga_2fk3zb5hfiwo -->|"uses"| ga_ykadrmydpmti
   ga_4ffci5xdkmsg -->|"uses"| ga_emcne6mdv3bn
   ga_b25uzq3cxcx4 -->|"uses"| ga_emcne6mdv3bn
@@ -41,13 +41,13 @@ flowchart LR
   ga_ykadrmydpmti -->|"uses"| ga_tknkfh2dvxdi
 ```
 
-As of Slatebox/slateboxjs @ 064df04.
+As of Slatebox/slateboxjs @ fa01a13.
 
-Solid base: Contains the solid core code. Each part links to its folder on GitHub.
+Core foundation: It provides the core foundation code. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 
-Icons from Noun Project (public domain): Cursor by Cagri Yurtbasi, Package by zahrotul fuadah, hierarchy by Stephen Copinger, website by Selot Lo.
+Icons from Noun Project (public domain): Cursor by Cagri Yurtbasi, Package by zahrotul fuadah, Paint Brush by Kurt Rasos, Puzzle by CRUIZY GRAPHIC, hierarchy by Stephen Copinger.
 
 ## Parts
 

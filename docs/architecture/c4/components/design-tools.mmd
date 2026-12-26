@@ -1,12 +1,12 @@
-%% slatebox:039a73235d rev:12 hash:f2d6d6f44be91d25
+%% slatebox:039a73235d rev:16 hash:d35546b274f406a4
 %% Components: Design tools
-%% As of Slatebox/slateboxjs @ 064df04
-%% Design tools: Contains the design code. Each part links to its folder on GitHub.
+%% As of Slatebox/slateboxjs @ fa01a13
+%% Design tools: It provides the code for design features. Each part links to its folder on GitHub.
 %% Not drawn: more links between these parts; single-import links.
-%% Icons from Noun Project (public domain): Package by zahrotul fuadah, code by BlockSurvey, hierarchy by Stephen Copinger, website by Selot Lo.
+%% Icons from Noun Project (public domain): Package by zahrotul fuadah, Puzzle by CRUIZY GRAPHIC, code by BlockSurvey, hierarchy by Stephen Copinger, website by Selot Lo.
 flowchart LR
-  ga_4aclbwwbnkjs["Solid base<br>8 components"]
-  ga_bhvgocob3vqf[/"Shapes and key handling<br>5 components"/]
+  ga_4aclbwwbnkjs["Core foundation<br>8 components"]
+  ga_bhvgocob3vqf[/"Shape and key handling<br>5 components"/]
   subgraph ga_c5jz2wp5oncn["Design tools"]
     ga_4cqma7z6x27a["Types"]
     ga_4hnbudojn5c3["Content"]
@@ -14,8 +14,8 @@ flowchart LR
     ga_gqll3huccuw6["View"]
     ga_pztrv6zzhc2g["Text set"]
   end
-  ga_tknkfh2dvxdi["Main public interface<br>9 components"]
-  ga_wacdoyqydfut[/"Core actions<br>5 components"/]
+  ga_tknkfh2dvxdi["Main entry point<br>9 components"]
+  ga_wacdoyqydfut[/"Main actions<br>5 components"/]
   ga_4cqma7z6x27a -->|"uses"| ga_4aclbwwbnkjs
   ga_4cqma7z6x27a <-->|"uses"| ga_bhvgocob3vqf
   ga_4cqma7z6x27a -->|"uses"| ga_tknkfh2dvxdi
