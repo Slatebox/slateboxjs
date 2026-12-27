@@ -198,11 +198,14 @@ export declare class Collab {
     /**
      * Packages made before this page had the room, or while the role was read, with the room key each will carry (see send and
      * settleHeld). `was`: this person's history up to it, and so the slate as they had it (foldHeld takes what it needs).
+     * `step`: the number of the record it will be part of (UndoRedo.undoNo), so an undo finds what is its own.
      */
     private heldForRoom;
+    /** What an undo took out of these. */
+    private takenBack;
     /**
-     * A room was asked for (init) and its first exchange with the relay is still to come: what this person changes is held,
-     * drawn again on top of whatever the room brings, and written to it then (heldEdits.ts).
+     * A room was asked for (init), or will be in a moment (compat-facade.ts), and its first exchange with the relay is still to
+     * come: what this person changes is held, drawn again on top of whatever the room brings, and written to it then (heldEdits.ts).
      */
     private holding;
     private joinRoom;

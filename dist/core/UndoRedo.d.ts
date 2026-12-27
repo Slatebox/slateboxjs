@@ -93,12 +93,18 @@ export declare class UndoRedo {
     private undoSteps;
     private redoSteps;
     /**
-     * Whether other people's changes reached each record after it was taken (absorbRemote),
-     * index for index with undoStack: a step of this person's that nobody else changed is
-     * always undone as it is.
+     * Each record's number, index for index with undoStack and redoStack: how many were taken before it. It keeps its own when
+     * others' changes are carried into it.
      */
-    private undoTouched;
-    private redoTouched;
+    private undoNo;
+    private redoNo;
+    /** How many records were taken: a change made now is part of the one that gets this number (Collab.send). */
+    private taken;
+    /**
+     * Other people's changes reached the records below this number after they were taken (absorbRemote): a later step of this
+     * person's, that nobody else changed, is always undone as it is.
+     */
+    private touched;
     /** Pointer gestures under way (see beginGesture): their changes become one step when the last ends. */
     private gestureDepth;
     private gestureChanged;
@@ -237,7 +243,7 @@ export declare class UndoRedo {
     private static noteIds;
     /** A host step that did nothing is not offered the other way round. */
     private dropStep;
-    /** The four lists of one side, index for index: records, host states, host steps, touched. */
+    /** The four lists of one side, index for index: records, host states, host steps, numbers. */
     private lists;
     private restore;
     /** Draw what the undo or redo under way leads to; what this person changes meanwhile goes on top of it. */

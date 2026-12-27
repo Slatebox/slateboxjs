@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.3.1",
-  "commit": "22169e44f42c1f3ab1f92dc2e7fa4fd9dfd079d3",
-  "branch": "codex/ink-release-1226",
+  "commit": "9802dcf0ad31994f4eab8c0caeafec5e91df1380",
+  "branch": "fix/early-note-1227",
   "dirty": false,
-  "builtAt": "2026-12-26T19:02:05.807Z"
+  "builtAt": "2026-12-27T14:00:48.545Z"
 }
