@@ -182,6 +182,6 @@ test.describe("in the hand", () => {
     }
     console.log("words while presenting", seen);
     expect(seen["slab matte"]).toBeGreaterThan(500);
-    expect(seen["slab glass"]).toBeGreaterThan(0.5 * seen["slab matte"]);
+    expect(seen["slab glass"]).toBeGreaterThan(0.8 * seen["slab matte"]);
   });
 });
