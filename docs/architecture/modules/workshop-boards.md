@@ -6,7 +6,7 @@ Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › [Worksho
 
 # Workshop boards: modules
 
-Runs learning boards with their model, hooks, kinds, quiz, axis scaling and layer animation.
+Provides learning boards, hooks, models, axis handling, animation and quiz logic for workshop lessons.
 
 [Open the live slate](https://app.slatebox.com/canvas/f70be4c5ed): click through, drill in and change it on the canvas.
 
@@ -25,8 +25,8 @@ flowchart LR
   ga_tfhtdtv3ria3 <-->|"uses"| ga_wccnhisyhkky
 ```
 
-As of Slatebox/slateboxjs @ cfd7517.
+As of Slatebox/slateboxjs @ f8d19de.
 
-Workshop boards: Runs learning boards with their model, hooks, kinds, quiz, axis scaling and layer animation. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
+Workshop boards: Provides learning boards, hooks, models, axis handling, animation and quiz logic for workshop lessons. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
 
 Icons from Noun Project (public domain): Server by YOSHA.

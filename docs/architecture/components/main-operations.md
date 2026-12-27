@@ -2,23 +2,23 @@
 
 Up: [Containers](../containers.md)
 
-Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Core operations
+Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Main operations
 
-# Core operations: components
+# Main operations: components
 
-Holds the core code for operations in the canvas engine.
+Contains the main code for operations.
 
 [Open the live slate](https://app.slatebox.com/canvas/a3e0748768): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
-  ga_4aclbwwbnkjs["Solid core code<br>8 components"]
+  ga_4aclbwwbnkjs["Solid foundation<br>8 components"]
   ga_b25uzq3cxcx4["View and stage<br>10 components"]
-  ga_bhvgocob3vqf[/"Shapes and key handling<br>5 components"/]
-  ga_ck6jiaw2gd66["Drawing and art tools"]
-  ga_gyrbw54soqng["Design features<br>5 components"]
-  ga_tknkfh2dvxdi["Public entry point<br>11 components"]
-  subgraph ga_ynwjq7mev6lg["Core operations"]
+  ga_bhvgocob3vqf[/"Keys and shapes<br>5 components"/]
+  ga_ck6jiaw2gd66["Art and drawing"]
+  ga_gyrbw54soqng["Design<br>5 components"]
+  ga_tknkfh2dvxdi["Public interface<br>12 components"]
+  subgraph ga_ynwjq7mev6lg["Main operations"]
     ga_4lyckcktml2m[/"Light"/]
     ga_asnkcrslyiry[/"Contract"/]
     ga_fzcenr4cheqn[/"Read"/]
@@ -42,13 +42,13 @@ flowchart LR
   ga_tknkfh2dvxdi -->|"uses"| ga_l6v5oezumvxv
 ```
 
-As of Slatebox/slateboxjs @ cfd7517.
+As of Slatebox/slateboxjs @ f8d19de.
 
-Core operations: Holds the core code for operations in the canvas engine. Each part links to its folder on GitHub.
+Main operations: Contains the main code for operations. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 
-Icons from Noun Project (public domain): Package by zahrotul fuadah, Paint Brush by Kurt Rasos, Puzzle by CRUIZY GRAPHIC, code by BlockSurvey, website by Selot Lo.
+Icons from Noun Project (public domain): Package by zahrotul fuadah, Paint Brush by Kurt Rasos, code by BlockSurvey, website by Selot Lo.
 
 ## Parts
 

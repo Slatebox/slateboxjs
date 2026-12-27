@@ -1,21 +1,21 @@
-%% slatebox:5fce1aff88 rev:49 hash:e38960fed5c41350
+%% slatebox:5fce1aff88 rev:52 hash:4bff77a509de249b
 %% Containers: SlateboxJS
-%% As of Slatebox/slateboxjs @ cfd7517
+%% As of Slatebox/slateboxjs @ f8d19de
 %% Not drawn: tooling, tests and build files; services seen only once; more links between these parts.
-%% Icons from Noun Project (public domain): Package by zahrotul fuadah, Paint Brush by Kurt Rasos, Puzzle by CRUIZY GRAPHIC, code by BlockSurvey, group by Icons8, website by Selot Lo.
+%% Icons from Noun Project (public domain): Package by zahrotul fuadah, Paint Brush by Kurt Rasos, code by BlockSurvey, group by Icons8, website by Selot Lo.
 flowchart LR
-  ga_s577qz22elfp["Developers building on it"]
+  ga_s577qz22elfp["Developers"]
   subgraph ga_xb26gvrjbf5k["SlateboxJS"]
-    ga_2aff4q4ipipa["Board handling<br>5 components"]
-    ga_4aclbwwbnkjs["Solid core code<br>8 components"]
+    ga_2aff4q4ipipa["Boards<br>5 components"]
+    ga_4aclbwwbnkjs["Solid foundation<br>8 components"]
     ga_b25uzq3cxcx4["View and stage<br>10 components"]
-    ga_bhvgocob3vqf[/"Shapes and key handling<br>5 components"/]
-    ga_ck6jiaw2gd66["Drawing and art tools"]
-    ga_gyrbw54soqng["Design features<br>5 components"]
-    ga_ppt3tvy3cn5y["Writing features<br>5 components"]
-    ga_tknkfh2dvxdi["Public entry point<br>11 components"]
-    ga_wacdoyqydfut[/"Core operations<br>5 components"/]
-    ga_yzfai3hcxpxl["Workshops and darkroom<br>12 components"]
+    ga_bhvgocob3vqf[/"Keys and shapes<br>5 components"/]
+    ga_ck6jiaw2gd66["Art and drawing"]
+    ga_gyrbw54soqng["Design<br>5 components"]
+    ga_ppt3tvy3cn5y["Writing<br>5 components"]
+    ga_tknkfh2dvxdi["Public interface<br>12 components"]
+    ga_wacdoyqydfut[/"Main operations<br>5 components"/]
+    ga_yzfai3hcxpxl["Workshops and darkroom<br>11 components"]
   end
   ga_2aff4q4ipipa -->|"uses"| ga_yzfai3hcxpxl
   ga_4aclbwwbnkjs <-->|"uses"| ga_ppt3tvy3cn5y

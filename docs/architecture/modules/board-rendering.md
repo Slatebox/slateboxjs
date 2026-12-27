@@ -6,7 +6,7 @@ Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › [Worksho
 
 # Board rendering: modules
 
-Renders and mounts boards with appearance, chrome, layers and drawing.
+Renders the main workshop boards and their chrome, layers, drawing, appearance and mounting.
 
 [Open the live slate](https://app.slatebox.com/canvas/ed67f56601): click through, drill in and change it on the canvas.
 
