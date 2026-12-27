@@ -406,6 +406,8 @@ export class SolidScene {
     this.swap([this.border], this.edgesOf((kind) => kind === EDGE.rim || kind === EDGE.slot));
     this.footed = null;
     this.dressed = false;
+    // (words laid before may name an item that is gone; those that stay are laid anew right after this)
+    this.laid = this.laid.filter(({ item }) => item < items.length);
     this.moveItems();
   }
 
@@ -509,6 +511,8 @@ export class SolidScene {
     this.swap([this.stickers, this.glassStickers], this.stickerSheet(stickers));
     this.stickers.visible = stickers.length > 0;
     this.glassStickers.visible = stickers.length > 0 && this.glass.visible;
+    // Words on glass are drawn with their glass: at once, not with the next move, or they lie on the wrong note until then.
+    this.surfaces?.sync(this.items, stickers);
   }
   stickerSheet(stickers: Sticker[]): BufferGeometry {
     const box = new Float32Array(stickers.length * 4), uv = new Float32Array(stickers.length * 4), more = new Float32Array(stickers.length * 4), kind = new Float32Array(stickers.length);

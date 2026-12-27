@@ -166,6 +166,29 @@ test.describe("in the hand", () => {
     expect(during.equals(before)).toBe(false);
   });
 
+  test("notes that go, and come back, leave the words on glass where they belong", async ({ page }) => {
+    const all = [note("first", 0, 0, 220, 130, { text: "First", backgroundColor: "#f97316" }), note("a", 300, 0, 220, 130, { text: "MMMM", backgroundColor: "#dbe4f0", solidForm: "glass" }), note("b", 0, 220, 220, 130, { text: "i", backgroundColor: "#dbe4f0", solidForm: "glass" }), note("last", 300, 220, 220, 130, { text: "Last", backgroundColor: "#12a594" })];
+    const show = async (ids: string[]) => { await page.evaluate((nodes) => { const { harness } = window as any; harness.slate = { ...harness.slate, nodes }; harness.view.refresh(); }, all.filter(({ options }) => ids.includes(options.id))); await page.waitForTimeout(600); await still(page, true); };
+    page.on("console", (message) => { if (/could not build/.test(message.text())) wrong.push(message.text().slice(0, 300)); });
+    await open(page, "", all);
+    await still(page, true);
+    const before = await page.screenshot(), seen = async (id: string, shot: Buffer) => (await looked(page, id, [shot])).dark, words = [await seen("a", before), await seen("b", before)];
+    expect(words[0]).toBeGreaterThan(3 * words[1]);
+    // The last one, then the first: every item after it has another number. Words are painted again only once the view is still, so that is held back here.
+    await page.evaluate(() => { const { content } = (window as any).harness.view; content.painted = content.paint; content.paint = () => false; });
+    for (const left of [["first", "a", "b"], ["a", "b"]]) {
+      await show(left);
+      const shot = await page.screenshot({ path: test.info().outputPath(`left-${left.length}.png`) }), now = [await seen("a", shot), await seen("b", shot)];
+      console.log("words on glass", left.join(), words, now);
+      for (const i of [0, 1]) expect(Math.abs(now[i] - words[i]), `${left.join()}: ${["a", "b"][i]}`).toBeLessThan(0.15 * words[0]);
+    }
+    await page.evaluate(() => { const { content } = (window as any).harness.view; content.paint = content.painted; });
+    await show(["first", "a", "b", "last"]);
+    expect((await page.screenshot()).equals(before), "to the pixel").toBe(true);
+    await show(["first"]);
+    expect(await page.evaluate(() => (window as any).harness.view.scene.surfaces.panes.visible)).toBe(false);
+  });
+
   test("a word on glass is there while presenting, as it is on a plain note", async ({ page }) => {
     const seen: Record<string, number> = {};
     for (const form of ["slab matte", "slab glass"]) {
