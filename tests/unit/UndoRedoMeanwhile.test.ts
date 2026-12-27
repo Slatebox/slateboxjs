@@ -100,3 +100,35 @@ describe("the host refuses for now (keep)", () => {
     expect([...numbers("undo"), ...numbers("redo")].sort()).toEqual([0, 1, 2]);
   });
 });
+
+// (draw-runner's case, and the same one offline)
+describe("the opposite is pressed before the answer is there", () => {
+  it.each([["undo", "refused"], ["undo", "offline"], ["redo", "refused"], ["redo", "offline"]] as const)(
+    "%s, %s: the step stands once, where it was, and the opposite asks nothing", async (action, why) => {
+      const opposite = action === "undo" ? "redo" : "undo";
+      ur.recordHostStep(step("A"));
+      if (action === "redo") { ur.undo(); await ur.whenRestored(); }
+      const was = [labels("undo"), numbers("undo"), labels("redo"), numbers("redo")];
+      const [held, go] = waiting();
+      let asked = 0;
+      answer = () => { asked += 1; return held; };
+      if (why === "offline") { vi.spyOn(ur, "hostSteps").mockImplementation(() => held.then(() => null)); }
+      ur[action]();
+      await soon();
+      ur[opposite]();
+      go({ ok: false, keep: true, message: "A stays." });
+      await ur.whenRestored();
+      expect([labels("undo"), numbers("undo"), labels("redo"), numbers("redo")]).toEqual(was);
+      expect(asked).toBe(why === "offline" ? 0 : 1);
+      // and the same press later asks again, and does it
+      vi.restoreAllMocks();
+      answer = () => { asked += 1; return true; };
+      ur[action]();
+      await ur.whenRestored();
+      expect(asked).toBe(why === "offline" ? 1 : 2);
+      expect(labels(opposite)).toEqual(action === "undo" ? ["A"] : ["-", "A"]);
+      ur[opposite]();
+      await ur.whenRestored();
+      expect([labels("undo"), numbers("undo"), labels("redo"), numbers("redo")]).toEqual(was);
+    });
+});

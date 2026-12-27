@@ -8,7 +8,7 @@ import type { HostStep, HostStepOutcome, UndoRedoOutcome } from "./UndoRedo";
 /** What this reads of the history (UndoRedo): its two sides, and the steps refused since this person's last change. */
 export interface HostStepHistory {
   lists(side: "undo" | "redo"): any[][];
-  refused?: HostStep[];
+  refused: Map<HostStep, "undo" | "redo">;
   /** `moved`: the record, host state, step and number that went to the other side. */
   keepStep(moved: any[], action: "undo" | "redo"): void;
 }
@@ -25,7 +25,7 @@ export async function askHost(history: HostStepHistory, moved: any[], outcome: U
   const ok = result === undefined || result === true || (typeof result === "object" && result?.ok !== false && result !== null);
   const said = (result as any)?.message;
   const undoing = outcome.action === "undo";
-  if (ok) history.refused = history.refused?.filter((one) => one !== step);
+  if (ok) history.refused.delete(step);
   else if ((result as any)?.keep) history.keepStep(moved, outcome.action);
   // (the step went to the other side as it was asked for)
   else dropStep(step, history.lists(undoing ? "redo" : "undo"), undoing);

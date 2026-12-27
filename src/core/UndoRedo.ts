@@ -105,8 +105,8 @@ export class UndoRedo {
    */
   private undoSteps: (HostStep | null)[] = [];
   private redoSteps: (HostStep | null)[] = [];
-  /** Host steps refused for now (HostStepOutcome keep): the next undo or redo passes over them to one that was not. */
-  public refused?: HostStep[];
+  /** Host steps refused for now (HostStepOutcome keep), and what was refused: the next one passes over them to one that was not. */
+  public refused = new Map<HostStep, "undo" | "redo">();
   /**
    * Each record's number, index for index with undoStack and redoStack: how many were taken before it. It keeps its own when
    * others' changes are carried into it.
@@ -309,12 +309,12 @@ export class UndoRedo {
 
   /** Whether there is something to undo and to redo now. */
   public state(): UndoRedoState {
-    const undoStep = this.undoSteps[this.undoStack.length - 1];
+    const undoStep = this.canUndo() ? this.undoSteps[this.undoStack.length - 1] : null;
     const redoStep = this.redoSteps[this.redoStack.length - 1];
     return {
       canUndo: this.canUndo(),
       canRedo: this.canRedo(),
-      undoLabel: this.canUndo() ? undoStep?.label ?? null : null,
+      undoLabel: undoStep?.label ?? null,
       redoLabel: redoStep?.label ?? null,
     };
   }
@@ -420,11 +420,11 @@ export class UndoRedo {
    * when this slate keeps no history.
    */
   public beforeRemote(): SlateJSON | null {
-    if (!this.options.enabled || !this.slate) return null;
+    if (!this.options.enabled) return null;
     try {
       return UndoRedo.capture(this.slate);
     } catch (e) {
-      return null;
+      return null; // (a slate not ready yet, or destroyed)
     }
   }
 
@@ -531,7 +531,7 @@ export class UndoRedo {
     const snapshot = this.beforeRemote();
     if (!snapshot) return; // Slate not fully constructed / serializable yet — skip this snapshot.
 
-    this.refused = [];
+    this.refused.clear();
     // Clear redo stack on new change
     for (const list of this.lists("redo")) list.length = 0;
 
@@ -541,7 +541,7 @@ export class UndoRedo {
 
     // Trim if exceeds max
     if (this.undoStack.length > this.options.maxHistory!) {
-      lists.forEach((list) => list.shift());
+      for (const list of lists) list.shift();
       // The oldest record is the starting point now: no step leads to it.
       this.undoSteps[0] = null;
     }
@@ -588,14 +588,17 @@ export class UndoRedo {
   public keepStep(moved: any[], action: "undo" | "redo"): void {
     // (Not once the history was cleared, or starts at this step or a later one. Another change may have emptied the redo side
     // meanwhile: an undone step comes back all the same.)
-    if (!(this.undoNo[0] < moved[3])) return;
+    const [, , step, number] = moved;
+    if (!(this.undoNo[0] < number)) return;
     const first = action === "undo" ? 1 : 0; // (the first record of the undo side is where the history starts)
     const taken = this.lists(first ? "redo" : "undo");
-    const at = taken[2].indexOf(moved[2]);
+    const at = taken[2].indexOf(step);
     const back = this.lists(action);
-    this.refused!.push(moved[2]);
+    this.refused.set(step, action);
+    // (the opposite was pressed meanwhile: it stands on its own side again already)
+    if (back[2].includes(step)) return;
     let beneath = back[2].length;
-    while (beneath > first && this.refused!.includes(back[2][beneath - 1])) beneath--;
+    while (beneath > first && this.refused.has(back[2][beneath - 1])) beneath--;
     const above = beneath > first ? 1 : 0; // (whether there is a step that was not refused)
     beneath -= above;
     back.forEach((list, i) => {
@@ -693,9 +696,10 @@ export class UndoRedo {
             snapshot: snapshotJSON,
           });
         }
-        if (step) {
+        outcome.done = drawingChanges; // (a host step's own answer: askHost)
+        // (its undo was refused, and a redo pressed before that was known: there is nothing to do again, nor to ask)
+        if (step && (this.refused.get(step) ?? action) === action) {
           const part = await this.hostSteps();
-          outcome.done = drawingChanges;
           if (part) outcome = await part.askHost(this, moved, outcome);
           else {
             // It could not be asked for: it stays, as a step refused for now does.
