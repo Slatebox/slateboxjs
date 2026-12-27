@@ -114,6 +114,11 @@
   it, and the refused one can be undone later. The same for redo. One that answers without `keep` leaves the history, as before.
 - A host step can be undone after the connection went: what it needs is fetched early (`undoRedo.hostSteps()`), and where it
   could not be, the step stays and `onUndoRedo` hears `reason: "not-loaded"`.
+- A note whose fill is a first slate's text of several colors with an angle before them (`90-#ffffff-#dbeafe`) is drawn at
+  that angle, as Slatebox 1 drew it: counterclockwise from left to right, so 90 runs from the bottom up. It was drawn from
+  black to its last color. All of its colors show, each at its own place where it says one (`#00ff00:20`), on the canvas, in
+  exports, in the overview map and in 3D. What is stored stays as it is. A host reads such a fill with `olderFill`
+  (`slateboxjs/operations`).
 - A size that is meant stands: on a slate with a real size, or for a note given solid values (kind, thickness, depth, base),
   its words do not change its width and height on a load, an undo or redo, a copy or a teammate's page (a wall 8 deep with a
   name became 38 after an undo). Typing grows such a note only on a slate without a real size. Other notes grow as before.

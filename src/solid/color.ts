@@ -1,4 +1,5 @@
 /** Colors as notes store them. Pure. */
+import { olderFill } from "../operations/older-fill";
 import type { Rgba } from "./types";
 
 /**
@@ -54,11 +55,8 @@ const mean = (colors: Rgba[]): Rgba => [0, 1, 2, 3].map((i) => colors.reduce((su
 /** A note's fill as one color: a gradient is the mean of its colors. null: it is not filled. */
 export function noteFill(options: Record<string, any>): Rgba | null {
   const opacity = options.opacity ?? 1, stops = Array.isArray(options.fillGradient?.stops) ? options.fillGradient.stops : [];
-  const text = String(options.backgroundColor ?? "");
-  // A first slate's "colorA-colorB".
-  const parts = stops.length ? stops.map((stop: any) => { const c = readColor(stop?.color); return c && [c[0], c[1], c[2], c[3] * (stop?.opacity ?? 1)]; })
-    : text.includes("-") ? text.split("-").filter(Boolean).map(readColor) : [readColor(options.backgroundColor)];
-  const colors = parts.filter(Boolean) as Rgba[];
+  const colors = (stops.length ? stops : olderFill(String(options.backgroundColor || "#f0f0f0")).stops)
+    .map((stop: any) => { const c = readColor(stop?.color); return c && [c[0], c[1], c[2], c[3] * (stop?.opacity ?? 1)]; }).filter(Boolean) as Rgba[];
   if (!colors.length) return null;
   const [r, g, b, a] = mean(colors), alpha = a * Math.max(0, Math.min(1, Number(opacity) || 0));
   return alpha > 0 ? [r, g, b, alpha] : null;

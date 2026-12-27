@@ -5,6 +5,7 @@
  * (tests/unit/canvas-first-load.test.ts). Moved from Node.ts unchanged.
  */
 import { resolveShapePath, shapePathAt } from "./ShapeRegistry";
+import { firstColor } from "../operations/older-fill";
 import { previewMarkup } from "./noteExtras";
 
 export function showPlugPreview(node: any, direction: "top" | "right" | "bottom" | "left"): void {
@@ -185,7 +186,7 @@ function previewShape(
   rotationAngle: number = 0
 ): any {
   let previewNode;
-  const fillColor = node.options.backgroundColor || "#007cff"; // Use node's actual color
+  const fillColor = firstColor(node.options.backgroundColor) || "#007cff"; // Use node's actual color
   const strokeColor = "#ffffff";
   const strokeWidth = 2;
   const opacity = 0.6;

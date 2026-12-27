@@ -4,6 +4,7 @@ import type { Slate } from "./Slate";
 import type { Node } from "./Node";
 import { pathBBox, transformPath } from "./PathGeometry";
 import { resolveShapePath, shapePathAt } from "./ShapeRegistry";
+import { firstColor } from "../operations/older-fill";
 
 export interface BirdsEyeOptions {
   enabled?: boolean;
@@ -302,7 +303,7 @@ export class BirdsEye {
     const layer = this.nodeLayer ?? this.miniCanvas;
     const shape = this.drawShape(layer, node, x, y, w, h);
 
-    shape.fill(node.options.backgroundColor || this.options.nodeColor!);
+    shape.fill(firstColor(node.options.backgroundColor) || this.options.nodeColor!);
     shape.stroke({ width: 0 });
 
     // Reflect an already-rotated node in the minimap on creation.
@@ -441,7 +442,7 @@ export class BirdsEye {
 
       const shape = this.drawShape(layer, node, x, y, w, h);
 
-      shape.fill(node.options.backgroundColor || this.options.nodeColor!);
+      shape.fill(firstColor(node.options.backgroundColor) || this.options.nodeColor!);
       shape.stroke({ width: 0 });
 
       // Apply rotation if the node is rotated

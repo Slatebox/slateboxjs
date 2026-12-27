@@ -51,6 +51,7 @@ import { applyTypeAttributes, canvasFont, displayText, letterSpacingOf, lineHeig
 import { drawArtwork, applyRoleAttributes } from "./noteExtras";
 import { legacySvg } from "./legacySvg";
 import { loadsNothing } from "../operations/svg-value";
+import { linearGradientLine, olderFill } from "../operations/older-fill";
 import type { DesignFields } from "../design/types";
 import { anchorForDrop, boxOf, normalizedOn } from "./LineEnds";
 import type {
@@ -2932,8 +2933,8 @@ export class Node {
   }
 
   /**
-   * Apply a fill to `el` that may be a solid hex OR a v1-style "colorA-colorB"
-   * gradient (slatebox.com stores gradient fills dash-separated). Without this a
+   * Apply a fill to `el` that may be a solid hex OR a v1-style "colorA-colorB" or
+   * "90-colorA-colorB" gradient (slatebox.com stores gradient fills dash-separated; olderFill reads them). Without this a
    * gradient string was passed straight to SVG fill and rendered black.
    */
   private applyShapeFill(el: any, color?: string): void {
@@ -2948,21 +2949,20 @@ export class Node {
     // A note gradient (fillGradient) wins over the plain color and a legacy "a-b" fill.
     if (this.options.fillGradient && paintGradientFill(this, el)) return;
     if (!el?.fill || !color) return;
-    const parts = String(color).split("-").filter(Boolean);
-    // (only a short text is read as two colors)
-    if (parts.length >= 2 && String(color).length < 99) {
+    const { angle, stops } = olderFill(String(color));
+    if (stops.length > 1) {
       try {
+        const { x1, y1, x2, y2 } = linearGradientLine(angle);
         const grad = (this.svgGroup as any).gradient("linear", (add: any) => {
-          add.stop(0, parts[0]);
-          add.stop(1, parts[parts.length - 1]);
+          for (const stop of stops) add.stop(stop.offset, stop.color);
         });
-        el.fill(grad);
+        el.fill(grad.from(x1, y1).to(x2, y2));
         return;
       } catch (e) {
         /* fall through to solid */
       }
     }
-    el.fill(parts[0] || color);
+    el.fill(stops[0]?.color || color);
   }
 
   public setColors(backgroundColor?: string, borderColor?: string) {

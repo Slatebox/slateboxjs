@@ -182,14 +182,4 @@ export function meanGradientColor(gradient: Pick<NoteGradient, "stops"> | null |
   return rgbToHex(sum.map((n) => n / colors.length) as [number, number, number]);
 }
 
-/**
- * A linear gradient's line across the unit box for an angle (degrees clockwise from left to
- * right), long enough that the first and last stop reach the box's corners, as CSS draws it.
- */
-export function linearGradientLine(angle: number = 90): { x1: number; y1: number; x2: number; y2: number } {
-  const rad = (angle * Math.PI) / 180;
-  const [cos, sin] = [Math.cos(rad), Math.sin(rad)];
-  const half = (Math.abs(cos) + Math.abs(sin)) / 2;
-  const round = (n: number) => Math.round(n * 10000) / 10000 + 0;
-  return { x1: round(0.5 - cos * half), y1: round(0.5 - sin * half), x2: round(0.5 + cos * half), y2: round(0.5 + sin * half) };
-}
+export { linearGradientLine } from "../older-fill";

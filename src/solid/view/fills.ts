@@ -2,7 +2,7 @@
 import { sheetWriter, type Styled } from "../../core/legacySheets";
 import { shapePathAt } from "../../core/ShapeRegistry";
 import { parseArtwork } from "../../operations/artwork-sanitize";
-import { linearGradientLine } from "../../operations/keys/paint";
+import { linearGradientLine, olderFill } from "../../operations/older-fill";
 import { drawnParts, drawsTooMuch, type SvgPart } from "../../operations/svg-parts";
 import type { P } from "../types";
 import { outlineOf, shapeOf, type NoteLook } from "./notes";
@@ -44,8 +44,8 @@ type Pen = CanvasRenderingContext2D;
 
 function gradientOf(note: NoteLook, pen: Pen): CanvasGradient | null {
   const g = note.options.fillGradient, { w, h } = note;
-  const parts = note.fill.split("-").filter(Boolean);
-  const stops: Array<{ offset: number; color: string; opacity?: number }> = g?.stops?.length ? g.stops : parts.length > 1 ? [{ offset: 0, color: parts[0] }, { offset: 1, color: parts[parts.length - 1] }] : [];
+  const older = olderFill(note.fill);
+  const stops: Array<{ offset: number; color: string; opacity?: number }> = g?.stops?.length ? g.stops : older.stops;
   if (stops.length < 2) return null;
   // Written in the unit box, as SVG's objectBoundingBox, so a radial one is an oval on a wide note.
   let made: CanvasGradient;
@@ -53,7 +53,7 @@ function gradientOf(note: NoteLook, pen: Pen): CanvasGradient | null {
     const x = g.center?.x ?? 0.5, y = g.center?.y ?? 0.5;
     made = pen.createRadialGradient(x, y, 0, x, y, g.radius ?? 0.5);
   } else {
-    const line = linearGradientLine(g?.stops ? g.angle ?? 90 : 0);
+    const line = linearGradientLine(g?.stops?.length ? g.angle ?? 90 : older.angle);
     made = pen.createLinearGradient(line.x1, line.y1, line.x2, line.y2);
   }
   pen.scale(w, h);

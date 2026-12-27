@@ -12,6 +12,7 @@ import { Content, GHOST_COLOR, Mirror, type Change, type Found, type Part } from
 import { CSS, make, put } from "./css";
 import { paintFlat, pictureUrls } from "./fills";
 import { parseArtwork } from "../../operations/artwork-sanitize";
+import { olderFill } from "../../operations/older-fill";
 import { Grid } from "./grid";
 import type { Aim, Kept } from "./drop";
 import { Handles, type HandleKind } from "./handles";
@@ -24,7 +25,7 @@ import { SIGN, Signs, type Sign, type Spot } from "./signs";
 import type { Stage } from "./solid-stage";
 
 /** What a presentation uses of the view (solid-stage.ts, a file of its own). */
-export const KIT = { angleOf, axes, FLAT, frameOf, lookAt, nearestTurn, project, unitsPerPixel, ZOOM, Atlas, cssColor, pictureUrls, paintFlat, shapeOf, shapePathAt, EVERYDAY, ROW, SHADOW_V, SHADOW_F, Pace, parseArtwork };
+export const KIT = { angleOf, axes, FLAT, frameOf, lookAt, nearestTurn, project, unitsPerPixel, ZOOM, Atlas, cssColor, olderFill, pictureUrls, paintFlat, shapeOf, shapePathAt, EVERYDAY, ROW, SHADOW_V, SHADOW_F, Pace, parseArtwork };
 
 /** What a presentation answers where there is no 3D to be had. */
 export const NO_STAGE = { shot: async (): Promise<void> => {}, prepare: async () => false, snapshot: async (): Promise<Blob> => { throw new Error("no_webgl"); } };
