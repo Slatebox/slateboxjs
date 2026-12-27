@@ -22,7 +22,7 @@ export const formInOrder = (value: any): string | null => {
 const FORM: ValueSpec = {
   type: "custom",
   check: (value, label) => (value === null || formInOrder(value) ? null : `${label} must be ${FORM_TOLD}; or null.`),
-  schema: { type: ["string", "null"], description: `${FORM_TOLD[0].toUpperCase()}${FORM_TOLD.slice(1)}. As in "ball glass". slab (the flat outline), cylinder and box are so in 3D, in files and in a presentation. The other shapes show in a presentation only. The surfaces glossy, glass, metal and glow (it gives light) are seen in 3D at once and in a presentation, and GLB and USDZ files carry them; files to print or to cut never do. matte is plain.` },
+  schema: { type: ["string", "null"], description: `${FORM_TOLD[0].toUpperCase()}${FORM_TOLD.slice(1)}. As in "ball glass". slab (the flat outline), cylinder and box are so in 3D, in files and in a presentation. The other shapes show in a presentation only. The surfaces glossy, glass, metal and glow (it gives light) show in 3D at once, in a presentation and in GLB and USDZ files, never in files to print or to cut. matte is plain.` },
 };
 /** solidKind is `kind` in a plan. */
 const planKey = (option: string) => option.slice(5).toLowerCase();
