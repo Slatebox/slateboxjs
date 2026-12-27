@@ -52,12 +52,12 @@ export function leftFresh(node: Node, since: InlineStart, returnFocus: boolean):
 export function forgetUnused(undoRedo: any, id: string): void {
   if (!undoRedo.options?.enabled || !undoRedo.slate) return;
   undoRedo.flushPending();
-  const { undoStack, undoHost, undoSteps, undoNo } = undoRedo;
-  const top = undoStack.length - 1;
-  const between = (list: any[]) => [list[at], list[top]];
+  const lists: any[][] = undoRedo.lists("undo");
+  const [records, hosts, steps] = lists;
+  const top = records.length - 1;
   let at = top - 1;
-  while (at >= 0 && undoStack[at]?.nodes?.some((node: any) => node?.options?.id === id)) at -= 1;
-  if (at < 0 || undoSteps.slice(at + 1).some(Boolean) || !undoRedo.sameAsBefore.call({ undoStack: between(undoStack), undoHost: between(undoHost) }, 1)) return;
-  for (const list of [undoStack, undoHost, undoSteps, undoNo]) list.length = at + 1;
+  while (at >= 0 && records[at]?.nodes?.some((node: any) => node?.options?.id === id)) at -= 1;
+  if (at < 0 || steps.slice(at + 1).some(Boolean) || !undoRedo.sameStep(records[at], records[top], hosts[at], hosts[top])) return;
+  for (const list of lists) list.length = at + 1;
   undoRedo.notify();
 }
