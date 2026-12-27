@@ -78,10 +78,25 @@ export async function resting(page: Page, id: string) {
   throw new Error(id + ' never came to rest')
 }
 
+/**
+ * A guest who kept an agent's change is asked to save the slate, by a card at the bottom left that lies over the canvas
+ * and comes when the server has answered. Where it lies over the note this test is about to press, it is put away first
+ * with its own "Not now", as a person does: a press there would be the card's. Anywhere else it stays.
+ */
+async function saveCardOff(page: Page, ...points: { x: number; y: number }[]) {
+  const asks = page.locator('[data-guest-save-nudge]')
+  const box = await asks.isVisible() ? await asks.boundingBox() : null
+  const over = (at: { x: number; y: number }) => box && at.x >= box.x && at.x <= box.x + box.width && at.y >= box.y && at.y <= box.y + box.height
+  if (!points.some(over)) return
+  await asks.getByRole('button', { name: 'Not now', exact: true }).click()
+  await expect(asks).toHaveCount(0)
+}
+
 /** Press on a card and carry it over a lane, leaving the button down. */
 export async function holdCardOver(page: Page, cardId: string, laneId: string) {
   const from = centre(await resting(page, 'card-' + cardId))
   const to = await inLane(page, laneId)
+  await saveCardOff(page, from, to)
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()
   await page.mouse.move(to.x, to.y, { steps: 12 })
@@ -107,6 +122,7 @@ export async function selectCard(page: Page, cardId: string) {
     return chosen.length === 1 && chosen[0].id === id
   }, 'card-' + cardId)
   if (selected) return
+  await saveCardOff(page, at)
   await page.mouse.click(at.x, at.y)
   // A click that follows a selection too closely can be undone by the note's own drag-end timer.
   await page.waitForTimeout(500)
@@ -220,6 +236,7 @@ export async function sendWorkshopMessage(page: Page, message: string, decision:
  */
 export async function offeredLanes(page: Page, cardId: string) {
   const from = centre(await resting(page, 'card-' + cardId))
+  await saveCardOff(page, from)
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()
   await page.mouse.move(from.x + 6, from.y + 6, { steps: 3 })
@@ -251,6 +268,7 @@ export async function tryDragNamed(page: Page, cardLabel: string, laneLabel: str
 /** Select a lane (a station on a map) with a click on its header. */
 export async function selectLane(page: Page, laneId: string) {
   const at = centre(await resting(page, 'lane-' + laneId))
+  await saveCardOff(page, at)
   await page.mouse.click(at.x, at.y)
   await page.waitForTimeout(500)
 }
