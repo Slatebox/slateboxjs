@@ -415,7 +415,6 @@ export class Node {
 
   public slate: Slate; // type-only import — accessed by sub-modules (Connector, Editor, etc.)
   private isDragging: boolean = false;
-  private preDragTransform: { translateX: number; translateY: number } | null = null;
   private preDragPosition: { x: number; y: number; moved?: boolean } | null = null;
   /** Pointer travel (world units, each axis) at or under which a press on a note is a click, not a drag. */
   private static readonly CLICK_SLOP = 0.5;
@@ -1829,13 +1828,6 @@ export class Node {
       // moment with nothing to hit.
       (this.slate as any)._moving = null;
 
-      // Store the transform at drag start so we can calculate drag delta later
-      const transform = this.svgGroup.transform();
-      this.preDragTransform = {
-        translateX: transform.translateX || 0,
-        translateY: transform.translateY || 0
-      };
-
       // CRITICAL: Store the actual position using this.options which is the stored logical position
       // Don't use svgGroup.x() which returns transformed bbox for rotated groups
       // Don't use backgroundRect.bbox() which returns local coords (0,0) relative to group
@@ -1928,7 +1920,6 @@ export class Node {
         const moved = Math.abs((this.options.x ?? 0) - from.x) > 0.5 || Math.abs((this.options.y ?? 0) - from.y) > 0.5;
         const verdict = moved ? this.slate.offerFreeDrop?.(this, this.slate.clientToWorld(ptr), from) : null;
         if (verdict) {
-          this.preDragTransform = null;
           this.preDragPosition = null;
           this._dragStartPointer = null;
           if (verdict === "refused") {
@@ -1948,7 +1939,6 @@ export class Node {
         const starts = [from, ...movedSiblings.map((s) => ({ x: s.x, y: s.y }))];
         const verdict = moved ? this.slate.offerFreeGroupDrop?.([this, ...movedSiblings.map((s) => s.node)], this.slate.clientToWorld(ptr), starts) : null;
         if (verdict) {
-          this.preDragTransform = null;
           this.preDragPosition = null;
           this._dragStartPointer = null;
           if (verdict === "refused") {
@@ -1983,7 +1973,6 @@ export class Node {
       const actuallyMoved = primaryMoved || siblingMoved;
 
       // Clear pre-drag state
-      this.preDragTransform = null;
       this.preDragPosition = null;
       this._dragStartPointer = null;
 
@@ -2384,7 +2373,6 @@ export class Node {
     drag.frame = 0;
     if (drag.pan && typeof cancelAnimationFrame !== "undefined") cancelAnimationFrame(drag.pan);
     drag.pan = 0;
-    this.preDragTransform = null;
     this.preDragPosition = null;
     this._dragStartPointer = null;
 
