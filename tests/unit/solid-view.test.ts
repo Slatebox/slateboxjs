@@ -50,6 +50,9 @@ vi.mock("../../src/solid/view/scene", async (original) => { const { BORDER_V, ED
 /** How many things were looked at to find what is in the way of a line of sight. */
 const looked = vi.hoisted(() => ({ at: 0 }));
 vi.mock("../../src/solid/view/pick", async (original) => { const real = await original<typeof import("../../src/solid/view/pick")>(); return { ...real, pick: (all: Iterable<any>, ...more: [any, any?]) => { const each = [...all]; looked.at += each.length; return real.pick(each, ...more); } }; });
+/** What draws glass, metal and the like: how often its file was asked for, and what it was told. */
+const shining = vi.hoisted(() => ({ files: 0, told: [] as (string | undefined)[][] }));
+vi.mock("../../src/solid/view/solid-surfaces", () => { shining.files++; return { surfaces: () => ({ takes: () => () => false, sync: (items: Item[]) => { shining.told.push(items.map(({ made }) => made)); }, turn() {} }) }; });
 const { mountSolidView } = await import("../../src/solid/view");
 const { View, ANGLES } = await import("../../src/solid/view/view");
 const { project } = await import("../../src/solid/view/camera");
@@ -1858,5 +1861,42 @@ describe("a cylinder that stands by itself", () => {
     expect([content, flat].map((each) => [each.entries.find(({ key }: any) => key === "p:db").part.body.kind, each.lids.has(each.notes.get("db").words)])).toEqual([["cylinder", true], ["box", true]]);
     const { look, words } = flat.notes.get("db"), { box } = flat.onLid("db", look, words);
     expect([box.x + box.w / 2 - look.w / 2, box.y + box.h / 2 - look.h / 2].map((v) => Math.abs(Math.round(v)))).toEqual([0, 0]);
+  });
+});
+
+describe("what notes are made of", () => {
+  const two = (form?: string) => slateOf([note("a", 0, 0, 200, 100, { text: "A", ...(form && { solidForm: form }) }), note("b", 300, 0, 200, 100, { text: "B" })]) as StoredSlate;
+  const real = () => solidEngine({}), wait = async () => { await vi.dynamicImportSettled(); await settle(); await vi.dynamicImportSettled(); await settle(); };
+  it("nothing is fetched for a slate where nobody chose a surface, and the first one that is chosen fetches it once", async () => {
+    const slate = two("matte") as any, { view, scene } = await mount({ slate }, real()), choose = (form?: string) => { slate.nodes[0].options.solidForm = form; view.refresh(["a"]); };
+    await wait();
+    expect([shining.files, scene.surfaces ?? null, scene.items.map(({ made }: Item) => made)]).toEqual([0, null, [undefined, undefined]]);
+    choose("glass");
+    await wait();
+    expect([shining.files, Boolean(scene.surfaces), scene.items.map(({ made }: Item) => made)]).toEqual([1, true, ["glass", undefined]]);
+    choose("metal");
+    await wait();
+    expect([shining.files, scene.items.map(({ made }: Item) => made)]).toEqual([1, ["metal", undefined]]);
+    choose();
+    await wait();
+    expect(scene.items.map(({ made }: Item) => made)).toEqual([undefined, undefined]);
+  });
+});
+
+describe("a card of the page's over the foot of the view", () => {
+  it("the chosen note comes out from under it, from as far as before, and stays where it is when it was not under it", async () => {
+    const { view } = await mount(), id = [...view.content.parts.keys()][0], low = () => Math.max(...view.content.corners(new Set([id])).map((p) => project(view.camera, SCREEN, p).y));
+    view.select([id]);
+    await settle();
+    const under = Math.round(SCREEN.height - low() + 60), half = view.camera.half;
+    expect(under).toBeGreaterThan(0);
+    const before = { ...view.camera };
+    view.setCover(10);
+    await settle();
+    expect(view.camera).toEqual(before);
+    view.setCover(under);
+    await settle();
+    expect(low()).toBeLessThan(SCREEN.height - under);
+    expect(view.camera.half).toBeCloseTo(half, 6);
   });
 });

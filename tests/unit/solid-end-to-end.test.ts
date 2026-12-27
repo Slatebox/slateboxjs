@@ -134,13 +134,17 @@ describe("a stored slate, all the way to each file", () => {
     }, 120_000);
   });
 
-  it("is the same file, byte for byte, whatever its notes turn into when they are presented", async () => {
+  it("is the same file, byte for byte, whatever its notes turn into when they are presented; only GLB and USDZ carry what they are made of", async () => {
     const f = fixtures.find((one) => one.slate.nodes.length > 1 && !Object.keys(one.refuses).some((format) => one.refuses[format].length))!, told = structuredClone(f.slate);
     told.nodes.forEach((node: any, i: number) => { node.options.solidForm = ["ball glass", "gem", "panel stands"][i % 3]; });
+    const shaped = structuredClone(told);
+    for (const node of shaped.nodes as any[]) node.options.solidForm = node.options.solidForm.replace(" glass", "");
     for (const format of Object.keys(SOLID_FORMATS) as SolidFormat[]) {
       const [plain, formed] = [await engine.write({ slate: f.slate, format, name: "Same" }), await engine.write({ slate: told, format, name: "Same" })].map(({ bytes }) => Buffer.from(bytes));
       expect(plain.length).toBeGreaterThan(100);
-      expect(formed.equals(plain), format).toBe(true);
+      const carries = format === "glb" || format === "usdz";
+      expect(formed.equals(plain), format).toBe(!carries);
+      if (carries) expect(Buffer.from((await engine.write({ slate: shaped, format, name: "Same" })).bytes).equals(plain), `${format} without a surface`).toBe(true);
     }
   }, 60_000);
 

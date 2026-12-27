@@ -81,6 +81,7 @@
  "solid/view/peers.ts: \"stroke\" = stroke": "safeColor tests a person's color; the rest are written here",
  "solid/view/peers.ts: background = color": "safeColor tests a person's color",
  "solid/view/scene.ts: name = new InstancedBufferAttribute(new Float32Array(values2), size2)": "a list of numbers for the graphics card, under a name written in this file: nothing of a page",
+ "solid/view/solid-surfaces.ts: name = name === \"way\" ? new (make(like2.getAttribute(\"way\")))(values, 4, true) : new floats(value": "lists of numbers for the graphics card, under names written in this file: nothing of a page",
  "solid/view/scene.ts: name = spreadOut(size2, (n, _, axis) => values2[n * size2 + axis])": "a list of numbers for the graphics card, under a name written in this file: nothing of a page",
  "solid/view/signs.ts: background = sign.color": "rgb() of three numbers, or a custom property of this package (content.ts names)",
  "solid/view/solid-bodies.ts: parseFromString = text": "a document of its own that is never put in the page: its outlines are read as numbers, and nothing in it is drawn, runs or fetches",

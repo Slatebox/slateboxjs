@@ -20,9 +20,15 @@ const solids = (model: SolidModel) => Object.fromEntries(model.solids.map((s) =>
 const area = (regions: Region[]) => regions.reduce((sum, each) => sum + regionArea(each), 0);
 const reasons = (model: SolidModel) => Object.fromEntries(model.flats.map(({ noteId, reason }) => [noteId, reason]));
 
-it("never reads what is only for a talk: a surface, a pose, and every body but a cylinder and a box (solid-standing.test.ts)", () => {
+it("makes nothing else of what is only for a presentation: a pose, and every body but a cylinder and a box (solid-standing.test.ts)", () => {
   const notes = (form?: string) => [note("a", 0, 0, 100, 80, form ? { solidForm: form } : {}), circle("b", 200, 40, 30, { solidKind: "cut", ...(form ? { solidForm: form } : {}) })];
-  for (const form of ["ball glass", "slab", "panel stands"]) expect(resolveSolids(slate(notes(form)))).toEqual(resolveSolids(slate(notes())));
+  for (const [form, surface] of [["ball glass", "glass"], ["slab", undefined], ["panel stands", undefined], ["glass", "glass"], ["matte", undefined]] as const) {
+    const model = resolveSolids(slate(notes(form)));
+    // What it is made of goes with the solid, and changes nothing else of it.
+    expect(model.solids[0].surface).toBe(surface);
+    delete model.solids[0].surface;
+    expect(model).toEqual(resolveSolids(slate(notes())));
+  }
   // Beside the view, only what decides on a body knows the word.
   const files = readdirSync("src/solid", { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".ts") && !file.startsWith("view"));
   expect(files.length).toBeGreaterThan(20);
