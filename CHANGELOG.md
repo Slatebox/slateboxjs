@@ -110,6 +110,10 @@
 - An `update_nodes` that gives a note another size and place at once (a photo put in a circle) puts it there at once. Its size
   used to change at the old corner and its place slid after it, so for a moment every page showed the note where it is not
   stored. A note that only moves still glides.
+- A host step refused for now (`HostStepOutcome` with `keep: true`) stays in the undo history: the next undo takes the step before
+  it, and the refused one can be undone later. The same for redo. One that answers without `keep` leaves the history, as before.
+- A host step can be undone after the connection went: what it needs is fetched early (`undoRedo.hostSteps()`), and where it
+  could not be, the step stays and `onUndoRedo` hears `reason: "not-loaded"`.
 - A size that is meant stands: on a slate with a real size, or for a note given solid values (kind, thickness, depth, base),
   its words do not change its width and height on a load, an undo or redo, a copy or a teammate's page (a wall 8 deep with a
   name became 38 after an undo). Typing grows such a note only on a slate without a real size. Other notes grow as before.

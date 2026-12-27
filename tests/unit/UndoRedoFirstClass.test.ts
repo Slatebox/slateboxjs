@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { UndoRedo, OVERWRITTEN_SENTENCE, type UndoRedoOutcome } from "../../src/core/UndoRedo";
 import { Keyboard } from "../../src/core/Keyboard";
 import { applySlateOperations } from "../../src/core/SlateOperations";
@@ -22,6 +22,8 @@ const flush = () => vi.advanceTimersByTimeAsync(0);
 
 describe("first-class undo and redo", () => {
   let slate: any;
+  // (these tests turn the clock by hand: what a host's step needs is here first, as on an idle page)
+  beforeAll(async () => { await new UndoRedo(slateDouble()).hostSteps(); });
   beforeEach(() => {
     vi.useFakeTimers();
     vi.spyOn(console, "log").mockImplementation(() => {});
@@ -156,6 +158,151 @@ describe("first-class undo and redo", () => {
       await flush();
       expect(outcomes.at(-1)).toEqual({ action: "undo", done: false, skipped: 0, message });
       expect(ur.canRedo()).toBe(false);
+    });
+
+    describe("refused for now (keep)", () => {
+      /** A host step that can be undone and redone only while `may` says so; what it did is in `log`. */
+      const hostStep = (label: string, log: string[], may: { is: boolean }) => {
+        const go = (what: string) => vi.fn(async () => {
+          log.push(`${what} ${label}${may.is ? "" : " refused"}`);
+          return may.is ? true : { ok: false, keep: true, message: `${label} stays.` };
+        });
+        return { label, undo: go("undo"), redo: go("redo") };
+      };
+      const press = async (ur: UndoRedo, action: "undo" | "redo") => {
+        ur[action]();
+        await flush();
+      };
+
+      it("is not used up: the next undo takes the step before it, and it is undone when it can be", async () => {
+        const ur = new UndoRedo(slate);
+        const outcomes: UndoRedoOutcome[] = [];
+        ur.subscribe((_state, outcome) => outcome && outcomes.push(outcome));
+        const log: string[] = [], may = { is: false };
+        ur.snap(true);
+        slate.nodes.allNodes = [note("a", "A")];
+        ur.snap(true);
+        ur.recordHostStep(hostStep("Move", log, may));
+        await press(ur, "undo");
+        expect(outcomes.at(-1)).toEqual({ action: "undo", done: false, skipped: 0, message: "Move stays." });
+        expect(ur.state()).toEqual({ canUndo: true, canRedo: false, undoLabel: null, redoLabel: null });
+        // the note, which came before the move
+        await press(ur, "undo");
+        expect(texts(restoredBy(slate))).toEqual([]);
+        slate.nodes.allNodes = [];
+        expect(ur.state().undoLabel).toBe("Move");
+        await press(ur, "undo");
+        expect(ur.state().undoLabel).toBe("Move");
+        may.is = true;
+        await press(ur, "undo");
+        expect(log).toEqual(["undo Move refused", "undo Move refused", "undo Move"]);
+        expect(ur.state()).toMatchObject({ canUndo: false, canRedo: true, redoLabel: "Move" });
+        // and both are done again, the note as it was
+        await press(ur, "redo");
+        await press(ur, "redo");
+        expect(texts(restoredBy(slate))).toEqual(["A"]);
+        expect(ur.state()).toMatchObject({ canUndo: true, canRedo: false });
+      });
+
+      it("several refused ones keep their order, and never hide a step that can be undone", async () => {
+        const ur = new UndoRedo(slate);
+        const log: string[] = [], no = { is: false }, yes = { is: true };
+        ur.snap(true);
+        ur.recordHostStep(hostStep("One", log, yes));
+        ur.recordHostStep(hostStep("Two", log, no));
+        ur.recordHostStep(hostStep("Three", log, no));
+        for (let i = 0; i < 3; i++) await press(ur, "undo");
+        expect(log).toEqual(["undo Three refused", "undo Two refused", "undo One"]);
+        no.is = true;
+        await press(ur, "undo");
+        await press(ur, "undo");
+        expect(log.slice(3)).toEqual(["undo Three", "undo Two"]);
+        expect(ur.canUndo()).toBe(false);
+        for (let i = 0; i < 3; i++) await press(ur, "redo");
+        expect(log.slice(5)).toEqual(["redo Two", "redo Three", "redo One"]);
+      });
+
+      it("a refused one keeps its own number, by which the room is told what an undo takes back", async () => {
+        const ur = new UndoRedo(slate);
+        const log: string[] = [], no = { is: false };
+        const numbers = (side: "undo" | "redo") => ur.lists(side)[2].map((step: any, i: number) => [step?.label ?? null, ur.lists(side)[3][i]]);
+        ur.snap(true);
+        slate.nodes.allNodes = [note("a", "A")];
+        ur.snap(true);
+        ur.recordHostStep(hostStep("One", log, no));
+        ur.recordHostStep(hostStep("Two", log, no));
+        expect(numbers("undo")).toEqual([[null, 0], [null, 1], ["One", 2], ["Two", 3]]);
+        await press(ur, "undo");
+        await press(ur, "undo");
+        expect(numbers("undo")).toEqual([[null, 0], ["One", 2], ["Two", 3], [null, 1]]);
+        await press(ur, "undo");
+        expect(numbers("undo")).toEqual([[null, 0], ["One", 2], ["Two", 3]]);
+        expect(numbers("redo")).toEqual([[null, 1]]);
+      });
+
+      it("a refused redo stays too, and the drawing's own steps are redone as they were", async () => {
+        const ur = new UndoRedo(slate);
+        const log: string[] = [], may = { is: true };
+        ur.snap(true);
+        ur.recordHostStep(hostStep("Move", log, may));
+        slate.nodes.allNodes = [note("a", "A")];
+        ur.snap(true);
+        await press(ur, "undo");
+        slate.nodes.allNodes = [];
+        await press(ur, "undo");
+        may.is = false;
+        await press(ur, "redo");
+        expect(ur.state()).toMatchObject({ canUndo: false, canRedo: true, redoLabel: null });
+        await press(ur, "redo");
+        expect(texts(restoredBy(slate))).toEqual(["A"]);
+        slate.nodes.allNodes = [note("a", "A")];
+        expect(ur.state().redoLabel).toBe("Move");
+        may.is = true;
+        await press(ur, "redo");
+        expect(ur.canRedo()).toBe(false);
+        // back again, from the newest: the move, then the note
+        await press(ur, "undo");
+        await press(ur, "undo");
+        expect(texts(restoredBy(slate))).toEqual([]);
+        expect(ur.canUndo()).toBe(false);
+      });
+
+      it("pressed twice at once: the refused one is still there, and never offered as undone", async () => {
+        const ur = new UndoRedo(slate);
+        const log: string[] = [], may = { is: false };
+        ur.snap(true);
+        ur.recordHostStep(hostStep("One", log, { is: true }));
+        ur.recordHostStep(hostStep("Two", log, may));
+        ur.undo();
+        ur.undo();
+        await flush();
+        expect(log).toEqual(["undo Two refused", "undo One"]);
+        expect(ur.state()).toEqual({ canUndo: true, canRedo: true, undoLabel: "Two", redoLabel: "One" });
+      });
+
+      it("a change made since is undone first, and what others changed is in every record", async () => {
+        const ur = new UndoRedo(slate);
+        const log: string[] = [], may = { is: false };
+        slate.nodes.allNodes = [note("w", "Welcome")];
+        ur.snap(true);
+        slate.nodes.allNodes = [note("w", "Welcome"), note("a", "A")];
+        ur.snap(true);
+        ur.recordHostStep(hostStep("Move", log, may));
+        await press(ur, "undo");
+        const before = ur.beforeRemote();
+        slate.nodes.allNodes = [note("w", "Theirs"), note("a", "A")];
+        ur.absorbRemote(before);
+        slate.nodes.allNodes = [note("w", "Theirs"), note("a", "A"), note("b", "B")];
+        ur.snap(true);
+        await press(ur, "undo");
+        expect(texts(restoredBy(slate))).toEqual(["A", "Theirs"]);
+        slate.nodes.allNodes = [note("w", "Theirs"), note("a", "A")];
+        await press(ur, "undo");
+        expect(texts(restoredBy(slate))).toEqual(["Theirs"]);
+        slate.nodes.allNodes = [note("w", "Theirs")];
+        expect(ur.state()).toMatchObject({ canUndo: true, undoLabel: "Move" });
+        expect(log).toEqual(["undo Move refused"]);
+      });
     });
   });
 
