@@ -1,10 +1,5 @@
 /*!
- * SVG.js Connectable Plugin v2.2.0
- * =================================
- *
- * A JavaScript library for connecting SVG things - compatible with SVG.js 3.x
- *
- * svg.connectable.js 2.2.0
+ * svg.connectable.js 2.2.0 (for SVG.js 3.x)
  * Licensed under the MIT license.
  * Copyright (c) 2014-15 jillix
  * Copyright (c) 2015-17 Loredana Cirstea
@@ -236,7 +231,7 @@ function connectable(options, elmTarget) {
         // Keep the edge LABEL (if any) centered on the line as it reshapes.
         if (con.positionLabel) con.positionLabel();
       } else {
-        console.error("Invalid coordinate in path data:", pathData);
+        console.error("SLATE: invalid path data", pathData);
       }
     }
   }

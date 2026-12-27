@@ -135,7 +135,7 @@ export class Connector {
 
       this.isActive = true;
     } catch (error) {
-      console.warn("CONNECTOR_DEBUG: not enabled:", error);
+      console.warn("CONNECTOR: not enabled", error);
     }
   }
 
@@ -149,7 +149,7 @@ export class Connector {
 
       this.isActive = false;
     } catch (error) {
-      console.warn("CONNECTOR_DEBUG: not disabled:", error);
+      console.warn("CONNECTOR: not disabled", error);
     }
   }
 
@@ -467,7 +467,7 @@ export class Connector {
 
       return true;
     } catch (error) {
-      console.error("CONNECTOR_DEBUG: not disconnected:", error);
+      console.error("CONNECTOR: not disconnected", error);
       return false;
     }
   }
@@ -715,7 +715,7 @@ export class Connector {
       try {
         this.applyEndDrop(connection, which, isPhantom ? null : targetNodeId, point);
       } catch (e) {
-        console.warn("CONNECTOR_DEBUG: not updated:", e);
+        console.warn("CONNECTOR: line not updated", e);
       }
     }, 0);
   }

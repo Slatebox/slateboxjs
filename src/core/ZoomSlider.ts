@@ -94,27 +94,14 @@ export class ZoomSlider {
     // `position` still picks top or bottom; a phone keeps the control at the right edge, a wider screen at the left.
     const top = this.options.position!.startsWith("top");
     const edge = narrow ? 12 : 16;
-    const side = narrow || this.options.position === "top-right" ? `right: ${edge}px;` : `left: ${edge}px;`;
+    const side = narrow || this.options.position === "top-right" ? `right:${edge}px;` : `left:${edge}px;`;
     const display = container.style.display === "none" ? "none" : "flex";
-    container.style.cssText = `
-      position: absolute;
-      ${top ? "top" : "bottom"}: calc(var(--slatebox-zoom-offset, 0px) + ${edge}px); ${side}
-      display: ${display};
-      flex-direction: ${narrow ? "column" : "row"};
-      align-items: center;
-      gap: ${narrow ? 0 : 2}px;
-      background: var(--slatebox-zoom-bg, rgba(255, 255, 255, 0.94));
-      color: var(--slatebox-zoom-ink, #1f3d33);
-      border: 1px solid var(--slatebox-zoom-line, #d9ddcf);
-      box-shadow: 0 2px 10px rgba(20, 40, 30, 0.10);
-      padding: ${narrow ? "4px 0" : "2px 6px"};
-      border-radius: ${narrow ? 14 : 999}px;
-      z-index: 1000;
-      font-family: var(--slatebox-board-font, system-ui, sans-serif);
-      font-size: 12px;
-      font-variant-numeric: tabular-nums;
-      user-select: none;
-    `;
+    container.style.cssText =
+      `position:absolute;${top ? "top" : "bottom"}:calc(var(--slatebox-zoom-offset, 0px) + ${edge}px);${side}display:${display};` +
+      `flex-direction:${narrow ? "column" : "row"};align-items:center;gap:${narrow ? 0 : 2}px;background:var(--slatebox-zoom-bg, rgba(255, 255, 255, 0.94));` +
+      `color:var(--slatebox-zoom-ink, #1f3d33);border:1px solid var(--slatebox-zoom-line, #d9ddcf);box-shadow:0 2px 10px rgba(20, 40, 30, 0.10);` +
+      `padding:${narrow ? "4px 0" : "2px 6px"};border-radius:${narrow ? 14 : 999}px;z-index:1000;font-family:var(--slatebox-board-font, system-ui, sans-serif);` +
+      `font-size:12px;font-variant-numeric:tabular-nums;user-select:none;`;
     for (const button of [this.fitButton, this.zoomOutButton, this.zoomInButton]) {
       button.style.cssText = `background:none;border:none;color:inherit;cursor:pointer;font-size:${narrow ? 20 : 16}px;line-height:1;` +
         `width:${narrow ? 40 : 28}px;height:${narrow ? 40 : 28}px;border-radius:999px;display:grid;place-items:center;padding:0;font-family:inherit;`;

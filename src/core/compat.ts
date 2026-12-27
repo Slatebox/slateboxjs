@@ -252,60 +252,26 @@ function mapShapeHintToShape(shapeHint: string): string {
 
 // ─── Bulk conversion helpers ─────────────────────────────────────────
 
+/** A slate's JSON with its options, every note's options and every note's lines converted (the bulk helpers below). */
+function convertJson(json: any, slate: (o: any) => any, node: (o: any) => any, line: (a: any) => any): any {
+  return {
+    options: slate(json.options || {}),
+    nodes: Array.isArray(json.nodes)
+      ? json.nodes.map((each: any) => ({
+          options: node(each.options || {}),
+          relationships: { associations: each.relationships?.associations ? each.relationships.associations.map((a: any) => line(a)) : [] },
+        }))
+      : [],
+    shareId: json.shareId || "",
+  };
+}
+
 /** Convert an entire v1 slate JSON to v2-compatible format */
 export function convertV1JsonToV2(v1Json: any): any {
-  const v2: any = {
-    options: v1SlateToV2(v1Json.options || {}),
-    nodes: [],
-    shareId: v1Json.shareId || "",
-  };
-
-  if (Array.isArray(v1Json.nodes)) {
-    v2.nodes = v1Json.nodes.map((v1Node: any) => {
-      const nodeOptions = v1NodeToV2(v1Node.options || {});
-      const relationships: any = { associations: [] };
-
-      if (v1Node.relationships?.associations) {
-        relationships.associations = v1Node.relationships.associations.map(
-          (a: any) => v1AssociationToV2(a)
-        );
-      }
-
-      return {
-        options: nodeOptions,
-        relationships,
-      };
-    });
-  }
-
-  return v2;
+  return convertJson(v1Json, v1SlateToV2, v1NodeToV2, v1AssociationToV2);
 }
 
 /** Convert v2 slate data to v1 JSON format */
 export function convertV2JsonToV1(v2Json: any): any {
-  const v1: any = {
-    options: v2SlateToV1(v2Json.options || {}),
-    nodes: [],
-    shareId: v2Json.shareId || "",
-  };
-
-  if (Array.isArray(v2Json.nodes)) {
-    v1.nodes = v2Json.nodes.map((v2Node: any) => {
-      const nodeOptions = v2NodeToV1(v2Node.options || {});
-      const relationships: any = { associations: [] };
-
-      if (v2Node.relationships?.associations) {
-        relationships.associations = v2Node.relationships.associations.map(
-          (a: any) => v2AssociationToV1(a)
-        );
-      }
-
-      return {
-        options: nodeOptions,
-        relationships,
-      };
-    });
-  }
-
-  return v1;
+  return convertJson(v2Json, v2SlateToV1, v2NodeToV1, v2AssociationToV1);
 }

@@ -274,7 +274,7 @@ export class NodesManager {
     const { parentId, childId, targetPoint } = relationshipData || {};
     const parent = parentId ? this.one(parentId) : undefined;
     if (!parent) {
-      console.warn("NODESMANAGER_DEBUG: no parent", parentId);
+      console.warn("NODES: parent note not found", parentId);
       return;
     }
     // A starting note made a moment ago (a duplicate) is still being drawn and
@@ -285,7 +285,7 @@ export class NodesManager {
     if (pending.length && !waited) {
       Promise.all(pending.map((node: any) => node.ready))
         .then(() => this.addRelationship(relationshipData, true))
-        .catch((error) => console.warn("NODESMANAGER_DEBUG: not connected", error));
+        .catch((error) => console.warn("NODES: not connected", error));
       return;
     }
     // Idempotent by the EXACT association id (parallel edges have distinct ids
@@ -319,7 +319,7 @@ export class NodesManager {
     const child = childId ? this.one(childId) : undefined;
     if (!child) {
       console.warn(
-        "NODESMANAGER_DEBUG: no child",
+        "NODES: child note not found",
         parentId,
         childId
       );

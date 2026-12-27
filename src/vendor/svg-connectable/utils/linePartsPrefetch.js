@@ -17,7 +17,7 @@ export function schedulePrefetch(win, load, { idleTimeout = 3000, fallbackDelay 
     try {
       load();
     } catch (error) {
-      console.warn("SLATE: the line parts could not load", error);
+      console.warn("SLATE: line parts could not load", error);
     }
   };
   const whenIdle = () => {

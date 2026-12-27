@@ -590,7 +590,7 @@ export class Node {
       // Continue with the rest of the creation process
       this.finishCreate();
     } catch (error) {
-      console.error("NODE_DEBUG: createAsync:", this.id, error);
+      console.error("NODE: not created", this.id, error);
       this._initFailed = true;
       // It still holds its lines, so a save or an undo made from here keeps them.
       this.relationships ??= new Relationships(this);
@@ -778,7 +778,7 @@ export class Node {
         if (this._destroyed || this.media) return;
         this.media = new module.MediaNote(this);
         if (this.options.media) this.media.render();
-      }).catch(error => console.warn("SLATE: the video could not load", error));
+      }).catch(error => console.warn("SLATE: video could not load", error));
     }
 
     // A host policy may already claim this note (cursor, focus, pointer input).
@@ -2870,7 +2870,7 @@ export class Node {
       try {
         (this.backgroundRect as any).size?.(width, height);
       } catch (_) {
-        console.warn("NODE_DEBUG: not resized:", _);
+        console.warn("NODE: not resized", _);
       }
       this.redrawSizedOutline(width, height);
     }
@@ -3259,7 +3259,7 @@ export class Node {
           });
         }
       } catch (e) {
-        console.warn("NODE_DEBUG: not placed:", e);
+        console.warn("NODE: not placed", e);
       }
     }
 
@@ -3354,7 +3354,7 @@ export class Node {
         const angle = turned?.rotation || turned?.rotate;
         if (angle) return angle;
       } catch (e) {
-        console.warn("NODE_DEBUG: not placed:", e);
+        console.warn("NODE: not placed", e);
       }
     }
 
@@ -3384,7 +3384,7 @@ export class Node {
       test.makeInteractive();
       test.connector?.remove?.();
     } catch (error) {
-      console.warn("NODE_DEBUG: makeInteractive:", error);
+      console.warn("NODE: not made interactive", error);
     }
   }
 
@@ -4689,7 +4689,7 @@ export class Node {
       const newNode = this.slate.addNode(newNodeOptions);
 
       if (!newNode) {
-        console.error("NODE: not connected:");
+        console.error("NODE: not connected");
         return;
       }
 
@@ -4707,10 +4707,10 @@ export class Node {
         } else {
           this.slate.announceAdded(newNode);
         }
-      }).catch(error => console.error("NODE: not connected:", error));
+      }).catch(error => console.error("NODE: not connected", error));
     } catch (error) {
       console.error(
-        "NODE: not connected:",
+        "NODE: not connected",
         error
       );
     }
@@ -4767,7 +4767,7 @@ export class Node {
     // Fallback (relationships unavailable): visual-only connector
     if (!this.connector) {
       console.warn(
-        "NODE_DEBUG: No connector for",
+        "NODE: no connector, line not drawn",
         this.id
       );
       return;

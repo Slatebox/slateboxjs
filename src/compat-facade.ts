@@ -676,7 +676,7 @@ class slate {
         v2.collab
           .init({ roomName: this.options.id })
           .catch((error: unknown) =>
-            console.warn("SLATEBOX_COMPAT: collab init failed", error),
+            console.warn("COMPAT: collab not started", error),
           )
           .finally(() => v2.flushEmits());
       }, 100);

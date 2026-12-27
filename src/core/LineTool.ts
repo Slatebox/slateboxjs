@@ -120,7 +120,7 @@ export function startLineTool(slate: any, node: any): Promise<LineToolResult> {
         if (result.associationId && result.nodeId) slate.selectLine?.(result.nodeId, result.associationId);
         slate.options?.events?.onLineToolChanged?.(false);
       } catch (e) {
-        console.warn("LINE_TOOL: after drawing", e);
+        console.warn("LINE_TOOL: failed after drawing", e);
       }
     };
     // On this slate's drawing (its svg), wherever the host put it.

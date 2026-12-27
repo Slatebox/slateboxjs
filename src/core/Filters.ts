@@ -142,7 +142,7 @@ export class Filters {
   ): void {
     const def = filterDefs.get(filterName);
     if (!def) {
-      console.warn("NODE_DEBUG: Unknown type:", filterName);
+      console.warn("NODE: unknown filter", filterName);
       return;
     }
 

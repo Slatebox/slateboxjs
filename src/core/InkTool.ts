@@ -111,7 +111,7 @@ export function startInkTool(slate: any, given: InkToolOptions): InkToolHandle |
       // Each stroke is a step of its own in this person's undo history.
       slate.undoRedo?.snapAfterGesture?.();
     } catch (error) {
-      console.warn("INK_TOOL: could not add the stroke", error);
+      console.warn("INK_TOOL: stroke not added", error);
     }
   };
 
@@ -220,7 +220,7 @@ export function startInkTool(slate: any, given: InkToolOptions): InkToolHandle |
       try {
         slate.options?.events?.onInkToolChanged?.(null);
       } catch (error) {
-        console.warn("INK_TOOL: after stopping", error);
+        console.warn("INK_TOOL: failed after stopping", error);
       }
     },
   };

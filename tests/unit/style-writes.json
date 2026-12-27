@@ -42,7 +42,7 @@
  "core/Slate.ts: backgroundRepeat = paint.repeat": "set through CSSOM one property at a time: a slate's own gradient or picture, which it may have by address",
  "core/Slate.ts: backgroundPosition = paint.position": "set through CSSOM one property at a time: a slate's own gradient or picture, which it may have by address",
  "core/Slate.ts: backgroundColor = cs.backgroundColor": "set through CSSOM, and background-color takes a color only",
- "core/ZoomSlider.ts: cssText = ` position: absolute; ${top ? \"top\" : \"bottom\"}: calc(var(--slatebox-zoom-offset, 0px) + $": "made of this package's own words, colors and numbers",
+ "core/ZoomSlider.ts: cssText = `position:absolute;${top ? \"top\" : \"bottom\"}:calc(var(--slatebox-zoom-offset, 0px) + ${edg": "made of this package's own words, colors and numbers",
  "core/ZoomSlider.ts: cssText = `background:none;border:none;color:inherit;cursor:pointer;font-size:${narrow ? 20 : 16}px;": "made of this package's own words, colors and numbers",
  "core/effects.ts: EFFECT_ATTR = kind": "the effect's own name",
  "core/effects.ts: \"fill\" = kind === \"glow\" ? \"none\" : color": "colorOf lets one plain color through",
