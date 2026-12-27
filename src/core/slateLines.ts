@@ -140,17 +140,18 @@ export function lineNotesOf(slate: any): LineNote[] {
   return out;
 }
 
-/** Every line a stored slate holds (each note's associations, each once). */
+/** Every line a stored slate holds (each note's associations, each once). One that doesn't name the note it starts at starts at the note that holds it, as the canvas reads it. */
 export function associationsOf(slate: any): any[] {
   const seen = new Set<string>();
   const out: any[] = [];
   for (const node of Array.isArray(slate?.nodes) ? slate.nodes : []) {
     for (const a of node?.relationships?.associations ?? []) {
-      if (!a || a.parentId == null || a.childId == null) continue;
-      const key = a.id ? `id:${a.id}` : `${a.parentId}->${a.childId}`;
+      const parentId = a?.parentId ?? node.options?.id;
+      if (parentId == null || a?.childId == null || (a.parentId == null && String(a.childId) === String(parentId))) continue;
+      const key = a.id ? `id:${a.id}` : `${parentId}->${a.childId}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      out.push(a);
+      out.push(a.parentId == null ? { ...a, parentId } : a);
     }
   }
   return out;

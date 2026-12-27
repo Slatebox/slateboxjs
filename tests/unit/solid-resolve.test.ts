@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ArtworkPiece } from "../../src/solid/artwork";
 import { regionArea } from "../../src/solid/geom";
+import { slateLineLayout } from "../../src/core/slateLines";
 import { resolveSolids } from "../../src/solid/resolve";
 import type { Region, Solid, SolidModel } from "../../src/solid/types";
 import { box, circle, note, region, slate as made } from "../fixtures/solid/build.mjs";
@@ -43,6 +44,16 @@ it("a line that ends at a bare point is for a view that asks, and is in no file'
   expect("ends" in line).toBe(false);
   expect([tip[0], tip[1]]).toEqual([expect.closeTo(299.5, 1), expect.closeTo(-40, 1)]);
   expect({ ...rest, lines: [] }).toEqual(resolveSolids(slate([one])));
+});
+
+it("a line that does not name the note it starts at starts at the note that holds it, as the canvas reads it", () => {
+  const holds = (line: any): any => slate([{ ...note("a", 0, 0, 100, 80), relationships: { associations: [line] } }, note("b", 300, 0, 100, 80)]);
+  const bare = holds({ id: "l", childId: "b" }), named = holds({ id: "l", parentId: "a", childId: "b" });
+  expect(resolveSolids(bare).lines).toHaveLength(1);
+  expect(resolveSolids(bare)).toEqual(resolveSolids(named));
+  expect(slateLineLayout(bare)).toEqual(slateLineLayout(named));
+  // no line without an end, nor one kept on the note it ends at
+  for (const line of [{ id: "l" }, { id: "l", childId: "a" }]) expect(resolveSolids(holds(line)).lines).toEqual([]);
 });
 
 it("a path with a space before it is a path, as on the canvas", () => {
