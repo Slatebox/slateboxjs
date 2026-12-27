@@ -292,7 +292,7 @@ export const roomMethods = {
       ) {
         console.warn("COLLAB: live editing needs: npm install yjs y-websocket");
       } else {
-        console.error("COLLAB_DEBUG: Failed to initialize collaboration:", e);
+        console.error("COLLAB: not started", e);
       }
     }
   },
@@ -580,7 +580,7 @@ export const roomMethods = {
         pending = pkg.type === REPLACED ? this.drawStep(pkg) : this.applyRoomPackage(pkg);
       } catch (error) {
         // One package that cannot be applied must not take the rest of the room with it.
-        console.warn("COLLAB_DEBUG: could not apply", pkg.type, error);
+        console.warn("COLLAB: not applied", pkg.type, error);
       }
       const next = () => this.applyInOrder(entries, latestLabel, i + 1);
       if (pending) return pending.then(next, next);
@@ -631,7 +631,7 @@ export const roomMethods = {
       try {
         await this.handleRemotePackage(pkg);
       } catch (error) {
-        console.warn("COLLAB_DEBUG: could not apply", pkg.type, error);
+        console.warn("COLLAB: not applied", pkg.type, error);
       }
     };
     await apply(replacement.pkg);
