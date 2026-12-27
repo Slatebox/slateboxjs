@@ -16,3 +16,8 @@ export declare const withBody: (kind: BodyKind | "slab", form: unknown) => strin
  * of the outline's box, counted from its top left; `filled`: how much of its own box it fills.
  */
 export declare const isLid: (left: number, top: number, right: number, bottom: number, filled: number) => boolean;
+/** What a note is made of, where that is not plain ("matte" is plain). The 3D view, a presentation, GLB and USDZ show it; no other file can hold it. */
+export declare const SURFACES: readonly ["glossy", "glass", "metal", "glow"];
+export type SurfaceKind = (typeof SURFACES)[number];
+/** The surface a form names. */
+export declare const surfaceOf: (form: unknown) => SurfaceKind | undefined;

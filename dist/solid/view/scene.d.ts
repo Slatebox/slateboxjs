@@ -41,6 +41,17 @@ export interface Item {
     front?: number;
     over?: boolean;
     under?: boolean;
+    /** What it is made of, where that is not plain (solid-surfaces.ts). */
+    made?: string;
+}
+/** What draws glass, metal and the like, in a file of its own (solid-surfaces.ts). */
+export interface Surfaces {
+    /** Which of these it draws in the view's place: glass, and with it all else one sees through. */
+    takes(items: Item[]): (it: Item) => boolean;
+    /** The items' numbers were written, or the words on them. */
+    sync(items: Item[], stickers: Sticker[]): void;
+    /** The way to the eye. */
+    turn(eye: V3): void;
 }
 /** A picture lying on an item, or (stands) facing the camera. x, y: its middle from the item's origin, y up. */
 export interface Sticker {
@@ -146,6 +157,9 @@ export declare class SolidScene {
     setRibbons(ribbons: Ribbons): void;
     moveLines(lines: LineItem[]): void;
     stickerCount: number;
+    /** Once somebody chose one. What it takes is all its own then, and has no color here. */
+    surfaces: Surfaces | null;
+    private laid;
     setStickers(stickers: Sticker[]): void;
     stickerSheet(stickers: Sticker[]): BufferGeometry;
     /** The sheet's canvas was drawn on. */
@@ -172,7 +186,7 @@ export declare class SolidScene {
     }, words: number): void;
     private pose;
     /** How often notes are painted over others as high as they are: 0 where none lies over another, and all is drawn at once. */
-    private times;
+    times: number;
     /** How far everything is, drawn before anything is, where tops share a plane. */
     private depth;
     private depths;

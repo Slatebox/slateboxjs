@@ -1,4 +1,5 @@
-import type { Issue, KernelMesh, Rgba, SolidMesh, SolidModel, WriteOptions } from "../types";
+import type { SurfaceKind } from "../body";
+import type { Issue, KernelMesh, Rgba, Solid, SolidMesh, SolidModel, WriteOptions } from "../types";
 export interface FilePart extends KernelMesh {
     id: string;
     name: string;
@@ -24,9 +25,7 @@ export declare function meshBounds(meshes: KernelMesh[]): {
 };
 /** The solids with anything left of them, checked, in slate units; and a warning for those that lie inside others. */
 export declare function partsOf(model: SolidModel, { kernel }: Pick<WriteOptions, "kernel">): {
-    parts: Array<SolidMesh & {
-        noteIds: string[];
-    }>;
+    parts: Array<SolidMesh & Pick<Solid, "noteIds" | "surface">>;
     bodies: number;
     warnings: Issue[];
 };
@@ -39,5 +38,6 @@ export declare function shade({ positions, indices, edges }: KernelMesh & {
 };
 /** From Z up to Y up: a turn, with nothing mirrored. */
 export declare const yUp: ([x, y, z]: ArrayLike<number> & Iterable<number>) => [number, number, number];
+export declare const madeOf: (surface?: SurfaceKind) => [number, number, number];
 /** The part of a color light adds up in, from the sRGB people pick. */
 export declare const linear: (value: number) => number;

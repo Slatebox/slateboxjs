@@ -22,6 +22,7 @@
  */
 import type { SlateOperation, SlateOperationPlan } from "../operations/contract";
 import type { StoredNode, StoredSlate } from "../operations/stored";
+import type { SurfaceKind } from "./body";
 export type { SlateOperation, SlateOperationPlan, StoredNode, StoredSlate };
 /** A point in the frame above. */
 export type P = [number, number];
@@ -120,6 +121,8 @@ export interface Solid {
     /** The note's words on one line, at most 80 characters; a note without words is `Part <id>`. Not escaped (escape.ts). */
     name: string;
     color: Rgba;
+    /** What it is made of, where that is not plain: its largest note says so, as it does the color. Never its shape. */
+    surface?: SurfaceKind;
     regions: Region[];
     pockets: Pocket[];
     crossCuts: CrossCut[];
@@ -179,7 +182,8 @@ export interface SolidFields {
     /**
      * Its body, what that is made of and whether it gets up: at most one word of each (slab dome ball gem drum cylinder box puff
      * paper panel relief; matte glossy glass metal glow; stands lies). slab (its flat outline), cylinder and box are so in 3D,
-     * in files and in a talk. All others are for a talk only, drum too: files and 3D keep the outline under it.
+     * in files and in a talk. All other shapes are for a talk only, drum too: files and 3D keep the outline under it. What it
+     * is made of is seen in 3D, in a talk, and in GLB and USDZ; it changes no shape and no other file.
      */
     form?: string | null;
 }
@@ -264,7 +268,9 @@ export type WarnCode =
 /** Somebody chose a cylinder or a box, and the file holds that in place of the note's flat outline. */
  | "shape_chosen" | "small_feature" | "thin_part" | "hole_cuts_nothing"
 /** A hole that leaves a solid it is over uncut. */
- | "hole_stops_short" | "colors_may_drop" | "includes_waiting";
+ | "hole_stops_short"
+/** The file has no colors, or nothing of what a note is made of. */
+ | "colors_may_drop" | "includes_waiting";
 export type IssueCode = StopCode | WarnCode;
 export interface Issue {
     code: IssueCode;
@@ -454,6 +460,7 @@ export interface ViewPart {
     groupId?: string;
     name: string;
     color: Rgba;
+    surface?: SurfaceKind;
     base: number;
     thickness: number;
     auto: AutoFlags;
@@ -682,6 +689,8 @@ export interface SolidView {
     fit(): void;
     /** The lines to work against (SolidViewOptions.grid), on or off. Nothing while presenting. */
     setGrid(on: boolean): void;
+    /** How much of its foot a card of the page's covers, in pixels: what is chosen comes out from under it. */
+    setCover(bottom: number): void;
     /** Layers apart, a way of looking: spread 0 is as drawn, 1 is stacked with clear air between. Ids are layers' ids. */
     setLayers(o: {
         spread: number;

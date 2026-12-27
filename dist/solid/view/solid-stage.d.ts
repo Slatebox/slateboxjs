@@ -68,6 +68,8 @@ export declare class Stage {
     private reach;
     constructor(view: View, kit: Kit);
     bodies: Bodies | null;
+    /** Words on a note of glass come after the glass, which would lie over them: from its first rise on they are drawn with what one sees through. */
+    private overGlass;
     /** Scenes the camera is free in, once a shot has asked for one. Without the file a shot is what it was before there were any. */
     more: Scenes | null;
     private asked;

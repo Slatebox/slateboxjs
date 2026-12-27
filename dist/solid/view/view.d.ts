@@ -129,6 +129,9 @@ export declare class View implements SolidView {
     private size;
     problem(code: ViewProblem, again?: boolean): void;
     private afterBuild;
+    /** The first note of glass, metal or the like fetches what draws them (solid-surfaces.ts); until it is there the note is as it was. */
+    private shine;
+    private shining;
     /** Whether a presentation has a slate to show. */
     filled: boolean;
     private measureReach;
@@ -158,6 +161,8 @@ export declare class View implements SolidView {
     fit(): void;
     /** Its lines, walls and heights, on or off. */
     setGrid(on: boolean): void;
+    private covered;
+    setCover(bottom: number): void;
     /** Where layers were looked at from before they came apart, to go back to. */
     private angleBefore;
     frame2d(): ViewBox;
