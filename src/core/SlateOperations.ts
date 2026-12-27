@@ -38,7 +38,7 @@ function connectorsById(slate: StoredSlate): Map<string, Record<string, any>> {
   return result;
 }
 
-function nodePackages(id: string, changes: Record<string, any>, options: Record<string, any>): any[] {
+function nodePackages(id: string, changes: Record<string, any>, options: Record<string, any>, dur: number): any[] {
   const value = (key: string) => NODE_KEYS[key].read(options);
   const has = (...keys: string[]) => keys.some((key) => changes[key] !== undefined);
   const packages: any[] = [];
@@ -72,7 +72,7 @@ function nodePackages(id: string, changes: Record<string, any>, options: Record<
   const customShape = has("shape") && changes.shape && typeof changes.shape === "object";
   if (has("width", "height") || customShape) packages.push({ type: "onNodeResized", data: { id, width: options.width, height: options.height } });
   // NodesManager.moveNodes reads data.nodes (not data.moves).
-  if (has("x", "y")) packages.push({ type: "onNodesMove", data: { dur: 350, nodes: [{ id, x: value("x"), y: value("y") }] } });
+  if (has("x", "y")) packages.push({ type: "onNodesMove", data: { dur, nodes: [{ id, x: value("x"), y: value("y") }] } });
   if (has("rotationAngle")) packages.push({ type: "onNodeRotated", data: { id, rotationAngle: value("rotationAngle") } });
   if (has("locked")) packages.push({ type: value("locked") ? "onNodeLocked" : "onNodeUnlocked", data: { id } });
   // A note's plain data (Invoker.onNodeOptionsChanged takes only these keys).
@@ -120,10 +120,13 @@ export function packagesForOperation(operation: SlateOperation, before: StoredSl
     }
     case "update_nodes": {
       const ids = (operation.target?.ids || []).filter((id) => notesAfter.has(id));
-      const packages = ids.flatMap((id) => nodePackages(id, operation.changes || {}, notesAfter.get(id)!.options));
+      // A move glides. A note that gets another size too stands in its place at once: its size is drawn at once, and a
+      // place that came after it would show the note, on every page, where it is stored nowhere.
+      const glide = (id: string) => (["width", "height"].every((side) => notesBefore.get(id)?.options[side] === notesAfter.get(id)!.options[side]) ? 350 : 0);
+      const packages = ids.flatMap((id) => nodePackages(id, operation.changes || {}, notesAfter.get(id)!.options, glide(id)));
       // The notes that came along with their pages (operations/apply-json.ts).
       const nodes = movedAlong(before, after, ids);
-      if (nodes[0]) packages.push({ type: "onNodesMove", data: { dur: 350, nodes } });
+      if (nodes[0]) packages.push({ type: "onNodesMove", data: { dur: Math.min(...ids.map(glide)), nodes } });
       // The z-order goes as the whole list order the operation left, so the
       // canvas and the room keep the stored order however many notes moved.
       const order = operation.changes?.order;
