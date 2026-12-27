@@ -1,36 +1,36 @@
-%% slatebox:3819089c20 rev:31 hash:97e9bc4bc62410c6
+%% slatebox:3819089c20 rev:35 hash:247c31ac3c74a589
 %% Modules: Camera and navigation
-%% As of Slatebox/slateboxjs @ cfd7517
-%% Camera and navigation: Imports images and fonts and exports slates with faces, modes and shape filtering. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
+%% As of Slatebox/slateboxjs @ 90aa96e
+%% Camera and navigation: Implements the core editor, connectors, dragging, fonts, images, and line ends. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
 %% 3 smaller folders are shown together as one box.
 %% Not drawn: more imports between these folders.
 %% Icons from Noun Project (public domain): Cloud by Khulqi Rosyid, Package by zahrotul fuadah, Server by YOSHA.
 flowchart LR
   subgraph ga_a5kufpwn7kwy["Camera and navigation"]
-    ga_3bvjqlmq67ew("Core<br>Images, keyboard, links, nodes, tools")
-    ga_4ptzldazkisa["Font<br>Loads fonts from Google Workspace"]
-    ga_4rsorzijl5wd("Coordinate readout<br>Pointer coordinate readout display")
-    ga_aatphrqdojpl("Solid<br>Solid keep and marking")
-    ga_baz4rrbnb3hl("Collab<br>Collaboration room link handling")
-    ga_gdfdgrf5b7qn("Slate<br>Slate document and operations")
+    ga_3bvjqlmq67ew("Core<br>Editor, connectors, dragging, images")
+    ga_4ptzldazkisa["Font<br>Font files from Google Workspace"]
+    ga_4rsorzijl5wd("Coordinate readout<br>Coordinate display readout")
+    ga_aatphrqdojpl("Solid<br>Solid keep and mark")
+    ga_baz4rrbnb3hl("Collab<br>Shared collaboration room links")
+    ga_gdfdgrf5b7qn("Slate<br>Slate editor operations and parts")
     ga_lfq4xxfqxlz7("Note<br>Note defaults and settling")
-    ga_n76vyu7csz27("Export<br>Exports faces, fonts and modes")
     ga_oeqelntranam["+3 more folders"]
-    ga_owvx2vn3raf2("Own<br>Own lines and steps")
-    ga_revq4uflmqum("Paint<br>Painting with lazy loading")
-    ga_zbjhmme2qcma("Tidy layout<br>Lazy tidy layout support")
+    ga_owvx2vn3raf2("Own lines steps<br>Own lines and steps")
+    ga_revq4uflmqum("Paint<br>Paint surface, lazy loading")
+    ga_xm6fuywl3atj("Line ends tools<br>Line ends and line tool")
+    ga_zbjhmme2qcma("Tidy layout<br>Tidy layout lazy loading")
   end
   ga_3bvjqlmq67ew -->|"uses"| ga_4ptzldazkisa
   ga_3bvjqlmq67ew -->|"uses"| ga_aatphrqdojpl
   ga_3bvjqlmq67ew -->|"uses"| ga_baz4rrbnb3hl
   ga_3bvjqlmq67ew <-->|"uses"| ga_lfq4xxfqxlz7
   ga_3bvjqlmq67ew -->|"uses"| ga_oeqelntranam
+  ga_3bvjqlmq67ew -->|"uses"| ga_xm6fuywl3atj
   ga_4rsorzijl5wd -->|"uses"| ga_3bvjqlmq67ew
   ga_gdfdgrf5b7qn <-->|"uses"| ga_3bvjqlmq67ew
-  ga_gdfdgrf5b7qn -->|"uses"| ga_n76vyu7csz27
   ga_gdfdgrf5b7qn -->|"uses"| ga_oeqelntranam
+  ga_gdfdgrf5b7qn -->|"uses"| ga_xm6fuywl3atj
   ga_lfq4xxfqxlz7 -->|"uses"| ga_4ptzldazkisa
-  ga_n76vyu7csz27 -->|"uses"| ga_3bvjqlmq67ew
   ga_owvx2vn3raf2 <-->|"uses"| ga_3bvjqlmq67ew
   ga_revq4uflmqum <-->|"uses"| ga_3bvjqlmq67ew
   ga_revq4uflmqum -->|"uses"| ga_gdfdgrf5b7qn
@@ -41,8 +41,8 @@ flowchart LR
   click ga_baz4rrbnb3hl "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
   click ga_gdfdgrf5b7qn "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
   click ga_lfq4xxfqxlz7 "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
-  click ga_n76vyu7csz27 "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
   click ga_oeqelntranam "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
   click ga_owvx2vn3raf2 "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
   click ga_revq4uflmqum "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
+  click ga_xm6fuywl3atj "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
   click ga_zbjhmme2qcma "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank

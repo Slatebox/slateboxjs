@@ -6,7 +6,7 @@ Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Solid fo
 
 # Solid foundation: components
 
-Contains the foundational code for the solid part.
+It contains the solid core code in src/solid.
 
 [Open the live slate](https://app.slatebox.com/canvas/5388d495ef): click through, drill in and change it on the canvas.
 
@@ -22,9 +22,9 @@ flowchart LR
     ga_xslne7wx4ta5["Picture"]
     ga_ykadrmydpmti["Geom"]
   end
-  ga_b25uzq3cxcx4["View and stage<br>10 components"]
-  ga_ppt3tvy3cn5y["Writing<br>5 components"]
-  ga_tknkfh2dvxdi["Public interface<br>12 components"]
+  ga_b25uzq3cxcx4["Display and stage<br>10 components"]
+  ga_ppt3tvy3cn5y("Writing tools<br>5 components")
+  ga_tknkfh2dvxdi["Main public interface<br>12 components"]
   ga_2fk3zb5hfiwo -->|"uses"| ga_ykadrmydpmti
   ga_4ffci5xdkmsg -->|"uses"| ga_emcne6mdv3bn
   ga_b25uzq3cxcx4 -->|"uses"| ga_emcne6mdv3bn
@@ -41,13 +41,13 @@ flowchart LR
   ga_ykadrmydpmti -->|"uses"| ga_tknkfh2dvxdi
 ```
 
-As of Slatebox/slateboxjs @ f8d19de.
+As of Slatebox/slateboxjs @ 90aa96e.
 
-Solid foundation: Contains the foundational code for the solid part. Each part links to its folder on GitHub.
+Solid foundation: It contains the solid core code in src/solid. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 
-Icons from Noun Project (public domain): Package by zahrotul fuadah, hierarchy by Stephen Copinger, website by Selot Lo.
+Icons from Noun Project (public domain): Cursor by Cagri Yurtbasi, Package by zahrotul fuadah, Paint Brush by Kurt Rasos, hierarchy by Stephen Copinger.
 
 ## Parts
 
