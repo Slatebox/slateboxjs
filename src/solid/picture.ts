@@ -3,6 +3,7 @@
  * view's (view/camera.ts), so the same shot shows the same place. As there, a face that looks straight up has exactly
  * the color its note has in 2D. It has no words: there is no font here.
  */
+import type { SurfaceKind } from "./body";
 import { flattenLoop } from "./geom";
 import { solidLayers } from "./layers";
 import { layerShifts } from "./write/outline";
@@ -20,6 +21,7 @@ const KEY = [-0.93, 0.36], WALL = [0.42, 0.76], FOOT = 0.86, PAPER = [244, 246, 
 const FINE = 2;
 /** Pixels a side at the most: past this the work would take a server's memory. */
 const MOST = 2000;
+const SHEEN: Record<SurfaceKind, [least: number, more: number]> = { glossy: [0.92, 0.3], metal: [0.62, 0.68], glass: [0.95, 0.2], glow: [1.08, 0] };
 const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
 
 /** Something to draw: corners in slate units, what each is lit by (0 to 1), and its color. */
@@ -62,9 +64,15 @@ export function drawSolids(model: SolidModel, options: PictureOptions): SolidPic
       at.push([x + dx, y + dy, (z + dz) * rise]);
       light.push(wall + (1 - wall) * clamp(nz, 0, 1));
     });
+    // What it is made of: a sheen from its near corner to its far one, light that needs no lamp, a color one sees through.
+    const { surface, color } = solid;
+    if (surface) {
+      const [least, more] = SHEEN[surface], across = at.map(([x, y]) => x + y), from = across.reduce((a, b) => Math.min(a, b)), wide = across.reduce((a, b) => Math.max(a, b)) - from;
+      light.forEach((l, i) => { light[i] = (surface === "glow" ? 1 : l) * (least + (more * (across[i] - from)) / wide); });
+    }
     const first = at.length;
     for (let v = 0; v < positions.length; v += 3) { at.push([positions[v] + dx, positions[v + 1] + dy, (positions[v + 2] + dz) * rise]); light.push(1); }
-    items.push({ at, light, color: solid.color, triangles: indices.map((_, c) => c), edges: rise ? edges.map((v) => v + first) : [] });
+    items.push({ at, light, color: surface === "glass" ? [color[0], color[1], color[2], color[3] * 0.45] : color, triangles: indices.map((_, c) => c), edges: rise ? edges.map((v) => v + first) : [] });
   }
   for (const { box, z, noteId } of model.flats) if (box) {
     const [dx, dy, dz] = shifts.get(noteId) ?? [0, 0, 0], corner = (x: number, y: number): V3 => [box.x + x * box.width + dx, -box.y - y * box.height + dy, (z + dz) * rise];

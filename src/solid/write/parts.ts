@@ -4,7 +4,8 @@ import { countBodies } from "./bodies";
 import { faceNormals } from "../mesh";
 import { meshSolids } from "../meshes";
 import { SolidRefusal } from "../refusal";
-import type { Issue, KernelMesh, Rgba, SolidMesh, SolidModel, WriteOptions } from "../types";
+import type { SurfaceKind } from "../body";
+import type { Issue, KernelMesh, Rgba, Solid, SolidMesh, SolidModel, WriteOptions } from "../types";
 
 export interface FilePart extends KernelMesh {
   id: string;
@@ -66,8 +67,8 @@ export function meshBounds(meshes: KernelMesh[]): { min: number[]; max: number[]
 }
 
 /** The solids with anything left of them, checked, in slate units; and a warning for those that lie inside others. */
-export function partsOf(model: SolidModel, { kernel }: Pick<WriteOptions, "kernel">): { parts: Array<SolidMesh & { noteIds: string[] }>; bodies: number; warnings: Issue[] } {
-  const all = meshSolids(model, { kernel }).map((mesh, i) => ({ ...mesh, noteIds: model.solids[i].noteIds }));
+export function partsOf(model: SolidModel, { kernel }: Pick<WriteOptions, "kernel">): { parts: Array<SolidMesh & Pick<Solid, "noteIds" | "surface">>; bodies: number; warnings: Issue[] } {
+  const all = meshSolids(model, { kernel }).map((mesh, i) => ({ ...mesh, noteIds: model.solids[i].noteIds, surface: model.solids[i].surface }));
   const parts = all.filter((part) => part.indices.length), lost = all.filter((part) => !part.indices.length);
   if (!parts.length) throw new Error("There is nothing solid to write.");
   return {
@@ -117,5 +118,9 @@ export function shade({ positions, indices, edges }: KernelMesh & { edges: Uint3
 
 /** From Z up to Y up: a turn, with nothing mirrored. */
 export const yUp = ([x, y, z]: ArrayLike<number> & Iterable<number>): [number, number, number] => [x, z, -y + 0];
+/** What a part is made of, for the files that know it (GLB and USDZ): how much of a metal, how rough, how much of its color stays. */
+const MADE: Partial<Record<string, [metallic: number, roughness: number, solid: number]>> = { glossy: [0, 0.15, 1], glass: [0, 0.05, 0.4], metal: [1, 0.3, 1] };
+export const madeOf = (surface?: SurfaceKind) => MADE[surface!] ?? [0, 0.8, 1];
+
 /** The part of a color light adds up in, from the sRGB people pick. */
 export const linear = (value: number): number => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);

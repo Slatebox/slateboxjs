@@ -1,8 +1,9 @@
 import { plainName } from "../escape";
 import { lineMesh } from "../lineMesh";
 import { finish, meshTolerance } from "../mesh";
+import type { SurfaceKind } from "../body";
 import type { KernelMesh, Rgba, SolidWriter } from "../types";
-import { linear, meshBounds, mustBeClosed, partsOf, scaleOf, settle, shade, yUp } from "./parts";
+import { linear, madeOf, meshBounds, mustBeClosed, partsOf, scaleOf, settle, shade, yUp } from "./parts";
 
 const round = (value: number) => Math.round(value * 1e9) / 1e9 + 0;
 
@@ -20,18 +21,20 @@ export const writeGlb: SolidWriter = async (model, { kernel, name, lines = true 
     length += bytes.length + ((4 - (bytes.length % 4)) % 4);
     return bufferViews.length - 1;
   };
-  const material = (color: Rgba) => {
-    const key = color.join(), found = colors.get(key);
+  const material = (color: Rgba, surface?: SurfaceKind) => {
+    const key = color.join() + surface, found = colors.get(key);
     if (found !== undefined) return found;
+    const [metallicFactor, roughnessFactor, clear] = madeOf(surface), alpha = color[3] * clear, rgb = color.slice(0, 3).map((v) => round(linear(v)));
     materials.push({
-      pbrMetallicRoughness: { baseColorFactor: [...color.slice(0, 3).map((v) => round(linear(v))), round(color[3])], metallicFactor: 0, roughnessFactor: 0.8 },
-      ...(color[3] < 1 ? { alphaMode: "BLEND" } : {}),
+      pbrMetallicRoughness: { baseColorFactor: [...rgb, round(alpha)], metallicFactor, roughnessFactor },
+      ...(surface === "glow" ? { emissiveFactor: rgb } : {}),
+      ...(alpha < 1 ? { alphaMode: "BLEND" } : {}),
     });
     colors.set(key, materials.length - 1);
     return materials.length - 1;
   };
   /** A mesh as one primitive: its own origin at `from`, a vertex for each way it faces. */
-  const primitive = (mesh: KernelMesh & { edges: Uint32Array }, from: number[], color: Rgba, label: string) => {
+  const primitive = (mesh: KernelMesh & { edges: Uint32Array; surface?: SurfaceKind }, from: number[], color: Rgba, label: string) => {
     const local = settle(mesh, (value, axis) => Math.fround((value - from[axis]) * scale));
     mustBeClosed(local, { name: label }, mesh, scale);
     const { normals, corners } = shade(local), number = new Map<string, number>(), places: number[] = [], facing: number[] = [];
@@ -53,7 +56,7 @@ export const writeGlb: SolidWriter = async (model, { kernel, name, lines = true 
       { bufferView: store(count < 65535 ? Uint16Array.from(indices) : Uint32Array.from(indices), 34963), componentType: count < 65535 ? 5123 : 5125, count: indices.length, type: "SCALAR" },
     );
     const at = accessors.length;
-    return { attributes: { POSITION: at - 3, NORMAL: at - 2 }, indices: at - 1, material: material(color) };
+    return { attributes: { POSITION: at - 3, NORMAL: at - 2 }, indices: at - 1, material: material(color, mesh.surface) };
   };
   const nodes: object[] = [], meshes: object[] = [];
   for (const part of parts) {

@@ -251,11 +251,26 @@ export class View implements SolidView {
     if (this.presenting) { this.filled = true; this.stage?.changed(); return; }
     if (this.peerDrags()) this.wantsPlace = true;
     this.about = null;
+    void this.shine();
     this.measureReach();
     this.peers.settle();
     this.showHandles();
     if (this.opened) this.repaint(); else void this.open();
   }
+
+  /** The first note of glass, metal or the like fetches what draws them (solid-surfaces.ts); until it is there the note is as it was. */
+  private async shine() {
+    if (this.shining || ![...this.content.parts.values()].some(({ surface }) => surface)) return;
+    this.shining = true;
+    try {
+      const { surfaces } = await import("./solid-surfaces"), made = await surfaces(this.scene);
+      if (this.gone) return;
+      this.scene.surfaces = made;
+      this.wantsPlace = true;
+      this.invalidate();
+    } catch (error) { this.shining = false; console.warn("Slatebox 3D: what notes are made of could not be loaded.", error); }
+  }
+  private shining = false;
 
   /** Whether a presentation has a slate to show. */
   filled = false;
@@ -385,6 +400,11 @@ export class View implements SolidView {
 
   /** Its lines, walls and heights, on or off. */
   setGrid(on: boolean) { this.grid?.show(on); this.invalidate(); }
+  private covered = 0;
+  setCover(bottom: number) {
+    this.covered = bottom;
+    if (bottom && this.content.selected.size && !this.drag) this.keepInSight(this.content.selected);
+  }
 
   /** Where layers were looked at from before they came apart, to go back to. */
   private angleBefore: { turn: number; tilt: number } | null = null;
@@ -1107,9 +1127,12 @@ export class View implements SolidView {
 
   private keepInSight(ids: Set<string>) {
     const seen = this.content.corners(ids).map((p) => project(this.goal, this.screen, p)), { width, height } = this.screen;
-    if (seen.every((p) => p.x > 0 && p.y > 0 && p.x < width && p.y < height)) return;
-    const at = fitPoints(this.goal, this.screen, this.content.corners(ids), this.margins());
-    void this.go({ ...at, half: Math.max(at.half, this.goal.half) }, MOVE_MS);
+    if (seen.every((p) => p.x > 0 && p.y > 0 && p.x < width && p.y < height - this.covered)) return;
+    const margin = this.margins(); margin.bottom = Math.max(margin.bottom, this.covered + 16);
+    const at = fitPoints(this.goal, this.screen, this.content.corners(ids), margin), half = Math.max(at.half, this.goal.half);
+    // (the middle of what is free, seen from as far as before)
+    const { up } = axes(at), by = ((margin.top - margin.bottom) * (half - at.half)) / height;
+    void this.go({ ...at, x: at.x + up[0] * by, y: at.y + up[1] * by, z: at.z + up[2] * by, half }, MOVE_MS);
   }
 
   private describe(id: string): string {

@@ -1,7 +1,7 @@
 import { safeId } from "../escape";
 import type { SolidWriter } from "../types";
 import { numberText } from "../units";
-import { linear, meshBounds, mustBeClosed, partsOf, scaleOf, settle, shade, yUp } from "./parts";
+import { linear, madeOf, meshBounds, mustBeClosed, partsOf, scaleOf, settle, shade, yUp } from "./parts";
 import { zip } from "./zip";
 
 /** USDZ: meters, Y up, one mesh and one material per part, as text in a zip that keeps it unpacked at a multiple of 64. */
@@ -31,16 +31,17 @@ export const writeUsdz: SolidWriter = async (model, { kernel, savedAt }) => {
         )
         rel material:binding = </Slate/Materials/${id}>
     }`);
+    const [metallic, roughness, clear] = madeOf(part.surface), color = tuple(part.color.slice(0, 3).map(linear), 6);
     materials.push(`        def Material "${id}"
         {
             token outputs:surface.connect = </Slate/Materials/${id}/Surface.outputs:surface>
             def Shader "Surface"
             {
                 uniform token info:id = "UsdPreviewSurface"
-                color3f inputs:diffuseColor = ${tuple(part.color.slice(0, 3).map(linear), 6)}
-                float inputs:metallic = 0
-                float inputs:roughness = 0.8
-                float inputs:opacity = ${numberText(part.color[3])}
+                color3f inputs:diffuseColor = ${color}${part.surface === "glow" ? `\n                color3f inputs:emissiveColor = ${color}` : ""}
+                float inputs:metallic = ${metallic}
+                float inputs:roughness = ${roughness}
+                float inputs:opacity = ${numberText(part.color[3] * clear)}
                 token outputs:surface
             }
         }`);

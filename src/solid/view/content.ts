@@ -552,7 +552,7 @@ export class Content {
       const change = part && !entry.ghost ? this.changeOf(part) : undefined, sheet = this.sheetOf(entry), dashed = this.dashed(entry), painted = part && (sheet || dashed || note?.rich), slot = painted ? this.fills.slots.get(sheet || entry.key) : undefined;
       const at = places[i];
       return {
-        shape: part?.shape ?? null, at, afloat: this.afloat(entry, at[2]), front: front[i], over: over[i] > 0, under: under[i] > 0, tall: this.tallOf(entry), color: part?.color ?? [0, 0, 0], alpha: this.alphaOf(entry) * (part?.color[3] ?? 1),
+        shape: part?.shape ?? null, at, afloat: this.afloat(entry, at[2]), front: front[i], over: over[i] > 0, under: under[i] > 0, tall: this.tallOf(entry), made: entry.ghost ? undefined : part?.surface, color: part?.color ?? [0, 0, 0], alpha: this.alphaOf(entry) * (part?.color[3] ?? 1),
         mark: change?.color ?? (chosen ? this.accent : entry.ghost ? ghost : entry.key === this.hover ? this.accent : null), marked: change?.color || chosen ? 1 : 0.5,
         border: part && note?.border && !dashed && part.noteIds.length === 1 && !/#\d+$/.test(part.id) ? { ...note.border, color: cssColor(note.border.color) } : null,
         fill: painted && note ? { uv: slot ? this.fills.uv(slot) : [0, 0, 0, 0], x: note.x + note.w / 2 - entry.at[0], y: -(note.y + note.h / 2) - entry.at[1], w: note.w, h: note.h, angle: note.angle, bare: Boolean(sheet) } : null,

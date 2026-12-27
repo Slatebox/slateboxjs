@@ -110,6 +110,9 @@ const ceilings = {
   // A free camera, both sides of the notes, light and a space to set (src/solid/view/solid-scenes.ts): fetched by the
   // stage for the first step that asks for any of it, never for a talk without.
   'solid-scenes-*.mjs': { raw: 16000, gzip: 7200 },
+  // What notes of glass, metal and the like are drawn with (src/solid/view/solid-surfaces.ts): fetched by the first slate
+  // with such a note, never by any other. New 2026-12-27: its measured size.
+  'solid-surfaces-*.mjs': { raw: 12693, gzip: 5569 },
   'solid-kernel-*.mjs': { raw: 56757, gzip: 16400 },
   'manifold.wasm': { raw: 601953 },
   // slateboxjs/draw (a drawing from a description): its own build (vite.draw.config.ts), loaded only by a host that asks
@@ -517,12 +520,13 @@ for (const file of dist.filter(file => /\.(mjs|wasm)$/.test(file) && !covered.ha
 // any of them, the two entries do not import each other, and slateboxjs/solid's own parts are the only files that load
 // one another. Of those, only the shared one comes with the entry: the core, the files and the kernel are import()s.
 // The view fetches its stage (presenting) with an import() too, and the stage the bodies its notes stand up as and, for a
-// step that asks for it, a free camera with light and a space; editing in 3D fetches none of them.
+// step that asks for it, a free camera with light and a space; editing in 3D fetches none of them. The first note of glass,
+// metal and the like fetches what draws those (solid-surfaces.ts), in the view itself.
 const solidParts = /^solid(-(shared|core|files|kernel)-[\w-]{8})?\.mjs$/
 for (const file of dist.filter(file => file.endsWith('.mjs'))) {
   const text = readFileSync(new URL(file, distDir), 'utf8')
   for (const [, target] of text.matchAll(/["']\.\/(solid(?:-[\w-]+)?\.mjs|manifold\.wasm)["']/g)) {
-    const part = file === 'solid-view.mjs' ? /^solid-stage-[\w-]{8}\.mjs$/ : /^solid-stage-[\w-]{8}\.mjs$/.test(file) ? /^solid-(bodies|scenes)-[\w-]{8}\.mjs$/ : null
+    const part = file === 'solid-view.mjs' ? /^solid-(stage|surfaces)-[\w-]{8}\.mjs$/ : /^solid-stage-[\w-]{8}\.mjs$/.test(file) ? /^solid-(bodies|scenes)-[\w-]{8}\.mjs$/ : null
     if (part?.test(target) && new RegExp(`import\\(\\s*["']\\./${target.replace('.', '\\.')}`).test(text)) continue
     if (!(solidParts.test(file) && solidParts.test(target) && target !== 'solid.mjs')) problems.push(`${file} imports ${target}: 3D loads on its own (slateboxjs/solid, slateboxjs/solid/view).`)
   }
@@ -533,7 +537,7 @@ for (const file of ['solid-view.mjs', 'solid-view.cjs']) {
   for (const word of ['local-floor', 'index-finger-tip', 'PMREMGGXConvolution']) if (text.includes(word)) problems.push(`${file} carries a part of three.js that a slate never uses ("${word}"): see NOT_IN_IT in scripts/vite-lean-build.mjs.`)
   for (const words of ['WebXR is not in this build', 'Environment maps are not in this build']) if (!text.includes(words)) problems.push(`${file} lacks the stand-in that says "${words}": see NOT_IN_IT in scripts/vite-lean-build.mjs.`)
 }
-for (const file of dist.filter((name) => /^solid-(stage|bodies|scenes)-[\w-]{8}\.mjs$/.test(name))) if (/\benvMap\b|\.environment\b|\.xr\b/.test(readFileSync(new URL(file, distDir), 'utf8'))) problems.push(`${file} asks three.js for a headset or for mirrored surroundings: neither is in the build (scripts/vite-lean-build.mjs).`)
+for (const file of dist.filter((name) => /^solid-(stage|bodies|scenes|surfaces)-[\w-]{8}\.mjs$/.test(name))) if (/\benvMap\b|\.environment\b|\.xr\b/.test(readFileSync(new URL(file, distDir), 'utf8'))) problems.push(`${file} asks three.js for a headset or for mirrored surroundings: neither is in the build (scripts/vite-lean-build.mjs).`)
 {
   // What a worker and a server run takes nothing from the canvas, and none of the libraries that do not belong in it.
   const text = ['solid.mjs', 'solid-shared-*.mjs', 'solid-core-*.mjs', 'solid-files-*.mjs'].map(name => read(name).toString('utf8')).join('\n')

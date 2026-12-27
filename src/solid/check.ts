@@ -205,6 +205,9 @@ function checked(model: SolidModel, options: CheckOptions): CheckResult {
   const bodies = piecesOf(solids);
   if (shop && bodies > 1) warn("several_bodies", notesOf(solids), `This file holds ${bodies} separate pieces. If they should be one part, let them overlap and group them.`);
   if (files.includes("stl") && new Set(solids.map(({ color }) => color.join())).size > 1) warn("colors_may_drop", notesOf(solids), "An STL file has no colors. Make a 3MF file to keep them.");
+  // A surface is seen, not made: a print or a cut comes out in what somebody makes it of.
+  const shining = solids.filter(({ surface }) => surface && files.some((file) => file !== "glb" && file !== "usdz"));
+  if (shining.length) warn("colors_may_drop", notesOf(shining), `This file holds the shape of ${list(shining.map((solid) => `${named(solid)} (${solid.surface === "glow" ? "glowing" : solid.surface})`))}, not its surface. GLB and USDZ files keep it.`);
   const out = (code: WarnCode, some: Flat[], one: string, more: (n: number) => string, then: string) => {
     if (some.length) warn(code, some.map(({ noteId }) => noteId), `${some.length > 1 ? more(some.length) : one} left out of this file. ${then}`);
   };

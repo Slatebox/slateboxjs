@@ -31,6 +31,18 @@ export interface Item {
   afloat?: number;
   /** Before how many others whose tops lie in one plane with its own it is (content.ts, fronts); whether it lies over one of them itself, and under one. */
   front?: number; over?: boolean; under?: boolean;
+  /** What it is made of, where that is not plain (solid-surfaces.ts). */
+  made?: string;
+}
+
+/** What draws glass, metal and the like, in a file of its own (solid-surfaces.ts). */
+export interface Surfaces {
+  /** Which of these it draws in the view's place: glass, and with it all else one sees through. */
+  takes(items: Item[]): (it: Item) => boolean;
+  /** The items' numbers were written, or the words on them. */
+  sync(items: Item[], stickers: Sticker[]): void;
+  /** The way to the eye. */
+  turn(eye: V3): void;
 }
 
 /** A picture lying on an item, or (stands) facing the camera. x, y: its middle from the item's origin, y up. */
@@ -422,11 +434,11 @@ export class SolidScene {
   /** The same items in the same order, their numbers changed. */
   moveItems(items = this.items) {
     this.items = items;
-    const data = this.table("uItems", items.length * ITEM_TEXELS), times = this.times = Math.min(30, items.reduce((most, it) => (it.over ? Math.max(most, it.front ?? 0) : most), 0));
+    const taken = this.surfaces?.takes(items), data = this.table("uItems", items.length * ITEM_TEXELS), times = this.times = Math.min(30, items.reduce((most, it) => (it.over ? Math.max(most, it.front ?? 0) : most), 0));
     items.forEach((it, n) => {
       const o = n * ITEM_TEXELS * 4, put = (k: number, ...values: number[]) => data.set(values, o + 4 * k), lin = (c: ArrayLike<number>) => [toLinear(c[0]), toLinear(c[1]), toLinear(c[2])];
       put(0, it.at[0], it.at[1], it.at[2], it.tall);
-      put(1, ...lin(it.color), it.alpha);
+      put(1, ...lin(it.color), taken?.(it) ? 0 : it.alpha);
       put(2, ...(it.mark ? lin(it.mark) : [0, 0, 0]), it.mark ? it.marked : 0);
       put(3, ...(it.border ? lin(it.border.color) : [0, 0, 0]), it.border?.opacity ?? 0);
       put(4, it.border?.inside ?? 0, it.border?.outside ?? 0, it.afloat ?? 0, (it.under ? Math.min(it.front ?? 0, times - 1) : times) + 32 * (it.over ? Math.min(it.front ?? 0, times) : 0));
@@ -444,6 +456,7 @@ export class SolidScene {
     if (this.edges.visible && !this.dressed && footed !== this.footed) { this.footed = footed; this.swap([this.edges, this.glassEdges], this.edgesOf((kind) => footed || kind !== EDGE.foot)); this.dressed = false; }
     this.stickers.visible = this.stickerCount > 0;
     this.glassStickers.visible = this.stickerCount > 0 && glass;
+    this.surfaces?.sync(items, this.laid);
     this.shadowsChanged();
   }
 
@@ -487,7 +500,11 @@ export class SolidScene {
   }
 
   stickerCount = 0;
+  /** Once somebody chose one. What it takes is all its own then, and has no color here. */
+  surfaces: Surfaces | null = null;
+  private laid: Sticker[] = [];
   setStickers(stickers: Sticker[]) {
+    this.laid = stickers;
     this.stickerCount = stickers.length;
     this.swap([this.stickers, this.glassStickers], this.stickerSheet(stickers));
     this.stickers.visible = stickers.length > 0;
@@ -583,7 +600,7 @@ export class SolidScene {
   }
 
   /** How often notes are painted over others as high as they are: 0 where none lies over another, and all is drawn at once. */
-  private times = 0;
+  times = 0;
   /** How far everything is, drawn before anything is, where tops share a plane. */
   private depth: Mesh | null = null;
   private depths(): Mesh {
@@ -686,6 +703,7 @@ export class SolidScene {
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     if (lens) u.uEye.value.set(camera.position.x, camera.position.y, camera.position.z, 1); else u.uEye.value.set(...eye, 0);
+    this.surfaces?.turn(eye);
   }
 
   /** The shadow is drawn for what is in sight, again only when that has moved on or a part has changed. */

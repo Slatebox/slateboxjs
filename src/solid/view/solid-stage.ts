@@ -118,11 +118,16 @@ export class Stage {
     for (const { canvas } of [content.words, this.back.words]) { canvas.style.display = "none"; view.root.append(canvas); }
     view.back.style.display = "none";
     // What its notes are made into is a file of its own, for a page that only ever shows a talk flat.
-    this.file = import("./solid-bodies").then(({ Bodies }) => { if (!view.gone) { this.bodies = new Bodies(view, kit); if (view.filled) void this.dressed(); } });
+    this.file = import("./solid-bodies").then(({ Bodies }) => { if (!view.gone) { this.bodies = new Bodies(view, kit); this.overGlass(); if (view.filled) void this.dressed(); } });
     this.file.catch(() => { view.problem("load_failed"); this.tell(false); });
     if (view.filled) this.changed();
   }
   bodies: Bodies | null = null;
+  /** Words on a note of glass come after the glass, which would lie over them: from its first rise on they are drawn with what one sees through. */
+  private overGlass() {
+    const { stickers, glassStickers } = this.view.scene, first = "if (!passes(color.a)";
+    for (const { material } of [stickers, glassStickers] as unknown as Array<{ material: { vertexShader: string } }>) material.vertexShader = material.vertexShader.replace(first, () => `if (mod(gMore.z, 10.) == 3.) color.a -= .02 * smoothstep(.01, .09, where.w);\n  ${first}`);
+  }
   /** Scenes the camera is free in, once a shot has asked for one. Without the file a shot is what it was before there were any. */
   more: Scenes | null = null; private asked = false; private coming: Promise<Scenes | null> | null = null;
   scenes(): Promise<Scenes | null> { return (this.coming ??= this.file.then(() => import("./solid-scenes")).then(({ Scenes }) => (this.view.gone ? null : new Scenes(this).begin()), () => null).then((more) => { this.asked = true; return more; })); }

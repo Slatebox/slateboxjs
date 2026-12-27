@@ -21,3 +21,8 @@ export const withBody = (kind: BodyKind | "slab", form: unknown): string => [kin
  */
 export const isLid = (left: number, top: number, right: number, bottom: number, filled: number): boolean =>
   Math.abs(left) < 0.02 && Math.abs(right - 1) < 0.02 && Math.abs(top) < 0.04 && bottom - top < 0.6 && Math.abs(filled - Math.PI / 4) < 0.03;
+/** What a note is made of, where that is not plain ("matte" is plain). The 3D view, a presentation, GLB and USDZ show it; no other file can hold it. */
+export const SURFACES = ["glossy", "glass", "metal", "glow"] as const;
+export type SurfaceKind = (typeof SURFACES)[number];
+/** The surface a form names. */
+export const surfaceOf = (form: unknown): SurfaceKind | undefined => SURFACES.find((word) => wordsOf(form).includes(word));

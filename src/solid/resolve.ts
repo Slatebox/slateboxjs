@@ -24,7 +24,7 @@ import { isInkNote } from "../operations/ink-note";
 import { slateBoards } from "../boards/still";
 import { associationsOf, slateLineLayout } from "../core/slateLines";
 import { artworkPieces, countOf, type ArtworkPiece } from "./artwork";
-import { bodyWord, isBody, withBody } from "./body";
+import { bodyWord, isBody, surfaceOf, withBody } from "./body";
 import { noteFill, readColor } from "./color";
 import { boxLoop, loopBounds } from "./geom";
 import { before } from "./layers";
@@ -289,11 +289,12 @@ function draft(notes: Note[], more: Partial<Solid> = {}, regions?: Region[]): Dr
   const [main] = notes, lists = notes.map((note) => note.regions), joined = regions ? { whole: regions, loose: [] } : sharing(() => together(lists)), area = notes.length > 1 ? flatArea(lists.flat(), []) : regions ? regionsArea(regions) : main.area;
   const { whole, loose } = joined && (joined.loose.length || notes.length < 2 || agrees(joined.whole, lists.flat(), area)) ? joined : { whole: lists[0], loose: lists.slice(1) };
   const all = (test: (note: Note) => boolean) => notes.every(test);
+  const surface = surfaceOf(main.options.solidForm);
   const paint = noteFill(main.options) ?? ([...(readColor(main.options.backgroundColor) ?? readColor(main.options.borderColor) ?? readColor(undefined)!).slice(0, 3), 1] as Rgba);
   return {
     notes, whole, loose, holes: [], area, heavy: !joined,
     solid: {
-      id: main.id, noteIds: notes.map(({ id }) => id).sort(), ...(main.group ? { groupId: main.group } : {}), name: partName(main.id, main.words), color: paint,
+      id: main.id, noteIds: notes.map(({ id }) => id).sort(), ...(main.group ? { groupId: main.group } : {}), name: partName(main.id, main.words), color: paint, ...(surface && { surface }),
       regions: [], pockets: [], crossCuts: [], base: main.unit!.base!, thickness: main.unit!.thickness!,
       auto: { kind: all((note) => !note.set), base: all((note) => note.base === undefined), thickness: all((note) => note.thickness === undefined) },
       body: main.body, keeps: main.keeps, outlineError: Math.max(...notes.map(({ error }) => error)), ...more,

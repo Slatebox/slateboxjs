@@ -4,6 +4,15 @@
 
 ### Added
 
+- What a note is made of (`solid: { form }`: `glossy`, `glass`, `metal`, `glow`) is seen in `slateboxjs/solid/view` as soon as it is
+  chosen, not only while presenting: `Solid.surface`, `ViewPart.surface`. One sees through glass, other glass too, its words stay
+  readable, and it is chosen, pressed and dragged like any note. A lamp (`glow`) casts light in place of a shadow. What draws them
+  is a file of its own (`solid-surfaces-*`), fetched by the first note that has a surface; a slate without one is drawn as before,
+  to the pixel. GLB and USDZ files carry the surface as metalness, roughness, opacity and emission. STL, 3MF, STEP, OBJ, DXF and SVG
+  files are the same bytes with it and without it, and `checkSolids` names the notes whose surface such a file leaves out
+  (`colors_may_drop`). The picture drawn without a graphics card shows them in a simple way.
+- `SolidView.setCover(pixels)`: how much of the view's foot a card of the page's covers. A chosen note comes out from under it.
+- While presenting, words on a note of glass are drawn after the glass. They used to be under it and could hardly be read.
 - `slateboxjs/solid`: a slate's notes as solids with thickness, holes and a real size, checked, and written as STEP, DXF,
   SVG, 3MF, STL, GLB, OBJ and USDZ. It needs no DOM, so it runs in a worker or on a server.
 - A note drawn as a cylinder or a box (three outlines: a front, and what is over and beside it) stands as one, in
