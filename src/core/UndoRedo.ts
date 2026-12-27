@@ -100,12 +100,18 @@ export class UndoRedo {
   private undoSteps: (HostStep | null)[] = [];
   private redoSteps: (HostStep | null)[] = [];
   /**
-   * Whether other people's changes reached each record after it was taken (absorbRemote),
-   * index for index with undoStack: a step of this person's that nobody else changed is
-   * always undone as it is.
+   * Each record's number, index for index with undoStack and redoStack: how many were taken before it. It keeps its own when
+   * others' changes are carried into it.
    */
-  private undoTouched: boolean[] = [];
-  private redoTouched: boolean[] = [];
+  private undoNo: number[] = [];
+  private redoNo: number[] = [];
+  /** How many records were taken: a change made now is part of the one that gets this number (Collab.send). */
+  private taken: number = 0;
+  /**
+   * Other people's changes reached the records below this number after they were taken (absorbRemote): a later step of this
+   * person's, that nobody else changed, is always undone as it is.
+   */
+  private touched: number = 0;
   /** Pointer gestures under way (see beginGesture): their changes become one step when the last ends. */
   private gestureDepth: number = 0;
   private gestureChanged: boolean = false;
@@ -330,7 +336,7 @@ export class UndoRedo {
     try {
       listener?.(...said);
     } catch (e) {
-      console.warn("UNDOREDO_DEBUG: listener threw", e);
+      console.warn("UNDO: a listener threw", e);
     }
   }
 
@@ -381,10 +387,10 @@ export class UndoRedo {
     const undoing = action === "undo";
     let skipped = 0;
     while (undoing ? this.canUndo() : this.canRedo()) {
-      const [, , steps, touched] = this.lists(action);
+      const [, , steps, numbers] = this.lists(action);
       const top = steps.length - 1;
       const step: HostStep | null = steps[top];
-      if (!step && touched[top] && (undoing
+      if (!step && numbers[top] < this.touched && (undoing
         ? this.sameAsBefore(top)
         : UndoRedo.sameStep(this.undoStack[this.undoStack.length - 1], this.redoStack[top], this.undoHost[this.undoStack.length - 1], this.redoHost[top]))) {
         // Someone else changed everything this step changed: there is nothing of this
@@ -451,8 +457,7 @@ export class UndoRedo {
         this.redoStack = this.redoStack.map(carry);
         this.live = this.live.map(carry);
         this.drawn &&= carry(this.drawn);
-        this.undoTouched.fill(true);
-        this.redoTouched.fill(true);
+        this.touched = this.taken;
       }
     }
     // A change of this person's own is waiting to be recorded: that record is
@@ -532,7 +537,7 @@ export class UndoRedo {
     this.undoStack.push(snapshot);
     this.undoHost.push(this.hostState());
     this.undoSteps.push(step);
-    this.undoTouched.push(false);
+    this.undoNo.push(this.taken++);
 
     // Trim if exceeds max
     if (this.undoStack.length > this.options.maxHistory!) {
@@ -577,11 +582,11 @@ export class UndoRedo {
     lists.forEach((list) => list.pop());
   }
 
-  /** The four lists of one side, index for index: records, host states, host steps, touched. */
+  /** The four lists of one side, index for index: records, host states, host steps, numbers. */
   private lists(side: "undo" | "redo"): any[][] {
     return side === "undo"
-      ? [this.undoStack, this.undoHost, this.undoSteps, this.undoTouched]
-      : [this.redoStack, this.redoHost, this.redoSteps, this.redoTouched];
+      ? [this.undoStack, this.undoHost, this.undoSteps, this.undoNo]
+      : [this.redoStack, this.redoHost, this.redoSteps, this.redoNo];
   }
 
   private restore(
@@ -678,7 +683,7 @@ export class UndoRedo {
           try {
             result = await (action === "undo" ? step.undo() : step.redo());
           } catch (e) {
-            console.warn("UNDOREDO_DEBUG: host step failed", e);
+            console.warn("UNDO: not carried out", e);
             result = { ok: false } as any;
           }
           const ok = result === undefined || result === true || (typeof result === "object" && result?.ok !== false && result !== null);
@@ -692,7 +697,7 @@ export class UndoRedo {
         }
       })
       .catch((err: Error) =>
-        console.error("UNDOREDO_DEBUG: Restore failed", err)
+        console.error("UNDO: not drawn", err)
       )
       .finally(() => {
         this.live.shift();

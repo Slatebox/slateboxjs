@@ -138,6 +138,8 @@ function roomKey(pkg: SlatePackage): string {
   return `${pkg.type}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
 }
 
+type Held = { key: string; pkg: SlatePackage; was?: any[]; step?: number };
+
 export class Collab {
   private slate: Slate;
   private options: CollabOptions;
@@ -227,11 +229,14 @@ export class Collab {
   /**
    * Packages made before this page had the room, or while the role was read, with the room key each will carry (see send and
    * settleHeld). `was`: this person's history up to it, and so the slate as they had it (foldHeld takes what it needs).
+   * `step`: the number of the record it will be part of (UndoRedo.undoNo), so an undo finds what is its own.
    */
-  private heldForRoom: { key: string; pkg: SlatePackage; was?: any[] }[] = [];
+  private heldForRoom: Held[] = [];
+  /** What an undo took out of these. */
+  private takenBack: Held[] = [];
   /**
-   * A room was asked for (init) and its first exchange with the relay is still to come: what this person changes is held,
-   * drawn again on top of whatever the room brings, and written to it then (heldEdits.ts).
+   * A room was asked for (init), or will be in a moment (compat-facade.ts), and its first exchange with the relay is still to
+   * come: what this person changes is held, drawn again on top of whatever the room brings, and written to it then (heldEdits.ts).
    */
   private holding = false;
   // The room's own methods (collabRoom.ts: joining it, writing to it, what it sends back, renewing the relay's token)
@@ -287,9 +292,7 @@ export class Collab {
    * Execute collab packages locally (from Invoker).
    */
   public invoke(packages: SlatePackage | SlatePackage[]): void {
-    const pkgs = Array.isArray(packages) ? packages : [packages];
-
-    for (const pkg of pkgs) {
+    for (const pkg of [packages].flat()) {
       // A package wholly about a governed note changes nothing here, so it is not
       // an undo step either.
       if ((this.slate as any).screenGovernedPackage?.(pkg.type, pkg.data) === null) continue;
@@ -314,7 +317,7 @@ export class Collab {
     // Nothing about a governed note is sent or handed to the host's save path, even
     // when a host pane sends the package itself instead of going through
     // Slate.broadcast. (On a slate with no drag policy this returns every package as it is.)
-    let pkgs = (Array.isArray(packages) ? packages : [packages]).flatMap((pkg) => {
+    let pkgs = [packages].flat().flatMap((pkg) => {
       const data = (this.slate as any).screenGovernedPackage?.(pkg.type, pkg.data);
       if (data === null) return [];
       const sent = data === undefined || data === pkg.data ? pkg : { ...pkg, data };
@@ -329,7 +332,7 @@ export class Collab {
     pkgs = contentNow()?.withContent(this.slate, pkgs) ?? pkgs;
 
     // Not in the room yet: it is only ever told of what is held here, and its copy of the slate would take away the rest.
-    // (An undo is a whole slate: it goes out at once where it can, and takes back what is held. See foldHeld.)
+    // (An undo is a whole slate: it goes out at once where it can. Where it can't, what is held of its step goes.)
     // A read role writes nothing to the room either. A visitor who has just pressed Join to edit may already
     // add a note (a phone's Add sheet) before the write token lands: the package reaches the host's save
     // but not the room, so the people watching would never see it live. It is held too, with the key it will
@@ -338,7 +341,19 @@ export class Collab {
       const held = this.heldForRoom, key = roomKey(pkg);
       if (this.collabMap && this.canWriteRoom() && (!this.holding || pkg.type === REPLACED)) this.writeToRoom(pkg, key);
       else if (this.holding || (this.collabMap && held.length < MAX_HELD_FOR_ROOM)) {
-        if (!(held.push({ key, pkg, was: (this.slate as any).undoRedo?.undoStack?.slice() }) % 50)) this.foldHeld?.();
+        const history = (this.slate as any).undoRedo;
+        // An undo before this page has the room: what is held of the step it takes back is put aside, and comes again with a
+        // redo. The rest stays held, so a note added before the undone one still reaches everyone. The whole slate stays between
+        // this page and its host: it was made without the room, and could take away what is there. (Any other: see foldHeld.)
+        if (!this.collabMap && pkg.type === REPLACED && /do$/.test(pkg.data.action)) {
+          const ahead = (one: Held) => history.redoNo.includes(one.step);
+          // (what was put aside and is in neither list: something else was done since, no redo brings it back)
+          const all = held.concat(this.takenBack.filter((one) => ahead(one) || history.undoNo.includes(one.step)));
+          this.heldForRoom = all.filter((one) => !ahead(one));
+          this.takenBack = all.filter(ahead);
+        }
+        // (folded, only the last of some values is left, and an undo may still take that one back: not while they are few)
+        else if (!(held.push({ key, pkg, was: history?.undoStack?.slice(), step: history?.taken }) % 200)) this.foldHeld?.();
       }
     }
 
@@ -380,11 +395,7 @@ export class Collab {
 
   /** The slate just before packages from the room are applied, for the undo history (see afterRemote). */
   private beforeRemote(): unknown {
-    try {
-      return (this.slate as any)?.undoRedo?.beforeRemote?.() ?? null;
-    } catch (error) {
-      return null;
-    }
+    return (this.slate as any)?.undoRedo?.beforeRemote?.() ?? null;
   }
 
   /**

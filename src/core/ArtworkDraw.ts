@@ -140,7 +140,7 @@ export function drawArtwork(node: any): boolean {
 export function applyArtworkData(node: any, data: Record<string, any>): void {
   const clean = typeof data.svgContent === "string" ? sanitizeArtwork(data.svgContent) : null;
   if (!clean?.ok || !isStoredArtwork(data.artwork)) {
-    console.warn("[slatebox] ignored an artwork change that is not acceptable artwork");
+    console.warn("ARTWORK: not acceptable, ignored");
     return;
   }
   node.options.svgContent = clean.svg;

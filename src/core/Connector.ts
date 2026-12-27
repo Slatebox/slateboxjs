@@ -144,16 +144,10 @@ export class Connector {
     if (!this.isActive) return;
 
     try {
-      debugLog(
-        "CONNECTOR_DEBUG: Disabling connector for node",
-        this.node.id
-      );
-
       // Disconnect all existing connections
       this.disconnectAll();
 
       this.isActive = false;
-      debugLog("CONNECTOR_DEBUG: Connector disabled for node", this.node.id);
     } catch (error) {
       console.warn("CONNECTOR_DEBUG: not disabled:", error);
     }
@@ -170,7 +164,6 @@ export class Connector {
       // Create a lines container in the slate if it doesn't exist
       if (!this.slate.linesContainer) {
         this.slate.linesContainer = this.slate.canvas.group();
-        debugLog("CONNECTOR_DEBUG: Created global lines container");
       }
       this.options.lineContainer = this.slate.linesContainer;
     }
@@ -179,7 +172,6 @@ export class Connector {
       // Create a markers container in the slate if it doesn't exist
       if (!this.slate.markersContainer) {
         this.slate.markersContainer = this.slate.canvas.group();
-        debugLog("CONNECTOR_DEBUG: Created global markers container");
       }
       this.options.markerContainer = this.slate.markersContainer;
     }
@@ -572,7 +564,6 @@ export class Connector {
         c.update?.();
       }
 
-      debugLog("CONNECTOR_DEBUG: Updated connection", connectionId);
       return true;
     } catch (error) {
       console.error("CONNECTOR_DEBUG: Failed to update connection:", error);
@@ -1055,6 +1046,5 @@ export class Connector {
 
   public updateOptions(options: Partial<ConnectorOptions>) {
     this.options = { ...this.options, ...options };
-    debugLog("CONNECTOR_DEBUG: Updated options for node", this.node.id);
   }
 }

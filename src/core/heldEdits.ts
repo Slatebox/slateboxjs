@@ -102,9 +102,9 @@ export const heldMethods = {
       const { type } = one.pkg, data: any = one.pkg.data ?? {};
       if (type === REPLACED) last.clear();
       else if (type === "onNodeDeleted") {
-        for (const [name, { key, pkg }] of last) {
-          const rest = withoutNote(pkg, data.id);
-          if (rest) last.set(name, { key, pkg: rest });
+        for (const [name, before] of last) {
+          const pkg = withoutNote(before.pkg, data.id);
+          if (pkg) last.set(name, { ...before, pkg });
           else last.delete(name);
         }
         add(one.key, one);

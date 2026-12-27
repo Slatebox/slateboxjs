@@ -104,6 +104,8 @@
 - Undo and redo take back this person's own step only, also when others change the slate at that very moment: what the
   room, an agent or a host still draws is laid first, what arrives while the undo is drawn is laid before the room is told,
   and what the person changes themselves after pressing stays on top of it. An undo that changes nothing sends nothing.
+- What is changed in the first moment of a slate, before its live room is asked for, reaches everyone who has the slate
+  open, once. An undo in that moment takes back its own step only, and a redo brings it back.
 - Copies of notes that were a group (Ctrl/Cmd+D, Ctrl/Cmd+V, `duplicateSelection`, `duplicate_nodes`) are a group of their
   own; they were in the group of the notes they came from. A copy of one note of a group is in none.
 - A board's card let go is seen where it lands. The last card of a column went behind the board's columns until something

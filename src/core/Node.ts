@@ -1871,7 +1871,6 @@ export class Node {
       } catch (e) {
         /* noop */
       }
-      debugLog("DRAG_DEBUG: Stored pre-drag transform:", this.preDragTransform, "position:", this.preDragPosition);
 
       // Resize/rotate is put away for the drag once the note moves (see
       // hideHandlesForDrag); the selection system brings it back on drag end.
@@ -1880,7 +1879,6 @@ export class Node {
     });
 
     this.svgGroup.on("dragend.node", (event: any) => {
-      debugLog("DRAG_DEBUG: Drag ended on", this.id);
       this.putBack();
 
       if (this._governed) {
@@ -3120,11 +3118,6 @@ export class Node {
   /** Disable resize and rotate handles. Delegates to the Slate. */
   public disableResizeRotate() {
     // Delegate to Slate - don't manage directly
-    debugLog(
-      "NODE_DEBUG: disableResizeRotate called on",
-      this.id,
-      "- delegating to Slate"
-    );
     this.slate.disableNodeResizeRotate(this);
   }
 
@@ -4711,14 +4704,6 @@ export class Node {
         console.error("NODE: not connected:");
         return;
       }
-
-      debugLog(
-        "CONNECTION_HANDLES_DEBUG: Created new node",
-        newNode.id,
-        "at",
-        newNodeX,
-        newNodeY
-      );
 
       // Hide the preview and handles before creating connection
       this.hideConnectionPreview();

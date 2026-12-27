@@ -52,12 +52,12 @@ export function leftFresh(node: Node, since: InlineStart, returnFocus: boolean):
 export function forgetUnused(undoRedo: any, id: string): void {
   if (!undoRedo.options?.enabled || !undoRedo.slate) return;
   undoRedo.flushPending();
-  const { undoStack, undoHost, undoSteps, undoTouched } = undoRedo;
+  const { undoStack, undoHost, undoSteps, undoNo } = undoRedo;
   const top = undoStack.length - 1;
   const between = (list: any[]) => [list[at], list[top]];
   let at = top - 1;
   while (at >= 0 && undoStack[at]?.nodes?.some((node: any) => node?.options?.id === id)) at -= 1;
   if (at < 0 || undoSteps.slice(at + 1).some(Boolean) || !undoRedo.sameAsBefore.call({ undoStack: between(undoStack), undoHost: between(undoHost) }, 1)) return;
-  for (const list of [undoStack, undoHost, undoSteps, undoTouched]) list.length = at + 1;
+  for (const list of [undoStack, undoHost, undoSteps, undoNo]) list.length = at + 1;
   undoRedo.notify();
 }

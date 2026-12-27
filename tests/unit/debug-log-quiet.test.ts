@@ -1,4 +1,4 @@
-// The engine's trace lines (NODE_DEBUG, DRAG_DEBUG, CONNECTION_HANDLES_DEBUG, CONNECTOR_DEBUG...) printed about 50
+// The engine's trace lines (NODE_DEBUG, DRAG_DEBUG, CONNECTOR_DEBUG...) printed about 50
 // console lines in a short session. They now print only with the debug flag on (globalThis.SLATEBOX_DEBUG = true).
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "../../src/vendor/svg-connectable/svg.connectable.js";

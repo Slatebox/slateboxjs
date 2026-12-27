@@ -4,7 +4,6 @@
  * Following the isolated class pattern.
  */
 
-import { debugLog } from "./debugLog";
 import type { NodeLinkOptions } from "./Node";
 import type { Node } from "./Node";
 
@@ -51,7 +50,6 @@ export class Links {
     // Refresh the on-node link badge (Miro-style indicator).
     this.node.updateLinkIndicator?.();
 
-    debugLog("LINKS_DEBUG: Set link on", this.node.id, this.linkData);
 
     // Broadcast via collab if needed
     if (sendCollab && this.node.slate?.collab?.isCollabConnected()) {
@@ -77,7 +75,6 @@ export class Links {
     // Remove the on-node link badge.
     this.node.updateLinkIndicator?.();
 
-    debugLog("LINKS_DEBUG: Removed link from", this.node.id);
 
     // Broadcast via collab if needed
     if (sendCollab && this.node.slate?.collab?.isCollabConnected()) {

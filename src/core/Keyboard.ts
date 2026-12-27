@@ -251,7 +251,7 @@ export class Keyboard {
     try {
       return claim(e) === true;
     } catch (error) {
-      console.warn("KEYBOARD: the host's arrow-key handler failed", error);
+      console.warn("KEYBOARD: the arrow-key claim threw", error);
       return true;
     }
   }

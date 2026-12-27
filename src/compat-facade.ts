@@ -669,14 +669,16 @@ class slate {
     ) {
       const v2 = this.v2 as any;
       v2.deferEmits?.();
+      // The room is on its way from here on: what is changed in that delay is held for it (Collab.holding), or it would be
+      // stored and never told to anyone who has the slate open.
+      v2.collab.holding = true;
       setTimeout(() => {
-        const initPromise: Promise<void> =
-          v2?.collab?.init({ roomName: this.options.id }) ?? Promise.resolve();
-        initPromise
+        v2.collab
+          .init({ roomName: this.options.id })
           .catch((error: unknown) =>
             console.warn("SLATEBOX_COMPAT: collab init failed", error),
           )
-          .finally(() => v2?.flushEmits?.());
+          .finally(() => v2.flushEmits());
       }, 100);
     }
 

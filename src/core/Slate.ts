@@ -67,7 +67,6 @@ import { scopeSvgjsIds } from "./svgjsIds";
 import { getAvailableAnimations, type AnimationDef } from "./Animations";
 import { loadAllFonts as loadAllFontsForSlate } from "./FontLoader";
 import { isSecondaryPress } from "./secondaryPress";
-import { debugLog } from "./debugLog";
 import { REPLACED, VIEW_ONLY } from "./collabShared";
 // The dev-only pan and zoom readout (opt-in showCoordinates): a chunk of its own in the built entries.
 import { showCoordinates } from "./coordinateReadout";
@@ -1729,7 +1728,6 @@ export class Slate {
   /** @returns The SVG root canvas (used as the viewport for pan/zoom). */
   public getViewport(): Svg {
     // SVG.js panzoom works directly with root canvas - no viewport nesting needed!
-    debugLog("VIEWPORT_DEBUG: Using root canvas (SVG.js panzoom)");
     return this.canvas;
   }
 
@@ -1737,9 +1735,6 @@ export class Slate {
   /** @returns Promise resolving to the SVG root canvas. */
   public getViewportAsync(): Promise<Svg> {
     // SVG.js panzoom works directly with root canvas - immediate return
-    debugLog(
-      "VIEWPORT_DEBUG: Returning root canvas immediately (SVG.js panzoom)"
-    );
     return Promise.resolve(this.canvas);
   }
 
@@ -3731,17 +3726,11 @@ export class Slate {
 
   /** Show lock icons on all locked nodes */
   public displayLocks(): void {
-    this.nodes.allNodes.forEach((node: Node) => {
-      if (node.options.isLocked) {
-        // Visual lock indicator could be added here
-        debugLog("LOCK_DEBUG: Displaying lock for", node.id);
-      }
-    });
+    // Visual lock indicators could be added here
   }
 
   /** Hide all lock icons */
   public hideLocks(): void {
-    debugLog("LOCK_DEBUG: Hiding all locks");
   }
 
   // ─── Font loading ───────────────────────────────────────────────

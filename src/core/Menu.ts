@@ -11,7 +11,6 @@ export interface MenuOptions {
   enabled?: boolean;
 }
 
-import { debugLog } from "./debugLog";
 import type { Node } from "./Node";
 import type { Slate } from "./Slate";
 
@@ -38,27 +37,16 @@ export class Menu {
     if (!this.options.enabled) return;
     if (this.node.options.allowMenu === false) return;
 
-    // Collect which tabs should be visible based on node options
-    const tabs = this.getVisibleTabs();
-
     // Delegate to app via slate events
     if (this.slate.options.events?.onMenuRequested) {
       this.isOpen = true;
       this.slate.options.events.onMenuRequested(this.node, (result: any) => {
         this.isOpen = false;
-        debugLog("MENU_DEBUG: Menu closed for", this.node.id);
       });
     } else {
       // No handler registered — don't leave isOpen stuck
       this.isOpen = false;
     }
-
-    debugLog(
-      "MENU_DEBUG: Menu opened for",
-      this.node.id,
-      "tabs:",
-      tabs
-    );
   }
 
   /** Close the menu */
