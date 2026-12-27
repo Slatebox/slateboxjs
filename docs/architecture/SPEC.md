@@ -1,14 +1,14 @@
 # SlateboxJS architecture
 
-The MIT-licensed SVG canvas engine behind Slatebox, the open-source whiteboard for teams and agents.
+SlateboxJS is the MIT-licensed SVG canvas engine behind Slatebox, the open-source whiteboard for teams and agents.
 
-This file is kept by the Living architecture recipe from Slatebox/slateboxjs as of 8aba174. Edits people make on the architecture slates are kept on the next update.
+This file is kept by the Living architecture recipe from Slatebox/slateboxjs as of cfd7517. Edits people make on the architecture slates are kept on the next update.
 
 ## System context
 
 Who uses it:
 
-- **Developers**: People who build on it from their own code.
+- **Developers building on it**: People who build on it from their own code.
 
 ## Containers
 
@@ -16,20 +16,20 @@ The parts that run or ship, each on its own.
 
 | Part | What it does | Technology |
 | --- | --- | --- |
-| Drawing tools | Contains the code for art and drawing in SlateboxJS. |   |
-| [Board handling](https://app.slatebox.com/canvas/163866e85d?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the code for boards in SlateboxJS. |   |
-| [Design features](https://app.slatebox.com/canvas/039a73235d?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the code for design in SlateboxJS. |   |
-| [Shapes support](https://app.slatebox.com/canvas/b96fbcd2e9?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the code for keys and shapes in SlateboxJS. |   |
-| [Basic operations](https://app.slatebox.com/canvas/a3e0748768?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the core code for operations in SlateboxJS. |   |
-| [Main interface](https://app.slatebox.com/canvas/c795534836?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the main interface code that developers use to build on SlateboxJS. |   |
-| [Main foundation](https://app.slatebox.com/canvas/5388d495ef?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the main foundation code for SlateboxJS. |   |
-| [Canvas view](https://app.slatebox.com/canvas/dd33e68ea1?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the code for the view and stage in SlateboxJS. |   |
-| [Workshops area](https://app.slatebox.com/canvas/1d86eb9d25?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the code for workshops and darkroom in SlateboxJS. |   |
-| [Writing tools](https://app.slatebox.com/canvas/53fd91f58d?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the code for writing in SlateboxJS. |   |
+| Drawing and art tools | Holds the code for the drawing and art parts of the canvas engine. |   |
+| [Board handling](https://app.slatebox.com/canvas/163866e85d?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Holds the code for boards in the canvas engine. |   |
+| [Design features](https://app.slatebox.com/canvas/039a73235d?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Holds the code for design features in the canvas engine. |   |
+| [Shapes and key handling](https://app.slatebox.com/canvas/b96fbcd2e9?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Holds the code for shapes and key operations in the canvas engine. |   |
+| [Core operations](https://app.slatebox.com/canvas/a3e0748768?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Holds the core code for operations in the canvas engine. |   |
+| [Public entry point](https://app.slatebox.com/canvas/c795534836?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Provides the main public entry point for using the canvas engine. |   |
+| [Solid core code](https://app.slatebox.com/canvas/5388d495ef?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Holds the solid core code of the canvas engine. |   |
+| [View and stage](https://app.slatebox.com/canvas/dd33e68ea1?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Holds the code for the view and stage of the canvas engine. |   |
+| [Workshops and darkroom](https://app.slatebox.com/canvas/1d86eb9d25?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Holds the code for workshops and the darkroom part of the canvas engine. |   |
+| [Writing features](https://app.slatebox.com/canvas/53fd91f58d?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Holds the code for writing features in the canvas engine. |   |
 
 ### Board handling
 
-Contains the code for boards in SlateboxJS. 5 components.
+Holds the code for boards in the canvas engine. 5 components.
 
 - **Axis**: Code in src/boards: axis.ts, axisKit.ts and budgetKit.tsx and 1 more.
 - **Grid kit**: Code in src/boards: grid.ts, gridKit.tsx and launchPlanKit.tsx and 1 more.
@@ -39,7 +39,7 @@ Contains the code for boards in SlateboxJS. 5 components.
 
 ### Design features
 
-Contains the code for design in SlateboxJS. 5 components.
+Holds the code for design features in the canvas engine. 5 components.
 
 - **Types**: Code in src/design: check.ts, fields.ts and fit.ts and 6 more.
 - **Along**: Code in src/design: along.ts, canvas.ts and clip.ts and 2 more.
@@ -47,9 +47,9 @@ Contains the code for design in SlateboxJS. 5 components.
 - **View**: Code in src/design: label.ts, order.ts and view.ts.
 - **Text set**: Code in src/design: textSet.ts and wordsKey.ts.
 
-### Shapes support
+### Shapes and key handling
 
-Contains the code for keys and shapes in SlateboxJS. 5 components.
+Holds the code for shapes and key operations in the canvas engine. 5 components.
 
 - **Artwork**: Code in src: artwork.ts, cite.ts and controls.ts and 2 more.
 - **Values**: Code in src: connector.ts, design.ts and page.ts and 2 more.
@@ -57,9 +57,9 @@ Contains the code for keys and shapes in SlateboxJS. 5 components.
 - **Type**: Code in src: type.ts.
 - **Index**: Code in src: index.ts. Folders: `src/shapes`.
 
-### Basic operations
+### Core operations
 
-Contains the core code for operations in SlateboxJS. 5 components.
+Holds the core code for operations in the canvas engine. 5 components.
 
 - **Light**: Code in src/operations: describe.ts, errors.ts and fallback.ts and 6 more.
 - **Contract**: Code in src/operations: apply-json.ts, contract.ts and layout.ts and 4 more.
@@ -67,24 +67,25 @@ Contains the core code for operations in SlateboxJS. 5 components.
 - **Read**: Code in src/operations: media.ts, photo.ts and read-fields.ts and 1 more.
 - **Ink**: Code in src/operations: ink-note.ts, ink.ts and summarize.ts.
 
-### Main interface
+### Public entry point
 
-Contains the main interface code that developers use to build on SlateboxJS. 10 components.
+Provides the main public entry point for using the canvas engine. 11 components.
 
-- **Public API entry points**: Provides the public entry points, canvas bootstrap, compatibility facade and shared utilities for the library.
-- **Canvas and drawing core**: Implements the slate canvas surface, rendering, animation, presentation and main composition of the drawing scene.
-- **Camera and navigation**: Handles editing interaction, camera and layout, tools such as ink and connectors, and supporting resources like fonts and images.
-- **Collaboration rooms**: Provides collaborative rooms, room tokens and links, delta sync and undo-redo for multi-user slate sessions.
-- **Export and media**: Exports slate content and media in various modes, including face and font handling and media input and notes.
-- **Shapes and geometry**: Defines shape and path geometry, registries for shapes and lines, and preview rendering for plugs and lines.
-- **Selection resize rotate**: Manages multi-selection, grouping, resizing, rotation knobs, alignment guides and turning interactions.
-- **Notes and packages**: Stores artwork and note extras and packages slate content into typed, reusable packages.
-- **Agent presence**: Tracks agent presence and suggestions and positions notes for agent-assisted editing.
-- **Legacy formats**: Retains legacy sheet and SVG handling and held pictures for backward compatibility.
+- **Public API**: Provides the public entry points and core invocation, definitions and visual effects for the slate canvas.
+- **Camera and layout**: Controls the camera, bird's-eye view, grid, card look, layout and presentation display.
+- **Editing tools**: Handles the editor, ink tool, dragging, connectors, line ends, artwork drawing and context menus.
+- **Collaboration rooms**: Manages collaborative rooms, room tokens, slate deltas, room links and undo or redo synchronization.
+- **Camera and navigation**: Imports images and fonts and exports slates with faces, modes and shape filtering.
+- **Shapes and geometry**: Registers shapes, path geometry, lines, plug previews and shared registries.
+- **Turning and resizing**: Handles resizing, rotating, rotation knobs, knob basics and alignment guides.
+- **Notes and packages**: Stores artwork, media notes and comments in slate and type packages with extra note features.
+- **Group selection**: Manages multi-selection, secondary press and group rotation and its links.
+- **Legacy formats**: Keeps backward compatibility for legacy sheets, held pictures and legacy SVG handling.
+- **Agent presence**: Shows agent presence, presence text, suggestions and note positioning in the slate.
 
-### Main foundation
+### Solid core code
 
-Contains the main foundation code for SlateboxJS. 8 components.
+Holds the solid core code of the canvas engine. 8 components.
 
 - **Geom**: Code in src/solid: arrange.ts, artwork.ts and boolean2d.ts and 9 more.
 - **Kernel**: Code in src/solid: engine.ts, escape.ts and index.ts and 2 more.
@@ -95,9 +96,9 @@ Contains the main foundation code for SlateboxJS. 8 components.
 - **Body**: Code in src/solid: body.ts, pictured.ts and standing.ts.
 - **Types**: Code in src/solid: refusal.ts, triangulate.ts and types.ts.
 
-### Canvas view
+### View and stage
 
-Contains the code for the view and stage in SlateboxJS. 10 components.
+Holds the code for the view and stage of the canvas engine. 10 components.
 
 - **Content**: Code in src/solid/view: atlas.ts, content.ts and drop.ts and 4 more.
 - **Rings**: Code in src/solid/view: forms.ts, relief.ts and rings.ts and 1 more.
@@ -110,26 +111,26 @@ Contains the code for the view and stage in SlateboxJS. 10 components.
 - **Solid bodies**: Code in src/solid/view: glsl.ts, solid-bodies.ts and pile.ts.
 - **View**: Code in src/solid/view: index.ts, pace.ts and view.ts.
 
-### Workshops area
+### Workshops and darkroom
 
-Contains the code for workshops and darkroom in SlateboxJS. 12 components.
+Holds the code for workshops and the darkroom part of the canvas engine. 12 components.
 
-- **Workshop boards**: Provides the learning boards, their hooks, axis and scale handling, layer animation, and underlying learning model.
-- **Model**: Defines the core workshop board model, board specifications, quizzes, and offline handoff and startup workshop boards.
-- **Hiring plan**: Contains planning logic and calculations for calendars, hiring and launch plans, numbers, plans, and runway.
-- **Gallery and maps**: Provides the main workshop boards including Moon Gallery, native map surface, release plan, and fit lanes entry point.
-- **Native**: Handles native appearance, board chrome and layering, drop cues, and map path rendering.
-- **Rules and kinds**: Contains nested workshop kinds, ordering, rules, and sample data for nested boards.
-- **Edits and catalog**: Manages board behavior, behavior saves, catalog, editing state, and naming.
-- **Dragology candidates**: Provides board drawing, dragology candidate selection, and mounting for draggable workshop boards.
-- **Grid and kinds**: Defines grids, grid geometry and QR codes together with board kinds, budgets, and pipelines.
-- **Listening room**: Implements the listening room board with its room state and audio handling.
-- **Rule controls**: Provides controls, lane headers, and rule controls for workshop boards.
-- **Darkroom**: Contains the focus darkroom board and its model for focused darkroom work. Folders: `src/workshops/darkroom`.
+- **Workshop boards**: Runs learning boards with their model, hooks, kinds, quiz, axis scaling and layer animation.
+- **Model**: Defines the core workshop model and board specs, catalog, and startup and offline-handoff boards.
+- **Hiring plan**: Provides hiring, launch, release, runway, calendar and numbers planning boards and templates.
+- **Gallery and maps**: Presents gallery and native-map boards using fit lanes and map paths from the workshops entry point.
+- **Board rendering**: Renders and mounts boards with appearance, chrome, layers and drawing.
+- **Drag and drop**: Handles drag sources and lazy drop cues for placing items on boards.
+- **Grid and QR**: Computes grid geometry and generates QR codes for board layouts.
+- **Kinds nesting order**: Defines board kinds, budgets, pipelines, nesting and item ordering.
+- **Listening room**: Implements the listening-room board with its room logic and audio handling.
+- **Edits and catalog**: Edits board names and behaviors, including saving behavior changes.
+- **Rule controls**: Provides rule controls and lane headers, with rules and samples for workflows.
+- **Darkroom**: Provides the focus darkroom board and its supporting model in the darkroom folder. Folders: `src/workshops/darkroom`.
 
-### Writing tools
+### Writing features
 
-Contains the code for writing in SlateboxJS. 5 components.
+Holds the code for writing features in the canvas engine. 5 components.
 
 - **Flat**: Code in src/solid/write: dxf.ts, flat.ts and step.ts and 1 more.
 - **Stl**: Code in src/solid/write: merge.ts, outline.ts and rescale.ts and 1 more.
@@ -139,26 +140,26 @@ Contains the code for writing in SlateboxJS. 5 components.
 
 ## How the parts talk
 
-- Design features → Canvas view: uses (import)
-- Basic operations → Canvas view: uses (import)
-- Main interface → Canvas view: uses (import)
-- Canvas view → Board handling: uses (import)
-- Developers → Main interface: import it (npm)
+- Design features → View and stage: uses (import)
+- Core operations → View and stage: uses (import)
+- Public entry point → View and stage: uses (import)
+- View and stage → Board handling: uses (import)
+- Developers building on it → Public entry point: import it (npm)
 
 Main links between components:
 
 - Along → Types
 - Artwork → Infographic
+- Axis → Board rendering
 - Axis → Grid kit
 - Axis → Model
-- Axis → Native
 - Axis → Shared
 - Axis → Workshop boards
+- Board rendering → Model
+- Board rendering → Workshop boards
 - Body → Geom
 - Build → Layers
-- Camera and navigation → Artwork
-- Camera and navigation → Canvas and drawing core
-- Camera and navigation → Collaboration rooms
+- Camera and layout → Camera and navigation
 
 ## Not drawn
 

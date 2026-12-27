@@ -6,14 +6,14 @@ Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Design f
 
 # Design features: components
 
-Contains the code for design in SlateboxJS.
+Holds the code for design features in the canvas engine.
 
 [Open the live slate](https://app.slatebox.com/canvas/039a73235d): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
-  ga_4aclbwwbnkjs["Main foundation<br>8 components"]
-  ga_bhvgocob3vqf[/"Shapes support<br>5 components"/]
+  ga_4aclbwwbnkjs["Solid core code<br>8 components"]
+  ga_bhvgocob3vqf[/"Shapes and key handling<br>5 components"/]
   subgraph ga_c5jz2wp5oncn["Design features"]
     ga_4cqma7z6x27a["Types"]
     ga_4hnbudojn5c3["Content"]
@@ -21,8 +21,8 @@ flowchart LR
     ga_gqll3huccuw6["View"]
     ga_pztrv6zzhc2g["Text set"]
   end
-  ga_tknkfh2dvxdi["Main interface<br>10 components"]
-  ga_wacdoyqydfut[/"Basic operations<br>5 components"/]
+  ga_tknkfh2dvxdi["Public entry point<br>11 components"]
+  ga_wacdoyqydfut[/"Core operations<br>5 components"/]
   ga_4cqma7z6x27a -->|"uses"| ga_4aclbwwbnkjs
   ga_4cqma7z6x27a <-->|"uses"| ga_bhvgocob3vqf
   ga_4cqma7z6x27a -->|"uses"| ga_tknkfh2dvxdi
@@ -36,13 +36,13 @@ flowchart LR
   ga_wacdoyqydfut -->|"uses"| ga_4hnbudojn5c3
 ```
 
-As of Slatebox/slateboxjs @ 8aba174.
+As of Slatebox/slateboxjs @ cfd7517.
 
-Design features: Contains the code for design in SlateboxJS. Each part links to its folder on GitHub.
+Design features: Holds the code for design features in the canvas engine. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 
-Icons from Noun Project (public domain): Package by zahrotul fuadah, code by BlockSurvey, hierarchy by Stephen Copinger, website by Selot Lo.
+Icons from Noun Project (public domain): Package by zahrotul fuadah, Puzzle by CRUIZY GRAPHIC, code by BlockSurvey, hierarchy by Stephen Copinger, website by Selot Lo.
 
 ## Parts
 

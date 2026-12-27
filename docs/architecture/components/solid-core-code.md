@@ -2,17 +2,17 @@
 
 Up: [Containers](../containers.md)
 
-Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Main foundation
+Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Solid core code
 
-# Main foundation: components
+# Solid core code: components
 
-Contains the main foundation code for SlateboxJS.
+Holds the solid core code of the canvas engine.
 
 [Open the live slate](https://app.slatebox.com/canvas/5388d495ef): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
-  subgraph ga_5m55m5umoyzv["Main foundation"]
+  subgraph ga_5m55m5umoyzv["Solid core code"]
     ga_2fk3zb5hfiwo["Body"]
     ga_4ffci5xdkmsg["Mesh"]
     ga_emcne6mdv3bn["Types"]
@@ -22,9 +22,9 @@ flowchart LR
     ga_xslne7wx4ta5["Picture"]
     ga_ykadrmydpmti["Geom"]
   end
-  ga_b25uzq3cxcx4["Canvas view<br>10 components"]
-  ga_ppt3tvy3cn5y("Writing tools<br>5 components")
-  ga_tknkfh2dvxdi["Main interface<br>10 components"]
+  ga_b25uzq3cxcx4["View and stage<br>10 components"]
+  ga_ppt3tvy3cn5y["Writing features<br>5 components"]
+  ga_tknkfh2dvxdi["Public entry point<br>11 components"]
   ga_2fk3zb5hfiwo -->|"uses"| ga_ykadrmydpmti
   ga_4ffci5xdkmsg -->|"uses"| ga_emcne6mdv3bn
   ga_b25uzq3cxcx4 -->|"uses"| ga_emcne6mdv3bn
@@ -41,13 +41,13 @@ flowchart LR
   ga_ykadrmydpmti -->|"uses"| ga_tknkfh2dvxdi
 ```
 
-As of Slatebox/slateboxjs @ 8aba174.
+As of Slatebox/slateboxjs @ cfd7517.
 
-Main foundation: Contains the main foundation code for SlateboxJS. Each part links to its folder on GitHub.
+Solid core code: Holds the solid core code of the canvas engine. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 
-Icons from Noun Project (public domain): Cursor by Cagri Yurtbasi, Package by zahrotul fuadah, Paint Brush by Kurt Rasos, hierarchy by Stephen Copinger.
+Icons from Noun Project (public domain): Package by zahrotul fuadah, Puzzle by CRUIZY GRAPHIC, hierarchy by Stephen Copinger, website by Selot Lo.
 
 ## Parts
 

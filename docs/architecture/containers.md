@@ -10,18 +10,18 @@ The parts that run or ship, each on its own.
 
 ```mermaid
 flowchart LR
-  ga_s577qz22elfp["Developers"]
+  ga_s577qz22elfp["Developers building on it"]
   subgraph ga_xb26gvrjbf5k["SlateboxJS"]
     ga_2aff4q4ipipa["Board handling<br>5 components"]
-    ga_4aclbwwbnkjs["Main foundation<br>8 components"]
-    ga_b25uzq3cxcx4["Canvas view<br>10 components"]
-    ga_bhvgocob3vqf[/"Shapes support<br>5 components"/]
-    ga_ck6jiaw2gd66["Drawing tools"]
+    ga_4aclbwwbnkjs["Solid core code<br>8 components"]
+    ga_b25uzq3cxcx4["View and stage<br>10 components"]
+    ga_bhvgocob3vqf[/"Shapes and key handling<br>5 components"/]
+    ga_ck6jiaw2gd66["Drawing and art tools"]
     ga_gyrbw54soqng["Design features<br>5 components"]
-    ga_ppt3tvy3cn5y("Writing tools<br>5 components")
-    ga_tknkfh2dvxdi["Main interface<br>10 components"]
-    ga_wacdoyqydfut[/"Basic operations<br>5 components"/]
-    ga_yzfai3hcxpxl["Workshops area<br>12 components"]
+    ga_ppt3tvy3cn5y["Writing features<br>5 components"]
+    ga_tknkfh2dvxdi["Public entry point<br>11 components"]
+    ga_wacdoyqydfut[/"Core operations<br>5 components"/]
+    ga_yzfai3hcxpxl["Workshops and darkroom<br>12 components"]
   end
   ga_2aff4q4ipipa -->|"uses"| ga_yzfai3hcxpxl
   ga_4aclbwwbnkjs <-->|"uses"| ga_ppt3tvy3cn5y
@@ -36,33 +36,33 @@ flowchart LR
   ga_yzfai3hcxpxl -->|"uses"| ga_tknkfh2dvxdi
 ```
 
-As of Slatebox/slateboxjs @ 8aba174.
+As of Slatebox/slateboxjs @ cfd7517.
 
 Not drawn: tooling, tests and build files; services seen only once; more links between these parts.
 
-Icons from Noun Project (public domain): Cursor by Cagri Yurtbasi, Package by zahrotul fuadah, Paint Brush by Kurt Rasos, code by BlockSurvey, group by Icons8, website by Selot Lo.
+Icons from Noun Project (public domain): Package by zahrotul fuadah, Paint Brush by Kurt Rasos, Puzzle by CRUIZY GRAPHIC, code by BlockSurvey, group by Icons8, website by Selot Lo.
 
 ## Parts
 
-- **Drawing tools**: Contains the code for art and drawing in SlateboxJS.
-- **Board handling**: Contains the code for boards in SlateboxJS.
-- **Design features**: Contains the code for design in SlateboxJS.
-- **Shapes support**: Contains the code for keys and shapes in SlateboxJS.
-- **Basic operations**: Contains the core code for operations in SlateboxJS.
-- **Main interface**: Contains the main interface code that developers use to build on SlateboxJS.
-- **Main foundation**: Contains the main foundation code for SlateboxJS.
-- **Canvas view**: Contains the code for the view and stage in SlateboxJS.
-- **Workshops area**: Contains the code for workshops and darkroom in SlateboxJS.
-- **Writing tools**: Contains the code for writing in SlateboxJS.
+- **Drawing and art tools**: Holds the code for the drawing and art parts of the canvas engine.
+- **Board handling**: Holds the code for boards in the canvas engine.
+- **Design features**: Holds the code for design features in the canvas engine.
+- **Shapes and key handling**: Holds the code for shapes and key operations in the canvas engine.
+- **Core operations**: Holds the core code for operations in the canvas engine.
+- **Public entry point**: Provides the main public entry point for using the canvas engine.
+- **Solid core code**: Holds the solid core code of the canvas engine.
+- **View and stage**: Holds the code for the view and stage of the canvas engine.
+- **Workshops and darkroom**: Holds the code for workshops and the darkroom part of the canvas engine.
+- **Writing features**: Holds the code for writing features in the canvas engine.
 
 ## Drill into
 
-- [Board handling](components/board-handling.md): Contains the code for boards in SlateboxJS.
-- [Design features](components/design-features.md): Contains the code for design in SlateboxJS.
-- [Shapes support](components/shapes-support.md): Contains the code for keys and shapes in SlateboxJS.
-- [Basic operations](components/basic-operations.md): Contains the core code for operations in SlateboxJS.
-- [Main interface](components/main-interface.md): Contains the main interface code that developers use to build on SlateboxJS.
-- [Main foundation](components/main-foundation.md): Contains the main foundation code for SlateboxJS.
-- [Canvas view](components/canvas-view.md): Contains the code for the view and stage in SlateboxJS.
-- [Workshops area](components/workshops-area.md): Contains the code for workshops and darkroom in SlateboxJS.
-- [Writing tools](components/writing-tools.md): Contains the code for writing in SlateboxJS.
+- [Board handling](components/board-handling.md): Holds the code for boards in the canvas engine.
+- [Design features](components/design-features.md): Holds the code for design features in the canvas engine.
+- [Shapes and key handling](components/shapes-and-key-handling.md): Holds the code for shapes and key operations in the canvas engine.
+- [Core operations](components/core-operations.md): Holds the core code for operations in the canvas engine.
+- [Public entry point](components/public-entry-point.md): Provides the main public entry point for using the canvas engine.
+- [Solid core code](components/solid-core-code.md): Holds the solid core code of the canvas engine.
+- [View and stage](components/view-and-stage.md): Holds the code for the view and stage of the canvas engine.
+- [Workshops and darkroom](components/workshops-and-darkroom.md): Holds the code for workshops and the darkroom part of the canvas engine.
+- [Writing features](components/writing-features.md): Holds the code for writing features in the canvas engine.
