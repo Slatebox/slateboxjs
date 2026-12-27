@@ -7,7 +7,7 @@
  * a note at a time from the back to the front: what stands behind it is there already, other glass and its words with it.
  * So is every other note one sees through while there is any, or one of the two would be missing behind the other.
  */
-import type { Mesh } from "three";
+import type { IUniform, Mesh, ShaderMaterial } from "three";
 import type { V3 } from "./camera";
 import type { Item, SolidScene, Sticker, Surfaces } from "./scene";
 export declare const MADE: {
@@ -20,9 +20,9 @@ export declare const MADE: {
 export declare class Made implements Surfaces {
     private readonly scene;
     /** The table (surfaces/glsl.ts). */
-    private readonly table;
+    readonly table: IUniform;
     /** The view's own programs, and those that know a surface. */
-    private readonly own;
+    readonly own: Array<[mesh: Mesh, key: "material" | "customDepthMaterial", was: ShaderMaterial, now: ShaderMaterial]>;
     /** Glass: its bodies and its words in one, note by note. The dark round the foot of what is seen through and is no glass, which its own body hides behind it. And the light round lamps. */
     readonly panes: Mesh;
     readonly feet: Mesh;
@@ -30,7 +30,7 @@ export declare class Made implements Surfaces {
     /** The borders and the edges, for each time tops that share a plane are painted (SolidScene.show); the first: all at once. */
     private readonly drawn;
     /** The programs of glass: for its words, its depth and its body; at -1. Of a note with another over it, as high as it is: not drawn where that one is. By how many are under it. */
-    private readonly under;
+    readonly under: Map<number, ShaderMaterial[]>;
     private on;
     private taken;
     private built;

@@ -52,6 +52,10 @@ export interface Surfaces {
     sync(items: Item[], stickers: Sticker[]): void;
     /** The way to the eye. */
     turn(eye: V3): void;
+    /** What it holds that may be on no mesh just now, for `letGo`: the view's programs or its own in their place, all of glass, its table. */
+    readonly own: Array<[mesh: Mesh, key: string, was: ShaderMaterial, now: ShaderMaterial]>;
+    readonly under: Map<number, ShaderMaterial[]>;
+    readonly table: IUniform;
 }
 /** A picture lying on an item, or (stands) facing the camera. x, y: its middle from the item's origin, y up. */
 export interface Sticker {
@@ -210,6 +214,10 @@ export declare class SolidScene {
     private aimSun;
     /** The light from `key` on the square about x, y that reaches `size` to each side, between two heights. */
     shine(key: V3, x: number, y: number, size: number, tall: number, low: number): void;
+    private closed;
     dispose(): void;
+    private gone;
+    /** All that is on the graphics card, each once: meshes share their geometry, and one of glass has a list of materials. */
+    letGo(surfaces: Surfaces | null): void;
 }
 export {};
