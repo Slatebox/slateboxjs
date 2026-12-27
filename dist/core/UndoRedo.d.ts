@@ -18,10 +18,14 @@ export interface UndoRedoOptions {
     maxHistory?: number;
     debounceMs?: number;
 }
-/** What a host step's undo or redo did: true (done), false (nothing done), or with a sentence for the person. */
+/**
+ * What a host step's undo or redo did: true (done), false (nothing done), or with a sentence for the person. One that did
+ * nothing leaves the history; `keep`: it was refused for now and stays, and the next undo (or redo) takes the step before it.
+ */
 export type HostStepOutcome = boolean | {
     ok: boolean;
     message?: string;
+    keep?: boolean;
 } | void;
 /**
  * A step a host made in its own state (for example a board's cards on its server), undone
@@ -49,6 +53,8 @@ export interface UndoRedoOutcome {
     skipped: number;
     /** A sentence for the person, when there is something to explain. */
     message: string | null;
+    /** "not-loaded": a host's step could not be asked for, since the part that does it could not be fetched. It is still there. */
+    reason?: "not-loaded";
 }
 export type UndoRedoListener = (state: UndoRedoState, outcome?: UndoRedoOutcome) => void;
 /** Said when steps were passed over because someone else had changed what they changed. */
@@ -64,12 +70,12 @@ export declare class UndoRedo {
      */
     private undoHost;
     private redoHost;
-    private debounceTimer;
+    private debounceTimer?;
     /** The debounceTimer that {@link endOwnStep} started: a change by hand meanwhile starts another. */
-    private ownTimer;
+    private ownTimer?;
     /** What it was to record waits for the rest of its step, being drawn now (an undo meanwhile records it first). */
-    private ownHeld;
-    private isRestoring;
+    private ownHeld?;
+    private isRestoring?;
     private restoreQueue;
     private pendingRestores;
     /**
@@ -79,19 +85,21 @@ export declare class UndoRedo {
      */
     private live;
     /** The slate as the undo or redo under way has drawn it, with others' changes since. */
-    private drawn;
+    private drawn?;
     /** This person changed something meanwhile: a step of its own once all is drawn. */
-    private meanwhile;
+    private meanwhile?;
     /** Under way while an undo or a redo draws the slate: what others change waits for it (Slate.othersChange). */
-    drawing: Promise<void> | null;
+    drawing?: Promise<void> | null;
     /** A record is due as soon as the current gesture has made all its changes (see snapAfterGesture). */
-    private gestureRecordDue;
+    private gestureRecordDue?;
     /**
      * The host step that leads to each record (see recordHostStep), index for index with
      * undoStack and redoStack. Null for a step of the drawing.
      */
     private undoSteps;
     private redoSteps;
+    /** Host steps refused for now (HostStepOutcome keep), and what was refused: the next one passes over them to one that was not. */
+    refused: Map<HostStep, "redo" | "undo">;
     /**
      * Each record's number, index for index with undoStack and redoStack: how many were taken before it. It keeps its own when
      * others' changes are carried into it.
@@ -104,10 +112,10 @@ export declare class UndoRedo {
      * Other people's changes reached the records below this number after they were taken (absorbRemote): a later step of this
      * person's, that nobody else changed, is always undone as it is.
      */
-    private touched;
+    private touched?;
     /** Pointer gestures under way (see beginGesture): their changes become one step when the last ends. */
     private gestureDepth;
-    private gestureChanged;
+    private gestureChanged?;
     private listeners;
     private lastState;
     private carried;
@@ -168,6 +176,12 @@ export declare class UndoRedo {
      * recorded first, as a step of its own. Redo history is cleared, as by any new step.
      */
     recordHostStep(step: HostStep): void;
+    /**
+     * Fetch what undoing and redoing a host's steps needs, before it is needed: for a host to call once its page is idle, and
+     * again when the connection is back (hostSteps.ts; a slate without a board never needs it). Null where it can't be fetched
+     * now; once it is here it stays. An undo that needs it asks for it too.
+     */
+    hostSteps(): Promise<typeof import("./hostSteps") | null>;
     /** Whether there is something to undo and to redo now. */
     state(): UndoRedoState;
     /**
@@ -180,10 +194,8 @@ export declare class UndoRedo {
     private static tell;
     /** Bring what the host keeps with the current record up to date (see Slate.beginHostStep). */
     refreshHostState(): void;
-    /** True when going back from record `index` to the one before changes nothing (drawing and host state alike). */
-    private sameAsBefore;
     /** Whether two records, and their host states (Map of policy to state), hold the same; not when either can't be compared. */
-    private static sameStep;
+    private sameStep;
     /**
      * Undo this person's last step. A step someone else has since changed so that going
      * back would change nothing is passed over (and listeners are told so); the step
@@ -241,10 +253,15 @@ export declare class UndoRedo {
     private hostState;
     /** The ids of the ordinary notes a slate document holds. */
     private static noteIds;
-    /** A host step that did nothing is not offered the other way round. */
-    private dropStep;
     /** The four lists of one side, index for index: records, host states, host steps, numbers. */
-    private lists;
+    lists(side: "undo" | "redo"): any[][];
+    /**
+     * A host step refused for now, or that could not be asked for, goes back to the side it came from, beneath the next step that
+     * was not refused, with any refused ones above that: the next undo (or redo) takes that step, and the refused ones come after
+     * it. It keeps its number: Collab.send finds by it what an undo takes back.
+     */
+    keepStep(moved: any[], action: "undo" | "redo"): void;
+    /** `moved`: what went to the other side (record, host state, step, number); `from`: the record the slate stood at. */
     private restore;
     /** Draw what the undo or redo under way leads to; what this person changes meanwhile goes on top of it. */
     private draw;

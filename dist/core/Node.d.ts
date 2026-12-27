@@ -572,8 +572,8 @@ export declare class Node {
     /** The note's own fill again (a gradient too), once its picture is taken away; its words stay readable on it. */
     refillShape(): void;
     /**
-     * Apply a fill to `el` that may be a solid hex OR a v1-style "colorA-colorB"
-     * gradient (slatebox.com stores gradient fills dash-separated). Without this a
+     * Apply a fill to `el` that may be a solid hex OR a v1-style "colorA-colorB" or
+     * "90-colorA-colorB" gradient (slatebox.com stores gradient fills dash-separated; olderFill reads them). Without this a
      * gradient string was passed straight to SVG fill and rendered black.
      */
     private applyShapeFill;

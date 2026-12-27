@@ -6,6 +6,7 @@ import { Atlas } from "./atlas";
 import { Content } from "./content";
 import { paintFlat, pictureUrls } from "./fills";
 import { parseArtwork } from "../../operations/artwork-sanitize";
+import { olderFill } from "../../operations/older-fill";
 import { cssColor } from "./look";
 import { Pace } from "./pace";
 import { SolidScene } from "./scene";
@@ -25,6 +26,7 @@ export declare const KIT: {
     };
     Atlas: typeof Atlas;
     cssColor: typeof cssColor;
+    olderFill: typeof olderFill;
     pictureUrls: typeof pictureUrls;
     paintFlat: typeof paintFlat;
     shapeOf: typeof shapeOf;

@@ -40,13 +40,4 @@ export declare function rgbToHex([r, g, b]: [number, number, number]): string;
  * or null when none of its colors can be read.
  */
 export declare function meanGradientColor(gradient: Pick<NoteGradient, "stops"> | null | undefined): string | null;
-/**
- * A linear gradient's line across the unit box for an angle (degrees clockwise from left to
- * right), long enough that the first and last stop reach the box's corners, as CSS draws it.
- */
-export declare function linearGradientLine(angle?: number): {
-    x1: number;
-    y1: number;
-    x2: number;
-    y2: number;
-};
+export { linearGradientLine } from "../older-fill";

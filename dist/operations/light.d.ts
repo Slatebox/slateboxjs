@@ -44,3 +44,4 @@ export { drawnParts } from "./svg-parts";
 export type { SanitizeResult, ArtworkViewBox } from "./artwork-sanitize";
 export { readFontWeight } from "./keys/type";
 export { checkArtwork, checkPart } from "./keys/artwork";
+export { olderFill } from "./older-fill";

@@ -1,4 +1,3 @@
-/** Colors as notes store them. Pure. */
 import type { Rgba } from "./types";
 /** "#rgb", "#rrggbb(aa)", rgb(), hsl() or a name; null for none ("none", "transparent"). */
 export declare function readColor(value: unknown): Rgba | null;

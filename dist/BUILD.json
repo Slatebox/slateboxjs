@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.3.1",
-  "commit": "8e01d42294cb425cea87ad164cb506cf95e5e7bc",
-  "branch": "fix/3d-take-down-1227",
+  "commit": "7d02f3c616c7354f93a4e17768f3d9335372b392",
+  "branch": "ship/after-studio-engine-S2-1227",
   "dirty": false,
-  "builtAt": "2026-12-27T18:37:07.373Z"
+  "builtAt": "2026-12-27T18:49:44.097Z"
 }
