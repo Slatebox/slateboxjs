@@ -226,7 +226,6 @@ export declare class Node {
     private connectionPreview?;
     slate: Slate;
     private isDragging;
-    private preDragTransform;
     private preDragPosition;
     /** Pointer travel (world units, each axis) at or under which a press on a note is a click, not a drag. */
     private static readonly CLICK_SLOP;
