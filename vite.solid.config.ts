@@ -12,6 +12,7 @@
 import { defineConfig, type Plugin } from 'vite'
 import { readFileSync, realpathSync } from 'node:fs'
 import { resolve } from 'path'
+import { minify } from 'terser'
 import { dependencyNotices, stripBlanks, stripComments } from './scripts/vite-lean-build.mjs'
 import { sharedShapes } from './scripts/vite-shared-shapes.mjs'
 
@@ -42,6 +43,25 @@ const kernel: Plugin = {
   },
 }
 
+/**
+ * The large parts with the shortest names inside each function: vite's minifier leaves many of two letters, some 2,900 bytes
+ * gzip of the core. Only names of the parts' own change, nothing is worked out or moved. The notes for a bundler on what it
+ * may leave out go too: a part is only ever asked for whole.
+ */
+const shortNames: Plugin = {
+  name: 'slatebox-solid-short-names',
+  enforce: 'post',
+  augmentChunkHash: () => 'short-names/2',
+  async generateBundle({ format }, bundle) {
+    for (const part of Object.values(bundle)) {
+      if (part.type !== 'chunk' || !/^(core|files)$/.test(part.name)) continue
+      const { code } = await minify(part.code, { module: format === 'es', ecma: 2020, compress: false, mangle: { toplevel: true }, format: { comments: 'some' } })
+      // (an import with its blank, as the size check and the tests know one)
+      part.code = code!.replace(/^(?:import[^;]+;)+/, (all) => all.replace(/(^|;)import(?=[*{])/g, '$1import '))
+    }
+  },
+}
+
 /** Which part of the ES build a module belongs to: the entry's own few (a chunk both parts import, solid-shared-*), the files' part, and all else in the core. */
 const ENTRY = /\/src\/solid\/(index|engine|types|units|refusal|escape|kernel|manifoldModule|write\/formats)\.ts$/
 const FILES = /\/src\/solid\/(files|check|terrace|picture|meshes|png|lineMesh|write\/\w+)\.ts$|\/node_modules\/fflate\//
@@ -52,7 +72,7 @@ const chunkName = (ext: string) => (chunk: { name: string }) => 'solid-' + (chun
 export default defineConfig(({ mode }) => {
   const cjs = mode === 'cjs', ext = cjs ? 'cjs' : 'mjs'
   return {
-    plugins: [kernel, ...(cjs ? [] : [sharedShapes({ root: __dirname, names: ['getShape', 'resolveShapePath', 'ROUNDED_RECT_RADIUS', 'shapePathAt'] })]), stripComments(), stripBlanks(), dependencyNotices('solid-LICENSE.txt')],
+    plugins: [kernel, ...(cjs ? [] : [sharedShapes({ root: __dirname, names: ['getShape', 'resolveShapePath', 'ROUNDED_RECT_RADIUS', 'shapePathAt'] })]), stripComments(), stripBlanks(), shortNames, dependencyNotices('solid-LICENSE.txt')],
     // A path is read by our own small reader in place of svg.js, 31 KB gzip (src/solid/svgPath.ts).
     resolve: { alias: { '@svgdotjs/svg.js': resolve(__dirname, 'src/solid/svgPath.ts') } },
     build: {
