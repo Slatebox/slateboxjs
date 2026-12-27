@@ -43,6 +43,10 @@ export interface Surfaces {
   sync(items: Item[], stickers: Sticker[]): void;
   /** The way to the eye. */
   turn(eye: V3): void;
+  /** What it holds that may be on no mesh just now, for `letGo`: the view's programs or its own in their place, all of glass, its table. */
+  readonly own: Array<[mesh: Mesh, key: string, was: ShaderMaterial, now: ShaderMaterial]>;
+  readonly under: Map<number, ShaderMaterial[]>;
+  readonly table: IUniform;
 }
 
 /** A picture lying on an item, or (stands) facing the camera. x, y: its middle from the item's origin, y up. */
@@ -428,7 +432,7 @@ export class SolidScene {
   strips(a: ArrayLike<number>, b: ArrayLike<number>, out: ArrayLike<number>) { return strips({ a: [a, 3], b: [b, 3], out4: [out, 4] }, this.software); }
 
   swap(meshes: Mesh[], geometry: BufferGeometry) {
-    for (const old of new Set(meshes.map((mesh) => mesh.geometry))) old.dispose();
+    for (const old of new Set(meshes.map((mesh) => mesh.geometry))) { old.dispose(); this.gone.add(old); }
     for (const mesh of meshes) mesh.geometry = geometry;
     if (meshes[0] === this.edges) this.dressed = true;
   }
@@ -565,6 +569,7 @@ export class SolidScene {
     const { shadow } = this.sun, to = Math.min(size, this.mapped);
     if (to === this.mapped) return;
     shadow.mapSize.set(to, to);
+    shadow.map?.depthTexture?.dispose(); // (three leaves that one)
     for (const name of ["map", "mapPass"] as const) { shadow[name]?.dispose(); shadow[name] = null; }
     this.mapped = to;
     this.shadowsChanged();
@@ -577,7 +582,7 @@ export class SolidScene {
     // A driver that never says it is done is not waited for: the frame makes what is missing.
     await Promise.race([this.programs([...(this.times ? [this.depths()] : []), ...this.scene.children.filter((child) => child instanceof Mesh && child.visible)]), new Promise((done) => setTimeout(done, 1000))]);
     // Once the slate has risen, for the first note that is dragged over another.
-    if (!this.depth) this.later = setTimeout(() => void this.programs([this.depths()]), 1000);
+    if (!this.depth && !this.closed) this.later = setTimeout(() => void this.programs([this.depths()]), 1000);
   }
   private later?: ReturnType<typeof setTimeout>;
   /** Makes the programs of these. */
@@ -749,13 +754,23 @@ export class SolidScene {
     this.renderer.shadowMap.needsUpdate = true;
   }
 
+  private closed = false;
   dispose() {
+    // (it may be closed while its programs are made: nothing is begun after that)
+    this.closed = true;
     clearTimeout(this.later);
-    for (const child of this.scene.children) if (child instanceof Mesh) { child.geometry.dispose(); (child.material as ShaderMaterial).dispose(); }
-    for (const name of ["uItems", "uLines", "uFills", "uWordSheet"]) (this.u[name].value as DataTexture | null)?.dispose();
+    this.letGo(this.surfaces);
     this.sun.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
+  }
+  private gone = new WeakSet<object>();
+  /** All that is on the graphics card, each once: meshes share their geometry, and one of glass has a list of materials. */
+  letGo(surfaces: Surfaces | null) {
+    const all = new Set<{ dispose(): void } | null | undefined>([...["uItems", "uLines", "uFills", "uWordSheet"].map((name) => this.u[name].value), this.sun.shadow.map?.depthTexture]);
+    for (const child of this.scene.children) if (child instanceof Mesh) for (const one of [child.geometry, child.customDepthMaterial, child.material].flat()) all.add(one);
+    if (surfaces) for (const one of [surfaces.table.value, ...surfaces.own.flatMap(([, , was, now]) => [was, now]), ...[...surfaces.under.values()].flat()]) all.add(one);
+    for (const one of all) if (one && !this.gone.has(one)) { this.gone.add(one); one.dispose(); }
   }
 }
 

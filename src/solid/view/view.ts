@@ -263,8 +263,11 @@ export class View implements SolidView {
     if (this.shining || ![...this.content.parts.values()].some(({ surface }) => surface)) return;
     this.shining = true;
     try {
-      const { surfaces } = await import("./solid-surfaces"), made = await surfaces(this.scene);
+      const { surfaces } = await import("./solid-surfaces");
       if (this.gone) return;
+      const made = await surfaces(this.scene);
+      // (closed while its programs were made)
+      if (this.gone) return this.scene.letGo(made);
       this.scene.surfaces = made;
       this.wantsPlace = true;
       this.invalidate();

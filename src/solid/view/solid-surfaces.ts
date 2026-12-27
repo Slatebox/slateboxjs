@@ -38,15 +38,15 @@ const ends = (words: Sticker[], at: "x" | "y", size: "w" | "h"): number[] => {
 
 export class Made implements Surfaces {
   /** The table (surfaces/glsl.ts). */
-  private readonly table: IUniform = { value: null };
+  readonly table: IUniform = { value: null };
   /** The view's own programs, and those that know a surface. */
-  private readonly own: Array<[mesh: Mesh, key: "material" | "customDepthMaterial", was: ShaderMaterial, now: ShaderMaterial]>;
+  readonly own: Array<[mesh: Mesh, key: "material" | "customDepthMaterial", was: ShaderMaterial, now: ShaderMaterial]>;
   /** Glass: its bodies and its words in one, note by note. The dark round the foot of what is seen through and is no glass, which its own body hides behind it. And the light round lamps. */
   readonly panes: Mesh; readonly feet: Mesh; readonly halo: Mesh;
   /** The borders and the edges, for each time tops that share a plane are painted (SolidScene.show); the first: all at once. */
   private readonly drawn: Mesh[][] = [];
   /** The programs of glass: for its words, its depth and its body; at -1. Of a note with another over it, as high as it is: not drawn where that one is. By how many are under it. */
-  private readonly under = new Map<number, ShaderMaterial[]>();
+  readonly under = new Map<number, ShaderMaterial[]>();
   private on = false;
   private taken = (_: Item) => false;
   private built = ""; private laid: Sticker[] | null = null;
@@ -195,8 +195,7 @@ export class Made implements Surfaces {
       one.middle = [(a + c) / 2, (b + d) / 2, (low + high) / 2];
       one.over = each.length > MOST ? [] : box.flatMap(([e, f, g, h, , top], j) => (j !== i && e < c && g > a && f < d && h > b && (top < high - 0.01 || (top < high + 0.01 && (items[each[j].item].front ?? 0) < (it.front ?? 0))) ? [j] : []));
     });
-    // (the view lets go of every mesh with its one material)
-    this.panes.material = Object.assign(pens, { dispose() {} });
+    this.panes.material = pens;
     this.order();
   }
 
