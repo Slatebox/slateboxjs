@@ -107,6 +107,10 @@
 
 ### Fixed
 
+- Words typed in a note and what the press that closed the field went on to do (a drag, a resize, a line, a stroke) are two steps for Undo,
+  in the order they happened. The field's own loss of focus ended the press's undo step, so the words waited and went back with the drag.
+- Moving the slate (two fingers, one finger on the bare canvas, the middle button) leaves an open text field open, so a phone keeps its
+  keyboard.
 - What is typed in a note is kept when the next press is on another note, a line or a handle. Those presses are cancelled, since a
   drag may begin with them, so the text field kept its focus and stayed open, and its words reached nobody. Any press on the slate
   outside the field now closes it first (`Editor.startInline`). What a host puts around the slate goes by the browser's own focus.

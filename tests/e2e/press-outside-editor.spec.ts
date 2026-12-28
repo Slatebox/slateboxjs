@@ -175,3 +175,71 @@ test('by mouse: taking hold of another note, or of a handle of the note itself, 
   await expect(editor(page)).toHaveCount(0)
   expect((await words(page)).a).toContain('twice')
 })
+
+// ---- what the words and the press are to Undo: two things done, two steps, in the order they happened
+const history = (page: Page) => page.evaluate(() => (window as any).board.undoRedo.undoStack.map((r: any) => JSON.stringify(r.nodes.map((n: any) => [n.options.id, n.options.text, Math.round(n.options.xPos), Math.round(n.options.yPos), Math.round(n.options.width), n.options.fontWeight ?? '']))))
+const undo = (page: Page) => page.evaluate(() => (window as any).board.undoRedo.undo())
+const redo = (page: Page) => page.evaluate(() => (window as any).board.undoRedo.redo())
+const pull = async (page: Page, x: number, y: number, dx = 90, dy = 120) => { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx, y + dy, { steps: 8 }); await page.mouse.up() }
+const corner = async (page: Page, id: string) => { const b = (await page.locator(`#board g[data-node-id="${id}"]`).boundingBox())!; return [b.x + b.width - 2, b.y + b.height - 2] as const }
+const next: Record<string, (page: Page) => Promise<unknown>> = {
+  'a drag of another note': async (page) => pull(page, ...await middle(page, 'b')),
+  'a slow drag of another note': async (page) => { const [x, y] = await middle(page, 'b'); await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 40, y + 50, { steps: 4 }); await page.waitForTimeout(700); await page.mouse.move(x + 90, y + 120, { steps: 4 }); await page.mouse.up() },
+  'the corner of the note itself': async (page) => pull(page, ...await corner(page, 'a'), 60, 40),
+  'a press on another note and a color at once': async (page) => { await page.mouse.click(...await middle(page, 'b')); await page.evaluate(() => { const w = (window as any).board; const pkg = { type: 'onNodeTextChanged', data: { id: 'b', fontWeight: 'bold' } }; w.collab.invoke(pkg); w.broadcast(pkg.type, pkg.data) }) },
+  'a press on another note and Delete at once': async (page) => { await page.mouse.click(...await middle(page, 'b')); await page.keyboard.press('Delete') },
+  'a press on another note, copied and pasted at once': async (page) => { await page.mouse.click(...await middle(page, 'b')); await page.keyboard.press('ControlOrMeta+c'); await page.keyboard.press('ControlOrMeta+v') },
+  'a line drawn with its tool': async (page) => { await page.evaluate(() => { (window as any).board.startLineFrom('c') }); await page.mouse.click(...await middle(page, 'b')) },
+  'a stroke of the pen': async (page) => { await page.evaluate(async () => { const m = await import('/src/index.ts') as any; m.startInkTool((window as any).board, { tool: 'pen' }) }); await page.waitForTimeout(200); await pull(page, 700, 500, 60, 40) },
+}
+for (const [name, act] of Object.entries(next)) test(`undo: words, then ${name}: two steps, the words last to go`, async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openBoard(page, 1440, 900)
+  await page.mouse.dblclick(...await middle(page, 'a'))
+  await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.type('typed')
+  const before = await history(page)
+  await act(page)
+  await page.waitForTimeout(900)
+  await expect(editor(page)).toHaveCount(0)
+  expect((await words(page)).a).toBe('typed')
+  const after = await history(page)
+  expect(after.length, after.slice(before.length - 1).join('\n')).toBe(before.length + 2)
+  await undo(page); await page.waitForTimeout(300)
+  expect((await words(page)).a).toBe('typed')
+  expect((await words(page)).b).toBe('Bravo')
+  await undo(page)
+  await expect.poll(async () => (await words(page)).a).toBe('Alpha')
+  await redo(page)
+  await expect.poll(async () => (await words(page)).a).toBe('typed')
+})
+
+test('moving the slate leaves the field open: the middle button, one finger, two fingers, the first of them on another note too', async ({ browser }) => {
+  const mouse = await browser.newContext({ viewport: { width: 1440, height: 900 } }), desk = await mouse.newPage()
+  await openBoard(desk, 1440, 900)
+  await desk.mouse.dblclick(...await middle(desk, 'a')); await desk.keyboard.type('typed')
+  for (const [x, y] of [[800, 600], await middle(desk, 'b')]) { await desk.mouse.move(x, y); await desk.mouse.down({ button: 'middle' }); await desk.mouse.move(x + 60, y + 40, { steps: 5 }); await desk.mouse.up({ button: 'middle' }) }
+  await expect(editor(desk)).toHaveText('typed')
+  await mouse.close()
+  for (const from of ['the bare canvas', 'another note']) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true }), page = await context.newPage()
+    await openBoard(page, 390, 844)
+    await page.mouse.dblclick(...await middle(page, 'a')); await page.keyboard.type('typed')
+    const cdp = await context.newCDPSession(page)
+    const touch = (type: string, points: number[][]) => cdp.send('Input.dispatchTouchEvent', { type: type as any, touchPoints: points.map(([x, y, id]) => ({ x, y, id })) })
+    const [x, y] = from === 'another note' ? await middle(page, 'c') : [150, 700]
+    await touch('touchStart', [[x, y, 1]]); await touch('touchStart', [[x, y, 1], [x + 110, y + 40, 2]])
+    for (let i = 1; i < 8; i++) await touch('touchMove', [[x - i * 5, y, 1], [x + 110 + i * 5, y + 40, 2]])
+    await touch('touchEnd', [])
+    await page.waitForTimeout(300)
+    await expect(editor(page), `two fingers from ${from}`).toHaveText('typed')
+    if (from !== 'another note') {
+      await touch('touchStart', [[200, 700, 1]]); for (let i = 1; i < 8; i++) await touch('touchMove', [[200, 700 - i * 9, 1]]); await touch('touchEnd', [])
+      await expect(editor(page), 'one finger').toHaveText('typed')
+    }
+    // and one finger on another note still closes it, its words kept
+    await page.touchscreen.tap(...await middle(page, 'b'))
+    await expect(editor(page)).toHaveCount(0)
+    expect((await words(page)).a).toBe('typed')
+    await context.close()
+  }
+})

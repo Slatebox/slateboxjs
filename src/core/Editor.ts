@@ -304,6 +304,8 @@ export class Editor {
       // A host may act on where a note with new words is (a note typed on a workshop's
       // lane becomes a card there).
       slate?.offerFreeTextCommit?.(node);
+      // The words are a step of their own, not part of what the press that closed the box goes on to do.
+      slate?.undoRedo?.flushPending?.();
     };
 
     // A key that was already down when the editor opened (the Enter or Space that
@@ -338,11 +340,26 @@ export class Editor {
     div.addEventListener("blur", () => finish(true));
     // A press elsewhere on the slate saves too, before it does its own work: a note cancels it as a drag may begin with it
     // (so do a line and a handle), the box keeps its focus, and its words would reach nobody. What a host puts around the
-    // slate goes by the browser's own rule: a button that keeps the focus works on the note being written in.
-    const board: HTMLElement = (node.slate as any)?.element ?? document.body;
-    const pressed = (ev: Event) => { if (!div.contains(ev.target as globalThis.Node)) finish(true); };
-    board.addEventListener("pointerdown", pressed, true);
-    this._unpress = () => board.removeEventListener("pointerdown", pressed, true);
+    // slate goes by the browser's own rule: a button that keeps the focus works on the note being written in. Heard on the window,
+    // before a tool (a line, a pen) takes the press for itself. Moving the slate leaves the box open: the middle button, a finger on
+    // the bare canvas, two fingers (one finger on a note may be the first of two: it counts as it moves or lifts).
+    const slate = node.slate as any;
+    const board = slate?.element ?? document;
+    let due = false;
+    const pressed = (ev: any) => {
+      const at = ev.target;
+      if (ev.type === "pointerdown") {
+        due = ev.button !== 1 && board.contains(at) && !div.contains(at);
+        if (ev.pointerType === "touch") {
+          due &&= ev.isPrimary && at !== slate?.canvas?.node;
+          return;
+        }
+      }
+      if (due) finish(true);
+    };
+    const presses = ["pointerdown", "pointermove", "pointerup"];
+    for (const type of presses) window.addEventListener(type, pressed, true);
+    this._unpress = () => { for (const type of presses) window.removeEventListener(type, pressed, true); };
     // A press inside the editor places the caret or selects text. It must not reach
     // the note underneath: there a press starts a drag, which re-stacks the note in
     // the DOM, and that blurs (and so closes) the editor the person just clicked into.

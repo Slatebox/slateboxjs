@@ -1165,10 +1165,6 @@ export class Slate {
       // A delete is a step of its own; other edits group into one step per burst.
       if (type === "onNodeDeleted" && typeof this.undoRedo.snapAfterGesture === "function") {
         this.undoRedo.snapAfterGesture();
-      } else if (type === "onNodeTextChanged" && this.undoRedo.inGesture?.()) {
-        // Text committed as a press elsewhere begins (the editor loses focus): a step
-        // of its own, not part of whatever that press goes on to drag.
-        this.undoRedo.forceSnapshot?.();
       } else {
         this.undoRedo.snap?.();
       }
@@ -1196,7 +1192,8 @@ export class Slate {
       this._undoPointers.add(e.pointerId);
     }) as EventListener;
     const up = ((e: PointerEvent) => end(e.pointerId)) as EventListener;
-    const lost = (() => end()) as EventListener;
+    // (only the window's own: a text field that closes under this very press loses focus as well, and is heard here on its way)
+    const lost = ((e: Event) => { if (e.target === window) end(); }) as EventListener;
     const hidden = (() => { if (document.visibilityState === "hidden") end(); }) as EventListener;
     const handlers: Array<[string, EventListener, Window | Document]> = [
       ["pointerdown", down, window],
