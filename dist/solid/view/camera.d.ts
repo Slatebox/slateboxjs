@@ -33,6 +33,8 @@ export declare const ZOOM: {
     min: number;
     max: number;
 };
+/** The strongest: a page that shows a picture made for a wide screen on a tall one keeps the eye where it is, so it sees that much higher. */
+export declare const LENS_MOST = 4;
 /** Weaker than this no pixel differs from no lens at all (measured), so the camera changes kind there unseen. */
 export declare const LENS_NONE = 0.01;
 export declare const dot: (a: V3, b: V3) => number;

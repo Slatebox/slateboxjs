@@ -77,6 +77,8 @@ export declare class View implements SolidView {
     private readonly undo;
     /** For a presentation: only shots move it, and nothing but them is heard. The stage does what is asked of it, once its file is here. */
     private readonly presenting;
+    /** A film's pictures, counted: the time between two of them says nothing of how fast it plays, so no machine is slow for one. 0: not a film. */
+    private film;
     private stage;
     private staged;
     private readonly calm;
@@ -86,7 +88,7 @@ export declare class View implements SolidView {
     private request;
     private last;
     gone: boolean;
-    private opened;
+    opened: boolean;
     private wantsPlace;
     private wantsPaint; /** When the wheel last turned, and when words and pictures were last drawn. */
     private wheeled;
@@ -173,10 +175,7 @@ export declare class View implements SolidView {
         hidden?: string[];
         faded?: string[];
     }): void;
-    shot(to: SolidShot, how?: {
-        ms?: number;
-        feel?: "smooth" | "soft" | "swoop";
-    }): Promise<void>;
+    shot(to: SolidShot, how?: Parameters<SolidView["shot"]>[1]): Promise<void>;
     cast(to: SolidCast): void;
     prepare(to: SolidShot, cast: SolidCast): Promise<boolean>;
     frameFor(to: Omit<SolidShot, "frame">, cast: SolidCast, margins: Margins): ViewBox;
@@ -186,6 +185,7 @@ export declare class View implements SolidView {
     invalidate(): void;
     /** Words or pictures may need drawing again, once things are still. */
     private repaint;
+    frame(): HTMLCanvasElement | null;
     private tick;
     private paint;
     private draw;

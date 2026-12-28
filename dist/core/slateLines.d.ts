@@ -68,7 +68,7 @@ export declare const labelFontSizeOf: (size: unknown) => number;
 export declare const lineTypeOf: (association: any) => SlateLine["type"];
 /** The notes of a stored slate (or of a canvas's options), in the order the canvas paints them. */
 export declare function lineNotesOf(slate: any): LineNote[];
-/** Every line a stored slate holds (each note's associations, each once). */
+/** Every line a stored slate holds (each note's associations, each once). One that doesn't name the note it starts at starts at the note that holds it, as the canvas reads it. */
 export declare function associationsOf(slate: any): any[];
 /** A note's box on the canvas (turned: the box around its turned corners). */
 export declare function turnedBox(n: LineNote): LineBox;

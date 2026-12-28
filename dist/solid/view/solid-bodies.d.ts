@@ -106,8 +106,10 @@ export declare class Bodies {
     private dashes;
     /** A line's dashes, as the canvas has them (Connector.lineDashArray), between its arrowheads; and how far each end goes in to reach a drum that has got up. */
     link(line: SolidLine, a: number, b: number): number[];
-    /** The corners of a thing as it stands, from its place: `tall` is the share of its height it has. null: it has no body. */
-    corners(i: number, tall: number): V3[] | null;
+    /** Words alone, standing up: they lean to the side they are read from. */
+    leans: ({ body, on }: Worn) => boolean;
+    /** The corners of a thing as it stands, from its place: `tall` is the share of its height it has. behind: for a look from there. null: it has no body. */
+    corners(i: number, tall: number, behind?: boolean): V3[] | null;
     /** The middle of a thing's top as it stands. */
     top(i: number, tall: number): V3 | null;
     /** Every note's words and pictures, in their places on the bodies. */

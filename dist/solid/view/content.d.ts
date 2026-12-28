@@ -108,6 +108,8 @@ export declare class Content {
         dash?: number;
     }>;
     private readonly polygons;
+    /** Notes whose words the page writes itself (cast's quiet): they are left out. */
+    quiet?: readonly string[];
     readonly words: Atlas;
     readonly fills: Atlas;
     readonly pictures: Pictures;

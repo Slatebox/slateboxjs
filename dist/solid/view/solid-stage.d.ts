@@ -3,7 +3,8 @@ import type { CameraState, V3 } from "./camera";
 import type { View } from "./view";
 import type { Bodies } from "./solid-bodies";
 import type { Scenes } from "./solid-scenes";
-import { Tracks, type Feel } from "./stage/windows";
+import { Cast } from "./stage/cast";
+import { Tracks, type Feel, type Kind } from "./stage/windows";
 /** What the view hands over (KIT in view.ts). */
 export type Kit = typeof import("./view").KIT;
 export declare class Stage {
@@ -34,7 +35,7 @@ export declare class Stage {
         LOOK_AT: Record<"added" | "back" | "contact" | "dim" | "drawn" | "fire" | "floor" | "foot" | "glow" | "line" | "pocket" | "pool" | "rim" | "share" | "shine" | "wall" | "words", number>;
         WHOLE: number;
     };
-    private notes;
+    notes: Tracks;
     private links;
     /** By note: when a link's light wakes it (0: it does not) and how long that takes. By line: the way the light runs. */
     private wakes;
@@ -49,11 +50,22 @@ export declare class Stage {
     private back;
     private on;
     goal: CameraState;
-    private cast;
+    cast: Cast;
     private wanted;
-    private moving;
+    moving: {
+        start: number;
+        ms: number;
+        feel?: Feel; /** The share of its time that has gone. */
+        gone: number;
+        done: () => void;
+    } | null;
     /** How far the picture is pulled back in the middle of the move, as a share of its size. */
     swoop: number;
+    /** A page that plays by a clock says how long a move has been on its way, in ms, and what is laid on the camera: degrees round and up, and how much nearer, no part of any move. */
+    how: {
+        clock?: () => number;
+        sway?: () => readonly number[];
+    };
     clock: number;
     private last;
     private shots;
@@ -90,7 +102,7 @@ export declare class Stage {
     /** Every note's place with a cast, at a rise. */
     private stand;
     private shift;
-    /** The corners of notes as they will stand with a cast. */
+    /** The corners of notes as they will stand with a cast; behind: for a look from there. */
     private corners;
     /** The middle of a note's top now, for tests and for whoever puts something on it. */
     topOf(key: string): V3 | null;
@@ -125,6 +137,8 @@ export declare class Stage {
     shot(to: SolidShot, how?: {
         ms?: number;
         feel?: Feel;
+        clock?: () => number;
+        sway?: () => readonly number[];
     }): Promise<void>;
     /** What the swoop does to the size of the picture now, and how fast it changes that. */
     private far;
@@ -133,11 +147,11 @@ export declare class Stage {
     /** The numbers that are the same for the whole picture. */
     private wholeOf;
     /** Sends everything on its way to a state and a cast. With no time it is there. */
-    private set;
+    set(at: CameraState, cast: Cast, kind: Kind, ms: number, before: CameraState): void;
     /** Which hop each link is in, which way the light runs, and in which hop it reaches a note. */
     private hops;
     /** The notes' and lines' numbers, to the graphics card: once at a press, a few thousand bytes. */
-    private send;
+    send(): void;
     private fading;
     /** How light a note's own color is, as linear light, for its words (wordsOn in stage/glsl.ts); -1: it has none, and they lie on what is under it. */
     private shineOf;
@@ -157,7 +171,7 @@ export declare class Stage {
     private paint;
     private show;
     /** Puts every number where it is at the clock, and the light and the camera with them. */
-    private pose;
+    pose(): void;
     draw(now: number): void;
     /** The turn is kept inside one round, and a machine that could not keep up is given less to do. */
     private landed;
@@ -168,7 +182,19 @@ export declare class Stage {
     private getReady;
     /** What a frame takes, to the last pixel: the quickest of a few, for the first of all waits for the graphics driver to make its programs. */
     private time;
-    private kept;
+    kept: {
+        whole: Tracks;
+        notes: Tracks;
+        links: Tracks;
+        wakes: Float64Array;
+        wakeLong: Float64Array;
+        ways: number[];
+        goal: CameraState;
+        cast: Cast;
+        lookName?: string;
+        clock: number;
+        camera: CameraState;
+    } | null;
     /** Draws a state as it would be, out of sight: before the page shows any of it, restore() draws what is on screen again. */
     private rehearse;
     private restore;

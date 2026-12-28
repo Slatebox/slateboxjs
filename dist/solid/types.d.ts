@@ -580,6 +580,11 @@ export interface SolidViewOptions {
         still?: boolean;
         /** Notes whose heights are numbers: they stand as their exact parts, whatever form they have. Absent: none. Read at each build. */
         exact?: readonly string[];
+        /**
+         * For a film: so many pixels to one of the page's, whatever screen the page is on, and never fewer or a smaller shadow because the
+         * machine is slow: nobody watches it being made. The page asks for each picture (frame).
+         */
+        film?: number;
     };
     ghosts?: SolidGhost[];
     /**
@@ -614,7 +619,7 @@ export interface SolidShot {
     turn?: number;
     tilt?: number;
     rise?: number;
-    /** 0 = no perspective, 1 = strong. */
+    /** 0 = no perspective, 1 = strong; up to 4 where a tall picture is seen from where a wide one is. */
     lens?: number;
     /** 0 to 1, as setLayers has it. */
     spread?: number;
@@ -651,6 +656,42 @@ export interface SolidScenes {
     now(): SolidShot;
     /** Follows a hand: the camera, the light and the space are there at the next frame. Nothing is drawn again and nothing is sent but a few numbers. End with a shot(); where a hand stops is the page's to say. */
     hand(to: SolidShot): void;
+    /** For a page that plays by a clock of its own (shot's `clock`): what comes inside a shot, and light that is seen. null: there is none to be had. */
+    timed(): Promise<SolidTimed | null>;
+}
+/** One light that is seen, at one moment. place: x, y and height, in the slate's units; strength: 0 to 1 and a little over. glow: a ball of light, r wide. shaft: light that falls, `long` down from its place. beam: one that sweeps over the slate, turned so many degrees, `long` away, `fall` down on the way, `wide` at its end. */
+export interface SolidLamp {
+    kind: "glow" | "shaft" | "beam";
+    place: readonly number[];
+    strength: number;
+    r?: number;
+    long?: number;
+    wide?: number;
+    fall?: number;
+    turn?: number; /** What stands in front of a glow hides it. */
+    behind?: boolean;
+}
+/** What a shot's cast says of `comes` and `quiet` is played from the moment there is one. */
+export interface SolidTimed {
+    /** The lights of the moment, asked for at each frame. */
+    lights(now: () => readonly SolidLamp[]): void;
+    /** Called after each frame has its camera: for what the page draws over it. */
+    onFrame(call: () => void): void;
+    /** Where a place on the slate is on the screen now, in pixels. */
+    at(x: number, y: number, z?: number): {
+        x: number;
+        y: number;
+    };
+    /** How high the top of a note is now, in the slate's units; 0: there is no such note. */
+    top(noteId: string): number;
+}
+/** What is not there when a shot sets out: from when on it comes, and how long that takes, in ms after the shot set out. */
+export interface SolidComing {
+    ids: string[];
+    at: number;
+    ms: number; /** stand: it gets up as it comes. light: it is there, and comes into the light. move: it is there, `by` so far (x, y) from its place, and goes there. */
+    how?: "stand" | "light" | "move";
+    by?: readonly number[];
 }
 /** Who is in the light while presenting. Used by the next shot(), and kept until it is set again. */
 export interface SolidCast {
@@ -670,6 +711,10 @@ export interface SolidCast {
     stand?: string[];
     /** The heights are numbers: nothing is `low` or `up`, and at every moment of a move all notes, hidden ones too, have the same share of their own. */
     exact?: boolean;
+    /** By a page's own clock (SolidTimed): what comes inside this shot. */
+    comes?: SolidComing[];
+    /** Notes whose words the page writes itself: not drawn. */
+    quiet?: string[];
 }
 /** Room to leave at the sides of the screen, in pixels. */
 export interface Margins {
@@ -698,10 +743,17 @@ export interface SolidView {
         faded?: string[];
     }): void;
     /** Presenting: frame a place on the slate from an angle. Resolves when it has settled; a newer call takes over from where the last one is. feel: smooth (when not said), soft (sets out quickly, lands slowly), swoop (goes back on the way and comes in again). */
+    /** clock: for a page that plays by a time of its own, how many ms this move has been on its way, read at each frame; the page asks for the frames (invalidate), and any moment of a move is the same picture however it is come to. sway: laid on the camera at each frame, also when the move is over: degrees round and up, and how much nearer (a power of e). */
     shot(to: SolidShot, how?: {
         ms?: number;
         feel?: "smooth" | "soft" | "swoop";
+        clock?: () => number;
+        sway?: () => readonly number[];
     }): Promise<void>;
+    /** Presenting by a clock: one more frame. */
+    invalidate(): void;
+    /** Presenting by a clock: this very moment, drawn now, on or off the screen. The canvas can be read until the page's turn ends. Null: nothing is there to draw. */
+    frame(): HTMLCanvasElement | null;
     /** Presenting: who is lit, hidden, flat and floating. Moves with the next shot. */
     cast(to: SolidCast): void;
     /** Builds pictures, shaders and the shadow map for this shot out of sight. false: it cannot be shown; stay flat. */

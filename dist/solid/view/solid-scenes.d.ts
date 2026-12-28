@@ -27,10 +27,12 @@ export declare class Scenes implements SolidScenes {
     window: (i: number) => Moving | undefined;
     private n;
     high: () => number;
-    /** What a note shows on its back (surface in scenes/glsl.ts). */
+    /** Whether what stands with nothing round it leans the other way there. */
+    behind: ({ turn }: Omit<SolidShot, "frame">) => boolean;
+    /** What a note shows on its back (surface in scenes/glsl.ts); below zero, a title that leans to whoever reads it, by its height. */
     turns(i: number): number;
     private evenOf;
-    /** The middle each note's words turn over about: the note's, where its outline allows it, or their own. What holds others keeps its title in the margin it has. */
+    /** The middle each note's words turn over about: the note's, where its outline allows it, or their own; a title that leans the other way turns with all of its place, wherever its words are in it. What holds others keeps its title in the margin it has. */
     places(places: BufferGeometry, stickers: ReadonlyArray<{
         item: number;
         x: number;
@@ -43,6 +45,8 @@ export declare class Scenes implements SolidScenes {
         z: number;
     };
     private frame;
+    /** For a page with a clock of its own: a file of its own. */
+    timed(): Promise<import("./solid-timed").Timed | null>;
     now(): SolidShot;
     hand(to: SolidShot): void;
 }
