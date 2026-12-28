@@ -1,24 +1,24 @@
-<!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS engine". Change the code or the slates, not this file: the next update replaces it. -->
+<!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS". Change the code or the slates, not this file: the next update replaces it. -->
 
 Up: [Containers](../containers.md)
 
-Path: [SlateboxJS engine](../README.md) › [Containers](../containers.md) › Core operations
+Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Core actions
 
-# Core operations: components
+# Core actions: components
 
-Contains the central code for handling operations.
+Holds the core code for operations.
 
 [Open the live slate](https://app.slatebox.com/canvas/a3e0748768): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
-  ga_4aclbwwbnkjs["Main core code<br>9 components"]
-  ga_b25uzq3cxcx4["View and stage<br>7 components"]
-  ga_bhvgocob3vqf[/"Shapes and keys<br>5 components"/]
-  ga_ck6jiaw2gd66["Drawing and art"]
+  ga_4aclbwwbnkjs["Core foundation<br>9 components"]
+  ga_b25uzq3cxcx4["View display<br>7 components"]
+  ga_bhvgocob3vqf[/"Shape handling<br>5 components"/]
+  ga_ck6jiaw2gd66["Drawing tools"]
   ga_gyrbw54soqng("Design tools<br>5 components")
   ga_tknkfh2dvxdi["Public interface<br>12 components"]
-  subgraph ga_ynwjq7mev6lg["Core operations"]
+  subgraph ga_ynwjq7mev6lg["Core actions"]
     ga_4lyckcktml2m[/"Light"/]
     ga_asnkcrslyiry[/"Contract"/]
     ga_fzcenr4cheqn[/"Read"/]
@@ -42,13 +42,13 @@ flowchart LR
   ga_tknkfh2dvxdi -->|"uses"| ga_l6v5oezumvxv
 ```
 
-As of Slatebox/slateboxjs @ 71e9c4a.
+As of Slatebox/slateboxjs @ e51b6aa.
 
-Core operations: Contains the central code for handling operations. Each part links to its folder on GitHub.
+Core actions: Holds the core code for operations. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 
-Icons from Noun Project (public domain): Cursor by Cagri Yurtbasi, Package by zahrotul fuadah, Paint Brush by Kurt Rasos, code by BlockSurvey, website by Selot Lo.
+Icons from Noun Project (public domain): Cursor by Cagri Yurtbasi, Package by zahrotul fuadah, Paint Brush by Kurt Rasos, code by BlockSurvey.
 
 ## Parts
 

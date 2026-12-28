@@ -1,12 +1,12 @@
-<!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS engine". Change the code or the slates, not this file: the next update replaces it. -->
+<!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS". Change the code or the slates, not this file: the next update replaces it. -->
 
-Up: [Workshops and darkroom](../components/workshops-and-darkroom.md)
+Up: [Workshop areas](../components/workshop-areas.md)
 
-Path: [SlateboxJS engine](../README.md) › [Containers](../containers.md) › [Workshops and darkroom](../components/workshops-and-darkroom.md) › Workshop boards modules
+Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › [Workshop areas](../components/workshop-areas.md) › Workshop boards modules
 
 # Workshop boards: modules
 
-Renders the main gallery, map, and release boards and the package entry point.
+Renders moon gallery, native map and release plan boards with fit lane layout and the workshop entry point.
 
 [Open the live slate](https://app.slatebox.com/canvas/f70be4c5ed): click through, drill in and change it on the canvas.
 

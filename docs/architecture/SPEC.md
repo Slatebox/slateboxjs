@@ -1,14 +1,14 @@
-# SlateboxJS engine architecture
+# SlateboxJS architecture
 
-The open-source whiteboard engine for teams and agents, licensed under MIT.
+The MIT-licensed SVG canvas engine behind Slatebox, the open-source whiteboard for teams and agents.
 
-This file is kept by the Living architecture recipe from Slatebox/slateboxjs as of 71e9c4a. Edits people make on the architecture slates are kept on the next update.
+This file is kept by the Living architecture recipe from Slatebox/slateboxjs as of e51b6aa. Edits people make on the architecture slates are kept on the next update.
 
 ## System context
 
 Who uses it:
 
-- **Developers**: People who build on the system from their own code.
+- **Developers**: Developers build on SlateboxJS from their own code.
 
 ## Containers
 
@@ -16,21 +16,21 @@ The parts that run or ship, each on its own.
 
 | Part | What it does | Technology |
 | --- | --- | --- |
-| Drawing and art | Contains the code for drawing and artwork on the canvas. |   |
-| [Boards](https://app.slatebox.com/canvas/163866e85d?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the code for working with boards. |   |
-| Scene contents | Contains the code for the bodies and scenes shown in the view. |   |
-| [Design tools](https://app.slatebox.com/canvas/039a73235d?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the code for design features. |   |
-| [Shapes and keys](https://app.slatebox.com/canvas/b96fbcd2e9?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the code for shapes and for the keys used in operations. |   |
-| [Core operations](https://app.slatebox.com/canvas/a3e0748768?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the central code for handling operations. |   |
-| [Public interface](https://app.slatebox.com/canvas/c795534836?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the main public code that other developers use. |   |
-| [Main core code](https://app.slatebox.com/canvas/5388d495ef?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the central solid code of the engine. |   |
-| [View and stage](https://app.slatebox.com/canvas/dd33e68ea1?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the code that shows the view and its stage. |   |
-| [Workshops and darkroom](https://app.slatebox.com/canvas/1d86eb9d25?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the code for workshops and the darkroom feature. |   |
-| [Writing tools](https://app.slatebox.com/canvas/53fd91f58d?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Contains the code for writing features. |   |
+| Drawing tools | Holds the code for art and drawing. |   |
+| [Board handling](https://app.slatebox.com/canvas/163866e85d?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Holds the code for boards. |   |
+| Scene content | Holds the code for bodies and scenes in the view. |   |
+| [Design tools](https://app.slatebox.com/canvas/039a73235d?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Holds the code for design. |   |
+| [Shape handling](https://app.slatebox.com/canvas/b96fbcd2e9?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Holds the code for keys and shapes. |   |
+| [Core actions](https://app.slatebox.com/canvas/a3e0748768?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Holds the core code for operations. |   |
+| [Public interface](https://app.slatebox.com/canvas/c795534836?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Holds the public code that others can use. |   |
+| [Core foundation](https://app.slatebox.com/canvas/5388d495ef?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Holds the main solid code. |   |
+| [View display](https://app.slatebox.com/canvas/dd33e68ea1?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Holds the code for the view and stage. |   |
+| [Workshop areas](https://app.slatebox.com/canvas/1d86eb9d25?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Holds the code for workshops and the darkroom. |   |
+| [Writing tools](https://app.slatebox.com/canvas/53fd91f58d?ref=github-arch&utm_campaign=slatebox.slateboxjs) | Holds the code for writing. |   |
 
-### Boards
+### Board handling
 
-Contains the code for working with boards. 5 components.
+Holds the code for boards. 5 components.
 
 - **Axis**: Code in src/boards: axis.ts, axisKit.ts and budgetKit.tsx and 1 more.
 - **Grid kit**: Code in src/boards: grid.ts, gridKit.tsx and launchPlanKit.tsx and 1 more.
@@ -40,7 +40,7 @@ Contains the code for working with boards. 5 components.
 
 ### Design tools
 
-Contains the code for design features. 5 components.
+Holds the code for design. 5 components.
 
 - **Types**: Code in src/design: check.ts, fields.ts and fit.ts and 6 more.
 - **Along**: Code in src/design: along.ts, canvas.ts and clip.ts and 2 more.
@@ -48,9 +48,9 @@ Contains the code for design features. 5 components.
 - **View**: Code in src/design: label.ts, order.ts and view.ts.
 - **Text set**: Code in src/design: textSet.ts and wordsKey.ts.
 
-### Shapes and keys
+### Shape handling
 
-Contains the code for shapes and for the keys used in operations. 5 components.
+Holds the code for keys and shapes. 5 components.
 
 - **Artwork**: Code in src: artwork.ts, cite.ts and controls.ts and 2 more.
 - **Values**: Code in src: connector.ts, design.ts and page.ts and 2 more.
@@ -58,9 +58,9 @@ Contains the code for shapes and for the keys used in operations. 5 components.
 - **Type**: Code in src: type.ts.
 - **Index**: Code in src: index.ts. Folders: `src/shapes`.
 
-### Core operations
+### Core actions
 
-Contains the central code for handling operations. 5 components.
+Holds the core code for operations. 5 components.
 
 - **Light**: Code in src/operations: describe.ts, errors.ts and fallback.ts and 6 more.
 - **Contract**: Code in src/operations: apply-json.ts, contract.ts and layout.ts and 4 more.
@@ -70,24 +70,24 @@ Contains the central code for handling operations. 5 components.
 
 ### Public interface
 
-Contains the main public code that other developers use. 12 components.
+Holds the public code that others can use. 12 components.
 
-- **Slate**: Core canvas and rendering infrastructure for the slate editor.
-- **Camera and navigation**: Editor node model with dragging, fonts, images, connectors and line ends.
-- **Camera**: Camera, view layout, grid, card look, comments and ink tools for navigating the canvas.
-- **Collaboration rooms**: Real-time collaboration room, room tokens and lazy or prefetched room links.
-- **Legacy formats**: Legacy SVG import, sheets and slate package handling for older artwork.
-- **Main parts**: Main editor assembly, presentation, context menu, media notes and scoped definitions.
-- **Export**: Exporting artwork and media input with faces, fonts, modes and shape filters.
-- **Shapes and geometry**: Shape and path geometry registry with shared registries, line layers and plug previews.
-- **Turning and resizing**: Resize, rotate and turning controls with knobs and alignment guides.
-- **Undo redo history**: Undo and redo history with slate deltas, host steps, own steps and pointers.
-- **Group selection**: Multi-selection and group rotation handling with secondary press.
-- **Agent presence**: Agent presence, suggestions and note positioning for collaborative assistance.
+- **Slate**: Provides the canvas entry points and basic rendering, animation and interaction plumbing for the slate.
+- **Camera and navigation**: Defines editing nodes, connectors, fonts, images and line ends used by shapes on the slate.
+- **Camera**: Controls camera movement, grids, cards and layout tools for arranging content on the slate.
+- **Collaboration rooms**: Connects the slate to shared collaboration rooms and manages room tokens and links.
+- **Legacy formats**: Imports and handles legacy SVG artwork and older slate packages.
+- **Main parts**: Handles artwork drawing, context menus, media notes and presentation of slate content.
+- **Export**: Exports slate content and media in different formats, faces, fonts and modes.
+- **Shapes and geometry**: Registers shapes and computes their path geometry and line layers.
+- **Turning and resizing**: Implements resizing, rotating, alignment guides and rotation knobs for objects.
+- **Undo redo history**: Tracks slate deltas and host and own steps to provide undo and redo history.
+- **Group selection**: Supports multi-selection and rotating and manipulating grouped objects together.
+- **Agent presence**: Shows agent presence and suggestions and positions notes for collaborative editing.
 
-### Main core code
+### Core foundation
 
-Contains the central solid code of the engine. 9 components.
+Holds the main solid code. 9 components.
 
 - **Arrange**: Code in src/solid: arrange.ts, artwork.ts and boolean2d.ts and 4 more.
 - **Mesh**: Code in src/solid: audit.ts, mesh.ts and meshes.ts and 3 more.
@@ -99,9 +99,9 @@ Contains the central solid code of the engine. 9 components.
 - **Picture**: Code in src/solid: body.ts, picture.ts and png.ts.
 - **Profile**: Code in src/solid: pictured.ts, profile.ts and standing.ts.
 
-### View and stage
+### View display
 
-Contains the code that shows the view and its stage. 7 components.
+Holds the code for the view and stage. 7 components.
 
 - **Solid stage**: Code in src/solid/view: solid-bodies.ts, solid-scenes.ts and solid-stage.ts and 5 more.
 - **Content**: Code in src/solid/view: atlas.ts, content.ts and drop.ts and 4 more.
@@ -111,25 +111,26 @@ Contains the code that shows the view and its stage. 7 components.
 - **Scene**: Code in src/solid/view: ribbons.ts, scene.ts and glsl.ts.
 - **View**: Code in src/solid/view: index.ts, pace.ts and view.ts.
 
-### Workshops and darkroom
+### Workshop areas
 
-Contains the code for workshops and the darkroom feature. 11 components.
+Holds the code for workshops and the darkroom. 12 components.
 
-- **Learning boards**: Provides the learning boards, hooks, models, and axis and animation helpers that teach workshop content.
-- **Board models and types**: Defines board specs, core models, kinds, budgets, and pipelines used by the workshop boards.
-- **Hiring plan**: Calculates calendars, hiring and launch plans, numbers, and runways for workshop planning.
-- **Workshop boards**: Renders the main gallery, map, and release boards and the package entry point.
-- **Darkroom**: Provides the focus darkroom board and its model for focused viewing and editing. Folders: `src/workshops/darkroom`.
-- **Native**: Handles board appearance, chrome, layers, drop cues, map paths, and grid geometry.
-- **Nest**: Implements nesting, ordering, rules, samples, and learning kinds for organizing workshop items.
-- **Edits and catalog**: Manages editing behavior, saved behavior, cataloging, edits, and naming.
-- **Rule controls**: Provides lane headers, rule and studio controls, and the shared control definitions.
-- **Dragology candidates**: Draws boards and handles drag-and-drop candidate mounting and interaction.
-- **Listening room**: Runs the listening room board with its room state and audio handling.
+- **Learning boards**: Provides learning boards, hooks and models with axis scaling and layer animation for interactive workshops.
+- **Board model and quizzes**: Defines the core workshop board model and specifications, including offline handoff and quiz logic.
+- **Hiring plan**: Calculates calendars, hiring and launch plans, numbers and runway for workshop planning.
+- **Workshop boards**: Renders moon gallery, native map and release plan boards with fit lane layout and the workshop entry point.
+- **Darkroom**: Provides the focus darkroom board and its model for focused darkroom work. Folders: `src/workshops/darkroom`.
+- **Native**: Handles board appearance, chrome, layering, drop cues and map paths for the native workshop surface.
+- **Nest**: Defines nest rules, ordering, kinds and samples used to structure workshop content.
+- **Editing and controls**: Manages edits, behavior and saves, catalog names, lane headers, rule controls and studio appearance.
+- **Dragology candidates**: Supports board drawing, dragology candidates and mounting for interactive boards.
+- **Grid geometry**: Provides grid layout, geometry and QR code support for workshop boards.
+- **Kinds and pipeline**: Defines budget, kinds and pipeline used to classify and process workshop content.
+- **Listening room**: Implements the listening room board with its audio and room logic.
 
 ### Writing tools
 
-Contains the code for writing features. 5 components.
+Holds the code for writing. 5 components.
 
 - **Flat**: Code in src/solid/write: dxf.ts, flat.ts and step.ts and 1 more.
 - **Stl**: Code in src/solid/write: merge.ts, outline.ts and rescale.ts and 1 more.
@@ -139,8 +140,8 @@ Contains the code for writing features. 5 components.
 
 ## How the parts talk
 
-- Core operations → Main core code: uses (import)
-- Main core code → Shapes and keys: uses (import)
+- Core actions → Core foundation: uses (import)
+- Core foundation → Shape handling: uses (import)
 - Developers → Public interface: import it (npm)
 
 Main links between components:
@@ -149,14 +150,14 @@ Main links between components:
 - Arrange → Mesh
 - Arrange → Types
 - Artwork → Infographic
-- Axis → Board models and types
+- Axis → Board model and quizzes
 - Axis → Grid kit
 - Axis → Native
 - Axis → Shared
-- Board models and types → Camera and navigation
-- Board models and types → Edits and catalog
-- Board models and types → Hiring plan
-- Board models and types → Learning boards
+- Board model and quizzes → Editing and controls
+- Board model and quizzes → Learning boards
+- Board model and quizzes → Native
+- Build → Layers
 
 ## Not drawn
 

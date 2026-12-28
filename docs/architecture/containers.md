@@ -1,8 +1,8 @@
-<!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS engine". Change the code or the slates, not this file: the next update replaces it. -->
+<!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS". Change the code or the slates, not this file: the next update replaces it. -->
 
-Up: [SlateboxJS engine](README.md)
+Up: [SlateboxJS](README.md)
 
-# SlateboxJS engine: containers
+# SlateboxJS: containers
 
 The parts that run or ship, each on its own.
 
@@ -11,18 +11,18 @@ The parts that run or ship, each on its own.
 ```mermaid
 flowchart LR
   ga_s577qz22elfp["Developers"]
-  subgraph ga_xb26gvrjbf5k["SlateboxJS engine"]
-    ga_2aff4q4ipipa["Boards<br>5 components"]
-    ga_4aclbwwbnkjs["Main core code<br>9 components"]
-    ga_b25uzq3cxcx4["View and stage<br>7 components"]
-    ga_bhvgocob3vqf[/"Shapes and keys<br>5 components"/]
-    ga_ck6jiaw2gd66["Drawing and art"]
+  subgraph ga_xb26gvrjbf5k["SlateboxJS"]
+    ga_2aff4q4ipipa["Board handling<br>5 components"]
+    ga_4aclbwwbnkjs["Core foundation<br>9 components"]
+    ga_b25uzq3cxcx4["View display<br>7 components"]
+    ga_bhvgocob3vqf[/"Shape handling<br>5 components"/]
+    ga_ck6jiaw2gd66["Drawing tools"]
     ga_gyrbw54soqng("Design tools<br>5 components")
     ga_ppt3tvy3cn5y("Writing tools<br>5 components")
     ga_tknkfh2dvxdi["Public interface<br>12 components"]
-    ga_wacdoyqydfut[/"Core operations<br>5 components"/]
-    ga_xphoyguakrjd["Scene contents"]
-    ga_yzfai3hcxpxl["Workshops and darkroom<br>11 components"]
+    ga_wacdoyqydfut[/"Core actions<br>5 components"/]
+    ga_xphoyguakrjd["Scene content"]
+    ga_yzfai3hcxpxl["Workshop areas<br>12 components"]
   end
   ga_2aff4q4ipipa -->|"uses"| ga_yzfai3hcxpxl
   ga_4aclbwwbnkjs <-->|"uses"| ga_ppt3tvy3cn5y
@@ -39,7 +39,7 @@ flowchart LR
   ga_yzfai3hcxpxl -->|"uses"| ga_tknkfh2dvxdi
 ```
 
-As of Slatebox/slateboxjs @ 71e9c4a.
+As of Slatebox/slateboxjs @ e51b6aa.
 
 Not drawn: tooling, tests and build files; services seen only once; more links between these parts.
 
@@ -47,26 +47,26 @@ Icons from Noun Project (public domain): Cursor by Cagri Yurtbasi, Package by za
 
 ## Parts
 
-- **Drawing and art**: Contains the code for drawing and artwork on the canvas.
-- **Boards**: Contains the code for working with boards.
-- **Scene contents**: Contains the code for the bodies and scenes shown in the view.
-- **Design tools**: Contains the code for design features.
-- **Shapes and keys**: Contains the code for shapes and for the keys used in operations.
-- **Core operations**: Contains the central code for handling operations.
-- **Public interface**: Contains the main public code that other developers use.
-- **Main core code**: Contains the central solid code of the engine.
-- **View and stage**: Contains the code that shows the view and its stage.
-- **Workshops and darkroom**: Contains the code for workshops and the darkroom feature.
-- **Writing tools**: Contains the code for writing features.
+- **Drawing tools**: Holds the code for art and drawing.
+- **Board handling**: Holds the code for boards.
+- **Scene content**: Holds the code for bodies and scenes in the view.
+- **Design tools**: Holds the code for design.
+- **Shape handling**: Holds the code for keys and shapes.
+- **Core actions**: Holds the core code for operations.
+- **Public interface**: Holds the public code that others can use.
+- **Core foundation**: Holds the main solid code.
+- **View display**: Holds the code for the view and stage.
+- **Workshop areas**: Holds the code for workshops and the darkroom.
+- **Writing tools**: Holds the code for writing.
 
 ## Drill into
 
-- [Boards](components/boards.md): Contains the code for working with boards.
-- [Design tools](components/design-tools.md): Contains the code for design features.
-- [Shapes and keys](components/shapes-and-keys.md): Contains the code for shapes and for the keys used in operations.
-- [Core operations](components/core-operations.md): Contains the central code for handling operations.
-- [Public interface](components/public-interface.md): Contains the main public code that other developers use.
-- [Main core code](components/main-core-code.md): Contains the central solid code of the engine.
-- [View and stage](components/view-and-stage.md): Contains the code that shows the view and its stage.
-- [Workshops and darkroom](components/workshops-and-darkroom.md): Contains the code for workshops and the darkroom feature.
-- [Writing tools](components/writing-tools.md): Contains the code for writing features.
+- [Board handling](components/board-handling.md): Holds the code for boards.
+- [Design tools](components/design-tools.md): Holds the code for design.
+- [Shape handling](components/shape-handling.md): Holds the code for keys and shapes.
+- [Core actions](components/core-actions.md): Holds the core code for operations.
+- [Public interface](components/public-interface.md): Holds the public code that others can use.
+- [Core foundation](components/core-foundation.md): Holds the main solid code.
+- [View display](components/view-display.md): Holds the code for the view and stage.
+- [Workshop areas](components/workshop-areas.md): Holds the code for workshops and the darkroom.
+- [Writing tools](components/writing-tools.md): Holds the code for writing.

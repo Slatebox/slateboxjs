@@ -1,0 +1,17 @@
+%% slatebox:510cf07091 rev:2 hash:e44ecd1cfa52b33f
+%% Modules: Editing and controls
+%% As of Slatebox/slateboxjs @ e51b6aa
+%% Editing and controls: Manages edits, behavior and saves, catalog names, lane headers, rule controls and studio appearance. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
+%% Icons from Noun Project (public domain): Server by YOSHA.
+flowchart LR
+  subgraph ga_friv2e5hzp7c["Editing and controls"]
+    ga_debyswe6suyk("Learn rules<br>Rule bodies definitions and tallies")
+    ga_dtlsh7xuctnp("Core editing controls<br>Edits catalog names headers and controls")
+    ga_up7xaauwbumv("Behavior saves<br>Behavior definitions and saved states")
+  end
+  ga_dtlsh7xuctnp <-->|"uses"| ga_debyswe6suyk
+  ga_up7xaauwbumv -->|"uses"| ga_debyswe6suyk
+  ga_up7xaauwbumv <-->|"uses"| ga_dtlsh7xuctnp
+  click ga_debyswe6suyk "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
+  click ga_dtlsh7xuctnp "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
+  click ga_up7xaauwbumv "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
