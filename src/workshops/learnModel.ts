@@ -10,9 +10,10 @@ import { registerLearnModel } from './learnHooks'
 import * as boards from './learnBoards'
 import * as responses from './quizResponse'
 import * as tallies from './learnTally'
-import * as motion from './layerAnim'
+import { animateOnce } from './layerAnim'
 import * as ruleBodies from './learnRuleBodies'
-import * as scale from './axisScale'
+import { axisFraction } from './axisScale'
+import * as look from './studioLook'
 
 export * from './learnBoards'
 export * from './quizResponse'
@@ -21,4 +22,5 @@ export * from './layerAnim'
 export * from './learnRuleBodies'
 export * from './axisScale'
 
-registerLearnModel({ ...boards, ...responses, ...tallies, ...motion, ...ruleBodies, ...scale })
+// (and the studio look, which every board made in it is drawn with: Workshop.look)
+registerLearnModel({ ...boards, ...responses, ...tallies, ...ruleBodies, ...look, animateOnce, axisFraction })

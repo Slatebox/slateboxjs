@@ -5,7 +5,7 @@
 import type { NodeJSON } from '../core/Serialization'
 import type { HeaderBox } from './laneHeader'
 import type { PartPlace } from './native'
-import type { Workshop, WorkshopNoteStyle } from './model'
+import type { Workshop, WorkshopLanePlace, WorkshopNoteStyle } from './model'
 
 /** What the look uses of the model: roundedBox (model.ts), fitName (laneHeader.ts), cardEdge (core/CardLook.ts). */
 export interface StudioTools {
@@ -53,6 +53,42 @@ export function studioPaper(column: unknown, { cardEdge }: Pick<StudioTools, 'ca
 }
 
 type Options = Record<string, any>
+
+/** A tray in one row: its heading's width, a card's width and the way from one card to the next, a row's height, its edge. */
+const MAP_TRAY_HEAD = 160, TRAY_HEAD = 200, TRAY_EDGE = 14, CARD_WIDTH = 208, CARD_STEP = 220, CARD_ROW = 88, TRAY_GAP = 16
+const trayAcross = (width: number, head: number) => Math.max(1, Math.floor((width - head - 24) / CARD_STEP))
+
+/**
+ * A board whose cards wait in a tray (a poll, a scale, a prediction, a flow to put together): the tray lies under the
+ * columns as one row over their full width, its heading at its left, so every card has a short way up. Not for a ranking,
+ * for fewer than three columns beside the tray, or where the columns still wrap without it (a phone): there the tray stays a column.
+ * `least`: how many cards each column has room for, by its place on the board. `held`: how many it had when the card now in
+ * the hand was picked up, so the tray stays where it is until that card is let go.
+ */
+export function layUnder(board: Workshop, places: WorkshopLanePlace[], least: (index: number) => number, held?: number[]): void {
+  const at = board.lanes.findIndex(lane => lane.id === board.quiz?.tray), tray = places[at], over = places.filter(place => place !== tray)
+  const map = board.lanes[0].station
+  if (!tray || board.rank || over.length < 3 || !map && places.filter(place => !place.row).length < over.length) return
+  const cards = (n: number) => n === at ? 1 : Math.max(1, least(n)), before = (n: number) => n === at || !held ? cards(n) : Math.max(1, held[n])
+  const down = (place: WorkshopLanePlace, n: number) => place === tray ? 0 : map ? place.y + place.height + (before(n) - cards(n)) * CARD_ROW : 98 + before(n) * CARD_ROW
+  const y = Math.max(...places.map(down)) + TRAY_GAP
+  if (!map) over.forEach((place, i) => Object.assign(place, { x: i * place.width, y: 0, column: i, row: 0, height: 98 + Math.max(...places.map((_, n) => cards(n))) * CARD_ROW }))
+  const head = map ? MAP_TRAY_HEAD : TRAY_HEAD, x = Math.min(...over.map(place => place.x)), width = Math.max(...over.map(place => place.x + place.width)) - x
+  Object.assign(tray, { x, y, width, height: Math.ceil(Math.max(1, least(at)) / trayAcross(width, head)) * CARD_ROW - 12 + 2 * TRAY_EDGE,
+    column: 0, row: 1 + Math.max(...over.map(place => place.row)), head })
+}
+
+/** The notes of a tray that lies in one row: its paper over its whole width, its cards side by side after its heading. */
+function layTray(notes: Map<unknown, Options>, board: Workshop, { laneId, width, head = 0 }: WorkshopLanePlace, tools: StudioTools, style: WorkshopNoteStyle) {
+  const column = notes.get('column-' + laneId)!, across = trayAcross(width, head)
+  column.width = width - 4
+  column.vectorPath = tools.box(column.width, column.height, (style.cornerRadius ?? -2) + 2)
+  board.cards.filter(card => card.laneId === laneId).forEach((card, i) => {
+    const o = notes.get('card-' + card.id)!
+    Object.assign(o, { xPos: column.xPos + head + 22 + (i % across) * CARD_STEP, yPos: column.yPos + TRAY_EDGE + Math.floor(i / across) * CARD_ROW, width: CARD_WIDTH })
+    o.vectorPath = tools.box(o.width, o.height, style.cornerRadius ?? 0)
+  })
+}
 /** One card put on `column`'s paper; a card with a color of its own (`own`) keeps it and takes the thin edge. */
 function onPaper(o: Options, column: unknown, own: unknown, board: Workshop, style: WorkshopNoteStyle, tools: StudioTools) {
   delete o.filters
@@ -64,11 +100,12 @@ function onPaper(o: Options, column: unknown, own: unknown, board: Workshop, sty
 }
 
 /** A board of columns' notes (or a map's: studioMap) put in the studio look: its headings (`bars`: they hold their counts) and its plain cards. */
-export function studioColumns(nodes: NodeJSON[], board: Workshop, style: WorkshopNoteStyle, size: number, bars: boolean, tools: StudioTools): void {
-  if (board.lanes[0].station) return studioMap(nodes, board, style, tools)
+export function studioColumns(nodes: NodeJSON[], board: Workshop, places: WorkshopLanePlace[], style: WorkshopNoteStyle, size: number, bars: boolean, tools: StudioTools): void {
+  if (board.lanes[0].station) return studioMap(nodes, board, places, style, size, tools)
   const notes = new Map(nodes.map(({ options }) => [options.id, options as Options]))
   for (const { id, label } of board.lanes) {
-    const head = notes.get('lane-' + id)!, column = notes.get('column-' + id)!
+    const head = notes.get('lane-' + id)!, column = notes.get('column-' + id)!, tray = places.find(place => place.laneId === id && place.head)
+    if (tray) layTray(notes, board, tray, tools, style)
     if (bars && style.laneNames !== 'wrap') {
       const count = notes.get('caption-' + id)!, ink = count.foregroundColor
       // A full column's count is its rule at work: in the heading's own color it would vanish in the heading, so it stands out dark.
@@ -88,13 +125,19 @@ export function studioColumns(nodes: NodeJSON[], board: Workshop, style: Worksho
  * A map's notes put in the studio look: each step stands on its heading's own color made pale, its name set from the left,
  * and the pieces of a flow to put together are cards like any other. A decision path's token keeps its color, with an edge.
  */
-function studioMap(nodes: NodeJSON[], board: Workshop, style: WorkshopNoteStyle, tools: StudioTools): void {
+function studioMap(nodes: NodeJSON[], board: Workshop, places: WorkshopLanePlace[], style: WorkshopNoteStyle, size: number, tools: StudioTools): void {
   const notes = new Map(nodes.map(({ options }) => [options.id, options as Options]))
-  for (const { id } of board.lanes) {
+  for (const { id, label } of board.lanes) {
+    const tray = places.find(place => place.laneId === id && place.head)
     const head = notes.get('lane-' + id)!, column = notes.get('column-' + id)!, rgb = channels(head.backgroundColor)
     if (!board.appearance?.palette && rgb) {
       Object.assign(column, { backgroundColor: hex(toWhite(rgb, 0.6)), borderColor: hex(toWhite(rgb, 0.1)), borderStyle: 'solid' })
       if (!board.appearance?.headers) head.borderWidth = 0
+    }
+    if (tray) {
+      Object.assign(head, { width: tray.head }, tools.fitName(label, size, tray.head! - 16, head.height - 8))
+      head.vectorPath = tools.box(head.width, head.height, style.cornerRadius ?? 0)
+      layTray(notes, board, tray, tools, style)
     }
     Object.assign(head, leftSet(head.width))
     for (const card of board.cards) if (card.laneId === id && !card.look) onPaper(notes.get('card-' + card.id)!, column.backgroundColor, !board.quiz, board, style, tools)
@@ -131,6 +174,8 @@ export function studioNotes(nodes: NodeJSON[], parts: PartPlace[], board: Worksh
   const fit = (size: number) => heads.map(({ o }, i) => tools.fitName(o.name, size, rooms[i], o.height - 6))
   const size = Math.min(...fit(Math.min(...heads.map(({ part }) => part.fontSize ?? style.fontSize ?? 14))).map(name => name.fontSize))
   fit(size).forEach((name, i) => Object.assign(heads[i].o, name))
+  // A line's names and counts are one size, set from the left (the line's own count from the right).
+  if (board.kind === 'axis') for (const { o, part } of [...heads, ...counts]) Object.assign(o, { fontSize: size }, part.textXAlign !== 'right' && leftSet(o.width))
   if (style.card && !style.cardDefault) return
   for (const { o, part } of of('card')) {
     if (part.line !== undefined || part.image) continue

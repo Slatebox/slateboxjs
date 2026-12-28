@@ -10,7 +10,7 @@ import '../../src/boards/nest'
 import '../../src/boards/grid'
 import '../../src/boards/axis'
 import { ruleControls } from '../../src/workshops/controls'
-import { boardBadgeShapes } from '../../src/workshops/boardChrome'
+import { boardBadgeShapes, boardChromeLayout, boardLegend } from '../../src/workshops/boardChrome'
 import { boxesOverlap, ruleControlsLayoutOf } from '../../src/workshops/laneHeader'
 
 // The studio look (Workshop.look): a heading as wide as its column with its count beside the name, cards in their
@@ -28,6 +28,8 @@ const notesOf = (board: Workshop, style: WorkshopNoteStyle, narrow = false): Not
   return kit ? kit.notes(board, (narrow ? { narrow: true, width: 390 } : { lanesPerRow: 5 }) as never, { x: 0, y: 0 }, style as never).map(n => n.options as Note)
     : workshopToSlate(board, { native: true, style, ...(narrow && { layout: { lanesPerRow: 1 } }) }).nodes.map(n => n.options as Note)
 }
+/** The boards whose tray lies as one row under the columns: a tray, no ranking, three columns or more beside it. */
+const underneath = (id: string) => { const b = preset(id); return Boolean(b.quiz) && !b.rank && b.lanes.length > 3 && !b.kind }
 const columns = ids.filter(id => { const b = preset(id); return !b.kind && !b.lanes[0].station && !b.experience })
 const lum = (hex: string) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
 const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
@@ -38,7 +40,7 @@ describe('the studio look on a board of columns', () => {
     const board = made(preset(id)), notes = notesOf(board, base)
     for (const lane of board.lanes) {
       const head = notes.find(n => n.id === 'lane-' + lane.id)!, count = notes.find(n => n.id === 'caption-' + lane.id)!
-      expect(head.width).toBe(228)
+      expect(head.width).toBe(underneath(id) && lane.id === board.quiz!.tray ? 200 : 228)
       expect(count.yPos).toBeGreaterThanOrEqual(head.yPos)
       expect(count.yPos + count.height).toBeLessThanOrEqual(head.yPos + head.height)
       expect(count.xPos + count.width).toBeLessThanOrEqual(head.xPos + head.width)
@@ -69,7 +71,7 @@ describe('the studio look on a board of columns', () => {
     expect(seen.size).toBe(new Set(board.cards.map(c => c.laneId)).size)
   })
   it('cards stay where they were: only the look changes, never a place a drag reads', () => {
-    for (const id of columns) {
+    for (const id of columns.filter(name => !underneath(name))) {
       const board = preset(id), a = notesOf(board, base), b = notesOf(made(board), base)
       expect(b.map(n => n.id)).toEqual(a.map(n => n.id))
       for (const n of a) if (/^(card|column)-/.test(n.id)) { const m = b.find(x => x.id === n.id)!; expect([m.xPos, m.yPos, m.width, m.height, m.text]).toEqual([n.xPos, n.yPos, n.width, n.height, n.text]) }
@@ -331,7 +333,8 @@ describe('the studio look on a map (a decision path, a flow to put together)', (
     const flow = maps.find(id => preset(id).quiz)!, board = made(preset(flow)), plain = preset(flow)
     const at = (b: Workshop, rows?: number[]) => workshopLanePlaces(b, { rows }).places
     const tray = board.lanes.length - 1, row = at(board)[tray]
-    expect(row.y).toBe(at(board)[0].height + 36)
+    expect(row.y).toBe(at(board)[0].height + 16)
+    expect([row.x, row.width]).toEqual([0, at(board)[3].x + at(board)[3].width])
     expect(at(plain)[tray].y).toBeGreaterThan(row.y)
     const held = board.lanes.map(lane => board.cards.filter(card => card.laneId === lane.id).length)
     const moved = made(validateWorkshop({ ...plain, cards: plain.cards.map((card, i) => i < 2 ? { ...card, laneId: plain.lanes[0].id } : card) }))
@@ -344,3 +347,58 @@ describe('the studio look on a map (a decision path, a flow to put together)', (
     }
   })
 })
+
+describe('a tray as one row under the columns', () => {
+  const trays = ids.filter(underneath)
+  const over = (a: Note, b: Note) => a.xPos < b.xPos + b.width && b.xPos < a.xPos + a.width && a.yPos < b.yPos + b.height && b.yPos < a.yPos + a.height
+  it('a poll, a scale, a prediction and a flow have one', () => expect(trays.sort()).toEqual(['confidence-scale', 'pipeline', 'predict', 'quick-poll']))
+  it.each(trays)('%s: the tray runs under all the columns, its heading at its left, its cards beside it and on nothing', id => {
+    // as it is, with the tray full, and with it empty
+    const plain = preset(id), tray = plain.quiz!.tray, first = plain.lanes.find(lane => lane.id !== tray)!.id
+    for (const cards of [plain.cards, plain.cards.map(card => ({ ...card, laneId: tray })), plain.cards.map((card, i) => ({ ...card, laneId: i ? tray : first }))]) {
+      const board = made(validateWorkshop({ ...plain, cards })), notes = notesOf(board, base), of = (name: string) => notes.find(n => n.id === name)!
+      const row = of('column-' + tray), columnsOver = board.lanes.filter(lane => lane.id !== tray).map(lane => of('column-' + lane.id))
+      expect(row.xPos).toBe(Math.min(...columnsOver.map(n => n.xPos)))
+      expect(row.xPos + row.width).toBe(Math.max(...columnsOver.map(n => n.xPos + n.width)))
+      expect(row.yPos).toBeGreaterThan(Math.max(...columnsOver.map(n => n.yPos + n.height)))
+      expect(new Set(columnsOver.map(n => n.yPos + n.height)).size).toBe(1)
+      const inside = [of('lane-' + tray), ...board.cards.filter(card => card.laneId === tray).map(card => of('card-' + card.id))]
+      for (const n of inside) {
+        expect(n.xPos).toBeGreaterThan(row.xPos)
+        expect(n.xPos + n.width).toBeLessThan(row.xPos + row.width)
+        expect(n.yPos + n.height).toBeLessThan(row.yPos + row.height)
+        for (const m of inside) if (m !== n) expect(over(n, m)).toBe(false)
+      }
+      const size = workshopLanePlaces(board)
+      expect(size.height).toBe(row.yPos + row.height)
+      expect(size.width).toBe(row.xPos + row.width + 2)
+    }
+  })
+  it('a phone keeps its columns, and a window with room for all but the tray needs no second line', () => {
+    const board = made(preset('confidence-scale')), places = (lanesPerRow: number) => workshopLanePlaces(board, { layout: { lanesPerRow } }).places
+    expect(places(1).some(place => place.head)).toBe(false)
+    expect(places(4).some(place => place.head)).toBe(false)
+    expect(places(5)).toEqual(workshopLanePlaces(board).places)
+    expect(places(5).filter(place => !place.head).map(place => [place.row, place.column])).toEqual([0, 1, 2, 3, 4].map(i => [0, i]))
+  })
+  it('the controls of the tray stand on its heading, never on a card', () => {
+    for (const id of trays.filter(name => name !== 'pipeline')) {
+      const board = made(preset(id)), at = workshopLanePlaces(board), cards = notesOf(board, base).filter(n => String(n.id).startsWith('card-'))
+      const places = at.places.map(place => ({ ...place, ...workshopLaneHeader(board, place, base) }))
+      for (const control of ruleControls(board, { places, width: at.width, height: at.height })) if (control.anchor.kind === 'lane' && !control.pointerOnly)
+        for (const card of cards) expect([control.id, control.hit.x < card.xPos + card.width && card.xPos < control.hit.x + control.hit.width && control.hit.y < card.yPos + card.height && card.yPos < control.hit.y + control.hit.height]).toEqual([control.id, false])
+    }
+  })
+})
+
+describe('no sentence a person cannot read', () => {
+  const said = (board: Workshop, scale: number) => { const at = board.kind ? kitFor(board.kind as never)!.places(board, {} as never) : workshopLanePlaces(board); return boardChromeLayout(board, { width: at.width, height: at.height }, { scale }).placed.map(p => p.item.text) }
+  it('a rule beside the title stands there whole or not at all, at every size, and a line carries none', () => {
+    for (const id of ids) for (const scale of [1, 1.5, 2]) {
+      const words = said(made(preset(id)), scale)
+      expect(words.filter(text => text.endsWith('…') && !boardLegend(made(preset(id))).some(item => item.text === text))).toEqual([])
+      if (preset(id).kind === 'axis') expect(words).toEqual([])
+    }
+  })
+})
+

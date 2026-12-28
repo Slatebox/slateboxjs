@@ -1,9 +1,10 @@
 // Round 2's rank, tree and pipeline on a live slate (native.ts): the drag a learner makes, the keys it keeps, and the
 // truth never handed back to be saved.
 import { describe, expect, it } from 'vitest'
-import { attachWorkshop, validateWorkshop, workshopNodeIds, type Workshop, type WorkshopChangeEvent } from '../../src/workshops/model'
+import { attachWorkshop, studioBoard, validateWorkshop, workshopNodeIds, type Workshop, type WorkshopChangeEvent } from '../../src/workshops/model'
 import { rankOrder } from '../../src/workshops/learnModel'
 import '../../src/workshops/behaviour'
+import { catalogPreset } from '../../src/workshops/catalog'
 import { pipelineBoard, rankBoard, truthFromKey } from '../../src/workshops/rules'
 
 function teamSlate() {
@@ -108,3 +109,26 @@ describe('a pipeline on a live slate', () => {
     view.destroy()
   })
 })
+
+describe('a tray as one row under the columns, on a live slate', () => {
+  it.each(['quick-poll', 'confidence-scale', 'predict', 'pipeline'])('%s: a card goes up into any column and back onto the row, at its cards or at its far end', async id => {
+    const { slate, notes, policies } = teamSlate()
+    const board = validateWorkshop(studioBoard(catalogPreset(id))), tray = board.quiz!.tray, card = board.cards.find(item => item.laneId === tray)!.id
+    const view = attachWorkshop(slate, board, { origin: { x: 40, y: 60 }, onChange: () => {} })
+    await view.whenDrawn()
+    const { x, y } = notes.get(workshopNodeIds.card(card)).options, home = { x, y }, at = () => view.value.cards.find(item => item.id === card)!.laneId
+    for (const lane of board.lanes.filter(item => item.id !== tray)) {
+      expect(dragTo(policies[0], notes, card, middleOf(notes, workshopNodeIds.column(lane.id)))).toMatchObject({ accept: true })
+      await view.whenDrawn()
+      expect(at()).toBe(lane.id)
+      const row = notes.get(workshopNodeIds.column(tray)).options
+      // let go at the row's empty end, it is sent to its place beside the heading (the engine glides it there)
+      const back = dragTo(policies[0], notes, card, { x: row.x + row.width - 12, y: row.y + row.height / 2 })
+      expect(back).toMatchObject({ accept: true })
+      if (board.cards.length === 1) expect(back.settle).toEqual(home)
+      await view.whenDrawn()
+      expect(at()).toBe(tray)
+    }
+  })
+})
+

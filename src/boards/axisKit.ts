@@ -145,7 +145,7 @@ function levels(board: Workshop, chips: WorkshopCard[], width: number, chipW: nu
 export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): AxisGeometry {
   const axis = board.axis!
   const narrow = Boolean(layout.narrow)
-  const width = narrow ? Math.max(300, layout.width ?? 390) : WIDE
+  const width = narrow ? Math.max(300, layout.width ?? 390) : board.look && !layout.lesson ? 1000 : WIDE
   const pad = narrow ? 36 : PAD
   const t = typeOf(board, layout), r = (n: number) => Math.round(n * t)
   const chipW = narrow ? r(112) : r(CHIP_W), chipH = narrow ? r(52) : r(CHIP_H), chipFont = narrow ? r(12) : r(14), nameH = r(NAME_H)
@@ -176,9 +176,9 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
   let histTop = showsSpread(board) ? lineY + r(lesson ? 64 : 104) : null
   const waiting = board.cards.filter(card => card.laneId === tray)
   // a lesson's tray takes the spread's room while a chip waits in it
-  const trayInSpread = lesson && waiting.length > 0
+  const trayInSpread = lesson && waiting.length
   // On a team's slate the host may see the spread while a chip still waits: there it stands under the tray (`below`).
-  const below = trayInSpread && studio && histTop
+  const below = studio && waiting.length && histTop
   const under = histTop && !trayInSpread ? histTop + HIST_H + 36 : lineY + r(54)
   // A phone: a stepper per answer chip under the line (− value +), the outline a finger answers with.
   const answer = answerSet(board)

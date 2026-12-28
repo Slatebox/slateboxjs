@@ -9,7 +9,7 @@ import { rulebook, rulebookLoaded } from './kinds'
 import { workshopLean } from './weigh'
 import { asButton, renderLayerShapes, type LayerShape } from './boardLayer'
 import { HEADER_TARGET, LANE_ROW, LANE_TOP, laneHeaderBoxes } from './laneHeader'
-import { laneHeaderStudio } from './studioLook'
+import { learnModel } from './learnHooks'
 import { boardPalette } from './appearance'
 
 /** Colours of the chrome, as tokens a host sets (light and dark) with these defaults behind them. */
@@ -271,8 +271,9 @@ export const chromeTagScaleAt = (zoom: number, finger = false, k = 1) => Math.ma
 export function boardChromeLayout(board: Workshop, size: { x?: number; y?: number; width: number; height: number }, options: ChromeOptions = {}) {
   const left = size.x ?? 0, top = size.y ?? 0
   const k = Math.min(CHROME_MAX_SCALE, Math.max(1, options.scale ?? 1))
-  // Zoomed far out the chips would be specks: the board's name alone says which board it is.
-  const legend = k > CHROME_CHIPS_MAX_SCALE || options.lesson ? [] : boardLegend(board)
+  // Zoomed far out the chips would be specks: the board's name alone says which board it is. A line in the studio look (a
+  // timeline, an estimate) shows how it is used by itself, so its rules are left to the rules panel and the chat.
+  const legend = k > CHROME_CHIPS_MAX_SCALE || options.lesson || (board.look && board.kind === 'axis') ? [] : boardLegend(board)
   // A learner's one instruction line is a size up (it is all the chrome says in learn mode).
   const base = options.lesson ? LESSON_TITLE : 18
   const titleSize = base * k, rowH = (options.lesson ? LESSON_TITLE + 12 : 30) * k
@@ -329,7 +330,8 @@ export function boardChromeLayout(board: Workshop, size: { x?: number; y?: numbe
       let words = item.text
       const fits = (text: string) => x + chipWidth({ ...item, text: text + '…' }, k) <= right
       while (words.length > 1 && !fits(words)) words = words.replace(/\s*\S+$/, '') === words ? words.slice(0, -1) : words.replace(/\s*\S+$/, '') || words.slice(0, -1)
-      if (!fits(words)) return []
+      // (in the studio look no sentence stands there cut)
+      if (board.look || !fits(words)) return []
       item = { ...item, text: words.replace(/[\s,.;:–-]+$/, '') + '…' }
       width = chipWidth(item, k)
     }
@@ -423,7 +425,7 @@ export function boardBadgeShapes(board: Workshop, options: ChromeOptions = {}): 
   for (const item of boardLegend(board)) {
     const at = item.lane ? place(item.lane) : undefined
     if (at) {
-      const { label, strip } = (board.look ? laneHeaderStudio : laneHeaderBoxes)(at.x, at.y, 0)
+      const { label, strip } = (board.look ? learnModel().laneHeaderStudio : laneHeaderBoxes)(at.x, at.y, 0)
       shapes.push(...badge(item.icon, label.x + HEADER_TARGET / 2, strip.y + strip.height / 2, 'badge-' + item.lane, boardInk(board)))
     }
     for (const [from, to] of item.seams ?? []) {

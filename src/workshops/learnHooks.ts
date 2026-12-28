@@ -1,10 +1,11 @@
 // The model's door to code that loads with the rulebook (learnModel.ts, its own chunk: slateboxjs/workshops/learn):
 // the round 2 boards' (a ranking, a tree, a flow, an axis board), and the learning rules' readers and lines. Every such
-// board has rules, and the gate reads no board with rules before the rulebook (and so this code) has loaded.
+// board has rules, and the gate reads no board with rules before the rulebook (and so this code) has loaded. A board made
+// in the studio look (Workshop.look, studioLook.ts) is drawn by this code too, with or without rules.
 import type { Workshop, WorkshopCard } from './model'
 
-type LearnModel = typeof import('./learnBoards') & typeof import('./quizResponse') & typeof import('./learnTally') & typeof import('./layerAnim') &
-  typeof import('./learnRuleBodies') & typeof import('./axisScale')
+type LearnModel = typeof import('./learnBoards') & typeof import('./quizResponse') & typeof import('./learnTally') & Pick<typeof import('./layerAnim'), 'animateOnce'> &
+  typeof import('./learnRuleBodies') & Pick<typeof import('./axisScale'), 'axisFraction'> & typeof import('./studioLook')
 let code: LearnModel | null = null
 
 /** Plug the code in (learnModel.ts does, once, as it loads). */

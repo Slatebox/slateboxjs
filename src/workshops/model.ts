@@ -28,7 +28,6 @@ export { registerRulebook, rulebook, rulebookLoaded, registerWorkshopRules, work
 import type { NodeJSON, SlateJSON } from '../core/Serialization'
 import { DEFAULT_NOTE_STYLE } from '../core/NoteDefaults'
 import { DEFAULT_CARD_LOOK, PLAIN_CARD_FILL, cardEdge } from '../core/CardLook'
-import { laneHeaderStudio, studioColumns } from './studioLook'
 import { LANE_NAME_HEIGHT, fitName, fittingSize, laneCounterHeight, laneHeaderBoxes, laneHeaderHasControls, laneHeaderWrapped, nameLines, type HeaderBox } from './laneHeader'
 import { maxCardWeight, workshopLaneWeight, workshopWeightOf } from './weigh'
 export { maxCardWeight, workshopCardWeight, workshopLaneWeight, workshopLean, workshopWeightOf, type WorkshopLean } from './weigh'
@@ -2123,6 +2122,8 @@ export interface WorkshopLanePlace {
   height: number
   column: number
   row: number
+  /** A tray that lies as one row under the columns (studioLook.ts layUnder): how wide its heading is, its cards beside it. */
+  head?: number
 }
 
 /**
@@ -2168,6 +2169,7 @@ export function workshopLanePlaces(input: Workshop, options: Pick<WorkshopArtwor
       y += height + laneRowGap
     }
   }
+  if (board.look) learnModel().layUnder(board, places, least, held)
   return { places, width: Math.max(...places.map(place => place.x + place.width)), height: Math.max(...places.map(place => place.y + place.height)) }
 }
 
@@ -2176,17 +2178,15 @@ export function workshopLanePlaces(input: Workshop, options: Pick<WorkshopArtwor
  * A board of columns' header in a column at `place` (board coordinates): its name's box and its counter's (the limit's
  * value, between − and +). The rule controls stand around these (ruleControls.ts), the notes are drawn in them.
  */
-export function workshopLaneHeader(board: Workshop, place: { laneId: string; x: number; y: number; width?: number }, style: Pick<WorkshopNoteStyle, 'fontSize' | 'captionFontSize' | 'laneFontSize' | 'laneNames'> = {}): { label: HeaderBox; value: HeaderBox; strip?: HeaderBox } {
+export function workshopLaneHeader(board: Workshop, place: { laneId: string; x: number; y: number; width?: number; head?: number }, style: Pick<WorkshopNoteStyle, 'fontSize' | 'captionFontSize' | 'laneFontSize' | 'laneNames'> = {}): { label: HeaderBox; value: HeaderBox; strip?: HeaderBox } {
   const size = style.captionFontSize ?? Math.max(11, (style.fontSize ?? DEFAULT_NOTE_STYLE.fontSize) - 1)
   const counter = workshopLaneCaption(board, place.laneId)
-  const noteWidth = (place.width ?? workshopLayout.pitch) - (workshopLayout.pitch - workshopLayout.width)
+  const noteWidth = place.head ?? (place.width ?? workshopLayout.pitch) - 16
   const counterWidth = Math.max(40, Math.ceil(counter.length * size * 0.6) + 24)
-  if (style.laneNames === 'wrap') {
-    const { label, counter: value } = laneHeaderWrapped(place.x, place.y, counterWidth, noteWidth, laneCounterHeight(size), wrappedNameHeight(board, style, noteWidth))
-    return { label, value }
-  }
-  if (board.look && laneHeaderHasControls(board)) return laneHeaderStudio(place.x, place.y, counterWidth, noteWidth, laneCounterHeight(size))
-  const { label, counter: value } = laneHeaderBoxes(place.x, place.y, counterWidth, noteWidth, laneCounterHeight(size), laneHeaderHasControls(board))
+  const controls = laneHeaderHasControls(board), wrap = style.laneNames === 'wrap', height = laneCounterHeight(size)
+  if (board.look && controls && !wrap) return learnModel().laneHeaderStudio(place.x, place.y, counterWidth, noteWidth, height)
+  const { label, counter: value } = wrap ? laneHeaderWrapped(place.x, place.y, counterWidth, noteWidth, height, wrappedNameHeight(board, style, noteWidth))
+    : laneHeaderBoxes(place.x, place.y, counterWidth, noteWidth, height, controls)
   return { label, value }
 }
 
@@ -2245,8 +2245,7 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
     const x = origin.x + place.x, y = origin.y + place.y
     const image = lane.station?.image
     // a board of columns may be drawn wider (layout.laneWidth): its column, header and cards take the place's width
-    const laneWidth = map ? pitch : place.width
-    const noteWidth = map ? width : laneWidth - (pitch - width)
+    const laneWidth = map ? pitch : place.width, noteWidth = laneWidth - 16
     note({ id: columnNodeId(lane.id), text: '', name: lane.label, xPos: x + 2, yPos: y, width: laneWidth - 4, height: place.height,
       vectorPath: roundedBox(laneWidth - 4, place.height, radius ? radius + 2 : 0),
       backgroundColor: map ? '#fcf9ed' : tint(laneColors[index % laneColors.length], 0.6), borderColor: map ? '#a8b5aa' : tint(laneColors[index % laneColors.length], 0.1), borderWidth: 1,
@@ -2331,7 +2330,7 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
     refit(o, look)
     wear(o, look).height = look.height
   }
-  if (board.look) studioColumns(nodes, board, style, laneSize, laneHeaderHasControls(board), { box: roundedBox, fitName, cardEdge })
+  if (board.look) learnModel().studioColumns(nodes, board, places, style, laneSize, laneHeaderHasControls(board), { box: roundedBox, fitName, cardEdge })
   // Learn mode: headers in the course's display face and the era's ink, counters as accent pills, a folded tray dashed.
   if (style.lesson) for (const { options: o } of nodes) {
     const id = o.id as string

@@ -6,11 +6,14 @@
 
 - The studio look for boards, kept on the board (`Workshop.look: 'studio'`; `studioBoard(board)` marks a new one): a heading as wide
   as its column with its count beside the name, plain cards in their column's own paper with an edge that stands 3:1 off the column
-  (`studioPaper`), kit headings that reach the end of their column, and a launch plan's name beside a bar too short for it. A
-  full column's count stands out dark. A timeline, an estimate and a spectrum have larger words, no empty middle and a pale paper under
-  the line and its tray. On a map each step stands on its
-  heading's own pale paper, a flow's pieces are cards, and a row of steps is only as tall as its fullest step. Cards stay where they were, every control is still there (the color button stands in the strip under the heading), and a board without the mark
-  is drawn as it was, note for note.
+  (`studioPaper`), kit headings that reach the end of their column, and a launch plan's name beside a bar too short for it. A full
+  column's count stands out dark. A timeline, an estimate and a spectrum have larger words, no empty middle and a pale paper under
+  the line and its tray. On a map each step stands on its heading's own pale paper, a flow's pieces are cards, and a row of steps is
+  only as tall as its fullest step. Where cards wait in a tray beside three columns or more (a poll, a scale, a prediction, a flow),
+  the tray lies under the columns as one row (`WorkshopLanePlace.head`: how wide its heading is). A rule beside the title stands
+  there whole or not at all. Every control is still there (the color button stands in the strip under the heading), and a board
+  without the mark is drawn as it was, note for note. The look loads with the rulebook: a host that draws a marked board loads
+  `slateboxjs/workshops/behaviour` first, as for a board with rules, and a slate without a board never fetches it.
 - What a note is made of (`solid: { form }`: `glossy`, `glass`, `metal`, `glow`) is seen in `slateboxjs/solid/view` as soon as it is
   chosen, not only while presenting: `Solid.surface`, `ViewPart.surface`. One sees through glass, other glass too, its words stay
   readable, and it is chosen, pressed and dragged like any note. A lamp (`glow`) casts light in place of a shadow. What draws them
