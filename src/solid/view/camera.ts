@@ -36,6 +36,8 @@ export const ZOOM = { min: 0.02, max: 20 };
 const RAD = Math.PI / 180;
 /** tan of half the view angle at lens 1: 35 degrees in all. */
 const WIDE = Math.tan(17.5 * RAD);
+/** The strongest: a page that shows a picture made for a wide screen on a tall one keeps the eye where it is, so it sees that much higher. */
+export const LENS_MOST = 4;
 /** Weaker than this no pixel differs from no lens at all (measured), so the camera changes kind there unseen. */
 export const LENS_NONE = 0.01;
 
@@ -167,7 +169,7 @@ export function fitPoints(s: CameraState, screen: Screen, points: V3[], margin: 
 /** How a shot looks at its frame, each number inside its limits. */
 export function angleOf(to: Omit<SolidShot, "frame">): Omit<CameraState, "x" | "y" | "z" | "half"> {
   const share = (v: number | undefined, otherwise = 0) => clamp(v ?? otherwise, 0, 1), rise = share(to.rise, 1);
-  return { turn: to.turn ?? 0, tilt: clamp(to.tilt ?? 0, 0, TILT_MAX), lens: share(to.lens), rise, light: rise > 0 ? 1 : 0, spread: share(to.spread) };
+  return { turn: to.turn ?? 0, tilt: clamp(to.tilt ?? 0, 0, TILT_MAX), lens: clamp(to.lens ?? 0, 0, LENS_MOST), rise, light: rise > 0 ? 1 : 0, spread: share(to.spread) };
 }
 
 /** Slow at both ends. */

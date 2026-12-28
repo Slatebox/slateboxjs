@@ -631,7 +631,7 @@ export interface SolidShot {
   turn?: number;
   tilt?: number;
   rise?: number;
-  /** 0 = no perspective, 1 = strong. */
+  /** 0 = no perspective, 1 = strong; up to 4 where a tall picture is seen from where a wide one is. */
   lens?: number;
   /** 0 to 1, as setLayers has it. */
   spread?: number;

@@ -13,6 +13,7 @@ import { loopBounds } from "../../src/solid/geom";
 import { resolveSolids } from "../../src/solid/resolve";
 import { line as lineOf, note as noteOf, slate as drawnSlate } from "../harness/solid-view/slates";
 import type { CameraState } from "../../src/solid/view/camera";
+import { angleOf, LENS_MOST, project } from "../../src/solid/view/camera";
 import type { Item, LineItem, Sticker } from "../../src/solid/view/scene";
 import type { SolidEngine, SolidViewOptions, StoredSlate } from "../../src/solid/types";
 
@@ -1908,4 +1909,16 @@ describe("a card of the page's over the foot of the view", () => {
     expect(low()).toBeLessThan(SCREEN.height - under);
     expect(view.camera.half).toBeCloseTo(half, 6);
   });
+});
+
+describe("a tall picture of a view made for a wide screen", () => {
+  const state = (lens: number, half: number): CameraState => ({ ...angleOf({ turn: 20, tilt: 50, lens }), x: 0, y: 0, z: 0, half });
+  it("sees the same from the same place: with the frame and the lens as many times higher, everything stands where it stood", () => {
+    const wide = state(0.6, 270), tall = state(1.8, 810), at: [number, number, number][] = [[-300, 120, 60], [250, -80, 0], [40, 200, 90]];
+    for (const p of at) {
+      const a = project(wide, { width: 960, height: 540 }, p), b = project(tall, { width: 960, height: 1620 }, p);
+      expect(b.x - 480).toBeCloseTo(a.x - 480, 3); expect(b.y - 810).toBeCloseTo(a.y - 270, 3);
+    }
+  });
+  it("has an end", () => { expect(angleOf({ lens: 9 }).lens).toBe(LENS_MOST); expect(angleOf({ lens: -1 }).lens).toBe(0); expect(angleOf({}).lens).toBe(0); });
 });
