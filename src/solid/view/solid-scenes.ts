@@ -110,8 +110,8 @@ export class Scenes implements SolidScenes {
   behind = ({ turn = 0 }: Omit<SolidShot, "frame">) => away(turn) > SIDE;
   /** What a note shows on its back (surface in scenes/glsl.ts); below zero, a title that leans to whoever reads it, by its height. */
   turns(i: number): number {
-    const one = this.stage.bodies?.worn[i];
-    if (one && this.stage.leans(one)) return -one.h;
+    const { bodies } = this.stage, one = bodies?.worn[i];
+    if (one && bodies.leans(one)) return -one.h;
     const is = one && this.evenOf(one.body);
     return is?.across ? (is.down ? 0.25 : 0.15) + (one!.body.kind === "relief" ? 1 : 0) : 0;
   }
@@ -122,7 +122,7 @@ export class Scenes implements SolidScenes {
     const { box } = places.attributes, mid = new Float32Array(2 * stickers.length), { bodies, view: { content } } = this.stage;
     stickers.forEach(({ item, x, y }, i) => {
       const one = bodies?.worn[item], { part } = content.entries[item], is = one && !(part && content.holdsOthers(part)) && this.evenOf(one.body);
-      mid.set(one && this.stage.leans(one) ? [one.x, one.y] : is && is.across ? [one.x, is.down ? one.y : y] : [x, y], 2 * i);
+      mid.set(one && bodies!.leans(one) ? [one.x, one.y] : is && is.across ? [one.x, is.down ? one.y : y] : [x, y], 2 * i);
     });
     places.setAttribute("mid", new (box.constructor as new (array: ArrayLike<number>, size: number) => BufferAttribute)(mid, 2));
   }

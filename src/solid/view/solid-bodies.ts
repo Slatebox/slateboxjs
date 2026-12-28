@@ -384,9 +384,12 @@ export class Bodies {
     return [...(dash === "dashed" ? [wide * 4, wide * 3] : dash === "dotted" ? [0.1, wide * 2.5] : [0, 0]), from, from + long, ...into(a, points[0]), ...into(b, points[points.length - 1])];
   }
 
-  /** The corners of a thing as it stands, from its place: `tall` is the share of its height it has. null: it has no body. */
-  corners(i: number, tall: number, [hinge, foot, shift, bend, angle] = this.numbers(i)): V3[] | null {
-    const one = this.worn[i];
+  /** Words alone, standing up: they lean to the side they are read from. */
+  leans = ({ body, on }: Worn) => body.kind === "title" && body.hinge > 0 && on < 0;
+  /** The corners of a thing as it stands, from its place: `tall` is the share of its height it has. behind: for a look from there. null: it has no body. */
+  corners(i: number, tall: number, behind = false): V3[] | null {
+    const one = this.worn[i]; let [hinge, foot, shift, bend, angle] = this.numbers(i);
+    if (behind && one && this.leans(one)) { foot = -foot - one.h; angle += Math.PI; }
     if (!one || /piece|refused/.test(one.body.kind)) return one ? [] : null;
     const { min, max, raw } = one.body, k = Math.min(1, Math.max(0, (tall - LEAST) / (1 - LEAST))), cos = Math.cos(hinge * k), sin = Math.sin(hinge * k), ux = Math.sin(angle), uy = Math.cos(angle), c = raw ? 1 : Math.cos(one.angle), s = raw ? 0 : Math.sin(one.angle), out: V3[] = [];
     for (const u of [min[0], max[0]]) for (const v of [min[1], max[1]]) for (const z of [Math.min(0, min[2]), max[2] * (one.thin ?? 1)]) {
