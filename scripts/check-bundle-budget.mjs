@@ -462,6 +462,8 @@ const ceilings = {
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 42,201 / 12,625, the measured size.
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 41,950 / 12,497, the measured size.
   'workshop-controls.mjs': { raw: 37856, gzip: 12134 },
+  // New 2026-12-28 (the studio look): how a board marked `look: 'studio'` is dressed, in a file of its own so that no other file's ceiling moves. Its measured size.
+  'workshop-look.mjs': { raw: 4904, gzip: 2152 },
   // The one still renderer for every read-only surface (library spec §7.2). First build 8501 / 3421, plus a little.
   // Raised 2026-12-12 (perf/engine-lean-1212): renderStill draws a large slate in slices that give the page back
   // (StillOptions.slice, stillSlices, yieldToPage), net of the comments the build now leaves out; was 9,500 / 4,000, the measured size.

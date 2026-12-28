@@ -2774,6 +2774,9 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
             caption.xPos = (column.xPos as number) + 6
             caption.width = (column.width as number) - 12
             caption.height = 30
+            // A count that stands in its heading (the studio look) gives the reason the strip under it: never over the name.
+            const name = byId.get(workshopNodeIds.lane(flash.laneId))
+            if (name && (caption.yPos as number) < (name.yPos as number) + (name.height as number)) caption.yPos = (name.yPos as number) + (name.height as number) + 3
             caption.vectorPath = roundedBox(caption.width as number, 30, 0)
             caption.backgroundColor = 'transparent'
           }

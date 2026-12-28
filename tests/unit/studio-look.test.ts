@@ -1,0 +1,311 @@
+import { describe, expect, it, vi } from 'vitest'
+import { attachWorkshop, validateWorkshop, workshopNodeIds, workshopLaneHeader, workshopLanePlaces, workshopToSlate, studioBoard, DEFAULT_CARD_LOOK, type Workshop, type WorkshopNoteStyle } from '../../src/workshops/model'
+import { catalog, catalogPreset } from '../../src/workshops/catalog'
+import { catalogSamples } from '../../src/workshops/samples'
+import '../../src/workshops/rules'
+import '../../src/workshops/behaviour'
+import { kitFor } from '../../src/boards'
+import { axisLayout } from '../../src/boards/axisKit'
+import '../../src/boards/nest'
+import '../../src/boards/grid'
+import '../../src/boards/axis'
+import { ruleControls } from '../../src/workshops/controls'
+import { boardBadgeShapes } from '../../src/workshops/boardChrome'
+import { boxesOverlap, ruleControlsLayoutOf } from '../../src/workshops/laneHeader'
+
+// The studio look (Workshop.look): a heading as wide as its column with its count beside the name, cards in their
+// column's own paper with an edge one sees at a glance, one typeface. The mark is kept on the board: a board without it
+// is drawn exactly as before.
+
+const base: WorkshopNoteStyle = { fontFamily: 'Manrope', fontSize: 18, laneFontSize: 20, captionFontSize: 14, textColor: '#1d2b2a', borderColor: '#c5ccc4', borderWidth: 1, cornerRadius: 10 }
+const made = (board: Workshop) => validateWorkshop(studioBoard(board))
+const preset = (id: string) => validateWorkshop(catalogPreset(id, undefined, catalogSamples))
+const week = () => validateWorkshop({ ...preset('team-board'), cards: preset('team-board').lanes.flatMap((lane, i) => [0, 1].slice(0, i === 1 ? 1 : 2).map(n => ({ id: 'c' + i + n, label: 'Write the weekly update ' + n, laneId: lane.id }))) })
+const ids = catalog.map(entry => entry.id)
+type Note = Record<string, any>
+const notesOf = (board: Workshop, style: WorkshopNoteStyle, narrow = false): Note[] => {
+  const kit = board.kind ? kitFor(board.kind as never) : undefined
+  return kit ? kit.notes(board, (narrow ? { narrow: true, width: 390 } : { lanesPerRow: 5 }) as never, { x: 0, y: 0 }, style as never).map(n => n.options as Note)
+    : workshopToSlate(board, { native: true, style, ...(narrow && { layout: { lanesPerRow: 1 } }) }).nodes.map(n => n.options as Note)
+}
+const columns = ids.filter(id => { const b = preset(id); return !b.kind && !b.lanes[0].station && !b.experience })
+const lum = (hex: string) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
+
+describe('the studio look on a board of columns', () => {
+  it('there are boards of columns to check', () => expect(columns.length).toBeGreaterThan(5))
+  it.each(columns)('%s: every heading is as wide as its cards, and the count stands in it on the right, after the name', id => {
+    const board = made(preset(id)), notes = notesOf(board, base)
+    for (const lane of board.lanes) {
+      const head = notes.find(n => n.id === 'lane-' + lane.id)!, count = notes.find(n => n.id === 'caption-' + lane.id)!
+      expect(head.width).toBe(228)
+      expect(count.yPos).toBeGreaterThanOrEqual(head.yPos)
+      expect(count.yPos + count.height).toBeLessThanOrEqual(head.yPos + head.height)
+      expect(count.xPos + count.width).toBeLessThanOrEqual(head.xPos + head.width)
+      expect(Math.abs(count.yPos + count.height / 2 - (head.yPos + head.height / 2))).toBeLessThanOrEqual(1)
+      // the name is set from the left and measured for the room the count leaves it
+      expect(head.textXAlign).toBe('left')
+      expect(head.textInset.left * head.width).toBeCloseTo(8)
+      expect(String(head.text).split('\n').every(line => line.length * head.fontSize * 0.55 <= (count.xPos - head.xPos) * 2)).toBe(true)
+    }
+  })
+  it('a card wears its column’s own paper: lighter than the column, with an edge that stands off both, dark words, the board’s typeface and no shadow', () => {
+    const board = made(week()), notes = notesOf(board, base)
+    expect(board.cards.length).toBeGreaterThan(5)
+    const seen = new Set<string>()
+    for (const card of board.cards) {
+      const note = notes.find(n => n.id === 'card-' + card.id)!, column = notes.find(n => n.id === 'column-' + card.laneId)!
+      expect(lum(note.backgroundColor)).toBeGreaterThan(lum(column.backgroundColor))
+      expect(ratio(note.foregroundColor, note.backgroundColor)).toBeGreaterThan(7)
+      // (WCAG non-text contrast: what can be picked up is seen at a glance, and the edge is no heavier than it needs)
+      expect(ratio(note.borderColor, column.backgroundColor)).toBeGreaterThanOrEqual(3)
+      expect(ratio(note.borderColor, column.backgroundColor)).toBeLessThan(3.4)
+      expect(ratio(note.borderColor, note.backgroundColor)).toBeGreaterThanOrEqual(3)
+      expect(note.borderWidth).toBe(1)
+      expect(note.fontFamily).toBe('Manrope')
+      expect(note.filters).toBeUndefined()
+      seen.add(column.backgroundColor + note.backgroundColor)
+    }
+    expect(seen.size).toBe(new Set(board.cards.map(c => c.laneId)).size)
+  })
+  it('cards stay where they were: only the look changes, never a place a drag reads', () => {
+    for (const id of columns) {
+      const board = preset(id), a = notesOf(board, base), b = notesOf(made(board), base)
+      expect(b.map(n => n.id)).toEqual(a.map(n => n.id))
+      for (const n of a) if (/^(card|column)-/.test(n.id)) { const m = b.find(x => x.id === n.id)!; expect([m.xPos, m.yPos, m.width, m.height, m.text]).toEqual([n.xPos, n.yPos, n.width, n.height, n.text]) }
+    }
+  })
+  it('a slate with its own notes keeps their look on its cards, and a card made from a note keeps its own', () => {
+    const card = { backgroundColor: '#ffd1dc', textColor: '#222222', borderColor: '#aa6677', borderWidth: 2, cornerRadius: 0 }
+    const board = week()
+    board.cards[0] = { ...board.cards[0], look: { backgroundColor: '#112233', textColor: '#ffffff' } }
+    expect(notesOf(made(board), { ...base, card }).find(n => n.id === 'card-' + board.cards[1].id)!.backgroundColor).toBe('#ffd1dc')
+    expect(notesOf(made(board), base).find(n => n.id === 'card-' + board.cards[0].id)!.backgroundColor).toBe('#112233')
+    // a look that is only the host's default for a slate with no notes gives way to the paper
+    expect(notesOf(made(board), { ...base, card, cardDefault: true }).find(n => n.id === 'card-' + board.cards[1].id)!.backgroundColor).not.toBe('#ffd1dc')
+    expect(notesOf(board, { ...base, card, cardDefault: true }).find(n => n.id === 'card-' + board.cards[1].id)!.backgroundColor).toBe('#ffd1dc')
+  })
+})
+
+describe('the studio look and the controls', () => {
+  /** Where a note's words are: a heading's name is one or two lines about its middle, so the strip may lie on its blank foot. */
+  const wordsOf = (n: Note) => {
+    const lines = /^lane-/.test(n.id) ? String(n.text).split('\n').length : 0, tall = lines * n.fontSize * 1.2
+    return lines === 1 ? { x: n.xPos, y: n.yPos + (n.height - tall) / 2, width: n.width, height: tall } : { x: n.xPos, y: n.yPos, width: n.width, height: n.height }
+  }
+  it('the empty band under a heading is at most half what it was, and nothing below it moves', () => {
+    for (const id of columns) {
+      const band = (notes: Note[], lane: string) => { const head = notes.find(n => n.id === 'lane-' + lane)!, card = notes.filter(n => n.id.startsWith('card-') && preset(id).cards.find(c => 'card-' + c.id === n.id)!.laneId === lane).sort((a, b) => a.yPos - b.yPos)[0]; return card ? card.yPos - head.yPos - head.height : null }
+      const a = notesOf(preset(id), base), b = notesOf(made(preset(id)), base)
+      for (const lane of preset(id).lanes) { const was = band(a, lane.id), is = band(b, lane.id); if (was !== null && is !== null) expect(is, id).toBeLessThanOrEqual(Math.max(36, was / 2)) }
+    }
+  })
+  it.each([false, true])('no control covers a name or a count, and every control a board had is still there (phone: %s)', narrow => {
+    let checked = 0
+    for (const id of columns) {
+      const board = preset(id), layout = workshopLanePlaces(board, narrow ? { layout: { lanesPerRow: 1 } as never } : {})
+      const at = (b: Workshop) => ({ ...layout, places: layout.places.map(place => ({ ...place, ...workshopLaneHeader(b, place, base) })) })
+      const before = ruleControls(board, at(board), { scale: 1, finger: narrow }), after = ruleControls(made(board), at(made(board)), { scale: 1, finger: narrow })
+      expect(after.map(c => c.id).sort(), id).toEqual(before.map(c => c.id).sort())
+      const heads = after.filter(c => c.anchor.kind === 'lane' && c.look.shape !== 'line')
+      const notes = notesOf(made(board), base, narrow)
+      for (const control of heads) {
+        expect(control.hit.width).toBeGreaterThanOrEqual(44)
+        const place = layout.places.find(p => p.laneId === control.anchor.id)!
+        expect(control.hit.x).toBeGreaterThanOrEqual(place.x)
+        expect(control.hit.x + control.hit.width).toBeLessThanOrEqual(place.x + place.width + 0.5)
+        for (const n of notes) if (/^(lane|caption|card)-/.test(n.id)) { expect(boxesOverlap(control.hit, wordsOf(n)), id + ' ' + control.id + ' on ' + n.id).toBe(false); checked++ }
+        for (const other of heads) if (other !== control) expect(boxesOverlap(control.hit, other.hit), id + ' ' + control.id + ' and ' + other.id).toBe(false)
+      }
+    }
+    expect(checked).toBeGreaterThan(100)
+  })
+  it('a rule’s badge stands where its own control does', () => {
+    const board = made(preset('team-board')), bin = board.behaviour!.rules.find(r => r.kind === 'bin') as { lane: string } | undefined
+    expect(bin).toBeTruthy()
+    if (!bin) return
+    const layout = workshopLanePlaces(board)
+    const at = { ...layout, places: layout.places.map(place => ({ ...place, ...workshopLaneHeader(board, place, base) })) }
+    const control = ruleControls(board, at).find(c => c.id === 'bin:' + bin.lane)!
+    const badge = boardBadgeShapes(board, { places: layout.places }).find(s => (s as any).role === 'badge-' + bin.lane) as any
+    // a round badge, 22 across, drawn from the top of its circle
+    const [x, y] = (String(badge.d).match(/-?[\d.]+/g) ?? []).map(Number)
+    expect([x, y + 11]).toEqual([control.hit.x + 22, control.hit.y + 22])
+  })
+})
+
+describe('the studio look on a live board', () => {
+  /** What attachWorkshop asks of a slate (as workshop-learn-rules.test.ts has). */
+  function slateOf() {
+    const notes = new Map<string, any>(), policies: any[] = []
+    const svg = (name: string) => document.createElementNS('http://www.w3.org/2000/svg', name)
+    const make = (options: any) => {
+      const node: any = { id: options.id, options: { ...options }, relationships: { associations: [], addAssociation() {}, removeAssociation() {}, getAssociations: () => [] },
+        position(x: number, y: number) { node.options.x = x; node.options.y = y }, setText(text: string) { node.options.text = text }, setShape() {}, setNoteOpacity() {}, setColors(fill: string) { node.options.backgroundColor = fill }, svgGroup: { node: svg('g'), front() {} } }
+      notes.set(options.id, node)
+      return node
+    }
+    const slate: any = { canvas: { node: svg('svg') }, announce() {}, isReadOnly: () => false, addNode: make, removeNode: (id: string) => notes.delete(id),
+      nodes: { add: make, one: (id: string) => notes.get(id), remove: (id: string) => notes.delete(id), get allNodes() { return [...notes.values()] } },
+      hitTestNodes: (point: { x: number; y: number }, all: any[], { padding = 0 } = {}) => all.find(({ options: o }) =>
+        point.x >= o.x - padding && point.x <= o.x + o.width + padding && point.y >= o.y - padding && point.y <= o.y + o.height + padding) ?? null, setDragPolicy(policy: any) { policies.push(policy); return () => { policies.splice(policies.indexOf(policy), 1) } }, withPolicyAuthority: (fn: () => void) => fn() }
+    return { slate, notes, policies }
+  }
+  const drag = (policy: any, notes: Map<string, any>, cardId: string, laneId: string) => {
+    const node = notes.get(workshopNodeIds.card(cardId)), column = notes.get(workshopNodeIds.column(laneId)).options, o = node.options
+    const to = { x: column.x + column.width / 2, y: column.y + column.height - 40 }
+    expect(policy.onStart(node, { x: o.x + o.width / 2, y: o.y + o.height / 2 }, {})).toBe(true)
+    policy.onMove(node, to, {}); node.position(to.x - o.width / 2, to.y - o.height / 2)
+    return policy.onEnd(node, to, {})
+  }
+  const board = () => made({ version: 1, title: 'Our week', lanes: [{ id: 'todo', label: 'To do' }, { id: 'doing', label: 'Doing', capacity: 1 }, { id: 'done', label: 'Done' }],
+    cards: [{ id: 'a', label: 'Write the weekly update', laneId: 'todo' }, { id: 'b', label: 'Prep the demo', laneId: 'doing' }] })
+  it('a drop counts in the heading and the card takes the paper of the column it lands in', async () => {
+    const { slate, notes, policies } = slateOf(), live = attachWorkshop(slate, board(), { style: base, origin: { x: 0, y: 0 } })
+    await live.whenDrawn()
+    const count = (lane: string) => notes.get(workshopNodeIds.caption(lane)).options.text, paper = () => notes.get(workshopNodeIds.card('a')).options.backgroundColor
+    const was = paper()
+    expect([count('todo'), count('doing'), count('done')]).toEqual(['1', '1 / 1', '0'])
+    drag(policies.at(-1), notes, 'a', 'done')
+    await live.whenDrawn()
+    expect(live.value.cards.find(c => c.id === 'a')!.laneId).toBe('done')
+    const at = notes.get(workshopNodeIds.card('a')).options, done = notes.get(workshopNodeIds.column('done')).options
+    expect(at.x).toBeGreaterThan(done.x)
+    expect(at.x + at.width).toBeLessThan(done.x + done.width)
+    expect([count('todo'), count('done')]).toEqual(['0', '1'])
+    expect(paper()).not.toBe(was)
+    live.destroy()
+  })
+  it('a full column says so at a glance: its count stands out dark in the heading, and turns light again with room', () => {
+    const limit = 2, lane = 'doing', board = made(preset('team-board'))
+    const filled = (n: number) => validateWorkshop({ ...board, lanes: board.lanes, cards: Array.from({ length: n }, (_, i) => ({ id: 'f' + i, label: 'Card ' + i, laneId: lane })),
+      behaviour: { ...board.behaviour!, rules: board.behaviour!.rules.map(rule => rule.kind === 'capacity' && rule.where === lane ? { ...rule, max: limit } : rule) } })
+    const of = (b: Workshop, id: string) => notesOf(b, base).find(n => n.id === id)!
+    const full = of(filled(limit), 'caption-' + lane), room = of(filled(limit - 1), 'caption-' + lane), head = of(filled(limit), 'lane-' + lane)
+    expect(full.text).toBe('2 / 2')
+    expect(ratio(full.backgroundColor, head.backgroundColor)).toBeGreaterThan(7)
+    expect(ratio(full.foregroundColor, full.backgroundColor)).toBeGreaterThan(7)
+    expect(room.backgroundColor).toBe('rgba(255,255,255,0.72)')
+    expect(room.foregroundColor).toBe(base.textColor)
+  })
+  it('a full column refuses as before, and its reason stands under the heading, never over the name', async () => {
+    const { slate, notes, policies } = slateOf(), live = attachWorkshop(slate, board(), { style: base, origin: { x: 0, y: 0 } })
+    await live.whenDrawn()
+    drag(policies.at(-1), notes, 'a', 'doing')
+    await live.whenDrawn()
+    expect(live.value.cards.find(c => c.id === 'a')!.laneId).toBe('todo')
+    expect(notes.get(workshopNodeIds.caption('todo')).options.text).toBe('1')
+    const head = notes.get(workshopNodeIds.lane('doing')).options, said = notes.get(workshopNodeIds.caption('doing')).options
+    expect(said.text).toMatch(/holds|full|1/)
+    expect(said.text).not.toBe('1 / 1')
+    // (under the name, which is one line about the heading's middle)
+    expect(said.y).toBeGreaterThanOrEqual(head.y + head.height / 2 + head.fontSize * 0.6)
+    expect(said.y + said.height).toBeLessThanOrEqual(notes.get(workshopNodeIds.card('b')).options.y)
+    live.destroy()
+  })
+})
+
+describe('the studio look on the kits', () => {
+  it.each(['sales-pipeline', 'sort-evidence', 'launch-plan', 'hiring-plan'])('%s: a heading reaches the end of its column, and its words stop before its color button', id => {
+    const board = preset(id), kit = kitFor(board.kind as never)
+    expect(kit).toBeTruthy()
+    const plain = notesOf(board, base), notes = notesOf(made(board), base)
+    let wider = 0
+    for (const lane of board.lanes) {
+      const was = plain.find(n => n.id === 'lane-' + lane.id), head = notes.find(n => n.id === 'lane-' + lane.id)
+      if (!was || !head) continue
+      if (head.width > was.width) { wider++; expect(head.width).toBeGreaterThanOrEqual(was.width + 48); expect(head.textXAlign).toBe('left')
+        const column = notes.find(n => n.id === 'column-' + lane.id)!, count = notes.find(n => n.id === 'caption-' + lane.id)
+        if (board.kind === 'pipeline' || board.kind === 'nest') expect(head.xPos + head.width).toBeCloseTo(column.xPos + column.width - (head.xPos - column.xPos))
+        if (count) { expect(count.textXAlign).toBe('left'); expect(count.xPos).toBe(head.xPos) }
+        expect(String(head.text).length * head.fontSize * 0.55).toBeLessThanOrEqual(was.width) }
+    }
+    expect(wider).toBeGreaterThan(0)
+    expect(new Set(notes.filter(n => n.id.startsWith('lane-') && n.text).map(n => n.fontSize)).size, 'one size for its headings').toBe(1)
+  })
+  it('a plain card of a kit wears paper too, and a card with a color of its own keeps it', () => {
+    const board = made(preset('sales-pipeline')), notes = notesOf(board, base)
+    for (const card of board.cards) { const n = notes.find(x => x.id === 'card-' + card.id)!; expect(n.borderWidth).toBe(1); expect(n.backgroundColor).not.toBe('#fdeea6'); expect(n.filters).toBeUndefined() }
+    const roles = preset('incident-review'), a = notesOf(roles, base), b = notesOf(made(roles), base)
+    for (const n of a) if (/^card-/.test(n.id) && n.backgroundColor !== '#fdeea6') expect(b.find(x => x.id === n.id)!.backgroundColor).toBe(n.backgroundColor)
+  })
+})
+
+describe('the mark', () => {
+  it('is kept on every kind of board, and nothing else is', () => {
+    for (const id of ids) { expect(made(preset(id)).look, id).toBe('studio'); expect('look' in preset(id), id).toBe(false) }
+    expect('look' in validateWorkshop({ ...week(), look: 'loud' } as never)).toBe(false)
+  })
+})
+
+describe('a launch plan’s short bars', () => {
+  // One task alone, so its length is the only thing that changes.
+  const plan = (days: number) => { const board = preset('launch-plan'); return { ...board, cards: [{ ...board.cards[0], label: 'Announcement', duration: days, lag: 0, dependsOn: undefined }] } as unknown as Workshop }
+  const drawn = (board: Workshop) => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), layer = kitFor('launch-plan' as never)!.layer({ canvas: { node: svg } } as never)
+    layer.draw(board, null, { origin: { x: 0, y: 0 }, layout: { lanesPerRow: 5 }, clamp: null, refused: false } as never)
+    return { notes: notesOf(board, base), shapes: [...svg.querySelectorAll('text')].map(t => ({ text: t.textContent, size: Number(t.getAttribute('font-size')), beside: t.textContent!.startsWith('Announcement') })), id: board.cards[0].id }
+  }
+  it('a bar too short for its name carries it beside it, once; a long bar keeps it inside', () => {
+    const short = drawn(made(plan(1)))
+    expect(short.notes.find(n => n.id === 'card-' + short.id)!.text).toBe('')
+    const words = short.shapes.filter(s => s.beside)
+    expect(words.map(s => s.text)).toEqual(['Announcement · 1d'])
+    expect(words[0].size).toBeGreaterThanOrEqual(12)
+    const long = drawn(made(plan(9)))
+    expect(long.notes.find(n => n.id === 'card-' + long.id)!.text).toBe('Announcement · 9d')
+    expect(long.shapes.some(s => s.beside)).toBe(false)
+  })
+  it('a plan from before is drawn as it was', () => {
+    const old = drawn(validateWorkshop(plan(1)))
+    expect(old.notes.find(n => n.id === 'card-' + old.id)!.text).toBe('Announcement · 1d')
+    expect(old.shapes.some(s => s.beside)).toBe(false)
+  })
+})
+
+it('a board without the mark gets the drawing it always had, on every board', async () => {
+  // a fixed day: a plan's sample dates itself from today
+  vi.useFakeTimers({ now: new Date('2026-12-28T12:00:00Z') })
+  const { createHash } = await import('node:crypto')
+  const hash = createHash('sha256')
+  for (const id of ids) for (const narrow of [false, true]) hash.update(JSON.stringify(notesOf(preset(id), base, narrow)))
+  vi.useRealTimers()
+  expect(hash.digest('hex')).toBe('f7c800a909564032a0be826b6b31b6c2e58ad6eae60b80ede3c6ba27a76ce7cb')
+})
+
+describe('the studio look on a line (a timeline, an estimate, a spectrum)', () => {
+  const lines = ids.filter(id => preset(id).kind === 'axis')
+  const styleOf = { ...base, cardDefault: true, card: { ...DEFAULT_CARD_LOOK } }
+  const set = (board: Workshop) => validateWorkshop({ ...board, cards: board.cards.map(card => ({ ...card, laneId: board.lanes[0].id, at: board.axis!.min + (board.axis!.max - board.axis!.min) / 2 })) })
+  it('there are three', () => expect(lines.sort()).toEqual(['estimate', 'spectrum', 'timeline']))
+  it.each(lines)('%s: larger words, no empty middle, and nothing on top of anything, waiting or placed', id => {
+    const plain = preset(id), board = made(plain)
+    for (const now of [board, made(set(plain))]) {
+      const g = axisLayout(now), old = axisLayout({ ...now, look: undefined })
+      const part = (name: string) => g.parts.find(item => item.name === name)!
+      const [line, tray] = now.lanes.map(lane => part('column-' + lane.id))
+      expect(part('lane-' + now.lanes[0].id).fontSize).toBeGreaterThanOrEqual(20)
+      // (a chip that waits, waits right under the numbers)
+      if (now === board) expect(g.trayTop - g.lineY).toBeLessThanOrEqual(80)
+      expect(old.parts.find(item => item.name === 'lane-' + now.lanes[0].id)!.fontSize).toBe(15)
+      expect(tray.y).toBeGreaterThanOrEqual(line.y + line.height)
+      // everyone's answers have their own room: in the line's paper, or under the tray while a chip still waits in it
+      if (g.histTop !== null) {
+        const waits = now.cards.some(card => card.laneId === now.lanes[1].id)
+        if (waits) expect(g.histTop).toBeGreaterThanOrEqual(tray.y + tray.height)
+        else expect(g.histTop + 86).toBeLessThanOrEqual(line.y + line.height)
+        expect(g.height).toBeGreaterThanOrEqual(g.histTop + 86)
+      }
+      for (const card of g.parts.filter(item => item.name.startsWith('card-'))) expect(card.y + card.height).toBeLessThanOrEqual(g.height)
+      const notes = notesOf(now, styleOf), papers = now.lanes.map(lane => notes.find(n => n.id === 'column-' + lane.id)!.backgroundColor)
+      expect(papers).toEqual(['#ecf5f2', '#fdf2de'])
+      for (const card of now.cards) expect(ratio(notes.find(n => n.id === 'card-' + card.id)!.borderColor, papers[now.lanes.findIndex(lane => lane.id === card.laneId)])).toBeGreaterThanOrEqual(3)
+    }
+  })
+  it('a phone keeps its strip and its steppers', () => {
+    for (const id of lines) expect(axisLayout(made(preset(id)), { narrow: true, width: 390 })).toEqual({ ...axisLayout(preset(id), { narrow: true, width: 390 }), r: expect.any(Function) })
+  })
+  it('a lesson is laid out as before', () => {
+    for (const id of lines) expect(JSON.stringify(axisLayout(made(preset(id)), { lesson: true } as never))).toBe(JSON.stringify(axisLayout(preset(id), { lesson: true } as never)))
+  })
+})

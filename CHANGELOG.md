@@ -4,6 +4,12 @@
 
 ### Added
 
+- The studio look for boards, kept on the board (`Workshop.look: 'studio'`; `studioBoard(board)` marks a new one): a heading as wide
+  as its column with its count beside the name, plain cards in their column's own paper with an edge that stands 3:1 off the column
+  (`studioPaper`), kit headings that reach the end of their column, and a launch plan's name beside a bar too short for it. A
+  full column's count stands out dark. A timeline, an estimate and a spectrum have larger words, no empty middle and a pale paper under
+  the line and its tray. Cards stay where they were, every control is still there (the color button stands in the strip under the heading), and a board without the mark
+  is drawn as it was, note for note.
 - What a note is made of (`solid: { form }`: `glossy`, `glass`, `metal`, `glow`) is seen in `slateboxjs/solid/view` as soon as it is
   chosen, not only while presenting: `Solid.surface`, `ViewPart.surface`. One sees through glass, other glass too, its words stay
   readable, and it is chosen, pressed and dragged like any note. A lamp (`glow`) casts light in place of a shadow. What draws them

@@ -9,6 +9,7 @@ import { rulebook, rulebookLoaded } from './kinds'
 import { workshopLean } from './weigh'
 import { asButton, renderLayerShapes, type LayerShape } from './boardLayer'
 import { HEADER_TARGET, LANE_ROW, LANE_TOP, laneHeaderBoxes } from './laneHeader'
+import { laneHeaderStudio } from './studioLook'
 import { boardPalette } from './appearance'
 
 /** Colours of the chrome, as tokens a host sets (light and dark) with these defaults behind them. */
@@ -422,7 +423,7 @@ export function boardBadgeShapes(board: Workshop, options: ChromeOptions = {}): 
   for (const item of boardLegend(board)) {
     const at = item.lane ? place(item.lane) : undefined
     if (at) {
-      const { label, strip } = laneHeaderBoxes(at.x, at.y, 0)
+      const { label, strip } = (board.look ? laneHeaderStudio : laneHeaderBoxes)(at.x, at.y, 0)
       shapes.push(...badge(item.icon, label.x + HEADER_TARGET / 2, strip.y + strip.height / 2, 'badge-' + item.lane, boardInk(board)))
     }
     for (const [from, to] of item.seams ?? []) {

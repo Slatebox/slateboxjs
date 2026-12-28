@@ -28,7 +28,8 @@ export { registerRulebook, rulebook, rulebookLoaded, registerWorkshopRules, work
 import type { NodeJSON, SlateJSON } from '../core/Serialization'
 import { DEFAULT_NOTE_STYLE } from '../core/NoteDefaults'
 import { DEFAULT_CARD_LOOK, PLAIN_CARD_FILL, cardEdge } from '../core/CardLook'
-import { LANE_NAME_HEIGHT, fitName, laneCounterHeight, laneHeaderBoxes, laneHeaderHasControls, laneHeaderWrapped, nameLines, type HeaderBox } from './laneHeader'
+import { laneHeaderStudio, studioColumns } from './studioLook'
+import { LANE_NAME_HEIGHT, fitName, fittingSize, laneCounterHeight, laneHeaderBoxes, laneHeaderHasControls, laneHeaderWrapped, nameLines, type HeaderBox } from './laneHeader'
 import { maxCardWeight, workshopLaneWeight, workshopWeightOf } from './weigh'
 export { maxCardWeight, workshopCardWeight, workshopLaneWeight, workshopLean, workshopWeightOf, type WorkshopLean } from './weigh'
 /** How the engine draws an ordinary note when nothing says otherwise: what a card looks like with no style. */
@@ -251,6 +252,12 @@ export interface Workshop {
   behaviour?: Behaviour
   /** How the board looks, as data (appearance.ts): every kind of board. */
   appearance?: WorkshopAppearance
+  /**
+   * The look the board was made in, kept with it for good: `studio` is a heading as wide as its column with its count
+   * beside the name, plain cards in their column's own paper with an edge one sees at a glance (studioPaper), in one
+   * typeface. The host marks a board when it makes it (studioBoard); a board without the mark is drawn as it always was.
+   */
+  look?: 'studio'
   /**
    * A board of plain lanes that weighs one column against another (pros and cons): each card there counts its weight
    * (1 to 5, `points`; a card with none counts 1), and the board says which way it leans (workshopLean).
@@ -898,6 +905,7 @@ export function validateWorkshop(input: unknown): Workshop {
     const look = readAppearance(value.appearance, appearanceKeys({ lanes, kind: value.kind as string, nest: value.nest as Workshop['nest'] }))
     if (look) board.appearance = look
   }
+  if (value.look === 'studio') board.look = 'studio'
   if (board.rank?.top !== undefined) learnModel().checkRankTop(board)
   if (release) {
     board.kind = 'release-plan'
@@ -1751,6 +1759,9 @@ export function workshopPositions(board: Workshop, layout = workshopLayout, stat
     height: Math.max(...points.map((p, i) => p.y + top + (map ? Math.max(1, rows[i]) : rows[i] + 1) * row)) }
 }
 
+/** A new board, marked as made in the studio look (Workshop.look). */
+export const studioBoard = <B extends object>(board: B): B & { look: 'studio' } => ({ ...board, look: 'studio' })
+
 /** Start with two empty, editable lanes. IDs have no special meaning to the renderer. */
 export function createLaneWorkshop(): Workshop {
   return { version: 1, title: 'Untitled workshop',
@@ -1929,6 +1940,11 @@ export interface WorkshopNoteStyle {
    */
   plainCards?: boolean
   /**
+   * `card` is the host's default for a slate with no notes to follow, not the look of one of its notes: a board in the
+   * studio look (Workshop.look) then gives its cards their column's own paper.
+   */
+  cardDefault?: boolean
+  /**
    * The face a column's name is set in, in learn mode (attachWorkshop's `lesson`): a course's display face. Left out, the
    * fontFamily above.
    */
@@ -2053,20 +2069,6 @@ function tint(hex: string, amount: number) {
   return '#' + channel(1) + channel(3) + channel(5)
 }
 
-/**
- * The largest size from `size` down to 11 at which `text` fits a note of this
- * width and height. An estimate (the engine wraps by measuring): short names keep
- * the reading size, long ones step down so their lines stay inside the note.
- */
-function fittingFontSize(text: string, size: number, width: number, height: number) {
-  for (let candidate = size; candidate > 11; candidate--) {
-    const perLine = Math.max(1, Math.floor(width / (candidate * 0.55)))
-    const lines = text.split('\n').reduce((count, line) => count + Math.max(1, Math.ceil(line.length / perLine)), 0)
-    if (lines * candidate * 1.3 <= height) return candidate
-  }
-  return Math.min(size, 11)
-}
-
 const stationImageHeight = 152
 const stationImageSpace = stationImageHeight + 12
 /** World units between one row of lanes and the next when a layout wraps them. */
@@ -2173,7 +2175,7 @@ export function workshopLanePlaces(input: Workshop, options: Pick<WorkshopArtwor
  * A board of columns' header in a column at `place` (board coordinates): its name's box and its counter's (the limit's
  * value, between − and +). The rule controls stand around these (ruleControls.ts), the notes are drawn in them.
  */
-export function workshopLaneHeader(board: Workshop, place: { laneId: string; x: number; y: number; width?: number }, style: Pick<WorkshopNoteStyle, 'fontSize' | 'captionFontSize' | 'laneFontSize' | 'laneNames'> = {}): { label: HeaderBox; value: HeaderBox } {
+export function workshopLaneHeader(board: Workshop, place: { laneId: string; x: number; y: number; width?: number }, style: Pick<WorkshopNoteStyle, 'fontSize' | 'captionFontSize' | 'laneFontSize' | 'laneNames'> = {}): { label: HeaderBox; value: HeaderBox; strip?: HeaderBox } {
   const size = style.captionFontSize ?? Math.max(11, (style.fontSize ?? DEFAULT_NOTE_STYLE.fontSize) - 1)
   const counter = workshopLaneCaption(board, place.laneId)
   const noteWidth = (place.width ?? workshopLayout.pitch) - (workshopLayout.pitch - workshopLayout.width)
@@ -2182,6 +2184,7 @@ export function workshopLaneHeader(board: Workshop, place: { laneId: string; x: 
     const { label, counter: value } = laneHeaderWrapped(place.x, place.y, counterWidth, noteWidth, laneCounterHeight(size), wrappedNameHeight(board, style, noteWidth))
     return { label, value }
   }
+  if (board.look && laneHeaderHasControls(board)) return laneHeaderStudio(place.x, place.y, counterWidth, noteWidth, laneCounterHeight(size))
   const { label, counter: value } = laneHeaderBoxes(place.x, place.y, counterWidth, noteWidth, laneCounterHeight(size), laneHeaderHasControls(board))
   return { label, value }
 }
@@ -2263,7 +2266,7 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
     // The counter: a small pill ("2 / 3", "2"); a full column's pill takes the header's colour. A map's station shows its token itself: no counter.
     const counter = map ? (lessonCaption ? caption : '') : workshopLaneCaption(board, lane.id)
     const captionRoom = Math.ceil(captionSize * 1.3 * LESSON_CAPTION_LINES + 12)
-    const pillSize = lessonCaption ? fittingFontSize(caption, captionSize, pitch - 20, captionRoom - 8) : captionSize
+    const pillSize = lessonCaption ? fittingSize(caption, captionSize, pitch - 20, captionRoom - 8) : captionSize
     const pill = lessonCaption ? { x: x + 2 - origin.x, y: y + place.height + 10 - origin.y, width: pitch - 4, height: captionRoom }
       : header?.value ?? { x: x + 8 - origin.x, y: y + 68 - origin.y, width: noteWidth, height: 22 }
     note({ id: captionNodeId(lane.id), text: counter, name: lane.label, xPos: origin.x + pill.x, yPos: origin.y + pill.y, width: pill.width, height: pill.height,
@@ -2302,28 +2305,32 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
         ...(effect ? { filters: { vect: effect } } : {}),
         // a roomy write card keeps its words off its edges, as a page has margins
         ...(roomy ? { textInset: { left: 0.025, right: 0.025, top: 18 / cardHeight, bottom: 12 / cardHeight } } : {}),
-        fontSize: fittingFontSize(text, look.fontSize ?? cardSize, cardWidth - 16, cardHeight - 8) })
+        fontSize: fittingSize(text, look.fontSize ?? cardSize, cardWidth - 16, cardHeight - 8) })
     })
   })
+  const lookOf = (o: NodeJSON['options']) => ({ fill: o.backgroundColor as string, line: o.borderColor as string, lineWidth: o.borderWidth as number, fontSize: o.fontSize as number })
+  // A lane's name set in another size is fitted again in its own box, so a name that wraps to two lines at the larger size is
+  // set smaller, never grown out of its box onto the counter under it.
+  const refit = (o: NodeJSON['options'], look: ReturnType<typeof appearanceLook>) => {
+    if (!/^lane-/.test(o.id as string) || !look.fontSize || look.fontSize === o.fontSize) return
+    const fitted = fitName(String(o.name ?? o.text ?? ''), look.fontSize, (o.width as number) - 16, (o.height as number) - 8)
+    look.fontSize = fitted.fontSize
+    o.text = fitted.text
+  }
+  const wear = (o: NodeJSON['options'], look: ReturnType<typeof appearanceLook>) => Object.assign(o, { backgroundColor: look.fill, borderColor: look.line, borderWidth: look.lineWidth, fontSize: look.fontSize },
+    look.weight && { fontWeight: look.weight }, look.ink && { foregroundColor: look.ink })
   // The board's appearance (appearance.ts), as every kit's parts take it.
   if (board.appearance) for (const { options: o } of nodes) {
-    const look = appearanceLook(board.appearance, o.id as string, { fill: o.backgroundColor as string, line: o.borderColor as string, lineWidth: o.borderWidth as number,
-      fontSize: o.fontSize as number, height: o.height as number })
+    const look = appearanceLook(board.appearance, o.id as string, { ...lookOf(o), height: o.height as number })
     if (look.height !== o.height) {
       o.vectorPath = roundedBox(o.width as number, look.height!, cardCorners.get(o.id as string) ?? style.card?.cornerRadius ?? radius)
       // A compact card is fitted again at its new height, so a long label that only just fitted stays inside it.
-      look.fontSize = fittingFontSize(String(o.text ?? ''), look.fontSize ?? cardSize, (o.width as number) - 16, look.height! - 8)
+      look.fontSize = fittingSize(String(o.text ?? ''), look.fontSize ?? cardSize, (o.width as number) - 16, look.height! - 8)
     }
-    // A lane's name set larger (headerSize) is fitted again in its own box, so a name that wraps to two lines at the
-    // larger size is set smaller, never grown out of its box onto the counter under it.
-    if (/^lane-/.test(o.id as string) && look.fontSize !== o.fontSize && look.fontSize) {
-      const fitted = fitName(String(o.name ?? o.text ?? ''), look.fontSize, (o.width as number) - 16, (o.height as number) - 8)
-      look.fontSize = fitted.fontSize
-      o.text = fitted.text
-    }
-    Object.assign(o, { backgroundColor: look.fill, borderColor: look.line, borderWidth: look.lineWidth, fontSize: look.fontSize, height: look.height }, look.weight && { fontWeight: look.weight },
-      look.ink && { foregroundColor: look.ink })
+    refit(o, look)
+    wear(o, look).height = look.height
   }
+  if (board.look && !map) studioColumns(nodes, board, style, laneSize + 2, laneHeaderHasControls(board) && style.laneNames !== 'wrap', { box: roundedBox, fitName, cardEdge })
   // Learn mode: headers in the course's display face and the era's ink, counters as accent pills, a folded tray dashed.
   if (style.lesson) for (const { options: o } of nodes) {
     const id = o.id as string
@@ -2336,16 +2343,12 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
       if (String(o.text ?? '').trim()) Object.assign(o, { backgroundColor: 'transparent', borderWidth: 0, textYAlign: 'top' }, words.ink && { foregroundColor: words.ink })
       continue
     }
-    const look = lessonLook(board.appearance, id, { fill: o.backgroundColor as string, line: o.borderColor as string, lineWidth: o.borderWidth as number, fontSize: o.fontSize as number }, String(o.text ?? ''))
+    const look = lessonLook(board.appearance, id, lookOf(o), String(o.text ?? ''))
     // A flow's station keeps its size: its name may carry the slot's caption under it once the truth is back.
     if (map && /^lane-/.test(id)) look.fontSize = o.fontSize as number
-    else if (/^lane-/.test(id) && look.fontSize && look.fontSize !== o.fontSize) {
-      const fitted = fitName(String(o.name ?? o.text ?? ''), look.fontSize, (o.width as number) - 16, (o.height as number) - 8)
-      look.fontSize = fitted.fontSize
-      o.text = fitted.text
-    }
-    Object.assign(o, { backgroundColor: look.fill, borderColor: look.line, borderWidth: look.lineWidth, fontSize: look.fontSize }, look.weight && { fontWeight: look.weight },
-      look.ink && { foregroundColor: look.ink }, /^lane-/.test(id) && style.headerFontFamily && { fontFamily: style.headerFontFamily })
+    else refit(o, look)
+    wear(o, look)
+    if (/^lane-/.test(id) && style.headerFontFamily) o.fontFamily = style.headerFontFamily
   }
   // A graded flow, once its truth is back: each piece in a slot ringed right or wrong (a decoy in a slot is wrong), as a
   // check's chips are (quizMarkLook), over whatever look the board's appearance gave it.
@@ -2357,7 +2360,7 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
       const mark = marks[cardId] ? quizMarkLook.right : quizMarkLook.wrong
       const text = mark.icon + ' ' + String(o.text ?? '')
       Object.assign(o, { borderColor: mark.borderColor, borderWidth: mark.borderWidth, text,
-        fontSize: fittingFontSize(text, o.fontSize as number, (o.width as number) - 16, (o.height as number) - 8) })
+        fontSize: fittingSize(text, o.fontSize as number, (o.width as number) - 16, (o.height as number) - 8) })
     }
   }
   // A counter with nothing to say (a poll's share before you answer, a reflection's column) is not drawn as an empty pill.

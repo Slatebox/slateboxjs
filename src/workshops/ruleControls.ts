@@ -97,7 +97,7 @@ export interface RuleControl {
  * with a row of its own (`caption`). The controls stand around them, never on them.
  */
 export interface RuleControlsLayout {
-  places?: { laneId: string; x: number; y: number; width: number; height: number; row?: number; label?: HeaderBox; value?: HeaderBox; caption?: HeaderBox }[]
+  places?: { laneId: string; x: number; y: number; width: number; height: number; row?: number; label?: HeaderBox; value?: HeaderBox; caption?: HeaderBox; strip?: HeaderBox }[]
   width: number
   height: number
 }
@@ -123,6 +123,11 @@ export function ruleControlsFamily(board: Pick<Workshop, 'kind' | 'lanes' | 'exp
 }
 
 const rulesOf = (board: Workshop): Rule[] => ((board.behaviour as { rules?: Rule[] } | undefined)?.rules ?? []) as Rule[]
+type NewRule = Extract<WorkshopEdit, { kind: 'add_rule' }>['rule']
+/** A press that takes a rule off, or adds it. */
+const toggled = (rule: Rule | undefined, add: NewRule): WorkshopEdit[] => rule ? [{ kind: 'remove_rule', rule: rule.id }] : [{ kind: 'add_rule', rule: add }]
+/** The rule a control's state names. */
+const ruled = (rule?: Rule) => rule && { ruleId: rule.id }
 const labelOf = (board: Workshop, id: string) => board.lanes.find(lane => lane.id === id)?.label ?? id
 const held = (board: Workshop, laneId: string) => board.cards.filter(card => card.laneId === laneId).length
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value))
@@ -156,13 +161,16 @@ const holdsSentence = (label: string, max: number | null, warn = false) => max =
  * top of its strip (under the name and any caption with a row of its own), and where a hint goes (under the strip, never
  * over a name). A layout that says nothing of them gets a board of columns' own boxes, or a name in the column's top left.
  */
-function headerOf(board: Workshop, family: Family, place: NonNullable<RuleControlsLayout['places']>[number]) {
+type LanePlace = NonNullable<RuleControlsLayout['places']>[number]
+function headerOf(board: Workshop, family: Family, place: LanePlace) {
+  const wide = family === 'lanes' ? Math.min(LANE_WIDTH, place.width) : place.width
   const own = family === 'lanes' && !place.label ? workshopLaneHeader(board, place) : null
   const label = place.label ?? own?.label ?? { x: place.x + 6, y: place.y + 6, width: Math.min(LANE_WIDTH, place.width - 12) - HEADER_SLOT, height: LANE_NAME_HEIGHT }
-  const value = place.value ?? own?.value
-  const strip = Math.max(label.y + label.height, place.caption ? place.caption.y + place.caption.height : -Infinity) + HEADER_GAP
+  // The studio look (laneHeaderStudio): the heading fills its column with its count in it and says where its strip is.
+  const bar = place.strip ?? own?.strip, value = bar ? undefined : place.value ?? own?.value
+  const strip = bar?.y ?? Math.max(label.y + label.height, place.caption ? place.caption.y + place.caption.height : -Infinity) + HEADER_GAP
   // A board with a strip says its hints under it; a board with only a name, under the name.
-  return { label, value, strip, below: (family === 'lanes' || family === 'pipeline' ? strip + HEADER_TARGET : label.y + label.height) + 14 }
+  return { label, value, strip, bar, slot: bar ? 0 : HEADER_SLOT, wide, below: (family === 'lanes' || family === 'pipeline' ? strip + HEADER_TARGET : label.y + label.height) + 14 }
 }
 
 /**
@@ -183,35 +191,38 @@ export function ruleControls(board: Workshop, layout: RuleControlsLayout | null 
   // The rail: a row of chips under the board, for the rules that belong to the whole board.
   let railX = 0
   const railY = size.height + 18 * k
-  const rail = (control: Omit<RuleControl, 'hit' | 'look'> & { look: Omit<RuleControlLook, 'shape'> & { shape?: RuleControlLook['shape'] } }) => {
+  const rail = (control: Omit<RuleControl, 'hit' | 'look' | 'anchor'> & { anchor?: RuleControl['anchor']; look: Omit<RuleControlLook, 'shape'> & { shape?: RuleControlLook['shape'] } }) => {
     const words = control.look.label ?? ''
     const shape = control.look.shape ?? 'chip'
     const width = shape === 'step' ? H : Math.max(H, chipWidth(words, k, Boolean(control.look.icon)))
-    out.push({ ...control, look: { ...control.look, shape }, hit: { x: Math.round(railX), y: Math.round(railY), width, height: Math.round(H) } })
+    out.push({ anchor: { kind: 'board' }, ...control, look: { ...control.look, shape }, hit: { x: Math.round(railX), y: Math.round(railY), width, height: Math.round(H) } })
     railX += width + 8 * k
   }
 
   // Each column's color button (appearance.ts) stands in the slot its name leaves on its right, in the name's row
   // (laneHeader.ts); where no slot fits beside the name inside the column (a phone's narrow team chips), there is none.
   const { rail: chips, swatches } = appearanceChips(board, places.map(place => place.laneId))
+  /** A control of a column's header: its hint under the strip, inside the column. */
+  const inHeader = (group: string, place: LanePlace, head: ReturnType<typeof headerOf>, control: Omit<RuleControl, 'group' | 'hintAt' | 'anchor'>): RuleControl => ({ ...control, group,
+    anchor: { kind: 'lane', id: place.laneId }, hintAt: { x: control.hit.x + control.hit.width / 2, y: head.below }, hintBounds: { left: place.x + 4, right: place.x + head.wide - 4 } })
   const colorOf = (laneId: string): RuleControl | null => {
     const c = swatches.find(item => item.key === laneId)
     const place = places.find(item => item.laneId === laneId)
     if (!c || !place) return null
     const head = headerOf(board, family, place)
-    const cx = head.label.x + head.label.width + HEADER_GAP + HEADER_TARGET / 2
+    // A heading as wide as its column leaves no slot in its row: the button stands in the strip, after the status toggle.
+    const cx = head.bar ? head.label.x + HEADER_TARGET * 1.5 + HEADER_GAP : head.label.x + head.label.width + HEADER_GAP + HEADER_TARGET / 2
     if (cx + HEADER_TARGET / 2 > place.x + place.width + 0.5) return null
     const name = board.lanes.find(lane => lane.id === laneId)?.label ?? c.sentence.split(':')[0]
     const now = c.now ?? 'own', next = (c.edit as { color?: string }).color
     // Level with the name; nudged up off a caption or counter right under a short name (a plan's team), never out of the column.
-    let cy = head.label.y + head.label.height / 2
+    let cy = head.bar ? head.strip + HEADER_TARGET / 2 : head.label.y + head.label.height / 2
     for (const words of [place.caption, head.value]) if (words && boxesOverlap(box(cx, cy, HEADER_TARGET, HEADER_TARGET), words)) cy = Math.max(place.y + HEADER_TARGET / 2, words.y - HEADER_TARGET / 2)
     const hit = box(cx, cy, HEADER_TARGET, HEADER_TARGET)
-    return { id: 'color:' + c.key, primitive: 'look', anchor: { kind: 'lane', id: c.key }, hit, group: name,
+    return inHeader(name, place, head, { id: 'color:' + c.key, primitive: 'look', hit,
       state: { value: c.now, sentence: c.sentence }, label: name + ' color: ' + now + '. Press for ' + (next && next !== 'none' ? next : 'its own color') + '.',
-      hint: 'Change color (now: ' + now + ')', hintAt: { x: hit.x + hit.width / 2, y: head.below },
-      hintBounds: { left: place.x + 4, right: place.x + (family === 'lanes' ? Math.min(LANE_WIDTH, place.width) : place.width) - 4 },
-      look: { shape: 'badge', icon: 'color', swatch: c.swatch }, gestures: { tap: [c.edit as WorkshopEdit] } }
+      hint: 'Change color (now: ' + now + ')',
+      look: { shape: 'badge', icon: 'color', swatch: c.swatch }, gestures: { tap: [c.edit as WorkshopEdit] } })
   }
   const colored = new Set<string>()
 
@@ -222,78 +233,71 @@ export function ruleControls(board: Workshop, layout: RuleControlsLayout | null 
       const limit = limitOf(board, lane)
       const warn = limit?.rule?.severity === 'warn'
       // A bin takes every card: it has no limit to show or change.
-      const binned = rules.some(item => item.kind === 'bin' && item.lane === lane.id)
-      const name = lane.label
+      const bin = rules.find(item => item.kind === 'bin' && item.lane === lane.id), binned = Boolean(bin)
+      const name = lane.label, count = held(board, lane.id), least = Math.max(1, count)
       const sentence = holdsSentence(name, limit?.max ?? null, warn)
-      const laneWidth = family === 'lanes' ? Math.min(LANE_WIDTH, place.width) : place.width
       // The header (laneHeader.ts), left to right and top to bottom, the same on every board: the name, then its color
       // button; under them the strip: the status toggle (a bin, "needs an amount"), − , the limit's value, + . The strip
       // and the slot are the layout's own, so a control never covers the name or the counter, at any width or zoom.
-      const head = headerOf(board, family, place)
+      const head = headerOf(board, family, place), laneWidth = head.wide
       // The strip runs to the column's right end (on a phone a stage's name takes only part of its width).
-      const T = HEADER_TARGET, stripY = head.strip + T / 2, right = Math.max(head.label.x + head.label.width + HEADER_SLOT, place.x + laneWidth - 6)
-      const hintAt = (hit: RuleControlBox) => ({ x: hit.x + hit.width / 2, y: head.below })
-      const hintBounds = { left: place.x + 4, right: place.x + laneWidth - 4 }
-      const header = (control: Omit<RuleControl, 'group' | 'hintAt'>) => out.push({ ...control, group: name, hintAt: hintAt(control.hit), hintBounds })
+      const T = HEADER_TARGET, stripY = head.strip + T / 2, right = Math.max(head.label.x + head.label.width + head.slot, place.x + laneWidth - 6)
+      const holds = { value: limit?.max ?? null, sentence, ...ruled(limit?.rule) }
+      const header = (control: Parameters<typeof inHeader>[3]) => out.push(inHeader(name, place, head, control))
       const color = colorOf(lane.id)
-      if (color) { out.push(color); colored.add(lane.id) }
+      if (color) { if (!head.bar) out.push(color); colored.add(lane.id) }
       if (family === 'lanes') {
         // A bin: the column archives what is dropped in it (a limit it had goes: a bin takes every card).
-        const bin = rules.find(item => item.kind === 'bin' && item.lane === lane.id)
-        header({ id: 'bin:' + lane.id, primitive: 'bin', anchor: { kind: 'lane', id: lane.id }, hit: box(head.label.x + T / 2, stripY, T, T), pressed: Boolean(bin),
-          state: { value: Boolean(bin), sentence: bin ? name + ' is a bin: it archives the cards dropped in it' : name + ' is not a bin', ...(bin && { ruleId: bin.id }) },
+        header({ id: 'bin:' + lane.id, primitive: 'bin', hit: box(head.label.x + T / 2, stripY, T, T), pressed: binned,
+          state: { value: binned, sentence: bin ? name + ' is a bin: it archives the cards dropped in it' : name + ' is not a bin', ...ruled(bin) },
           label: bin ? name + ' is a bin. Press to make it an ordinary column.' : 'Make ' + name + ' a bin that archives cards' + (limit ? ' (its limit goes)' : '') + '.',
-          look: { shape: 'badge', icon: 'bin', on: Boolean(bin) },
+          look: { shape: 'badge', icon: 'bin', on: binned },
           gestures: { tap: bin ? [{ kind: 'remove_rule', rule: bin.id }] : [...setLimit(board, lane, null), { kind: 'add_rule', rule: { kind: 'bin', lane: lane.id } }] } })
-      } else if (lane.role === 'won') {
-        // Won needs an amount on every pipeline (a built-in rule: pipeline.ts, and the board's "Won needs an amount" chip). Its
-        // padlock says so, locked on: a press could only add the same rule twice.
-        header({ id: 'gate:' + lane.id, primitive: 'gate', anchor: { kind: 'lane', id: lane.id }, hit: box(head.label.x + T / 2, stripY, T, T), pressed: true, disabled: true,
-          state: { value: true, sentence: name + ' needs an amount' },
-          label: name + ' needs an amount. Every pipeline asks a won deal for one, so this stays on.',
-          hint: 'Always needs an amount',
-          look: { shape: 'badge', icon: 'gate', on: true }, gestures: {} })
-      } else if (!lane.role) {
-        // A pipeline's stage: "needs an amount" (the only field its deals carry).
-        const gate = rules.find(item => item.kind === 'gate' && item.into === lane.id)
-        header({ id: 'gate:' + lane.id, primitive: 'gate', anchor: { kind: 'lane', id: lane.id }, hit: box(head.label.x + T / 2, stripY, T, T), pressed: Boolean(gate),
-          state: { value: Boolean(gate), sentence: gate ? name + ' needs an amount' : name + ' takes any deal', ...(gate && { ruleId: gate.id }) },
-          label: gate ? name + ' needs an amount. Press to let any deal in.' : 'Make ' + name + ' need an amount.',
-          look: { shape: 'badge', icon: 'gate', on: Boolean(gate) },
-          gestures: { tap: gate ? [{ kind: 'remove_rule', rule: gate.id }] : [{ kind: 'add_rule', rule: { kind: 'gate', into: lane.id, needs: ['amount'] } }] } })
+        // In a strip that holds both, the color button comes after the status toggle, as it stands.
+        if (color && head.bar) out.push(color)
+      } else if (lane.role === 'won' || !lane.role) {
+        // A pipeline's stage: "needs an amount" (the only field its deals carry). Won needs one on every pipeline (a built-in
+        // rule: pipeline.ts, and the board's "Won needs an amount" chip): its padlock says so, locked on, since a press could
+        // only add the same rule twice.
+        const won = Boolean(lane.role), gate = won ? undefined : rules.find(item => item.kind === 'gate' && item.into === lane.id), on = won || Boolean(gate)
+        const needs = name + ' needs an amount'
+        header({ id: 'gate:' + lane.id, primitive: 'gate', hit: box(head.label.x + T / 2, stripY, T, T), pressed: on, ...(won && { disabled: true, hint: 'Always needs an amount' }),
+          state: { value: on, sentence: on ? needs : name + ' takes any deal', ...ruled(gate) },
+          label: won ? needs + '. Every pipeline asks a won deal for one, so this stays on.' : gate ? needs + '. Press to let any deal in.' : 'Make ' + name + ' need an amount.',
+          look: { shape: 'badge', icon: 'gate', on },
+          gestures: won ? {} : { tap: toggled(gate, { kind: 'gate', into: lane.id, needs: ['amount'] }) } })
       }
       const hold = limit?.rule ? [{ kind: 'set_rule', rule: limit.rule.id, severity: warn ? 'refuse' : 'warn' } as WorkshopEdit] : undefined
       // − and +: the limit a step at a time (a finger's way, and a pipeline's only way), either side of the value the header shows.
       // A column's own capacity (not a rule) never drops under what it holds; a rule's limit may (it moves no card).
-      const floor = limit && !limit.rule ? Math.max(1, held(board, lane.id)) : 1
+      const floor = limit && !limit.rule ? least : 1
       const minusMax = limit ? (limit.max <= 1 ? null : limit.max - 1) : null
-      const plusMax = limit ? Math.min(MAX_HOLD, limit.max + 1) : Math.max(1, held(board, lane.id))
+      const plusMax = limit ? Math.min(MAX_HOLD, limit.max + 1) : least
       // Where the header shows no value of its own (a pipeline's stage: its caption counts deals, not the limit), the strip
       // says it in a pill between − and +, so a step's effect is read off the board, not only heard.
       const noun = family === 'pipeline' ? 'deal' : 'card'
-      const readout = !head.value && !binned ? (limit ? 'limit ' + limit.max : 'no limit') : null
-      const readoutWidth = readout ? Math.max(T, chipWidth(readout, 1, false)) : 0
-      const readoutBox = readout ? box(right - T - HEADER_GAP - readoutWidth / 2, stripY, readoutWidth, T) : null
-      const minusX = head.value ? head.value.x - HEADER_GAP - T / 2 : readoutBox ? readoutBox.x - HEADER_GAP - T / 2 : right - T * 1.5 - HEADER_GAP
+      const readout = !head.value && !head.bar && !binned ? (limit ? 'limit ' + limit.max : 'no limit') : ''
+      const readoutWidth = Math.max(T, chipWidth(readout, 1, false)), readoutBox = readout ? box(right - T - HEADER_GAP - readoutWidth / 2, stripY, readoutWidth, T) : null
+      const minusX = (head.value ?? readoutBox ?? { x: right - T }).x - HEADER_GAP - T / 2
       // A column's own capacity at what it holds cannot step down: its − stays, unable, and says why (never a gap where − was).
-      const stuck = Boolean(limit && minusMax !== null && minusMax < floor)
-      if (limit && !binned) header({ id: 'capacity-minus:' + lane.id, primitive: 'capacity', anchor: { kind: 'lane', id: lane.id },
-        hit: box(minusX, stripY, T, T), state: { value: limit.max, sentence, ...(limit.rule && { ruleId: limit.rule.id }) },
+      const stuck = minusMax !== null && minusMax < floor
+      if (limit && !binned) header({ id: 'capacity-minus:' + lane.id, primitive: 'capacity',
+        hit: box(minusX, stripY, T, T), state: holds,
         ...(stuck ? {
           disabled: true,
-          label: name + ' holds ' + held(board, lane.id) + ' ' + noun + 's now, so its limit of ' + limit.max + ' cannot go lower. Move a ' + noun + ' out first.',
-          hint: 'Holds ' + held(board, lane.id) + ': cannot go lower',
+          label: name + ' holds ' + count + ' ' + noun + 's now, so its limit of ' + limit.max + ' cannot go lower. Move a ' + noun + ' out first.',
+          hint: 'Holds ' + count + ': cannot go lower',
           look: { shape: 'step', icon: 'minus', on: false }, gestures: {},
         } : {
           label: limit.max <= 1 ? 'Remove the limit on ' + name : name + ': hold one fewer ' + noun + ' (now ' + limit.max + ')',
           hint: limit.max <= 1 ? 'Remove the limit' : 'One fewer (now ' + limit.max + ')',
           look: { shape: 'step', icon: 'minus', on: true }, gestures: { tap: setLimit(board, lane, minusMax) },
         }) })
-      if (readout && readoutBox) header({ id: 'capacity-value:' + lane.id, primitive: 'capacity', anchor: { kind: 'lane', id: lane.id }, hit: readoutBox,
-        state: { value: limit?.max ?? null, sentence, ...(limit?.rule && { ruleId: limit.rule.id }) }, label: sentence,
+      if (readoutBox) header({ id: 'capacity-value:' + lane.id, primitive: 'capacity', hit: readoutBox,
+        state: holds, label: sentence,
         look: { shape: 'value', label: readout, on: Boolean(limit) }, gestures: {} })
-      if (!binned && (!limit || limit.max < MAX_HOLD)) header({ id: 'capacity-plus:' + lane.id, primitive: 'capacity', anchor: { kind: 'lane', id: lane.id },
-        hit: box(right - T / 2, stripY, T, T), state: { value: limit?.max ?? null, sentence, ...(limit?.rule && { ruleId: limit.rule.id }) },
+      if (!binned && (!limit || limit.max < MAX_HOLD)) header({ id: 'capacity-plus:' + lane.id, primitive: 'capacity',
+        hit: box(right - T / 2, stripY, T, T), state: holds,
         label: limit ? name + ': hold one more ' + noun + ' (now ' + limit.max + ')' : 'Give ' + name + ' a limit of ' + plusMax,
         hint: limit ? 'One more (now ' + limit.max + ')' : 'Give it a limit of ' + plusMax,
         look: { shape: 'step', icon: 'plus', on: Boolean(limit) }, gestures: { tap: setLimit(board, lane, plusMax), ...(hold && { hold }) } })
@@ -303,7 +307,7 @@ export function ruleControls(board: Workshop, layout: RuleControlsLayout | null 
         // dragged from there by whole slots: never off the board, and a drag up from it is never read as one off the foot.
         const at = (max: number) => place.y + TOP + max * ROW - 6
         const foot = place.y + place.height
-        const y = Math.min(limit ? at(limit.max) : foot - 8 * k, foot - 8 * k)
+        const y = Math.min(limit ? at(limit.max) : Infinity, foot - 8 * k)
         const maxAt = (dy: number) => {
           const point = y + dy
           // Off the board takes the limit away: well past the foot, never one slot down (an arrow key's step), which adds a card.
@@ -314,20 +318,19 @@ export function ruleControls(board: Workshop, layout: RuleControlsLayout | null 
         const drag = ({ dy }: { dx: number; dy: number }) => {
           const max = maxAt(dy)
           // From no limit, a drag that stays at the column's foot changes nothing.
-          if (!limit && (max === null || max >= Math.max(1, held(board, lane.id)) + 1)) return []
+          if (!limit && (max === null || max >= least + 1)) return []
           return setLimit(board, lane, max)
         }
-        const pill = limit ? 'holds ' + limit.max : 'no limit'
         // The header's − , counter and + are the limit for the keyboard and a screen reader; this line is a pointer's way to
         // drag it, so it is not a second stop in Tab order, and its pill carries words only while it is dragged.
         out.push({ id: 'capacity:' + lane.id, primitive: 'capacity', anchor: { kind: 'lane', id: lane.id }, group: name, pointerOnly: true,
           // Its hit area stays inside the column (a wrapped row's next column starts just under its foot).
-          hit: box(place.x + laneWidth / 2, Math.min(y, foot - H / 2), Math.max(H * 2.4, 104 * k), H), state: { value: limit?.max ?? null, sentence, ...(limit?.rule && { ruleId: limit.rule.id }) },
+          hit: box(place.x + laneWidth / 2, Math.min(y, foot - H / 2), Math.max(H * 2.4, 104 * k), H), state: holds,
           label: sentence + '. Drag the line, or press the up and down arrows, to change it' + (limit ? '; Delete removes it' : '') + (hold ? '; Shift+Enter makes it ' + (warn ? 'refuse' : 'a warning only') : '') + '.',
-          look: { shape: 'line', label: pill, on: Boolean(limit), warn, x1: place.x + 6, x2: place.x + laneWidth - 6, y },
+          look: { shape: 'line', label: limit ? 'holds ' + limit.max : 'no limit', on: Boolean(limit), warn, x1: place.x + 6, x2: place.x + laneWidth - 6, y },
           gestures: {
             drag, step: ROW, axis: 'y',
-            preview: delta => { const max = maxAt(delta.dy); return max === null ? 'No limit' : 'holds ' + max },
+            preview: delta => { const max = maxAt(delta.dy); return max ? 'holds ' + max : 'No limit' },
             ...(hold && { hold }),
             ...(limit && { remove: setLimit(board, lane, null) }),
           } })
@@ -348,7 +351,7 @@ export function ruleControls(board: Workshop, layout: RuleControlsLayout | null 
         // On the seam itself: the middle of the gap between the two columns' cards, where its badge is when the board is not selected.
         const cx = (a.x + a.width + b.x) / 2
         out.push({ id: 'path:' + from.id + '>' + to.id, primitive: 'path', anchor: { kind: 'edge', id: from.id, to: to.id },
-          hit: box(cx, a.y + TOP + ROW / 2, H, H), pressed: oneWay, state: { value: oneWay, sentence: said, ...(path && { ruleId: path.id }) },
+          hit: box(cx, a.y + TOP + ROW / 2, H, H), pressed: oneWay, state: { value: oneWay, sentence: said, ...ruled(path) },
           label: oneWay ? said + '. Press to let cards move freely.' : 'Make cards in ' + from.label + ' go only to ' + to.label + '.',
           look: { shape: 'badge', icon: oneWay ? 'oneway' : 'twoway', on: oneWay }, gestures: { tap } })
       }
@@ -364,10 +367,10 @@ export function ruleControls(board: Workshop, layout: RuleControlsLayout | null 
       }
       // One column at a time.
       const step = rules.find(item => item.kind === 'path' && item.from === 'any' && item.noSkip)
-      rail({ id: 'path:any', primitive: 'path', anchor: { kind: 'board' }, pressed: Boolean(step), state: { value: Boolean(step), sentence: step ? 'Cards move one column at a time' : 'Cards may skip columns', ...(step && { ruleId: step.id }) },
+      rail({ id: 'path:any', primitive: 'path', pressed: Boolean(step), state: { value: Boolean(step), sentence: step ? 'Cards move one column at a time' : 'Cards may skip columns', ...ruled(step) },
         label: step ? 'Cards move one column at a time. Press to let them skip columns.' : 'Make cards move one column at a time.',
         look: { label: 'One column at a time', icon: 'step', on: Boolean(step) },
-        gestures: { tap: step ? [{ kind: 'remove_rule', rule: step.id }] : [{ kind: 'add_rule', rule: { kind: 'path', from: 'any', noSkip: true } }] } })
+        gestures: { tap: toggled(step, { kind: 'path', from: 'any', noSkip: true }) } })
       learnControls(board, rules, rail)
     }
   }
@@ -376,8 +379,9 @@ export function ruleControls(board: Workshop, layout: RuleControlsLayout | null 
     const noun = board.kind === 'hiring-plan' ? 'Hires' : 'Tasks'
     const snap = rules.find(item => item.kind === 'snap')
     const unit = snap?.unit as 'day' | 'week' | undefined
-    rail({ id: 'snap', primitive: 'snap', anchor: { kind: 'axis' }, state: { value: unit ?? null, sentence: unit ? noun + ' snap to whole ' + unit + 's' : noun + ' do not snap', ...(snap && { ruleId: snap.id }) },
-      label: (unit ? noun + ' snap to whole ' + unit + 's' : noun + ' do not snap') + '. Press for ' + (unit === 'day' ? 'whole weeks' : unit === 'week' ? 'no snap' : 'whole days') + '.',
+    const snaps = unit ? noun + ' snap to whole ' + unit + 's' : noun + ' do not snap'
+    rail({ id: 'snap', primitive: 'snap', anchor: { kind: 'axis' }, state: { value: unit ?? null, sentence: snaps, ...ruled(snap) },
+      label: snaps + '. Press for ' + (unit === 'day' ? 'whole weeks' : unit === 'week' ? 'no snap' : 'whole days') + '.',
       look: { label: 'Snap: ' + (unit === 'day' ? 'Day' : unit === 'week' ? 'Week' : 'Off'), icon: 'snap', on: Boolean(unit) },
       gestures: { tap: !snap ? [{ kind: 'add_rule', rule: { kind: 'snap', unit: 'day' } }] : unit === 'day' ? [{ kind: 'set_rule', rule: snap.id, unit: 'week' }] : [{ kind: 'remove_rule', rule: snap.id }] } })
     if (board.kind === 'launch-plan') {
@@ -385,15 +389,15 @@ export function ruleControls(board: Workshop, layout: RuleControlsLayout | null 
       const soft = line?.severity === 'warn'
       const word = board.launch?.name === 'go-live' ? 'Go-live' : 'Launch day'
       rail({ id: 'deadline', primitive: 'deadline', anchor: { kind: 'axis' },
-        state: { value: line ? (soft ? 'soft' : 'hard') : null, sentence: line ? word + ' is a ' + (soft ? 'soft' : 'hard') + ' line' : word + ' has no rule yet', ...(line && { ruleId: line.id }) },
+        state: { value: line ? (soft ? 'soft' : 'hard') : null, sentence: line ? word + ' is a ' + (soft ? 'soft' : 'hard') + ' line' : word + ' has no rule yet', ...ruled(line) },
         label: line ? word + ' is a ' + (soft ? 'soft' : 'hard') + ' line. Press to make it ' + (soft ? 'hard' : 'soft') + '.' : 'Make ' + word.toLowerCase() + ' a hard line.',
         look: { label: line ? (soft ? 'Soft line' : 'Hard line') : 'Line: none', icon: 'flag', on: Boolean(line), warn: soft },
         gestures: { tap: line ? [{ kind: 'set_rule', rule: line.id, severity: soft ? 'refuse' : 'warn' }] : [{ kind: 'add_rule', rule: { kind: 'deadline', at: 'launch' } }],
           ...(line && { remove: [{ kind: 'remove_rule', rule: line.id }] }) } })
       const cascade = rules.find(item => item.kind === 'cascade')
       const how = cascade?.onConflict as 'push' | 'stop' | undefined
-      rail({ id: 'cascade', primitive: 'cascade', anchor: { kind: 'board' },
-        state: { value: how ?? null, sentence: how ? 'A slip ' + (how === 'stop' ? 'stops at' : 'pushes') + ' the tasks that wait on it' : 'A slip does what the plan does by itself', ...(cascade && { ruleId: cascade.id }) },
+      rail({ id: 'cascade', primitive: 'cascade',
+        state: { value: how ?? null, sentence: how ? 'A slip ' + (how === 'stop' ? 'stops at' : 'pushes') + ' the tasks that wait on it' : 'A slip does what the plan does by itself', ...ruled(cascade) },
         label: (how ? 'A slip ' + (how === 'stop' ? 'stops at' : 'pushes') + ' what waits on it' : 'No rule for a slip') + '. Press for ' + (how === 'push' ? 'stop' : how === 'stop' ? 'no rule' : 'push') + '.',
         look: { label: 'A slip: ' + (how === 'push' ? 'pushes' : how === 'stop' ? 'stops' : 'no rule'), icon: 'push', on: Boolean(how) },
         gestures: { tap: !cascade ? [{ kind: 'add_rule', rule: { kind: 'cascade', onConflict: 'push' } }] : how === 'push' ? [{ kind: 'set_rule', rule: cascade.id, onConflict: 'stop' }] : [{ kind: 'remove_rule', rule: cascade.id }] } })
@@ -417,7 +421,7 @@ export function ruleControls(board: Workshop, layout: RuleControlsLayout | null 
       const set = (n: number | null): WorkshopEdit[] => n === max ? [] : n === null ? [{ kind: 'remove_rule', rule: depth!.id }]
         : depth ? [{ kind: 'set_rule', rule: depth.id, max: n } as WorkshopEdit] : [{ kind: 'add_rule', rule: { kind: 'depth', max: n } }]
       out.push({ id: 'depth', primitive: 'depth', anchor: { kind: 'board' }, hit: box(x, rungY, H, H),
-        state: { value: max, sentence: said(max), ...(depth && { ruleId: depth.id }) },
+        state: { value: max, sentence: said(max), ...ruled(depth) },
         label: said(max) + '. Drag the ladder, or press the up and down arrows, to change it' + (depth ? '; Delete removes it' : '') + '.',
         look: { shape: 'ladder', rungs: MAX_DEPTH, lit, on: Boolean(depth), y: top, x1: x, rungGap: gap, label: max === null ? 'any depth' : max + (max === 1 ? ' level' : ' levels') },
         gestures: { drag: ({ dy }) => set(depthAt(dy)), preview: ({ dy }) => said(depthAt(dy)), step: gap, axis: 'y', ...(depth && { remove: set(null) }) } })
@@ -427,23 +431,23 @@ export function ruleControls(board: Workshop, layout: RuleControlsLayout | null 
     const most = children ? children.max as number : null
     const kids = Math.max(1, ...board.cards.map(card => board.cards.filter(item => item.parentId === card.id).length))
     const said = most === null ? 'A card holds any number under it' : 'A card holds at most ' + most + ' under it'
-    rail({ id: 'children', primitive: 'children', anchor: { kind: 'board' }, pressed: Boolean(children), state: { value: most, sentence: said, ...(children && { ruleId: children.id }) },
+    rail({ id: 'children', primitive: 'children', pressed: Boolean(children), state: { value: most, sentence: said, ...ruled(children) },
       label: said + '. Press to ' + (children ? 'remove the limit.' : 'give cards a limit of ' + Math.min(MAX_CHILDREN, Math.max(kids, 3)) + '.'),
       look: { label: most === null ? 'Holds: any' : 'Holds ' + most, icon: 'holds', on: Boolean(children) },
-      gestures: { tap: children ? [{ kind: 'remove_rule', rule: children.id }] : [{ kind: 'add_rule', rule: { kind: 'children', max: Math.min(MAX_CHILDREN, Math.max(kids, 3)) } }] } })
-    if (children) rail({ id: 'children-minus', primitive: 'children', anchor: { kind: 'board' }, state: { value: most, sentence: said },
+      gestures: { tap: toggled(children, { kind: 'children', max: Math.min(MAX_CHILDREN, Math.max(kids, 3)) }) } })
+    if (children) rail({ id: 'children-minus', primitive: 'children', state: { value: most, sentence: said },
       label: most === null ? 'No limit on how many a card holds' : most <= 1 ? 'Remove the limit on how many a card holds' : 'A card holds one fewer',
       look: { shape: 'step', icon: 'minus', on: Boolean(children) },
       gestures: { tap: most! <= 1 ? [{ kind: 'remove_rule', rule: children.id }] : [{ kind: 'set_rule', rule: children.id, max: most! - 1 }] } })
-    if (children && most! < MAX_CHILDREN) rail({ id: 'children-plus', primitive: 'children', anchor: { kind: 'board' }, state: { value: most, sentence: said },
+    if (children && most! < MAX_CHILDREN) rail({ id: 'children-plus', primitive: 'children', state: { value: most, sentence: said },
       label: 'A card holds one more', look: { shape: 'step', icon: 'plus', on: true },
       gestures: { tap: [{ kind: 'set_rule', rule: children.id, max: most! + 1 }] } })
     if (layoutKind === 'clusters') {
       const drop = rules.find(item => item.kind === 'emptyDrop')
       const where = drop?.drop as 'new-pile' | 'unsorted' | undefined
       const tray = board.lanes[1]?.label ?? 'Unsorted'
-      rail({ id: 'empty-drop', primitive: 'emptyDrop', anchor: { kind: 'board' },
-        state: { value: where ?? null, sentence: where === 'unsorted' ? 'A card let go in empty space goes to ' + tray : 'A card let go in empty space starts a new pile', ...(drop && { ruleId: drop.id }) },
+      rail({ id: 'empty-drop', primitive: 'emptyDrop',
+        state: { value: where ?? null, sentence: where === 'unsorted' ? 'A card let go in empty space goes to ' + tray : 'A card let go in empty space starts a new pile', ...ruled(drop) },
         label: 'Where a card let go in empty space goes: ' + (where === 'unsorted' ? tray : where === 'new-pile' ? 'a new pile' : 'a new pile (no rule)') + '. Press to change it.',
         look: { label: 'Far drop: ' + (where === 'unsorted' ? tray : where === 'new-pile' ? 'new pile' : 'no rule'), icon: 'drop', on: Boolean(drop) },
         gestures: { tap: !drop ? [{ kind: 'add_rule', rule: { kind: 'emptyDrop', drop: 'unsorted' } }] : where === 'unsorted' ? [{ kind: 'set_rule', rule: drop.id, drop: 'new-pile' }] : [{ kind: 'remove_rule', rule: drop.id }] } })
@@ -454,15 +458,16 @@ export function ruleControls(board: Workshop, layout: RuleControlsLayout | null 
       const index = by ? choices.findIndex(choice => choice.id === by) : -1
       const next = choices[index + 1]
       const name = (id?: string) => choices.find(choice => choice.id === id)?.label ?? id ?? ''
-      rail({ id: 'rank', primitive: 'rank', anchor: { kind: 'board' },
-        state: { value: by ?? null, sentence: by ? 'Piles rank by ' + name(by) : 'Piles keep their order', ...(rank && { ruleId: rank.id }) },
-        label: (by ? 'Piles rank by ' + name(by) : 'Piles keep their order') + '. Press for ' + (next ? 'rank by ' + next.label : 'no ranking') + '.',
+      const said = by ? 'Piles rank by ' + name(by) : 'Piles keep their order'
+      rail({ id: 'rank', primitive: 'rank',
+        state: { value: by ?? null, sentence: said, ...ruled(rank) },
+        label: said + '. Press for ' + (next ? 'rank by ' + next.label : 'no ranking') + '.',
         look: { label: 'Rank: ' + (by ? name(by) : 'off'), icon: 'rank', on: Boolean(rank) },
         gestures: { tap: !rank ? [{ kind: 'add_rule', rule: { kind: 'rank', by: 'count' } }] : next ? [{ kind: 'set_rule', rule: rank.id, by: next.id }] : [{ kind: 'remove_rule', rule: rank.id }] } })
     }
   }
   // The board's look (appearance.ts): its chips on the rail; a column's color button not drawn in its header above stands beside its name here.
-  for (const c of chips) rail({ id: c.id, primitive: 'look', anchor: { kind: 'board' }, pressed: c.on, state: { value: c.on, sentence: c.label }, label: c.said, look: { label: c.label, on: c.on }, gestures: { tap: [c.edit as WorkshopEdit] } })
+  for (const c of chips) rail({ id: c.id, primitive: 'look', pressed: c.on, state: { value: c.on, sentence: c.label }, label: c.said, look: { label: c.label, on: c.on }, gestures: { tap: [c.edit as WorkshopEdit] } })
   for (const c of swatches) {
     if (colored.has(c.key)) continue
     const color = colorOf(c.key)
@@ -485,12 +490,12 @@ const roomSteps = [140, 280, 500, 1000]
  * how much room a written answer has (a press goes on to the next size). Only a rule the board has is shown: a reveal
  * names notes, and a write rule a card, that only chat or the host can name.
  */
-function learnControls(board: Workshop, rules: Rule[], rail: (control: Omit<RuleControl, 'hit' | 'look'> & { look: Omit<RuleControlLook, 'shape'> & { shape?: RuleControlLook['shape'] } }) => void) {
+function learnControls(board: Workshop, rules: Rule[], rail: (control: Omit<RuleControl, 'hit' | 'look' | 'anchor'> & { anchor?: RuleControl['anchor']; look: Omit<RuleControlLook, 'shape'> & { shape?: RuleControlLook['shape'] } }) => void) {
   const tally = rules.find(item => item.kind === 'tally')
   if (tally) {
     const show = String(tally.show), next = tallyOrder[(tallyOrder.indexOf(show) + 1) % tallyOrder.length]
     const now = tallyWords[show] ?? tallyWords['after-answer'], then = tallyWords[next]
-    rail({ id: 'tally', primitive: 'tally', anchor: { kind: 'board' }, pressed: tally.on !== false, state: { value: show, sentence: now.sentence, ruleId: tally.id },
+    rail({ id: 'tally', primitive: 'tally', pressed: tally.on !== false, state: { value: show, sentence: now.sentence, ruleId: tally.id },
       label: now.sentence + '. Press for: ' + then.sentence.toLowerCase() + '.', look: { label: now.chip, on: tally.on !== false },
       gestures: { tap: [{ kind: 'set_rule', rule: tally.id, show: next as 'after-answer' }] } })
   }
@@ -498,9 +503,10 @@ function learnControls(board: Workshop, rules: Rule[], rail: (control: Omit<Rule
   if (reveal) {
     const on = reveal.on !== false, count = ((reveal.notes as string[] | undefined) ?? []).length
     const notes = count === 1 ? 'One note' : count + ' notes'
-    rail({ id: 'reveal', primitive: 'reveal', anchor: { kind: 'board' }, pressed: on,
-      state: { value: on, sentence: on ? notes + ' stay hidden until you answer' : notes + ' show from the start', ruleId: reveal.id },
-      label: on ? notes + ' stay hidden until you answer. Press to show them from the start.' : notes + ' show from the start. Press to keep them hidden until an answer.',
+    const said = notes + (on ? ' stay hidden until you answer' : ' show from the start')
+    rail({ id: 'reveal', primitive: 'reveal', pressed: on,
+      state: { value: on, sentence: said, ruleId: reveal.id },
+      label: said + (on ? '. Press to show them from the start.' : '. Press to keep them hidden until an answer.'),
       look: { label: on ? 'Reveal after answer' : 'Reveal: off', on }, gestures: { tap: [{ kind: 'set_rule', rule: reveal.id, on: !on }] } })
   }
   for (const write of rules.filter(item => item.kind === 'write')) {

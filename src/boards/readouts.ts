@@ -8,7 +8,8 @@ import { dateName, offsetOf } from '../workshops/calendar'
 import { pipelineForecast } from '../workshops/pipeline'
 import { budgetOver, withBudgetTotal } from '../workshops/budget'
 import { money, moneyExact } from '../workshops/numbers'
-import { fitName } from '../workshops/laneHeader'
+import { fitName, fittingSize } from '../workshops/laneHeader'
+import { studioNotes } from '../workshops/studioLook'
 /**
  * The edits that turn `before` into `after` on a launch plan, pipeline or budget: what a canvas
  * change carries (change.edits) so a server applies it with applyWorkshopEdits to the board as it
@@ -99,16 +100,6 @@ export function launchLinkTargets(board: Workshop, cardId: string): string[] {
   return board.cards.filter(card => launchLinkRefusal(board, cardId, card.id) === null).map(card => card.id)
 }
 
-/** The largest size from `size` down to 11 at which `text` fits the box (an estimate; the engine wraps by measuring). */
-function fitText(text: string, size: number, width: number, height: number) {
-  for (let candidate = size; candidate > 11; candidate--) {
-    const perLine = Math.max(1, Math.floor(width / (candidate * 0.55)))
-    const lines = text.split('\n').reduce((count, line) => count + Math.max(1, Math.ceil(line.length / perLine)), 0)
-    if (lines * candidate * 1.3 <= height) return candidate
-  }
-  return Math.min(size, 11)
-}
-
 /**
  * A marker's outline (owner, 2026-12-16: "a rounded rect with a small caret at the bottom instead of a triangle"): a
  * rounded card filling its box, a small caret centred on its foot pointing down. The caret's point is the middle of the
@@ -124,7 +115,7 @@ export function markerPath(w: number, h: number): string {
 export function partNotes(parts: PartPlace[], board: Workshop, origin: { x: number; y: number }, style: WorkshopNoteStyle): NodeJSON[] {
   const ink = style.textColor ?? '#18302d', line = style.borderColor ?? '#667872'
   const size = style.fontSize ?? 14
-  return parts.map(drawn => {
+  const nodes = parts.map(drawn => {
     const shaped = appearanceLook(board.appearance, drawn.name, drawn)
     // Learn mode: headers in the course's display face and the era's ink, counters as accent pills (lessonLook).
     const look = style.lesson ? lessonLook(board.appearance, drawn.name, { ...drawn, ...shaped }, drawn.text ?? '') : shaped
@@ -178,8 +169,10 @@ export function partNotes(parts: PartPlace[], board: Workshop, origin: { x: numb
       ...(part.weight && { fontWeight: part.weight }), ...(effect && { filters: { vect: effect } }),
       // A marker is a card with a caret in a box a finger can hold: the whole box takes the pointer (native.ts hitBox).
       ...(part.marker && { hitBox: true }),
-      fontSize: fitted?.fontSize ?? fitText(text, part.fontSize ?? size, part.width - 12, part.height - 6) }, relationships: { associations: [] } }
+      fontSize: fitted?.fontSize ?? fittingSize(text, part.fontSize ?? size, part.width - 12, part.height - 6) }, relationships: { associations: [] } }
   })
+  if (board.look) studioNotes(nodes, parts, board, style, { box: roundedBox, fitName, cardEdge })
+  return nodes
 }
 
 /** What a screen reader calls a grip: launch day, a task's start or length, or the divider after a team. */

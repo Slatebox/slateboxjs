@@ -83,17 +83,19 @@ export function nameLines(text: string, size: number, width: number): number {
   return text.split('\n').reduce((count, line) => count + Math.max(1, Math.ceil(line.length / perLine)), 0)
 }
 
+/** The largest size from `size` down to 11 at which `text` fits the box (an estimate: the engine wraps by measuring). */
+export function fittingSize(text: string, size: number, width: number, height: number): number {
+  for (let candidate = size; candidate > 11; candidate--) if (nameLines(text, candidate, width) * candidate * 1.3 <= height) return candidate
+  return Math.min(size, 11)
+}
+
 /**
  * A name set in a box: the largest size from `size` down to 11 at which it fits, and at 11 the words that fit with an
  * ellipsis (the full name stays the note's name, so a screen reader and a tooltip still say all of it).
  */
 export function fitName(text: string, size: number, width: number, height: number): { text: string; fontSize: number } {
-  for (let candidate = size; candidate > 11; candidate--) {
-    const perLine = Math.max(1, Math.floor(width / (candidate * 0.55)))
-    const lines = text.split('\n').reduce((count, line) => count + Math.max(1, Math.ceil(line.length / perLine)), 0)
-    if (lines * candidate * 1.3 <= height) return { text, fontSize: candidate }
-  }
-  const fontSize = Math.min(size, 11)
+  const fontSize = fittingSize(text, size, width, height)
+  if (fontSize > 11) return { text, fontSize }
   const perLine = Math.max(1, Math.floor(width / (fontSize * 0.55)))
   const most = perLine * Math.max(1, Math.floor(height / (fontSize * 1.3)))
   if (text.length <= most) return { text, fontSize }

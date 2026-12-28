@@ -63,6 +63,7 @@ export default defineConfig({
     emptyOutDir: false,
     lib: {
       // workshop-rules: the launch plan's, pipeline's and budget's rules for a server (the browser takes them with the kits).
+      // workshop-look: the look a new board is made in (Workshop.look), read by the model, the kits and the controls.
       // boards: the business boards' kits (layout, board layer, Dragology specs), loaded only for a slate that holds one.
       // boards-nest: the nested boards' kit, loaded with boards only for a slate that holds a nested board.
       // boards-grid: the grid sheet's kit (and its QR encoder), loaded with boards only for a slate that holds a grid sheet.
@@ -82,7 +83,7 @@ export default defineConfig({
       // workshop-nest-plus: impact × effort, the reorg sandbox and goals & owners, plugged into the nested boards (loaded with them).
       // workshop-samples: the boards the library adds (catalogSamples), loaded only where a board is added.
       // workshop-behaviour: a board's rulebook, loaded only for a board that has rules (and by a server).
-      entry: { dragology: dragologyEntry, workshops: 'src/workshops/index.tsx', 'workshop-model': 'src/workshops/model.ts', 'workshop-rules': 'src/workshops/rules.ts', 'workshop-plans': 'src/workshops/plans.ts', 'workshop-nest': 'src/workshops/nest.ts', 'workshop-nest-plus': 'src/workshops/nestPlus.ts', 'workshop-grid': 'src/workshops/grid.ts', 'workshop-axis': 'src/workshops/axis.ts', 'workshop-learn': 'src/workshops/learnModel.ts', 'workshop-samples': 'src/workshops/samples.ts', catalog: 'src/workshops/catalog.ts', 'workshop-behaviour': 'src/workshops/behaviour.ts', 'workshop-mount': 'src/workshops/mount.ts', boards: 'src/boards/index.ts', 'boards-nest': 'src/boards/nest.ts', 'boards-grid': 'src/boards/grid.ts', 'boards-axis': 'src/boards/axis.ts', 'boards-still': 'src/boards/still.ts', 'workshop-controls': 'src/workshops/controls.ts', presence: 'src/core/AgentPresence.ts', suggestions: 'src/core/AgentSuggestions.ts' },
+      entry: { dragology: dragologyEntry, workshops: 'src/workshops/index.tsx', 'workshop-model': 'src/workshops/model.ts', 'workshop-look': 'src/workshops/studioLook.ts', 'workshop-rules': 'src/workshops/rules.ts', 'workshop-plans': 'src/workshops/plans.ts', 'workshop-nest': 'src/workshops/nest.ts', 'workshop-nest-plus': 'src/workshops/nestPlus.ts', 'workshop-grid': 'src/workshops/grid.ts', 'workshop-axis': 'src/workshops/axis.ts', 'workshop-learn': 'src/workshops/learnModel.ts', 'workshop-samples': 'src/workshops/samples.ts', catalog: 'src/workshops/catalog.ts', 'workshop-behaviour': 'src/workshops/behaviour.ts', 'workshop-mount': 'src/workshops/mount.ts', boards: 'src/boards/index.ts', 'boards-nest': 'src/boards/nest.ts', 'boards-grid': 'src/boards/grid.ts', 'boards-axis': 'src/boards/axis.ts', 'boards-still': 'src/boards/still.ts', 'workshop-controls': 'src/workshops/controls.ts', presence: 'src/core/AgentPresence.ts', suggestions: 'src/core/AgentSuggestions.ts' },
       formats: ['es', 'cjs'],
       fileName: (format, entry) => entry + (format === 'es' ? '.mjs' : '.cjs'),
     },

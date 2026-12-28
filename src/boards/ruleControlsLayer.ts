@@ -98,8 +98,7 @@ const round = (x: number, y: number, w: number, h: number, r: number) =>
 
 /** A control's hint: its own (an action: "Change color (now: own)"), or the first sentence of its label ("Make To do a bin that archives cards"), short enough to sit by it. */
 export function hintOf(control: RuleControl): string {
-  if (control.hint) return control.hint.length > 42 ? control.hint.slice(0, 41).replace(/\s+\S*$/, '') + '…' : control.hint
-  const first = control.label.split(/\.\s/)[0].replace(/\.$/, '').replace(/\s*\([^)]*\)/g, '')
+  const first = control.hint || control.label.split(/\.\s/)[0].replace(/\.$/, '').replace(/\s*\([^)]*\)/g, '')
   return first.length > 42 ? first.slice(0, 41).replace(/\s+\S*$/, '') + '…' : first
 }
 
@@ -120,18 +119,19 @@ function drawLook(control: RuleControl, offset: { dx: number; dy: number }, said
   const k = hit.height / 44
   const cx = hit.x + hit.width / 2, cy = hit.y + hit.height / 2
   const color = look.warn ? controlInk.warn : controlInk.line
+  const edge = look.on ? color : controlInk.offLine
   if (look.shape === 'line') {
     const y = (look.y ?? cy) + offset.dy
     g.appendChild(el('line', { x1: look.x1 ?? hit.x, x2: look.x2 ?? hit.x + hit.width, y1: y, y2: y, 'stroke-width': look.on ? 2.5 : 1.5, 'stroke-dasharray': look.on ? '8 5' : '3 5',
-      'stroke-linecap': 'round', ...(look.on ? {} : { opacity: 0.7 }) }, { stroke: look.on ? color : controlInk.offLine }))
+      'stroke-linecap': 'round', ...(look.on ? {} : { opacity: 0.7 }) }, { stroke: edge }))
     // A pointer-only line (its lane's header says the value) shows its grip alone at rest, and its words while dragged.
     const words = said ?? (control.pointerOnly ? '' : look.label ?? '')
     const w = words || busy ? Math.max(84 * k, (Math.max(words.length, busy ? 7 : 0) * 13 * 0.56 + 40) * k) : 40 * k, h = 26 * k
-    g.appendChild(el('path', { d: round(cx - w / 2, y - h / 2, w, h, h / 2), 'stroke-width': 1.5 }, { fill: look.on ? controlInk.off : controlInk.chip, stroke: look.on ? color : controlInk.offLine }))
+    g.appendChild(el('path', { d: round(cx - w / 2, y - h / 2, w, h, h / 2), 'stroke-width': 1.5 }, { fill: look.on ? controlInk.off : controlInk.chip, stroke: edge }))
     // The grip: up and down chevrons, a line to drag.
     g.appendChild(el('path', { d: `M${cx - w / 2 + 10 * k} ${y - 2 * k} l${4 * k} ${-4 * k} l${4 * k} ${4 * k} M${cx - w / 2 + 10 * k} ${y + 2 * k} l${4 * k} ${4 * k} l${4 * k} ${-4 * k}`,
       fill: 'none', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, { stroke: look.on ? color : controlInk.ink }))
-    if (words || busy) g.appendChild(text(cx + 8 * k, y + 4.5 * k, busy ? 'Saving…' : words, 13 * k, look.on ? controlInk.ink : controlInk.ink, 'middle', Boolean(look.on)))
+    if (words || busy) g.appendChild(text(cx + 8 * k, y + 4.5 * k, busy ? 'Saving…' : words, 13 * k, controlInk.ink, 'middle', Boolean(look.on)))
   } else if (look.shape === 'value') {
     // The limit's value between − and +: a pill of words, no button (the steps either side say it to a screen reader).
     const h = Math.min(30, hit.height - 8), y = cy - h / 2
@@ -147,7 +147,7 @@ function drawLook(control: RuleControl, offset: { dx: number; dy: number }, said
     g.appendChild(text(hit.x + (icon ? 32 : 14) * k, cy + 4.5 * k, busy ? 'Saving…' : look.label ?? '', 13 * k, ink, 'start', Boolean(look.on)))
   } else if (look.shape === 'badge' || look.shape === 'step') {
     const r = (look.shape === 'step' ? 13 : 15) * k
-    const filled = look.shape === 'badge' ? Boolean(look.on) : false
+    const filled = look.shape === 'badge' && Boolean(look.on)
     // Every round button reads as one: a solid ring (an off toggle is an outlined button, never a dashed placeholder), its glyph in ink.
     g.appendChild(el('circle', { cx, cy, r, 'stroke-width': 1.4 },
       { fill: look.swatch ?? (filled ? controlInk.on : controlInk.off), stroke: look.swatch ? controlInk.ink : filled ? controlInk.on : look.shape === 'step' && look.on ? color : controlInk.offLine }))
@@ -167,7 +167,7 @@ function drawLook(control: RuleControl, offset: { dx: number; dy: number }, said
     const bottom = top + (rungs - 1) * gap
     for (const side of [-10 * k, 10 * k]) g.appendChild(el('line', { x1: x + side, x2: x + side, y1: top - 6 * k, y2: bottom + 6 * k, 'stroke-width': 1.5 }, { stroke: controlInk.offLine }))
     for (let i = 0; i < rungs; i++) {
-      const on = i < lit && (look.on || offset.dy !== 0)
+      const on = i < lit && (look.on || offset.dy)
       g.appendChild(el('line', { x1: x - 10 * k, x2: x + 10 * k, y1: top + i * gap, y2: top + i * gap, 'stroke-width': on ? 3 : 1.5, 'stroke-linecap': 'round' }, { stroke: on ? color : controlInk.offLine }))
     }
     const y = top + (lit - 1) * gap
@@ -184,13 +184,8 @@ function drawLook(control: RuleControl, offset: { dx: number; dy: number }, said
 export function drawRuleControls(slate: unknown, boardId: string, controls: RuleControl[], options: RuleControlsLayerOptions = {}): RuleControlsLayer {
   const root: SVGSVGElement | undefined = (slate as { canvas?: { node?: SVGSVGElement } } | null)?.canvas?.node
   if (!root || typeof document === 'undefined') return { update() {}, remove() {} }
-  const group = document.createElementNS(svgNS, 'g') as SVGGElement
-  group.setAttribute('data-rule-controls', '')
-  group.setAttribute('data-board-scope', boardId)
-  group.setAttribute('role', 'group')
-  group.setAttribute('aria-label', 'How this board behaves: controls')
-  // Drawn for editing only: no picture of the slate (an export, a presentation's snapshot) carries a control or its hint.
-  group.setAttribute('data-export-never', '')
+  // `data-export-never`: drawn for editing only, so no picture of the slate (an export, a presentation's snapshot) carries a control or its hint.
+  const group = el('g', { 'data-rule-controls': '', 'data-board-scope': boardId, role: 'group', 'aria-label': 'How this board behaves: controls', 'data-export-never': '' }) as SVGGElement
   let current = controls
   let origin = options.origin ?? { x: 0, y: 0 }
   let gone = false
@@ -304,9 +299,7 @@ export function drawRuleControls(slate: unknown, boardId: string, controls: Rule
       if (hint && lines.length > 1) {
         // Each line its own tspan; a line keeps its trailing space, so the hint's words read whole (textContent).
         lines.forEach((line, i) => {
-          const span = document.createElementNS(svgNS, 'tspan')
-          span.setAttribute('x', String(hintX))
-          span.setAttribute('dy', String(i ? lineH : 0))
+          const span = el('tspan', { x: hintX, dy: i ? lineH : 0 })
           span.textContent = line
           hint.appendChild(span)
         })
@@ -413,8 +406,7 @@ export function drawRuleControls(slate: unknown, boardId: string, controls: Rule
       const key = event.key
       const { gestures } = control
       let edits: WorkshopEdit[] | undefined
-      if ((key === 'Enter' || key === ' ') && event.shiftKey && gestures.hold) edits = gestures.hold
-      else if (key === 'Enter' || key === ' ') edits = gestures.tap
+      if (key === 'Enter' || key === ' ') edits = (event.shiftKey && gestures.hold) || gestures.tap
       else if ((key === 'Delete' || key === 'Backspace') && gestures.remove) edits = gestures.remove
       else if (gestures.drag && gestures.step && /^Arrow(Up|Down|Left|Right)$/.test(key)) {
         const sign = key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1

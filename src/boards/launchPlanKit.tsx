@@ -19,6 +19,7 @@ import { overInk, tint } from './shared'
 import { brokenWaits } from '../workshops/schedule'
 import { handleLabel, launchLinkTargets, partNotes, workshopEditsBetween } from './readouts'
 import { HEADER_SLOT } from '../workshops/laneHeader'
+import { shortBars } from '../workshops/studioLook'
 
 const CRITICAL = '#c2410c'
 /** The grips on a dated plan's first day and a hiring plan's last week (a card id never starts with "_"). */
@@ -47,6 +48,8 @@ export interface LaunchGeometry {
   gridTop: number
   axisY: number
   bars: Map<string, { x: number; y: number; width: number; height: number }>
+  /** The names that stand beside their bars (a board in the studio look). */
+  beside?: ReturnType<typeof shortBars>
 }
 
 /** Where every note of a launch plan goes, in board coordinates. The native notes and Dragology both read it. */
@@ -127,7 +130,7 @@ export function launchLayout(board: Workshop, layout: WorkshopBoardLayout = {}):
   // A dated plan's two ends: its first day, and a hiring plan's last week (a launch plan ends at its line). A hiring plan on a phone is read-only.
   if (board.clock && !(hiring && narrow)) parts.push({ name: FIRST, x: x0 - 22, y: narrow ? 104 : 8, width: 44, height: 44 })
   if (hiring && !narrow) parts.push({ name: LAST, x: x0 + day * dayW - 22, y: 8, width: 44, height: 44 })
-  return { parts, width, height: y + 8, narrow, x0, dayW, gridTop, axisY, bars }
+  return { parts, width, height: y + 8, narrow, x0, dayW, gridTop, axisY, bars, ...(board.look && !narrow && !hiring && { beside: shortBars(parts, width) }) }
 }
 
 /** Fill in each lane's caption (the kit draws the words the model says). */
@@ -168,6 +171,7 @@ function paint(board: Workshop, state: BoardLayerState): LayerShape[] {
   const day = Math.round((g.width - (g.narrow ? 88 : g.x0 + 40)) / g.dayW)
   const clock = clockOf(board)
   const shapes: LayerShape[] = []
+  const say = (x: number, y: number, text: string, color: string, size: number, more?: Partial<Extract<LayerShape, { t: 'text' }>>) => shapes.push({ t: 'text', x, y, text, color, size, ...more })
   // Weekends, shaded where days are working days; then each freeze, hatched, with its name.
   if (clock?.workdays) for (let d = 0; d < day; d++) if (weekdayAt(clock.origin, d) === 6) {
     shapes.push({ t: 'rect', x: g.x0 + d * g.dayW, y: g.gridTop, w: 2 * g.dayW, h: g.height - 8 - g.gridTop, color: g.narrow ? layerInk.canvasTrack : layerInk.track, opacity: 0.7 })
@@ -178,7 +182,7 @@ function paint(board: Workshop, state: BoardLayerState): LayerShape[] {
     if (w <= 0) continue
     shapes.push({ t: 'rect', x, y: g.gridTop, w, h: g.height - 8 - g.gridTop, color: layerInk.refuse, opacity: 0.12 })
     for (let hx = x; hx < x + w; hx += 10) shapes.push({ t: 'line', x1: hx, y1: g.gridTop, x2: Math.min(x + w, hx + 10), y2: g.gridTop + 10, color: layerInk.refuse, width: 0.6 })
-    shapes.push({ t: 'text', x: x + 3, y: g.gridTop + 22, text: rule.label + ' · ' + shortDate(rule.start) + '–' + shortDate(rule.end), color: layerInk.refuse, size: 11, bold: true })
+    say(x + 3, g.gridTop + 22, rule.label + ' · ' + shortDate(rule.start) + '–' + shortDate(rule.end), layerInk.refuse, 11, { bold: true })
   }
   // The day grid, with a label at the start of each week (a dated plan: its Monday's date; a hiring plan: each month).
   for (let d = 0; d <= day; d++) {
@@ -188,7 +192,7 @@ function paint(board: Workshop, state: BoardLayerState): LayerShape[] {
     shapes.push({ t: 'line', x1: x, y1: g.gridTop, x2: x, y2: g.height - 8, color: g.narrow ? (week ? layerInk.canvasWeek : layerInk.canvasFaint) : week ? layerInk.week : layerInk.faint, width: week ? 1 : 0.5 })
     const month = hiring && clock && isoAt(clock.origin, d).slice(8) <= '07' && week
     const label = !clock ? (g.narrow ? 'W' : 'Week ') + (d / 7 + 1) : hiring ? (month ? shortDate(isoAt(clock.origin, d)).replace(/ \d+$/, '') : '') : shortDate(isoAt(clock.origin, d))
-    if (week && label && (!clock || hiring || g.dayW * 7 > 44)) shapes.push({ t: 'text', x: x + 3, y: g.axisY, text: label, color: layerInk.canvasInk, size: 12 })
+    if (week && label && (!clock || hiring || g.dayW * 7 > 44)) say(x + 3, g.axisY, label, layerInk.canvasInk, 12)
   }
   // What waits on what: elbows into each task, the critical ones in the critical colour. Click one to remove it. A wait
   // a task moved anyway breaks (it starts before what it waits on ends) is drawn broken, in red.
@@ -212,9 +216,7 @@ function paint(board: Workshop, state: BoardLayerState): LayerShape[] {
       const band = board.hiring!.bands.find(item => item.id === card.band)
       const x = box.x + box.width, end = g.x0 + day * g.dayW
       if (end > x) shapes.push({ t: 'rect', x, y: box.y + box.height / 2 - 3, w: end - x, h: 6, rx: 3, color: layerInk.bar, opacity: 0.45 })
-      shapes.push({ t: 'text', x: g.narrow ? 8 : Math.min(x + 6, end - 120), y: g.narrow ? box.y - 6 : box.y + box.height / 2 - 6,
-        text: (g.narrow ? card.label + ' · ' : '') + 'starts ' + shortDate(isoAt(clock!.origin, hireStarts(board, card.id))) + (band ? ' · ' + money(band.monthly, board.hiring!.currency) + '/mo' : '') + (mark ? ' · ' + mark : ''),
-        color: mark ? overInk.ink : layerInk.ink, size: 12, role: 'start-' + card.id })
+      say(g.narrow ? 8 : Math.min(x + 6, end - 120), g.narrow ? box.y - 6 : box.y + box.height / 2 - 6, (g.narrow ? card.label + ' · ' : '') + 'starts ' + shortDate(isoAt(clock!.origin, hireStarts(board, card.id))) + (band ? ' · ' + money(band.monthly, board.hiring!.currency) + '/mo' : '') + (mark ? ' · ' + mark : ''), mark ? overInk.ink : layerInk.ink, 12, { role: 'start-' + card.id })
       continue
     }
     // On a phone a task's words sit above its own bar, from its start, clear of its grips (beside the bar, within its
@@ -224,11 +226,12 @@ function paint(board: Workshop, state: BoardLayerState): LayerShape[] {
       const words = `${card.label} · ${card.duration}d` + (mark ? ' · moved anyway' : '')
       const wide = phoneWordsWidth(words, t.critical)
       const fromStart = box.x + 2 + wide <= g.width - 8
-      shapes.push({ t: 'text', x: fromStart ? box.x + 2 : Math.max(8 + wide, Math.min(g.width - 8, box.x + box.width)), anchor: fromStart ? 'start' : 'end', y: box.y - 7,
-        text: words, color: layerInk.canvasInk, size: 13, bold: t.critical, halo: layerInk.halo, role: 'words-' + card.id })
+      say(fromStart ? box.x + 2 : Math.max(8 + wide, Math.min(g.width - 8, box.x + box.width)), box.y - 7, words, layerInk.canvasInk, 13, { anchor: fromStart ? 'start' : 'end', bold: t.critical, halo: layerInk.halo, role: 'words-' + card.id })
     }
-    if (!t.critical) shapes.push({ t: 'text', x: box.x + box.width + (g.narrow ? 48 : 24), y: box.y + box.height / 2 + 4, text: '+' + t.slack + 'd', color: g.narrow ? layerInk.canvasInk : layerInk.ink, size: 12, role: 'slack-' + card.id })
-    if (mark && !g.narrow) shapes.push({ t: 'text', x: box.x + box.width + (t.critical ? 24 : 64), y: box.y + box.height / 2 + 4, text: mark, color: overInk.ink, size: 12, halo: layerInk.halo, role: 'mark-' + card.id })
+    const name = g.beside?.get('card-' + card.id), past = name?.past ?? 0
+    if (name) shapes.push({ ...name, color: layerInk.canvasInk, bold: t.critical, halo: layerInk.halo, role: 'words-' + card.id })
+    if (!t.critical) say(box.x + box.width + past + (g.narrow ? 48 : 24), box.y + box.height / 2 + 4, '+' + t.slack + 'd', g.narrow ? layerInk.canvasInk : layerInk.ink, 12, { role: 'slack-' + card.id })
+    if (mark && !g.narrow) say(box.x + box.width + past + (t.critical ? 24 : 64), box.y + box.height / 2 + 4, mark, overInk.ink, 12, { halo: layerInk.halo, role: 'mark-' + card.id })
   }
   // The plan's ends: its first day (a dated plan) and a hiring plan's last week, each a short bar on the grid's edge.
   if (clock && !(hiring && g.narrow)) shapes.push({ t: 'rect', x: g.x0 - 3, y: g.gridTop - 22, w: 6, h: 22, rx: 3, color: layerInk.ink, opacity: 0.7, role: 'edge-first' })
@@ -238,10 +241,10 @@ function paint(board: Workshop, state: BoardLayerState): LayerShape[] {
   if (state.boardFocused && clock) {
     // In the strip between the last row and what the board puts under it (its rules note, 16 below), so nothing covers them.
     const at = g.height + 2
-    shapes.push({ t: 'text', x: g.x0, y: at, text: 'Starts ' + dayWords(board, 0), color: layerInk.accept, size: 11, bold: true, anchor: 'start', role: 'span-start' })
+    say(g.x0, at, 'Starts ' + dayWords(board, 0), layerInk.accept, 11, { bold: true, anchor: 'start', role: 'span-start' })
     const end = hiring ? 'Ends ' + dayWords(board, board.hiring!.weeks * 7 - 1) : lineWord(board).charAt(0).toUpperCase() + lineWord(board).slice(1) + ' ' + dayWords(board, board.launch!.day)
     const ex = g.x0 + (hiring ? day : board.launch!.day) * g.dayW
-    shapes.push({ t: 'text', x: ex, y: at, text: end, color: hiring ? layerInk.ink : layerInk.launch, size: 11, bold: true, anchor: 'end', role: 'span-end' })
+    say(ex, at, end, hiring ? layerInk.ink : layerInk.launch, 11, { bold: true, anchor: 'end', role: 'span-end' })
   }
   // Each bar's two grips, above its bar: on the selected or hovered bar on a laptop, on every bar on a phone (a hiring plan's phone view is read-only).
   if (!(hiring && g.narrow)) for (const card of board.cards) {
@@ -259,17 +262,16 @@ function paint(board: Workshop, state: BoardLayerState): LayerShape[] {
     const months = runwayMonths(board)
     const floor = board.behaviour?.rules.find(rule => rule.on && rule.kind === 'deadline')
     const low = floor && floor.kind === 'deadline' && months < floor.floor!
-    shapes.push({ t: 'text', x: g.narrow ? 8 : g.x0, y: g.narrow ? 18 : 20, text: 'Runway with these hires: ' + runwayWords(months),
-      color: low || state.refused ? layerInk.refuse : layerInk.canvasInk, size: 14, bold: true, role: 'header' })
+    say(g.narrow ? 8 : g.x0, g.narrow ? 18 : 20, 'Runway with these hires: ' + runwayWords(months), low || state.refused ? layerInk.refuse : layerInk.canvasInk, 14, { bold: true, role: 'header' })
     const round = board.hiring!.funding
     if (round && round.day <= day) {
       const fx = g.x0 + round.day * g.dayW
       shapes.push({ t: 'line', x1: fx, y1: 26, x2: fx, y2: g.height - 8, color: layerInk.accept, width: 2, dash: '6 4' })
       if (!g.narrow) shapes.push({ t: 'rect', x: fx - 4, y: 26, w: 8, h: 18, rx: 4, color: layerInk.accept })
       // On the header's row, clear of the month labels and of the runway readout.
-      shapes.push({ t: 'text', x: Math.max(fx + 8, g.narrow ? 8 : g.x0 + 330), y: g.narrow ? 40 : 20, text: 'Round +' + money(round.amount, board.hiring!.currency) + ' · ' + shortDate(isoAt(clock!.origin, round.day)), color: layerInk.accept, size: 12, bold: true })
+      say(Math.max(fx + 8, g.narrow ? 8 : g.x0 + 330), g.narrow ? 40 : 20, 'Round +' + money(round.amount, board.hiring!.currency) + ' · ' + shortDate(isoAt(clock!.origin, round.day)), layerInk.accept, 12, { bold: true })
     }
-    if (g.narrow) shapes.push({ t: 'text', x: 8, y: 58, text: 'Read-only here: say a change in the chat.', color: layerInk.ink, size: 12 })
+    if (g.narrow) say(8, 58, 'Read-only here: say a change in the chat.', layerInk.ink, 12)
     if (state.clamp) {
       const part = g.parts.find(item => item.name === state.clamp!.name)
       if (part) shapes.push(...saidNear(g, shapes, state.clamp.text, part, state.view))
@@ -282,9 +284,7 @@ function paint(board: Workshop, state: BoardLayerState): LayerShape[] {
   shapes.push({ t: 'rect', x: lx - 4, y: g.narrow ? 112 : 26, w: 8, h: 18, rx: 4, color: layerInk.launch })
   const finish = launchFinish(board)
   const done = Math.max(0, ...[...times.values()].map(t => t.to))
-  shapes.push({ t: 'text', x: g.narrow ? 8 : g.x0, y: g.narrow ? 18 : 20,
-    text: clock ? 'Done ' + dayWords(board, Math.ceil(done) - 1) + ' · ' + lineWord(board) + ' ' + dayWords(board, board.launch!.day) : `Done day ${finish} · launch day ${board.launch!.day}`,
-    color: state.refused ? layerInk.refuse : layerInk.canvasInk, size: 14, bold: true, role: 'header' })
+  say(g.narrow ? 8 : g.x0, g.narrow ? 18 : 20, clock ? 'Done ' + dayWords(board, Math.ceil(done) - 1) + ' · ' + lineWord(board) + ' ' + dayWords(board, board.launch!.day) : `Done day ${finish} · launch day ${board.launch!.day}`, state.refused ? layerInk.refuse : layerInk.canvasInk, 14, { bold: true, role: 'header' })
   if (state.clamp) {
     const part = g.parts.find(item => item.name === state.clamp!.name)
     if (part) shapes.push(...saidNear(g, shapes, state.clamp.text, part, state.view))
