@@ -425,8 +425,10 @@ export function drawRuleControls(slate: unknown, boardId: string, controls: Rule
       current = next
       if (at) origin = at
       // A drag in progress keeps going on the control it began on, as long as it is still there.
-      if (held && !next.some(item => item.id === held!.control.id)) held = null
-      else if (held) held = { ...held, control: next.find(item => item.id === held!.control.id)! }
+      // (the same press, changed in place: its own listeners know it by identity)
+      const same = held && next.find(item => item.id === held!.control.id)
+      if (same) held!.control = same
+      else held = null
       render()
     },
     remove() {

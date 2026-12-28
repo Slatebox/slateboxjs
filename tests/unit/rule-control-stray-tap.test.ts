@@ -34,10 +34,10 @@ describe('rule controls under a finger', () => {
     document.body.appendChild(svg)
     const edits: string[] = []
     const controls = controlsOf('sales-pipeline')
-    drawRuleControls({ canvas: { node: svg } }, 'main', controls, { onRuleEdit: (_edits, sentence) => { edits.push(sentence); return true } })
+    const layer = drawRuleControls({ canvas: { node: svg } }, 'main', controls, { onRuleEdit: (_edits, sentence) => { edits.push(sentence); return true } })
     const plus = controls.find(control => control.id.startsWith('capacity-plus:') && control.gestures.tap?.length && !control.gestures.drag)!
     const item = svg.querySelector(`[data-rule-control="${plus.id}"]`)!
-    return { svg, edits, item, plus }
+    return { svg, edits, item, plus, controls, layer }
   }
 
   it('a tap changes the rule', async () => {
@@ -73,6 +73,22 @@ describe('rule controls under a finger', () => {
     window.dispatchEvent(pointer('pointerup', { x: 100, y: 100 }, 1))
     await Promise.resolve()
     expect(edits).toEqual([])
+    svg.remove()
+  })
+
+  it('a change that arrives during a press ends nothing: the press counts, and so does the next one', async () => {
+    const { svg, edits, item, plus, controls, layer } = setup()
+    const at = { x: 100, y: 100 }
+    item.dispatchEvent(pointer('pointerdown', at))
+    layer.update(controls.map(control => ({ ...control })))
+    window.dispatchEvent(pointer('pointerup', at))
+    await new Promise(resolve => setTimeout(resolve))
+    expect(edits).toHaveLength(1)
+    svg.querySelector(`[data-rule-control="${plus.id}"]`)!.dispatchEvent(pointer('pointerdown', at))
+    window.dispatchEvent(pointer('pointerup', at))
+    await new Promise(resolve => setTimeout(resolve))
+    expect(edits).toHaveLength(2)
+    layer.remove()
     svg.remove()
   })
 })

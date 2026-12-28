@@ -120,6 +120,8 @@
 - What is typed in a note is kept when the next press is on another note, a line or a handle. Those presses are cancelled, since a
   drag may begin with them, so the text field kept its focus and stayed open, and its words reached nobody. Any press on the slate
   outside the field now closes it first (`Editor.startInline`). What a host puts around the slate goes by the browser's own focus.
+- A change to a board that arrived while one of its rule controls was pressed left every control on that board dead until it was drawn anew.
+  The press now goes on with the control as it stands.
 - An `update_nodes` that gives a note another size and place at once (a photo put in a circle) puts it there at once. Its size
   used to change at the old corner and its place slid after it, so for a moment every page showed the note where it is not
   stored. A note that only moves still glides.
