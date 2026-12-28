@@ -476,6 +476,79 @@ describe("Editor", () => {
       elsewhere.remove();
     });
 
+    describe("a press elsewhere on the slate closes the box and saves its words", () => {
+      const press = (target: Element) => {
+        // As the canvas does: the press is cancelled, or kept to itself, so the box never loses its focus by it.
+        const stay = (ev: Event) => { ev.preventDefault(); ev.stopPropagation(); };
+        for (const type of ["pointerdown", "mousedown"]) {
+          target.addEventListener(type, stay, { once: true });
+          target.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));
+        }
+      };
+      const svgOf = (name: string) => group.ownerSVGElement!.appendChild(document.createElementNS("http://www.w3.org/2000/svg", name));
+
+      beforeEach(() => { mockNode.slate.element = document.body.appendChild(document.createElement("div")); mockNode.slate.element.append(group.ownerSVGElement!); });
+      afterEach(() => mockNode.slate.element.remove());
+
+      it("another note, a line, a handle, a control on the slate: once, and the box is closed before the press does its own work", () => {
+        const places: Record<string, Element> = {
+          "another note": svgOf("g"), "a line": svgOf("path"), "a handle": group.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "circle")),
+          "a control on the slate": mockNode.slate.element.appendChild(document.createElement("button")),
+        };
+        for (const [name, place] of Object.entries(places)) {
+          mockNode.options.text = "Initial";
+          broadcasts.length = 0;
+          const editor = new Editor(mockNode);
+          editor.startInline({ caret: "end", insert: " more" });
+          let openThen: boolean | null = null;
+          place.addEventListener("pointerdown", () => { openThen = editor.isInlineEditing(); }, { once: true });
+          press(place);
+          expect(openThen, name).toBe(false);
+          expect(broadcasts, name).toEqual([{ type: "onNodeTextChanged", data: { id: "node1", text: "Initial more" } }]);
+          expect(document.activeElement, name).not.toBe(group);
+          place.remove();
+        }
+      });
+
+      it("a press in the box leaves it open; once it is closed, no press is listened to any more", () => {
+        const editor = new Editor(mockNode);
+        const other = svgOf("g");
+        editor.startInline({ caret: "end", insert: "!" });
+        for (const inside of [box()!, box()!.appendChild(document.createElement("br"))]) press(inside);
+        expect(editor.isInlineEditing()).toBe(true);
+        expect(broadcasts).toEqual([]);
+        editor.cancelInline();
+        press(other);
+        expect(broadcasts).toEqual([]);
+        // and a second editor's box closes for the press on the first note, by itself
+        editor.startInline({ caret: "end", insert: "?" });
+        press(other);
+        expect(broadcasts.map((b: any) => b.data.text)).toEqual(["Initial?"]);
+      });
+
+      it("a button beside the slate that keeps the focus works on the note being written in: its box stays open", () => {
+        const editor = new Editor(mockNode);
+        editor.startInline({ caret: "end", insert: "!" });
+        const bold = document.body.appendChild(document.createElement("button"));
+        press(bold);
+        expect(editor.isInlineEditing()).toBe(true);
+        expect(broadcasts).toEqual([]);
+        key(box()!, "Escape");
+        expect(broadcasts.map((b: any) => b.data.text)).toEqual(["Initial!"]);
+        bold.remove();
+      });
+
+      it("a press beside a box left as it opened saves nothing over someone else's newer words", () => {
+        const editor = new Editor(mockNode);
+        editor.startInline();
+        mockNode.options.text = "Bo rewrote this";
+        press(svgOf("g"));
+        expect(editor.isInlineEditing()).toBe(false);
+        expect(broadcasts).toEqual([]);
+        expect(mockNode.options.text).toBe("Bo rewrote this");
+      });
+    });
+
     describe("a note whose words only invite writing (its policy's placeholderOf: a learner's reflection card)", () => {
       const PROMPT = "Write your answer here";
       const commits: any[] = [];

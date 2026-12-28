@@ -107,6 +107,8 @@ export class Editor {
   private _inlineDiv: HTMLDivElement | null = null;
   /** What a draft carries besides its words (see {@link draft}). */
   private _kept!: Pick<InlineDraft, "returnFocus" | "since">;
+  /** Stops listening for a press elsewhere on the slate (see startInline). */
+  private _unpress?: () => void;
 
   constructor(node: Node) {
     this.node = node;
@@ -153,7 +155,7 @@ export class Editor {
    * Start inline (on-canvas) text editing — Miro-style. Overlays a
    * contenteditable box exactly on the node (inside its group so it tracks
    * pan/zoom/position), pre-filled + all-selected. Enter commits, Shift+Enter
-   * inserts a newline, Escape and blur commit too: what was typed is never lost, and
+   * inserts a newline, Escape, blur and a press anywhere else on the slate commit too: what was typed is never lost, and
    * a box left as it opened saves nothing, whatever others did to the note meanwhile
    * (undo brings the old words back). Escape on an emptied box keeps the old words, and a
    * `fresh` note left empty with Escape goes away.
@@ -334,6 +336,13 @@ export class Editor {
     });
     div.addEventListener("keyup", (ev) => pressedHere.delete(ev.key));
     div.addEventListener("blur", () => finish(true));
+    // A press elsewhere on the slate saves too, before it does its own work: a note cancels it as a drag may begin with it
+    // (so do a line and a handle), the box keeps its focus, and its words would reach nobody. What a host puts around the
+    // slate goes by the browser's own rule: a button that keeps the focus works on the note being written in.
+    const board: HTMLElement = (node.slate as any)?.element ?? document.body;
+    const pressed = (ev: Event) => { if (!div.contains(ev.target as globalThis.Node)) finish(true); };
+    board.addEventListener("pointerdown", pressed, true);
+    this._unpress = () => board.removeEventListener("pointerdown", pressed, true);
     // A press inside the editor places the caret or selects text. It must not reach
     // the note underneath: there a press starts a drag, which re-stacks the note in
     // the DOM, and that blurs (and so closes) the editor the person just clicked into.
@@ -376,6 +385,7 @@ export class Editor {
     const fo = this._inlineFO;
     if (!fo) return;
     this._inlineFO = this._inlineDiv = null;
+    this._unpress?.();
     fo.remove();
     (this.node?.textElement as any)?.show?.();
   }
