@@ -278,14 +278,15 @@ export function applySlateOperations(
         // the note shows what it can; the package's value is on it, and saved
       }
     }
+    // Larger letters in the box of the smaller ones were drawn shrunk to fit it, until a reload grew the note: it grows now.
+    for (const pkg of batch.packages) if (/Text|size/.test(pkg.type)) engine.nodes?.one?.(pkg.data.id)?.fitHeightToText?.();
     const waiting = drawing(batch.created);
     return waiting.length ? Promise.allSettled(waiting.map((node: any) => node.ready)) : null;
   };
   const draw = (): Promise<void> => {
     let chain: Promise<unknown> | null = null;
     for (const batch of batches) {
-      if (chain) chain = chain.then(() => step(batch));
-      else chain = step(batch);
+      chain = chain ? chain.then(() => step(batch)) : step(batch);
     }
     return (chain ?? Promise.resolve()).then(() => undefined);
   };
