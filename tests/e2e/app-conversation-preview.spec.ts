@@ -69,7 +69,7 @@ const cleanUp = (page: Page) => removeTestGuest(page, guests.get(page) ?? null).
 
 async function ask(page: Page, message: string) {
   await messageBox(page).fill(message)
-  await button(page, 'Preview changes').click()
+  await button(page, 'Send').click()
   await expect(button(page, 'Keep changes')).toBeVisible({ timeout: 20000 })
 }
 
@@ -158,7 +158,7 @@ test('while a preview is being prepared the box says so and Cancel leaves it', a
         : new Promise((resolve, reject) => { (window as any).__release = () => call(name, ...args).then(resolve, reject) })
     })
     await conversation(page).getByLabel('Starter messages').getByRole('button', { name: 'Draw a flow', exact: true }).click()
-    await button(page, 'Preview changes').click()
+    await button(page, 'Send').click()
     await disabledFor(page, /Preparing the preview/)
     await expect(composer(page).getByRole('button', { name: 'Cancel', exact: true })).toBeVisible()
     await composer(page).getByRole('button', { name: 'Cancel', exact: true }).click()
@@ -223,7 +223,7 @@ test('a workshop proposal is marked as a preview on the canvas and the box waits
     await expect(messageBox(page)).toBeVisible({ timeout: 20000 })
     await pinned(page)
     await messageBox(page).fill('Add a card called Draft')
-    await button(page, 'Preview changes').click()
+    await button(page, 'Send').click()
     await expect(button(page, 'Keep changes')).toBeVisible({ timeout: 20000 })
     await expect(caption(page)).toBeVisible()
     await expect(caption(page)).toContainText('Preview')
@@ -382,7 +382,7 @@ for (const width of [1440, 390]) test(`${width}px: the largest preview is shown 
     // The server takes up to 24 steps in a typed brief: the largest preview there is.
     const steps = Array.from({ length: 24 }, (_, i) => 'Step ' + (i + 1) + ' reviews the intake form carefully')
     await messageBox(page).fill(steps.join(' → '))
-    await button(page, 'Preview changes').click()
+    await button(page, 'Send').click()
     await expect(button(page, 'Keep changes')).toBeVisible({ timeout: 30000 })
     await expect(previewNote(page, 'Step 1 reviews').first()).toBeVisible()
     await expect.poll(async () => (await view()).zoom).toBeGreaterThanOrEqual(Math.min(before.zoom, 0.6) - 0.01)

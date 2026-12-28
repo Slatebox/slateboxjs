@@ -32,7 +32,7 @@ async function keepFromChat(page: Page, message: string) {
   await dismissWelcome(page)
   const panel = await openConversation(page)
   await panel.getByRole('textbox').fill(message)
-  await panel.getByRole('button', { name: 'Preview changes', exact: true }).click()
+  await panel.getByRole('button', { name: 'Send', exact: true }).click()
   await expect(panel.getByRole('button', { name: 'Keep changes', exact: true })).toBeEnabled({ timeout: 30000 })
   await panel.getByRole('button', { name: 'Keep changes', exact: true }).click()
   await expect(page.locator('#slateCanvas [data-node-id^="column-"]').first()).toBeVisible({ timeout: 30000 })

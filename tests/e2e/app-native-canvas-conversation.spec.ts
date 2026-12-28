@@ -1,6 +1,6 @@
 import {expect,test,type Locator} from '@playwright/test'
 import {dismissWelcome, removeTestGuest, shareAs, userId} from './workshop-guests.shared'
-import {conversation, lane, messageBox, note, openConversation, starter, workshopReady} from './app-native-workshop.shared'
+import {conversation, lane, messageBox, note, openConversation, openTools, starter, workshopReady} from './app-native-workshop.shared'
 
 const origin=process.env.SLATEBOX_APP_URL || 'http://localhost:3000'
 const writable=['localhost','127.0.0.1','test.slatebox.com'].includes(new URL(origin).hostname)
@@ -27,7 +27,7 @@ for(const width of [1360,390]) test('a '+width+'px native drawing gains a route 
     if(await cookies.isVisible()) await cookies.click()
     const request='Intake → Review → Notify'
     await chat.getByRole('textbox').fill(request)
-    await chat.getByRole('button',{name:'Preview changes'}).click()
+    await chat.getByRole('button',{name:'Send', exact: true}).click()
     const keep=chat.getByRole('button',{name:'Keep changes'})
     await expect(keep).toBeVisible()
     expect((await read()).nodes).toEqual(original.nodes)
@@ -39,7 +39,7 @@ for(const width of [1360,390]) test('a '+width+'px native drawing gains a route 
     expect(nodes[0].relationships.associations[0].childId).toBe(nodes[1].options.id)
     expect(nodes[1].relationships.associations[0].childId).toBe(nodes[2].options.id)
     await chat.getByRole('button',{name:'Add interactive behavior'}).click()
-    await chat.getByRole('button',{name:'Preview changes'}).click()
+    await chat.getByRole('button',{name:'Send', exact: true}).click()
     await expect(keep).toBeVisible()
     await keep.click()
     // The route is added to the same slate. Its canvas now shows the drawing and, beside it, the playable route.
@@ -98,7 +98,7 @@ test('a drawing converted to a workshop shows both on one canvas and leaves its 
     await dismissWelcome(owner)
     const chat=owner.getByRole('complementary',{name:'Ask Slatebox'})
     await chat.getByRole('textbox').fill('Make a workshop with Pitches, Record on Friday and Archive, limit Record on Friday to one card')
-    await chat.getByRole('button',{name:'Preview changes'}).click()
+    await chat.getByRole('button',{name:'Send', exact: true}).click()
     await chat.getByRole('button',{name:'Keep changes'}).click()
     await workshopReady(owner)
     await expect(owner.getByRole('button',{name:/View drawing|Open workshop/})).toHaveCount(0)
@@ -138,6 +138,7 @@ test('a drawing converted to a workshop shows both on one canvas and leaves its 
         const ask=peer.getByRole('button',{name:'Ask Slatebox',exact:true})
         if(phone) { await reachable(ask); await ask.tap() }
         await expect(messageBox(peer)).toBeVisible()
+        await openTools(peer)
         await expect(starter(peer,/^Let .+ hold two cards$/)).toBeVisible()
         await expect(peer).toHaveURL(invite.href)
         await expect(peer.locator('#slateCanvas [data-node-id^="lane-"]')).toHaveCount(3)

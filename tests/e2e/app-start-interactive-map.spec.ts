@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { dismissWelcome, getSlate, removeTestGuest, shareAs, userId } from './workshop-guests.shared'
 import { exitWithEscape, expectLane, nextView, openPresenter } from './app-presenter.shared'
 import type { Workshop } from '../../src/workshops/model'
-import { conversation, dragCardNamed, messageBox, note, starter, workshopReady } from './app-native-workshop.shared'
+import { conversation, dragCardNamed, messageBox, note, openTools, starter, workshopReady } from './app-native-workshop.shared'
 import { askBox } from './ask-box.shared'
 
 const origin = new URL(process.env.SLATEBOX_APP_URL || 'http://localhost:3000')
@@ -47,11 +47,12 @@ test('create a private interactive map from Start, author a branch and share the
     const key = new URL(ownerUrl).pathname.split('/').pop()!
     const drawingChat = owner.getByRole('complementary', {name:'Ask Slatebox'})
     await askBox(drawingChat).fill('Make this interactive: Start → Next step')
-    await drawingChat.getByRole('button', {name:'Preview changes'}).click()
+    await drawingChat.getByRole('button', {name:'Send', exact: true}).click()
     await drawingChat.getByRole('button', {name:'Keep changes'}).click()
     // The same slate, on the same canvas, now carries the playable route beside its drawing.
     await workshopReady(owner)
     await expect(messageBox(owner)).toBeVisible()
+    await openTools(owner)
     await expect(starter(owner, /^Add Follow-up after /)).toBeVisible()
     await expect(owner.getByRole('button', {name:/View drawing|Open workshop|Play interactive route/})).toHaveCount(0)
     expect(owner.url()).toBe(ownerUrl)

@@ -180,7 +180,7 @@ test('a Keep in Ask Slatebox is drawn without a reload and is one step its perso
     await owner.getByRole('button', { name: 'Ask Slatebox' }).first().click()
     const chat = owner.getByRole('complementary', { name: 'Ask Slatebox' })
     await chat.getByRole('textbox').fill('Intake → Review → Notify')
-    await chat.getByRole('button', { name: 'Preview changes' }).click()
+    await chat.getByRole('button', { name: 'Send', exact: true }).click()
     await chat.getByRole('button', { name: 'Keep changes' }).click()
     await expect.poll(() => texts(owner), { timeout: 20000 }).toEqual(['Intake', 'Notify', 'Review', 'Welcome!'])
     // Drawn in place: the page was not reloaded.

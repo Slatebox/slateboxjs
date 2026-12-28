@@ -225,7 +225,7 @@ test.describe('editing a line already drawn', () => {
         if (!(await panel.isVisible().catch(() => false))) await page.getByRole('banner').getByRole('button', { name: 'Ask Slatebox', exact: true }).click()
         await expect(panel).toBeVisible()
         await askBox(panel).fill(words)
-        await panel.getByRole('button', { name: 'Preview changes' }).click()
+        await panel.getByRole('button', { name: 'Send', exact: true }).click()
         const keep = panel.getByRole('button', { name: 'Keep changes' })
         await expect(keep).toBeEnabled({ timeout: 30_000 })
         // Keeping reloads the canvas.

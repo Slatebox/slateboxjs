@@ -8,7 +8,7 @@ export async function previewLaneEdit(page:Page, message:string) {
   const chat = await openConversation(page)
   const input = chat.getByRole('textbox')
   await input.fill(message)
-  await chat.getByRole('button',{name:'Preview changes',exact:true}).click()
+  await chat.getByRole('button',{name:'Send',exact:true}).click()
   await expect(chat.getByRole('button',{name:'Keep changes'})).toBeEnabled()
 }
 export async function sendLaneEdit(page:Page, message:string) {
@@ -24,7 +24,7 @@ export async function sendLaneEdit(page:Page, message:string) {
 export async function expectRejectedLaneEdit(page:Page,message:string) {
   const chat=await openConversation(page)
   await chat.getByRole('textbox').fill(message)
-  await chat.getByRole('button',{name:'Preview changes',exact:true}).click()
+  await chat.getByRole('button',{name:'Send',exact:true}).click()
   // The reply names the card and the lane; the offer gives the rule's own reason.
   await expect(chat.getByText(/can’t move to .+ by this board’s rules\..*Move it anyway\?/).first()).toBeVisible()
   await expect(chat.locator('[data-move-anyway-rule]')).not.toBeEmpty()
@@ -32,5 +32,6 @@ export async function expectRejectedLaneEdit(page:Page,message:string) {
   await expect(chat.getByRole('button',{name:'Keep changes'})).toHaveCount(0)
   await chat.getByRole('button',{name:'Cancel',exact:true}).click()
   await expect(chat.getByRole('button',{name:'Move anyway'})).toHaveCount(0)
-  await expect(chat.getByText('stays where it was.')).toBeVisible()
+  // Said in the talk; a status line says it once more to a screen reader.
+  await expect(chat.getByRole('list',{name:'Conversation'}).getByText('stays where it was.')).toBeVisible()
 }

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { dismissWelcome, getSlate, removeTestGuest, userId } from './workshop-guests.shared'
-import { caption, conversation, messageBox, starter, workshopReady } from './app-native-workshop.shared'
+import { caption, conversation, messageBox, openTools, starter, workshopReady } from './app-native-workshop.shared'
 
 /**
  * A workshop slate's conversation in the running Meteor app: the slate's ordinary conversation,
@@ -45,10 +45,11 @@ test('the budget is changed by saying so: starters fill the message, a preview i
     // its own phrases ("What can this do?", last). (Restated: both joined the starters after this test was written.)
     await expect(offered).toHaveText(['Change this board', 'Move Third $200 to Customer calls', 'Let Unallocated hold two cards', 'Add a card called New idea to Unallocated', 'What can this do?'])
     // A starter fills the message and leaves the keyboard in it.
+    await openTools(page)
     await starter(page, 'Move Third $200 to Customer calls').click()
     await expect(messageBox(page)).toHaveValue('Move Third $200 to Customer calls')
     await expect(messageBox(page)).toBeFocused()
-    await chat.getByRole('button', { name: 'Preview changes', exact: true }).click()
+    await chat.getByRole('button', { name: 'Send', exact: true }).click()
     // The proposal is on the canvas and not saved; the reply says what it did, with the lane's whole name.
     await expect(chat.getByRole('log')).toContainText('Moved “Third $200” to “Customer calls · $50 per call”.')
     await expect(caption(page, 'calls')).toContainText('$400 · 8 customer calls')

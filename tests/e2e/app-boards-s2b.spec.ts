@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { encodeWorkshopFragment, releasePlan, type Workshop } from '../../src/workshops/model'
 import { dismissWelcome, removeTestGuest, userId } from './workshop-guests.shared'
-import { announced, conversation, messageBox, note, openConversation, resting, slateKey, starter, storedWorkshop, workshopReady, canvasUndo } from './app-native-workshop.shared'
+import { announced, conversation, messageBox, note, openConversation, resting, slateKey, openTools, starter, storedWorkshop, workshopReady, canvasUndo } from './app-native-workshop.shared'
 
 /**
  * Boards S2b (owner addenda, 2026-11-22) in the real Meteor app with the local engine:
@@ -83,7 +83,7 @@ async function addNote(page: Page, text: string) {
 }
 async function preview(page: Page, message: string, keep = true) {
   await messageBox(page).fill(message)
-  await conversation(page).getByRole('button', { name: 'Preview changes', exact: true }).click()
+  await conversation(page).getByRole('button', { name: 'Send', exact: true }).click()
   if (keep) await conversation(page).getByRole('button', { name: 'Keep changes', exact: true }).click({ timeout: 30000 })
 }
 
@@ -124,6 +124,7 @@ test.describe('a map, 1440 by 900', () => {
       await bar.getByRole('button', { name: 'Change this board' }).click()
       await expect(focusChip(page)).toContainText('Editing: Decision path')
       await expect(page.locator('#slateCanvas [data-node-id="handle-_link-option-b"]')).toBeVisible()
+      await openTools(page)
       await expect(starter(page, 'Remove the path from Option A')).toBeVisible()
 
       // A second page on the same slate sees each change live.
@@ -242,13 +243,14 @@ async function goLiveInFocus(page: Page) {
   await expect.poll(() => userId(page)).toBeTruthy()
   const panel = await openConversation(page)
   await panel.getByRole('textbox').fill('Add a customer go-live')
-  await panel.getByRole('button', { name: 'Preview changes', exact: true }).click()
+  await panel.getByRole('button', { name: 'Send', exact: true }).click()
   await panel.getByRole('button', { name: 'Keep changes', exact: true }).click({ timeout: 30000 })
   await expect(note(page, 'card-configure')).toBeVisible({ timeout: 60000 })
   await dismissWelcome(page)
   await workshopReady(page)
   await page.waitForTimeout(1500)
   await openConversation(page)
+  await openTools(page)
   await starter(page, 'Change this board').click()
   await expect(focusChip(page)).toContainText('Editing: Customer go-live')
   return (await userId(page))!
@@ -295,7 +297,7 @@ test.describe('a customer go-live in focus, 1440 by 900', () => {
 
       // Too short: refused in the board's sentence, with the earliest go-live that fits.
       await messageBox(page).fill('make this a 2-week plan')
-      await conversation(page).getByRole('button', { name: 'Preview changes', exact: true }).click()
+      await conversation(page).getByRole('button', { name: 'Send', exact: true }).click()
       await expect(conversation(page)).toContainText('The earliest go-live that fits is')
 
       // The go-live grip dragged a week earlier: one change; the header follows while it is held.

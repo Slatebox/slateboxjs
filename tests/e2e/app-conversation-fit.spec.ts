@@ -78,7 +78,7 @@ for (const [width, height] of [[1000, 800], [1280, 800], [1440, 900], [1920, 108
       const notice = await page.locator('.sb-cookie').boundingBox()
       expect(form!.y + form!.height).toBeLessThanOrEqual(notice!.y)
       // A click reaches it, and nothing on the page scrolls to make it: the panel's heading stays below the header.
-      await conversation(page).getByRole('button', { name: 'Preview changes', exact: true }).click({ timeout: 5000 })
+      await conversation(page).getByRole('button', { name: 'Send', exact: true }).click({ timeout: 5000 })
       await expect(keep(page)).toBeVisible({ timeout: 20000 })
       const header = await page.locator('.sb-board-toolbar').boundingBox()
       const heading = await conversation(page).getByRole('heading', { name: 'Ask Slatebox' }).boundingBox()

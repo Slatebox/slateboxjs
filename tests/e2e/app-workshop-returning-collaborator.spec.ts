@@ -97,7 +97,7 @@ test('a joined editor returns from My Slates across devices as the live title an
     const renamed = 'Evening harbor recording'
     const chat=conversation(owner)
     await chat.getByRole('textbox').fill('Rename map to '+renamed)
-    await chat.getByRole('button',{name:'Preview changes',exact:true}).click()
+    await chat.getByRole('button',{name:'Send',exact:true}).click()
     await chat.getByRole('button',{name:'Keep changes'}).click()
     await returning.goto(new URL('/login', origin).href)
     await returning.getByLabel('Email address').fill(email)

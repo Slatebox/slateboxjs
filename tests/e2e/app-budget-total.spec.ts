@@ -42,7 +42,7 @@ test.describe('a budget’s total at its envelope’s edges', () => {
       guest = (await userId(page))!
       const panel = await openConversation(page)
       await panel.getByRole('textbox').fill('Split a 1.2M budget across Product, Sales and Design; Product at least 300k; with Contractor 45k in Product, Hires 320k in Sales, Research panel 370k in Design')
-      await panel.getByRole('button', { name: 'Preview changes', exact: true }).click()
+      await panel.getByRole('button', { name: 'Send', exact: true }).click()
       await panel.getByRole('button', { name: 'Keep changes', exact: true }).click({ timeout: 30000 })
       await expect(note(page, 'column-design')).toBeVisible({ timeout: 60000 })
       const close = page.getByRole('complementary', { name: 'Ask Slatebox' }).getByRole('button', { name: /^Close/ })

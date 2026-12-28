@@ -343,7 +343,7 @@ test('the settings opened over a preview waiting for Keep only cover it: the pre
       if (!(await askPanel(page).count())) await askToggle(page).click()
       await expect(messageBox(page)).toBeVisible({ timeout: 20000 })
       await messageBox(page).fill('Welcome! → Next step')
-      await conversation(page).getByRole('button', { name: 'Preview changes', exact: true }).click()
+      await conversation(page).getByRole('button', { name: 'Send', exact: true }).click()
       const keep = conversation(page).getByRole('button', { name: 'Keep changes', exact: true })
       await expect(keep).toBeVisible({ timeout: 20000 })
       const previewed = page.locator('#slateCanvas [data-conversation-preview]')

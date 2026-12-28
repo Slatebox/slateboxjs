@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { openGuestCanvas } from "./app-host.shared";
 import { dismissWelcome, getSlate, removeTestGuest, userId } from "./workshop-guests.shared";
-import { conversation, messageBox, slateTitle, standing, starter, workshopReady } from "./app-native-workshop.shared";
+import { conversation, messageBox, slateTitle, standing, openTools, starter, workshopReady } from "./app-native-workshop.shared";
 import { addFirstNote, chooseEmptySlate, expectEmptySlate, studioOn } from "./start-door.shared";
 
 const appUrl = process.env.SLATEBOX_APP_URL || "http://localhost:3000";
@@ -77,6 +77,7 @@ test("legacy workshop links open a private slate and preserve native browser his
     // A map opens on the slate's canvas with the slate's own conversation, taking map edits.
     await workshopReady(page);
     await expect(messageBox(page)).toBeVisible();
+    await openTools(page);
     await expect(starter(page, "First upload → Preview 10 rows → Import clients")).toBeVisible();
     const map = await getSlate(page, new URL(mapUrl).pathname.split("/").pop()!);
     expect(map.userId).toBe(actor);
@@ -88,6 +89,7 @@ test("legacy workshop links open a private slate and preserve native browser his
     expect(lanesUrl).not.toBe(mapUrl);
     await workshopReady(page);
     await expect(messageBox(page)).toBeVisible();
+    await openTools(page);
     await expect(starter(page, "Add a column called Later")).toBeVisible();
     const lanes = await getSlate(page, new URL(lanesUrl).pathname.split("/").pop()!);
     expect(lanes.userId).toBe(actor);
@@ -99,11 +101,13 @@ test("legacy workshop links open a private slate and preserve native browser his
     await page.goBack();
     await expect(page).toHaveURL(mapUrl);
     await expect(messageBox(page)).toBeVisible();
+    await openTools(page);
     await expect(starter(page, "First upload → Preview 10 rows → Import clients")).toBeVisible();
     await expect(page.locator('#slateCanvas [data-node-id="lane-start"]')).toBeVisible();
     await page.goForward();
     await expect(page).toHaveURL(lanesUrl);
     await expect(messageBox(page)).toBeVisible();
+    await openTools(page);
     await expect(starter(page, "Add a column called Later")).toBeVisible();
     await expect(page.locator('#slateCanvas [data-node-id="lane-start"]')).toHaveCount(0);
     await expect.poll(() => userId(page)).toBe(actor);

@@ -186,9 +186,20 @@ export async function renameInPlace(page: Page, id: string, text: string) {
 
 /** The conversation's message box: the same one on a drawing, a workshop and a map. */
 export const messageBox = (page: Page) => askBox(conversation(page))
-/** A starter the conversation offers. What it offers says what the slate holds: steps on a map, lanes and cards on a workshop. */
+/**
+ * A starter the conversation offers, in the tray under the message box: openTools(page) first.
+ * What it offers says what the slate holds: steps on a map, lanes and cards on a workshop.
+ */
 export const starter = (page: Page, name: string | RegExp) =>
-  conversation(page).getByLabel('Starter messages').getByRole('button', { name, exact: typeof name === 'string' })
+  conversation(page).locator('[data-ask-tray]').getByRole('button', { name, exact: typeof name === 'string' })
+
+/** The app's starters stand under Tools (2026-12-27): opens that tray, or leaves it open. */
+export async function openTools(page: Page) {
+  const tools = conversation(page).getByRole('button', { name: 'Tools', exact: true })
+  await expect(tools).toBeVisible()
+  if (!await conversation(page).locator('[data-ask-tray]').isVisible()) await tools.click()
+  await expect(conversation(page).locator('[data-ask-tray]')).toBeVisible()
+}
 
 /** Pages whose conversation this test closed itself, until they next load. */
 const closedByTest = new WeakSet<Page>()
@@ -216,7 +227,7 @@ export async function openConversation(page: Page) {
 export async function previewWorkshopMessage(page: Page, message: string) {
   const panel = await openConversation(page)
   await panel.getByRole('textbox').fill(message)
-  await panel.getByRole('button', { name: 'Preview changes', exact: true }).click()
+  await panel.getByRole('button', { name: 'Send', exact: true }).click()
   await expect(panel.getByRole('button', { name: 'Keep changes', exact: true })).toBeEnabled()
   return panel
 }

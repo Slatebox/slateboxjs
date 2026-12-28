@@ -206,7 +206,7 @@ async function make(page: Page, board: Board, how: 'chat' | 'starter') {
   expect(loadsBoards(asked), 'a plain slate loads no board code').toBe(false)
   const panel = await openConversation(page)
   await panel.getByRole('textbox').fill(board.phrase)
-  await panel.getByRole('button', { name: 'Preview changes', exact: true }).click()
+  await panel.getByRole('button', { name: 'Send', exact: true }).click()
   await expect(panel.getByRole('button', { name: 'Keep changes', exact: true })).toBeEnabled({ timeout: 30000 })
   await expect(panel).toContainText(board.said.replace(/^Added /, 'Keep this to add '))
   // The preview is drawn on the canvas before anything is kept: by the board renderer itself (board polish), its notes

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { encodeWorkshopFragment, type Workshop } from '../../src/workshops/model'
 import { dismissWelcome, removeTestGuest, userId } from './workshop-guests.shared'
-import { closeConversation, conversation, finger, messageBox, note, openConversation, resting, slateKey, starter, storedWorkshop, workshopReady } from './app-native-workshop.shared'
+import { closeConversation, conversation, finger, messageBox, note, openConversation, resting, slateKey, openTools, starter, storedWorkshop, workshopReady } from './app-native-workshop.shared'
 import { deleteDisposableAccounts, disposableHost } from './app-cleanup.shared'
 
 /**
@@ -96,6 +96,7 @@ test.describe('desktop, 1440 by 900', () => {
       await expect(conversation(page)).toBeVisible()
       await expect(focusChip(page)).toContainText('Editing: Vendor choice')
       await expect.poll(() => focusedMark(page)).toBe(true)
+      await openTools(page)
       await expect(starter(page, 'Add a column called Blocked')).toBeVisible()
       await expect(starter(page, 'What else can this board do?')).toBeVisible()
       await expect(messageBox(page)).toHaveAttribute('placeholder', 'Add a column called Blocked')
@@ -119,7 +120,7 @@ test.describe('desktop, 1440 by 900', () => {
 
       // "add a column called Blocked": a preview, focus held while it waits, then Keep: five columns.
       await messageBox(page).fill('add a column called Blocked')
-      await conversation(page).getByRole('button', { name: 'Preview changes', exact: true }).click()
+      await conversation(page).getByRole('button', { name: 'Send', exact: true }).click()
       await expect(conversation(page).getByRole('button', { name: 'Keep changes', exact: true })).toBeEnabled()
       await expect(conversation(page).getByRole('button', { name: 'Stop editing this board' })).toBeDisabled()
       await expect(focusChip(page)).toContainText('Editing: Vendor choice')
@@ -131,6 +132,7 @@ test.describe('desktop, 1440 by 900', () => {
       await conversation(page).getByRole('button', { name: 'Stop editing this board' }).click()
       await expect(focusChip(page)).toHaveCount(0)
       await expect.poll(() => focusedMark(page)).toBe(false)
+      await openTools(page)
       await expect(starter(page, marker)).toBeVisible()
     } finally {
       await removeTestGuest(page, id)
@@ -143,14 +145,16 @@ test.describe('desktop, 1440 by 900', () => {
     try {
       id = (await open(page)).id
       await openConversation(page)
+      await openTools(page)
       await starter(page, marker).click()
       await expect(focusChip(page)).toContainText('Editing: Vendor choice')
       // What else can this board do? answers in place, from the board's own phrases.
+      await openTools(page)
       await starter(page, 'What else can this board do?').click()
       await expect(conversation(page).getByRole('log', { name: 'Conversation' })).toContainText('Here is what this board can do.')
       // A preview waiting keeps focus through a close; Discard, then close: focus is gone.
       await messageBox(page).fill('rename this to Vendor shortlist')
-      await conversation(page).getByRole('button', { name: 'Preview changes', exact: true }).click()
+      await conversation(page).getByRole('button', { name: 'Send', exact: true }).click()
       await expect(conversation(page).getByRole('button', { name: 'Keep changes', exact: true })).toBeEnabled()
       await conversation(page).getByRole('button', { name: 'Close conversation', exact: true }).click()
       await expect.poll(() => focusedMark(page)).toBe(true)

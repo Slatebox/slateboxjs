@@ -51,7 +51,7 @@ for (const board of boards) {
       if (board.chat) {
         const panel = await openConversation(page)
         await panel.getByRole('textbox').fill(board.chat)
-        await panel.getByRole('button', { name: 'Preview changes', exact: true }).click()
+        await panel.getByRole('button', { name: 'Send', exact: true }).click()
         await expect(panel.getByRole('button', { name: 'Keep changes', exact: true })).toBeEnabled({ timeout: 30000 })
         await panel.getByRole('button', { name: 'Keep changes', exact: true }).click()
         // Kept, the board is drawn on the slate (with or without a reload).

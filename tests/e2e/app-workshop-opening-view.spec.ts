@@ -120,11 +120,11 @@ test.describe('beside an open conversation on a wide screen', () => {
       await expect(chat).toBeVisible({ timeout: 20000 })
       await dismissWelcome(page)
       await chat.getByRole('textbox').fill('Intake → Review → Notify')
-      await chat.getByRole('button', { name: 'Preview changes' }).click()
+      await chat.getByRole('button', { name: 'Send', exact: true }).click()
       await chat.getByRole('button', { name: 'Keep changes' }).click()
       await expect(chat.getByLabel('Kept conversation')).toContainText('Intake → Review → Notify', { timeout: 20000 })
       await chat.getByRole('button', { name: 'Build a workshop', exact: true }).click()
-      await chat.getByRole('button', { name: 'Preview changes' }).click()
+      await chat.getByRole('button', { name: 'Send', exact: true }).click()
       await chat.getByRole('button', { name: 'Keep changes' }).click()
       await workshopReady(page)
       // Open it as a person coming back to it would.
