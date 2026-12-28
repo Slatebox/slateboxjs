@@ -11,6 +11,7 @@ import { threw } from "./DragPolicy";
 import { drawnFamily, loadFont } from "./FontLoader";
 import type { Node } from "./Node";
 import { contentNow } from "../design/link";
+import { hearIn } from "./hearIn";
 
 /** How an inline edit opens. With no options it is the rename gesture: all text selected. */
 export interface InlineEditOptions {
@@ -357,9 +358,7 @@ export class Editor {
       }
       if (due) finish(true);
     };
-    const presses = ["pointerdown", "pointermove", "pointerup"];
-    for (const type of presses) window.addEventListener(type, pressed, true);
-    this._unpress = () => { for (const type of presses) window.removeEventListener(type, pressed, true); };
+    this._unpress = hearIn(div, ["pointerdown", "pointermove", "pointerup"], pressed);
     // A press inside the editor places the caret or selects text. It must not reach
     // the note underneath: there a press starts a drag, which re-stacks the note in
     // the DOM, and that blurs (and so closes) the editor the person just clicked into.

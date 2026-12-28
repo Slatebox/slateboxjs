@@ -81,6 +81,7 @@ import {
   type NodeGovernance,
   type WorldPoint,
 } from "./DragPolicy";
+import { hearIn } from "./hearIn";
 
 
 /** Whether a note is an infographic's page: role backdrop, or role background with part page/backdrop or page/glow; or a design's page. */
@@ -500,7 +501,7 @@ export class Slate {
   private _othersChange = 0;
   /** The pointers pressed on this canvas whose gesture is one undo step (see setupUndoGestures). */
   private _undoPointers = new Set<number>();
-  private _undoGestures?: AbortController;
+  private _undoGestures?: () => void;
   private _destroyed: boolean = false;
   /** >0 while packages from the room or a document load are being applied (not the person's own edits). */
   private _applyingRemote = 0;
@@ -909,7 +910,7 @@ export class Slate {
     this.mediaInput?.destroy();
     this.contextMenu?.disable();
     this.multiSelection?.disable();
-    this._undoGestures?.abort();
+    this._undoGestures?.();
     this._undoPointers.clear();
     this.undoRedo?.clear();
     this.collab?.disconnect();
@@ -1176,26 +1177,20 @@ export class Slate {
    * recorded when the last pointer pressed on the canvas is let go.
    */
   private setupUndoGestures(): void {
-    if (typeof window === "undefined" || !this.element) return;
+    if (!this.element) return;
     const pointers = this._undoPointers;
-    const life = (this._undoGestures = new AbortController());
-    const heard = { capture: true, signal: life.signal };
-    window.addEventListener("pointerdown", (e) => {
-      const target = e.target as Element | null;
-      if (!target || !this.element?.contains(target) || pointers.has(e.pointerId)) return;
-      if (!pointers.size) this.undoRedo?.beginGesture?.();
-      pointers.add(e.pointerId);
-    }, heard);
-    for (const type of ["pointerup", "pointercancel", "blur", "visibilitychange"]) window.addEventListener(type, (e: any) => {
-      // The last pointer is let go, the page is hidden, or the window loses focus: its own blur only. A text field that closes
-      // under this very press loses focus as well, and that is heard here on its way.
-      const over = e.pointerId !== undefined
-        ? pointers.delete(e.pointerId) && !pointers.size
-        : pointers.size && (e.target === window || document.hidden);
-      if (!over) return;
-      pointers.clear();
-      this.undoRedo?.endGesture?.();
-    }, heard);
+    this._undoGestures = hearIn(this.element, ["pointerdown", "pointerup", "pointercancel", "blur", "visibilitychange"], (e) => {
+      if (e.type === "pointerdown") {
+        if (!this.element?.contains(e.target)) return;
+        if (!pointers.size) this.undoRedo?.beginGesture?.();
+        pointers.add(e.pointerId);
+      } else if (pointers.delete(e.pointerId) ? !pointers.size : pointers.size && (e.target === e.currentTarget || document.hidden)) {
+        // The last pointer is let go, the page is hidden, or the window loses focus: its own blur only. A text field that closes
+        // under this very press loses focus as well, and that is heard here on its way.
+        pointers.clear();
+        this.undoRedo?.endGesture?.();
+      }
+    });
   }
 
   /** Undo this person's last step on this slate. False when there was nothing to undo. */

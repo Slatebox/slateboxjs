@@ -243,3 +243,63 @@ test('moving the slate leaves the field open: the middle button, one finger, two
     await context.close()
   }
 })
+
+// A slate can live in a frame: a page of its own there, or drawn into the frame by the page around it. A press beside the
+// open field keeps the words, and the drag that follows is a step of its own.
+for (const how of ['its own page', 'drawn by the page around it']) test(`in a frame, ${how}: a press beside the open field keeps the words, and Undo takes them back`, async ({ page }) => {
+  // (a note in a frame drawn from outside takes no drag: the canvas hears those in its own page)
+  const own = how === 'its own page'
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.setViewportSize({ width: 1000, height: 800 })
+  await page.goto('/test.html')
+  await page.evaluate(async () => {
+    const frame = document.createElement('iframe')
+    frame.id = 'inner'
+    frame.src = '/test.html'
+    frame.style.cssText = 'position:fixed;left:50px;top:40px;width:800px;height:700px;border:0'
+    document.body.replaceChildren(frame)
+    await new Promise((resolve) => { frame.onload = resolve })
+  })
+  const inner = page.frames()[1]
+  const engine = own ? inner : page.mainFrame()
+  await engine.evaluate(async () => {
+    const { Slate } = await import('/src/index.ts' as any)
+    const doc = (document.querySelector('#inner') as HTMLIFrameElement | null)?.contentDocument ?? document
+    const host = doc.createElement('div')
+    host.id = 'board'
+    host.style.cssText = 'position:fixed;left:0;top:0;width:800px;height:700px;background:white'
+    doc.body.replaceChildren(host)
+    const board = new Slate(host, { viewPort: { originalWidth: 800, originalHeight: 700 }, showBirdsEye: false, showZoom: false, showMultiSelect: false });
+    (window as any).board = board
+    const notes = [['a', 60, 100], ['b', 420, 100]].map(([id, x, y]) => board.addNode({ id, x, y, width: 140, height: 80, text: `${id} before` }))
+    await Promise.all(notes.map((one) => one.ready))
+    await new Promise((resolve) => setTimeout(resolve, 700))
+  })
+  const slate = page.frameLocator('#inner')
+  const stands = () => engine.evaluate(() => JSON.parse((window as any).board.exportJSON()).nodes.map((n: any) => [n.options.text, Math.round(n.options.xPos)]))
+  const middle = async (id: string) => { const box = (await slate.locator(`g[data-node-id="${id}"]`).boundingBox())!; return [box.x + box.width / 2, box.y + box.height / 2] as const }
+  const start = await stands()
+  await page.mouse.dblclick(...await middle('a'))
+  await expect(slate.locator('.sb-inline-editor')).toBeFocused()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type('Typed in the frame')
+  const [x, y] = await middle('b')
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  if (own) await page.mouse.move(x + 90, y + 60, { steps: 8 })
+  await page.mouse.up()
+  await expect(slate.locator('.sb-inline-editor')).toHaveCount(0)
+  await page.waitForTimeout(600)
+  const typed = await stands()
+  expect(typed[0]).toEqual(['Typed in the frame', start[0][1]])
+  if (own) expect(typed[1][1], 'the drag moved the note').toBeGreaterThan(start[1][1] + 40)
+  const undo = () => engine.evaluate(() => (window as any).board.undo())
+  if (own) {
+    await undo()
+    expect(await stands(), 'the drag goes first, the words stay').toEqual([['Typed in the frame', start[0][1]], start[1]])
+  }
+  await undo()
+  expect(await stands(), 'then the words').toEqual(start)
+  expect(errors).toEqual([])
+})
