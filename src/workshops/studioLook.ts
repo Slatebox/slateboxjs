@@ -55,19 +55,45 @@ export function studioPaper(column: unknown, { cardEdge }: Pick<StudioTools, 'ca
 type Options = Record<string, any>
 
 /** A tray in one row: its heading's width, a card's width and the way from one card to the next, a row's height, its edge. */
-const MAP_TRAY_HEAD = 160, TRAY_HEAD = 200, TRAY_EDGE = 14, CARD_WIDTH = 208, CARD_STEP = 220, CARD_ROW = 88, TRAY_GAP = 16
+const MAP_TRAY_HEAD = 160, TRAY_HEAD = 200, TRAY_EDGE = 14, CARD_WIDTH = 208, CARD_STEP = 220, CARD_ROW = 88, TRAY_GAP = 16, MAP_STEP = 36, MAP_PITCH = 244
 const trayAcross = (width: number, head: number) => Math.max(1, Math.floor((width - head - 24) / CARD_STEP))
 
 /**
  * A board whose cards wait in a tray (a poll, a scale, a prediction, a flow to put together): the tray lies under the
  * columns as one row over their full width, its heading at its left, so every card has a short way up. Not for a ranking,
  * for fewer than three columns beside the tray, or where the columns still wrap without it (a phone): there the tray stays a column.
+ * On a phone (`perRow` 1) a map's steps lie one under the other instead, its pieces under them.
  * `least`: how many cards each column has room for, by its place on the board. `held`: how many it had when the card now in
  * the hand was picked up, so the tray stays where it is until that card is let go.
  */
-export function layUnder(board: Workshop, places: WorkshopLanePlace[], least: (index: number) => number, held?: number[]): void {
+export function layUnder(board: Workshop, places: WorkshopLanePlace[], least: (index: number) => number, held?: number[], perRow?: number): void {
   const at = board.lanes.findIndex(lane => lane.id === board.quiz?.tray), tray = places[at], over = places.filter(place => place !== tray)
   const map = board.lanes[0].station
+  /** A step's height with the cards it had when the one in the hand was picked up. */
+  const kept = (place: WorkshopLanePlace) => place.height + (held ? Math.max(1, held[places.indexOf(place)]) - Math.max(1, least(places.indexOf(place))) : 0) * CARD_ROW
+  if (map && perRow === 1) {
+    // A phone: one stage of the way under the other over the screen's width, the ways out of a choice side by side (so an
+    // arrow never runs through a step it doesn't lead to), the pieces last.
+    const stage = (place: WorkshopLanePlace) => place === tray ? 9 : place.column, stages = places.map(stage)
+    let y = 0
+    for (const now of [...new Set(stages)].sort((a, b) => a - b)) {
+      const side = places.filter((_, n) => stages[n] === now).sort((a, b) => a.row - b.row), width = side.length > 1 ? 165 : 342
+      let next = 0
+      side.forEach((place, i) => {
+        Object.assign(place, { x: i * 177, y, width })
+        next = Math.max(next, y + kept(place) + MAP_STEP)
+      })
+      y = next
+    }
+    places.forEach((place, n) => Object.assign(place, { column: Math.round(place.x / 177), row: [...new Set(stages)].filter(other => other < stages[n]).length }))
+    return
+  }
+  // A row of a map's steps is only as tall as its fullest step (without the look, as the fullest of the whole map).
+  if (map) [0, 1, 2].reduce((y, row) => {
+    const now = places.filter(place => place.row === row)
+    now.forEach(place => { place.y = y })
+    return y + Math.max(0, ...now.map(kept)) + MAP_STEP
+  }, 0)
   if (!tray || board.rank || over.length < 3 || !map && places.filter(place => !place.row).length < over.length) return
   const cards = (n: number) => n === at ? 1 : Math.max(1, least(n)), before = (n: number) => n === at || !held ? cards(n) : Math.max(1, held[n])
   const down = (place: WorkshopLanePlace, n: number) => place === tray ? 0 : map ? place.y + place.height + (before(n) - cards(n)) * CARD_ROW : 98 + before(n) * CARD_ROW
@@ -128,12 +154,17 @@ export function studioColumns(nodes: NodeJSON[], board: Workshop, places: Worksh
 function studioMap(nodes: NodeJSON[], board: Workshop, places: WorkshopLanePlace[], style: WorkshopNoteStyle, size: number, tools: StudioTools): void {
   const notes = new Map(nodes.map(({ options }) => [options.id, options as Options]))
   for (const { id, label } of board.lanes) {
-    const tray = places.find(place => place.laneId === id && place.head)
+    const place = places.find(item => item.laneId === id)!, tray = place.head && place, wider = tray ? 0 : place.width - MAP_PITCH
     const head = notes.get('lane-' + id)!, column = notes.get('column-' + id)!, rgb = channels(head.backgroundColor)
     if (!board.appearance?.palette && rgb) {
       Object.assign(column, { backgroundColor: hex(toWhite(rgb, 0.6)), borderColor: hex(toWhite(rgb, 0.1)), borderStyle: 'solid' })
       if (!board.appearance?.headers) head.borderWidth = 0
     }
+    if (wider) for (const o of [head, column, notes.get('caption-' + id)!, ...board.cards.filter(card => card.laneId === id).map(card => notes.get('card-' + card.id)!)]) {
+      o.width += wider
+      o.vectorPath = tools.box(o.width, o.height, (style.cornerRadius ?? 0) + (o === column && style.cornerRadius !== undefined ? 2 : 0))
+    }
+    if (wider) Object.assign(head, tools.fitName(label, size, head.width - 16, head.height - 14))
     if (tray) {
       Object.assign(head, { width: tray.head }, tools.fitName(label, size, tray.head! - 16, head.height - 8))
       head.vectorPath = tools.box(head.width, head.height, style.cornerRadius ?? 0)
@@ -169,13 +200,16 @@ export function studioNotes(nodes: NodeJSON[], parts: PartPlace[], board: Worksh
     if (wide) o.width = board.kind === 'pipeline' || board.kind === 'nest' ? Math.max(end - x, column.width - 2 * (x - column.x)) : end - x
     o.vectorPath = part.vectorPath ?? tools.box(o.width, o.height, corner)
     if (wide) for (const note of [{ o, part }, ...count]) if (!note.part.textXAlign) Object.assign(note.o, leftSet(note.o.width))
-    return width - 12 - (wide ? STUDIO_NAME_INSET : 0)
+    return board.kind === 'axis' ? columns[0].part.width - 180 : width - 12 - (wide ? STUDIO_NAME_INSET : 0)
   })
   const fit = (size: number) => heads.map(({ o }, i) => tools.fitName(o.name, size, rooms[i], o.height - 6))
   const size = Math.min(...fit(Math.min(...heads.map(({ part }) => part.fontSize ?? style.fontSize ?? 14))).map(name => name.fontSize))
   fit(size).forEach((name, i) => Object.assign(heads[i].o, name))
-  // A line's names and counts are one size, set from the left (the line's own count from the right).
-  if (board.kind === 'axis') for (const { o, part } of [...heads, ...counts]) Object.assign(o, { fontSize: size }, part.textXAlign !== 'right' && leftSet(o.width))
+  // A line's names and counts are one size: a name 20 from the left edge, its count 20 from the right one.
+  if (board.kind === 'axis') for (const { o, kind } of [...heads, ...counts]) {
+    const { xPos, width } = columns[0].o, name = kind === 'lane', w = name ? width - 160 : 136
+    Object.assign(o, leftSet(w), { fontSize: size, width: w, xPos: name ? xPos + 12 : xPos + width - 148, vectorPath: tools.box(w, o.height, corner) }, !name && { textXAlign: 'right', textInset: { right: STUDIO_NAME_INSET / w } })
+  }
   if (style.card && !style.cardDefault) return
   for (const { o, part } of of('card')) {
     if (part.line !== undefined || part.image) continue

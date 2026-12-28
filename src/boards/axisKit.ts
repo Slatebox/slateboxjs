@@ -16,6 +16,7 @@ import { tallyRule } from '../workshops/tally'
 import type { BoardLayerState, HandleResult, PartPlace, Workshop, WorkshopBoardKit, WorkshopBoardLayout, WorkshopCard, WorkshopEdit } from '../workshops/model'
 import type { DropTarget } from '../workshops/dropCues'
 import { createBoardLayer, layerInk, type LayerShape } from '../workshops/boardLayer'
+import { chromeTextWidth } from '../workshops/boardChrome'
 import { boardPalette, contrast, mix, readableOn } from '../workshops/appearance'
 import type { QuizCloseness } from '../workshops/quiz'
 import { markerPath, partNotes, workshopEditsBetween } from './readouts'
@@ -39,8 +40,8 @@ const LESSON_TYPE = 1.35
  * or keyed, chip by chip: a row of steppers for each would push its line off the phone).
  */
 const NARROW_LESSON_TYPE = 1.5
-/** How much larger a board's words and rows are: a lesson's, which a board in the studio look has too (its phone keeps the strip with its steppers). */
-const typeOf = (board: Workshop, { lesson, narrow }: WorkshopBoardLayout) => lesson && narrow ? NARROW_LESSON_TYPE : lesson || (board.look && !narrow) ? LESSON_TYPE : 1
+/** How much larger a board's words and rows are: a lesson's, which a board in the studio look has too. */
+const typeOf = (board: Workshop, { lesson, narrow }: WorkshopBoardLayout) => lesson || board.look ? (narrow ? NARROW_LESSON_TYPE : LESSON_TYPE) : 1
 
 /** The colors an axis board's layer draws in. */
 export interface AxisInk { ink: string; week: string; bar: string; faint: string; halo: string; bin: string; shift: string; close: Record<QuizCloseness, string> }
@@ -184,8 +185,9 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
   const answer = answerSet(board)
   const answers = board.cards.filter(card => answer.has(card.id))
   const steppers = !narrow || (lessonPhone && answers.length > 2) ? [] : answers
-  const trayTop = under + (steppers.length && steppers.length * 56 + 10)
-  parts.push({ name: 'column-' + line, x: 0, y: 0, width, height: (histTop && !below ? histTop + HIST_H + 28 : lineY + (studio ? 58 : 44)), fill: 'transparent', lineWidth: 0 })
+  // (in the studio look the first one lies on the line's own numbers, so the tray stays 16 under the line's paper)
+  const trayTop = under + (steppers.length && steppers.length * 56 + (studio ? -56 : 10))
+  parts.push({ name: 'column-' + line, x: 0, y: 0, width, height: (histTop && !below ? histTop + HIST_H + 28 : lineY + (studio ? r(54) - 16 : 44)), fill: 'transparent', lineWidth: 0 })
   parts.push({ name: 'lane-' + line, x: 8, y: 4, width: Math.min(r(360), width - 16), height: nameH - 8, text: board.lanes[0].label, fill: 'transparent', lineWidth: 0, fontSize: r(15) })
   // In learn mode the counter's pill keeps the board's right edge (partNotes fits a pill to its words).
   parts.push({ name: 'caption-' + line, x: width - 220, y: 4, width: 212, height: nameH - 8, text: axisRules.caption(board, line), fill: 'transparent', lineWidth: 0, fontSize: r(14), ...(t > 1 && { textXAlign: 'right' as const }) })
@@ -219,7 +221,7 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
       ...(axisLocked(board).has(card.id) && { fill: '#ece7da', ink: '#1d2b2a', borderStyle: 'dashed' as const }) })
   }
   steppers.forEach((card, i) => {
-    const top = under + i * 56
+    const top = under + i * 56 - (studio ? 56 : 0)
     parts.push({ name: 'handle-dec-' + card.id, x: 8, y: top, width: 44, height: 44 })
     parts.push({ name: 'handle-inc-' + card.id, x: width - 52, y: top, width: 44, height: 44 })
   })
@@ -366,14 +368,19 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
   const clear = (at: number, y: number) => markers.reduce((top, part) => at >= part.x - 4 && at <= part.x + part.width + 4 && top > part.y - 6 && top < part.y + part.height + 18 ? Math.min(top, part.y - 8) : top, y)
   // The line and its ticks.
   out.push({ t: 'line', x1: pad, y1: lineY, x2: width - pad, y2: lineY, color: ink.ink, width: 4, role: 'axis-line' })
-  for (const tick of axisTicks(board)) {
+  // (in the studio look every value is written, or every second or third one, so that none runs into the next on a phone)
+  const ticks = axisTicks(board), named = ticks.filter(tick => tick.major)
+  const every = board.look ? Math.ceil(fs(9) * Math.max(...named.map(tick => tick.text.length)) * (named.length - 1) / (width - 2 * pad)) : 1
+  for (const tick of ticks) {
     out.push({ t: 'line', x1: x(tick.at), y1: lineY - (tick.major ? 10 : 6), x2: x(tick.at), y2: lineY + (tick.major ? 10 : 6), color: ink.ink, width: tick.major ? 2 : 1 })
-    if (tick.major) out.push({ t: 'text', x: x(tick.at), y: lineY + fs(30) + 4, text: tick.text, color: ink.ink, size: state.layout?.narrow ? fs(12) : fs(15), anchor: 'middle', role: 'axis-tick' })
+    if (tick.major && !(named.indexOf(tick) % every)) out.push({ t: 'text', x: x(tick.at), y: lineY + fs(30) + 4, text: tick.text, color: ink.ink, size: fs(state.layout?.narrow ? 12 : 15), anchor: 'middle', role: 'axis-tick' })
   }
-  if (axis.labels) {
-    out.push({ t: 'text', x: pad, y: lineY - 18, text: axis.labels[0], color: ink.ink, size: fs(16), anchor: 'start', bold: true, role: 'axis-end' })
-    out.push({ t: 'text', x: width - pad, y: lineY - 18, text: axis.labels[1], color: ink.ink, size: fs(16), anchor: 'end', bold: true, role: 'axis-end' })
-  }
+  // (in the studio look the two ends share one size that fits the board, and where they would meet the left one stands a line higher)
+  const ends = board.look && axis.labels ? axis.labels.map(text => chromeTextWidth(text, 1, true)) : [0, 0], size = Math.min(fs(16), (width - 20) / Math.max(...ends))
+  axis.labels?.forEach((text, i) => {
+    const from = Math.min(pad, width - 10 - ends[i] * size), meet = !i && (ends[0] + ends[1]) * size + 24 > width - 2 * pad
+    out.push({ t: 'text', x: i ? width - from : from, y: lineY - 18 - (meet ? size * 1.25 : 0), text, color: ink.ink, size, anchor: i ? 'end' : 'start', bold: true, role: 'axis-end' })
+  })
   // Anchors: sourced marks shown from the start ("GPT-2: 1.5 billion").
   for (const anchor of axis.anchors ?? []) {
     out.push({ t: 'line', x1: x(anchor.at), y1: g.nameH + fs(22), x2: x(anchor.at), y2: lineY, color: ink.week, width: 2, dash: '5 5', role: 'axis-anchor' })

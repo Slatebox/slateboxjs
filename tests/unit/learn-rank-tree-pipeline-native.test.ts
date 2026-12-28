@@ -130,5 +130,16 @@ describe('a tray as one row under the columns, on a live slate', () => {
       expect(at()).toBe(tray)
     }
   })
+  it('a flow on a phone: a piece goes up into each step and back to the pieces under them', async () => {
+    const { slate, notes, policies } = teamSlate()
+    const board = validateWorkshop(studioBoard(catalogPreset('pipeline'))), tray = board.quiz!.tray, card = board.cards.find(item => item.laneId === tray)!.id
+    const view = attachWorkshop(slate, board, { origin: { x: 0, y: 0 }, layout: { lanesPerRow: 1 }, onChange: () => {} })
+    await view.whenDrawn()
+    const at = () => view.value.cards.find(item => item.id === card)!.laneId
+    for (const lane of board.lanes.filter(item => item.id !== tray && !board.cards.some(other => other.laneId === item.id))) for (const to of [lane.id, tray]) {
+      expect(dragTo(policies[0], notes, card, middleOf(notes, workshopNodeIds.column(to)))).toMatchObject({ accept: true })
+      await view.whenDrawn()
+      expect(at()).toBe(to)
+    }
+  })
 })
-

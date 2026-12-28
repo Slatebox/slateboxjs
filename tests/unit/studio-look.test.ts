@@ -4,13 +4,15 @@ import { catalog, catalogPreset } from '../../src/workshops/catalog'
 import { catalogSamples } from '../../src/workshops/samples'
 import '../../src/workshops/rules'
 import '../../src/workshops/behaviour'
-import { kitFor } from '../../src/boards'
-import { axisLayout } from '../../src/boards/axisKit'
+import { kitFor, partNotes } from '../../src/boards'
+import { workshopStyle } from '../../src/boards/still'
+import * as model from '../../src/workshops/model'
+import { axisLayout, paintAxis } from '../../src/boards/axisKit'
 import '../../src/boards/nest'
 import '../../src/boards/grid'
 import '../../src/boards/axis'
 import { ruleControls } from '../../src/workshops/controls'
-import { boardBadgeShapes, boardChromeLayout, boardLegend } from '../../src/workshops/boardChrome'
+import { boardBadgeShapes, boardChromeBox, boardChromeLayout, boardLegend, chromeTextWidth, chromeWrap } from '../../src/workshops/boardChrome'
 import { boxesOverlap, ruleControlsLayoutOf } from '../../src/workshops/laneHeader'
 
 // The studio look (Workshop.look): a heading as wide as its column with its count beside the name, cards in their
@@ -304,8 +306,27 @@ describe('the studio look on a line (a timeline, an estimate, a spectrum)', () =
       for (const card of now.cards) expect(ratio(notes.find(n => n.id === 'card-' + card.id)!.borderColor, papers[now.lanes.findIndex(lane => lane.id === card.laneId)])).toBeGreaterThanOrEqual(3)
     }
   })
-  it('a phone keeps its strip and its steppers', () => {
-    for (const id of lines) expect(axisLayout(made(preset(id)), { narrow: true, width: 390 })).toEqual({ ...axisLayout(preset(id), { narrow: true, width: 390 }), r: expect.any(Function) })
+  it('a phone has a lesson\'s strip: the same words, and the steppers a board of one or two answers has', () => {
+    for (const id of lines) {
+      const now = axisLayout(made(preset(id)), { narrow: true, width: 390 }), lesson = axisLayout(preset(id), { narrow: true, width: 390, lesson: true } as never)
+      const but = (parts: typeof now.parts) => parts.filter(part => !part.name.startsWith('column-'))
+      if (!now.histTop) expect(but(now.parts)).toEqual(but(lesson.parts))
+      expect(now.parts.filter(part => part.name.startsWith('handle-')).map(part => part.name)).toEqual(lesson.parts.filter(part => part.name.startsWith('handle-')).map(part => part.name))
+      const line = now.parts[0], tray = now.parts.find(part => part.name === 'column-tray')
+      if (tray) expect(line.y + line.height).toBeLessThanOrEqual(tray.y)
+    }
+  })
+  it('its values never run into each other, are evenly spaced, and a board without the mark writes them all', () => {
+    const said = (board: Workshop, layout: object) =>
+      (paintAxis(board, { layout } as never) as unknown as { role?: string; x: number; text: string; size: number }[]).filter(shape => shape.role === 'axis-tick')
+    for (const id of lines) for (const layout of [{ narrow: true, width: 390 }, { narrow: true, width: 320 }, {}]) {
+      const now = said(made(preset(id)), layout)
+      expect(now.length).toBeGreaterThan(1)
+      now.slice(1).forEach((tick, i) => expect(tick.x - now[i].x).toBeGreaterThan((chromeTextWidth(tick.text, tick.size, false) + chromeTextWidth(now[i].text, tick.size, false)) / 2))
+      const steps = now.slice(1).map((tick, i) => Math.round(tick.x - now[i].x))
+      expect(Math.max(...steps) - Math.min(...steps)).toBeLessThanOrEqual(1)
+    }
+    expect(said(preset('timeline'), { narrow: true, width: 390 }).length).toBe(11)
   })
   it('a lesson is laid out as before', () => {
     for (const id of lines) expect(JSON.stringify(axisLayout(made(preset(id)), { lesson: true } as never))).toBe(JSON.stringify(axisLayout(preset(id), { lesson: true } as never)))
@@ -402,3 +423,86 @@ describe('no sentence a person cannot read', () => {
   })
 })
 
+const maps = ids.filter(id => preset(id).lanes[0].station)
+const nativeNotes = (board: Workshop, layout: object) => (workshopToSlate(board, { native: true, style: base, layout } as never).nodes as { options: any }[]).map(node => node.options)
+describe('the look on a phone', () => {
+  const phone = (id: string, scale = 1) => {
+    const board = made(preset(id)), kit = board.kind ? kitFor(board.kind as never)! : null
+    const layout = kit ? { width: 342, narrow: true } : { lanesPerRow: 1 }, size = kit ? kit.places(board, layout as never) : workshopLanePlaces(board, { layout })
+    return { board, size, chrome: boardChromeLayout(board, { width: size.width, height: size.height }, { layout, narrow: true, room: 1952, scale } as never) }
+  }
+  const asks = ids.filter(id => preset(id).callout && !preset(id).lanes[0].station)
+  it('a question takes the width of the screen, not of the board on a laptop, and is not cut', () => {
+    expect(asks.length).toBeGreaterThan(5)
+    for (const id of asks) {
+      const { board, chrome } = phone(id), prompt = chrome.callout!.prompt, box = boardChromeBox(board, { width: phone(id).size.width, height: phone(id).size.height }, { narrow: true, room: 1952, scale: 1 } as never)
+      expect([id, box.width <= 360]).toEqual([id, true])
+      expect([id, prompt.join(' ')]).toEqual([id, (board.callout!.text ?? board.title).replace(/\s+/g, ' ')])
+    }
+  })
+  it('a board without the mark keeps the room it had', () => {
+    for (const id of asks) {
+      const board = preset(id), at = board.kind ? { width: 342, height: 400 } : workshopLanePlaces(board, { layout: { lanesPerRow: 1 } })
+      const chrome = boardChromeLayout(board, { width: at.width, height: at.height }, { narrow: true, room: 1952, scale: 1 } as never)
+      expect(chrome.callout!.prompt).toEqual(chromeWrap(board.callout!.text ?? board.title, 26, 636, 4))
+    }
+  })
+  it('the marker one has to place waits 16 under the line, the names and counts 20 from both edges, on a phone and a laptop', () => {
+    for (const id of ['estimate', 'spectrum', 'timeline']) for (const layout of [{ narrow: true, width: 342 }, {}]) {
+      const board = made(preset(id)), g = axisLayout(board, layout), [line, tray] = board.lanes.map(lane => g.parts.find(part => part.name === 'column-' + lane.id)!)
+      expect([id, tray.y - line.y - line.height]).toEqual([id, 16])
+      const notes = partNotes(g.parts, board, { x: 0, y: 0 }, base) as { options: any }[]
+      const at = (name: string) => notes.find(note => note.options.id === name)!.options
+      for (const lane of board.lanes) {
+        const paper = at('column-' + lane.id), name = at('lane-' + lane.id), count = at('caption-' + lane.id)
+        expect(name.xPos + name.width * name.textInset.left - paper.xPos).toBeCloseTo(20)
+        expect(paper.xPos + paper.width - (count.xPos + count.width - count.width * count.textInset.right)).toBeCloseTo(20)
+        expect(name.xPos + name.width).toBeLessThanOrEqual(count.xPos)
+      }
+    }
+  })
+  it('the words at the two ends of a line never read as one: apart on one line, or on two', () => {
+    const boxes = (labels: [string, string], layout: object) => {
+      const board = made(preset('spectrum')), width = axisLayout(board, layout).width
+      const ends = paintAxis({ ...board, axis: { ...board.axis!, labels } }, { layout } as never).filter(shape => (shape as any).role === 'axis-end') as any[]
+      return { width, ends: ends.map(({ x, y, text, size, anchor }) => { const w = chromeTextWidth(text, size, true); return { left: anchor === 'end' ? x - w : x, right: anchor === 'end' ? x : x + w, y, size } }) }
+    }
+    for (const labels of [['Not at all', 'Completely'], ['Not ready yet', 'Ready today'], ['I would rather wait for the next release', 'I would open it for everyone this week!!']] as [string, string][])
+      for (const layout of [{ narrow: true, width: 342 }, {}]) {
+        const { width, ends: [a, b] } = boxes(labels, layout)
+        expect(a.y === b.y ? b.left - a.right : a.size).toBeGreaterThanOrEqual(a.y === b.y ? 24 : 13)
+        if (a.y !== b.y) expect(Math.abs(a.y - b.y)).toBeGreaterThanOrEqual(a.size * 1.2)
+        expect(a.left).toBeGreaterThanOrEqual(8)
+        expect(b.right).toBeLessThanOrEqual(width - 8)
+      }
+  })
+  it('steps go one under the other, the ways out of a choice side by side, the pieces last, and no arrow runs through a step it does not lead to', () => {
+    for (const id of maps) {
+      const board = made(preset(id)), { places, width } = workshopLanePlaces(board, { layout: { lanesPerRow: 1 } }), at = (lane: string) => places.find(place => place.laneId === lane)!
+      expect([id, width <= 342]).toEqual([id, true])
+      if (board.quiz) expect(at(board.quiz.tray).y).toBe(Math.max(...places.map(place => place.y)))
+      for (const a of places) for (const b of places) if (a !== b) expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true)
+      for (const lane of board.lanes) for (const next of lane.station!.next) {
+        const a = at(lane.id), b = at(next)
+        for (let t = 0; t <= 1; t += 0.01) {
+          const x = (a.x + a.width / 2) * (1 - t) + (b.x + b.width / 2) * t, y = (a.y + a.height / 2) * (1 - t) + (b.y + b.height / 2) * t
+          for (const other of places) if (other !== a && other !== b) expect([id, lane.id, next, x > other.x && x < other.x + other.width && y > other.y && y < other.y + other.height]).toEqual([id, lane.id, next, false])
+        }
+      }
+      const notes = nativeNotes(board, { lanesPerRow: 1 })
+      for (const place of places) {
+        const paper = notes.find(n => n.id === 'column-' + place.laneId)!
+        for (const n of notes.filter(note => note.id === 'lane-' + place.laneId || board.cards.some(card => card.laneId === place.laneId && note.id === 'card-' + card.id))) {
+          expect(n.xPos).toBeGreaterThan(paper.xPos)
+          expect(n.xPos + n.width).toBeLessThan(paper.xPos + paper.width)
+          expect(n.fontSize).toBeGreaterThanOrEqual(14)
+        }
+      }
+      expect(workshopLanePlaces(preset(id), { layout: { lanesPerRow: 1 } })).toEqual(workshopLanePlaces(preset(id)))
+    }
+  })
+  it('a picture of a board gives its cards the paper the canvas gives them', () => {
+    expect(workshopStyle([], model as never).cardDefault).toBe(true)
+    expect(workshopStyle([{ options: { text: 'My note', backgroundColor: '#ffd1dc' } }], model as never).cardDefault).toBe(false)
+  })
+})

@@ -11,7 +11,9 @@
   the line and its tray. On a map each step stands on its heading's own pale paper, a flow's pieces are cards, and a row of steps is
   only as tall as its fullest step. Where cards wait in a tray beside three columns or more (a poll, a scale, a prediction, a flow),
   the tray lies under the columns as one row (`WorkshopLanePlace.head`: how wide its heading is). A rule beside the title stands
-  there whole or not at all. Every control is still there (the color button stands in the strip under the heading), and a board
+  there whole or not at all. On a phone a question and a name take the screen's own width, so no board is made small to fit its
+  question; a map's steps go one under the other with the ways out of a choice side by side; and a line writes as many of its values
+  as leave each other room, its two end words apart. Every control is still there (the color button stands in the strip under the heading), and a board
   without the mark is drawn as it was, note for note. The look loads with the rulebook: a host that draws a marked board loads
   `slateboxjs/workshops/behaviour` first, as for a board with rules, and a slate without a board never fetches it.
 - What a note is made of (`solid: { form }`: `glossy`, `glass`, `metal`, `glow`) is seen in `slateboxjs/solid/view` as soon as it is

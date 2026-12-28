@@ -273,14 +273,17 @@ export function boardChromeLayout(board: Workshop, size: { x?: number; y?: numbe
   const k = Math.min(CHROME_MAX_SCALE, Math.max(1, options.scale ?? 1))
   // Zoomed far out the chips would be specks: the board's name alone says which board it is. A line in the studio look (a
   // timeline, an estimate) shows how it is used by itself, so its rules are left to the rules panel and the chat.
-  const legend = k > CHROME_CHIPS_MAX_SCALE || options.lesson || (board.look && board.kind === 'axis') ? [] : boardLegend(board)
+  const legend = k > CHROME_CHIPS_MAX_SCALE || options.lesson || (board.kind === 'axis' && board.look) ? [] : boardLegend(board)
   // A learner's one instruction line is a size up (it is all the chrome says in learn mode).
   const base = options.lesson ? LESSON_TITLE : 18
   const titleSize = base * k, rowH = (options.lesson ? LESSON_TITLE + 12 : 30) * k
+  // The room for the name and the question. In the studio look on a phone it is the screen's own at full size (342 of 390
+  // points, the canvas keeps 24 free on each side), so a long question never makes the whole board small to fit it.
+  const phone = options.narrow && board.look, given = phone ? 342 : options.room ?? 0, least = phone ? 342 : 360
   // A name longer than its room is shortened to fit it (with "…"), so it never runs into the next board. On a phone at
   // full size the room is the board's own width (the screen's); zoomed out, and on a wider screen, the room the board keeps.
   const shorten = (name: string, scale: number) => {
-    const room = (options.narrow && scale <= 1 ? size.width : Math.max(size.width, options.room ?? 0)) - 4
+    const room = Math.max(size.width, options.narrow && !phone && scale <= 1 ? 0 : given) - 4
     if (chromeTextWidth(name, base * scale, true) <= room) return name
     const fits = Math.max(3, Math.floor(room / (base * scale * 0.58)) - 1)
     return name.slice(0, fits).replace(/\s+\S*$/, '').replace(/[\s,.;:–-]+$/, '') + '…'
@@ -294,8 +297,8 @@ export function boardChromeLayout(board: Workshop, size: { x?: number; y?: numbe
   // its lines are wrapped to the board's room at the size drawn, so it never runs into the next board.
   const promptScale = Math.min(k, 1.6)
   const promptSize = 26 * promptScale, promptLead = Math.round(promptSize * 1.24), kickerK = 1.15 * promptScale
-  const promptRoom = Math.max(size.width, Math.min(640, options.room ?? 0), 360) - 4
-  const prompt = callout ? chromeWrap(callout.text ?? board.title, promptSize, promptRoom, 4) : []
+  const promptRoom = Math.max(size.width, Math.min(640, given), least) - 4
+  const prompt = callout ? chromeWrap(callout.text ?? board.title, promptSize, promptRoom, phone ? 6 : 4) : []
   const title0 = shorten(board.title, k)
   // Learn mode: the learner's one instruction line is never cut short or run past the board (on a phone, past the screen;
   // on a desktop, a check question's long title past its station's plate): it wraps within the board's own width, to as

@@ -1747,13 +1747,12 @@ export const laneColors = ['#d5e9e3', '#fbdfac', '#dedef4', '#dcebf3', '#efd7dc'
  */
 export function workshopPositions(board: Workshop, layout = workshopLayout, stationGap = 28, held?: number[]) {
   const { pitch, row, top } = layout
-  const rows = board.lanes.map(lane => board.cards.filter(card => card.laneId === lane.id).length)
   const map = Boolean(board.lanes[0].station)
-  // A row of stations is as tall as its fullest one; on a board without the studio look, as the fullest of the whole map.
-  const rowTop = (at: number): number => at-- && rowTop(at) + top + Math.max(1, ...(held ?? rows).filter((_, i) => !board.look || board.lanes[i].station!.row === at)) * row + 36
+  const rows = board.lanes.map(lane => board.cards.filter(card => card.laneId === lane.id).length)
+  const rowHeight = top + Math.max(1, ...(held ?? rows)) * row + 36
   const points = board.lanes.map((lane, index) => ({
     x: map ? lane.station!.column * (pitch + stationGap) : index * pitch,
-    y: map ? rowTop(lane.station!.row) : 0,
+    y: map ? lane.station!.row * rowHeight : 0,
   }))
   return { points, width: Math.max(...points.map(p => p.x)) + pitch,
     height: Math.max(...points.map((p, i) => p.y + top + (map ? Math.max(1, rows[i]) : rows[i] + 1) * row)) }
@@ -2169,7 +2168,7 @@ export function workshopLanePlaces(input: Workshop, options: Pick<WorkshopArtwor
       y += height + laneRowGap
     }
   }
-  if (board.look) learnModel().layUnder(board, places, least, held)
+  if (board.look) learnModel().layUnder(board, places, least, held, perRow)
   return { places, width: Math.max(...places.map(place => place.x + place.width)), height: Math.max(...places.map(place => place.y + place.height)) }
 }
 
