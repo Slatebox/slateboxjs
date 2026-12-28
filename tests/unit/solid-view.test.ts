@@ -1488,6 +1488,15 @@ describe("presenting", () => {
     expect(host.querySelector(".sbv-peer, .sbv-ghost, .sbv-handles, .sbv-sign, .sbv-say")).toBeNull();
     expect([root.getAttribute("aria-hidden"), root.hasAttribute("inert"), root.style.pointerEvents, root.hasAttribute("tabindex"), root.hasAttribute("role")]).toEqual(["true", true, "none", false, false]);
   });
+  it("draws a film's picture when it is asked for one, at the film's own size, on a phone and on a slow machine too", async () => {
+    const { view, scene } = await present({ phone: true, presenting: { calm: false, film: 2.5 } });
+    expect(view.frame()).toBeNull(); // (nothing is there before the first shot)
+    await view.shot(shot, { ms: 0 });
+    const count = scene.frames;
+    // Seconds go by between two pictures: that is how long they take to make, not how fast the film plays.
+    for (let i = 0; i < 12; i++) { now += 3000; expect(view.frame()).toBe(scene.canvas); }
+    expect([scene.frames - count, (view as any).ratio]).toEqual([12, 2.5]);
+  });
   it("is calm when it is told so and not when the device is, and can be told in the middle of a talk", async () => {
     calm = true;
     const presenting = { calm: false }, { view, scene } = await present({ presenting });
