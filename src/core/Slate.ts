@@ -500,7 +500,7 @@ export class Slate {
   private _othersChange = 0;
   /** The pointers pressed on this canvas whose gesture is one undo step (see setupUndoGestures). */
   private _undoPointers = new Set<number>();
-  private _undoGestureHandlers: Array<[string, EventListener, Window | Document]> = [];
+  private _undoGestures?: AbortController;
   private _destroyed: boolean = false;
   /** >0 while packages from the room or a document load are being applied (not the person's own edits). */
   private _applyingRemote = 0;
@@ -909,8 +909,7 @@ export class Slate {
     this.mediaInput?.destroy();
     this.contextMenu?.disable();
     this.multiSelection?.disable();
-    for (const [type, handler, target] of this._undoGestureHandlers) target.removeEventListener(type, handler, true);
-    this._undoGestureHandlers = [];
+    this._undoGestures?.abort();
     this._undoPointers.clear();
     this.undoRedo?.clear();
     this.collab?.disconnect();
@@ -1163,8 +1162,8 @@ export class Slate {
     if (this._othersChange > 0) return;
     if (this.undoRedo && !Slate.NON_UNDOABLE.has(type)) {
       // A delete is a step of its own; other edits group into one step per burst.
-      if (type === "onNodeDeleted" && typeof this.undoRedo.snapAfterGesture === "function") {
-        this.undoRedo.snapAfterGesture();
+      if (type === "onNodeDeleted") {
+        this.undoRedo.snapAfterGesture?.();
       } else {
         this.undoRedo.snap?.();
       }
@@ -1178,32 +1177,25 @@ export class Slate {
    */
   private setupUndoGestures(): void {
     if (typeof window === "undefined" || !this.element) return;
-    const end = (id?: number) => {
-      const down = this._undoPointers;
-      if (id === undefined ? !down.size : !down.delete(id) || down.size) return;
-      down.clear();
-      this.undoRedo?.endGesture?.();
-    };
-    const down = ((e: PointerEvent) => {
+    const pointers = this._undoPointers;
+    const life = (this._undoGestures = new AbortController());
+    const heard = { capture: true, signal: life.signal };
+    window.addEventListener("pointerdown", (e) => {
       const target = e.target as Element | null;
-      if (!target || !this.element?.contains(target)) return;
-      if (this._undoPointers.has(e.pointerId)) return;
-      if (!this._undoPointers.size) this.undoRedo?.beginGesture?.();
-      this._undoPointers.add(e.pointerId);
-    }) as EventListener;
-    const up = ((e: PointerEvent) => end(e.pointerId)) as EventListener;
-    // (only the window's own: a text field that closes under this very press loses focus as well, and is heard here on its way)
-    const lost = ((e: Event) => { if (e.target === window) end(); }) as EventListener;
-    const hidden = (() => { if (document.visibilityState === "hidden") end(); }) as EventListener;
-    const handlers: Array<[string, EventListener, Window | Document]> = [
-      ["pointerdown", down, window],
-      ["pointerup", up, window],
-      ["pointercancel", up, window],
-      ["blur", lost, window],
-      ["visibilitychange", hidden, document],
-    ];
-    for (const [type, handler, target] of handlers) target.addEventListener(type, handler, true);
-    this._undoGestureHandlers = handlers;
+      if (!target || !this.element?.contains(target) || pointers.has(e.pointerId)) return;
+      if (!pointers.size) this.undoRedo?.beginGesture?.();
+      pointers.add(e.pointerId);
+    }, heard);
+    for (const type of ["pointerup", "pointercancel", "blur", "visibilitychange"]) window.addEventListener(type, (e: any) => {
+      // The last pointer is let go, the page is hidden, or the window loses focus: its own blur only. A text field that closes
+      // under this very press loses focus as well, and that is heard here on its way.
+      const over = e.pointerId !== undefined
+        ? pointers.delete(e.pointerId) && !pointers.size
+        : pointers.size && (e.target === window || document.hidden);
+      if (!over) return;
+      pointers.clear();
+      this.undoRedo?.endGesture?.();
+    }, heard);
   }
 
   /** Undo this person's last step on this slate. False when there was nothing to undo. */
