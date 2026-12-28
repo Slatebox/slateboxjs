@@ -267,6 +267,12 @@ export interface Workshop {
     /** How the board looks, as data (appearance.ts): every kind of board. */
     appearance?: WorkshopAppearance;
     /**
+     * The look the board was made in, kept with it for good: `studio` is a heading as wide as its column with its count
+     * beside the name, plain cards in their column's own paper with an edge one sees at a glance (studioPaper), in one
+     * typeface. The host marks a board when it makes it (studioBoard); a board without the mark is drawn as it always was.
+     */
+    look?: 'studio';
+    /**
      * A board of plain lanes that weighs one column against another (pros and cons): each card there counts its weight
      * (1 to 5, `points`; a card with none counts 1), and the board says which way it leans (workshopLean).
      */
@@ -618,6 +624,10 @@ export declare function workshopPositions(board: Workshop, layout?: {
     width: number;
     height: number;
 };
+/** A new board, marked as made in the studio look (Workshop.look). */
+export declare const studioBoard: <B extends object>(board: B) => B & {
+    look: 'studio';
+};
 /** Start with two empty, editable lanes. IDs have no special meaning to the renderer. */
 export declare function createLaneWorkshop(): Workshop;
 export declare function nextWorkshopId(board: Workshop, prefix: string): string;
@@ -724,6 +734,11 @@ export interface WorkshopNoteStyle {
      */
     plainCards?: boolean;
     /**
+     * `card` is the host's default for a slate with no notes to follow, not the look of one of its notes: a board in the
+     * studio look (Workshop.look) then gives its cards their column's own paper.
+     */
+    cardDefault?: boolean;
+    /**
      * The face a column's name is set in, in learn mode (attachWorkshop's `lesson`): a course's display face. Left out, the
      * fontFamily above.
      */
@@ -815,6 +830,8 @@ export interface WorkshopLanePlace {
     height: number;
     column: number;
     row: number;
+    /** A tray that lies as one row under the columns (studioLook.ts layUnder): how wide its heading is, its cards beside it. */
+    head?: number;
 }
 /**
  * Where the native artwork puts each lane, in lane order, and how large the whole
@@ -835,9 +852,11 @@ export declare function workshopLaneHeader(board: Workshop, place: {
     x: number;
     y: number;
     width?: number;
+    head?: number;
 }, style?: Pick<WorkshopNoteStyle, 'fontSize' | 'captionFontSize' | 'laneFontSize' | 'laneNames'>): {
     label: HeaderBox;
     value: HeaderBox;
+    strip?: HeaderBox;
 };
 /** How many lines a flow slot's caption is given under the slot in learn mode (longer words are set smaller). */
 export declare const LESSON_CAPTION_LINES = 4;

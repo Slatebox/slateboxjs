@@ -1,4 +1,5 @@
 import { type Workshop, type WorkshopBoardKit, type WorkshopBoardLayout, type PartPlace, type WorkshopEdit } from '../workshops/model';
+import { shortBars } from '../workshops/studioLook';
 export interface LaunchGeometry {
     parts: PartPlace[];
     width: number;
@@ -16,6 +17,8 @@ export interface LaunchGeometry {
         width: number;
         height: number;
     }>;
+    /** The names that stand beside their bars (a board in the studio look). */
+    beside?: ReturnType<typeof shortBars>;
 }
 /** Where every note of a launch plan goes, in board coordinates. The native notes and Dragology both read it. */
 export declare function launchLayout(board: Workshop, layout?: WorkshopBoardLayout): LaunchGeometry;

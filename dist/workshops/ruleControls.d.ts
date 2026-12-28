@@ -111,6 +111,7 @@ export interface RuleControlsLayout {
         label?: HeaderBox;
         value?: HeaderBox;
         caption?: HeaderBox;
+        strip?: HeaderBox;
     }[];
     width: number;
     height: number;

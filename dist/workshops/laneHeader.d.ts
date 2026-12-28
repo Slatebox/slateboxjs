@@ -71,6 +71,8 @@ export declare function laneHeaderWrapped(x: number, y: number, counterWidth: nu
 };
 /** How many lines `text` takes at `size` in `width` (fitName's measure). */
 export declare function nameLines(text: string, size: number, width: number): number;
+/** The largest size from `size` down to 11 at which `text` fits the box (an estimate: the engine wraps by measuring). */
+export declare function fittingSize(text: string, size: number, width: number, height: number): number;
 /**
  * A name set in a box: the largest size from `size` down to 11 at which it fits, and at 11 the words that fit with an
  * ellipsis (the full name stays the note's name, so a screen reader and a tooltip still say all of it).

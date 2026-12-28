@@ -1,5 +1,5 @@
 import type { Workshop, WorkshopCard } from './model';
-type LearnModel = typeof import('./learnBoards') & typeof import('./quizResponse') & typeof import('./learnTally') & typeof import('./layerAnim') & typeof import('./learnRuleBodies') & typeof import('./axisScale');
+type LearnModel = typeof import('./learnBoards') & typeof import('./quizResponse') & typeof import('./learnTally') & Pick<typeof import('./layerAnim'), 'animateOnce'> & typeof import('./learnRuleBodies') & Pick<typeof import('./axisScale'), 'axisFraction'> & typeof import('./studioLook');
 /** Plug the code in (learnModel.ts does, once, as it loads). */
 export declare function registerLearnModel(given: LearnModel): void;
 /** Whether it has loaded here. */

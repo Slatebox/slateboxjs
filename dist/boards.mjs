@@ -1,1164 +1,1121 @@
-import { Vec2 as $t, getElementPositionCheap as gn, translate as xn, dragSpecToBehavior as pn, param as Kt, moreThan as Vt, lessThan as Xt, inOrder as mn } from "./dragology.mjs";
-import { workshopOverrideLine as Ut, appearanceEditsBetween as yn, appearanceLook as wn, lessonLook as kn, roundedBox as Wt, PLAIN_CARD_FILL as Mn, DEFAULT_CARD_LOOK as F, cardEdge as ht, f as vn, createBoardLayer as wt, H as nt, laneColors as I, layerInk as w, workshopDestinations as jt, workshopCandidate as Yt, L as _t } from "./workshop-model.mjs";
-import { renderLayerShapes as Ce } from "./workshop-model.mjs";
-import { startHandleCard as at, dayWords as _, scheduleLaunch as z, e as Jt, m as A, dateName as dt, lineWord as U, withPlanStart as Sn, offsetOf as gt, launchLinkRefusal as Qt, snapStep as q, dayMap as Rn, clockOf as Zt, waitsRefusal as Lt, tryTask as qt, launchPlanLimits as $n, launchOverrun as Wn, withTaskValue as G, hireStarts as bt, isoAt as N, launchHard as At, pastTheLine as _n, dragTaskEdge as Ln, moveLaunch as Ot, movePlanStart as An, planWeeksProblem as On, cascadeStops as Tn, legalRuns as zn, startHandle as Cn, checkTime as Pn, holdOthers as En, weekdayAt as Tt, shortDate as B, brokenWaits as Fn, runwayMonths as Bn, runwayWords as Dn, launchFinish as tn, withLink as nn } from "./workshop-plans.mjs";
-import { a as Ee, d as Fe, bandOf as Be, c as De, dayFromWords as Ne, f as He, downstreamTasks as Ie, earliestLaunch as Ge, edgeValues as Ke, extendWorkshopEdits as Ve, goLiveSample as Xe, hireLagFor as Ue, hiringPlanRules as je, hiringPlanSample as Ye, isoTime as Je, landPlanNote as Qe, launchDayOn as Ze, launchIndex as qe, launchPlanCaption as be, launchPlanRefusal as ti, launchPlanRules as ni, launchPlanSample as ei, launchTaskText as ii, launchTooEarly as ai, monthNames as si, n as ri, nextMonday as oi, b as li, o as ci, planDrags as hi, planEdit as di, planFixed as ui, planLaunchPlanMove as fi, planPastRule as gi, planProblem as xi, planProblems as pi, planStartBy as mi, planWords as yi, presetRules as wi, readClock as ki, g as Mi, r as vi, runwayCap as Si, runwayHeader as Ri, sampleLaunchPlan as $i, timeFamily as Wi, timeProblems as _i, timeRuleKindIds as Li, timeSentence as Ai, validateHiringPlan as Oi, validateLaunchPlan as Ti, weekendAt as zi } from "./workshop-plans.mjs";
-import b from "react";
-import { withBudgetTotal as xt, pipelineForecast as kt, budgetOver as Mt, pipelineLimits as Nn, pipelineRefusal as Hn, pipelineCaption as zt, pipelineStageOver as ut, budgetLimits as In, budgetRefusal as Gn, budgetTotalBounds as Kn, budgetCaption as Vn, shiftBudget as Ct, budgetCommitted as Xn } from "./workshop-rules.mjs";
-import { amountRules as Pi, behaviourEditsBetween as Ei, bordaOrder as Fi, budgetRules as Bi, budgetShiftLimits as Di, budgetShiftRefusal as Ni, budgetTotalFixed as Hi, buildLearnComponent as Ii, learnComponentKinds as Gi, pipelineBoard as Ki, pipelineDelight as Vi, pipelineOutline as Xi, pipelineResponse as Ui, pipelineRules as ji, pipelineRun as Yi, planBudgetMove as Ji, planPipelineMove as Qi, planSamples as Zi, rankBoard as qi, rankCompare as bi, rankDelight as ta, rankOutline as na, rankResponse as ea, rankTally as ia, restoreWorkshop as aa, sampleBudget as sa, samplePipeline as ra, treeBoard as oa, treeDelight as la, treeKeptSubtree as ca, treeOutline as ha, treeResponse as da, treeTruthSpoken as ua, truthFromKey as fa, validateBudget as ga, validatePipeline as xa } from "./workshop-rules.mjs";
-import { GRID_MAX_STAMPS as ma, GRID_MAX_TILES as ya, GRID_TRAY as wa, MIN_CELL as ka, PX_PER_INCH as Ma, bingoSample as va, cellAt as Sa, cellBox as Ra, cellSize as $a, cellSizeProblem as Wa, checkGrid as _a, defaultSpan as La, fits as Aa, flashcardSample as Oa, freeCells as Ta, gridCaption as za, gridCardText as Ca, gridFamily as Pa, gridFromNote as Ea, gridNeeds as Fa, gridNoteText as Ba, gridOverridable as Da, gridPages as Na, gridPrintProblems as Ha, gridRuleSentence as Ia, gridRules as Ga, gridSamples as Ka, gridSheet as Va, gridTileTypes as Xa, inBounds as Ua, occupancy as ja, pageName as Ya, pageSize as Ja, printSize as Qa, readingOrder as Za, reflow as qa, spanOf as ba, tileName as ts, tileTypeOf as ns, tileWords as es, usedCells as is, validateGrid as as, worksheetSample as ss } from "./workshop-grid.mjs";
-import { axisAnswered as os, axisAreas as ls, axisFamily as cs, axisHistogram as hs, axisLimits as ds, axisLocked as us, axisPlace as fs, axisResponse as gs, axisRuleKindIds as xs, axisRuleSentence as ps, axisRules as ms, axisSamples as ys, axisSetRange as ws, axisSnap as ks, axisStep as Ms, axisText as vs, axisTicks as Ss, axisValueOfX as Rs, axisX as $s, buildAxisComponent as Ws, checkAxis as _s, closenessInk as Ls, estimateLine as As, estimateSample as Os, spectrumSample as Ts, timelineSample as zs, validateAxis as Cs } from "./workshop-axis.mjs";
-import { b as Es, i as Fs, a as Bs, o as Ds } from "./order-hqAVKycC.mjs";
-import { checkNest as Hs, checkNestMove as Is, extend as Gs, nestAlias as Ks, nestAreas as Vs, nestCardText as Xs, nestDepth as Us, nestDrags as js, nestEmptyDrop as Ys, nestFamily as Js, nestKids as Qs, nestLegal as Zs, nestMeasure as qs, nestMeasureWords as bs, nestPlace as tr, nestRoots as nr, nestRules as er, nestSentence as ir, nestSubtree as ar, registerNestPlus as sr, roleOf as rr, tidyKeys as or, validateNest as lr } from "./workshop-nest.mjs";
-import { isOrgChart as hr, nestAxes as dr, nestQuadrants as ur, nestScores as fr, quadrantOf as gr, scoreBoard as xr, scoresIn as pr } from "./workshop-nest-plus.mjs";
+import { Vec2 as Wt, getElementPositionCheap as pn, translate as mn, dragSpecToBehavior as xn, param as Vt, moreThan as Xt, lessThan as Ut, inOrder as yn } from "./dragology.mjs";
+import { workshopOverrideLine as jt, appearanceEditsBetween as wn, appearanceLook as kn, lessonLook as Mn, roundedBox as dt, PLAIN_CARD_FILL as vn, DEFAULT_CARD_LOOK as z, cardEdge as b, g as _t, h as Sn, createBoardLayer as kt, H as et, laneColors as I, layerInk as y, workshopDestinations as Yt, workshopCandidate as Jt, L as Lt } from "./workshop-model.mjs";
+import { renderLayerShapes as ze } from "./workshop-model.mjs";
+import { startHandleCard as st, dayWords as _, scheduleLaunch as C, e as Qt, m as A, dateName as ut, lineWord as U, withPlanStart as Rn, offsetOf as pt, launchLinkRefusal as Zt, snapStep as q, dayMap as $n, clockOf as qt, waitsRefusal as At, tryTask as bt, launchPlanLimits as Wn, launchOverrun as _n, withTaskValue as G, hireStarts as tn, isoAt as N, launchHard as Ot, pastTheLine as Ln, dragTaskEdge as An, moveLaunch as Tt, movePlanStart as On, planWeeksProblem as Tn, cascadeStops as Cn, legalRuns as Pn, startHandle as En, checkTime as Fn, holdOthers as zn, weekdayAt as Ct, shortDate as B, brokenWaits as Bn, runwayMonths as Dn, runwayWords as Nn, launchFinish as nn, withLink as en } from "./workshop-plans.mjs";
+import { a as De, d as Ne, bandOf as He, c as Ie, dayFromWords as Ge, f as Ke, downstreamTasks as Ve, earliestLaunch as Xe, edgeValues as Ue, extendWorkshopEdits as je, goLiveSample as Ye, hireLagFor as Je, hiringPlanRules as Qe, hiringPlanSample as Ze, isoTime as qe, landPlanNote as be, launchDayOn as ti, launchIndex as ni, launchPlanCaption as ei, launchPlanRefusal as ii, launchPlanRules as ai, launchPlanSample as si, launchTaskText as ri, launchTooEarly as oi, monthNames as li, n as ci, nextMonday as hi, b as di, o as ui, planDrags as fi, planEdit as gi, planFixed as pi, planLaunchPlanMove as mi, planPastRule as xi, planProblem as yi, planProblems as wi, planStartBy as ki, planWords as Mi, presetRules as vi, readClock as Si, g as Ri, r as $i, runwayCap as Wi, runwayHeader as _i, sampleLaunchPlan as Li, timeFamily as Ai, timeProblems as Oi, timeRuleKindIds as Ti, timeSentence as Ci, validateHiringPlan as Pi, validateLaunchPlan as Ei, weekendAt as Fi } from "./workshop-plans.mjs";
+import tt from "react";
+import { withBudgetTotal as mt, pipelineForecast as Mt, budgetOver as vt, pipelineLimits as Hn, pipelineRefusal as In, pipelineCaption as Pt, pipelineStageOver as ft, budgetLimits as Gn, budgetRefusal as Kn, budgetTotalBounds as Vn, budgetCaption as Xn, shiftBudget as Et, budgetCommitted as Un } from "./workshop-rules.mjs";
+import { amountRules as Bi, behaviourEditsBetween as Di, bordaOrder as Ni, budgetRules as Hi, budgetShiftLimits as Ii, budgetShiftRefusal as Gi, budgetTotalFixed as Ki, buildLearnComponent as Vi, learnComponentKinds as Xi, pipelineBoard as Ui, pipelineDelight as ji, pipelineOutline as Yi, pipelineResponse as Ji, pipelineRules as Qi, pipelineRun as Zi, planBudgetMove as qi, planPipelineMove as bi, planSamples as ta, rankBoard as na, rankCompare as ea, rankDelight as ia, rankOutline as aa, rankResponse as sa, rankTally as ra, restoreWorkshop as oa, sampleBudget as la, samplePipeline as ca, treeBoard as ha, treeDelight as da, treeKeptSubtree as ua, treeOutline as fa, treeResponse as ga, treeTruthSpoken as pa, truthFromKey as ma, validateBudget as xa, validatePipeline as ya } from "./workshop-rules.mjs";
+import { studioNotes as jn, shortBars as Yn } from "./workshop-look.mjs";
+import { GRID_MAX_STAMPS as ka, GRID_MAX_TILES as Ma, GRID_TRAY as va, MIN_CELL as Sa, PX_PER_INCH as Ra, bingoSample as $a, cellAt as Wa, cellBox as _a, cellSize as La, cellSizeProblem as Aa, checkGrid as Oa, defaultSpan as Ta, fits as Ca, flashcardSample as Pa, freeCells as Ea, gridCaption as Fa, gridCardText as za, gridFamily as Ba, gridFromNote as Da, gridNeeds as Na, gridNoteText as Ha, gridOverridable as Ia, gridPages as Ga, gridPrintProblems as Ka, gridRuleSentence as Va, gridRules as Xa, gridSamples as Ua, gridSheet as ja, gridTileTypes as Ya, inBounds as Ja, occupancy as Qa, pageName as Za, pageSize as qa, printSize as ba, readingOrder as ts, reflow as ns, spanOf as es, tileName as is, tileTypeOf as as, tileWords as ss, usedCells as rs, validateGrid as os, worksheetSample as ls } from "./workshop-grid.mjs";
+import { axisAnswered as hs, axisAreas as ds, axisFamily as us, axisHistogram as fs, axisLimits as gs, axisLocked as ps, axisPlace as ms, axisResponse as xs, axisRuleKindIds as ys, axisRuleSentence as ws, axisRules as ks, axisSamples as Ms, axisSetRange as vs, axisSnap as Ss, axisStep as Rs, axisText as $s, axisTicks as Ws, axisValueOfX as _s, axisX as Ls, buildAxisComponent as As, checkAxis as Os, closenessInk as Ts, estimateLine as Cs, estimateSample as Ps, spectrumSample as Es, timelineSample as Fs, validateAxis as zs } from "./workshop-axis.mjs";
+import { b as Ds, i as Ns, a as Hs, o as Is } from "./order-hqAVKycC.mjs";
+import { checkNest as Ks, checkNestMove as Vs, extend as Xs, nestAlias as Us, nestAreas as js, nestCardText as Ys, nestDepth as Js, nestDrags as Qs, nestEmptyDrop as Zs, nestFamily as qs, nestKids as bs, nestLegal as tr, nestMeasure as nr, nestMeasureWords as er, nestPlace as ir, nestRoots as ar, nestRules as sr, nestSentence as rr, nestSubtree as or, registerNestPlus as lr, roleOf as cr, tidyKeys as hr, validateNest as dr } from "./workshop-nest.mjs";
+import { isOrgChart as fr, nestAxes as gr, nestQuadrants as pr, nestScores as mr, quadrantOf as xr, scoreBoard as yr, scoresIn as wr } from "./workshop-nest-plus.mjs";
 function Y(t, e = []) {
-const n = t.filter((a) => a.name.startsWith("card-") || a.name.startsWith("handle-"));
-return b.createElement(
+const n = t.filter((i) => i.name.startsWith("card-") || i.name.startsWith("handle-"));
+return tt.createElement(
 "g",
 null,
-...n.map((a) => /* @__PURE__ */ b.createElement("g", { id: a.name, transform: xn(a.x, a.y) }, /* @__PURE__ */ b.createElement("rect", { width: a.width, height: a.height }))),
-...t.filter((a) => e.includes(a.name)).map((a) => /* @__PURE__ */ b.createElement("rect", { id: "target-" + a.name.slice(5), x: a.x, y: a.y, width: a.width, height: a.height }))
+...n.map((i) => /* @__PURE__ */ tt.createElement("g", { id: i.name, transform: mn(i.x, i.y) }, /* @__PURE__ */ tt.createElement("rect", { width: i.width, height: i.height }))),
+...t.filter((i) => e.includes(i.name)).map((i) => /* @__PURE__ */ tt.createElement("rect", { id: "target-" + i.name.slice(5), x: i.x, y: i.y, width: i.width, height: i.height }))
 );
 }
-function J(t, e, n, a, s) {
-let c;
-const i = {
-draggable: (h) => (c ?? (c = h.d), a(h.state)),
+function J(t, e, n, i, s) {
+let l;
+const a = {
+draggable: (c) => (l ?? (l = c.d), i(c.state)),
 draggedPath: e + "/",
 draggedId: e,
-anchorPos: $t(n.x, n.y),
+anchorPos: Wt(n.x, n.y),
 startState: t,
 debug: { varyVisualizer: !1 }
 };
-if (!gn(i, t) || !c) return null;
-const l = pn(s(c, t), i);
-return (h) => l({ pointer: $t(h.x, h.y) }).dropState;
+if (!pn(a, t) || !l) return null;
+const r = xn(s(l, t), a);
+return (c) => r({ pointer: Wt(c.x, c.y) }).dropState;
 }
-const rt = (t, e, n = 0) => !!t && e.x >= t.x - n && e.x <= t.x + t.width + n && e.y >= t.y - n && e.y <= t.y + t.height + n;
-function en(t, e, n, a, s) {
+const ot = (t, e, n = 0) => !!t && e.x >= t.x - n && e.x <= t.x + t.width + n && e.y >= t.y - n && e.y <= t.y + t.height + n;
+function an(t, e, n, i, s) {
 if (!t) return null;
-const c = e.cards.find((o) => o.id === n).laneId;
+const l = e.cards.find((o) => o.id === n).laneId;
 return (o) => {
-const i = t(o);
-if (i !== e && JSON.stringify(i) !== JSON.stringify(e)) return i;
-const l = a.find((h) => h.name.startsWith("column-") && h.name !== "column-" + c && rt(h, o));
-return l && s.find((h) => h.cards.find((r) => r.id === n).laneId === l.name.slice(7)) || i;
+const a = t(o);
+if (a !== e && JSON.stringify(a) !== JSON.stringify(e)) return a;
+const r = i.find((c) => c.name.startsWith("column-") && c.name !== "column-" + l && ot(c, o));
+return r && s.find((c) => c.cards.find((u) => u.id === n).laneId === r.name.slice(7)) || a;
 };
 }
-function an(t, e) {
-const n = Ut(e);
+function sn(t, e) {
+const n = jt(e);
 return n ? t + `
 ` + n : t;
 }
-const C = { fill: "#fde3d7", line: "#c2410c", ink: "#9a3412" };
+const P = { fill: "#fde3d7", line: "#c2410c", ink: "#9a3412" };
 function T(t, e) {
-const n = (a) => Math.round(parseInt(t.slice(a, a + 2), 16) * (1 - e) + 255 * e).toString(16).padStart(2, "0");
+const n = (i) => Math.round(parseInt(t.slice(i, i + 2), 16) * (1 - e) + 255 * e).toString(16).padStart(2, "0");
 return "#" + n(1) + n(3) + n(5);
 }
 function Q(t, e) {
 if (t.clock && e.clock && t.clock.origin !== e.clock.origin) {
-const i = Sn(t, gt(t.clock.origin, e.clock.origin));
-return [{ kind: "set_plan_start", start: e.clock.origin }, ...Q(i, e)];
+const a = Rn(t, pt(t.clock.origin, e.clock.origin));
+return [{ kind: "set_plan_start", start: e.clock.origin }, ...Q(a, e)];
 }
 if (t.budget && e.budget && t.budget.total !== e.budget.total) {
-const i = (r) => JSON.stringify(r.lanes.map((y) => y.allocation)), l = ["end", "start"].map((r) => ({ edge: r, made: xt(t, e.budget.total, r) })).filter((r) => typeof r.made != "string"), h = l.find((r) => i(r.made) === i(e)) ?? l[0];
-if (h) return [{ kind: "set_budget_total", amount: e.budget.total, ...h.edge === "start" && { edge: "start" } }, ...Q(h.made, e)];
+const a = (u) => JSON.stringify(u.lanes.map((h) => h.allocation)), r = ["end", "start"].map((u) => ({ edge: u, made: mt(t, e.budget.total, u) })).filter((u) => typeof u.made != "string"), c = r.find((u) => a(u.made) === a(e)) ?? r[0];
+if (c) return [{ kind: "set_budget_total", amount: e.budget.total, ...c.edge === "start" && { edge: "start" } }, ...Q(c.made, e)];
 }
 const n = [];
 t.hiring && e.hiring && t.hiring.weeks !== e.hiring.weeks && n.push({ kind: "set_plan_weeks", weeks: e.hiring.weeks });
-const a = new Map(t.cards.map((i) => [i.id, i]));
-for (const i of e.cards) {
-const l = a.get(i.id), h = { id: i.id };
-if (!l) {
+const i = new Map(t.cards.map((a) => [a.id, a]));
+for (const a of e.cards) {
+const r = i.get(a.id), c = { id: a.id };
+if (!r) {
 n.push({
 kind: "add_card",
-lane: { id: i.laneId },
-label: i.label,
-...i.duration !== void 0 && { duration: i.duration },
-...i.lag && { lag: i.lag },
-...i.dependsOn && { waitsOn: i.dependsOn.map((y) => ({ id: y })) },
-...i.amount !== void 0 && { amount: i.amount }
+lane: { id: a.laneId },
+label: a.label,
+...a.duration !== void 0 && { duration: a.duration },
+...a.lag && { lag: a.lag },
+...a.dependsOn && { waitsOn: a.dependsOn.map((h) => ({ id: h })) },
+...a.amount !== void 0 && { amount: a.amount }
 });
 continue;
 }
-l.label !== i.label && n.push({ kind: "rename_card", card: h, label: i.label });
-const r = n.length;
-for (const y of l.dependsOn ?? []) i.dependsOn?.includes(y) || n.push({ kind: "unlink_tasks", card: h, waitsOn: { id: y } });
-for (const y of i.dependsOn ?? []) l.dependsOn?.includes(y) || n.push({ kind: "link_tasks", card: h, waitsOn: { id: y } });
-l.laneId !== i.laneId && n.push({ kind: "move_card", card: h, lane: { id: i.laneId } }), (n.length > r && i.duration !== void 0 && n.slice(r).some((y) => y.kind !== "move_card") || l.duration !== i.duration || (l.lag ?? 0) !== (i.lag ?? 0)) && n.push({ kind: "set_task", card: h, duration: i.duration, lag: i.lag ?? 0 }), i.amount !== void 0 && l.amount !== i.amount && n.push({ kind: "set_amount", card: h, amount: i.amount });
+r.label !== a.label && n.push({ kind: "rename_card", card: c, label: a.label });
+const u = n.length;
+for (const h of r.dependsOn ?? []) a.dependsOn?.includes(h) || n.push({ kind: "unlink_tasks", card: c, waitsOn: { id: h } });
+for (const h of a.dependsOn ?? []) r.dependsOn?.includes(h) || n.push({ kind: "link_tasks", card: c, waitsOn: { id: h } });
+r.laneId !== a.laneId && n.push({ kind: "move_card", card: c, lane: { id: a.laneId } }), (n.length > u && a.duration !== void 0 && n.slice(u).some((h) => h.kind !== "move_card") || r.duration !== a.duration || (r.lag ?? 0) !== (a.lag ?? 0)) && n.push({ kind: "set_task", card: c, duration: a.duration, lag: a.lag ?? 0 }), a.amount !== void 0 && r.amount !== a.amount && n.push({ kind: "set_amount", card: c, amount: a.amount });
 }
-for (const i of t.cards) e.cards.some((l) => l.id === i.id) || n.push({ kind: "remove_card", card: { id: i.id } });
+for (const a of t.cards) e.cards.some((r) => r.id === a.id) || n.push({ kind: "remove_card", card: { id: a.id } });
 e.launch && t.launch?.day !== e.launch.day && n.push({ kind: "set_launch_day", day: e.launch.day }), e.hiring?.funding && t.hiring?.funding?.day !== e.hiring.funding.day && n.push({ kind: "set_funding", day: e.hiring.funding.day }), e.forecast && t.forecast?.target !== e.forecast.target && n.push({ kind: "set_target", amount: e.forecast.target });
-const s = e.lanes.map((i) => ({ id: i.id, by: (i.allocation ?? 0) - (t.lanes.find((l) => l.id === i.id)?.allocation ?? 0) })), c = s.filter((i) => i.by < 0), o = s.filter((i) => i.by > 0);
-for (const i of o)
-for (const l of c) {
-const h = Math.min(i.by, -l.by);
-h <= 0 || (n.push({ kind: "shift_budget", from: { id: l.id }, to: { id: i.id }, amount: h }), i.by -= h, l.by += h);
+const s = e.lanes.map((a) => ({ id: a.id, by: (a.allocation ?? 0) - (t.lanes.find((r) => r.id === a.id)?.allocation ?? 0) })), l = s.filter((a) => a.by < 0), o = s.filter((a) => a.by > 0);
+for (const a of o)
+for (const r of l) {
+const c = Math.min(a.by, -r.by);
+c <= 0 || (n.push({ kind: "shift_budget", from: { id: r.id }, to: { id: a.id }, amount: c }), a.by -= c, r.by += c);
 }
-for (const i of e.lanes) {
-const l = t.lanes.find((h) => h.id === i.id);
-l && l.label !== i.label && n.push({ kind: "rename_lane", lane: { id: i.id }, label: i.label }), l && l.capacity !== i.capacity && n.push({ kind: "set_lane_capacity", lane: { id: i.id }, capacity: i.capacity ?? null });
+for (const a of e.lanes) {
+const r = t.lanes.find((c) => c.id === a.id);
+r && r.label !== a.label && n.push({ kind: "rename_lane", lane: { id: a.id }, label: a.label }), r && r.capacity !== a.capacity && n.push({ kind: "set_lane_capacity", lane: { id: a.id }, capacity: a.capacity ?? null });
 }
-return t.title !== e.title && n.push({ kind: "rename_workshop", title: e.title }), n.push(...yn(t, e)), n;
+return t.title !== e.title && n.push({ kind: "rename_workshop", title: e.title }), n.push(...wn(t, e)), n;
 }
-function Un(t) {
+function Jn(t) {
 const e = t.forecast?.currency;
-return `Forecast ${A(kt(t), e)} of ${A(t.forecast?.target ?? 0, e)}`;
+return `Forecast ${A(Mt(t), e)} of ${A(t.forecast?.target ?? 0, e)}`;
 }
-function jn(t) {
-const e = t.lanes.filter((n) => Mt(t, n.id) > 0).length;
-return `${Jt(t.budget?.total ?? 0, t.budget?.currency)} · ` + (e ? `${e} ${e === 1 ? "team" : "teams"} over budget` : "balanced");
-}
-function sn(t, e) {
-return t.cards.filter((n) => Qt(t, e, n.id) === null).map((n) => n.id);
-}
-function Yn(t, e, n, a) {
-for (let s = e; s > 11; s--) {
-const c = Math.max(1, Math.floor(n / (s * 0.55)));
-if (t.split(`
-`).reduce((i, l) => i + Math.max(1, Math.ceil(l.length / c)), 0) * s * 1.3 <= a) return s;
-}
-return Math.min(e, 11);
-}
-function Pt(t, e) {
-const n = Math.max(6, Math.min(12, Math.round(e * 0.12))), a = Math.min(Math.round(n * 1.1), t >> 2), s = e - n, c = t / 2, o = Math.max(0, Math.floor(Math.min(10, t / 6, s / 3, c - a)));
-return `M ${o} 0 H ${t - o} Q ${t} 0 ${t} ${o} V ${s - o} Q ${t} ${s} ${t - o} ${s} H ${c + a} L ${c} ${e} L ${c - a} ${s} H ${o} Q 0 ${s} 0 ${s - o} V ${o} Q 0 0 ${o} 0 Z`;
-}
-function vt(t, e, n, a) {
-const s = a.textColor ?? "#18302d", c = a.borderColor ?? "#667872", o = a.fontSize ?? 14;
-return t.map((i) => {
-const l = wn(e.appearance, i.name, i), h = a.lesson ? kn(e.appearance, i.name, { ...i, ...l }, i.text ?? "") : l, r = { ...i, ...h, height: h.height ?? i.height };
-if (h !== l && r.name.startsWith("caption-") && h.lineWidth === 1.5) {
-const m = Math.min(r.width, Math.ceil(String(r.text).length * (r.fontSize ?? o) * 0.6) + 32);
-r.textXAlign === "right" && (r.x += r.width - m), Object.assign(r, { width: m, textXAlign: void 0, vectorPath: Wt(m, r.height, r.height / 2) });
-}
-const y = !!(a.lesson && a.headerFontFamily && r.name.startsWith("lane-"));
-y && (r.textXAlign = "left");
-const u = r.name.startsWith("handle-"), f = !a.plainCards && r.name.startsWith("card-") && i.line === void 0 && !r.image;
-let g;
-if (f) {
-const m = a.card, S = r.fill && r.fill !== Mn ? r.fill : void 0, v = S ?? m?.backgroundColor ?? a.backgroundColor ?? F.backgroundColor, k = S ? ht(v) : m ? m.borderColor ?? ht(v) : a.borderColor ?? ht(v), M = m?.cornerRadius ?? a.cornerRadius ?? F.cornerRadius;
-Object.assign(r, {
-fill: v,
-line: r.line ?? k ?? F.borderColor,
-lineWidth: r.lineWidth ?? m?.borderWidth ?? a.borderWidth ?? F.borderWidth,
-ink: r.ink ?? (S ? void 0 : m?.textColor) ?? a.textColor ?? F.textColor,
-vectorPath: r.marker ? Pt(r.width, r.height) : r.vectorPath ?? (M > 0 ? Wt(r.width, r.height, M) : void 0)
-}), g = m ? m.effect : F.effect;
-}
-const d = r.text ?? "", x = r.name.startsWith("lane-") ? vn(d, r.fontSize ?? o, r.width - 12, r.height - 6) : null, p = x?.text ?? d;
-return { options: {
-id: r.name,
-text: p,
-name: e.cards.find((m) => "card-" + m.id === r.name)?.label ?? d,
-xPos: n.x + r.x,
-yPos: n.y + r.y,
-width: r.width,
-height: r.height,
-shapeHint: "rectangle",
-vectorPath: r.marker ? Pt(r.width, r.height) : r.vectorPath ?? `M 0 0 H ${r.width} V ${r.height} H 0 Z`,
-...r.image && { image: r.image, imageOrigWidth: r.imageOrigWidth ?? r.width, imageOrigHeight: r.imageOrigHeight ?? r.height },
-...r.borderStyle && { borderStyle: r.borderStyle },
-...r.textXAlign && { textXAlign: r.textXAlign },
-...r.textYAlign && { textYAlign: r.textYAlign },
-backgroundColor: u ? "transparent" : r.fill ?? a.backgroundColor ?? "#fffdf6",
-foregroundColor: r.ink ?? s,
-borderColor: r.line ?? c,
-borderWidth: u ? 0 : r.lineWidth ?? 1,
-...y ? { fontFamily: a.headerFontFamily } : f && a.card?.fontFamily || a.fontFamily ? { fontFamily: f && a.card?.fontFamily || a.fontFamily } : {},
-...r.weight && { fontWeight: r.weight },
-...g && { filters: { vect: g } },
-...r.marker && { hitBox: !0 },
-fontSize: x?.fontSize ?? Yn(p, r.fontSize ?? o, r.width - 12, r.height - 6)
-}, relationships: { associations: [] } };
-});
+function Qn(t) {
+const e = t.lanes.filter((n) => vt(t, n.id) > 0).length;
+return `${Qt(t.budget?.total ?? 0, t.budget?.currency)} · ` + (e ? `${e} ${e === 1 ? "team" : "teams"} over budget` : "balanced");
 }
 function rn(t, e) {
-const n = e.slice(7), a = at(e), s = a !== null && t.cards.find((i) => i.id === a);
-if (s) return `${s.label} start, ${_(t, z(t).get(s.id).from)}. Left and Right move it; the end stays.`;
-if (t.budget && (n === "_first" || n === "_last")) {
-const i = n === "_first" ? t.lanes[0] : t.lanes.at(-1);
-return `Budget ${n === "_first" ? "start" : "end"}, total ${Jt(t.budget.total, t.budget.currency)}. ${n === "_first" ? "Left" : "Right"} grows it, ${n === "_first" ? "Right" : "Left"} shrinks it, by ${A(t.budget.step, t.budget.currency)}; ${i.label} gains or gives first.`;
+return t.cards.filter((n) => Zt(t, e, n.id) === null).map((n) => n.id);
 }
-if (n === "_first" && t.clock) return `First day, ${dt(t.clock.origin, 0)}. Left and Right move it; every task keeps its dates.`;
-if (n === "_last" && t.hiring && t.clock) return `Last week, to ${dt(t.clock.origin, t.hiring.weeks * 7 - 1)} (${t.hiring.weeks} weeks). Left and Right move it a week.`;
-if (n === "funding" && t.hiring?.funding && t.clock) return `Funding round, ${dt(t.clock.origin, t.hiring.funding.day)}. Left and Right move it a week.`;
+function Ft(t, e) {
+const n = Math.max(6, Math.min(12, Math.round(e * 0.12))), i = Math.min(Math.round(n * 1.1), t >> 2), s = e - n, l = t / 2, o = Math.max(0, Math.floor(Math.min(10, t / 6, s / 3, l - i)));
+return `M ${o} 0 H ${t - o} Q ${t} 0 ${t} ${o} V ${s - o} Q ${t} ${s} ${t - o} ${s} H ${l + i} L ${l} ${e} L ${l - i} ${s} H ${o} Q 0 ${s} 0 ${s - o} V ${o} Q 0 0 ${o} 0 Z`;
+}
+function St(t, e, n, i) {
+const s = i.textColor ?? "#18302d", l = i.borderColor ?? "#667872", o = i.fontSize ?? 14, a = t.map((r) => {
+const c = kn(e.appearance, r.name, r), u = i.lesson ? Mn(e.appearance, r.name, { ...r, ...c }, r.text ?? "") : c, h = { ...r, ...u, height: u.height ?? r.height };
+if (u !== c && h.name.startsWith("caption-") && u.lineWidth === 1.5) {
+const M = Math.min(h.width, Math.ceil(String(h.text).length * (h.fontSize ?? o) * 0.6) + 32);
+h.textXAlign === "right" && (h.x += h.width - M), Object.assign(h, { width: M, textXAlign: void 0, vectorPath: dt(M, h.height, h.height / 2) });
+}
+const w = !!(i.lesson && i.headerFontFamily && h.name.startsWith("lane-"));
+w && (h.textXAlign = "left");
+const d = h.name.startsWith("handle-"), g = !i.plainCards && h.name.startsWith("card-") && r.line === void 0 && !h.image;
+let f;
+if (g) {
+const M = i.card, S = h.fill && h.fill !== vn ? h.fill : void 0, k = S ?? M?.backgroundColor ?? i.backgroundColor ?? z.backgroundColor, v = S ? b(k) : M ? M.borderColor ?? b(k) : i.borderColor ?? b(k), W = M?.cornerRadius ?? i.cornerRadius ?? z.cornerRadius;
+Object.assign(h, {
+fill: k,
+line: h.line ?? v ?? z.borderColor,
+lineWidth: h.lineWidth ?? M?.borderWidth ?? i.borderWidth ?? z.borderWidth,
+ink: h.ink ?? (S ? void 0 : M?.textColor) ?? i.textColor ?? z.textColor,
+vectorPath: h.marker ? Ft(h.width, h.height) : h.vectorPath ?? (W > 0 ? dt(h.width, h.height, W) : void 0)
+}), f = M ? M.effect : z.effect;
+}
+const p = h.text ?? "", m = h.name.startsWith("lane-") ? _t(p, h.fontSize ?? o, h.width - 12, h.height - 6) : null, x = m?.text ?? p;
+return { options: {
+id: h.name,
+text: x,
+name: e.cards.find((M) => "card-" + M.id === h.name)?.label ?? p,
+xPos: n.x + h.x,
+yPos: n.y + h.y,
+width: h.width,
+height: h.height,
+shapeHint: "rectangle",
+vectorPath: h.marker ? Ft(h.width, h.height) : h.vectorPath ?? `M 0 0 H ${h.width} V ${h.height} H 0 Z`,
+...h.image && { image: h.image, imageOrigWidth: h.imageOrigWidth ?? h.width, imageOrigHeight: h.imageOrigHeight ?? h.height },
+...h.borderStyle && { borderStyle: h.borderStyle },
+...h.textXAlign && { textXAlign: h.textXAlign },
+...h.textYAlign && { textYAlign: h.textYAlign },
+backgroundColor: d ? "transparent" : h.fill ?? i.backgroundColor ?? "#fffdf6",
+foregroundColor: h.ink ?? s,
+borderColor: h.line ?? l,
+borderWidth: d ? 0 : h.lineWidth ?? 1,
+...w ? { fontFamily: i.headerFontFamily } : g && i.card?.fontFamily || i.fontFamily ? { fontFamily: g && i.card?.fontFamily || i.fontFamily } : {},
+...h.weight && { fontWeight: h.weight },
+...f && { filters: { vect: f } },
+...h.marker && { hitBox: !0 },
+fontSize: m?.fontSize ?? Sn(x, h.fontSize ?? o, h.width - 12, h.height - 6)
+}, relationships: { associations: [] } };
+});
+return e.look && jn(a, t, e, i, { box: dt, fitName: _t, cardEdge: b }), a;
+}
+function on(t, e) {
+const n = e.slice(7), i = st(e), s = i !== null && t.cards.find((a) => a.id === i);
+if (s) return `${s.label} start, ${_(t, C(t).get(s.id).from)}. Left and Right move it; the end stays.`;
+if (t.budget && (n === "_first" || n === "_last")) {
+const a = n === "_first" ? t.lanes[0] : t.lanes.at(-1);
+return `Budget ${n === "_first" ? "start" : "end"}, total ${Qt(t.budget.total, t.budget.currency)}. ${n === "_first" ? "Left" : "Right"} grows it, ${n === "_first" ? "Right" : "Left"} shrinks it, by ${A(t.budget.step, t.budget.currency)}; ${a.label} gains or gives first.`;
+}
+if (n === "_first" && t.clock) return `First day, ${ut(t.clock.origin, 0)}. Left and Right move it; every task keeps its dates.`;
+if (n === "_last" && t.hiring && t.clock) return `Last week, to ${ut(t.clock.origin, t.hiring.weeks * 7 - 1)} (${t.hiring.weeks} weeks). Left and Right move it a week.`;
+if (n === "funding" && t.hiring?.funding && t.clock) return `Funding round, ${ut(t.clock.origin, t.hiring.funding.day)}. Left and Right move it a week.`;
 if (n === "launch") return t.clock ? `${U(t).charAt(0).toUpperCase() + U(t).slice(1)}, ${_(t, t.launch.day)}. Left and Right move it.` : `Launch day, day ${t.launch?.day}. Left and Right move it.`;
-const c = t.cards.find((i) => i.id === n);
-if (c) return `${c.label} length, ${c.duration} days. Left and Right change it.`;
-const o = t.lanes.findIndex((i) => i.id === n);
+const l = t.cards.find((a) => a.id === n);
+if (l) return `${l.label} length, ${l.duration} days. Left and Right change it.`;
+const o = t.lanes.findIndex((a) => a.id === n);
 return o >= 0 && t.lanes[o + 1] ? `Divider between ${t.lanes[o].label} and ${t.lanes[o + 1].label}. Left and Right move money.` : null;
 }
-const on = "#c2410c", ot = "handle-_first", lt = "handle-_last", Jn = 32, Et = 44, st = 20, Qn = (t, e) => t ? 0 : Math.min(22, Math.max(4, Math.floor(e / 3)));
-function E(t, e = {}) {
-const n = !!e.narrow, a = t.kind === "hiring-plan", s = z(t), c = !a && At(t) && t.cards.some((k) => k.override), o = a ? t.hiring.weeks * 7 : At(t) ? Math.max(t.launch.day, c ? Math.max(...[...s.values()].map((k) => Math.ceil(k.to))) : 0) : Math.ceil(t.launch.day * 4 / 3), i = _n(t), l = [], h = /* @__PURE__ */ new Map(), r = n ? 8 : 168, y = n ? 88 : r + 40, u = n ? Math.max(300, e.width ?? 390) : Math.max(720, e.width ?? 1200), f = e.dayWidth ? Math.max(u, Math.ceil(y + o * e.dayWidth)) : u, g = e.maxWidth !== void 0 && f > e.maxWidth ? Math.max(u, Math.floor(e.maxWidth)) : f, d = e.dayWidth && g === f ? e.dayWidth : (g - y) / o, x = (k) => I[t.lanes.findIndex((M) => M.id === k) % I.length], p = (k, M) => {
-const W = t.cards.find((V) => V.id === k), R = s.get(k), $ = { x: r + R.from * d, y: M, width: (R.to - R.from) * d, height: n ? Et : Jn };
-h.set(k, $);
-const K = i.has(k);
-if (l.push({
+const ln = "#c2410c", lt = "handle-_first", ct = "handle-_last", Zn = 32, zt = 44, rt = 20, qn = (t, e) => t ? 0 : Math.min(22, Math.max(4, Math.floor(e / 3)));
+function F(t, e = {}) {
+const n = !!e.narrow, i = t.kind === "hiring-plan", s = C(t), l = !i && Ot(t) && t.cards.some((k) => k.override), o = i ? t.hiring.weeks * 7 : Ot(t) ? Math.max(t.launch.day, l ? Math.max(...[...s.values()].map((k) => Math.ceil(k.to))) : 0) : Math.ceil(t.launch.day * 4 / 3), a = Ln(t), r = [], c = /* @__PURE__ */ new Map(), u = n ? 8 : 168, h = n ? 88 : u + 40, w = n ? Math.max(300, e.width ?? 390) : Math.max(720, e.width ?? 1200), d = e.dayWidth ? Math.max(w, Math.ceil(h + o * e.dayWidth)) : w, g = e.maxWidth !== void 0 && d > e.maxWidth ? Math.max(w, Math.floor(e.maxWidth)) : d, f = e.dayWidth && g === d ? e.dayWidth : (g - h) / o, p = (k) => I[t.lanes.findIndex((v) => v.id === k) % I.length], m = (k, v) => {
+const W = t.cards.find((V) => V.id === k), R = s.get(k), $ = { x: u + R.from * f, y: v, width: (R.to - R.from) * f, height: n ? zt : Zn };
+c.set(k, $);
+const K = a.has(k);
+if (r.push({
 name: "card-" + k,
 ...$,
-text: n ? "" : a ? W.label : `${W.label} · ${W.duration}d`,
-fill: K ? "#fde3d7" : n ? x(W.laneId) : a ? T(x(W.laneId), 0.45) : "#fffdf6",
-line: K || R.critical && !a ? on : "#667872",
-lineWidth: K || R.critical && !a ? 2.5 : 1,
+text: n ? "" : i ? W.label : `${W.label} · ${W.duration}d`,
+fill: K ? "#fde3d7" : n ? p(W.laneId) : i ? T(p(W.laneId), 0.45) : "#fffdf6",
+line: K || R.critical && !i ? ln : "#667872",
+lineWidth: K || R.critical && !i ? 2.5 : 1,
 fontSize: 13
-}), !(a && n)) {
-const V = Qn(n, $.width), ct = n ? 44 : 22, St = $.y + $.height / 2 - 22, Rt = n ? Math.max(-12, $.x - ct) : $.x - ct;
-l.push({ name: Cn(k), x: Rt, y: St, width: Math.max(24, $.x + V - Rt), height: 44 }), l.push({ name: "handle-" + k, x: $.x + $.width - V, y: St, width: V + ct, height: 44 });
+}), !(i && n)) {
+const V = qn(n, $.width), ht = n ? 44 : 22, Rt = $.y + $.height / 2 - 22, $t = n ? Math.max(-12, $.x - ht) : $.x - ht;
+r.push({ name: En(k), x: $t, y: Rt, width: Math.max(24, $.x + V - $t), height: 44 }), r.push({ name: "handle-" + k, x: $.x + $.width - V, y: Rt, width: V + ht, height: 44 });
 }
 };
-let m, S, v;
+let x, M, S;
 if (n) {
 const k = (g - 16 - 8 * (t.lanes.length - 1)) / t.lanes.length;
-t.lanes.forEach((M, W) => {
+t.lanes.forEach((v, W) => {
 const R = 8 + W * (k + 8);
-l.push({ name: "column-" + M.id, x: R, y: 30, width: k, height: 72, fill: T(x(M.id), 0.6), line: T(x(M.id), 0.1) }), l.push({ name: "lane-" + M.id, x: R + 4, y: 34, width: k - 8, height: 28, text: M.label, fill: x(M.id), fontSize: 14 }), l.push({ name: "caption-" + M.id, x: R + 4, y: 64, width: k - 8, height: 34, text: "", fill: "transparent", lineWidth: 0, fontSize: 11 });
-}), v = 124, S = 130, m = 138;
-for (const M of t.cards)
-p(M.id, m + st), m += Et + st;
+r.push({ name: "column-" + v.id, x: R, y: 30, width: k, height: 72, fill: T(p(v.id), 0.6), line: T(p(v.id), 0.1) }), r.push({ name: "lane-" + v.id, x: R + 4, y: 34, width: k - 8, height: 28, text: v.label, fill: p(v.id), fontSize: 14 }), r.push({ name: "caption-" + v.id, x: R + 4, y: 64, width: k - 8, height: 34, text: "", fill: "transparent", lineWidth: 0, fontSize: 11 });
+}), S = 124, M = 130, x = 138;
+for (const v of t.cards)
+m(v.id, x + rt), x += zt + rt;
 } else {
-v = 48, S = 56, m = S;
+S = 48, M = 56, x = M;
 for (const k of t.lanes) {
-const M = t.cards.filter((R) => R.laneId === k.id), W = Math.max(92, M.length * 44 + 20);
-l.push({ name: "column-" + k.id, x: 0, y: m, width: g, height: W, fill: T(x(k.id), 0.65), line: T(x(k.id), 0.1) }), l.push({ name: "lane-" + k.id, x: 8, y: m + 8, width: r - 24 - nt, height: 32, text: k.label, fill: x(k.id), fontSize: 15 }), l.push({ name: "caption-" + k.id, x: 8, y: m + 44, width: r - 24, height: 40, text: "", fill: "transparent", lineWidth: 0, fontSize: 13 }), M.forEach((R, $) => p(R.id, m + 10 + $ * 44)), m += W + 4;
+const v = t.cards.filter((R) => R.laneId === k.id), W = Math.max(92, v.length * 44 + 20);
+r.push({ name: "column-" + k.id, x: 0, y: x, width: g, height: W, fill: T(p(k.id), 0.65), line: T(p(k.id), 0.1) }), r.push({ name: "lane-" + k.id, x: 8, y: x + 8, width: u - 24 - et, height: 32, text: k.label, fill: p(k.id), fontSize: 15 }), r.push({ name: "caption-" + k.id, x: 8, y: x + 44, width: u - 24, height: 40, text: "", fill: "transparent", lineWidth: 0, fontSize: 13 }), v.forEach((R, $) => m(R.id, x + 10 + $ * 44)), x += W + 4;
 }
 }
-return a ? t.hiring.funding && !n && l.push({ name: "handle-funding", x: r + t.hiring.funding.day * d - 22, y: 4, width: 44, height: 44 }) : l.push({ name: "handle-launch", x: r + t.launch.day * d - 22, y: n ? 104 : 4, width: 44, height: 44 }), t.clock && !(a && n) && l.push({ name: ot, x: r - 22, y: n ? 104 : 8, width: 44, height: 44 }), a && !n && l.push({ name: lt, x: r + o * d - 22, y: 8, width: 44, height: 44 }), { parts: l, width: g, height: m + 8, narrow: n, x0: r, dayW: d, gridTop: S, axisY: v, bars: h };
+return i ? t.hiring.funding && !n && r.push({ name: "handle-funding", x: u + t.hiring.funding.day * f - 22, y: 4, width: 44, height: 44 }) : r.push({ name: "handle-launch", x: u + t.launch.day * f - 22, y: n ? 104 : 4, width: 44, height: 44 }), t.clock && !(i && n) && r.push({ name: lt, x: u - 22, y: n ? 104 : 8, width: 44, height: 44 }), i && !n && r.push({ name: ct, x: u + o * f - 22, y: 8, width: 44, height: 44 }), { parts: r, width: g, height: x + 8, narrow: n, x0: u, dayW: f, gridTop: M, axisY: S, bars: c, ...t.look && !n && !i && { beside: Yn(r, g) } };
 }
-function Zn(t, e, n) {
-for (const a of e.parts) a.name.startsWith("caption-") && (a.text = n(a.name.slice(8)));
+function bn(t, e, n) {
+for (const i of e.parts) i.name.startsWith("caption-") && (i.text = n(i.name.slice(8)));
 return e;
 }
-function qn(t, e, n = !1) {
-const a = t.x + t.width, s = Math.max(t.x + 4, a - 10), c = e.y + e.height / 2 > t.y + t.height / 2, o = c ? t.y + t.height : t.y, i = e.y + e.height / 2;
+function te(t, e, n = !1) {
+const i = t.x + t.width, s = Math.max(t.x + 4, i - 10), l = e.y + e.height / 2 > t.y + t.height / 2, o = l ? t.y + t.height : t.y, a = e.y + e.height / 2;
 if (n) {
-const l = e.x + Math.min(6, e.width / 2), h = c ? e.y : e.y + e.height, r = c ? h - st / 2 : h + st / 2;
-return { d: `M ${s} ${o} V ${r} H ${l} V ${h}`, arrow: { x: l, y: h, angle: c ? 90 : -90, note: { x: e.x - 6, y: i - 14 } } };
+const r = e.x + Math.min(6, e.width / 2), c = l ? e.y : e.y + e.height, u = l ? c - rt / 2 : c + rt / 2;
+return { d: `M ${s} ${o} V ${u} H ${r} V ${c}`, arrow: { x: r, y: c, angle: l ? 90 : -90, note: { x: e.x - 6, y: a - 14 } } };
 }
-return { d: `M ${s} ${o} V ${i} H ${e.x}`, arrow: { x: e.x, y: i, angle: 0 } };
+return { d: `M ${s} ${o} V ${a} H ${e.x}`, arrow: { x: e.x, y: a, angle: 0 } };
 }
-const bn = (t, e = !1) => Math.ceil(t.length * 13 * (e ? 0.6 : 0.56));
-function te(t, e) {
-const n = E(t, e.layout), a = t.kind === "hiring-plan", s = z(t), c = Math.round((n.width - (n.narrow ? 88 : n.x0 + 40)) / n.dayW), o = Zt(t), i = [];
+const ne = (t, e = !1) => Math.ceil(t.length * 13 * (e ? 0.6 : 0.56));
+function ee(t, e) {
+const n = F(t, e.layout), i = t.kind === "hiring-plan", s = C(t), l = Math.round((n.width - (n.narrow ? 88 : n.x0 + 40)) / n.dayW), o = qt(t), a = [], r = (d, g, f, p, m, x) => a.push({ t: "text", x: d, y: g, text: f, color: p, size: m, ...x });
 if (o?.workdays)
-for (let u = 0; u < c; u++) Tt(o.origin, u) === 6 && i.push({ t: "rect", x: n.x0 + u * n.dayW, y: n.gridTop, w: 2 * n.dayW, h: n.height - 8 - n.gridTop, color: n.narrow ? w.canvasTrack : w.track, opacity: 0.7 });
-for (const u of t.behaviour?.rules ?? []) if (o && u.on && u.kind === "blackout") {
-const f = gt(o.origin, u.start), g = gt(o.origin, u.end) + 1, d = n.x0 + Math.max(0, f) * n.dayW, x = (Math.min(c, g) - Math.max(0, f)) * n.dayW;
-if (x <= 0) continue;
-i.push({ t: "rect", x: d, y: n.gridTop, w: x, h: n.height - 8 - n.gridTop, color: w.refuse, opacity: 0.12 });
-for (let p = d; p < d + x; p += 10) i.push({ t: "line", x1: p, y1: n.gridTop, x2: Math.min(d + x, p + 10), y2: n.gridTop + 10, color: w.refuse, width: 0.6 });
-i.push({ t: "text", x: d + 3, y: n.gridTop + 22, text: u.label + " · " + B(u.start) + "–" + B(u.end), color: w.refuse, size: 11, bold: !0 });
+for (let d = 0; d < l; d++) Ct(o.origin, d) === 6 && a.push({ t: "rect", x: n.x0 + d * n.dayW, y: n.gridTop, w: 2 * n.dayW, h: n.height - 8 - n.gridTop, color: n.narrow ? y.canvasTrack : y.track, opacity: 0.7 });
+for (const d of t.behaviour?.rules ?? []) if (o && d.on && d.kind === "blackout") {
+const g = pt(o.origin, d.start), f = pt(o.origin, d.end) + 1, p = n.x0 + Math.max(0, g) * n.dayW, m = (Math.min(l, f) - Math.max(0, g)) * n.dayW;
+if (m <= 0) continue;
+a.push({ t: "rect", x: p, y: n.gridTop, w: m, h: n.height - 8 - n.gridTop, color: y.refuse, opacity: 0.12 });
+for (let x = p; x < p + m; x += 10) a.push({ t: "line", x1: x, y1: n.gridTop, x2: Math.min(p + m, x + 10), y2: n.gridTop + 10, color: y.refuse, width: 0.6 });
+r(p + 3, n.gridTop + 22, d.label + " · " + B(d.start) + "–" + B(d.end), y.refuse, 11, { bold: !0 });
 }
-for (let u = 0; u <= c; u++) {
-const f = n.x0 + u * n.dayW, g = o ? Tt(o.origin, u) === 1 : u % 7 === 0;
-if (!g && n.dayW < 6) continue;
-i.push({ t: "line", x1: f, y1: n.gridTop, x2: f, y2: n.height - 8, color: n.narrow ? g ? w.canvasWeek : w.canvasFaint : g ? w.week : w.faint, width: g ? 1 : 0.5 });
-const d = a && o && N(o.origin, u).slice(8) <= "07" && g, x = o ? a ? d ? B(N(o.origin, u)).replace(/ \d+$/, "") : "" : B(N(o.origin, u)) : (n.narrow ? "W" : "Week ") + (u / 7 + 1);
-g && x && (!o || a || n.dayW * 7 > 44) && i.push({ t: "text", x: f + 3, y: n.axisY, text: x, color: w.canvasInk, size: 12 });
+for (let d = 0; d <= l; d++) {
+const g = n.x0 + d * n.dayW, f = o ? Ct(o.origin, d) === 1 : d % 7 === 0;
+if (!f && n.dayW < 6) continue;
+a.push({ t: "line", x1: g, y1: n.gridTop, x2: g, y2: n.height - 8, color: n.narrow ? f ? y.canvasWeek : y.canvasFaint : f ? y.week : y.faint, width: f ? 1 : 0.5 });
+const p = i && o && N(o.origin, d).slice(8) <= "07" && f, m = o ? i ? p ? B(N(o.origin, d)).replace(/ \d+$/, "") : "" : B(N(o.origin, d)) : (n.narrow ? "W" : "Week ") + (d / 7 + 1);
+f && m && (!o || i || n.dayW * 7 > 44) && r(g + 3, n.axisY, m, y.canvasInk, 12);
 }
-const l = new Set(Fn(t).map((u) => u.from + ">" + u.to));
-for (const u of t.cards) {
-for (const x of u.dependsOn ?? []) {
-const p = n.bars.get(x), m = n.bars.get(u.id);
-if (!p || !m) continue;
-const S = s.get(x).critical && s.get(u.id).critical, v = t.cards.find((M) => M.id === x).label, k = l.has(x + ">" + u.id);
-i.push({
+const c = new Set(Bn(t).map((d) => d.from + ">" + d.to));
+for (const d of t.cards) {
+for (const M of d.dependsOn ?? []) {
+const S = n.bars.get(M), k = n.bars.get(d.id);
+if (!S || !k) continue;
+const v = s.get(M).critical && s.get(d.id).critical, W = t.cards.find(($) => $.id === M).label, R = c.has(M + ">" + d.id);
+a.push({
 t: "path",
-...qn(p, m, n.narrow),
-color: k ? w.refuse : S ? on : w.ink,
-width: k || S ? 2 : 1.5,
-...k && { dash: "5 4", role: "broken-" + x + "-" + u.id },
-unlink: { cardId: u.id, waitsOn: x, label: k ? `Remove the link: ${u.label} waits on ${v}, and starts before it ends` : `Remove the link: ${u.label} waits on ${v}` }
+...te(S, k, n.narrow),
+color: R ? y.refuse : v ? ln : y.ink,
+width: R || v ? 2 : 1.5,
+...R && { dash: "5 4", role: "broken-" + M + "-" + d.id },
+unlink: { cardId: d.id, waitsOn: M, label: R ? `Remove the link: ${d.label} waits on ${W}, and starts before it ends` : `Remove the link: ${d.label} waits on ${W}` }
 });
 }
-const f = Ut(u), g = s.get(u.id), d = n.bars.get(u.id);
-if (a) {
-const x = t.hiring.bands.find((S) => S.id === u.band), p = d.x + d.width, m = n.x0 + c * n.dayW;
-m > p && i.push({ t: "rect", x: p, y: d.y + d.height / 2 - 3, w: m - p, h: 6, rx: 3, color: w.bar, opacity: 0.45 }), i.push({
-t: "text",
-x: n.narrow ? 8 : Math.min(p + 6, m - 120),
-y: n.narrow ? d.y - 6 : d.y + d.height / 2 - 6,
-text: (n.narrow ? u.label + " · " : "") + "starts " + B(N(o.origin, bt(t, u.id))) + (x ? " · " + A(x.monthly, t.hiring.currency) + "/mo" : "") + (f ? " · " + f : ""),
-color: f ? C.ink : w.ink,
-size: 12,
-role: "start-" + u.id
-});
+const g = jt(d), f = s.get(d.id), p = n.bars.get(d.id);
+if (i) {
+const M = t.hiring.bands.find((v) => v.id === d.band), S = p.x + p.width, k = n.x0 + l * n.dayW;
+k > S && a.push({ t: "rect", x: S, y: p.y + p.height / 2 - 3, w: k - S, h: 6, rx: 3, color: y.bar, opacity: 0.45 }), r(n.narrow ? 8 : Math.min(S + 6, k - 120), n.narrow ? p.y - 6 : p.y + p.height / 2 - 6, (n.narrow ? d.label + " · " : "") + "starts " + B(N(o.origin, tn(t, d.id))) + (M ? " · " + A(M.monthly, t.hiring.currency) + "/mo" : "") + (g ? " · " + g : ""), g ? P.ink : y.ink, 12, { role: "start-" + d.id });
 continue;
 }
 if (n.narrow) {
-const x = `${u.label} · ${u.duration}d` + (f ? " · moved anyway" : ""), p = bn(x, g.critical), m = d.x + 2 + p <= n.width - 8;
-i.push({
-t: "text",
-x: m ? d.x + 2 : Math.max(8 + p, Math.min(n.width - 8, d.x + d.width)),
-anchor: m ? "start" : "end",
-y: d.y - 7,
-text: x,
-color: w.canvasInk,
-size: 13,
-bold: g.critical,
-halo: w.halo,
-role: "words-" + u.id
-});
+const M = `${d.label} · ${d.duration}d` + (g ? " · moved anyway" : ""), S = ne(M, f.critical), k = p.x + 2 + S <= n.width - 8;
+r(k ? p.x + 2 : Math.max(8 + S, Math.min(n.width - 8, p.x + p.width)), p.y - 7, M, y.canvasInk, 13, { anchor: k ? "start" : "end", bold: f.critical, halo: y.halo, role: "words-" + d.id });
 }
-g.critical || i.push({ t: "text", x: d.x + d.width + (n.narrow ? 48 : 24), y: d.y + d.height / 2 + 4, text: "+" + g.slack + "d", color: n.narrow ? w.canvasInk : w.ink, size: 12, role: "slack-" + u.id }), f && !n.narrow && i.push({ t: "text", x: d.x + d.width + (g.critical ? 24 : 64), y: d.y + d.height / 2 + 4, text: f, color: C.ink, size: 12, halo: w.halo, role: "mark-" + u.id });
+const m = n.beside?.get("card-" + d.id), x = m?.past ?? 0;
+m && a.push({ ...m, color: y.canvasInk, bold: f.critical, halo: y.halo, role: "words-" + d.id }), f.critical || r(p.x + p.width + x + (n.narrow ? 48 : 24), p.y + p.height / 2 + 4, "+" + f.slack + "d", n.narrow ? y.canvasInk : y.ink, 12, { role: "slack-" + d.id }), g && !n.narrow && r(p.x + p.width + x + (f.critical ? 24 : 64), p.y + p.height / 2 + 4, g, P.ink, 12, { halo: y.halo, role: "mark-" + d.id });
 }
-if (o && !(a && n.narrow) && i.push({ t: "rect", x: n.x0 - 3, y: n.gridTop - 22, w: 6, h: 22, rx: 3, color: w.ink, opacity: 0.7, role: "edge-first" }), a && !n.narrow && i.push({ t: "rect", x: n.x0 + c * n.dayW - 3, y: n.gridTop - 22, w: 6, h: 22, rx: 3, color: w.ink, opacity: 0.7, role: "edge-last" }), e.boardFocused && o) {
-const u = n.height + 2;
-i.push({ t: "text", x: n.x0, y: u, text: "Starts " + _(t, 0), color: w.accept, size: 11, bold: !0, anchor: "start", role: "span-start" });
-const f = a ? "Ends " + _(t, t.hiring.weeks * 7 - 1) : U(t).charAt(0).toUpperCase() + U(t).slice(1) + " " + _(t, t.launch.day), g = n.x0 + (a ? c : t.launch.day) * n.dayW;
-i.push({ t: "text", x: g, y: u, text: f, color: a ? w.ink : w.launch, size: 11, bold: !0, anchor: "end", role: "span-end" });
+if (o && !(i && n.narrow) && a.push({ t: "rect", x: n.x0 - 3, y: n.gridTop - 22, w: 6, h: 22, rx: 3, color: y.ink, opacity: 0.7, role: "edge-first" }), i && !n.narrow && a.push({ t: "rect", x: n.x0 + l * n.dayW - 3, y: n.gridTop - 22, w: 6, h: 22, rx: 3, color: y.ink, opacity: 0.7, role: "edge-last" }), e.boardFocused && o) {
+const d = n.height + 2;
+r(n.x0, d, "Starts " + _(t, 0), y.accept, 11, { bold: !0, anchor: "start", role: "span-start" });
+const g = i ? "Ends " + _(t, t.hiring.weeks * 7 - 1) : U(t).charAt(0).toUpperCase() + U(t).slice(1) + " " + _(t, t.launch.day), f = n.x0 + (i ? l : t.launch.day) * n.dayW;
+r(f, d, g, i ? y.ink : y.launch, 11, { bold: !0, anchor: "end", role: "span-end" });
 }
-if (!(a && n.narrow)) for (const u of t.cards) {
-if (!n.narrow && e.focus !== u.id) continue;
-const f = n.bars.get(u.id), g = f.y + 6, d = f.height - 12, [x, p] = n.narrow ? [f.x - 10, f.x + f.width + 4] : [f.x + 3, f.x + f.width - 9], m = n.narrow ? 0.55 : 0.8;
-i.push(
-{ t: "rect", x, y: g, w: 6, h: d, rx: 3, color: w.ink, opacity: m, role: "grip-start-" + u.id },
-{ t: "rect", x: p, y: g, w: 6, h: d, rx: 3, color: w.ink, opacity: m, role: "grip-end-" + u.id }
+if (!(i && n.narrow)) for (const d of t.cards) {
+if (!n.narrow && e.focus !== d.id) continue;
+const g = n.bars.get(d.id), f = g.y + 6, p = g.height - 12, [m, x] = n.narrow ? [g.x - 10, g.x + g.width + 4] : [g.x + 3, g.x + g.width - 9], M = n.narrow ? 0.55 : 0.8;
+a.push(
+{ t: "rect", x: m, y: f, w: 6, h: p, rx: 3, color: y.ink, opacity: M, role: "grip-start-" + d.id },
+{ t: "rect", x, y: f, w: 6, h: p, rx: 3, color: y.ink, opacity: M, role: "grip-end-" + d.id }
 );
 }
-if (a) {
-const u = Bn(t), f = t.behaviour?.rules.find((x) => x.on && x.kind === "deadline"), g = f && f.kind === "deadline" && u < f.floor;
-i.push({
-t: "text",
-x: n.narrow ? 8 : n.x0,
-y: n.narrow ? 18 : 20,
-text: "Runway with these hires: " + Dn(u),
-color: g || e.refused ? w.refuse : w.canvasInk,
-size: 14,
-bold: !0,
-role: "header"
-});
-const d = t.hiring.funding;
-if (d && d.day <= c) {
-const x = n.x0 + d.day * n.dayW;
-i.push({ t: "line", x1: x, y1: 26, x2: x, y2: n.height - 8, color: w.accept, width: 2, dash: "6 4" }), n.narrow || i.push({ t: "rect", x: x - 4, y: 26, w: 8, h: 18, rx: 4, color: w.accept }), i.push({ t: "text", x: Math.max(x + 8, n.narrow ? 8 : n.x0 + 330), y: n.narrow ? 40 : 20, text: "Round +" + A(d.amount, t.hiring.currency) + " · " + B(N(o.origin, d.day)), color: w.accept, size: 12, bold: !0 });
+if (i) {
+const d = Dn(t), g = t.behaviour?.rules.find((m) => m.on && m.kind === "deadline"), f = g && g.kind === "deadline" && d < g.floor;
+r(n.narrow ? 8 : n.x0, n.narrow ? 18 : 20, "Runway with these hires: " + Nn(d), f || e.refused ? y.refuse : y.canvasInk, 14, { bold: !0, role: "header" });
+const p = t.hiring.funding;
+if (p && p.day <= l) {
+const m = n.x0 + p.day * n.dayW;
+a.push({ t: "line", x1: m, y1: 26, x2: m, y2: n.height - 8, color: y.accept, width: 2, dash: "6 4" }), n.narrow || a.push({ t: "rect", x: m - 4, y: 26, w: 8, h: 18, rx: 4, color: y.accept }), r(Math.max(m + 8, n.narrow ? 8 : n.x0 + 330), n.narrow ? 40 : 20, "Round +" + A(p.amount, t.hiring.currency) + " · " + B(N(o.origin, p.day)), y.accept, 12, { bold: !0 });
 }
-if (n.narrow && i.push({ t: "text", x: 8, y: 58, text: "Read-only here: say a change in the chat.", color: w.ink, size: 12 }), e.clamp) {
-const x = n.parts.find((p) => p.name === e.clamp.name);
-x && i.push(...Bt(n, i, e.clamp.text, x, e.view));
+if (n.narrow && r(8, 58, "Read-only here: say a change in the chat.", y.ink, 12), e.clamp) {
+const m = n.parts.find((x) => x.name === e.clamp.name);
+m && a.push(...Dt(n, a, e.clamp.text, m, e.view));
 }
-return i;
+return a;
 }
-const h = n.x0 + t.launch.day * n.dayW;
-i.push({ t: "line", x1: h, y1: n.narrow ? 112 : 26, x2: h, y2: n.height - 8, color: w.launch, width: 2, dash: "6 4" }), i.push({ t: "rect", x: h - 4, y: n.narrow ? 112 : 26, w: 8, h: 18, rx: 4, color: w.launch });
-const r = tn(t), y = Math.max(0, ...[...s.values()].map((u) => u.to));
-if (i.push({
-t: "text",
-x: n.narrow ? 8 : n.x0,
-y: n.narrow ? 18 : 20,
-text: o ? "Done " + _(t, Math.ceil(y) - 1) + " · " + U(t) + " " + _(t, t.launch.day) : `Done day ${r} · launch day ${t.launch.day}`,
-color: e.refused ? w.refuse : w.canvasInk,
-size: 14,
-bold: !0,
-role: "header"
-}), e.clamp) {
-const u = n.parts.find((f) => f.name === e.clamp.name);
-u && i.push(...Bt(n, i, e.clamp.text, u, e.view));
+const u = n.x0 + t.launch.day * n.dayW;
+a.push({ t: "line", x1: u, y1: n.narrow ? 112 : 26, x2: u, y2: n.height - 8, color: y.launch, width: 2, dash: "6 4" }), a.push({ t: "rect", x: u - 4, y: n.narrow ? 112 : 26, w: 8, h: 18, rx: 4, color: y.launch });
+const h = nn(t), w = Math.max(0, ...[...s.values()].map((d) => d.to));
+if (r(n.narrow ? 8 : n.x0, n.narrow ? 18 : 20, o ? "Done " + _(t, Math.ceil(w) - 1) + " · " + U(t) + " " + _(t, t.launch.day) : `Done day ${h} · launch day ${t.launch.day}`, e.refused ? y.refuse : y.canvasInk, 14, { bold: !0, role: "header" }), e.clamp) {
+const d = n.parts.find((g) => g.name === e.clamp.name);
+d && a.push(...Dt(n, a, e.clamp.text, d, e.view));
 }
-return i;
+return a;
 }
-const tt = 13, Ft = 16, ln = (t, e) => t * (e ? 0.64 : 0.6), ne = (t, e) => t.x + t.w <= e.x || e.x + e.w <= t.x || t.y + t.h <= e.y || e.y + e.h <= t.y;
-function ee(t) {
-const e = t.size ?? 13, n = t.text.length * ln(e, t.bold);
+const nt = 13, Bt = 16, cn = (t, e) => t * (e ? 0.64 : 0.6), ie = (t, e) => t.x + t.w <= e.x || e.x + e.w <= t.x || t.y + t.h <= e.y || e.y + e.h <= t.y;
+function ae(t) {
+const e = t.size ?? 13, n = t.text.length * cn(e, t.bold);
 return { x: t.anchor === "end" ? t.x - n : t.anchor === "middle" ? t.x - n / 2 : t.x, y: t.y - e, w: n, h: e * 1.3 };
 }
-function ie(t, e) {
+function se(t, e) {
 const n = [];
-for (const a of t.split(/\s+/).filter(Boolean)) {
+for (const i of t.split(/\s+/).filter(Boolean)) {
 const s = n.at(-1);
-s !== void 0 && s.length + 1 + a.length <= e ? n[n.length - 1] = s + " " + a : n.push(a);
+s !== void 0 && s.length + 1 + i.length <= e ? n[n.length - 1] = s + " " + i : n.push(i);
 }
 return n;
 }
-let ft = null;
-function Bt(t, e, n, a, s) {
-const c = [...t.bars.values()].map((p) => ({ x: p.x - 4, y: p.y - 3, w: p.width + 8, h: p.height + 6 }));
-for (const p of e)
-p.t === "text" ? c.push(ee(p)) : p.t === "rect" && c.push({ x: p.x - 2, y: p.y - 2, w: p.w + 4, h: p.h + 4 });
-let o = t.narrow ? 6 : t.x0 + 2, i = t.width - 4, l = t.gridTop + 2, h = t.height - 6;
-s && Math.min(i, s.x + s.width - 8) - Math.max(o, s.x + 8) >= 160 && (o = Math.max(o, s.x + 8), i = Math.min(i, s.x + s.width - 8), Math.min(h, s.y + s.height - 8) - Math.max(l, s.y + 8) >= 40 && (l = Math.max(l, s.y + 8), h = Math.min(h, s.y + s.height - 8)));
-const r = { x: a.x + a.width / 2, y: a.y + a.height / 2 }, y = JSON.stringify([n, r, o, i, l, h, c.map((p) => [p.x, p.y, p.w, p.h].map(Math.round))]);
-if (ft?.key === y) return ft.shapes;
-const u = ln(tt, !0), f = Math.floor((i - o) / u), g = /* @__PURE__ */ new Map();
-for (const p of [1, 0.75, 0.6, 0.5, 0.42, 0.36]) {
-const m = ie(n, Math.max(8, Math.floor(f * p)));
-m.length <= 4 && g.set(m.join(`
-`), m);
+let gt = null;
+function Dt(t, e, n, i, s) {
+const l = [...t.bars.values()].map((m) => ({ x: m.x - 4, y: m.y - 3, w: m.width + 8, h: m.height + 6 }));
+for (const m of e)
+m.t === "text" ? l.push(ae(m)) : m.t === "rect" && l.push({ x: m.x - 2, y: m.y - 2, w: m.w + 4, h: m.h + 4 });
+let o = t.narrow ? 6 : t.x0 + 2, a = t.width - 4, r = t.gridTop + 2, c = t.height - 6;
+s && Math.min(a, s.x + s.width - 8) - Math.max(o, s.x + 8) >= 160 && (o = Math.max(o, s.x + 8), a = Math.min(a, s.x + s.width - 8), Math.min(c, s.y + s.height - 8) - Math.max(r, s.y + 8) >= 40 && (r = Math.max(r, s.y + 8), c = Math.min(c, s.y + s.height - 8)));
+const u = { x: i.x + i.width / 2, y: i.y + i.height / 2 }, h = JSON.stringify([n, u, o, a, r, c, l.map((m) => [m.x, m.y, m.w, m.h].map(Math.round))]);
+if (gt?.key === h) return gt.shapes;
+const w = cn(nt, !0), d = Math.floor((a - o) / w), g = /* @__PURE__ */ new Map();
+for (const m of [1, 0.75, 0.6, 0.5, 0.42, 0.36]) {
+const x = se(n, Math.max(8, Math.floor(d * m)));
+x.length <= 4 && g.set(x.join(`
+`), x);
 }
-let d = null;
-for (const p of g.values()) {
-const m = Math.max(...p.map((v) => v.length)) * u, S = p.length * Ft + 2;
-if (!(m > i - o))
-for (let v = l; v + S <= h; v += 3)
-for (let k = o; k + m <= i; k += 6) {
-const M = { x: k, y: v, w: m, h: S }, W = Math.max(M.x - r.x, 0, r.x - (M.x + M.w)), R = Math.max(M.y - r.y, 0, r.y - (M.y + M.h)), $ = Math.hypot(W, R) + (p.length - 1) * 24;
-d && $ >= d.score || c.every((K) => ne(M, K)) && (d = { box: M, lines: p, score: $ });
+let f = null;
+for (const m of g.values()) {
+const x = Math.max(...m.map((S) => S.length)) * w, M = m.length * Bt + 2;
+if (!(x > a - o))
+for (let S = r; S + M <= c; S += 3)
+for (let k = o; k + x <= a; k += 6) {
+const v = { x: k, y: S, w: x, h: M }, W = Math.max(v.x - u.x, 0, u.x - (v.x + v.w)), R = Math.max(v.y - u.y, 0, u.y - (v.y + v.h)), $ = Math.hypot(W, R) + (m.length - 1) * 24;
+f && $ >= f.score || l.every((K) => ie(v, K)) && (f = { box: v, lines: m, score: $ });
 }
 }
-const x = d ? [{ t: "text", x: d.box.x, y: d.box.y + tt - 1, text: n, lines: d.lines, lineHeight: Ft, color: w.refuse, size: tt, bold: !0, role: "clamp" }] : [{
+const p = f ? [{ t: "text", x: f.box.x, y: f.box.y + nt - 1, text: n, lines: f.lines, lineHeight: Bt, color: y.refuse, size: nt, bold: !0, role: "clamp" }] : [{
 t: "text",
-x: Math.min(a.x + 40, t.width - 4),
-y: a.y + 14,
+x: Math.min(i.x + 40, t.width - 4),
+y: i.y + 14,
 text: n,
-color: w.refuse,
-size: tt,
-anchor: a.x + 40 > t.width - 160 ? "end" : "start",
+color: y.refuse,
+size: nt,
+anchor: i.x + 40 > t.width - 160 ? "end" : "start",
 bold: !0,
 role: "clamp"
 }];
-return ft = { key: y, shapes: x }, x;
+return gt = { key: h, shapes: p }, p;
 }
-const et = (t, e = 1, n) => {
-const a = (c, o) => Math.round(c / o) * o, s = { ...t, cards: t.cards.map((c) => {
-const o = c.id === n ? e : 1, i = { ...c, duration: Math.max(o, a(c.duration, o)), lag: Math.max(0, a(c.lag ?? 0, o)) };
-return i.lag || delete i.lag, i;
+const it = (t, e = 1, n) => {
+const i = (l, o) => Math.round(l / o) * o, s = { ...t, cards: t.cards.map((l) => {
+const o = l.id === n ? e : 1, a = { ...l, duration: Math.max(o, i(l.duration, o)), lag: Math.max(0, i(l.lag ?? 0, o)) };
+return a.lag || delete a.lag, a;
 }) };
 return t.launch && (s.launch = { ...t.launch, day: Math.round(t.launch.day) }), t.hiring?.funding && (s.hiring = { ...t.hiring, funding: { ...t.hiring.funding, day: Math.round(t.hiring.funding.day) } }), s;
-}, Dt = (t) => !!t.behaviour || t.kind === "hiring-plan";
-function ae(t, e, n) {
+}, Nt = (t) => !!t.behaviour || t.kind === "hiring-plan";
+function re(t, e, n) {
 if (n !== "l" && n !== "L") return null;
-const a = /^card-(.+)$/.exec(e), s = a && t.cards.find((i) => i.id === a[1]);
+const i = /^card-(.+)$/.exec(e), s = i && t.cards.find((a) => a.id === i[1]);
 if (!s) return null;
-const c = (i) => t.cards.find((l) => l.id === i)?.label ?? i, o = [
-...sn(t, s.id).map((i) => ({
-said: `${s.label} waits on ${c(i)}`,
-edits: [{ kind: "link_tasks", card: { id: s.id }, waitsOn: { id: i } }]
+const l = (a) => t.cards.find((r) => r.id === a)?.label ?? a, o = [
+...rn(t, s.id).map((a) => ({
+said: `${s.label} waits on ${l(a)}`,
+edits: [{ kind: "link_tasks", card: { id: s.id }, waitsOn: { id: a } }]
 })),
-...(s.dependsOn ?? []).map((i) => ({
-said: `${s.label} stops waiting on ${c(i)}`,
-edits: [{ kind: "unlink_tasks", card: { id: s.id }, waitsOn: { id: i } }]
+...(s.dependsOn ?? []).map((a) => ({
+said: `${s.label} stops waiting on ${l(a)}`,
+edits: [{ kind: "unlink_tasks", card: { id: s.id }, waitsOn: { id: a } }]
 }))
 ];
 return o.length ? o : `${s.label} has no task it can wait on.`;
 }
-function se(t, e, { key: n, shiftKey: a }) {
+function oe(t, e, { key: n, shiftKey: i }) {
 if (n !== "ArrowLeft" && n !== "ArrowRight") return null;
 const s = (n === "ArrowLeft" ? -1 : 1) * q(t);
 if (e === "handle-launch") return [{ kind: "set_launch_day", day: t.launch.day + Math.sign(s) }];
 if (e === "handle-funding") return [{ kind: "set_funding", day: t.hiring.funding.day + Math.sign(s) * 7 }];
-if (e === ot && t.clock) return [{ kind: "set_plan_start", start: N(t.clock.origin, Math.sign(s) * (t.kind === "hiring-plan" || Math.abs(s) > 1 ? 7 : 1)) }];
-if (e === lt && t.hiring) return [{ kind: "set_plan_weeks", weeks: t.hiring.weeks + Math.sign(s) }];
-const c = at(e), o = c !== null && t.cards.find((h) => h.id === c);
+if (e === lt && t.clock) return [{ kind: "set_plan_start", start: N(t.clock.origin, Math.sign(s) * (t.kind === "hiring-plan" || Math.abs(s) > 1 ? 7 : 1)) }];
+if (e === ct && t.hiring) return [{ kind: "set_plan_weeks", weeks: t.hiring.weeks + Math.sign(s) }];
+const l = st(e), o = l !== null && t.cards.find((c) => c.id === l);
 if (o) return [{ kind: "set_task", card: { id: o.id }, duration: o.duration - s, lag: (o.lag ?? 0) + s }];
-const i = /^(card|handle)-(.+)$/.exec(e), l = i && t.cards.find((h) => h.id === i[2]);
-return l ? a || i[1] === "handle" ? [{ kind: "set_task", card: { id: l.id }, duration: l.duration + s }] : [{ kind: "set_task", card: { id: l.id }, lag: (l.lag ?? 0) + s }] : null;
+const a = /^(card|handle)-(.+)$/.exec(e), r = a && t.cards.find((c) => c.id === a[2]);
+return r ? i || a[1] === "handle" ? [{ kind: "set_task", card: { id: r.id }, duration: r.duration + s }] : [{ kind: "set_task", card: { id: r.id }, lag: (r.lag ?? 0) + s }] : null;
 }
-const pt = {
+const xt = {
 laneCues: !1,
-notes(t, e, n, a) {
-return vt(pt.places(t, e).parts, t, n, a);
+notes(t, e, n, i) {
+return St(xt.places(t, e).parts, t, n, i);
 },
 editsBetween: Q,
-label: rn,
+label: on,
 places(t, e) {
-const n = Zn(t, E(t, e), (a) => {
-const s = t.cards.filter((o) => o.laneId === a), c = z(t);
-return t.kind === "hiring-plan" ? s.length + (s.length === 1 ? " hire" : " hires") : `${s.length} ${s.length === 1 ? "task" : "tasks"} · ${s.filter((o) => c.get(o.id).critical).length} on the critical path`;
+const n = bn(t, F(t, e), (i) => {
+const s = t.cards.filter((o) => o.laneId === i), l = C(t);
+return t.kind === "hiring-plan" ? s.length + (s.length === 1 ? " hire" : " hires") : `${s.length} ${s.length === 1 ? "task" : "tasks"} · ${s.filter((o) => l.get(o.id).critical).length} on the critical path`;
 });
 return { parts: n.parts, width: n.width, height: n.height };
 },
-layer: (t) => wt(t, te),
-chooser(t, e, n, a = {}) {
-const s = t.cards.findIndex((c) => c.id === e);
-return s < 0 ? null : t.kind === "hiring-plan" && a.narrow ? () => t : (Dt(t) ? ce : xe)(t, e, s, sn(t, e), n, a);
+layer: (t) => kt(t, ee),
+chooser(t, e, n, i = {}) {
+const s = t.cards.findIndex((l) => l.id === e);
+return s < 0 ? null : t.kind === "hiring-plan" && i.narrow ? () => t : (Nt(t) ? de : xe)(t, e, s, rn(t, e), n, i);
 },
-refusalAt(t, e, n, a, s) {
-const c = E(t, s);
+refusalAt(t, e, n, i, s) {
+const l = F(t, s);
 for (const g of t.cards) {
-if (g.id === e || !rt(c.bars.get(g.id), a)) continue;
-const d = Qt(t, e, g.id);
-return d ? { laneId: g.laneId, reason: d } : null;
+if (g.id === e || !ot(l.bars.get(g.id), i)) continue;
+const f = Zt(t, e, g.id);
+return f ? { laneId: g.laneId, reason: f } : null;
 }
-const o = t.cards.find((g) => g.id === e), i = (o.lag ?? 0) + Math.round((a.x - n.x - c.bars.get(e).x) / c.dayW), l = (g) => {
-const d = { kind: "set_task", card: { id: e }, lag: g };
-return { edit: d, to: mt(t, d) };
-}, h = q(t), r = z(t).get(e).start - (o.lag ?? 0), y = (g) => Math.max(g, -r);
-if (Dt(t)) {
-const g = z(t).get(e), d = Math.round(g.from + (a.x - n.x - c.bars.get(e).x) / c.dayW), x = (o.lag ?? 0) + Rn(Zt(t)).idx(d) - g.start, p = y(Math.round(x / h) * h);
-if (p < -h && o.dependsOn?.length) return { laneId: o.laneId, reason: Lt(t, e, p), override: l(p) };
-const m = qt(t, e, { lag: Math.max(0, p) });
-return typeof m == "string" ? { laneId: o.laneId, reason: m, lands: !0, override: l(Math.max(0, p)) } : null;
+const o = t.cards.find((g) => g.id === e), a = (o.lag ?? 0) + Math.round((i.x - n.x - l.bars.get(e).x) / l.dayW), r = (g) => {
+const f = { kind: "set_task", card: { id: e }, lag: g };
+return { edit: f, to: yt(t, f) };
+}, c = q(t), u = C(t).get(e).start - (o.lag ?? 0), h = (g) => Math.max(g, -u);
+if (Nt(t)) {
+const g = C(t).get(e), f = Math.round(g.from + (i.x - n.x - l.bars.get(e).x) / l.dayW), p = (o.lag ?? 0) + $n(qt(t)).idx(f) - g.start, m = h(Math.round(p / c) * c);
+if (m < -c && o.dependsOn?.length) return { laneId: o.laneId, reason: At(t, e, m), override: r(m) };
+const x = bt(t, e, { lag: Math.max(0, m) });
+return typeof x == "string" ? { laneId: o.laneId, reason: x, lands: !0, override: r(Math.max(0, m)) } : null;
 }
-const u = y(Math.round(i / h) * h);
-if (u < -h && o.dependsOn?.length) return { laneId: o.laneId, reason: Lt(t, e, u), override: l(u) };
-const f = $n(t, { cardId: e, field: "lag" });
-return i > f.max ? { laneId: o.laneId, reason: Wn(G(t, { cardId: e, field: "lag" }, i), e) ?? f.reasons.max, override: l(i) } : null;
+const w = h(Math.round(a / c) * c);
+if (w < -c && o.dependsOn?.length) return { laneId: o.laneId, reason: At(t, e, w), override: r(w) };
+const d = Wn(t, { cardId: e, field: "lag" });
+return a > d.max ? { laneId: o.laneId, reason: _n(G(t, { cardId: e, field: "lag" }, a), e) ?? d.reasons.max, override: r(a) } : null;
 },
-handleDrag(t, e, n, a) {
-const s = E(t, a);
-if (t.kind === "hiring-plan" && a.narrow) return null;
-const c = at(e);
-if (c !== null) return t.cards.some((i) => i.id === c) ? Nt(t, c, "start", n, s, e) : null;
+handleDrag(t, e, n, i) {
+const s = F(t, i);
+if (t.kind === "hiring-plan" && i.narrow) return null;
+const l = st(e);
+if (l !== null) return t.cards.some((a) => a.id === l) ? Ht(t, l, "start", n, s, e) : null;
 const o = e.slice(7);
-return t.cards.some((i) => i.id === o) ? Nt(t, o, "end", n, s, e) : e === "handle-launch" ? he(t, n, s, a) : e === "handle-funding" && t.hiring?.funding ? fe(t, n, s) : e === ot && t.clock ? de(t, n, s, a) : e === lt && t.hiring ? ue(t, n, s, a) : null;
+return t.cards.some((a) => a.id === o) ? Ht(t, o, "end", n, s, e) : e === "handle-launch" ? ue(t, n, s, i) : e === "handle-funding" && t.hiring?.funding ? pe(t, n, s) : e === lt && t.clock ? fe(t, n, s, i) : e === ct && t.hiring ? ge(t, n, s, i) : null;
 },
 noteDay(t, e, n) {
-const a = E(t, n);
-return a.narrow || e.x < a.x0 ? null : (e.x - a.x0) / a.dayW;
+const i = F(t, n);
+return i.narrow || e.x < i.x0 ? null : (e.x - i.x0) / i.dayW;
 },
-keyEdit: se,
-overrideWords: mt,
-keyChoices: ae,
+keyEdit: oe,
+overrideWords: yt,
+keyChoices: re,
 cardKeys: "Left and Right move it a day, Shift changes its length, L chooses what it waits on.",
 cardOfPart(t, e) {
-const n = at(e) ?? /^(?:card|handle)-(.+)$/.exec(e)?.[1] ?? null;
-return n !== null && t.cards.some((a) => a.id === n) ? n : null;
+const n = st(e) ?? /^(?:card|handle)-(.+)$/.exec(e)?.[1] ?? null;
+return n !== null && t.cards.some((i) => i.id === n) ? n : null;
 }
 };
-function Nt(t, e, n, a, s, c) {
-const o = s.parts.find((i) => i.name === c);
-return o ? (i) => {
-const l = Ln(t, e, n, (i.x - a.x - o.x) / s.dayW);
-if (l.next) return { next: l.next, ...l.reason && { clampedReason: l.reason } };
-const h = l.values.lag, r = re(t, e, h) + oe(t, e, h, l.values.duration) - 1;
+function Ht(t, e, n, i, s, l) {
+const o = s.parts.find((a) => a.name === l);
+return o ? (a) => {
+const r = An(t, e, n, (a.x - i.x - o.x) / s.dayW);
+if (r.next) return { next: r.next, ...r.reason && { clampedReason: r.reason } };
+const c = r.values.lag, u = le(t, e, c) + ce(t, e, c, r.values.duration) - 1;
 return {
-next: le(t, e, l.values) ?? t,
-clampedReason: l.refusal,
-refusal: l.refusal,
+next: he(t, e, r.values) ?? t,
+clampedReason: r.refusal,
+refusal: r.refusal,
 override: {
-edit: { kind: "set_task", card: { id: e }, lag: h, duration: l.values.duration },
-to: n === "start" || t.kind === "hiring-plan" ? mt(t, { kind: "set_task", card: { id: e }, lag: h, duration: l.values.duration }) : "to end " + _(t, r)
+edit: { kind: "set_task", card: { id: e }, lag: c, duration: r.values.duration },
+to: n === "start" || t.kind === "hiring-plan" ? yt(t, { kind: "set_task", card: { id: e }, lag: c, duration: r.values.duration }) : "to end " + _(t, u)
 }
 };
 } : null;
 }
-function mt(t, e) {
+function yt(t, e) {
 if (e.kind !== "set_task") return;
-const n = typeof e.card == "object" && e.card && "id" in e.card ? e.card.id : null, a = n ? t.cards.find((i) => i.id === n) : void 0;
-if (!a) return;
+const n = typeof e.card == "object" && e.card && "id" in e.card ? e.card.id : null, i = n ? t.cards.find((a) => a.id === n) : void 0;
+if (!i) return;
 let s = t;
-e.lag !== void 0 && (s = G(s, { cardId: a.id, field: "lag" }, e.lag)), e.duration !== void 0 && (s = G(s, { cardId: a.id, field: "duration" }, e.duration));
-const c = z(s).get(a.id);
-return t.kind === "hiring-plan" && t.clock ? "to start work " + _(s, bt(s, a.id)) + " (recruiting from " + _(s, c.from) + ")" : (e.lag === void 0 || e.lag === (a.lag ?? 0)) && e.duration !== void 0 && e.duration !== a.duration ? "to end " + _(s, c.to - 1) : "to start " + _(s, c.from);
-}
-function re(t, e, n) {
-return z(G(t, { cardId: e, field: "lag" }, n)).get(e).from;
-}
-function oe(t, e, n, a) {
-const s = z(G(G(t, { cardId: e, field: "lag" }, n), { cardId: e, field: "duration" }, a)).get(e);
-return s.to - s.from;
+e.lag !== void 0 && (s = G(s, { cardId: i.id, field: "lag" }, e.lag)), e.duration !== void 0 && (s = G(s, { cardId: i.id, field: "duration" }, e.duration));
+const l = C(s).get(i.id);
+return t.kind === "hiring-plan" && t.clock ? "to start work " + _(s, tn(s, i.id)) + " (recruiting from " + _(s, l.from) + ")" : (e.lag === void 0 || e.lag === (i.lag ?? 0)) && e.duration !== void 0 && e.duration !== i.duration ? "to end " + _(s, l.to - 1) : "to start " + _(s, l.from);
 }
 function le(t, e, n) {
-const a = t.cards.find((l) => l.id === e), s = q(t), c = a.lag ?? 0, o = a.duration ?? 1, i = (l, h) => Math.sign(h - l) * s;
-for (let l = { ...n }; l.lag !== c || l.duration !== o; ) {
-if (l.lag !== c) {
-const r = i(l.lag, c);
-l = { lag: l.lag + r, duration: l.duration - r };
-} else l = { lag: c, duration: l.duration + i(l.duration, o) };
-const h = qt(t, e, { lag: l.lag, duration: l.duration });
-if (typeof h != "string") return h;
+return C(G(t, { cardId: e, field: "lag" }, n)).get(e).from;
+}
+function ce(t, e, n, i) {
+const s = C(G(G(t, { cardId: e, field: "lag" }, n), { cardId: e, field: "duration" }, i)).get(e);
+return s.to - s.from;
+}
+function he(t, e, n) {
+const i = t.cards.find((r) => r.id === e), s = q(t), l = i.lag ?? 0, o = i.duration ?? 1, a = (r, c) => Math.sign(c - r) * s;
+for (let r = { ...n }; r.lag !== l || r.duration !== o; ) {
+if (r.lag !== l) {
+const u = a(r.lag, l);
+r = { lag: r.lag + u, duration: r.duration - u };
+} else r = { lag: l, duration: r.duration + a(r.duration, o) };
+const c = bt(t, e, { lag: r.lag, duration: r.duration });
+if (typeof c != "string") return c;
 }
 return null;
 }
-function ce(t, e, n, a, s, c) {
-const o = q(t), i = Tn(t), l = t.cards[n].laneId, h = (d) => {
-if (!i) return d;
-const x = En(t, d, /* @__PURE__ */ new Set([e]));
-return typeof x == "string" ? d : x;
-}, r = (d) => h(et(d, o, e)), y = (d) => Y(E(h(d), c).parts, a.map((x) => "card-" + x)), f = (c.narrow ? [l] : t.lanes.map((d) => d.id)).flatMap((d) => zn(t, e, "lag", d === l ? void 0 : d).map((x) => ({ laneId: d, run: x })));
-if (!f.length) return () => t;
-const g = J(t, "card-" + e, s, y, (d, x) => {
-const p = d.closest(f.map(({ laneId: m, run: [S, v] }) => d.vary(
-{ ...x, cards: x.cards.map((k, M) => M === n ? { ...k, laneId: m, lag: Math.min(v, Math.max(S, k.lag ?? 0)) } : k) },
-Kt("cards", n, "lag"),
-{ constraint: (k) => [Vt(k.cards[n].lag ?? 0, S - 0.49), Xt(k.cards[n].lag ?? 0, v + 0.49)] }
+function de(t, e, n, i, s, l) {
+const o = q(t), a = Cn(t), r = t.cards[n].laneId, c = (f) => {
+if (!a) return f;
+const p = zn(t, f, /* @__PURE__ */ new Set([e]));
+return typeof p == "string" ? f : p;
+}, u = (f) => c(it(f, o, e)), h = (f) => Y(F(c(f), l).parts, i.map((p) => "card-" + p)), d = (l.narrow ? [r] : t.lanes.map((f) => f.id)).flatMap((f) => Pn(t, e, "lag", f === r ? void 0 : f).map((p) => ({ laneId: f, run: p })));
+if (!d.length) return () => t;
+const g = J(t, "card-" + e, s, h, (f, p) => {
+const m = f.closest(d.map(({ laneId: x, run: [M, S] }) => f.vary(
+{ ...p, cards: p.cards.map((k, v) => v === n ? { ...k, laneId: x, lag: Math.min(S, Math.max(M, k.lag ?? 0)) } : k) },
+Vt("cards", n, "lag"),
+{ constraint: (k) => [Xt(k.cards[n].lag ?? 0, M - 0.49), Ut(k.cards[n].lag ?? 0, S + 0.49)] }
 ))).withBranchTransition(100);
-return a.length ? d.closest(a.map((m) => d.dropTarget("target-" + m, nn(x, e, m)))).withFloating({ ghost: { opacity: 0.35 } }).whenFar(p).withBranchTransition(120).onDrop(r) : p.onDrop(r);
+return i.length ? f.closest(i.map((x) => f.dropTarget("target-" + x, en(p, e, x)))).withFloating({ ghost: { opacity: 0.35 } }).whenFar(m).withBranchTransition(120).onDrop(u) : m.onDrop(u);
 });
-return g ? (d) => r(g(d)) : null;
+return g ? (f) => u(g(f)) : null;
 }
-function he(t, e, n, a) {
+function ue(t, e, n, i) {
 const s = n.parts.find((o) => o.name === "handle-launch");
 if (!s) return null;
-const c = { ...a, dayWidth: n.dayW };
+const l = { ...i, dayWidth: n.dayW };
 return (o) => {
-const i = Ot(t, t.launch.day + Math.round((o.x - e.x - s.x) / n.dayW));
-if (i.next) return { next: i.next, layout: c, ...i.reason && { clampedReason: i.reason } };
-let l = t;
-const h = Math.sign(t.launch.day - i.day);
-for (let r = i.day + h; h && r !== t.launch.day; r += h) {
-const y = Ot(t, r);
-if (y.next) {
-l = y.next;
+const a = Tt(t, t.launch.day + Math.round((o.x - e.x - s.x) / n.dayW));
+if (a.next) return { next: a.next, layout: l, ...a.reason && { clampedReason: a.reason } };
+let r = t;
+const c = Math.sign(t.launch.day - a.day);
+for (let u = a.day + c; c && u !== t.launch.day; u += c) {
+const h = Tt(t, u);
+if (h.next) {
+r = h.next;
 break;
 }
 }
-return { next: l, layout: c, clampedReason: i.refusal, refusal: i.refusal };
+return { next: r, layout: l, clampedReason: a.refusal, refusal: a.refusal };
 };
 }
-function de(t, e, n, a) {
-const s = n.parts.find((o) => o.name === ot);
+function fe(t, e, n, i) {
+const s = n.parts.find((o) => o.name === lt);
 if (!s) return null;
-const c = { ...a, dayWidth: n.dayW };
+const l = { ...i, dayWidth: n.dayW };
 return (o) => {
-const i = An(t, (o.x - e.x - s.x) / n.dayW);
-return i.next ? { next: i.next, layout: c } : { next: t, layout: c, clampedReason: i.refusal, refusal: i.refusal };
+const a = On(t, (o.x - e.x - s.x) / n.dayW);
+return a.next ? { next: a.next, layout: l } : { next: t, layout: l, clampedReason: a.refusal, refusal: a.refusal };
 };
 }
-function ue(t, e, n, a) {
-const s = n.parts.find((i) => i.name === lt);
+function ge(t, e, n, i) {
+const s = n.parts.find((a) => a.name === ct);
 if (!s) return null;
-const c = { ...a, dayWidth: n.dayW }, o = t.hiring.weeks;
-return (i) => {
-const l = o + Math.round((i.x - e.x - s.x) / n.dayW / 7), h = On(t, l);
-return h ? { next: t, layout: c, clampedReason: h, refusal: h } : { next: { ...t, hiring: { ...t.hiring, weeks: l } }, layout: c };
+const l = { ...i, dayWidth: n.dayW }, o = t.hiring.weeks;
+return (a) => {
+const r = o + Math.round((a.x - e.x - s.x) / n.dayW / 7), c = Tn(t, r);
+return c ? { next: t, layout: l, clampedReason: c, refusal: c } : { next: { ...t, hiring: { ...t.hiring, weeks: r } }, layout: l };
 };
 }
-function fe(t, e, n) {
-const a = n.parts.find((l) => l.name === "handle-funding");
-if (!a) return null;
-const s = t.hiring.funding.day, c = q(t), o = t.hiring.weeks * 7, i = (l) => ({ ...t, hiring: { ...t.hiring, funding: { ...t.hiring.funding, day: l } } });
-return (l) => {
-const h = s + Math.round((l.x - e.x - a.x) / n.dayW / c) * c, r = Math.min(o, Math.max(0, h)), y = ge(t, i(r));
-return y ? { next: t, clampedReason: y, refusal: y } : { next: i(r), ...r !== h && { clampedReason: r > h ? "The round closes on the plan’s first day at the earliest." : "The round closes within the plan’s " + t.hiring.weeks + " weeks." } };
+function pe(t, e, n) {
+const i = n.parts.find((r) => r.name === "handle-funding");
+if (!i) return null;
+const s = t.hiring.funding.day, l = q(t), o = t.hiring.weeks * 7, a = (r) => ({ ...t, hiring: { ...t.hiring, funding: { ...t.hiring.funding, day: r } } });
+return (r) => {
+const c = s + Math.round((r.x - e.x - i.x) / n.dayW / l) * l, u = Math.min(o, Math.max(0, c)), h = me(t, a(u));
+return h ? { next: t, clampedReason: h, refusal: h } : { next: a(u), ...u !== c && { clampedReason: u > c ? "The round closes on the plan’s first day at the earliest." : "The round closes within the plan’s " + t.hiring.weeks + " weeks." } };
 };
 }
-function ge(t, e) {
-const n = t.behaviour ? Pn(t, e) : null;
+function me(t, e) {
+const n = t.behaviour ? Fn(t, e) : null;
 return n && "refused" in n ? n.refused.sentence : null;
 }
-function xe(t, e, n, a, s, c) {
-const o = t.launch.day, i = (h) => Y(E(h, c).parts, a.map((r) => "card-" + r)), l = J(t, "card-" + e, s, i, (h, r) => {
-const y = c.narrow ? r.lanes.filter((f) => f.id === r.cards[n].laneId) : r.lanes, u = h.closest(y.map((f) => h.vary(
-{ ...r, cards: r.cards.map((g, d) => d === n ? { ...g, laneId: f.id, lag: g.lag ?? 0 } : g) },
-Kt("cards", n, "lag"),
-{ constraint: (g) => [Vt(g.cards[n].lag ?? 0, -1e-3), Xt(tn(g), o + 1e-3)] }
+function xe(t, e, n, i, s, l) {
+const o = t.launch.day, a = (c) => Y(F(c, l).parts, i.map((u) => "card-" + u)), r = J(t, "card-" + e, s, a, (c, u) => {
+const h = l.narrow ? u.lanes.filter((d) => d.id === u.cards[n].laneId) : u.lanes, w = c.closest(h.map((d) => c.vary(
+{ ...u, cards: u.cards.map((g, f) => f === n ? { ...g, laneId: d.id, lag: g.lag ?? 0 } : g) },
+Vt("cards", n, "lag"),
+{ constraint: (g) => [Xt(g.cards[n].lag ?? 0, -1e-3), Ut(nn(g), o + 1e-3)] }
 )));
-return a.length ? h.closest(a.map((f) => h.dropTarget("target-" + f, nn(r, e, f)))).withFloating({ ghost: { opacity: 0.35 } }).whenFar(u).withBranchTransition(120).onDrop((f) => et(f)) : u.onDrop((f) => et(f));
+return i.length ? c.closest(i.map((d) => c.dropTarget("target-" + d, en(u, e, d)))).withFloating({ ghost: { opacity: 0.35 } }).whenFar(w).withBranchTransition(120).onDrop((d) => it(d)) : w.onDrop((d) => it(d));
 });
-return l ? (h) => et(l(h)) : null;
+return r ? (c) => it(r(c)) : null;
 }
 const D = 76;
-function P(t, e = {}) {
-const n = !!e.narrow, a = [], s = t.lanes.map((r) => t.cards.filter((y) => y.laneId === r.id).length), c = (r) => t.lanes[r].role === "won" ? "#bfe3cf" : t.lanes[r].role === "lost" ? "#e4dcdc" : I[r % I.length], o = (r) => ut(t, t.lanes[r].id) ? { fill: C.fill, line: C.line, lineWidth: 2 } : { fill: T(c(r), 0.6), line: T(c(r), 0.1) }, i = (r) => ut(t, t.lanes[r].id) ? { ink: C.ink } : {};
-let l, h;
+function E(t, e = {}) {
+const n = !!e.narrow, i = [], s = t.lanes.map((u) => t.cards.filter((h) => h.laneId === u.id).length), l = (u) => t.lanes[u].role === "won" ? "#bfe3cf" : t.lanes[u].role === "lost" ? "#e4dcdc" : I[u % I.length], o = (u) => ft(t, t.lanes[u].id) ? { fill: P.fill, line: P.line, lineWidth: 2 } : { fill: T(l(u), 0.6), line: T(l(u), 0.1) }, a = (u) => ft(t, t.lanes[u].id) ? { ink: P.ink } : {};
+let r, c;
 if (n) {
-l = Math.max(300, e.width ?? 390);
-let r = D;
-t.lanes.forEach((y, u) => {
-const f = t.cards.filter((p) => p.laneId === y.id && p.override).length, g = 138 + (s[u] + 1) * 64 + f * 18;
-a.push({ name: "column-" + y.id, x: 2, y: r, width: l - 4, height: g, ...o(u) });
-const d = Math.floor((l - 16) * 0.36);
-a.push({ name: "lane-" + y.id, x: 8, y: r + 6, width: d, height: _t, text: y.label, fill: c(u), fontSize: 15 }), a.push({ name: "caption-" + y.id, x: 8 + d + nt, y: r + 6, width: l - 16 - d - nt, height: 56, text: zt(t, y.id).replace(" · over its limit", `
-over its limit`), fill: "transparent", lineWidth: 0, fontSize: 15, ...i(u) });
-let x = r + 114;
-for (const p of t.cards.filter((m) => m.laneId === y.id)) {
-const m = p.override ? 18 : 0;
-a.push({ name: "card-" + p.id, x: 8, y: x, width: l - 16, height: 56 + m, text: Ht(t, p.id), fontSize: 15 }), x += 64 + m;
+r = Math.max(300, e.width ?? 390);
+let u = D;
+t.lanes.forEach((h, w) => {
+const d = t.cards.filter((m) => m.laneId === h.id && m.override).length, g = 138 + (s[w] + 1) * 64 + d * 18;
+i.push({ name: "column-" + h.id, x: 2, y: u, width: r - 4, height: g, ...o(w) });
+const f = Math.floor((r - 16) * 0.36);
+i.push({ name: "lane-" + h.id, x: 8, y: u + 6, width: f, height: Lt, text: h.label, fill: l(w), fontSize: 15 }), i.push({ name: "caption-" + h.id, x: 8 + f + et, y: u + 6, width: r - 16 - f - et, height: 56, text: Pt(t, h.id).replace(" · over its limit", `
+over its limit`), fill: "transparent", lineWidth: 0, fontSize: 15, ...a(w) });
+let p = u + 114;
+for (const m of t.cards.filter((x) => x.laneId === h.id)) {
+const x = m.override ? 18 : 0;
+i.push({ name: "card-" + m.id, x: 8, y: p, width: r - 16, height: 56 + x, text: It(t, m.id), fontSize: 15 }), p += 64 + x;
 }
-r += g + 10;
-}), h = r;
+u += g + 10;
+}), c = u;
 } else {
-const y = Math.max(...s), u = t.lanes.some((g) => ut(t, g.id)) ? 24 : 0, f = 148 + u + (y + 1) * 88;
-t.lanes.forEach((g, d) => {
-const x = d * 244;
-a.push({ name: "column-" + g.id, x: x + 2, y: D, width: 240, height: f, ...o(d) }), a.push({ name: "lane-" + g.id, x: x + 8, y: D + 6, width: 228 - nt, height: _t, text: g.label, fill: c(d), fontSize: 16 }), a.push({ name: "caption-" + g.id, x: x + 8, y: D + 48, width: 228, height: 48 + u, text: zt(t, g.id).replace(" · over its limit", `
-over its limit`), fill: "transparent", lineWidth: 0, fontSize: 15, ...i(d) }), t.cards.filter((p) => p.laneId === g.id).forEach((p, m) => a.push({ name: "card-" + p.id, x: x + 8, y: D + 148 + u + m * 88, width: 228, height: 76, text: Ht(t, p.id), fontSize: 15 }));
-}), l = t.lanes.length * 244, h = D + f;
+const h = Math.max(...s), w = t.lanes.some((g) => ft(t, g.id)) ? 24 : 0, d = 148 + w + (h + 1) * 88;
+t.lanes.forEach((g, f) => {
+const p = f * 244;
+i.push({ name: "column-" + g.id, x: p + 2, y: D, width: 240, height: d, ...o(f) }), i.push({ name: "lane-" + g.id, x: p + 8, y: D + 6, width: 228 - et, height: Lt, text: g.label, fill: l(f), fontSize: 16 }), i.push({ name: "caption-" + g.id, x: p + 8, y: D + 48, width: 228, height: 48 + w, text: Pt(t, g.id).replace(" · over its limit", `
+over its limit`), fill: "transparent", lineWidth: 0, fontSize: 15, ...a(f) }), t.cards.filter((m) => m.laneId === g.id).forEach((m, x) => i.push({ name: "card-" + m.id, x: p + 8, y: D + 148 + w + x * 88, width: 228, height: 76, text: It(t, m.id), fontSize: 15 }));
+}), r = t.lanes.length * 244, c = D + d;
 }
-return a.push({ name: "gauge-forecast", x: 0, y: 0, width: Math.min(l, 520), height: 34, text: Un(t), fill: "transparent", lineWidth: 0, fontSize: 17 }), a.push({ name: "handle-target", x: X(t, e, l) - 22, y: 27, width: 44, height: 44 }), { parts: a, width: l, height: h };
+return i.push({ name: "gauge-forecast", x: 0, y: 0, width: Math.min(r, 520), height: 34, text: Jn(t), fill: "transparent", lineWidth: 0, fontSize: 17 }), i.push({ name: "handle-target", x: X(t, e, r) - 22, y: 27, width: 44, height: 44 }), { parts: i, width: r, height: c };
 }
-const Z = (t, e = {}) => e.gaugeScale ?? Math.max(t.forecast.target * 1.25, kt(t)), X = (t, e, n) => 4 + (n - 8) * t.forecast.target / Z(t, e);
-function yt(t) {
+const Z = (t, e = {}) => e.gaugeScale ?? Math.max(t.forecast.target * 1.25, Mt(t)), X = (t, e, n) => 4 + (n - 8) * t.forecast.target / Z(t, e);
+function wt(t) {
 for (const e of [1e3, 5e3, 1e4, 5e4, 1e5, 5e5, 1e6, 5e6, 1e7]) if (e * 100 >= t) return e;
 return 5e7;
 }
-function pe(t, e, { key: n }) {
+function ye(t, e, { key: n }) {
 if (e !== "handle-target" || n !== "ArrowLeft" && n !== "ArrowRight") return null;
-const a = yt(Z(t));
-return [{ kind: "set_target", amount: Math.max(a, t.forecast.target + (n === "ArrowLeft" ? -a : a)) }];
+const i = wt(Z(t));
+return [{ kind: "set_target", amount: Math.max(i, t.forecast.target + (n === "ArrowLeft" ? -i : i)) }];
 }
-function Ht(t, e) {
-const n = t.cards.find((a) => a.id === e);
-return an(n.amount === void 0 ? n.label + `
+function It(t, e) {
+const n = t.cards.find((i) => i.id === e);
+return sn(n.amount === void 0 ? n.label + `
 no amount yet` : n.label + `
 ` + A(n.amount, t.forecast.currency), n);
 }
-function me(t, e) {
-const { width: n } = P(t, e.layout), a = t.forecast.target, s = kt(t), c = Z(t, e.layout), o = Math.max(n - 8, (n - 8) * a * 1.1 / c), i = s >= a;
+function we(t, e) {
+const { width: n } = E(t, e.layout), i = t.forecast.target, s = Mt(t), l = Z(t, e.layout), o = Math.max(n - 8, (n - 8) * i * 1.1 / l), a = s >= i;
 return [
-{ t: "rect", x: 4, y: 42, w: o, h: 14, rx: 7, color: w.track },
-{ t: "rect", x: 4, y: 42, w: (n - 8) * s / c, h: 14, rx: 7, color: i ? w.accept : w.bar },
-{ t: "line", x1: X(t, e.layout, n), y1: 36, x2: X(t, e.layout, n), y2: 62, color: w.ink, width: 2 },
-{ t: "rect", x: X(t, e.layout, n) - 4, y: 30, w: 8, h: 12, rx: 4, color: w.ink, role: "edge-target" },
-{ t: "text", x: X(t, e.layout, n), y: 72, text: "Target " + A(a, t.forecast.currency), color: w.ink, size: 14, anchor: "middle" }
+{ t: "rect", x: 4, y: 42, w: o, h: 14, rx: 7, color: y.track },
+{ t: "rect", x: 4, y: 42, w: (n - 8) * s / l, h: 14, rx: 7, color: a ? y.accept : y.bar },
+{ t: "line", x1: X(t, e.layout, n), y1: 36, x2: X(t, e.layout, n), y2: 62, color: y.ink, width: 2 },
+{ t: "rect", x: X(t, e.layout, n) - 4, y: 30, w: 8, h: 12, rx: 4, color: y.ink, role: "edge-target" },
+{ t: "text", x: X(t, e.layout, n), y: 72, text: "Target " + A(i, t.forecast.currency), color: y.ink, size: 14, anchor: "middle" }
 ];
 }
-const ye = {
+const ke = {
 laneCues: !0,
-places: (t, e) => P(t, e),
-notes: (t, e, n, a) => vt(P(t, e).parts, t, n, a),
+places: (t, e) => E(t, e),
+notes: (t, e, n, i) => St(E(t, e).parts, t, n, i),
 editsBetween: Q,
-layer: (t) => wt(t, me),
-chooser(t, e, n, a = {}) {
-const s = jt(t, e).map((c) => Yt(t, e, c.id));
-return s.length < 2 ? null : en(J(t, "card-" + e, n, (c) => Y(P(c, a).parts), (c, o) => c.closest(s, { stickiness: 4 }).withFloating({ ghost: { opacity: 0.3 } }).whenFar(o, { gapIn: 40, gapOut: 56 })), t, e, P(t, a).parts, s);
+layer: (t) => kt(t, we),
+chooser(t, e, n, i = {}) {
+const s = Yt(t, e).map((l) => Jt(t, e, l.id));
+return s.length < 2 ? null : an(J(t, "card-" + e, n, (l) => Y(E(l, i).parts), (l, o) => l.closest(s, { stickiness: 4 }).withFloating({ ghost: { opacity: 0.3 } }).whenFar(o, { gapIn: 40, gapOut: 56 })), t, e, E(t, i).parts, s);
 },
-refusalAt(t, e, n, a, s) {
-const { parts: c } = P(t, s), o = t.cards.find((i) => i.id === e);
-for (const i of t.lanes) {
-if (i.id === o.laneId || !rt(c.find((h) => h.name === "column-" + i.id), a)) continue;
-const l = Hn(t, e, i.id);
-return l ? { laneId: i.id, reason: l, override: { edit: { kind: "move_card", card: { id: e }, lane: { id: i.id } } } } : null;
+refusalAt(t, e, n, i, s) {
+const { parts: l } = E(t, s), o = t.cards.find((a) => a.id === e);
+for (const a of t.lanes) {
+if (a.id === o.laneId || !ot(l.find((c) => c.name === "column-" + a.id), i)) continue;
+const r = In(t, e, a.id);
+return r ? { laneId: a.id, reason: r, override: { edit: { kind: "move_card", card: { id: e }, lane: { id: a.id } } } } : null;
 }
 return null;
 },
-handleDrag(t, e, n, a) {
+handleDrag(t, e, n, i) {
 if (e !== "handle-target") return null;
-const s = P(t, a), c = s.parts.find((y) => y.name === "handle-target"), o = Z(t, a), i = yt(o), l = o / (s.width - 8), h = { ...a, gaugeScale: o }, r = Nn(t, { field: "target" });
-return (y) => {
-const u = t.forecast.target + Math.round((y.x - n.x - c.x) * l / i) * i, f = Math.min(r.max, Math.max(i, u));
-return { next: { ...t, forecast: { ...t.forecast, target: f } }, layout: h, ...f !== u && { clampedReason: f < u ? r.reasons.max : "A target is at least " + A(i, t.forecast.currency) + "." } };
+const s = E(t, i), l = s.parts.find((h) => h.name === "handle-target"), o = Z(t, i), a = wt(o), r = o / (s.width - 8), c = { ...i, gaugeScale: o }, u = Hn(t, { field: "target" });
+return (h) => {
+const w = t.forecast.target + Math.round((h.x - n.x - l.x) * r / a) * a, d = Math.min(u.max, Math.max(a, w));
+return { next: { ...t, forecast: { ...t.forecast, target: d } }, layout: c, ...d !== w && { clampedReason: d < w ? u.reasons.max : "A target is at least " + A(a, t.forecast.currency) + "." } };
 };
 },
-keyEdit: pe,
-label: (t, e) => e === "handle-target" ? "Target, " + A(t.forecast.target, t.forecast.currency) + ". Left and Right change it by " + A(yt(Z(t)), t.forecast.currency) + "." : null
-}, L = 48, H = 960, it = 900, we = { phone: 14, desktop: 32 }, cn = 18, j = (t, e = !1) => t.lanes.some((n) => Mt(t, n.id) > 0) ? we[e ? "phone" : "desktop"] : 0, It = (t, e) => t.cards.reduce((n, a) => n + (a.laneId === e ? 64 + (a.override ? cn : 0) : 0), 0);
+keyEdit: ye,
+label: (t, e) => e === "handle-target" ? "Target, " + A(t.forecast.target, t.forecast.currency) + ". Left and Right change it by " + A(wt(Z(t)), t.forecast.currency) + "." : null
+}, L = 48, H = 960, at = 900, Me = { phone: 14, desktop: 32 }, hn = 18, j = (t, e = !1) => t.lanes.some((n) => vt(t, n.id) > 0) ? Me[e ? "phone" : "desktop"] : 0, Gt = (t, e) => t.cards.reduce((n, i) => n + (i.laneId === e ? 64 + (i.override ? hn : 0) : 0), 0);
 function O(t, e = {}) {
-const n = !!e.narrow, a = t.budget.total, s = e.gaugeScale ?? a, c = e.gaugeAnchor === "start" ? s - a : 0, o = [], i = [];
-let l, h;
+const n = !!e.narrow, i = t.budget.total, s = e.gaugeScale ?? i, l = e.gaugeAnchor === "start" ? s - i : 0, o = [], a = [];
+let r, c;
 if (n) {
-l = Math.max(300, e.width ?? 390);
-let u = L + c / s * it;
-t.lanes.forEach((f, g) => {
-const d = Math.max(100 + j(t, !0) + It(t, f.id) + 64, f.allocation / s * it);
-i.push({ laneId: f.id, start: u, size: d }), u += d;
-}), h = u + 8;
+r = Math.max(300, e.width ?? 390);
+let w = L + l / s * at;
+t.lanes.forEach((d, g) => {
+const f = Math.max(100 + j(t, !0) + Gt(t, d.id) + 64, d.allocation / s * at);
+a.push({ laneId: d.id, start: w, size: f }), w += f;
+}), c = w + 8;
 } else {
-let u = c / s * H;
-for (const f of t.lanes)
-i.push({ laneId: f.id, start: u, size: f.allocation / s * H }), u += f.allocation / s * H;
-l = Math.max(H, u), h = L + 100 + j(t, !1) + Math.max(...t.lanes.map((f) => It(t, f.id))) + 64;
+let w = l / s * H;
+for (const d of t.lanes)
+a.push({ laneId: d.id, start: w, size: d.allocation / s * H }), w += d.allocation / s * H;
+r = Math.max(H, w), c = L + 100 + j(t, !1) + Math.max(...t.lanes.map((d) => Gt(t, d.id))) + 64;
 }
-t.lanes.forEach((u, f) => {
-const { start: g, size: d } = i[f], x = I[f % I.length], p = n ? { x: 2, y: g + 1, width: l - 4, height: d - 2 } : { x: g + 1, y: L, width: Math.max(4, d - 2), height: h - L }, m = { x: p.x + 5, y: p.y, width: Math.max(10, p.width - 10) }, S = Mt(t, u.id) > 0;
-o.push({ name: "column-" + u.id, ...p, ...S ? { fill: C.fill, line: C.line, lineWidth: 2 } : { fill: T(x, 0.6), line: T(x, 0.1) } });
-const v = n ? m.width * 0.36 : m.width;
-o.push({ name: "lane-" + u.id, x: m.x, y: m.y + 6, width: v, height: 32, text: u.label, fill: x, fontSize: 15 });
-const k = j(t, n), M = Vn(t, u.id).replace(" · over budget", `
+t.lanes.forEach((w, d) => {
+const { start: g, size: f } = a[d], p = I[d % I.length], m = n ? { x: 2, y: g + 1, width: r - 4, height: f - 2 } : { x: g + 1, y: L, width: Math.max(4, f - 2), height: c - L }, x = { x: m.x + 5, y: m.y, width: Math.max(10, m.width - 10) }, M = vt(t, w.id) > 0;
+o.push({ name: "column-" + w.id, ...m, ...M ? { fill: P.fill, line: P.line, lineWidth: 2 } : { fill: T(p, 0.6), line: T(p, 0.1) } });
+const S = n ? x.width * 0.36 : x.width;
+o.push({ name: "lane-" + w.id, x: x.x, y: x.y + 6, width: S, height: 32, text: w.label, fill: p, fontSize: 15 });
+const k = j(t, n), v = Xn(t, w.id).replace(" · over budget", `
 over budget`);
 o.push({
-name: "caption-" + u.id,
-x: n ? m.x + v + 6 : m.x,
-y: m.y + (n ? 6 : 40),
-width: n ? m.width - v - 6 : m.width,
+name: "caption-" + w.id,
+x: n ? x.x + S + 6 : x.x,
+y: x.y + (n ? 6 : 40),
+width: n ? x.width - S - 6 : x.width,
 height: (n ? 50 : 40) + k,
-text: n ? M.replace(" · ", `
-`) : M,
+text: n ? v.replace(" · ", `
+`) : v,
 fill: "transparent",
 lineWidth: 0,
 fontSize: n ? 15 : 12,
-...S && { ink: C.ink }
+...M && { ink: P.ink }
 });
-let W = m.y + 100 + k;
-for (const R of t.cards.filter(($) => $.laneId === u.id)) {
-const $ = R.override ? cn : 0;
+let W = x.y + 100 + k;
+for (const R of t.cards.filter(($) => $.laneId === w.id)) {
+const $ = R.override ? hn : 0;
 o.push({
 name: "card-" + R.id,
-x: m.x,
+x: x.x,
 y: W,
-width: m.width,
+width: x.width,
 height: 56 + $,
-text: an(R.label + `
+text: sn(R.label + `
 ` + A(R.amount, t.budget.currency), R),
 fontSize: 14
 }), W += 64 + $;
 }
-if (f < t.lanes.length - 1) {
-const R = g + d;
-o.push(n ? { name: "handle-" + u.id, x: l - 96, y: R - 22, width: 88, height: 44 } : { name: "handle-" + u.id, x: R - 22, y: L - 6, width: 44, height: 48 });
+if (d < t.lanes.length - 1) {
+const R = g + f;
+o.push(n ? { name: "handle-" + w.id, x: r - 96, y: R - 22, width: 88, height: 44 } : { name: "handle-" + w.id, x: R - 22, y: L - 6, width: 44, height: 48 });
 }
 });
-const r = i[0], y = i.at(-1);
-for (const [u, f] of [[hn, r.start], [dn, y.start + y.size]])
-o.push(n ? { name: u, x: l - 96, y: f - 22, width: 88, height: 44 } : { name: u, x: f - 22, y: L - 6, width: 44, height: 48 });
-return { parts: o, width: l, height: h, segments: i, narrow: n, k: (n ? it : H) / s };
+const u = a[0], h = a.at(-1);
+for (const [w, d] of [[dn, u.start], [un, h.start + h.size]])
+o.push(n ? { name: w, x: r - 96, y: d - 22, width: 88, height: 44 } : { name: w, x: d - 22, y: L - 6, width: 44, height: 48 });
+return { parts: o, width: r, height: c, segments: a, narrow: n, k: (n ? at : H) / s };
 }
-const hn = "handle-_first", dn = "handle-_last", Gt = (t) => t === hn ? "start" : t === dn ? "end" : null;
-function ke(t, e) {
+const dn = "handle-_first", un = "handle-_last", Kt = (t) => t === dn ? "start" : t === un ? "end" : null;
+function ve(t, e) {
 const n = O(t, e.layout);
 t.budget.total;
-const a = [{ t: "text", x: 4, y: 28, text: jn(t), color: w.ink, size: 16, bold: !0, role: "header" }];
-t.lanes.forEach((s, c) => {
-const o = n.segments[c], i = s.allocation, l = Xn(t, s.id);
+const i = [{ t: "text", x: 4, y: 28, text: Qn(t), color: y.ink, size: 16, bold: !0, role: "header" }];
+t.lanes.forEach((s, l) => {
+const o = n.segments[l], a = s.allocation, r = Un(t, s.id);
 if (n.narrow) {
-const h = o.start + 50 + j(t, !0), r = 8, y = n.width - 16;
-a.push({ t: "rect", x: r, y: h, w: y, h: 10, rx: 5, color: w.track }), a.push({ t: "rect", x: r, y: h, w: Math.min(y, y * l / i || 0), h: 10, rx: 5, color: l > i ? w.refuse : w.bar }), s.floor !== void 0 && a.push({ t: "line", x1: r + y * s.floor / i, y1: h - 4, x2: r + y * s.floor / i, y2: h + 14, color: w.ink, width: 2 });
+const c = o.start + 50 + j(t, !0), u = 8, h = n.width - 16;
+i.push({ t: "rect", x: u, y: c, w: h, h: 10, rx: 5, color: y.track }), i.push({ t: "rect", x: u, y: c, w: Math.min(h, h * r / a || 0), h: 10, rx: 5, color: r > a ? y.refuse : y.bar }), s.floor !== void 0 && i.push({ t: "line", x1: u + h * s.floor / a, y1: c - 4, x2: u + h * s.floor / a, y2: c + 14, color: y.ink, width: 2 });
 } else {
-const h = n.k, r = L + 86 + j(t, !1);
-a.push({ t: "rect", x: o.start + 6, y: r, w: o.size - 12, h: 10, rx: 5, color: w.track }), a.push({ t: "rect", x: o.start + 6, y: r, w: Math.max(0, Math.min(o.size - 12, (o.size - 12) * l / i || 0)), h: 10, rx: 5, color: l > i ? w.refuse : w.bar }), s.floor !== void 0 && a.push({ t: "line", x1: o.start + s.floor * h, y1: r - 6, x2: o.start + s.floor * h, y2: r + 16, color: w.ink, width: 2 }), s.cap !== void 0 && o.start + s.cap * h <= n.width && a.push({ t: "line", x1: o.start + s.cap * h, y1: r - 6, x2: o.start + s.cap * h, y2: r + 16, color: w.refuse, width: 2, dash: "3 2" });
+const c = n.k, u = L + 86 + j(t, !1);
+i.push({ t: "rect", x: o.start + 6, y: u, w: o.size - 12, h: 10, rx: 5, color: y.track }), i.push({ t: "rect", x: o.start + 6, y: u, w: Math.max(0, Math.min(o.size - 12, (o.size - 12) * r / a || 0)), h: 10, rx: 5, color: r > a ? y.refuse : y.bar }), s.floor !== void 0 && i.push({ t: "line", x1: o.start + s.floor * c, y1: u - 6, x2: o.start + s.floor * c, y2: u + 16, color: y.ink, width: 2 }), s.cap !== void 0 && o.start + s.cap * c <= n.width && i.push({ t: "line", x1: o.start + s.cap * c, y1: u - 6, x2: o.start + s.cap * c, y2: u + 16, color: y.refuse, width: 2, dash: "3 2" });
 }
-if (c < t.lanes.length - 1) {
-const h = o.start + o.size;
-a.push(n.narrow ? { t: "line", x1: 2, y1: h, x2: n.width - 2, y2: h, color: w.ink, width: 2 } : { t: "line", x1: h, y1: L, x2: h, y2: n.height, color: w.ink, width: 2 }), a.push(n.narrow ? { t: "rect", x: n.width - 68, y: h - 4, w: 32, h: 8, rx: 4, color: w.ink } : { t: "rect", x: h - 4, y: L + 2, w: 8, h: 30, rx: 4, color: w.ink });
+if (l < t.lanes.length - 1) {
+const c = o.start + o.size;
+i.push(n.narrow ? { t: "line", x1: 2, y1: c, x2: n.width - 2, y2: c, color: y.ink, width: 2 } : { t: "line", x1: c, y1: L, x2: c, y2: n.height, color: y.ink, width: 2 }), i.push(n.narrow ? { t: "rect", x: n.width - 68, y: c - 4, w: 32, h: 8, rx: 4, color: y.ink } : { t: "rect", x: c - 4, y: L + 2, w: 8, h: 30, rx: 4, color: y.ink });
 }
 });
 for (const s of [n.segments[0], n.segments.at(-1)]) {
-const c = s === n.segments[0] ? s.start : s.start + s.size;
-a.push(n.narrow ? { t: "rect", x: n.width - 68, y: c - 4, w: 32, h: 8, rx: 4, color: w.ink, opacity: 0.7, role: "edge-" + (s === n.segments[0] ? "first" : "last") } : { t: "rect", x: c - 4, y: L + 2, w: 8, h: 30, rx: 4, color: w.ink, opacity: 0.7, role: "edge-" + (s === n.segments[0] ? "first" : "last") });
+const l = s === n.segments[0] ? s.start : s.start + s.size;
+i.push(n.narrow ? { t: "rect", x: n.width - 68, y: l - 4, w: 32, h: 8, rx: 4, color: y.ink, opacity: 0.7, role: "edge-" + (s === n.segments[0] ? "first" : "last") } : { t: "rect", x: l - 4, y: L + 2, w: 8, h: 30, rx: 4, color: y.ink, opacity: 0.7, role: "edge-" + (s === n.segments[0] ? "first" : "last") });
 }
 if (e.clamp) {
-const s = n.parts.find((c) => c.name === e.clamp.name);
-s && a.push({
+const s = n.parts.find((l) => l.name === e.clamp.name);
+s && i.push({
 t: "text",
 x: n.narrow ? 8 : Math.min(Math.max(s.x + 22, 120), n.width - 120),
 y: n.narrow ? s.y + 8 : L - 12,
 text: e.clamp.text,
-color: w.refuse,
+color: y.refuse,
 size: 13,
 bold: !0,
 anchor: n.narrow ? "start" : "middle",
 role: "clamp"
 });
 }
-return a;
+return i;
 }
-const un = (t, e) => Math.round(t / e) * e, Me = {
+const fn = (t, e) => Math.round(t / e) * e, Se = {
 laneCues: !0,
-notes: (t, e, n, a) => vt(O(t, e).parts, t, n, a),
+notes: (t, e, n, i) => St(O(t, e).parts, t, n, i),
 editsBetween: Q,
-label: rn,
+label: on,
 places(t, e) {
-const { parts: n, width: a, height: s } = O(t, e);
-return { parts: n, width: a, height: s };
+const { parts: n, width: i, height: s } = O(t, e);
+return { parts: n, width: i, height: s };
 },
-layer: (t) => wt(t, ke),
-chooser(t, e, n, a = {}) {
-const s = jt(t, e).map((c) => Yt(t, e, c.id));
-return s.length < 2 ? null : en(J(t, "card-" + e, n, (c) => Y(O(c, a).parts), (c, o) => c.closest(s).withFloating({ ghost: { opacity: 0.3 } }).whenFar(o)), t, e, O(t, a).parts, s);
+layer: (t) => kt(t, ve),
+chooser(t, e, n, i = {}) {
+const s = Yt(t, e).map((l) => Jt(t, e, l.id));
+return s.length < 2 ? null : an(J(t, "card-" + e, n, (l) => Y(O(l, i).parts), (l, o) => l.closest(s).withFloating({ ghost: { opacity: 0.3 } }).whenFar(o)), t, e, O(t, i).parts, s);
 },
-refusalAt(t, e, n, a, s) {
-const { parts: c } = O(t, s), o = t.cards.find((i) => i.id === e);
-for (const i of t.lanes) {
-if (i.id === o.laneId || !rt(c.find((h) => h.name === "column-" + i.id), a)) continue;
-const l = Gn(t, e, i.id);
-return l ? { laneId: i.id, reason: l, override: { edit: { kind: "move_card", card: { id: e }, lane: { id: i.id } } } } : null;
+refusalAt(t, e, n, i, s) {
+const { parts: l } = O(t, s), o = t.cards.find((a) => a.id === e);
+for (const a of t.lanes) {
+if (a.id === o.laneId || !ot(l.find((c) => c.name === "column-" + a.id), i)) continue;
+const r = Kn(t, e, a.id);
+return r ? { laneId: a.id, reason: r, override: { edit: { kind: "move_card", card: { id: e }, lane: { id: a.id } } } } : null;
 }
 return null;
 },
-handleDrag(t, e, n, a) {
-const s = Gt(e);
-if (s) return ve(t, s, e, n, a);
-const c = e.slice(7), o = t.lanes.findIndex((d) => d.id === c), i = t.lanes[o + 1];
-if (o < 0 || !i) return null;
-const l = In(t, { laneId: c }), h = t.budget.step, r = (d) => {
-const x = Math.min(l.max, Math.max(l.min, un(d, h)));
-return Ct(t, i.id, c, x);
-}, y = O(t, a), u = y.narrow ? it / t.budget.total : H / t.budget.total, f = y.parts.find((d) => d.name === e), g = J(t, e, n, (d) => Y(O(d, a).parts), (d) => d.varyFunc([0], ([x]) => Ct(t, i.id, c, x), { constraint: (x) => [
-...mn([l.min, x.lanes[o].allocation - t.lanes[o].allocation, l.max])
+handleDrag(t, e, n, i) {
+const s = Kt(e);
+if (s) return Re(t, s, e, n, i);
+const l = e.slice(7), o = t.lanes.findIndex((f) => f.id === l), a = t.lanes[o + 1];
+if (o < 0 || !a) return null;
+const r = Gn(t, { laneId: l }), c = t.budget.step, u = (f) => {
+const p = Math.min(r.max, Math.max(r.min, fn(f, c)));
+return Et(t, a.id, l, p);
+}, h = O(t, i), w = h.narrow ? at / t.budget.total : H / t.budget.total, d = h.parts.find((f) => f.name === e), g = J(t, e, n, (f) => Y(O(f, i).parts), (f) => f.varyFunc([0], ([p]) => Et(t, a.id, l, p), { constraint: (p) => [
+...yn([r.min, p.lanes[o].allocation - t.lanes[o].allocation, r.max])
 ] }));
-return (d) => {
-const p = (y.narrow ? d.y - n.y - f.y : d.x - n.x - f.x) / u, m = g?.(d), S = m ? m.lanes[o].allocation - t.lanes[o].allocation : p, v = { next: r(S) };
-return p > l.max + h / 2 ? { ...v, clampedReason: l.reasons.max } : p < l.min - h / 2 ? { ...v, clampedReason: l.reasons.min } : v;
+return (f) => {
+const m = (h.narrow ? f.y - n.y - d.y : f.x - n.x - d.x) / w, x = g?.(f), M = x ? x.lanes[o].allocation - t.lanes[o].allocation : m, S = { next: u(M) };
+return m > r.max + c / 2 ? { ...S, clampedReason: r.reasons.max } : m < r.min - c / 2 ? { ...S, clampedReason: r.reasons.min } : S;
 };
 },
 keyEdit(t, e, { key: n }) {
 if (n !== "ArrowLeft" && n !== "ArrowRight" && n !== "ArrowUp" && n !== "ArrowDown") return null;
-const a = Gt(e);
-if (a) {
-const r = a === "start" ? n === "ArrowLeft" || n === "ArrowUp" : n === "ArrowRight" || n === "ArrowDown";
-return [{ kind: "set_budget_total", amount: t.budget.total + (r ? 1 : -1) * t.budget.step, edge: a }];
+const i = Kt(e);
+if (i) {
+const u = i === "start" ? n === "ArrowLeft" || n === "ArrowUp" : n === "ArrowRight" || n === "ArrowDown";
+return [{ kind: "set_budget_total", amount: t.budget.total + (u ? 1 : -1) * t.budget.step, edge: i }];
 }
-const s = /^handle-(.+)$/.exec(e)?.[1], c = t.lanes.findIndex((r) => r.id === s), o = t.lanes[c + 1];
-if (c < 0 || !o) return null;
-const i = n === "ArrowRight" || n === "ArrowDown", l = t.budget.step;
-return [i ? { kind: "shift_budget", from: { id: o.id }, to: { id: s }, amount: l } : { kind: "shift_budget", from: { id: s }, to: { id: o.id }, amount: l }];
+const s = /^handle-(.+)$/.exec(e)?.[1], l = t.lanes.findIndex((u) => u.id === s), o = t.lanes[l + 1];
+if (l < 0 || !o) return null;
+const a = n === "ArrowRight" || n === "ArrowDown", r = t.budget.step;
+return [a ? { kind: "shift_budget", from: { id: o.id }, to: { id: s }, amount: r } : { kind: "shift_budget", from: { id: s }, to: { id: o.id }, amount: r }];
 }
 };
-function ve(t, e, n, a, s) {
-const c = O(t, s), o = c.parts.find((y) => y.name === n);
+function Re(t, e, n, i, s) {
+const l = O(t, s), o = l.parts.find((h) => h.name === n);
 if (!o) return null;
-const i = t.budget.total, l = t.budget.step, h = { ...s, gaugeScale: i, ...e === "start" && { gaugeAnchor: "start" } }, r = Kn(t);
-return (y) => {
-const u = (c.narrow ? y.y - a.y - o.y : y.x - a.x - o.x) / c.k, f = i + un(e === "end" ? u : -u, l), g = xt(t, f, e);
-if (typeof g != "string") return { next: g, layout: h };
-const d = xt(t, Math.min(r.max, Math.max(r.min, f)), e);
-return { next: typeof d == "string" ? t : d, layout: h, clampedReason: g, refusal: g };
+const a = t.budget.total, r = t.budget.step, c = { ...s, gaugeScale: a, ...e === "start" && { gaugeAnchor: "start" } }, u = Vn(t);
+return (h) => {
+const w = (l.narrow ? h.y - i.y - o.y : h.x - i.x - o.x) / l.k, d = a + fn(e === "end" ? w : -w, r), g = mt(t, d, e);
+if (typeof g != "string") return { next: g, layout: c };
+const f = mt(t, Math.min(u.max, Math.max(u.min, d)), e);
+return { next: typeof f == "string" ? t : f, layout: c, clampedReason: g, refusal: g };
 };
 }
-const fn = { "launch-plan": pt, "hiring-plan": pt, pipeline: ye, budget: Me };
-function Le(t, e) {
-fn[t] = e;
+const gn = { "launch-plan": xt, "hiring-plan": xt, pipeline: ke, budget: Se };
+function Te(t, e) {
+gn[t] = e;
 }
-function Ae(t) {
-const e = fn[t];
+function Ce(t) {
+const e = gn[t];
 if (!e && t === "nest") throw new Error("The nested board's kit has not loaded: import slateboxjs/boards/nest first.");
 if (!e && t === "grid") throw new Error("The grid sheet's kit has not loaded: import slateboxjs/boards/grid first.");
 if (!e && t === "axis") throw new Error("The axis board's kit has not loaded: import slateboxjs/boards/axis first.");
 if (!e) throw new Error(`No board kit for "${t}". Only a launch plan, a hiring plan, a pipeline, a budget, a nested board, a grid sheet and an axis board have one.`);
 return e;
 }
-function Oe(t) {
+function Pe(t) {
 return t < 600 ? { narrow: !0, width: Math.max(300, Math.round(t - 32)) } : {};
 }
 export {
-ma as GRID_MAX_STAMPS,
-ya as GRID_MAX_TILES,
-wa as GRID_TRAY,
-ka as MIN_CELL,
-Ma as PX_PER_INCH,
-Ee as amountLimits,
-Fe as amountOf,
-Pi as amountRules,
-os as axisAnswered,
-ls as axisAreas,
-cs as axisFamily,
-hs as axisHistogram,
-ds as axisLimits,
-us as axisLocked,
-fs as axisPlace,
-gs as axisResponse,
-xs as axisRuleKindIds,
-ps as axisRuleSentence,
-ms as axisRules,
-ys as axisSamples,
-ws as axisSetRange,
-ks as axisSnap,
-Ms as axisStep,
-vs as axisText,
-Ss as axisTicks,
-Rs as axisValueOfX,
-$s as axisX,
-Be as bandOf,
-Ei as behaviourEditsBetween,
-va as bingoSample,
-Oe as boardLayoutFor,
-Fi as bordaOrder,
-Fn as brokenWaits,
-Vn as budgetCaption,
-Xn as budgetCommitted,
-jn as budgetHeader,
-Me as budgetKit,
+ka as GRID_MAX_STAMPS,
+Ma as GRID_MAX_TILES,
+va as GRID_TRAY,
+Sa as MIN_CELL,
+Ra as PX_PER_INCH,
+De as amountLimits,
+Ne as amountOf,
+Bi as amountRules,
+hs as axisAnswered,
+ds as axisAreas,
+us as axisFamily,
+fs as axisHistogram,
+gs as axisLimits,
+ps as axisLocked,
+ms as axisPlace,
+xs as axisResponse,
+ys as axisRuleKindIds,
+ws as axisRuleSentence,
+ks as axisRules,
+Ms as axisSamples,
+vs as axisSetRange,
+Ss as axisSnap,
+Rs as axisStep,
+$s as axisText,
+Ws as axisTicks,
+_s as axisValueOfX,
+Ls as axisX,
+He as bandOf,
+Di as behaviourEditsBetween,
+$a as bingoSample,
+Pe as boardLayoutFor,
+Ni as bordaOrder,
+Bn as brokenWaits,
+Xn as budgetCaption,
+Un as budgetCommitted,
+Qn as budgetHeader,
+Se as budgetKit,
 O as budgetLayout,
-In as budgetLimits,
-Mt as budgetOver,
-Gn as budgetRefusal,
-Bi as budgetRules,
-Di as budgetShiftLimits,
-Ni as budgetShiftRefusal,
-Kn as budgetTotalBounds,
-Hi as budgetTotalFixed,
-Ws as buildAxisComponent,
-Ii as buildLearnComponent,
-Es as byOrder,
-Tn as cascadeStops,
-Sa as cellAt,
-Ra as cellBox,
-$a as cellSize,
-Wa as cellSizeProblem,
-_s as checkAxis,
-_a as checkGrid,
-Hs as checkNest,
-Is as checkNestMove,
-Pn as checkTime,
-Zt as clockOf,
-Ls as closenessInk,
-wt as createBoardLayer,
-De as currencyOf,
-dt as dateName,
-Ne as dayFromWords,
-Rn as dayMap,
+Gn as budgetLimits,
+vt as budgetOver,
+Kn as budgetRefusal,
+Hi as budgetRules,
+Ii as budgetShiftLimits,
+Gi as budgetShiftRefusal,
+Vn as budgetTotalBounds,
+Ki as budgetTotalFixed,
+As as buildAxisComponent,
+Vi as buildLearnComponent,
+Ds as byOrder,
+Cn as cascadeStops,
+Wa as cellAt,
+_a as cellBox,
+La as cellSize,
+Aa as cellSizeProblem,
+Os as checkAxis,
+Oa as checkGrid,
+Ks as checkNest,
+Vs as checkNestMove,
+Fn as checkTime,
+qt as clockOf,
+Ts as closenessInk,
+kt as createBoardLayer,
+Ie as currencyOf,
+ut as dateName,
+Ge as dayFromWords,
+$n as dayMap,
 _ as dayWords,
-He as days,
-La as defaultSpan,
-Ie as downstreamTasks,
-Ln as dragTaskEdge,
-Ge as earliestLaunch,
-Ke as edgeValues,
-As as estimateLine,
-Os as estimateSample,
-Gs as extend,
-Ve as extendWorkshopEdits,
-Aa as fits,
-Oa as flashcardSample,
-Ta as freeCells,
-Xe as goLiveSample,
-za as gridCaption,
-Ca as gridCardText,
-Pa as gridFamily,
-Ea as gridFromNote,
-Fa as gridNeeds,
-Ba as gridNoteText,
-Da as gridOverridable,
-Na as gridPages,
-Ha as gridPrintProblems,
-Ia as gridRuleSentence,
-Ga as gridRules,
-Ka as gridSamples,
-Va as gridSheet,
-Xa as gridTileTypes,
-rn as handleLabel,
+Ke as days,
+Ta as defaultSpan,
+Ve as downstreamTasks,
+An as dragTaskEdge,
+Xe as earliestLaunch,
+Ue as edgeValues,
+Cs as estimateLine,
+Ps as estimateSample,
+Xs as extend,
+je as extendWorkshopEdits,
+Ca as fits,
+Pa as flashcardSample,
+Ea as freeCells,
+Ye as goLiveSample,
+Fa as gridCaption,
+za as gridCardText,
+Ba as gridFamily,
+Da as gridFromNote,
+Na as gridNeeds,
+Ha as gridNoteText,
+Ia as gridOverridable,
+Ga as gridPages,
+Ka as gridPrintProblems,
+Va as gridRuleSentence,
+Xa as gridRules,
+Ua as gridSamples,
+ja as gridSheet,
+Ya as gridTileTypes,
+on as handleLabel,
 J as headlessDrag,
-Ue as hireLagFor,
-bt as hireStarts,
-je as hiringPlanRules,
-Ye as hiringPlanSample,
-En as holdOthers,
-Ua as inBounds,
-rt as inside,
-Fs as isOrderKey,
-hr as isOrgChart,
+Je as hireLagFor,
+tn as hireStarts,
+Qe as hiringPlanRules,
+Ze as hiringPlanSample,
+zn as holdOthers,
+Ja as inBounds,
+ot as inside,
+Ns as isOrderKey,
+fr as isOrgChart,
 N as isoAt,
-Je as isoTime,
-Ae as kitFor,
-Qe as landPlanNote,
-Ze as launchDayOn,
-tn as launchFinish,
-At as launchHard,
-qe as launchIndex,
-E as launchLayout,
-Qt as launchLinkRefusal,
-sn as launchLinkTargets,
-Wn as launchOverrun,
-be as launchPlanCaption,
-pt as launchPlanKit,
-$n as launchPlanLimits,
-ti as launchPlanRefusal,
-ni as launchPlanRules,
-ei as launchPlanSample,
-ii as launchTaskText,
-ai as launchTooEarly,
-w as layerInk,
-Gi as learnComponentKinds,
-zn as legalRuns,
+qe as isoTime,
+Ce as kitFor,
+be as landPlanNote,
+ti as launchDayOn,
+nn as launchFinish,
+Ot as launchHard,
+ni as launchIndex,
+F as launchLayout,
+Zt as launchLinkRefusal,
+rn as launchLinkTargets,
+_n as launchOverrun,
+ei as launchPlanCaption,
+xt as launchPlanKit,
+Wn as launchPlanLimits,
+ii as launchPlanRefusal,
+ai as launchPlanRules,
+si as launchPlanSample,
+ri as launchTaskText,
+oi as launchTooEarly,
+y as layerInk,
+Xi as learnComponentKinds,
+Pn as legalRuns,
 U as lineWord,
-Pt as m,
+Ft as m,
 A as money,
-Jt as moneyExact,
-si as monthNames,
-Ot as moveLaunch,
-An as movePlanStart,
-Ks as nestAlias,
-Vs as nestAreas,
-dr as nestAxes,
-Xs as nestCardText,
-Us as nestDepth,
-js as nestDrags,
-Ys as nestEmptyDrop,
-Js as nestFamily,
-Qs as nestKids,
-Zs as nestLegal,
-qs as nestMeasure,
-bs as nestMeasureWords,
-tr as nestPlace,
-ur as nestQuadrants,
-nr as nestRoots,
-er as nestRules,
-fr as nestScores,
-ir as nestSentence,
-ar as nestSubtree,
-ri as nextCardId,
-oi as nextMonday,
-li as noteNumbers,
-C as o,
-ja as occupancy,
-gt as offsetOf,
-Bs as orderBetween,
-Ds as orderKeys,
-ci as ownField,
-Ya as pageName,
-Ja as pageSize,
-vt as partNotes,
+Qt as moneyExact,
+li as monthNames,
+Tt as moveLaunch,
+On as movePlanStart,
+Us as nestAlias,
+js as nestAreas,
+gr as nestAxes,
+Ys as nestCardText,
+Js as nestDepth,
+Qs as nestDrags,
+Zs as nestEmptyDrop,
+qs as nestFamily,
+bs as nestKids,
+tr as nestLegal,
+nr as nestMeasure,
+er as nestMeasureWords,
+ir as nestPlace,
+pr as nestQuadrants,
+ar as nestRoots,
+sr as nestRules,
+mr as nestScores,
+rr as nestSentence,
+or as nestSubtree,
+ci as nextCardId,
+hi as nextMonday,
+di as noteNumbers,
+P as o,
+Qa as occupancy,
+pt as offsetOf,
+Hs as orderBetween,
+Is as orderKeys,
+ui as ownField,
+Za as pageName,
+qa as pageSize,
+St as partNotes,
 Y as partsGeometry,
-_n as pastTheLine,
-Ki as pipelineBoard,
-zt as pipelineCaption,
-Vi as pipelineDelight,
-kt as pipelineForecast,
-Un as pipelineGauge,
-ye as pipelineKit,
-P as pipelineLayout,
-Nn as pipelineLimits,
-Xi as pipelineOutline,
-Hn as pipelineRefusal,
-Ui as pipelineResponse,
-ji as pipelineRules,
-Yi as pipelineRun,
-ut as pipelineStageOver,
-Ji as planBudgetMove,
-hi as planDrags,
-di as planEdit,
-ui as planFixed,
-fi as planLaunchPlanMove,
-gi as planPastRule,
-Qi as planPipelineMove,
-xi as planProblem,
-pi as planProblems,
-Zi as planSamples,
-mi as planStartBy,
-On as planWeeksProblem,
-yi as planWords,
-wi as presetRules,
-Qa as printSize,
-gr as quadrantOf,
-qi as rankBoard,
-bi as rankCompare,
-ta as rankDelight,
-na as rankOutline,
-ea as rankResponse,
-ia as rankTally,
-ki as readClock,
-Mi as readNoteNumbers,
-Za as readingOrder,
-qa as reflow,
-Le as registerBoardKit,
-sr as registerNestPlus,
-vi as renamedNumbers,
-Ce as renderLayerShapes,
-aa as restoreWorkshop,
-rr as roleOf,
-Si as runwayCap,
-Ri as runwayHeader,
-Bn as runwayMonths,
-Dn as runwayWords,
-sa as sampleBudget,
-$i as sampleLaunchPlan,
-ra as samplePipeline,
-z as scheduleLaunch,
-xr as scoreBoard,
-pr as scoresIn,
-Ct as shiftBudget,
+Ln as pastTheLine,
+Ui as pipelineBoard,
+Pt as pipelineCaption,
+ji as pipelineDelight,
+Mt as pipelineForecast,
+Jn as pipelineGauge,
+ke as pipelineKit,
+E as pipelineLayout,
+Hn as pipelineLimits,
+Yi as pipelineOutline,
+In as pipelineRefusal,
+Ji as pipelineResponse,
+Qi as pipelineRules,
+Zi as pipelineRun,
+ft as pipelineStageOver,
+qi as planBudgetMove,
+fi as planDrags,
+gi as planEdit,
+pi as planFixed,
+mi as planLaunchPlanMove,
+xi as planPastRule,
+bi as planPipelineMove,
+yi as planProblem,
+wi as planProblems,
+ta as planSamples,
+ki as planStartBy,
+Tn as planWeeksProblem,
+Mi as planWords,
+vi as presetRules,
+ba as printSize,
+xr as quadrantOf,
+na as rankBoard,
+ea as rankCompare,
+ia as rankDelight,
+aa as rankOutline,
+sa as rankResponse,
+ra as rankTally,
+Si as readClock,
+Ri as readNoteNumbers,
+ts as readingOrder,
+ns as reflow,
+Te as registerBoardKit,
+lr as registerNestPlus,
+$i as renamedNumbers,
+ze as renderLayerShapes,
+oa as restoreWorkshop,
+cr as roleOf,
+Wi as runwayCap,
+_i as runwayHeader,
+Dn as runwayMonths,
+Nn as runwayWords,
+la as sampleBudget,
+Li as sampleLaunchPlan,
+ca as samplePipeline,
+C as scheduleLaunch,
+yr as scoreBoard,
+wr as scoresIn,
+Et as shiftBudget,
 B as shortDate,
 q as snapStep,
-ba as spanOf,
-Ts as spectrumSample,
-Cn as startHandle,
-at as startHandleCard,
-or as tidyKeys,
-ts as tileName,
-ns as tileTypeOf,
-es as tileWords,
-Wi as timeFamily,
-_i as timeProblems,
-Li as timeRuleKindIds,
-Ai as timeSentence,
-zs as timelineSample,
+es as spanOf,
+Es as spectrumSample,
+En as startHandle,
+st as startHandleCard,
+hr as tidyKeys,
+is as tileName,
+as as tileTypeOf,
+ss as tileWords,
+Ai as timeFamily,
+Oi as timeProblems,
+Ti as timeRuleKindIds,
+Ci as timeSentence,
+Fs as timelineSample,
 T as tint,
-oa as treeBoard,
-la as treeDelight,
-ca as treeKeptSubtree,
-ha as treeOutline,
-da as treeResponse,
-ua as treeTruthSpoken,
-fa as truthFromKey,
-qt as tryTask,
-is as usedCells,
-Cs as validateAxis,
-ga as validateBudget,
-as as validateGrid,
-Oi as validateHiringPlan,
-Ti as validateLaunchPlan,
-lr as validateNest,
-xa as validatePipeline,
-an as w,
-Lt as waitsRefusal,
-Tt as weekdayAt,
-zi as weekendAt,
-xt as withBudgetTotal,
-nn as withLink,
-Sn as withPlanStart,
+ha as treeBoard,
+da as treeDelight,
+ua as treeKeptSubtree,
+fa as treeOutline,
+ga as treeResponse,
+pa as treeTruthSpoken,
+ma as truthFromKey,
+bt as tryTask,
+rs as usedCells,
+zs as validateAxis,
+xa as validateBudget,
+os as validateGrid,
+Pi as validateHiringPlan,
+Ei as validateLaunchPlan,
+dr as validateNest,
+ya as validatePipeline,
+sn as w,
+At as waitsRefusal,
+Ct as weekdayAt,
+Fi as weekendAt,
+mt as withBudgetTotal,
+en as withLink,
+Rn as withPlanStart,
 G as withTaskValue,
-ss as worksheetSample,
+ls as worksheetSample,
 Q as workshopEditsBetween
 };
