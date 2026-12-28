@@ -1,24 +1,24 @@
-<!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS". Change the code or the slates, not this file: the next update replaces it. -->
+<!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS engine". Change the code or the slates, not this file: the next update replaces it. -->
 
 Up: [Containers](../containers.md)
 
-Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Public interface
+Path: [SlateboxJS engine](../README.md) › [Containers](../containers.md) › Public interface
 
 # Public interface: components
 
-It holds the code for the main public interface.
+Contains the main public code that other developers use.
 
 [Open the live slate](https://app.slatebox.com/canvas/c795534836): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
-  ga_4aclbwwbnkjs["Main engine<br>9 components"]
+  ga_4aclbwwbnkjs["Main core code<br>9 components"]
   ga_b25uzq3cxcx4["View and stage<br>7 components"]
-  ga_bhvgocob3vqf[/"Keys and shapes<br>5 components"/]
+  ga_bhvgocob3vqf[/"Shapes and keys<br>5 components"/]
   ga_gyrbw54soqng("Design tools<br>5 components")
   ga_s577qz22elfp["Developers"]
   subgraph ga_ttqownbdrpnz["Public interface"]
-    ga_7rmgfsb7x7ue["Camera and navigation<br>12 modules"]
+    ga_7rmgfsb7x7ue["Camera and navigation"]
     ga_f5qobcycdbce["Camera"]
     ga_g7em2gfarxnk["Turning and resizing"]
     ga_hj42oi5pcir6("Undo redo history")
@@ -32,25 +32,25 @@ flowchart LR
     ga_upoy2uvylfa2["Slate"]
   end
   ga_wacdoyqydfut[/"Core operations<br>5 components"/]
-  ga_yzfai3hcxpxl["Workshops and darkroom<br>12 components"]
+  ga_yzfai3hcxpxl["Workshops and darkroom<br>11 components"]
   ga_4aclbwwbnkjs -->|"uses"| ga_rg47xynd5g2b
   ga_7rmgfsb7x7ue -->|"uses"| ga_bhvgocob3vqf
   ga_7rmgfsb7x7ue -->|"uses"| ga_f5qobcycdbce
   ga_7rmgfsb7x7ue -->|"uses"| ga_iojqxzojnma2
   ga_7rmgfsb7x7ue -->|"uses"| ga_puiwmrx376a3
+  ga_7rmgfsb7x7ue -->|"uses"| ga_rg47xynd5g2b
   ga_7rmgfsb7x7ue -->|"uses"| ga_rx63zu4erbpp
   ga_7rmgfsb7x7ue <-->|"uses"| ga_upoy2uvylfa2
   ga_7rmgfsb7x7ue -->|"uses"| ga_wacdoyqydfut
   ga_b25uzq3cxcx4 -->|"uses"| ga_7rmgfsb7x7ue
   ga_nqf63rfmho2b -->|"uses"| ga_7rmgfsb7x7ue
   ga_s577qz22elfp -->|"import it [npm]"| ga_ttqownbdrpnz
-  ga_upoy2uvylfa2 -->|"uses"| ga_f5qobcycdbce
   ga_yzfai3hcxpxl -->|"uses"| ga_7rmgfsb7x7ue
 ```
 
-As of Slatebox/slateboxjs @ 3c1b1b1.
+As of Slatebox/slateboxjs @ 71e9c4a.
 
-Public interface: It holds the code for the main public interface. A part with modules opens them; the others link to their folder on GitHub.
+Public interface: Contains the main public code that other developers use. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 
@@ -58,19 +58,19 @@ Icons from Noun Project (public domain): Cursor by Cagri Yurtbasi, Package by za
 
 ## Parts
 
-- **Slate**: Provides the core slate canvas, public entry points, compatibility facade, animations, filtering, invocation and birds-eye view.
-- **Camera and navigation**: Handles node editing with connectors, drag policy, fonts, images, line ends and the editor core.
-- **Camera**: Manages camera movement, card appearance, comments, grids, ink tools and layout.
-- **Collaboration rooms**: Supports collaborative rooms with room tokens and lazy or prefetched room links.
-- **Legacy formats**: Loads and maintains legacy artwork, slate packages, held pictures and legacy sheets and SVG content.
-- **Main parts**: Builds main slate parts including artwork drawing, context menus, media notes, presentation and definition scopes.
-- **Export**: Exports slates and media input across faces, fonts, modes and shape filtering.
-- **Shapes and geometry**: Registers shapes and lines with path geometry, line layers, plug previews and shared registries.
-- **Turning and resizing**: Handles resizing and rotating shapes with knobs, align guides and lazy turning logic.
-- **Undo redo history**: Records and replays edits as deltas and host or own steps with pointer tracking for undo and redo.
-- **Group selection**: Manages multi-selection and group rotation including lazy and linked rotation and secondary presses.
-- **Agent presence**: Tracks agent presence and suggestions including presence text and note positioning.
+- **Slate**: Core canvas and rendering infrastructure for the slate editor.
+- **Camera and navigation**: Editor node model with dragging, fonts, images, connectors and line ends.
+- **Camera**: Camera, view layout, grid, card look, comments and ink tools for navigating the canvas.
+- **Collaboration rooms**: Real-time collaboration room, room tokens and lazy or prefetched room links.
+- **Legacy formats**: Legacy SVG import, sheets and slate package handling for older artwork.
+- **Main parts**: Main editor assembly, presentation, context menu, media notes and scoped definitions.
+- **Export**: Exporting artwork and media input with faces, fonts, modes and shape filters.
+- **Shapes and geometry**: Shape and path geometry registry with shared registries, line layers and plug previews.
+- **Turning and resizing**: Resize, rotate and turning controls with knobs and alignment guides.
+- **Undo redo history**: Undo and redo history with slate deltas, host steps, own steps and pointers.
+- **Group selection**: Multi-selection and group rotation handling with secondary press.
+- **Agent presence**: Agent presence, suggestions and note positioning for collaborative assistance.
 
 ## Drill into
 
-- [Camera and navigation modules](../modules/camera-and-navigation.md): Handles node editing with connectors, drag policy, fonts, images, line ends and the editor core.
+- [Camera and navigation modules](../modules/camera-and-navigation.md): Editor node model with dragging, fonts, images, connectors and line ends.

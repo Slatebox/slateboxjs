@@ -1,11 +1,11 @@
-%% slatebox:dd33e68ea1 rev:38 hash:1cdc3af2518633e1
+%% slatebox:dd33e68ea1 rev:41 hash:c3dba8698eb3e4fb
 %% Components: View and stage
-%% As of Slatebox/slateboxjs @ 3c1b1b1
-%% View and stage: It holds the code for the view and stage. Each part links to its folder on GitHub.
+%% As of Slatebox/slateboxjs @ 71e9c4a
+%% View and stage: Contains the code that shows the view and its stage. Each part links to its folder on GitHub.
 %% Not drawn: more links between these parts; single-import links.
 %% Icons from Noun Project (public domain): Package by zahrotul fuadah, Paint Brush by Kurt Rasos, code by BlockSurvey, website by Selot Lo.
 flowchart LR
-  ga_4aclbwwbnkjs["Main engine<br>9 components"]
+  ga_4aclbwwbnkjs["Main core code<br>9 components"]
   subgraph ga_lmfqsxdmtmei["View and stage"]
     ga_dkiry76fht3s["Solid stage"]
     ga_gn2kwol3rzde["Content"]
@@ -17,7 +17,7 @@ flowchart LR
   end
   ga_tknkfh2dvxdi["Public interface<br>12 components"]
   ga_wacdoyqydfut[/"Core operations<br>5 components"/]
-  ga_xphoyguakrjd["Bodies and scenes"]
+  ga_xphoyguakrjd["Scene contents"]
   ga_dkiry76fht3s -->|"uses"| ga_4aclbwwbnkjs
   ga_dkiry76fht3s -->|"uses"| ga_gn2kwol3rzde
   ga_dkiry76fht3s -->|"uses"| ga_uu7qnpjisrzy

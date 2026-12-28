@@ -1,18 +1,18 @@
-<!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS". Change the code or the slates, not this file: the next update replaces it. -->
+<!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS engine". Change the code or the slates, not this file: the next update replaces it. -->
 
 Up: [Containers](../containers.md)
 
-Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Main engine
+Path: [SlateboxJS engine](../README.md) › [Containers](../containers.md) › Main core code
 
-# Main engine: components
+# Main core code: components
 
-It holds the main engine code.
+Contains the central solid code of the engine.
 
 [Open the live slate](https://app.slatebox.com/canvas/5388d495ef): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
-  subgraph ga_5m55m5umoyzv["Main engine"]
+  subgraph ga_5m55m5umoyzv["Main core code"]
     ga_4ffci5xdkmsg["Mesh"]
     ga_6ovmpge7lgll["Profile"]
     ga_cyqitugt4wph["Check"]
@@ -26,7 +26,7 @@ flowchart LR
   ga_b25uzq3cxcx4["View and stage<br>7 components"]
   ga_ppt3tvy3cn5y("Writing tools<br>5 components")
   ga_tknkfh2dvxdi["Public interface<br>12 components"]
-  ga_xphoyguakrjd["Bodies and scenes"]
+  ga_xphoyguakrjd["Scene contents"]
   ga_4ffci5xdkmsg -->|"uses"| ga_emcne6mdv3bn
   ga_6ovmpge7lgll -->|"uses"| ga_piosdqds3owp
   ga_6ovmpge7lgll -->|"uses"| ga_tknkfh2dvxdi
@@ -43,9 +43,9 @@ flowchart LR
   ga_xphoyguakrjd -->|"uses"| ga_emcne6mdv3bn
 ```
 
-As of Slatebox/slateboxjs @ 3c1b1b1.
+As of Slatebox/slateboxjs @ 71e9c4a.
 
-Main engine: It holds the main engine code. Each part links to its folder on GitHub.
+Main core code: Contains the central solid code of the engine. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 

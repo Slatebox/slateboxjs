@@ -1,19 +1,19 @@
-<!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS". Change the code or the slates, not this file: the next update replaces it. -->
+<!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS engine". Change the code or the slates, not this file: the next update replaces it. -->
 
 Up: [Containers](../containers.md)
 
-Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Keys and shapes
+Path: [SlateboxJS engine](../README.md) › [Containers](../containers.md) › Shapes and keys
 
-# Keys and shapes: components
+# Shapes and keys: components
 
-It holds the code for keys and shapes.
+Contains the code for shapes and for the keys used in operations.
 
 [Open the live slate](https://app.slatebox.com/canvas/b96fbcd2e9): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
   ga_gyrbw54soqng("Design tools<br>5 components")
-  subgraph ga_jfk46tkcde45["Keys and shapes"]
+  subgraph ga_jfk46tkcde45["Shapes and keys"]
     ga_6daxivcqmvwh["Index"]
     ga_acbc4tjo4kal[/"Slate"/]
     ga_j2st3pv2anrk[/"Artwork"/]
@@ -30,9 +30,9 @@ flowchart LR
   ga_yt6lzg77ri5q <-->|"uses"| ga_gyrbw54soqng
 ```
 
-As of Slatebox/slateboxjs @ 3c1b1b1.
+As of Slatebox/slateboxjs @ 71e9c4a.
 
-Keys and shapes: It holds the code for keys and shapes. Each part links to its folder on GitHub.
+Shapes and keys: Contains the code for shapes and for the keys used in operations. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 

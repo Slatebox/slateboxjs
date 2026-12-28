@@ -1,17 +1,17 @@
-%% slatebox:c795534836 rev:67 hash:172e93f82d2f14a6
+%% slatebox:c795534836 rev:70 hash:db5b66e856ac1b26
 %% Components: Public interface
-%% As of Slatebox/slateboxjs @ 3c1b1b1
-%% Public interface: It holds the code for the main public interface. A part with modules opens them; the others link to their folder on GitHub.
+%% As of Slatebox/slateboxjs @ 71e9c4a
+%% Public interface: Contains the main public code that other developers use. Each part links to its folder on GitHub.
 %% Not drawn: more links between these parts; single-import links.
 %% Icons from Noun Project (public domain): Cursor by Cagri Yurtbasi, Package by zahrotul fuadah, Paint Brush by Kurt Rasos, broadcast by Consumer Financial Protection Bureau, code by BlockSurvey, export by Marina Rizo, group by Icons8, polygon by Yohan Boniface, website by Selot Lo.
 flowchart LR
-  ga_4aclbwwbnkjs["Main engine<br>9 components"]
+  ga_4aclbwwbnkjs["Main core code<br>9 components"]
   ga_b25uzq3cxcx4["View and stage<br>7 components"]
-  ga_bhvgocob3vqf[/"Keys and shapes<br>5 components"/]
+  ga_bhvgocob3vqf[/"Shapes and keys<br>5 components"/]
   ga_gyrbw54soqng("Design tools<br>5 components")
   ga_s577qz22elfp["Developers"]
   subgraph ga_ttqownbdrpnz["Public interface"]
-    ga_7rmgfsb7x7ue["Camera and navigation<br>12 modules"]
+    ga_7rmgfsb7x7ue["Camera and navigation"]
     ga_f5qobcycdbce["Camera"]
     ga_g7em2gfarxnk["Turning and resizing"]
     ga_hj42oi5pcir6("Undo redo history")
@@ -25,22 +25,22 @@ flowchart LR
     ga_upoy2uvylfa2["Slate"]
   end
   ga_wacdoyqydfut[/"Core operations<br>5 components"/]
-  ga_yzfai3hcxpxl["Workshops and darkroom<br>12 components"]
+  ga_yzfai3hcxpxl["Workshops and darkroom<br>11 components"]
   ga_4aclbwwbnkjs -->|"uses"| ga_rg47xynd5g2b
   ga_7rmgfsb7x7ue -->|"uses"| ga_bhvgocob3vqf
   ga_7rmgfsb7x7ue -->|"uses"| ga_f5qobcycdbce
   ga_7rmgfsb7x7ue -->|"uses"| ga_iojqxzojnma2
   ga_7rmgfsb7x7ue -->|"uses"| ga_puiwmrx376a3
+  ga_7rmgfsb7x7ue -->|"uses"| ga_rg47xynd5g2b
   ga_7rmgfsb7x7ue -->|"uses"| ga_rx63zu4erbpp
   ga_7rmgfsb7x7ue <-->|"uses"| ga_upoy2uvylfa2
   ga_7rmgfsb7x7ue -->|"uses"| ga_wacdoyqydfut
   ga_b25uzq3cxcx4 -->|"uses"| ga_7rmgfsb7x7ue
   ga_nqf63rfmho2b -->|"uses"| ga_7rmgfsb7x7ue
   ga_s577qz22elfp -->|"import it [npm]"| ga_ttqownbdrpnz
-  ga_upoy2uvylfa2 -->|"uses"| ga_f5qobcycdbce
   ga_yzfai3hcxpxl -->|"uses"| ga_7rmgfsb7x7ue
   click ga_4aclbwwbnkjs "https://app.slatebox.com/canvas/5388d495ef" _blank
-  click ga_7rmgfsb7x7ue "https://app.slatebox.com/canvas/3819089c20" _blank
+  click ga_7rmgfsb7x7ue "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
   click ga_b25uzq3cxcx4 "https://app.slatebox.com/canvas/dd33e68ea1" _blank
   click ga_bhvgocob3vqf "https://app.slatebox.com/canvas/b96fbcd2e9" _blank
   click ga_f5qobcycdbce "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank

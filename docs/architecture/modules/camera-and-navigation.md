@@ -1,12 +1,12 @@
-<!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS". Change the code or the slates, not this file: the next update replaces it. -->
+<!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS engine". Change the code or the slates, not this file: the next update replaces it. -->
 
 Up: [Public interface](../components/public-interface.md)
 
-Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › [Public interface](../components/public-interface.md) › Camera and navigation modules
+Path: [SlateboxJS engine](../README.md) › [Containers](../containers.md) › [Public interface](../components/public-interface.md) › Camera and navigation modules
 
 # Camera and navigation: modules
 
-Handles node editing with connectors, drag policy, fonts, images, line ends and the editor core.
+Editor node model with dragging, fonts, images, connectors and line ends.
 
 [Open the live slate](https://app.slatebox.com/canvas/3819089c20): click through, drill in and change it on the canvas.
 
