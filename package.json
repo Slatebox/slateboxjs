@@ -250,7 +250,7 @@
     "@types/three": "0.188.0",
     "acorn": "^8.19.2",
     "dragology": "0.2.0",
-    "earcut": "3.2.5",
+    "earcut": "3.3.0",
     "fflate": "0.8.4",
     "gltf-validator": "2.0.0-dev.3.10",
     "jsdom": "^26.1.0",
