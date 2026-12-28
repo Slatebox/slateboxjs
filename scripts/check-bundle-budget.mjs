@@ -206,7 +206,9 @@ const ceilings = {
   // 23219 / 8018 measured (+922 raw, +312 gzip). Still a lazy chunk (axis boards only), never on the homepage.
   // Re-baselined 2026-12-11 at engine 592aefc7 (chore/honest-reds-1211): was 23,219 / 8,024, measured 23,219 / 8,056; only the kind over its ceiling moved, to the measured size.
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 23,219 / 8,056, the measured size.
-  'boards-axis.mjs': { raw: 21969, gzip: 7886 },
+  // Raised 2026-12-28 by the measured delta of the studio look on a phone (a lesson's type, values that leave each other room, the end words apart):
+  // was 21,969 / 7,886, measured 22,290 / 8,074, agreed. Fetched only with a line board.
+  'boards-axis.mjs': { raw: 22290, gzip: 8074 },
   // The drop cues (engine/markers-drop-cues-lazy, 2026-12-05): where a card in hand may go (the kit's places, else its
   // lanes'), the one under the pointer, and their drawing (workshops/dropCues.ts behind dropCuesLazy.ts). A chunk of its
   // own, fetched when a pointer comes over a board's card, presses one or the keyboard focuses one, so a plain slate
@@ -463,8 +465,8 @@ const ceilings = {
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 41,950 / 12,497, the measured size.
   'workshop-controls.mjs': { raw: 37856, gzip: 12134 },
   // New 2026-12-28 (the studio look): how a board marked `look: 'studio'` is dressed, in a file of its own, fetched only with a board (it plugs in
-  // with the rulebook; the plain slate's check below refuses it). 7,767 / 3,138 is its measured size, agreed with the waiting tray's row in it.
-  'workshop-look.mjs': { raw: 7767, gzip: 3138 },
+  // with the rulebook; the plain slate's check below refuses it). 9,137 / 3,679 is its measured size, agreed with the waiting tray's row and a map's steps on a phone in it.
+  'workshop-look.mjs': { raw: 9137, gzip: 3679 },
   // The one still renderer for every read-only surface (library spec §7.2). First build 8501 / 3421, plus a little.
   // Raised 2026-12-12 (perf/engine-lean-1212): renderStill draws a large slate in slices that give the page back
   // (StillOptions.slice, stillSlices, yieldToPage), net of the comments the build now leaves out; was 9,500 / 4,000, the measured size.
