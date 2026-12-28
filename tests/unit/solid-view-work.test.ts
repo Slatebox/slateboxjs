@@ -11,7 +11,7 @@ vi.mock("three", async (original) => ({
   WebGLRenderer: class {
     shadowMap = {}; capabilities = { getMaxAnisotropy: () => 1 }; drawn = 0; size = [0, 0]; ratio = 1;
     setClearColor() {} setPixelRatio(ratio: number) { this.ratio = ratio; } setSize(width: number, height: number) { this.size = [width, height]; }
-    sent = 0; getContext() { return { flush: () => { this.sent = this.made.length; } }; } render() { this.drawn++; } made: unknown[] = []; never = false; async compileAsync(mesh: unknown) { this.made.push(mesh); if (this.never) await new Promise(() => {}); } dispose() {} forceContextLoss() {}
+    sent = 0; getContext() { return { flush: () => { this.sent = this.made.length; } }; } render() { this.drawn++; } made: unknown[] = []; never = false; tells = true; asked = 0; extensions = { has: (name: string) => name === "KHR_parallel_shader_compile" && this.tells }; compile(mesh: unknown) { this.made.push(mesh); } async compileAsync(mesh: unknown) { this.asked++; this.made.push(mesh); if (this.never) await new Promise(() => {}); } dispose() {} forceContextLoss() {}
   },
 }));
 let card = "";
@@ -161,6 +161,18 @@ describe("a sheet of words on the graphics card", () => {
       }
     } finally { vi.useRealTimers(); }
   });
+  // (three writes "KHR_parallel_shader_compile extension not supported" into the host's console when it is asked all the same)
+  it("does not ask a browser when they are made that cannot say it, as one without a graphics card", async () => {
+    const scene = new SolidScene({ shadows: 0 }), renderer = scene.renderer as any;
+    renderer.tells = false;
+    await scene.programs([scene.solid, scene.floor]);
+    expect(renderer.made).toEqual([scene.solid, scene.floor]);
+    expect([renderer.asked, renderer.sent]).toEqual([0, 2]);
+    renderer.tells = true;
+    await scene.programs([scene.solid]);
+    expect(renderer.asked).toBe(1);
+  });
+
   it("sends the programs off as it asks for them, and does not wait long for a driver that never answers", async () => {
     vi.useFakeTimers();
     try {

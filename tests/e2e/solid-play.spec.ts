@@ -13,7 +13,7 @@ import { expect, test } from "@playwright/test";
 import { slateOf as plainOf, standing, stepsOf } from "../harness/solid-view/playbook.mjs";
 import { Player, tell, type Case, type Step, type Wonky } from "../harness/solid-view/player";
 
-test.use({ viewport: { width: 1200, height: 800 }, hasTouch: true, launchOptions: async ({ browserName }, use) => { await use(browserName === "chromium" ? { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {}); } });
+test.use({ viewport: { width: 1200, height: 800 }, hasTouch: true, launchOptions: async ({ browserName }, use) => { await use(browserName === "chromium" ? { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", "--font-render-hinting=none", ...(process.platform === "darwin" ? ["--use-angle=metal"] : [])] } : {}); } });
 test.skip(({ browserName }) => browserName !== "chromium", "fingers are made with Chrome's own protocol");
 
 const again = (one: Case) => `PLAY_CASE='${JSON.stringify(one).replace(/'/g, "\\u0027")}' npx playwright test solid-play -g random --project=chromium`;

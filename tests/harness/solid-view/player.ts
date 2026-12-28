@@ -3,6 +3,7 @@
  * on the harness page, a walk of the real app may have its own page (it gives the same `harness` and `play` on window).
  */
 import type { CDPSession, Page } from "@playwright/test";
+import { GRAPHICS_REMARK } from "./graphics-remark";
 import { inWords } from "./playbook.mjs";
 
 export type Step = Record<string, any>;
@@ -21,7 +22,7 @@ export class Player {
   room = { left: 0, top: 0, right: 1200, bottom: 800 };
   constructor(readonly page: Page, /** What such a page says anyway. */ private readonly usual = /^$/) {
     page.on("pageerror", (error) => this.wrong.push(error.message.slice(0, 300)));
-    page.on("console", (message) => { if (!this.usual.test(message.text()) && (message.type() === "error" || (message.type() === "warning" && /shader|webgl|could not/i.test(message.text())))) this.wrong.push(message.text().slice(0, 300)); });
+    page.on("console", (message) => { if (!this.usual.test(message.text()) && !GRAPHICS_REMARK.test(message.text()) && (message.type() === "error" || (message.type() === "warning" && /shader|webgl|could not/i.test(message.text())))) this.wrong.push(message.text().slice(0, 300)); });
   }
   async start() {
     await this.page.goto("/tests/harness/solid-view/index.html?bare&wait");

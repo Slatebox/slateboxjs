@@ -1,7 +1,7 @@
 // Pictures of scenes to look at, not a test: SCENES_LOOK=1 npx playwright test solid-scenes-look
 import { test } from "@playwright/test";
 test.skip(!process.env.SCENES_LOOK);
-test.use({ viewport: { width: 1440, height: 900 }, launchOptions: { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] } });
+test.use({ viewport: { width: 1440, height: 900 }, launchOptions: { args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader", "--font-render-hinting=none"] } });
 const angles: Record<string, any> = {
   front: { turn: 0, tilt: 30 }, behind: { turn: 180, tilt: 45 }, "behind-low": { turn: 160, tilt: 78, lens: 0.6 }, below: { turn: 0, tilt: 140 }, "below-behind": { turn: 180, tilt: 130 }, side: { turn: 90, tilt: 60 },
   "straight-below": { turn: 0, tilt: 180 }, level: { turn: 30, tilt: 90, lens: 0.7 },
