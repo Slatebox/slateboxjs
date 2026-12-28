@@ -304,8 +304,8 @@ export class Editor {
       // A host may act on where a note with new words is (a note typed on a workshop's
       // lane becomes a card there).
       slate?.offerFreeTextCommit?.(node);
-      // The words are a step of their own, not part of what the press that closed the box goes on to do.
-      slate?.undoRedo?.flushPending?.();
+      // Closed by a press on the slate: the words are a step of their own, not part of what that press goes on to do.
+      if (slate?.undoRedo?.inGesture?.()) slate.undoRedo.flushPending();
     };
 
     // A key that was already down when the editor opened (the Enter or Space that
