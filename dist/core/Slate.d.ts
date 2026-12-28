@@ -407,7 +407,7 @@ export declare class Slate {
     private _othersChange;
     /** The pointers pressed on this canvas whose gesture is one undo step (see setupUndoGestures). */
     private _undoPointers;
-    private _undoGestureHandlers;
+    private _undoGestures?;
     private _destroyed;
     /** >0 while packages from the room or a document load are being applied (not the person's own edits). */
     private _applyingRemote;
