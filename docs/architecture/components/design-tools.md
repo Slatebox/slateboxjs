@@ -2,19 +2,19 @@
 
 Up: [Containers](../containers.md)
 
-Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Visual design
+Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Design tools
 
-# Visual design: components
+# Design tools: components
 
-It holds the code for the design parts of the engine.
+It holds the code for design.
 
 [Open the live slate](https://app.slatebox.com/canvas/039a73235d): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
-  ga_4aclbwwbnkjs["Solid main code<br>9 components"]
-  ga_bhvgocob3vqf[/"Shape and key code<br>5 components"/]
-  subgraph ga_c5jz2wp5oncn["Visual design"]
+  ga_4aclbwwbnkjs["Main engine<br>9 components"]
+  ga_bhvgocob3vqf[/"Keys and shapes<br>5 components"/]
+  subgraph ga_c5jz2wp5oncn["Design tools"]
     ga_4cqma7z6x27a["Types"]
     ga_4hnbudojn5c3["Content"]
     ga_dmq7ozaswl6q["Along"]
@@ -22,7 +22,7 @@ flowchart LR
     ga_pztrv6zzhc2g["Text set"]
   end
   ga_tknkfh2dvxdi["Public interface<br>12 components"]
-  ga_wacdoyqydfut[/"Main operations<br>5 components"/]
+  ga_wacdoyqydfut[/"Core operations<br>5 components"/]
   ga_4cqma7z6x27a -->|"uses"| ga_4aclbwwbnkjs
   ga_4cqma7z6x27a <-->|"uses"| ga_bhvgocob3vqf
   ga_4cqma7z6x27a -->|"uses"| ga_tknkfh2dvxdi
@@ -36,9 +36,9 @@ flowchart LR
   ga_wacdoyqydfut -->|"uses"| ga_4hnbudojn5c3
 ```
 
-As of Slatebox/slateboxjs @ 60404a0.
+As of Slatebox/slateboxjs @ 3c1b1b1.
 
-Visual design: It holds the code for the design parts of the engine. Each part links to its folder on GitHub.
+Design tools: It holds the code for design. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 

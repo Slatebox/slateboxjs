@@ -6,13 +6,13 @@ Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Writing 
 
 # Writing tools: components
 
-It holds the code for writing features in the engine.
+It holds the code for writing.
 
 [Open the live slate](https://app.slatebox.com/canvas/53fd91f58d): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
-  ga_4aclbwwbnkjs["Solid main code<br>9 components"]
+  ga_4aclbwwbnkjs["Main engine<br>9 components"]
   subgraph ga_vqjydtuxedsc["Writing tools"]
     ga_couyz44uialk["Zip"]
     ga_h3ij7ht6bkiq["Parts"]
@@ -29,9 +29,9 @@ flowchart LR
   ga_ucwbetk7roaw -->|"uses"| ga_4aclbwwbnkjs
 ```
 
-As of Slatebox/slateboxjs @ 60404a0.
+As of Slatebox/slateboxjs @ 3c1b1b1.
 
-Writing tools: It holds the code for writing features in the engine. Each part links to its folder on GitHub.
+Writing tools: It holds the code for writing. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 

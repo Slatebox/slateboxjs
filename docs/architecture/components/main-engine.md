@@ -2,17 +2,17 @@
 
 Up: [Containers](../containers.md)
 
-Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Solid main code
+Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Main engine
 
-# Solid main code: components
+# Main engine: components
 
-It holds the main solid code of the engine.
+It holds the main engine code.
 
 [Open the live slate](https://app.slatebox.com/canvas/5388d495ef): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
-  subgraph ga_5m55m5umoyzv["Solid main code"]
+  subgraph ga_5m55m5umoyzv["Main engine"]
     ga_4ffci5xdkmsg["Mesh"]
     ga_6ovmpge7lgll["Profile"]
     ga_cyqitugt4wph["Check"]
@@ -23,10 +23,10 @@ flowchart LR
     ga_w7ty27zvvc4y["Engine"]
     ga_xslne7wx4ta5["Picture"]
   end
-  ga_b25uzq3cxcx4["Display stage code<br>7 components"]
+  ga_b25uzq3cxcx4["View and stage<br>7 components"]
   ga_ppt3tvy3cn5y("Writing tools<br>5 components")
   ga_tknkfh2dvxdi["Public interface<br>12 components"]
-  ga_xphoyguakrjd["Scene bodies"]
+  ga_xphoyguakrjd["Bodies and scenes"]
   ga_4ffci5xdkmsg -->|"uses"| ga_emcne6mdv3bn
   ga_6ovmpge7lgll -->|"uses"| ga_piosdqds3owp
   ga_6ovmpge7lgll -->|"uses"| ga_tknkfh2dvxdi
@@ -43,13 +43,13 @@ flowchart LR
   ga_xphoyguakrjd -->|"uses"| ga_emcne6mdv3bn
 ```
 
-As of Slatebox/slateboxjs @ 60404a0.
+As of Slatebox/slateboxjs @ 3c1b1b1.
 
-Solid main code: It holds the main solid code of the engine. Each part links to its folder on GitHub.
+Main engine: It holds the main engine code. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 
-Icons from Noun Project (public domain): Cursor by Cagri Yurtbasi, Package by zahrotul fuadah, Paint Brush by Kurt Rasos, grid by Leman Kwok, hierarchy by Stephen Copinger.
+Icons from Noun Project (public domain): Cursor by Cagri Yurtbasi, Package by zahrotul fuadah, Paint Brush by Kurt Rasos, grid by Leman Kwok, hierarchy by Stephen Copinger, website by Selot Lo.
 
 ## Parts
 

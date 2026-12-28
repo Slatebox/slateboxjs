@@ -6,7 +6,7 @@ Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › [Public 
 
 # Camera and navigation: modules
 
-Provides the core editor, nodes, connectors, drag policy and drawing tools.
+Handles node editing with connectors, drag policy, fonts, images, line ends and the editor core.
 
 [Open the live slate](https://app.slatebox.com/canvas/3819089c20): click through, drill in and change it on the canvas.
 
@@ -41,9 +41,9 @@ flowchart LR
   ga_revq4uflmqum -->|"uses"| ga_gdfdgrf5b7qn
 ```
 
-As of Slatebox/slateboxjs @ 60404a0.
+As of Slatebox/slateboxjs @ 3c1b1b1.
 
-Camera and navigation: Provides the core editor, nodes, connectors, drag policy and drawing tools. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
+Camera and navigation: Handles node editing with connectors, drag policy, fonts, images, line ends and the editor core. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
 
 Not drawn: more imports between these folders.
 

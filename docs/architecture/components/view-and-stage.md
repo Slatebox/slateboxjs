@@ -2,29 +2,29 @@
 
 Up: [Containers](../containers.md)
 
-Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Display stage code
+Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › View and stage
 
-# Display stage code: components
+# View and stage: components
 
-It holds the code for the view and stage parts of the engine.
+It holds the code for the view and stage.
 
 [Open the live slate](https://app.slatebox.com/canvas/dd33e68ea1): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
-  subgraph ga_lmfqsxdmtmei["Display stage code"]
-    ga_4aclbwwbnkjs["Solid main code<br>9 components"]
+  ga_4aclbwwbnkjs["Main engine<br>9 components"]
+  subgraph ga_lmfqsxdmtmei["View and stage"]
     ga_dkiry76fht3s["Solid stage"]
     ga_gn2kwol3rzde["Content"]
     ga_jkyqfd3day3z["View"]
     ga_q5zh7tczd2d6["Notes"]
-    ga_tknkfh2dvxdi["Public interface<br>12 components"]
     ga_uu7qnpjisrzy["Camera"]
     ga_wkbz4e67iiyr["Scene"]
-    ga_xphoyguakrjd["Scene bodies"]
     ga_zl4btvbxn6zf["Css"]
   end
-  ga_wacdoyqydfut[/"Main operations<br>5 components"/]
+  ga_tknkfh2dvxdi["Public interface<br>12 components"]
+  ga_wacdoyqydfut[/"Core operations<br>5 components"/]
+  ga_xphoyguakrjd["Bodies and scenes"]
   ga_dkiry76fht3s -->|"uses"| ga_4aclbwwbnkjs
   ga_dkiry76fht3s -->|"uses"| ga_gn2kwol3rzde
   ga_dkiry76fht3s -->|"uses"| ga_uu7qnpjisrzy
@@ -40,9 +40,9 @@ flowchart LR
   ga_q5zh7tczd2d6 -->|"uses"| ga_wacdoyqydfut
 ```
 
-As of Slatebox/slateboxjs @ 60404a0.
+As of Slatebox/slateboxjs @ 3c1b1b1.
 
-Display stage code: It holds the code for the view and stage parts of the engine. Each part links to its folder on GitHub.
+View and stage: It holds the code for the view and stage. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 

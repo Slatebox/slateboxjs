@@ -2,18 +2,18 @@
 
 Up: [Containers](../containers.md)
 
-Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Shape and key code
+Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Keys and shapes
 
-# Shape and key code: components
+# Keys and shapes: components
 
-It holds the code for keys and shapes in the engine.
+It holds the code for keys and shapes.
 
 [Open the live slate](https://app.slatebox.com/canvas/b96fbcd2e9): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
-  ga_gyrbw54soqng["Visual design<br>5 components"]
-  subgraph ga_jfk46tkcde45["Shape and key code"]
+  ga_gyrbw54soqng("Design tools<br>5 components")
+  subgraph ga_jfk46tkcde45["Keys and shapes"]
     ga_6daxivcqmvwh["Index"]
     ga_acbc4tjo4kal[/"Slate"/]
     ga_j2st3pv2anrk[/"Artwork"/]
@@ -21,7 +21,7 @@ flowchart LR
     ga_yt6lzg77ri5q[/"Values"/]
   end
   ga_tknkfh2dvxdi["Public interface<br>12 components"]
-  ga_wacdoyqydfut[/"Main operations<br>5 components"/]
+  ga_wacdoyqydfut[/"Core operations<br>5 components"/]
   ga_acbc4tjo4kal -->|"uses"| ga_yt6lzg77ri5q
   ga_tknkfh2dvxdi -->|"uses"| ga_acbc4tjo4kal
   ga_tknkfh2dvxdi -->|"uses"| ga_j2st3pv2anrk
@@ -30,13 +30,13 @@ flowchart LR
   ga_yt6lzg77ri5q <-->|"uses"| ga_gyrbw54soqng
 ```
 
-As of Slatebox/slateboxjs @ 60404a0.
+As of Slatebox/slateboxjs @ 3c1b1b1.
 
-Shape and key code: It holds the code for keys and shapes in the engine. Each part links to its folder on GitHub.
+Keys and shapes: It holds the code for keys and shapes. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 
-Icons from Noun Project (public domain): Package by zahrotul fuadah, code by BlockSurvey, polygon by Yohan Boniface.
+Icons from Noun Project (public domain): Cursor by Cagri Yurtbasi, Package by zahrotul fuadah, code by BlockSurvey, polygon by Yohan Boniface.
 
 ## Parts
 
