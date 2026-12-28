@@ -309,3 +309,38 @@ describe('the studio look on a line (a timeline, an estimate, a spectrum)', () =
     for (const id of lines) expect(JSON.stringify(axisLayout(made(preset(id)), { lesson: true } as never))).toBe(JSON.stringify(axisLayout(preset(id), { lesson: true } as never)))
   })
 })
+
+describe('the studio look on a map (a decision path, a flow to put together)', () => {
+  const maps = ids.filter(id => preset(id).lanes[0].station)
+  const styleOf = { ...base, cardDefault: true, card: { ...DEFAULT_CARD_LOOK } }
+  const plainCard = (id: string) => preset(id).cards.map(card => 'card-' + card.id)
+  it('there are two kinds', () => expect(maps.length).toBeGreaterThanOrEqual(2))
+  it.each(maps)('%s: every step on its heading’s own pale paper, every piece with an edge one sees', id => {
+    const board = made(preset(id)), notes = notesOf(board, styleOf)
+    for (const lane of board.lanes) {
+      const column = notes.find(n => n.id === 'column-' + lane.id)!, head = notes.find(n => n.id === 'lane-' + lane.id)!
+      expect(column.backgroundColor).not.toBe('#fcf9ed')
+      expect(column.borderStyle).toBe('solid')
+      expect(head.textXAlign).toBe('left')
+      for (const card of board.cards) if (card.laneId === lane.id) expect(ratio(notes.find(n => n.id === 'card-' + card.id)!.borderColor, column.backgroundColor)).toBeGreaterThanOrEqual(3)
+    }
+    // a path's token is a playing piece and keeps its color; a flow's pieces are cards
+    for (const name of plainCard(id)) expect(notes.find(n => n.id === name)!.backgroundColor === '#ffda75').toBe(!board.quiz)
+  })
+  it('a row of steps is as tall as its fullest step, and nothing moves while a card is held', () => {
+    const flow = maps.find(id => preset(id).quiz)!, board = made(preset(flow)), plain = preset(flow)
+    const at = (b: Workshop, rows?: number[]) => workshopLanePlaces(b, { rows }).places
+    const tray = board.lanes.length - 1, row = at(board)[tray]
+    expect(row.y).toBe(at(board)[0].height + 36)
+    expect(at(plain)[tray].y).toBeGreaterThan(row.y)
+    const held = board.lanes.map(lane => board.cards.filter(card => card.laneId === lane.id).length)
+    const moved = made(validateWorkshop({ ...plain, cards: plain.cards.map((card, i) => i < 2 ? { ...card, laneId: plain.lanes[0].id } : card) }))
+    expect(at(moved, held).map(place => [place.x, place.y])).toEqual(at(board).map(place => [place.x, place.y]))
+  })
+  it('a map without the mark is drawn as it was', () => {
+    for (const id of maps) {
+      const notes = notesOf(preset(id), styleOf)
+      expect(notes.filter(n => String(n.id).startsWith('column-')).every(n => n.backgroundColor === '#fcf9ed' && n.borderStyle === 'dashed')).toBe(true)
+    }
+  })
+})

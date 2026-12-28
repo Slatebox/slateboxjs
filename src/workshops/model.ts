@@ -1748,12 +1748,13 @@ export const laneColors = ['#d5e9e3', '#fbdfac', '#dedef4', '#dcebf3', '#efd7dc'
  */
 export function workshopPositions(board: Workshop, layout = workshopLayout, stationGap = 28, held?: number[]) {
   const { pitch, row, top } = layout
-  const map = Boolean(board.lanes[0].station)
   const rows = board.lanes.map(lane => board.cards.filter(card => card.laneId === lane.id).length)
-  const rowHeight = top + Math.max(1, ...(held ?? rows)) * row + 36
+  const map = Boolean(board.lanes[0].station)
+  // A row of stations is as tall as its fullest one; on a board without the studio look, as the fullest of the whole map.
+  const rowTop = (at: number): number => at-- && rowTop(at) + top + Math.max(1, ...(held ?? rows).filter((_, i) => !board.look || board.lanes[i].station!.row === at)) * row + 36
   const points = board.lanes.map((lane, index) => ({
     x: map ? lane.station!.column * (pitch + stationGap) : index * pitch,
-    y: map ? lane.station!.row * rowHeight : 0,
+    y: map ? rowTop(lane.station!.row) : 0,
   }))
   return { points, width: Math.max(...points.map(p => p.x)) + pitch,
     height: Math.max(...points.map((p, i) => p.y + top + (map ? Math.max(1, rows[i]) : rows[i] + 1) * row)) }
@@ -2132,14 +2133,14 @@ export interface WorkshopLanePlace {
 export function workshopLanePlaces(input: Workshop, options: Pick<WorkshopArtworkOptions, 'layout' | 'rows'> = {}): { places: WorkshopLanePlace[]; width: number; height: number } {
   const board = validateWorkshop(input)
   const { row, top } = workshopLayout
-  const map0 = Boolean(board.lanes[0].station)
+  const map = Boolean(board.lanes[0].station)
   // a map's stations keep the engine's pitch (their places are authored); a board of columns may be drawn wider
-  const pitch = map0 ? workshopLayout.pitch : laneWidthOf(options.layout)
-  const writeHeight = map0 ? 0 : writeCardHeightOf(options.layout)
+  const pitch = map ? workshopLayout.pitch : laneWidthOf(options.layout)
+  const writeHeight = map ? 0 : writeCardHeightOf(options.layout)
   const writes = writeCardIds(board)
   const counts = board.lanes.map(lane => board.cards.filter(card => card.laneId === lane.id).length)
-  const least = (index: number) => Math.max(counts[index], (Array.isArray(options.rows) ? options.rows[index] : options.rows) ?? 0)
-  const map = Boolean(board.lanes[0].station)
+  const { rows } = options, held = Array.isArray(rows) ? rows : undefined
+  const least = (index: number) => Math.max(counts[index], (held ? held[index] : rows as number | undefined) ?? 0)
   const hasImages = board.lanes.some(lane => lane.station?.image)
   const perRow = lanesPerRow(options.layout, board.lanes.length)
   // Learn mode: a check's tray with nothing left in it folds to its header (still a place to drop a card back). While a
@@ -2149,7 +2150,7 @@ export function workshopLanePlaces(input: Workshop, options: Pick<WorkshopArtwor
   if (map) {
     // A map's stations stay where their author put them: the layout wraps lanes, not a diagram.
     // While a card is held every row keeps its committed height; only the target station grows, downward.
-    const { points } = workshopPositions(board, undefined, undefined, Array.isArray(options.rows) ? options.rows : undefined)
+    const { points } = workshopPositions(board, undefined, undefined, held)
     board.lanes.forEach((lane, index) => places.push({ laneId: lane.id, x: points[index].x,
       y: points[index].y + (hasImages ? lane.station!.row * stationImageSpace : 0), width: pitch,
       height: top + (lane.station!.image ? stationImageSpace : 0) + Math.max(folded(index) ? 0 : 1, least(index)) * row,
@@ -2330,7 +2331,7 @@ function nativeWorkshopToSlate(board: Workshop, options: WorkshopArtworkOptions)
     refit(o, look)
     wear(o, look).height = look.height
   }
-  if (board.look && !map) studioColumns(nodes, board, style, laneSize + 2, laneHeaderHasControls(board) && style.laneNames !== 'wrap', { box: roundedBox, fitName, cardEdge })
+  if (board.look) studioColumns(nodes, board, style, laneSize, laneHeaderHasControls(board), { box: roundedBox, fitName, cardEdge })
   // Learn mode: headers in the course's display face and the era's ink, counters as accent pills, a folded tray dashed.
   if (style.lesson) for (const { options: o } of nodes) {
     const id = o.id as string

@@ -14,6 +14,10 @@ export interface StudioTools {
   cardEdge(fill: string): string | undefined
 }
 
+const channels = (color: unknown) => /^#[0-9a-f]{6}$/i.test(String(color)) ? String(color).slice(1).match(/../g)!.map(h => parseInt(h, 16)) : null
+const toWhite = (from: number[], part: number) => from.map(v => v * (1 - part) + 255 * part)
+const hex = (from: number[]) => '#' + from.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')
+
 /** How tall a column's heading is, and where the strip its controls stand in starts, from the heading's top. */
 export const STUDIO_BAR = 56
 /** Under the counter, so the strip (HEADER_TARGET, 44) ends as far above the first card (LANE_TOP) as it always did. */
@@ -41,10 +45,8 @@ const leftSet = (width: number) => ({ textXAlign: 'left', textInset: { left: STU
  * the paper too, so one sees at a glance what can be picked up. A column with no plain color gives white paper, its edge gray.
  */
 export function studioPaper(column: unknown, { cardEdge }: Pick<StudioTools, 'cardEdge'>): { fill: string; edge: string } {
-  const rgb = /^#[0-9a-f]{6}$/i.test(String(column)) ? String(column).slice(1).match(/../g)!.map(h => parseInt(h, 16)) : null
+  const rgb = channels(column)
   if (!rgb) return { fill: '#ffffff', edge: '#7f8a84' }
-  const toWhite = (from: number[], part: number) => from.map(v => v * (1 - part) + 255 * part)
-  const hex = (from: number[]) => '#' + from.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')
   // A dark column's cards are white paper too, their edge a light shade of it.
   const light = rgb[0] * 0.21 + rgb[1] * 0.72 + rgb[2] * 0.07 < 168 ? toWhite(rgb, 0.7) : rgb
   return { fill: hex(toWhite(light, 0.6)), edge: cardEdge(hex(light))! }
@@ -61,16 +63,17 @@ function onPaper(o: Options, column: unknown, own: unknown, board: Workshop, sty
   Object.assign(o, { borderColor: edge }, !own && !style.backgroundColor && { backgroundColor: fill }, !own && style.textColor && { foregroundColor: style.textColor })
 }
 
-/** A board of columns' notes put in the studio look: its headings (`bars`: they hold their counts) and its plain cards. */
+/** A board of columns' notes (or a map's: studioMap) put in the studio look: its headings (`bars`: they hold their counts) and its plain cards. */
 export function studioColumns(nodes: NodeJSON[], board: Workshop, style: WorkshopNoteStyle, size: number, bars: boolean, tools: StudioTools): void {
+  if (board.lanes[0].station) return studioMap(nodes, board, style, tools)
   const notes = new Map(nodes.map(({ options }) => [options.id, options as Options]))
   for (const { id, label } of board.lanes) {
     const head = notes.get('lane-' + id)!, column = notes.get('column-' + id)!
-    if (bars) {
+    if (bars && style.laneNames !== 'wrap') {
       const count = notes.get('caption-' + id)!, ink = count.foregroundColor
       // A full column's count is its rule at work: in the heading's own color it would vanish in the heading, so it stands out dark.
       if (count.backgroundColor === head.backgroundColor) Object.assign(count, { backgroundColor: ink, foregroundColor: head.backgroundColor })
-      const fit = (from: number) => tools.fitName(label, from, count.xPos - head.xPos - 18 - STUDIO_NAME_INSET, head.height - 8), name = fit(size)
+      const fit = (from: number) => tools.fitName(label, from, count.xPos - head.xPos - 18 - STUDIO_NAME_INSET, head.height - 8), name = fit(size + 2)
       Object.assign(head, board.appearance?.headerSize ? fit(Math.min(36, Math.round(name.fontSize * 1.3))) : name, leftSet(head.width), !board.appearance?.headers && !board.appearance?.palette && { borderWidth: 0 })
     }
     if (!style.card || style.cardDefault) for (const card of board.cards) if (card.laneId === id && !card.look) {
@@ -78,6 +81,23 @@ export function studioColumns(nodes: NodeJSON[], board: Workshop, style: Worksho
       onPaper(o, column.backgroundColor, false, board, style, tools)
       if (style.cornerRadius !== undefined) o.vectorPath = tools.box(o.width, o.height, style.cornerRadius)
     }
+  }
+}
+
+/**
+ * A map's notes put in the studio look: each step stands on its heading's own color made pale, its name set from the left,
+ * and the pieces of a flow to put together are cards like any other. A decision path's token keeps its color, with an edge.
+ */
+function studioMap(nodes: NodeJSON[], board: Workshop, style: WorkshopNoteStyle, tools: StudioTools): void {
+  const notes = new Map(nodes.map(({ options }) => [options.id, options as Options]))
+  for (const { id } of board.lanes) {
+    const head = notes.get('lane-' + id)!, column = notes.get('column-' + id)!, rgb = channels(head.backgroundColor)
+    if (!board.appearance?.palette && rgb) {
+      Object.assign(column, { backgroundColor: hex(toWhite(rgb, 0.6)), borderColor: hex(toWhite(rgb, 0.1)), borderStyle: 'solid' })
+      if (!board.appearance?.headers) head.borderWidth = 0
+    }
+    Object.assign(head, leftSet(head.width))
+    for (const card of board.cards) if (card.laneId === id && !card.look) onPaper(notes.get('card-' + card.id)!, column.backgroundColor, !board.quiz, board, style, tools)
   }
 }
 
