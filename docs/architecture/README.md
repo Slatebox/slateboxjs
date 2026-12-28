@@ -2,7 +2,7 @@
 
 # SlateboxJS architecture
 
-MIT-licensed SVG canvas engine behind Slatebox, the open-source whiteboard for teams and agents.
+It is the MIT-licensed SVG canvas engine behind Slatebox, the open-source whiteboard for teams and agents.
 
 [Open the live slate](https://app.slatebox.com/canvas/565d4bfc29): click through, drill in and change it on the canvas.
 
@@ -13,15 +13,15 @@ flowchart LR
   ga_s577qz22elfp -->|"import it [npm]"| ga_sgaotcfprc3s
 ```
 
-As of Slatebox/slateboxjs @ 4445e94.
+As of Slatebox/slateboxjs @ 60404a0.
 
-SlateboxJS: MIT-licensed SVG canvas engine behind Slatebox, the open-source whiteboard for teams and agents.
+SlateboxJS: It is the MIT-licensed SVG canvas engine behind Slatebox, the open-source whiteboard for teams and agents.
 
 Icons from Noun Project (public domain): Globe by Judith Lau, group by Icons8.
 
 ## Parts
 
-- **Developers**: People who build on it from their own code.
+- **Developers**: They build on SlateboxJS from their own code.
 
 ## Drill into
 
@@ -29,6 +29,6 @@ Icons from Noun Project (public domain): Globe by Judith Lau, group by Icons8.
 
 ## About these files
 
-Each page draws one view of the architecture as a Mermaid diagram, kept by Slatebox's Living architecture from Slatebox/slateboxjs as of 4445e94. The same diagrams are in `.mmd` files beside these pages, for tools.
+Each page draws one view of the architecture as a Mermaid diagram, kept by Slatebox's Living architecture from Slatebox/slateboxjs as of 60404a0. The same diagrams are in `.mmd` files beside these pages, for tools.
 
 The architecture in words: [SPEC.md](SPEC.md).

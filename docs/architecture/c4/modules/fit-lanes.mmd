@@ -1,26 +1,17 @@
-%% slatebox:b5a4701e6f rev:5 hash:53b177bab454551c
+%% slatebox:b5a4701e6f rev:7 hash:00f134782c200948
 %% Modules: Fit lanes
-%% As of Slatebox/slateboxjs @ 4445e94
-%% Fit lanes: Contains the fit lanes logic and gallery, map, release and darkroom boards behind the workshops index. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
+%% As of Slatebox/slateboxjs @ 60404a0
+%% Fit lanes: Learning boards, axes, layer animation, hooks and learning models. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
 %% Icons from Noun Project (public domain): Server by YOSHA.
 flowchart LR
   subgraph ga_xxtmpi5j3uqr["Fit lanes"]
-    ga_2rphwrgypisf("Release plan<br>Release plan board rendering")
-    ga_kn6mlhi2uvbe("Learn<br>Learning rules and tally logic")
-    ga_sjnyvawxpcax("Native map<br>Native map surface rendering")
-    ga_vqlh7cn576q3("Darkroom<br>Darkroom focus board view")
-    ga_xdck5aaix5xm("Fit lanes core<br>Shared fit lanes layout and helpers")
-    ga_xj7j2zfm3ca3("Moon gallery<br>Moon gallery board rendering")
+    ga_bsz3lqkh3qlt("Axis<br>Axis and scale definitions")
+    ga_kn6mlhi2uvbe("Learn<br>Learning boards, hooks, models, rules")
+    ga_xdck5aaix5xm("Core<br>Layer animation, scheduling, quizzes, timing")
   end
+  ga_bsz3lqkh3qlt <-->|"uses"| ga_kn6mlhi2uvbe
   ga_kn6mlhi2uvbe -->|"uses"| ga_xdck5aaix5xm
-  ga_sjnyvawxpcax -->|"uses"| ga_kn6mlhi2uvbe
-  ga_sjnyvawxpcax <-->|"uses"| ga_xdck5aaix5xm
-  ga_xdck5aaix5xm -->|"uses"| ga_2rphwrgypisf
-  ga_xdck5aaix5xm -->|"uses"| ga_vqlh7cn576q3
-  ga_xdck5aaix5xm -->|"uses"| ga_xj7j2zfm3ca3
-  click ga_2rphwrgypisf "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
+  ga_xdck5aaix5xm <-->|"uses"| ga_bsz3lqkh3qlt
+  click ga_bsz3lqkh3qlt "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
   click ga_kn6mlhi2uvbe "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
-  click ga_sjnyvawxpcax "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
-  click ga_vqlh7cn576q3 "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops/darkroom" _blank
   click ga_xdck5aaix5xm "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank
-  click ga_xj7j2zfm3ca3 "https://github.com/Slatebox/slateboxjs/tree/main/src/workshops" _blank

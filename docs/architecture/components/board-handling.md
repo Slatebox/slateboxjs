@@ -2,24 +2,24 @@
 
 Up: [Containers](../containers.md)
 
-Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Board parts
+Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › Board handling
 
-# Board parts: components
+# Board handling: components
 
-Holds the code for boards.
+It holds the code for boards in the engine.
 
 [Open the live slate](https://app.slatebox.com/canvas/163866e85d): click through, drill in and change it on the canvas.
 
 ```mermaid
 flowchart LR
-  subgraph ga_kkxzadwsjsuu["Board parts"]
+  subgraph ga_kkxzadwsjsuu["Board handling"]
     ga_5ebtiwukmiy2["Still"]
     ga_aiw56dguwfbm["Grid kit"]
     ga_gv7havarar6d["Shared"]
     ga_pxf354pphte5["Axis"]
     ga_u5mk4pbqzt4z["Nest"]
   end
-  ga_yzfai3hcxpxl["Workshops and darkroom<br>12 components"]
+  ga_yzfai3hcxpxl["Workshop areas<br>12 components"]
   ga_aiw56dguwfbm -->|"uses"| ga_gv7havarar6d
   ga_aiw56dguwfbm -->|"uses"| ga_yzfai3hcxpxl
   ga_pxf354pphte5 -->|"uses"| ga_aiw56dguwfbm
@@ -27,9 +27,9 @@ flowchart LR
   ga_pxf354pphte5 -->|"uses"| ga_yzfai3hcxpxl
 ```
 
-As of Slatebox/slateboxjs @ 4445e94.
+As of Slatebox/slateboxjs @ 60404a0.
 
-Board parts: Holds the code for boards. Each part links to its folder on GitHub.
+Board handling: It holds the code for boards in the engine. Each part links to its folder on GitHub.
 
 Not drawn: more links between these parts; single-import links.
 
