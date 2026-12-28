@@ -88,13 +88,15 @@ export class View implements SolidView {
   private readonly undo: Array<() => void> = [];
   /** For a presentation: only shots move it, and nothing but them is heard. The stage does what is asked of it, once its file is here. */
   private readonly presenting: boolean;
+  /** A film's pictures, counted: the time between two of them says nothing of how fast it plays, so no machine is slow for one. 0: not a film. */
+  private film: number;
   private stage: Stage | null = null; private staged: Promise<Stage | null> | null = null;
   private readonly calm = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
 
   camera: CameraState = { ...FLAT };
   screen: Screen = { width: 1, height: 1 };
   private anim: { from: CameraState; to: CameraState; start: number; ms: number; done: () => void } | null = null;
-  private request = 0; private last = 0; gone = false; private opened = false;
+  private request = 0; private last = 0; gone = false; opened = false;
   private wantsPlace = false; private wantsPaint = 0; /** When the wheel last turned, and when words and pictures were last drawn. */ private wheeled = -1e9; private painted = -1e9; private lost = 0; dead = false;
   private drag: Drag | null = null; private readonly touches = new Map<number, { x: number; y: number }>(); private pinch: { x: number; y: number; apart: number } | null = null;
   private held = false; private pointer: { x: number; y: number } | null = null; private lastTap = { at: 0, id: "", x: 0, y: 0 };
@@ -104,10 +106,12 @@ export class View implements SolidView {
   private waiting: { after: number; timer: ReturnType<typeof setTimeout> } | null = null;
 
   constructor(host: HTMLElement, readonly options: SolidViewOptions) {
-    this.ratio = Math.min(globalThis.devicePixelRatio || 1, options.phone ? 1.5 : 2);
+    const film = options.presenting?.film;
+    this.film = film ? 1 : 0;
+    this.ratio = film || Math.min(globalThis.devicePixelRatio || 1, options.phone ? 1.5 : 2);
     this.presenting = Boolean(options.presenting);
     // The shadow is the first sign of the lift, so a phone has one too, a small one, while presenting.
-    this.scene = new SolidScene({ shadows: !options.phone ? 2048 : this.presenting ? 512 : 0 });
+    this.scene = new SolidScene({ shadows: !options.phone || film ? 2048 : this.presenting ? 512 : 0 });
     if (this.scene.software && !this.presenting) this.scene.shadowSize(SMALL_SHADOW);
     const style = document.createElement("style");
     style.textContent = CSS;
@@ -459,6 +463,12 @@ export class View implements SolidView {
   /** Words or pictures may need drawing again, once things are still. */
   private repaint() { if (this.stage) { this.stage.repainted(); return; } this.wantsPaint = 1; this.invalidate(); }
 
+  frame() {
+    if (this.gone || this.dead || !(this.stage ?? this).opened) return null;
+    this.draw(performance.now());
+    return this.scene.canvas;
+  }
+
   private tick = (now: number) => {
     this.request = 0;
     if (this.gone || this.dead) return;
@@ -474,7 +484,7 @@ export class View implements SolidView {
   }
 
   private draw(now: number) {
-    if (this.stage) { this.stage.draw(now); return; }
+    if (this.stage) { this.stage.draw(this.film ? this.film++ : now); return; }
     const elapsed = this.last ? Math.min(100, now - this.last) : 16, { content } = this;
     // While the wheel turns, words and pictures are drawn again twice a second and no more: each time their whole sheet goes to the graphics card.
     const wheeling = performance.now() - this.wheeled < 120;

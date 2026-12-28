@@ -598,6 +598,11 @@ export interface SolidViewOptions {
     still?: boolean;
     /** Notes whose heights are numbers: they stand as their exact parts, whatever form they have. Absent: none. Read at each build. */
     exact?: readonly string[];
+    /**
+     * For a film: so many pixels to one of the page's, whatever screen the page is on, and never fewer or a smaller shadow because the
+     * machine is slow: nobody watches it being made. The page asks for each picture (frame).
+     */
+    film?: number;
   };
   ghosts?: SolidGhost[];
   /**
@@ -734,6 +739,8 @@ export interface SolidView {
   shot(to: SolidShot, how?: { ms?: number; feel?: "smooth" | "soft" | "swoop"; clock?: () => number; sway?: () => readonly number[] }): Promise<void>;
   /** Presenting by a clock: one more frame. */
   invalidate(): void;
+  /** Presenting by a clock: this very moment, drawn now, on or off the screen. The canvas can be read until the page's turn ends. Null: nothing is there to draw. */
+  frame(): HTMLCanvasElement | null;
   /** Presenting: who is lit, hidden, flat and floating. Moves with the next shot. */
   cast(to: SolidCast): void;
   /** Builds pictures, shaders and the shadow map for this shot out of sight. false: it cannot be shown; stay flat. */
