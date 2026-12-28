@@ -463,8 +463,8 @@ const ceilings = {
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 41,950 / 12,497, the measured size.
   'workshop-controls.mjs': { raw: 37856, gzip: 12134 },
   // New 2026-12-28 (the studio look): how a board marked `look: 'studio'` is dressed, in a file of its own, fetched only with a board (it plugs in
-  // with the rulebook; the plain slate's check below refuses it). 5,516 / 2,323 is what was agreed for it.
-  'workshop-look.mjs': { raw: 5516, gzip: 2323 },
+  // with the rulebook; the plain slate's check below refuses it). 7,767 / 3,138 is its measured size, agreed with the waiting tray's row in it.
+  'workshop-look.mjs': { raw: 7767, gzip: 3138 },
   // The one still renderer for every read-only surface (library spec §7.2). First build 8501 / 3421, plus a little.
   // Raised 2026-12-12 (perf/engine-lean-1212): renderStill draws a large slate in slices that give the page back
   // (StillOptions.slice, stillSlices, yieldToPage), net of the comments the build now leaves out; was 9,500 / 4,000, the measured size.
