@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.3.1",
-  "commit": "7d02f3c616c7354f93a4e17768f3d9335372b392",
-  "branch": "ship/after-studio-engine-S2-1227",
+  "commit": "b45a4641315ed29e1315c8be43427d5cdb581567",
+  "branch": "HEAD",
   "dirty": false,
-  "builtAt": "2026-12-27T18:49:44.097Z"
+  "builtAt": "2026-12-28T02:02:18.714Z"
 }

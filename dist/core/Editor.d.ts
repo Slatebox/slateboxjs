@@ -76,6 +76,8 @@ export declare class Editor {
     private _inlineDiv;
     /** What a draft carries besides its words (see {@link draft}). */
     private _kept;
+    /** Stops listening for a press elsewhere on the slate (see startInline). */
+    private _unpress?;
     constructor(node: Node);
     /** Destroy the editor, clearing all references */
     destroy(): void;
@@ -92,7 +94,7 @@ export declare class Editor {
      * Start inline (on-canvas) text editing — Miro-style. Overlays a
      * contenteditable box exactly on the node (inside its group so it tracks
      * pan/zoom/position), pre-filled + all-selected. Enter commits, Shift+Enter
-     * inserts a newline, Escape and blur commit too: what was typed is never lost, and
+     * inserts a newline, Escape, blur and a press anywhere else on the slate commit too: what was typed is never lost, and
      * a box left as it opened saves nothing, whatever others did to the note meanwhile
      * (undo brings the old words back). Escape on an emptied box keeps the old words, and a
      * `fresh` note left empty with Escape goes away.
