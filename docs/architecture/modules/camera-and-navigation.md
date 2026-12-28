@@ -1,12 +1,12 @@
 <!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS". Change the code or the slates, not this file: the next update replaces it. -->
 
-Up: [Main public interface](../components/main-public-interface.md)
+Up: [Main public parts](../components/main-public-parts.md)
 
-Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › [Main public interface](../components/main-public-interface.md) › Camera and navigation modules
+Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › [Main public parts](../components/main-public-parts.md) › Camera and navigation modules
 
 # Camera and navigation: modules
 
-Implements the core editor, connectors, dragging, fonts, images, and line ends.
+Handles the editor core, node connectors, drag policy, font loading, images and line ends.
 
 [Open the live slate](https://app.slatebox.com/canvas/3819089c20): click through, drill in and change it on the canvas.
 
@@ -42,9 +42,9 @@ flowchart LR
   ga_revq4uflmqum -->|"uses"| ga_gdfdgrf5b7qn
 ```
 
-As of Slatebox/slateboxjs @ 90aa96e.
+As of Slatebox/slateboxjs @ 4445e94.
 
-Camera and navigation: Implements the core editor, connectors, dragging, fonts, images, and line ends. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
+Camera and navigation: Handles the editor core, node connectors, drag policy, font loading, images and line ends. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
 
 3 smaller folders are shown together as one box.
 

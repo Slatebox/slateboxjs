@@ -1,12 +1,12 @@
 <!-- Kept by Slatebox (Living architecture) from the slates of "SlateboxJS". Change the code or the slates, not this file: the next update replaces it. -->
 
-Up: [Workshop areas](../components/workshop-areas.md)
+Up: [Workshops and darkroom](../components/workshops-and-darkroom.md)
 
-Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › [Workshop areas](../components/workshop-areas.md) › Fit lanes modules
+Path: [SlateboxJS](../README.md) › [Containers](../containers.md) › [Workshops and darkroom](../components/workshops-and-darkroom.md) › Fit lanes modules
 
 # Fit lanes: modules
 
-Renders moon gallery, native map and release plan boards with fit lanes layout and the darkroom view.
+Contains the fit lanes logic and gallery, map, release and darkroom boards behind the workshops index.
 
 [Open the live slate](https://app.slatebox.com/canvas/b5a4701e6f): click through, drill in and change it on the canvas.
 
@@ -28,8 +28,8 @@ flowchart LR
   ga_xdck5aaix5xm -->|"uses"| ga_xj7j2zfm3ca3
 ```
 
-As of Slatebox/slateboxjs @ 90aa96e.
+As of Slatebox/slateboxjs @ 4445e94.
 
-Fit lanes: Renders moon gallery, native map and release plan boards with fit lanes layout and the darkroom view. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
+Fit lanes: Contains the fit lanes logic and gallery, map, release and darkroom boards behind the workshops index. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
 
 Icons from Noun Project (public domain): Server by YOSHA.
