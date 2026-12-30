@@ -126,6 +126,8 @@
 
 ### Fixed
 
+- 3D: a solid that lies wholly in a pocket stands on the pocket's floor, and both are as drawn. The pocket was measured from the top of
+  that solid, so in the files it came out too shallow or was missing, and the solid was cut shorter.
 - Words typed in a note and what the press that closed the field went on to do (a drag, a resize, a line, a stroke) are two steps for Undo,
   in the order they happened. The field's own loss of focus ended the press's undo step, so the words waited and went back with the drag.
 - Moving the slate (two fingers, one finger on the bare canvas, the middle button) leaves an open text field open, so a phone keeps its

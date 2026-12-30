@@ -11,7 +11,8 @@
  *   bare shape (an icon, a dot, a bar) changes nothing, whatever its size, so notes that match come out alike.
  * - Thickness: the note's own, else the slate's, else 40 units: a fifth of it for what holds other solids, a tenth for a
  *   note without a line in its holder's group, and never more than the note's shorter side.
- * - Base: the note's own, else the top of what holds it, else the floor.
+ * - Base: the note's own, else the top of what holds it, else the floor. What lies wholly in a pocket of that stands on the
+ *   pocket's floor, and the pocket is measured from the part round it.
  * - Body (standing.ts): a note alone whose drawing shows a cylinder or a box stands as one, as high as the drawing says.
  *   Not with a thickness (its own or the slate's), a real size, a hole over it, or as a card: then it keeps its outline,
  *   unless someone chose the body. What lies on what is worked out from the outlines, before any body takes its place.
@@ -78,6 +79,8 @@ interface Unit {
   regions: Region[];
   area: number;
   holder?: Unit;
+  /** The pockets it stands in: they don't cut it. */
+  pockets?: Note[];
   holding: boolean;
   thickness?: number;
   base?: number;
@@ -261,7 +264,25 @@ function stack(solids: Note[], slateThickness: number | null, sized: boolean, te
   };
   for (const unit of units) unit.thickness = thicknessOf(unit);
   // A holder is larger than what it holds, so this ends.
-  const baseOf = (unit: Unit): number => (unit.base ??= unit.notes[0].base ?? (unit.holder ? baseOf(unit.holder) + unit.holder.thickness! : 0));
+  const topAt = (unit: Unit): number => baseOf(unit) + unit.thickness!, depthOf = (hole: Note) => within(hole.options.solidDepth, SOLID_LIMITS.thickness) ?? 0;
+  /**
+   * What lies wholly in a pocket stands on its floor, on the deepest where there are several: only where nothing lies there but what
+   * the pocket goes round and what is under it, and not where the pocket is grouped with it alone. With a base of its own it stands
+   * in them when it starts at a floor or over it.
+   */
+  const baseOf = (unit: Unit): number => {
+    if (unit.base !== undefined) return unit.base;
+    const { holder, notes: [{ base, group }] } = unit, below: Unit[] = [];
+    for (let on = holder; on; on = on.holder) below.push(on);
+    const floors = !holder ? [] : cuts.flatMap((hole) => {
+      if (!depthOf(hole) || !holds(hole.regions, unit.regions)) return [];
+      const on = below.find((each) => !holds(hole.regions, each.regions));
+      return !on || (hole.group && hole.group === group && hole.group !== on.notes[0].group) || units.some((each) => !below.includes(each) && !holds(hole.regions, each.regions) && relate(each.regions, hole.regions).overlap) ? [] : [{ hole, on, floor: topAt(on) - depthOf(hole) }];
+    });
+    const near = floors.filter(({ on }) => on === holder), lowest = Math.min(...(near[0] ? near : floors).map(({ floor }) => floor));
+    if (floors[0] && (base === undefined || base > lowest - EVEN)) unit.pockets = floors.map(({ hole }) => hole);
+    return (unit.base = base ?? (near[0] ? lowest : holder ? topAt(holder) : 0));
+  };
   units.forEach(baseOf);
   for (const { notes: [note] } of units) if (note.body) { note.regions = note.body.foot; note.area = regionsArea(note.regions); note.error = 0; }
   return units;
@@ -480,7 +501,7 @@ function resolved(slate: StoredSlate, options: ResolveOptions): SolidModel {
   const cuts: Cut[] = [], heightOf = new Map<string, number>(), topOf = ({ solid }: Draft) => solid.base + solid.thickness;
   for (const note of sorted) {
     if (note.kind !== "cut" || !chosen.has(note)) continue;
-    const under = drafts.filter(({ whole, loose }) => [whole, ...loose].some((regions) => relate(regions, note.regions).overlap)).sort((a, b) => byId(a.solid, b.solid));
+    const under = drafts.filter(({ whole, loose, notes: [{ unit }] }) => !unit!.pockets?.includes(note) && [whole, ...loose].some((regions) => relate(regions, note.regions).overlap)).sort((a, b) => byId(a.solid, b.solid));
     let targets = note.group ? under.filter(({ notes: [first] }) => first.group === note.group) : [];
     if (!targets.length && under.length) {
       // The highest first; at one height the smallest.
