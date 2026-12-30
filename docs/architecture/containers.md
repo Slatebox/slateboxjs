@@ -12,17 +12,17 @@ The parts that run or ship, each on its own.
 flowchart LR
   ga_s577qz22elfp["Developers"]
   subgraph ga_xb26gvrjbf5k["SlateboxJS"]
-    ga_2aff4q4ipipa["Board handling<br>5 components"]
-    ga_4aclbwwbnkjs["Core foundation<br>9 components"]
-    ga_b25uzq3cxcx4["View display<br>7 components"]
-    ga_bhvgocob3vqf[/"Shape handling<br>5 components"/]
-    ga_ck6jiaw2gd66["Drawing tools"]
-    ga_gyrbw54soqng("Design tools<br>5 components")
-    ga_ppt3tvy3cn5y("Writing tools<br>5 components")
-    ga_tknkfh2dvxdi["Public interface<br>12 components"]
-    ga_wacdoyqydfut[/"Core actions<br>5 components"/]
-    ga_xphoyguakrjd["Scene content"]
-    ga_yzfai3hcxpxl["Workshop areas<br>12 components"]
+    ga_2aff4q4ipipa["Boards<br>5 components"]
+    ga_4aclbwwbnkjs["Solid core<br>9 components"]
+    ga_b25uzq3cxcx4["View and stage<br>7 components"]
+    ga_bhvgocob3vqf[/"Keys and shapes<br>5 components"/]
+    ga_ck6jiaw2gd66["Art and draw"]
+    ga_gyrbw54soqng["Design<br>5 components"]
+    ga_ppt3tvy3cn5y["Write<br>5 components"]
+    ga_tknkfh2dvxdi["Public API<br>8 components"]
+    ga_wacdoyqydfut[/"Operations core<br>5 components"/]
+    ga_xphoyguakrjd["Bodies and scenes"]
+    ga_yzfai3hcxpxl["Workshops and darkroom<br>12 components"]
   end
   ga_2aff4q4ipipa -->|"uses"| ga_yzfai3hcxpxl
   ga_4aclbwwbnkjs <-->|"uses"| ga_ppt3tvy3cn5y
@@ -39,34 +39,34 @@ flowchart LR
   ga_yzfai3hcxpxl -->|"uses"| ga_tknkfh2dvxdi
 ```
 
-As of Slatebox/slateboxjs @ e51b6aa.
+As of Slatebox/slateboxjs @ 8c26f63.
 
 Not drawn: tooling, tests and build files; services seen only once; more links between these parts.
 
-Icons from Noun Project (public domain): Cursor by Cagri Yurtbasi, Package by zahrotul fuadah, Paint Brush by Kurt Rasos, code by BlockSurvey, group by Icons8, website by Selot Lo.
+Icons from Noun Project (public domain): Package by zahrotul fuadah, Paint Brush by Kurt Rasos, Puzzle by CRUIZY GRAPHIC, code by BlockSurvey, group by Icons8, website by Selot Lo.
 
 ## Parts
 
-- **Drawing tools**: Holds the code for art and drawing.
-- **Board handling**: Holds the code for boards.
-- **Scene content**: Holds the code for bodies and scenes in the view.
-- **Design tools**: Holds the code for design.
-- **Shape handling**: Holds the code for keys and shapes.
-- **Core actions**: Holds the core code for operations.
-- **Public interface**: Holds the public code that others can use.
-- **Core foundation**: Holds the main solid code.
-- **View display**: Holds the code for the view and stage.
-- **Workshop areas**: Holds the code for workshops and the darkroom.
-- **Writing tools**: Holds the code for writing.
+- **Art and draw**: Code in src/art and src/draw.
+- **Boards**: Code in src/boards.
+- **Bodies and scenes**: Code in src/solid/view/bodies and src/solid/view/scenes.
+- **Design**: Code in src/design.
+- **Keys and shapes**: Code in src/operations/keys and src/shapes.
+- **Operations core**: Code in src/operations.
+- **Public API**: Code in src and src/core.
+- **Solid core**: Code in src/solid.
+- **View and stage**: Code in src/solid/view and src/solid/view/stage and more.
+- **Workshops and darkroom**: Code in src/workshops and src/workshops/darkroom.
+- **Write**: Code in src/solid/write.
 
 ## Drill into
 
-- [Board handling](components/board-handling.md): Holds the code for boards.
-- [Design tools](components/design-tools.md): Holds the code for design.
-- [Shape handling](components/shape-handling.md): Holds the code for keys and shapes.
-- [Core actions](components/core-actions.md): Holds the core code for operations.
-- [Public interface](components/public-interface.md): Holds the public code that others can use.
-- [Core foundation](components/core-foundation.md): Holds the main solid code.
-- [View display](components/view-display.md): Holds the code for the view and stage.
-- [Workshop areas](components/workshop-areas.md): Holds the code for workshops and the darkroom.
-- [Writing tools](components/writing-tools.md): Holds the code for writing.
+- [Boards](components/boards.md): Code in src/boards.
+- [Design](components/design.md): Code in src/design.
+- [Keys and shapes](components/keys-and-shapes.md): Code in src/operations/keys and src/shapes.
+- [Operations core](components/operations-core.md): Code in src/operations.
+- [Public API](components/public-api.md): Code in src and src/core.
+- [Solid core](components/solid-core.md): Code in src/solid.
+- [View and stage](components/view-and-stage.md): Code in src/solid/view and src/solid/view/stage and more.
+- [Workshops and darkroom](components/workshops-and-darkroom.md): Code in src/workshops and src/workshops/darkroom.
+- [Write](components/write.md): Code in src/solid/write.

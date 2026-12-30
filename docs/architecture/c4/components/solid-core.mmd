@@ -1,11 +1,11 @@
-%% slatebox:5388d495ef rev:57 hash:4d3e290361353e6f
-%% Components: Core foundation
-%% As of Slatebox/slateboxjs @ e51b6aa
-%% Core foundation: Holds the main solid code. Each part links to its folder on GitHub.
+%% slatebox:5388d495ef rev:60 hash:115243030086fc05
+%% Components: Solid core
+%% As of Slatebox/slateboxjs @ 8c26f63
+%% Solid core: Code in src/solid. Each part links to its folder on GitHub.
 %% Not drawn: more links between these parts; single-import links.
-%% Icons from Noun Project (public domain): Cursor by Cagri Yurtbasi, Package by zahrotul fuadah, Paint Brush by Kurt Rasos, grid by Leman Kwok, hierarchy by Stephen Copinger.
+%% Icons from Noun Project (public domain): Package by zahrotul fuadah, Paint Brush by Kurt Rasos, Puzzle by CRUIZY GRAPHIC, grid by Leman Kwok, hierarchy by Stephen Copinger, website by Selot Lo.
 flowchart LR
-  subgraph ga_5m55m5umoyzv["Core foundation"]
+  subgraph ga_5m55m5umoyzv["Solid core"]
     ga_4ffci5xdkmsg["Mesh"]
     ga_6ovmpge7lgll["Profile"]
     ga_cyqitugt4wph["Check"]
@@ -16,10 +16,10 @@ flowchart LR
     ga_w7ty27zvvc4y["Engine"]
     ga_xslne7wx4ta5["Picture"]
   end
-  ga_b25uzq3cxcx4["View display<br>7 components"]
-  ga_ppt3tvy3cn5y("Writing tools<br>5 components")
-  ga_tknkfh2dvxdi["Public interface<br>12 components"]
-  ga_xphoyguakrjd["Scene content"]
+  ga_b25uzq3cxcx4["View and stage<br>7 components"]
+  ga_ppt3tvy3cn5y["Write<br>5 components"]
+  ga_tknkfh2dvxdi["Public API<br>8 components"]
+  ga_xphoyguakrjd["Bodies and scenes"]
   ga_4ffci5xdkmsg -->|"uses"| ga_emcne6mdv3bn
   ga_6ovmpge7lgll -->|"uses"| ga_piosdqds3owp
   ga_6ovmpge7lgll -->|"uses"| ga_tknkfh2dvxdi

@@ -1,39 +1,37 @@
-%% slatebox:3819089c20 rev:46 hash:1058544950abd36a
+%% slatebox:3819089c20 rev:49 hash:76cfd838e242d3d7
 %% Modules: Camera and navigation
-%% As of Slatebox/slateboxjs @ e51b6aa
-%% Camera and navigation: Defines editing nodes, connectors, fonts, images and line ends used by shapes on the slate. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
+%% As of Slatebox/slateboxjs @ 8c26f63
+%% Camera and navigation: Implements multi-selection, resizing and rotation handles, alignment guides, turning controls and pointer handling for manipulating objects. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
 %% Not drawn: more imports between these folders.
 %% Icons from Noun Project (public domain): Cloud by Khulqi Rosyid, Server by YOSHA, website by Selot Lo.
 flowchart LR
   subgraph ga_a5kufpwn7kwy["Camera and navigation"]
-    ga_3bvjqlmq67ew["Editing nodes connectors<br>Editor nodes connectors images keyboard…"]
-    ga_4ptzldazkisa["Font loading<br>Loads fonts via Google Workspace"]
-    ga_4rsorzijl5wd("Coordinate readout<br>Displays pointer coordinates readout")
-    ga_5tqc54yh3izg("Tool pill buttons<br>Buttons for tool pill")
-    ga_aatphrqdojpl("Solid marking keeping<br>Keeping and marking solid shapes")
-    ga_gdfdgrf5b7qn("Slate parts operations<br>Slate operations and component parts")
-    ga_hkr4latzozbv("Zoom slider<br>Controls zoom via slider")
+    ga_3b4xgeggid2h("Group rotation<br>Group rotate and link handling")
+    ga_3bvjqlmq67ew["Core manipulation<br>Multi-selection pan zoom node handling"]
+    ga_4rsorzijl5wd("Coordinate readout<br>Shows pointer coordinate readout")
+    ga_5tqc54yh3izg("Tool pill<br>Tool pill button controls")
+    ga_aatphrqdojpl("Solid marking<br>Keep and mark solid objects")
+    ga_gdfdgrf5b7qn("Slate operations<br>Slate parts and operation handling")
+    ga_hkr4latzozbv("Zoom slider<br>Zoom slider control handling")
     ga_lfq4xxfqxlz7("Note handling<br>Note defaults extras and settling")
-    ga_revq4uflmqum("Paint handling<br>Paint logic loaded lazily")
-    ga_wmasfsunc4vi["View culling handle<br>Handles culling outside viewport"]
-    ga_xm6fuywl3atj("Line ends tool<br>Line ends and drawing tool")
-    ga_zbjhmme2qcma("Tidy layout<br>Tidies layout lazily loaded")
+    ga_revq4uflmqum("Paint handling<br>Paint lazy loading handling")
+    ga_wmasfsunc4vi["View culling<br>Cull offscreen view rendering"]
+    ga_wrjhq7by4lu4("Resize rotate<br>Resize and rotate handles")
+    ga_zbjhmme2qcma("Tidy layout<br>Automatic tidy layout arrangement")
   end
-  ga_3bvjqlmq67ew -->|"uses"| ga_4ptzldazkisa
+  ga_3b4xgeggid2h -->|"uses"| ga_3bvjqlmq67ew
   ga_3bvjqlmq67ew -->|"uses"| ga_5tqc54yh3izg
   ga_3bvjqlmq67ew -->|"uses"| ga_aatphrqdojpl
-  ga_3bvjqlmq67ew <-->|"uses"| ga_lfq4xxfqxlz7
   ga_3bvjqlmq67ew -->|"shows"| ga_wmasfsunc4vi
-  ga_3bvjqlmq67ew -->|"uses"| ga_xm6fuywl3atj
   ga_4rsorzijl5wd -->|"uses"| ga_3bvjqlmq67ew
   ga_gdfdgrf5b7qn <-->|"uses"| ga_3bvjqlmq67ew
-  ga_gdfdgrf5b7qn -->|"uses"| ga_xm6fuywl3atj
-  ga_lfq4xxfqxlz7 -->|"uses"| ga_4ptzldazkisa
+  ga_gdfdgrf5b7qn -->|"uses"| ga_4rsorzijl5wd
   ga_lfq4xxfqxlz7 -->|"uses"| ga_gdfdgrf5b7qn
   ga_revq4uflmqum <-->|"uses"| ga_3bvjqlmq67ew
   ga_revq4uflmqum -->|"uses"| ga_gdfdgrf5b7qn
+  ga_wrjhq7by4lu4 <-->|"uses"| ga_3bvjqlmq67ew
+  click ga_3b4xgeggid2h "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
   click ga_3bvjqlmq67ew "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
-  click ga_4ptzldazkisa "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
   click ga_4rsorzijl5wd "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
   click ga_5tqc54yh3izg "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
   click ga_aatphrqdojpl "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
@@ -42,5 +40,5 @@ flowchart LR
   click ga_lfq4xxfqxlz7 "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
   click ga_revq4uflmqum "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
   click ga_wmasfsunc4vi "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
-  click ga_xm6fuywl3atj "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
+  click ga_wrjhq7by4lu4 "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
   click ga_zbjhmme2qcma "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank

@@ -1,0 +1,16 @@
+%% slatebox:725a0d4900 rev:2 hash:0ffc28a44396d44b
+%% Modules: Collaboration and agents
+%% As of Slatebox/slateboxjs @ 8c26f63
+%% Collaboration and agents: Supports real-time collaboration rooms and tokens, agent presence and suggestions, comments and media notes. Each box is one area of its code, with what it holds, and links to its folder on GitHub.
+%% Icons from Noun Project (public domain): Lightning Bolt by Robin Locksley, Server by YOSHA, bucket by OCHA Visual.
+flowchart LR
+  subgraph ga_5gr6vm4kocmf["Collaboration and agents"]
+    ga_mwmz4tsz4rc2("Collaboration rooms<br>Real-time collaboration rooms and links")
+    ga_nmgjwzrdigny["Comments, media and tokens<br>Comments media notes and room tokens"]
+    ga_ush77febzcod["Agent presence and suggestions<br>Agent presence and suggestion handling"]
+  end
+  ga_mwmz4tsz4rc2 -->|"reads and writes"| ga_nmgjwzrdigny
+  ga_ush77febzcod -->|"reads and writes"| ga_nmgjwzrdigny
+  click ga_mwmz4tsz4rc2 "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
+  click ga_nmgjwzrdigny "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
+  click ga_ush77febzcod "https://github.com/Slatebox/slateboxjs/tree/main/src/core" _blank
