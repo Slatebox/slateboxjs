@@ -65,8 +65,9 @@ const UNIT_WORDS: Readonly<Record<string, Unit>> = {
   ft: "ft", foot: "ft", feet: "ft", "'": "ft", "’": "ft", "′": "ft",
 };
 const NUMBER = String.raw`(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d*)?|\.\d+)`;
-const LENGTH = new RegExp(`^(${NUMBER})\\s*([a-z]+|["”″'’′])?$`, "i");
-const FEET_INCHES = new RegExp(`^(\\d+)\\s*(?:ft|feet|foot|['’′])\\s*(${NUMBER})\\s*(?:in|inch|inches|["”″])?$`, "i");
+// (made when one is read: a worker that reads none leaves them out)
+const LENGTH = () => new RegExp(`^(${NUMBER})\\s*([a-z]+|["”″'’′])?$`, "i");
+const FEET_INCHES = () => new RegExp(`^(\\d+)\\s*(?:ft|feet|foot|['’′])\\s*(${NUMBER})\\s*(?:in|inch|inches|["”″])?$`, "i");
 
 function amount(text: string): number {
   const [whole, fraction] = /\s/.test(text) ? text.split(/\s+/) : text.includes("/") ? ["0", text] : [text, ""];
@@ -83,12 +84,12 @@ export function parseLength(text: string, unit: Unit): { mm: number; value: numb
   const input = String(text ?? "").trim();
   if (input.length > 40) return null;
   let value: number, found: Unit = unit;
-  const both = FEET_INCHES.exec(input);
+  const both = FEET_INCHES().exec(input);
   if (both) {
     found = "ft";
     value = Number(both[1]) + amount(both[2]) / 12;
   } else {
-    const match = LENGTH.exec(input);
+    const match = LENGTH().exec(input);
     if (!match) return null;
     if (match[2]) {
       const word = match[2].toLowerCase();
