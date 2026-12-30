@@ -1269,6 +1269,11 @@ export declare class Slate {
         exclude?: Node | null;
     }): Node | null;
     /**
+     * Whether something in this slate's element lies over the drawing (zoom buttons, a host's bar): not in the drawing, and
+     * not what holds it. A press there is its own. (A part the press itself took off the page counts as the drawing's.)
+     */
+    liesOver(target?: any): boolean;
+    /**
      * Export the slate to a JSON string in v1-compatible format.
      *
      * @param nodes - Optional subset of nodes to include
