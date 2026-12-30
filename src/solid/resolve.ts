@@ -265,19 +265,28 @@ function stack(solids: Note[], slateThickness: number | null, sized: boolean, te
   for (const unit of units) unit.thickness = thicknessOf(unit);
   // A holder is larger than what it holds, so this ends.
   const topAt = (unit: Unit): number => baseOf(unit) + unit.thickness!, depthOf = (hole: Note) => within(hole.options.solidDepth, SOLID_LIMITS.thickness) ?? 0;
+  /** What a hole is over and doesn't go all the way round, and whether it cuts its own group alone. Worked out once for each. */
+  const known = new Map<Note, { across: Unit[]; own: boolean }>(), overOf = (hole: Note) => {
+    let seen = known.get(hole);
+    if (!seen) {
+      const over = units.filter((each) => relate(each.regions, hole.regions).overlap);
+      known.set(hole, (seen = { across: over.filter((each) => !holds(hole.regions, each.regions)), own: over.some(({ notes: [{ group }] }) => group && group === hole.group) }));
+    }
+    return seen;
+  };
   /**
-   * What lies wholly in a pocket stands on its floor, on the deepest where there are several: only where nothing lies there but what
-   * the pocket goes round and what is under it, and not where the pocket is grouped with it alone. With a base of its own it stands
-   * in them when it starts at a floor or over it.
+   * What lies wholly in a pocket stands on its floor, on the deepest where there are several: only where the pocket is cut into what
+   * it lies on, and nothing else is there but what is under that. With a base of its own it stands in them when it starts at a floor
+   * or over it.
    */
   const baseOf = (unit: Unit): number => {
     if (unit.base !== undefined) return unit.base;
-    const { holder, notes: [{ base, group }] } = unit, below: Unit[] = [];
+    const { holder, notes: [{ base }] } = unit, below: Unit[] = [];
     for (let on = holder; on; on = on.holder) below.push(on);
     const floors = !holder ? [] : cuts.flatMap((hole) => {
       if (!depthOf(hole) || !holds(hole.regions, unit.regions)) return [];
-      const on = below.find((each) => !holds(hole.regions, each.regions));
-      return !on || (hole.group && hole.group === group && hole.group !== on.notes[0].group) || units.some((each) => !below.includes(each) && !holds(hole.regions, each.regions) && relate(each.regions, hole.regions).overlap) ? [] : [{ hole, on, floor: topAt(on) - depthOf(hole) }];
+      const { across, own } = overOf(hole), on = below.find((each) => across.includes(each));
+      return !on || (own && hole.group !== on.notes[0].group) || across.some((each) => !below.includes(each)) ? [] : [{ hole, on, floor: topAt(on) - depthOf(hole) }];
     });
     const near = floors.filter(({ on }) => on === holder), lowest = Math.min(...(near[0] ? near : floors).map(({ floor }) => floor));
     if (floors[0] && (base === undefined || base > lowest - EVEN)) unit.pockets = floors.map(({ hole }) => hole);

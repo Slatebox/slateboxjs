@@ -59,6 +59,18 @@ describe("a pin in a pocket", () => {
     // plate 10, a 4 deep pocket; in it a block 8 high with a 3 deep pocket of its own, and a pin in that
     expect((await read([plate(), pocket(4, [6, 6, 28, 28]), pin(high(8), false, [10, 10, 20, 20], "block"), pocket(3, [14, 14, 12, 12], false, "own"), pin(high(6))])).solids).toEqual([[16000 - 784 * 4, 0, 10], [3200 - 144 * 3, 6, 14], [216, 11, 17]]);
   });
+  it("on a loose sheet over the pocket of a group it lies on the sheet: the pocket is not cut into that", async () => {
+    // a cover over a plate with blind holes: what lies on the cover stays over it, and the plate keeps its pocket
+    const cover = at("cover", [1, 1, 38, 38], high(2));
+    expect((await read([plate(true), pocket(4, undefined, true), cover, pin(high(12))])).solids).toEqual([[14400, 0, 10], [2888, 10, 12], [432, 12, 24]]);
+    const { solids } = await read([plate(true), pocket(6, undefined, true), cover, pin(high(3))]);
+    expect(solids.map(([, foot, top]) => [foot, top])).toEqual([[0, 10], [10, 12], [12, 15]]);
+  });
+  it("a thousand pins in a pocket, or hundreds in pockets in each other, take no longer than on a bare plate", () => {
+    const time = (nodes: unknown[]) => { const slate = made(nodes as never) as StoredSlate, from = performance.now(); expect(resolveSolids(slate).solids.length).toBeGreaterThan(400); return performance.now() - from; };
+    const pins = (count: number) => Array.from({ length: count }, (_, i) => pin({ ...high(12), shape: "circle" }, false, [5 + (i % 40) * 0.7, 5 + Math.floor(i / 40) * 0.7, 0.5, 0.5], `pin${i}`));
+    for (const [count, holes] of [[1000, [pocket(4, [3, 3, 34, 34])]], [500, Array.from({ length: 30 }, (_, i) => pocket(1 + i * 0.2, [4.9 - i * 0.1, 4.9 - i * 0.1, 30 + i * 0.2, 30 + i * 0.2], false, `pocket${i}`))]] as const) expect(time([plate(), ...holes, ...pins(count)])).toBeLessThan(4000);
+  });
   it("what a hole is meant for is cut as before", () => {
     const seen = (nodes: unknown[]) => { const { solids, cuts } = resolveSolids(made(nodes as never) as StoredSlate); return [Object.fromEntries(solids.map(({ id, base, thickness }) => [id, [base, base + thickness]])), ...cuts.map(({ solidIds }) => solidIds)]; };
     // a hole in a boss; one that goes through; one grouped with the boss alone; the seat for a lid over a wall and the post beside it
