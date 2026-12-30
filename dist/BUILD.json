@@ -1,8 +1,8 @@
 {
   "name": "slateboxjs",
   "version": "4.3.1",
-  "commit": "b3bd0fe972eb8de3795a8ab2340390ff36fd49aa",
-  "branch": "line/direct-boards-1228",
+  "commit": "a38240481147ad7a4a18d6508f2029a8deda5ee9",
+  "branch": "line/pocket-pin-dist2-1230",
   "dirty": false,
-  "builtAt": "2026-12-28T09:01:12.469Z"
+  "builtAt": "2026-12-30T05:27:27.781Z"
 }
