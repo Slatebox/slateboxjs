@@ -148,6 +148,30 @@ test.describe('tap-to-place by touch, by keyboard, and putting a card down', () 
     await context.close()
   })
 
+  test('a card picked by a tap stays picked while a button over the board is pressed: it is not put down under it', async ({ browser }) => {
+    const context = await browser.newContext({ hasTouch: true, viewport: { width: 1440, height: 900 } })
+    const page = await context.newPage()
+    await open(page, kinds[0])
+    const alpha = middle((await box(page, 'card-alpha'))!)
+    await page.touchscreen.tap(alpha.x, alpha.y)
+    await expect.poll(async () => (await cues(page)).map(cue => cue.name + ':' + cue.cue)).toEqual(['column-later:open'])
+    const spot = (await freePoint(page, 'column-later'))!
+    await page.evaluate(({ x, y }) => {
+      const button = document.createElement('button')
+      button.style.cssText = `position:fixed;z-index:50;left:${x - 15}px;top:${y - 15}px;width:30px;height:30px`
+      button.id = 'zoom'
+      ;(window as any).native.slate.element.append(button)
+    }, spot)
+    await page.touchscreen.tap(spot.x, spot.y)
+    await page.waitForTimeout(700)
+    expect(await cardOf(page, 'card-alpha')).toContain('"laneId":"now"')
+    expect((await cues(page)).map(cue => cue.name + ':' + cue.cue)).toEqual(['column-later:open'])
+    await page.evaluate(() => document.getElementById('zoom')!.remove())
+    await page.touchscreen.tap(spot.x, spot.y)
+    await expect.poll(() => cardOf(page, 'card-alpha')).toContain('"laneId":"later"')
+    await context.close()
+  })
+
   test('by keyboard: the focused card shows where it may go; the arrows choose a lit place and Enter moves it', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await open(page, kinds[1])

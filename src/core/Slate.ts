@@ -2001,7 +2001,7 @@ export class Slate {
       // from another note, or from one of its connector buttons, that still has
       // focus (Escape on a connector hands focus to its note). Left there, the
       // keys typed for the note just pressed would go to the other one.
-      else if (t && active && active instanceof SVGElement &&
+      else if (t && active instanceof SVGElement &&
           (active as Element) !== (this.canvas?.node as Element | undefined) &&
           this.element?.contains(active)) {
         const pressed = t.closest?.("[data-node-id]");
@@ -2014,9 +2014,7 @@ export class Slate {
       this._lastPointerDown = {
         x: e.clientX,
         y: e.clientY,
-        onCanvas:
-          !!t &&
-          (t === this.canvas.node || t.tagName?.toLowerCase() === "svg"),
+        onCanvas: t?.tagName?.toLowerCase() === "svg",
         time: Date.now(),
       };
       if (t?.hasAttribute?.("data-press") && this.element?.contains(t) && !isSecondaryPress(e)) this.followPress(e, t);
@@ -3582,6 +3580,15 @@ export class Slate {
   ): Node | null {
     const list = (nodes ?? this.nodes.allNodes).filter((n) => n && n !== options.exclude);
     return hitTestNodeBoxes(point, list, options.padding ?? 0);
+  }
+
+  /**
+   * Whether something in this slate's element lies over the drawing (zoom buttons, a host's bar): not in the drawing, and
+   * not what holds it. A press there is its own. (A part the press itself took off the page counts as the drawing's.)
+   */
+  public liesOver(target?: any): boolean {
+    const root = this.canvas.node;
+    return !!target?.isConnected && !root.contains(target) && !target.contains(root);
   }
 
   // ─── Serialization API ──────────────────────────────────────────────

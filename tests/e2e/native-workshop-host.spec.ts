@@ -233,6 +233,40 @@ test.describe('a tap on a lane\'s caption or column', () => {
     await expect.poll(async () => (await journal(page)).selections.at(-1)).toBe(null)
   })
 
+  // The app's zoom buttons and bars stand in the slate's element, over the board (2026-12-30: "Fit to screen" on a phone
+  // chose the column under it, and the next tap on the column's name changed its color).
+  test('a press on what lies over a column is its own: it selects nothing, by mouse, finger or pen', async ({ page }) => {
+    await open(page)
+    const spot = await inLane(page, 'later')
+    await page.evaluate(({ x, y }) => {
+      const bar = document.createElement('div')
+      bar.style.cssText = `position:fixed;z-index:50;left:${x - 30}px;top:${y - 15}px;width:60px;height:30px`
+      bar.innerHTML = '<button style="width:100%;height:100%">Fit</button>'
+      ;(window as any).native.slate.element.append(bar)
+    }, spot)
+    await page.mouse.click(spot.x, spot.y)
+    await page.waitForTimeout(700)
+    expect((await journal(page)).selections).toEqual([])
+    for (const pointerType of ['touch', 'pen']) {
+      await page.evaluate(({ x, y, pointerType }) => {
+        const on = document.elementFromPoint(x, y)!
+        for (const kind of ['pointerdown', 'pointerup']) on.dispatchEvent(new PointerEvent(kind, { bubbles: true, isPrimary: true, pointerId: 7, pointerType, button: 0, clientX: x, clientY: y }))
+      }, { ...spot, pointerType })
+      await page.waitForTimeout(700)
+      expect((await journal(page)).selections, pointerType).toEqual([])
+    }
+    // (pressed on the button and let go beside it: no tap on the board either)
+    await page.mouse.move(spot.x + 27, spot.y)
+    await page.mouse.down()
+    await page.mouse.move(spot.x + 32, spot.y)
+    await page.mouse.up()
+    await page.waitForTimeout(700)
+    expect((await journal(page)).selections).toEqual([])
+    // The free column beside it still takes a tap.
+    await page.mouse.click(spot.x - 45, spot.y)
+    await expect.poll(async () => (await journal(page)).selections.at(-1)).toEqual({ laneId: 'later' })
+  })
+
   test('a drag that starts on a column selects nothing', async ({ page }) => {
     await open(page)
     const spot = await inLane(page, 'later')

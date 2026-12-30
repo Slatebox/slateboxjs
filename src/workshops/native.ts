@@ -880,7 +880,7 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
   const onAim = (event: PointerEvent) => {
     if (!armed || held || grip || event.buttons || event.pointerType === 'touch' || typeof slate.clientToWorld !== 'function') return
     const client = { x: event.clientX, y: event.clientY }
-    if (aimFrame) return
+    if (aimFrame || slate.liesOver?.(event.target)) return
     aimFrame = requestAnimationFrame(() => {
       aimFrame = 0
       if (!armed || held || destroyed) return
@@ -1578,6 +1578,9 @@ export function attachWorkshop(slate: any, workshop: Workshop, options: AttachWo
     }
     tapping = null
     if (tapTimer) { clearTimeout(tapTimer); tapTimer = null }
+    // What lies over the drawing (the zoom buttons, a bar of the host's) stands in the slate's element too, and its
+    // presses are its own: they choose no lane under it, and put no picked card down.
+    if (slate.liesOver?.(event?.target)) return onLost()
     // Captions and columns take no pointer of their own (they are drawn under the cards), so the
     // press lands on the canvas: what it is on is found by where it is.
     if (!event || destroyed || typeof slate.clientToWorld !== 'function') return
