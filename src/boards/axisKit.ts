@@ -212,7 +212,7 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
     const x = axisX(board, card.at!, width, pad)
     // A marker's tip on the line (the band nearest the line), or at the foot of its own band (a row above, on a stem); fanned
     // markers stand one above another on stems.
-    const tip = (band === bands[bands.length - 1] ? lineY - 2 : band.top + band.height - 10) - level * (boxH + 6)
+    const tip = (band === bands.at(-1) ? lineY - 2 : band.top + band.height - 10) - level * (boxH + 6)
     parts.push({ name: 'card-' + card.id, x: x - boxW / 2, y: marker ? tip - boxH : top, width: boxW, height: boxH, text: card.label + '\n' + axisText(board, card.at!), ...face,
       ...(axisLocked(board).has(card.id) && { fill: '#ece7da', ink: '#1d2b2a', borderStyle: 'dashed' as const }) })
   }
@@ -243,8 +243,6 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
   return { parts, width, height, lineY, pad, bands, histTop, trayTop, r, nameH }
 }
 
-/** The kit's view of a board's step on the line, in its own unit. */
-const stepOf = (board: Workshop) => axisStep(board)
 const nudge = (board: Workshop, value: number, steps: number) => {
   const axis = board.axis!
   if (axis.scale === 'log') {
@@ -260,7 +258,7 @@ const nudge = (board: Workshop, value: number, steps: number) => {
     }
     return out
   }
-  return axisSnap(board, value + steps * stepOf(board))
+  return axisSnap(board, value + steps * axisStep(board))
 }
 
 /**
@@ -406,10 +404,11 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
     out.push({ t: 'line', x1: x(card.at), y1: part.y + part.height, x2: x(card.at), y2: lineY, color: ink.ink, width: 2, role: 'axis-stem' })
     out.push({ t: 'rect', x: x(card.at) - 6, y: lineY - 6, w: 12, h: 12, rx: 6, color: answer.has(card.id) ? ink.bar : ink.week })
   }
+  // The truth, for this person once graded: only from the host's release, never from the board.
+  const told = state.release?.truth, truth = told?.t === 'values' && revealRule(board)?.truth && told
   // The class's spread (a distribution tally): shown when the rule says, labelled you, class median and truth.
   const rule = tallyRule(board)
-  const host = board.tally?.viewer === 'host'
-  const due = rule && (rule.show === 'always' || host || (rule.show === 'after-answer' && axisAnswered(board)))
+  const due = rule && (rule.show === 'always' || board.tally?.viewer === 'host' || (rule.show === 'after-answer' && axisAnswered(board)))
   if (g.histTop !== null && board.tally?.as === 'distribution' && due) {
     const top = g.histTop
     for (const bar of axisHistogram(board, width, pad, HIST_H)) {
@@ -420,8 +419,7 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
     const mine = board.cards.find(card => answer.has(card.id) && card.at !== undefined)
     if (mine) labels.push({ at: mine.range ? (mine.range[0] + mine.range[1]) / 2 : mine.at!, text: 'you', color: ink.shift })
     if (board.tally.median !== undefined) labels.push({ at: board.tally.median, text: 'class median', color: ink.ink })
-    const truth = state.release?.truth
-    if (truth?.t === 'values' && revealRule(board)?.truth) for (const value of Object.values(truth.at)) labels.push({ at: value, text: 'truth', color: ink.close.full })
+    if (truth) for (const value of Object.values(truth.at)) labels.push({ at: value, text: 'truth', color: ink.close.full })
     // One row just above the spread, under the tick words (stacking them upward ran "class median" into the 50, 60 and
     // 70 on a phone, TEST v2.10.11): labels packed left to right so none covers another, kept on the board; a label
     // pushed off its own mark is tied to it by a short leader.
@@ -449,9 +447,7 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
     const moved = axis.scale === 'log' ? '×' + Number((card.at / was).toPrecision(2)) : (card.at - was >= 0 ? '+' : '−') + Number(Math.abs(card.at - was).toPrecision(3))
     out.push({ t: 'text', x: (a + b) / 2, y: clear((a + b) / 2, y - 6), text: Math.abs(b - a) > 8 ? 'You moved ' + moved : 'You stayed put', color: ink.shift, size: fs(15), anchor: 'middle', bold: true, halo: ink.halo, role: 'axis-shift-label' })
   }
-  // The truth, for this person once graded: only from the host's release, never from the board.
-  const truth = state.release?.truth
-  if (truth?.t === 'values' && revealRule(board)?.truth) {
+  if (truth) {
     const ids = Object.keys(truth.at).sort((p, q) => truth.at[p] - truth.at[q])
     ids.forEach((id, i) => {
       const value = truth.at[id]
@@ -513,11 +509,11 @@ function keyEdit(board: Workshop, part: string, { key, shiftKey }: { key: string
 
 export const axisKit: WorkshopBoardKit = {
   laneCues: false,
-  places: (board, layout) => axisLayout(board, layout),
+  places: axisLayout,
   notes: (board, layout, origin, style) => partNotes(axisLayout(board, layout).parts, board, origin, style),
   editsBetween: axisEditsBetween,
-  layer: slate => createBoardLayer(slate, (board, state) => paintAxis(board, state)),
-  chooser: (board, cardId, grab, layout) => axisDragBehavior(board, cardId, grab, layout),
+  layer: slate => createBoardLayer(slate, paintAxis),
+  chooser: axisDragBehavior,
   refusalAt(board, cardId) {
     const card = board.cards.find(item => item.id === cardId)
     return card && axisLocked(board).has(cardId) ? { laneId: card.laneId, reason: '“' + card.label + '” is an anchor: it stays put.' } : null
@@ -535,8 +531,8 @@ export const axisKit: WorkshopBoardKit = {
         ...(last && { line: { x1: g.pad, x2: g.width - g.pad, y: g.lineY } }) }
     })
     // The tray, for a chip on the line: let go there, it goes back.
-    const box = card.laneId !== tray ? g.parts.find(part => part.name === 'column-' + tray) : undefined
-    if (box) out.push({ name: 'column-' + tray, x: box.x, y: box.y, width: box.width, height: box.height, open: true })
+    const box = g.parts.find(part => part.name === 'column-' + tray)
+    if (box && card.laneId !== tray) out.push({ name: 'column-' + tray, x: box.x, y: box.y, width: box.width, height: box.height, open: true })
     return out
   },
   handleDrag(board, handleId, grab, layout) {
