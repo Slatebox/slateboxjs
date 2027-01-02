@@ -1,0 +1,3 @@
+function t(e){console.log(`SlateboxJS Keyboard Shortcuts:\n  Delete/Backspace — remove selected\n  Ctrl+Z — undo\n  Ctrl+Shift+Z or Ctrl+Y — redo\n  Ctrl+A — select all\n  Ctrl+C / Ctrl+V — copy / paste\n  Ctrl+D — duplicate\n  Ctrl+] / Ctrl+[ — bring to front / send to back\n  Escape — deselect\n  Arrow keys — nudge selected (Shift = larger step)\n  Tab — focus next node\n  Enter/Space — select focused node\n  ? — show this help`),e.announce?.("Keys: Tab to the next note, Enter to select it and again to write in it, arrows to move it, Delete to remove it, Control or Command and Z to undo.")}
+export {t as sayKeys};
+//# sourceMappingURL=keys-DlT3ZLyG.mjs.map

@@ -28,6 +28,7 @@ import { Camera } from "./Camera";
 import { type ViewCullHandle } from "./viewCullHandle";
 import { type AnimationDef } from "./Animations";
 import { type DragCancelReason, type DragPolicy, type NodeCapabilities, type NodeGovernance, type WorldPoint } from "./DragPolicy";
+import type { FocusLeft } from "./keysAndEars";
 /** Whether a note is an infographic's page: role backdrop, or role background with part page/backdrop or page/glow; or a design's page. */
 export declare const isPageBackdrop: (node: {
     options?: Record<string, any>;
@@ -426,6 +427,10 @@ export declare class Slate {
     private _liveRegion;
     private _announcementsHeld;
     private _tick;
+    /** What keeps the keyboard's place when a note goes or is drawn again: there once core/keysAndEars.ts is. */
+    holdFocus?: () => () => void;
+    tabFromLeft?: (back: boolean) => boolean;
+    focusLeft?: FocusLeft | null;
     private _saidAt;
     private _resizeObserver;
     /** Hosts that govern some notes (see DragPolicy.ts). Empty on an ordinary slate. */

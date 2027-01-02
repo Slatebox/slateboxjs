@@ -46,8 +46,7 @@ export declare class Keyboard {
     private governed;
     /** Give a key to the policy of the single selected governed note. True when it handled the key. */
     private offerKeyToPolicy;
-    private undo;
-    private redo;
+    private history;
     private selectAll;
     /** Stop every video playing on the slate; true when one was. */
     private stopPlayingMedia;
@@ -68,10 +67,8 @@ export declare class Keyboard {
     private copySelected;
     /** Ctrl/Cmd+V — paste the clipboard nodes (offset), then select the copies. */
     private pasteClipboard;
-    /** Ctrl/Cmd+] — bring the selected node(s) to the front of the z-order. */
-    private bringToFront;
-    /** Ctrl/Cmd+[ — send the selected node(s) to the back of the z-order. */
-    private sendToBack;
+    /** Ctrl/Cmd+] and Ctrl/Cmd+[ — bring the selected node(s) to the front of the z-order, or send them to the back. */
+    private toLayer;
     /** Ctrl/Cmd+D — duplicate the current selection in place (offset). */
     private duplicateSelected;
     /**

@@ -258,8 +258,8 @@ export declare class Node {
     /** True once the note has been taken off its slate (deleted, or replaced by undo, redo or a load). */
     get isRemoved(): boolean;
     /**
-     * Set by the connector gestures on the note they create: that gesture makes the one
-     * live-region announcement, so Slate.addNode's own "Node added" stays quiet.
+     * Slate.addNode's own "Node added" stays quiet for this note: a connector gesture that made it says so itself, and
+     * a load or an undo that drew it again brings no news.
      */
     announcedByCreator: boolean;
     private _svgViewboxTimeoutId;
