@@ -5,7 +5,8 @@
  * follows the pointer from the note's edge. A click or tap on another note
  * connects to it (pinned to that spot when near the note's edge, following the
  * note when on its middle, the same rule as dropping a line's end); a click or
- * tap on empty canvas leaves the far end free there. Escape, a click on the note
+ * tap on empty canvas leaves the far end free there. By keyboard, Enter or Space
+ * on a note is that click on its middle (keysAndEars.ts). Escape, a click on the note
  * it started from, or starting the tool again cancels it, and so does its note
  * going away (deleted here or by someone else, the slate loaded again by an undo,
  * the slate destroyed). With a finger or a pen only a tap draws: a pan or a pinch
@@ -123,6 +124,7 @@ export function startLineTool(slate: any, node: any): Promise<LineToolResult> {
         console.warn("LINE_TOOL: failed after drawing", e);
       }
     };
+    const cancel = () => finish({ result: "cancelled" });
     // On this slate's drawing (its svg), wherever the host put it.
     const svg: Element | null = canvas.root?.()?.node ?? canvas.node ?? null;
     // (By nodeType, not instanceof Node: a page may have the engine's own Node class as window.Node.)
@@ -147,7 +149,7 @@ export function startLineTool(slate: any, node: any): Promise<LineToolResult> {
     // The note it started from is still on this slate (not deleted, not replaced by a load).
     const alive = () => !slate._destroyed && !node._removed && slate.nodes?.one?.(node.id) === node;
     const move = (e: PointerEvent) => {
-      if (!alive()) return finish({ result: "cancelled" });
+      if (!alive()) return cancel();
       if (tap && e.pointerId === tap.id && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > TAP_SLOP) tap = null;
       if (!inCanvas(e)) return;
       const w = canvas.point(e.clientX, e.clientY);
@@ -166,11 +168,11 @@ export function startLineTool(slate: any, node: any): Promise<LineToolResult> {
     const touchy = (e: PointerEvent) => e.pointerType === "touch" || e.pointerType === "pen";
     const guarded = (e: PointerEvent) => {
       try {
-        if (!alive()) return finish({ result: "cancelled" });
+        if (!alive()) return cancel();
         press(e);
       } catch (error) {
         console.warn("LINE_TOOL: press failed", error);
-        finish({ result: "cancelled" });
+        cancel();
       }
     };
     const down = (e: PointerEvent) => {
@@ -201,14 +203,14 @@ export function startLineTool(slate: any, node: any): Promise<LineToolResult> {
       swallowed.forEach((type) => window.addEventListener(type, swallow, true));
       const w = canvas.point(e.clientX, e.clientY);
       const target = noteUnder(slate, e.clientX, e.clientY, node.id);
-      if (target && target.id === node.id) return finish({ result: "cancelled" });
+      if (target && target.id === node.id) return cancel();
       if (target) {
         if (slate.capabilitiesOf?.(target)?.canConnect === false) return;
         const n = normalizedOn(boxOf(target), w);
         const anchor = anchorForDrop(n.x, n.y);
         const assoc = node.relationships.addAssociation(target, anchor ? { targetAnchor: anchor } : undefined);
-        const made = node.relationships.hasAssociationId?.(assoc?.id);
-        return finish(made ? { result: "connected", associationId: assoc.id, nodeId: node.id } : { result: "cancelled" });
+        if (!node.relationships.hasAssociationId?.(assoc?.id)) return cancel();
+        return finish({ result: "connected", associationId: assoc.id, nodeId: node.id });
       }
       const assoc = node.relationships.addFloatingAssociation({ x: Math.round(w.x), y: Math.round(w.y) });
       finish({ result: "free", associationId: assoc.id, nodeId: node.id });
@@ -217,15 +219,16 @@ export function startLineTool(slate: any, node: any): Promise<LineToolResult> {
       if (e.key !== "Escape") return;
       e.preventDefault();
       e.stopPropagation();
-      finish({ result: "cancelled" });
+      cancel();
     };
-    const tool = { nodeId: node.id, cancel: () => finish({ result: "cancelled" }) };
+    const tool = { nodeId: node.id, finish, cancel };
     slate._lineTool = tool;
     window.addEventListener("pointermove", move, true);
     window.addEventListener("pointerdown", down, true);
     window.addEventListener("pointerup", up, true);
     window.addEventListener("pointercancel", lift, true);
     window.addEventListener("keydown", key, true);
+    slate.lineByKeys?.();
     slate.options?.events?.onLineToolChanged?.(true);
   });
 }

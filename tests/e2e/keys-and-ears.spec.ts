@@ -97,3 +97,40 @@ test("the tree a screen reader is given: no nameless drawings, a pressed note, a
   await page.waitForTimeout(200);
   expect((await tree()).filter((n: any) => n.role === "textbox").map((n: any) => n.name)).toEqual(["Words of the note"]);
 });
+
+test("a line by keyboard, from a button beside the canvas: Tab to the other note, Enter", async ({ page }) => {
+  await page.evaluate(() => {
+    const slate = (window as any).slate, button = document.body.appendChild(document.createElement("button"));
+    button.id = "line";
+    button.onclick = () => { slate.startLineFrom("a").then((r: any) => { (window as any).result = r.result; }); };
+    slate.getNode("a").svgGroup.node.focus();
+  });
+  const lines = () => page.evaluate(() => (window as any).slate.getAllNodes().flatMap((n: any) => n.relationships.associations.map((l: any) => `${l.parentId}>${l.childId}`)));
+  await page.keyboard.press("Enter");
+  await page.locator("#line").focus();
+  await page.keyboard.press("Enter");
+  // the keyboard is on the note the line starts from, and the other notes are one Tab away
+  expect(await where(page)).toBe("a");
+  await page.keyboard.press("Tab");
+  expect(await where(page)).toBe("b");
+  await page.keyboard.press("Tab");
+  expect(await where(page)).toBe("c");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(300);
+  expect(await lines()).toEqual(["a>c"]);
+  expect(await page.evaluate(() => (window as any).slate._liveRegion.textContent)).toBe("Line from a to c");
+  expect(await where(page)).toBe("c");
+  // given up: nothing is made, and the focus is still on a note
+  await page.locator("#line").focus();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => (window as any).result)).toBe("cancelled");
+  expect(await lines()).toEqual(["a>c"]);
+  // by mouse the focus stays as it was
+  await page.locator("#line").click();
+  expect(await where(page)).not.toBe("a");
+  await clickNote(page, "b");
+  expect(await lines()).toEqual(["a>c", "a>b"]);
+});

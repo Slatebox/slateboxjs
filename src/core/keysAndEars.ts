@@ -1,10 +1,13 @@
 // The canvas by keyboard and by ear: what Keyboard.ts fetches once it listens, so the first load does not wait for it.
+import type { LineToolResult } from "./LineTool";
 
 /** From here on `slate` keeps the keyboard's place, says an undo once, and marks the selected notes as such. */
 export function keysAndEars(slate: any): void {
   if (!slate?.onSelectionChange || slate._destroyed || slate.holdFocus) return;
   slate.holdFocus = () => holdFocus(slate);
   slate.tabFromLeft = (back: boolean) => tabFromLeft(slate, back);
+  slate.onAnotherNote = (target: Element) => onAnotherNote(slate, target);
+  slate.lineByKeys = () => lineByKeys(slate, slate._lineTool);
   slate.onUndoRedo((_: unknown, outcome?: { action: string; done: boolean }) => {
     if (outcome?.done) slate.announce(outcome.action === "undo" ? "Undone." : "Redone.");
   });
@@ -87,4 +90,43 @@ function focusNote(slate: any, id?: string): boolean {
   if (!group) return false;
   group.focus({ preventScroll: true });
   return document.activeElement === group;
+}
+
+/** Whether the keys come from a note while others are selected and it isn't. */
+function onAnotherNote(slate: any, target: Element): boolean {
+  const id = target.closest?.(`[${ID}]`)?.getAttribute(ID), selected: any[] = slate.getSelectedNodes();
+  return !!id && selected.length > 0 && !selected.some((node) => node.id === id);
+}
+
+/** The line tool while it draws (LineTool.ts). */
+interface LineByHand { nodeId: string; cancel(): void; finish(result: LineToolResult): void }
+
+/** A line being drawn from a note, by keyboard: Enter or Space on another note joins them, and that is said once. */
+function lineByKeys(slate: any, tool: LineByHand): void {
+  const node = slate.nodes.one(tool.nodeId), name = (one: any) => one.options.text || "(unnamed)";
+  const key = (e: KeyboardEvent) => {
+    if (slate._lineTool !== tool) return window.removeEventListener("keydown", key, true);
+    const at = e.target as Element;
+    // (a button beside the canvas, or a field on it, keeps its keys)
+    if (!slate.element.contains(at) || at.closest("input,textarea,[contenteditable=true]")) return;
+    // Tab is the browser's now: on to the next note, not to the lines of the one selected (Keyboard.ts).
+    if (e.key === "Tab") return e.stopPropagation();
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.repeat) return; // (the key that began the line, still held)
+    const note = slate.nodes.one(at.closest(`[${ID}]`)?.getAttribute(ID));
+    if (note === node || slate.nodes.one(tool.nodeId) !== node) return tool.cancel();
+    if (!note) return;
+    if (slate.capabilitiesOf?.(note)?.canConnect === false) return slate.announce("This note takes no lines");
+    const line = node.relationships.addAssociation(note);
+    if (!node.relationships.hasAssociationId(line?.id)) return tool.cancel();
+    // (the line is selected, and the note it starts from with it: that is not said as well)
+    slate.withoutAnnouncements(() => tool.finish({ result: "connected", associationId: line.id, nodeId: node.id }));
+    slate.announce(`Line from ${name(node)} to ${name(note)}`);
+  };
+  window.addEventListener("keydown", key, true);
+  // Begun by keyboard, from a button beside the canvas: the keyboard is on the note then, and the others are a Tab away.
+  const at = document.activeElement;
+  if (at && at !== document.body && !slate.element?.contains(at) && at.matches(":focus-visible")) focusNote(slate, tool.nodeId);
 }

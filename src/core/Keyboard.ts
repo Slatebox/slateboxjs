@@ -202,7 +202,7 @@ export class Keyboard {
         // A held connector activation can continue repeating after focus moves to its child.
         if (e.repeat && target.matches("[data-node-id]")) break;
         // The focus is on a note that isn't selected: Enter is that note's, as Space is.
-        if (this.onAnotherNote(target)) {
+        if (this.slate.onAnotherNote?.(target)) {
           this.selectFocused(e);
           break;
         }
@@ -218,11 +218,8 @@ export class Keyboard {
         break;
 
       case "Tab":
-        if (this.slate.tabFromLeft?.(e.shiftKey)) {
-          e.preventDefault();
-          break;
-        }
-        if (!e.shiftKey) {
+        if (this.slate.tabFromLeft?.(e.shiftKey)) e.preventDefault();
+        else if (!e.shiftKey) {
           const source = this.slate.getSelectedNodes()[0];
           if (source?.svgGroup.node === target && source.focusFirstConnectionHandle()) e.preventDefault();
         }
@@ -544,13 +541,6 @@ export class Keyboard {
         nodes[nextIdx].svgGroup?.node?.focus();
       }
     }
-  }
-
-  /** Whether the keys come from a note while others are selected and it isn't. */
-  private onAnotherNote(target: Element): boolean {
-    const id = target.closest?.("[data-node-id]")?.getAttribute("data-node-id");
-    const selected: any[] = this.slate.getSelectedNodes?.() ?? [];
-    return !!id && selected.length > 0 && !selected.some((node) => node.id === id);
   }
 
   private selectFocused(e: KeyboardEvent): void {

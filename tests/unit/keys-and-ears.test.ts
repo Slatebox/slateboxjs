@@ -266,6 +266,122 @@ describe("a line", () => {
   });
 });
 
+describe("a line from note to note, by keyboard", () => {
+  const press = (key: string, more: object = {}) => {
+    const e = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more });
+    (document.activeElement ?? document.body).dispatchEvent(e);
+    return e;
+  };
+  const group = (slate: any, id: string) => slate.nodes.one(id).svgGroup.node;
+  const lines = (slate: any) => slate.getAllNodes().flatMap((n: any) => n.relationships.associations.map((a: any) => `${a.parentId}>${a.childId}`));
+  /** n0 is selected, and a line is being drawn from it. */
+  const drawing = async (one: any) => {
+    const { slate, said } = one;
+    group(slate, "n0").focus();
+    press("Enter");
+    const result = slate.startLineFrom("n0");
+    await heard();
+    said.length = 0;
+    return result as Promise<any>;
+  };
+
+  it("Enter on another note joins them, once, and says so once; a colleague has the line and hears nothing", async () => {
+    const { mine, theirs, settled } = await together();
+    const result = drawing(mine);
+    await heard();
+    group(mine.slate, "n1").focus();
+    expect(press("Enter").defaultPrevented).toBe(true);
+    expect(await result).toMatchObject({ result: "connected", nodeId: "n0" });
+    await settled();
+    expect(lines(mine.slate)).toEqual(["n0>n1"]);
+    expect(mine.said).toEqual(["Line from Request arrives to Check reply"]);
+    expect(mine.slate._liveRegion.textContent).toBe("Line from Request arrives to Check reply");
+    expect(document.activeElement).toBe(group(mine.slate, "n1"));
+    expect(mine.slate.isDrawingLine()).toBe(false);
+    expect(lines(theirs.slate)).toEqual(["n0>n1"]);
+    expect(theirs.said).toEqual([]);
+  });
+
+  it("Space does the same, and Undo takes the line away again", async () => {
+    const one = await make();
+    const result = drawing(one);
+    await heard();
+    group(one.slate, "n2").focus();
+    press(" ");
+    expect((await result).result).toBe("connected");
+    await heard();
+    expect(lines(one.slate)).toEqual(["n0>n2"]);
+    await one.slate.undoRedo.undo();
+    await heard();
+    expect(lines(one.slate)).toEqual([]);
+  });
+
+  it("on a slate its host lets nobody change, no line begins and no key is taken", async () => {
+    const one = await make();
+    one.slate.isReadOnly = () => true;
+    expect((await one.slate.startLineFrom("n0")).result).toBe("cancelled");
+    group(one.slate, "n1").focus();
+    press("Enter");
+    expect(lines(one.slate)).toEqual([]);
+  });
+
+  it("Escape gives it up: no line, no word, and the focus stays where it was", async () => {
+    const one = await make();
+    const result = drawing(one);
+    await heard();
+    group(one.slate, "n1").focus();
+    press("Escape");
+    expect((await result).result).toBe("cancelled");
+    await heard();
+    expect(lines(one.slate)).toEqual([]);
+    expect(one.said).toEqual([]);
+    expect(document.activeElement).toBe(group(one.slate, "n1"));
+  });
+
+  it("the key that began it, still held down, doesn't end it; pressed anew on the same note it does", async () => {
+    const one = await make();
+    const result = drawing(one);
+    await heard();
+    press("Enter", { repeat: true });
+    expect(one.slate.isDrawingLine()).toBe(true);
+    press("Enter");
+    expect((await result).result).toBe("cancelled");
+    expect(one.slate.nodes.one("n0").editor?.isInlineEditing?.()).toBeFalsy();
+  });
+
+  it("a note that takes no line says so, without its name, and the line goes on to another", async () => {
+    const one = await make();
+    const asked = one.slate.capabilitiesOf?.bind(one.slate);
+    one.slate.capabilitiesOf = (node: any) => (node?.id === "n1" ? { ...asked?.(node), canConnect: false } : asked?.(node));
+    const result = drawing(one);
+    await heard();
+    group(one.slate, "n1").focus();
+    press("Enter");
+    expect(one.said).toEqual(["This note takes no lines"]);
+    expect(one.slate.isDrawingLine()).toBe(true);
+    group(one.slate, "n2").focus();
+    press("Enter");
+    expect((await result).result).toBe("connected");
+    expect(lines(one.slate)).toEqual(["n0>n2"]);
+  });
+
+  it("Enter with the focus on the canvas, or on a button beside it, makes nothing; the button keeps its key", async () => {
+    const one = await make();
+    const result = drawing(one);
+    await heard();
+    one.slate.canvas.node.focus();
+    press("Enter");
+    expect(one.slate.nodes.one("n0").editor?.isInlineEditing?.()).toBeFalsy();
+    const button = document.body.appendChild(document.createElement("button"));
+    button.focus();
+    expect(press("Enter").defaultPrevented).toBe(false);
+    expect(one.slate.isDrawingLine()).toBe(true);
+    one.slate.cancelLineTool();
+    await result;
+    expect(lines(one.slate)).toEqual([]);
+  });
+});
+
 describe("a selected note", () => {
   const pressed = (slate: any) => [...slate.canvas.node.querySelectorAll("[data-node-id][aria-pressed]")].map((el: any) => `${el.getAttribute("data-node-id")} ${el.getAttribute("aria-pressed")}`);
 
