@@ -235,6 +235,8 @@ async function deserializeInner(
       } else {
         const node = slate.addNode(nodeOpts);
         if (node) {
+          // No news: the slate was opened, or drawn again by an undo (which says so once, to who pressed it).
+          node.announcedByCreator = true;
           nodeMap.set(node.id, node);
         }
       }

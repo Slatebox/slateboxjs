@@ -461,8 +461,8 @@ export class Node {
     return this._removed;
   }
   /**
-   * Set by the connector gestures on the note they create: that gesture makes the one
-   * live-region announcement, so Slate.addNode's own "Node added" stays quiet.
+   * Slate.addNode's own "Node added" stays quiet for this note: a connector gesture that made it says so itself, and
+   * a load or an undo that drew it again brings no news.
    */
   public announcedByCreator = false;
   private _svgViewboxTimeoutId: ReturnType<typeof setTimeout> | null = null;
