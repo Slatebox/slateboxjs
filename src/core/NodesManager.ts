@@ -2,7 +2,6 @@ import { Node, NodeOptions } from './Node'
 import { newNoteId } from '../utils'
 import type { Slate } from './Slate'
 import { notePos } from './notePos'
-import { holdFocus } from './keepFocus'
 
 /** Whether a line is drawn between the same ends (notes or free point) as a package says. */
 function sameEnds(here: any, data: any): boolean {
@@ -67,7 +66,7 @@ export class NodesManager {
   public remove(id: string): boolean {
     const node = this.nodes.get(id)
     if (node) {
-      const keepFocus = holdFocus(this.slate)
+      const keepFocus = (this.slate as any)?.holdFocus?.()
       // Clean up EVERY association involving this node so no rogue connector
       // lines or stale associations survive the delete (parity + no-rogue-lines):
       //  (a) this node's own outgoing associations (it is the parent)
@@ -98,7 +97,7 @@ export class NodesManager {
       if (slate?.getSelectedNodes?.()?.includes?.(node)) slate.deselectNode?.(node)
       node.remove()
       this.nodes.delete(id)
-      keepFocus()
+      keepFocus?.()
       return true
     }
     return false

@@ -134,9 +134,11 @@ function connectable(options, elmTarget) {
   // Debug mode for visualizing hit areas
   con.debugMode = options.debugMode || false;
 
+  // A line is a drawing without a name: a screen reader passes over it. Its label and its two ends stay.
   con.connector = container
     .path()
     .attr("connectortype", "default")
+    .attr("aria-hidden", "true")
     .fill("none")
     .stroke(con.color)
     .attr("stroke-width", con.strokeWidth);
@@ -144,6 +146,7 @@ function connectable(options, elmTarget) {
   // Create invisible hit area for easier clicking (now with correct width)
   con.hitArea = container.path().attr({
     connectortype: "hitarea",
+    "aria-hidden": "true",
     fill: "none",
     stroke: con.debugMode ? "#ff0000" : "#000000",
     "stroke-width": con.clickAreaWidth,

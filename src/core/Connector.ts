@@ -314,8 +314,6 @@ export class Connector {
         connectableObj.setLineColor(connection.lineColor);
       }
       this.applyLineAppearance(connectableObj, connection);
-      // A line is a drawing without a name: a screen reader passes over it. Its label and its two ends stay.
-      for (const drawn of [connectableObj.connector, connectableObj.hitArea]) drawn?.node?.setAttribute?.("aria-hidden", "true");
       // Render the edge label (if this connection carries one), where along the line it says.
       connectableObj.labelAt = connection.labelPosition;
       connectableObj.labelFontSize = connection.labelFontSize;
@@ -911,10 +909,8 @@ export class Connector {
         else if (!con._handlesPinned && !con._handlesDragging) {
           h.node.classList.remove("connector-handle--revealed");
           // (and out of the keyboard's way: only a selected line's ends are in the tab order)
-          if (h.node.hasAttribute("tabindex")) {
-            h.node.setAttribute("tabindex", "-1");
-            h.node.setAttribute("aria-hidden", "true");
-          }
+          h.node.setAttribute("tabindex", "-1");
+          h.node.setAttribute("aria-hidden", "true");
         }
       });
     };

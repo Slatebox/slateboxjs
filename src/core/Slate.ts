@@ -82,7 +82,7 @@ import {
   type WorldPoint,
 } from "./DragPolicy";
 import { hearIn } from "./hearIn";
-import { holdFocus, type FocusLeft } from "./keepFocus";
+import type { FocusLeft } from "./keysAndEars";
 
 
 /** Whether a note is an infographic's page: role backdrop, or role background with part page/backdrop or page/glow; or a design's page. */
@@ -521,8 +521,10 @@ export class Slate {
   private _liveRegion: HTMLElement | null = null; // Hidden aria-live region for screen readers
   private _announcementsHeld = 0; // >0 while a caller is batching its own announcement
   private _tick = 0; // counts what happened: announcements and notes added
-  /** Where the keyboard was when its note went (core/keepFocus.ts). */
-  public focusLeft: FocusLeft | null = null;
+  /** What keeps the keyboard's place when a note goes or is drawn again: there once core/keysAndEars.ts is. */
+  public holdFocus?: () => () => void;
+  public tabFromLeft?: (back: boolean) => boolean;
+  public focusLeft?: FocusLeft | null;
   private _saidAt = 0; // the tick of what was announced last
   private _resizeObserver: ResizeObserver | null = null;
   /** Hosts that govern some notes (see DragPolicy.ts). Empty on an ordinary slate. */
@@ -1566,7 +1568,7 @@ export class Slate {
     if (node && !this.capabilitiesOf(node).canDelete) return false;
     const text = node?.options?.text || "(unnamed)";
     const isComment = !!node?.options?.isComment;
-    const keepFocus = holdFocus(this); // (its rotate knob goes before the note does)
+    const keepFocus = this.holdFocus?.(); // (its rotate knob goes before the note does)
     // If the node is currently SELECTED, tear down its svg.select resize/rotate overlay
     // (selection box + handles) BEFORE removing it — those handles live in a separate
     // overlay and select(false) needs the element to still exist, or deleting a selected
@@ -1583,7 +1585,7 @@ export class Slate {
       this.selectionChanged();
     }
     const result = this.nodes.remove(id);
-    keepFocus();
+    keepFocus?.();
     // Notify BirdsEye of the removed node
     this.notifyNodeChanged();
     this.announce(`Node removed: ${text}`);
@@ -2375,9 +2377,6 @@ export class Slate {
   /** The selection changed; tell the listeners once the change has settled. */
   private selectionChanged(): void {
     this.scheduleSelectionFrame();
-    const chosen = new Set<Element | undefined>(this.selectedNodes.map((n) => n.svgGroup?.node));
-    this.canvas?.node?.querySelectorAll?.("[data-node-id][aria-pressed]").forEach((el: Element) => chosen.has(el) || el.removeAttribute("aria-pressed"));
-    chosen.forEach((el) => el?.setAttribute?.("aria-pressed", "true"));
     if (this._selectionNoticeQueued || this._selectionListeners.length === 0) return;
     this._selectionNoticeQueued = true;
     queueMicrotask(() => {
@@ -2813,9 +2812,8 @@ export class Slate {
     });
 
     // Clear the selection array
-    const some = this.selectedNodes.length > 0;
+    if (this.selectedNodes.length) this.selectionChanged();
     this.selectedNodes = [];
-    if (some) this.selectionChanged();
 
     // Disable all resize/rotate controls and connection handles - CENTRALIZED CONTROL
     this.updateSelectionResizeRotate();
@@ -3255,9 +3253,8 @@ export class Slate {
   public refreshGovernance(): void {
     this.nodes?.allNodes.forEach((node: any) => node.applyGovernance?.());
     const selectable = this.selectedNodes.filter((n) => this.capabilitiesOf(n).canSelect);
-    const fewer = selectable.length !== this.selectedNodes.length;
+    if (selectable.length !== this.selectedNodes.length) this.selectionChanged();
     this.selectedNodes = selectable;
-    if (fewer) this.selectionChanged();
     if (this.selectedNodes.length) this.updateSelectionResizeRotate();
   }
 

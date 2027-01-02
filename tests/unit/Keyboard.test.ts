@@ -335,9 +335,10 @@ describe("Keyboard", () => {
       expect(note.editor.startInline).not.toHaveBeenCalled();
     });
 
-    it("keeps '?' as the shortcuts reference", () => {
+    it("keeps '?' as the shortcuts reference", async () => {
       mockSlate.announce = vi.fn();
       press("?", { shiftKey: true });
+      await vi.waitFor(() => expect(mockSlate.announce).toHaveBeenCalled());
       expect(note.editor.startInline).not.toHaveBeenCalled();
       // (who listens hears the keys themselves, never of a console)
       expect(mockSlate.announce).toHaveBeenCalledTimes(1);

@@ -29,7 +29,8 @@ const make = async (names = NAMES) => {
   const slate: any = new Slate(document.body.appendChild(document.createElement("div")), {} as any);
   open.push(slate);
   for (const [i, text] of names.entries()) await slate.addNode({ id: `n${i}`, text, x: 100 + i * 300, y: 100, width: 160, height: 80 }).ready;
-  await heard();
+  await heard(); // (and for the part the keyboard fetches)
+  expect(slate.holdFocus).toBeDefined();
   slate.undoRedo.forceSnapshot();
   const said: string[] = [];
   const announce = slate.announce.bind(slate);
@@ -270,14 +271,19 @@ describe("a selected note", () => {
 
   it("says so, as long as it is selected", async () => {
     const { slate } = await make();
+    const soon = () => new Promise((done) => setTimeout(done));
     expect(pressed(slate)).toEqual([]);
     slate.selectNodes([slate.nodes.one("n1")], false);
+    await soon();
     expect(pressed(slate)).toEqual(["n1 true"]);
     slate.selectNodes([slate.nodes.one("n2")], true);
+    await soon();
     expect(pressed(slate)).toEqual(["n1 true", "n2 true"]);
     slate.deselectNode(slate.nodes.one("n1"));
+    await soon();
     expect(pressed(slate)).toEqual(["n2 true"]);
     slate.clearSelection();
+    await soon();
     expect(pressed(slate)).toEqual([]);
   });
 
@@ -286,6 +292,7 @@ describe("a selected note", () => {
     const node = slate.addNode({ id: "new", text: "New", x: 0, y: 400, width: 160, height: 80 });
     slate.selectNodes([node], false);
     await node.ready;
+    await new Promise((done) => setTimeout(done, 20));
     expect(pressed(slate)).toEqual(["new true"]);
     const picture = slate.svg({});
     expect([picture.includes("<svg"), picture.includes("aria-pressed"), pressed(slate)]).toEqual([true, false, ["new true"]]);

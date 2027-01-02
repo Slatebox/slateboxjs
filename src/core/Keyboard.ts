@@ -16,7 +16,6 @@
 
 import { debugLog } from "./debugLog";
 import { v2NodeToV1 } from "./compat";
-import { tabFromLeft } from "./keepFocus";
 
 export interface KeyboardOptions {
   enabled?: boolean;
@@ -54,6 +53,7 @@ export class Keyboard {
 
     this.boundHandler = (e: KeyboardEvent) => this.handleKeyDown(e);
     document.addEventListener("keydown", this.boundHandler);
+    void import("./keysAndEars").then((m) => m.keysAndEars(this.slate)).catch(() => {});
     debugLog("KEYBOARD_DEBUG: Global bindings active");
   }
 
@@ -190,23 +190,7 @@ export class Keyboard {
         break;
 
       case "?":
-        // Show keyboard shortcuts reference
-        console.log(
-          "SlateboxJS Keyboard Shortcuts:\n" +
-          "  Delete/Backspace — remove selected\n" +
-          "  Ctrl+Z — undo\n" +
-          "  Ctrl+Shift+Z or Ctrl+Y — redo\n" +
-          "  Ctrl+A — select all\n" +
-          "  Ctrl+C / Ctrl+V — copy / paste\n" +
-          "  Ctrl+D — duplicate\n" +
-          "  Ctrl+] / Ctrl+[ — bring to front / send to back\n" +
-          "  Escape — deselect\n" +
-          "  Arrow keys — nudge selected (Shift = larger step)\n" +
-          "  Tab — focus next node\n" +
-          "  Enter/Space — select focused node\n" +
-          "  ? — show this help"
-        );
-        this.slate.announce?.("Keys: Tab to the next note, Enter to select it and again to write in it, arrows to move it, Delete to remove it, Control or Command and Z to undo.");
+        void import("./keysAndEars").then((m) => m.sayKeys(this.slate)).catch(() => {});
         break;
 
       case "F2":
@@ -234,7 +218,7 @@ export class Keyboard {
         break;
 
       case "Tab":
-        if (tabFromLeft(this.slate, e.shiftKey)) {
+        if (this.slate.tabFromLeft?.(e.shiftKey)) {
           e.preventDefault();
           break;
         }

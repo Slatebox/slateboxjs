@@ -720,7 +720,6 @@ export class UndoRedo {
           else if (this.undoStack.length) this.undoStack[this.undoStack.length - 1] = this.live[0];
           this.live = [];
         }
-        if (outcome.done) this.slate?.announce?.(action === "undo" ? "Undone." : "Redone.");
         this.notify(outcome);
       });
   }

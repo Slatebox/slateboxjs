@@ -582,8 +582,6 @@ export class Node {
       // Accessibility: make nodes focusable and readable by screen readers
       this.svgGroup.node.setAttribute("tabindex", "0");
       this.svgGroup.node.setAttribute("role", "button");
-      // (selected before it was drawn: Slate.selectionChanged says it of the others)
-      if ((this.slate as any)?.selectedNodes?.includes?.(this)) this.svgGroup.node.setAttribute("aria-pressed", "true");
       // Miro-style: a move cursor on hover signals the node is draggable (was the
       // default arrow, which gave no affordance).
       if (this.svgGroup.node.style) this.svgGroup.node.style.cursor = "move";

@@ -18,7 +18,6 @@
 
 import type { NodeOptions } from "./Node";
 import type { SlateOptions } from "./Slate";
-import { holdFocus } from "./keepFocus";
 import {
   v1NodeToV2,
   v2NodeToV1,
@@ -109,7 +108,7 @@ export async function deserialize(
   // duration (v1's loadJSON never fired change packages per node)
   // The note being typed into is replaced with all the others: the edit is
   // taken now and opened again on its new copy once the load has finished.
-  const keepFocus = preserve ? null : holdFocus(slate);
+  const keepFocus = preserve ? null : slate.holdFocus?.();
   const draft = preserve ? null : slate.takeInlineDraft?.() ?? null;
   slate.beginRemoteApply?.();
   let loaded = false;
