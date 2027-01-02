@@ -317,7 +317,7 @@ describe('the studio look on a line (a timeline, an estimate, a spectrum)', () =
       if (tray) expect(line.y + line.height).toBeLessThanOrEqual(tray.y)
     }
   })
-  it('its values never run into each other, are evenly spaced, and a wide board without the mark writes them all', () => {
+  it('its values never run into each other, are evenly spaced, and a board without the mark writes them all', () => {
     const said = (board: Workshop, layout: object) =>
       (paintAxis(board, { layout } as never) as unknown as { role?: string; x: number; text: string; size: number }[]).filter(shape => shape.role === 'axis-tick')
     for (const id of lines) for (const layout of [{ narrow: true, width: 390 }, { narrow: true, width: 320 }, {}]) {
@@ -327,6 +327,7 @@ describe('the studio look on a line (a timeline, an estimate, a spectrum)', () =
       const steps = now.slice(1).map((tick, i) => Math.round(tick.x - now[i].x))
       expect(Math.max(...steps) - Math.min(...steps)).toBeLessThanOrEqual(1)
     }
+    expect(said(preset('timeline'), { narrow: true, width: 390 }).length).toBe(11)
     expect(said(preset('timeline'), {}).length).toBe(11)
   })
   it('on a phone that holds without the mark too, in a lesson as well, and every mark of the line stays', () => {

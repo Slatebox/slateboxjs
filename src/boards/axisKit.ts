@@ -368,9 +368,11 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
   const clear = (at: number, y: number) => markers.reduce((top, part) => at >= part.x - 4 && at <= part.x + part.width + 4 && top > part.y - 6 && top < part.y + part.height + 18 ? Math.min(top, part.y - 8) : top, y)
   // The line and its ticks.
   out.push({ t: 'line', x1: pad, y1: lineY, x2: width - pad, y2: lineY, color: ink.ink, width: 4, role: 'axis-line' })
-  // (in the studio look, and on a phone, every value is written, or every second or third one, so that none runs into the next)
+  // (in the studio look every value is written, or every second or third one, so that none runs into the next; on a phone too,
+  // there by how wide the words are)
   const ticks = axisTicks(board), named = ticks.filter(tick => tick.major)
-  const every = board.look || state.layout?.narrow ? Math.ceil(fs(9) * Math.max(...named.map(tick => tick.text.length)) * (named.length - 1) / (width - 2 * pad)) : 1
+  const every = board.look ? Math.ceil(fs(9) * Math.max(...named.map(tick => tick.text.length)) * (named.length - 1) / (width - 2 * pad))
+    : state.layout?.narrow && named[1] ? Math.ceil((Math.max(...named.map(tick => chromeTextWidth(tick.text, fs(12)))) + 6) / (x(named[1].at) - x(named[0].at))) : 1
   for (const tick of ticks) {
     out.push({ t: 'line', x1: x(tick.at), y1: lineY - (tick.major ? 10 : 6), x2: x(tick.at), y2: lineY + (tick.major ? 10 : 6), color: ink.ink, width: tick.major ? 2 : 1 })
     if (tick.major && !(named.indexOf(tick) % every)) out.push({ t: 'text', x: x(tick.at), y: lineY + fs(30) + 4, text: tick.text, color: ink.ink, size: fs(state.layout?.narrow ? 12 : 15), anchor: 'middle', role: 'axis-tick' })
