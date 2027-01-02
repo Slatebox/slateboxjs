@@ -92,9 +92,17 @@ describe("what is announced", () => {
     await heard();
     expect(said).toEqual([]);
   });
+
+  it("an Undo that did nothing, because a colleague changed it since, is not said as done", async () => {
+    const { slate, said } = await make();
+    slate.undoRedo.notify({ action: "undo", done: false });
+    expect(said).toEqual([]);
+    slate.undoRedo.notify({ action: "undo", done: true });
+    expect(said).toEqual(["Undone."]);
+  });
 });
 
-const press = (el: Element, key: string) => el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+const press = (el: Element, key: string, how: KeyboardEventInit = {}) => el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...how }));
 const group = (slate: any, id: string) => slate.nodes.one(id).svgGroup.node as SVGGElement;
 const chosen = (slate: any) => slate.getSelectedNodes().map((n: any) => n.options.text);
 const writing = (slate: any) => slate.nodes.allNodes.filter((n: any) => n.editor?.isInlineEditing?.()).map((n: any) => n.options.text);
@@ -136,6 +144,121 @@ describe("Enter acts on the note that has the focus", () => {
     group(slate, "n3").focus();
     press(group(slate, "n3"), "Enter");
     expect(slate.getEnteredGroupId()).toBe("g");
+  });
+
+  it("with nothing selected it selects the note it is on", async () => {
+    const { slate } = await make();
+    group(slate, "n0").focus();
+    press(group(slate, "n0"), "Enter");
+    expect([chosen(slate), writing(slate)]).toEqual([["Request arrives"], []]);
+  });
+});
+
+describe("a note chosen after the focus came is the one Enter writes in", () => {
+  const copy = (slate: any) => slate.nodes.allNodes.find((n: any) => !/^n\d$/.test(n.id));
+  const ways: Record<string, (on: Element) => void> = {
+    "Control+D": (on) => press(on, "d", { ctrlKey: true }),
+    "Control+C and Control+V": (on) => { press(on, "c", { ctrlKey: true }); press(on, "v", { ctrlKey: true }); },
+  };
+  for (const [name, keys] of Object.entries(ways)) {
+    it(`${name}: the copy gets the words, and the focus`, async () => {
+      const { slate } = await make();
+      group(slate, "n0").focus();
+      press(group(slate, "n0"), "Enter");
+      keys(group(slate, "n0"));
+      await heard();
+      const made = copy(slate);
+      expect(slate.getSelectedNodes()).toEqual([made]);
+      expect(document.activeElement).toBe(made.svgGroup.node);
+      press(document.activeElement!, "Enter");
+      expect([made.editor.isInlineEditing(), slate.nodes.one("n0").editor.isInlineEditing()]).toEqual([true, false]);
+    });
+
+    it(`${name} with the focus moved on meanwhile: it stays there, and Enter is for the copy`, async () => {
+      const { slate } = await make();
+      group(slate, "n0").focus();
+      press(group(slate, "n0"), "Enter");
+      keys(group(slate, "n0"));
+      group(slate, "n1").focus();
+      await heard();
+      expect(focus(slate)).toBe("n1");
+      press(group(slate, "n1"), "Enter");
+      expect(copy(slate).editor.isInlineEditing()).toBe(true);
+    });
+  }
+
+  it("pasted twice, the focus goes on to the second copy; of two notes copied, to the copy of the one it was on", async () => {
+    const { slate } = await make();
+    slate.selectNodes([slate.nodes.one("n0"), slate.nodes.one("n1")], false);
+    group(slate, "n1").focus();
+    press(group(slate, "n1"), "c", { ctrlKey: true });
+    const at: Element[] = [];
+    for (let n = 0; n < 2; n += 1) {
+      press(document.activeElement!, "v", { ctrlKey: true });
+      await heard();
+      at.push(document.activeElement!);
+    }
+    const second = slate.nodes.allNodes.filter((n: any) => n.options.text === "Check reply").map((n: any) => n.svgGroup.node);
+    expect(second.length).toBe(3);
+    expect(at).toEqual(second.slice(1));
+  });
+
+  it("Control+D twice: the focus goes on to the copy of the copy", async () => {
+    const { slate } = await make();
+    group(slate, "n0").focus();
+    press(group(slate, "n0"), "Enter");
+    for (let n = 0; n < 2; n += 1) {
+      press(document.activeElement!, "d", { ctrlKey: true });
+      await heard();
+    }
+    expect(document.activeElement).toBe(slate.getSelectedNodes()[0].svgGroup.node);
+    expect(slate.nodes.allNodes.length).toBe(NAMES.length + 2);
+  });
+
+  it("a note the page itself chooses: Enter is for that one, and the focus is not moved", async () => {
+    const { slate } = await make();
+    group(slate, "n0").focus();
+    slate.selectNodes([slate.nodes.one("n2")], false);
+    await heard();
+    expect(focus(slate)).toBe("n0");
+    press(group(slate, "n0"), "Enter");
+    expect(writing(slate)).toEqual(["Approve it"]);
+  });
+
+  it("chosen again after nothing was: that is a choice too", async () => {
+    const { slate } = await make();
+    slate.selectNodes([slate.nodes.one("n2")], false);
+    group(slate, "n0").focus();
+    slate.clearSelection();
+    await heard();
+    slate.selectNodes([slate.nodes.one("n2")], false);
+    press(group(slate, "n0"), "Enter");
+    expect(writing(slate)).toEqual(["Approve it"]);
+  });
+
+  it("the window left and come back to doesn't make the focus newer", async () => {
+    const { slate } = await make();
+    const on = group(slate, "n0");
+    on.focus();
+    slate.selectNodes([slate.nodes.one("n2")], false);
+    on.dispatchEvent(new FocusEvent("focusout", { bubbles: true })); // (the browser says so with the note still the active element)
+    on.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    press(on, "Enter");
+    expect(writing(slate)).toEqual(["Approve it"]);
+  });
+
+  it("nor does a slate drawn again under it; and a focus that did come last still wins after that", async () => {
+    const { slate } = await make();
+    slate.removeNode("n4");
+    slate.undoRedo.forceSnapshot();
+    const choose = (id: string) => slate.selectNodes([slate.nodes.one(id)], false);
+    group(slate, "n0").focus();
+    choose("n2");
+    await undo(slate);
+    expect(focus(slate)).toBe("n0");
+    if (!chosen(slate).length) choose("n2");
+    press(group(slate, "n0"), "Enter");
+    expect(writing(slate)).toEqual(["Approve it"]);
   });
 });
 
@@ -218,6 +341,38 @@ describe("the focus is never lost", () => {
     slate.undoRedo.forceSnapshot();
     await undo(slate);
     expect(focus(slate)).toBe("page");
+  });
+
+  it("let go of while its note is still there, it isn't taken back", async () => {
+    const { slate } = await make();
+    group(slate, "n1").focus();
+    const after = slate.holdFocus();
+    group(slate, "n1").blur();
+    after();
+    expect(focus(slate)).toBe("page");
+  });
+
+  it("a field beside the canvas that goes too leaves it to the page, not to the selected note", async () => {
+    const { slate } = await make();
+    slate.selectNodes([slate.nodes.one("n1")], false);
+    const field = document.body.appendChild(document.createElement("input"));
+    field.focus();
+    const after = slate.holdFocus();
+    field.remove();
+    after();
+    expect(focus(slate)).toBe("page");
+  });
+
+  it("the place of a note that went is used once", async () => {
+    const { slate } = await make();
+    group(slate, "n1").focus();
+    slate.removeNode("n1");
+    expect(focus(slate)).toBe("canvas");
+    press(slate.canvas.node, "Tab");
+    expect(focus(slate)).toBe("n2");
+    slate.canvas.node.focus();
+    press(slate.canvas.node, "Tab");
+    expect(focus(slate)).toBe("canvas"); // (the browser's own Tab from here, which jsdom has not)
   });
 
   it("a note deleted long ago doesn't call it back", async () => {
@@ -412,5 +567,16 @@ describe("a selected note", () => {
     expect(pressed(slate)).toEqual(["new true"]);
     const picture = slate.svg({});
     expect([picture.includes("<svg"), picture.includes("aria-pressed"), pressed(slate)]).toEqual([true, false, ["new true"]]);
+  });
+
+  it("a picture's lines say nothing of readers either: the file is as it was", async () => {
+    const { slate } = await make();
+    const before = slate.svg({});
+    slate.nodes.one("n0").relationships.addAssociation(slate.nodes.one("n1"));
+    await heard();
+    const picture = slate.svg({});
+    const paths = (svg: string) => svg.split("<path").length;
+    expect(paths(picture)).toBeGreaterThan(paths(before));
+    expect(picture).not.toContain("aria-hidden");
   });
 });

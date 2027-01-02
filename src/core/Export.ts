@@ -333,13 +333,14 @@ function drawExport(
     ];
 
     // Notes the view cull set aside (core/viewCull.ts) are part of the slate: the copy shows them. A hole's dashed
-    // edge (core/solidMark.ts) is for the screen: the copy does not have it, nor which note is selected.
+    // edge (core/solidMark.ts) is for the screen: the copy does not have it, nor what only a screen reader is told.
     for (const mark of [CULLED, SOLID_ATTR, "aria-pressed"]) svgNode.querySelectorAll(`[${mark}]`).forEach((el) => el.removeAttribute(mark));
 
     for (const sel of removeSelectors) {
       const elements = svgNode.querySelectorAll(sel);
       elements.forEach((el) => el.remove());
     }
+    svgNode.querySelectorAll("[connectortype]").forEach((el) => el.removeAttribute("aria-hidden"));
 
     // A board's chrome (its name, its legend, its rule badges: workshops/boardChrome.ts) is drawn for the view now: grown
     // for a zoomed-out view, and framed while the board is in focus. A picture of the whole slate shows it plain, as at

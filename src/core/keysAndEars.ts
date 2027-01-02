@@ -11,7 +11,10 @@ export function keysAndEars(slate: any): void {
   slate.onUndoRedo((_: unknown, outcome?: { action: string; done: boolean }) => {
     if (outcome?.done) slate.announce(outcome.action === "undo" ? "Undone." : "Redone.");
   });
+  focusOrder(slate);
+  copiesTakeFocus(slate);
   const mark = (selected: any[]) => {
+    if (!selected.length) slate.chosenAtFocus?.clear();
     const chosen = new Set<Element>(selected.map((node) => node.svgGroup?.node));
     for (const el of slate.canvas.node.querySelectorAll("[data-node-id][aria-pressed]")) if (!chosen.has(el)) el.removeAttribute("aria-pressed");
     for (const el of chosen) el?.setAttribute("aria-pressed", "true");
@@ -92,10 +95,40 @@ function focusNote(slate: any, id?: string): boolean {
   return document.activeElement === group;
 }
 
-/** Whether the keys come from a note while others are selected and it isn't. */
+const noteAt = (el: any): string | null => el?.closest?.(`[${ID}]`)?.getAttribute(ID) ?? null;
+
+/** Keeps which notes were selected as the focus came to a note: one that isn't among them was chosen after that. */
+function focusOrder(slate: any): void {
+  let away: EventTarget | null = null;
+  const canvas: Element = slate.canvas.node;
+  // (the window left: its note is the active element still, and gets the focus again when the window does)
+  canvas.addEventListener("focusout", (e) => { away = document.activeElement === e.target ? e.target : null; });
+  canvas.addEventListener("focusin", (e) => {
+    if (e.target !== away && noteAt(e.target)) slate.chosenAtFocus = new Set(slate.getSelectedNodes().map((node: any) => node.id));
+    away = null;
+  });
+}
+
+/** Whether the keys come from a note that isn't selected, and the focus came to it after the last choice. */
 function onAnotherNote(slate: any, target: Element): boolean {
-  const id = target.closest?.(`[${ID}]`)?.getAttribute(ID), selected: any[] = slate.getSelectedNodes();
-  return !!id && selected.length > 0 && !selected.some((node) => node.id === id);
+  const id = noteAt(target), selected: any[] = slate.getSelectedNodes();
+  return !!id && selected.every((node) => node.id !== id && slate.chosenAtFocus?.has(node.id));
+}
+
+/** Paste and Duplicate: a focus on the note that was copied, or on the copy before, goes on to the copy. */
+function copiesTakeFocus(slate: any): void {
+  const from = new Map<string, string>(), add = slate.addCopies.bind(slate);
+  slate.addCopies = (sources: any[], ...rest: any[]) => {
+    const on = document.activeElement, id = noteAt(on);
+    const made: any[] = add(sources, ...rest);
+    if (made.length !== sources.length) return made;
+    const copyOf = (source?: string | null) => made[sources.findIndex((one) => one.id === source)];
+    const copy = copyOf(id) ?? copyOf(from.get(id!));
+    made.forEach((node, i) => from.set(node.id, sources[i].id));
+    // (once they are drawn and selected)
+    if (copy) Promise.all(made.map((node) => node.ready)).then(() => { if (document.activeElement === on) focusNote(slate, copy.id); }, () => {});
+    return made;
+  };
 }
 
 /** The line tool while it draws (LineTool.ts). */

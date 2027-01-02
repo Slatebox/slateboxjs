@@ -302,9 +302,9 @@ const ceilings = {
   'canvas-Keyboard-*.mjs': { raw: 10986, gzip: 3555 },
   // The keyboard's place when a note goes, what is said of an undo, and the keys told by "?" (core/keysAndEars.ts,
   // 2027-01-02): fetched by the keyboard once it listens, never with the first load. Its first measured size, plus a little.
-  // With joining two notes by keyboard in it, the same day and before it was ever released.
-  'canvas-keysAndEars-*.mjs': { raw: 3050, gzip: 1400 },
-  'keysAndEars-*.mjs': { raw: 3550, gzip: 1660 },
+  // With joining two notes by keyboard and the copy that takes the focus in it, before it was ever released.
+  'canvas-keysAndEars-*.mjs': { raw: 3740, gzip: 1680 },
+  'keysAndEars-*.mjs': { raw: 4240, gzip: 1940 },
   // Lowered 2026-12-12 (perf/engine-lean-1212): the build leaves its comments out (scripts/vite-lean-build.mjs); was 7,600 / 2,500, the measured size.
   // +2 gzip 2026-12-13 (fix/engine-leftovers-1213): the code is unchanged; only the hash of the canvas chunk it imports from changed (canvas-canvas-<hash>.mjs), and the new name compresses two bytes worse. Measured 6,770 / 2,152.
   // Lowered 2026-12-15 (fix/engine-budget-green-1215): lines start without their indentation (stripIndent), gzip read with hashes as one word; was 6,770 / 2,152, the measured size.

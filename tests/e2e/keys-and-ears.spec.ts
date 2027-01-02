@@ -48,6 +48,35 @@ test("Enter acts on the note with the focus, and on the note just clicked", asyn
   expect(await state(page)).toEqual({ chosen: ["c"], writing: ["c"] });
 });
 
+for (const [name, keys] of Object.entries({ "Control+D": ["ControlOrMeta+d"], "Control+C and Control+V": ["ControlOrMeta+c", "ControlOrMeta+v"] })) {
+  test(`${name}, Enter and typing: the words are the copy's, and so is the focus`, async ({ page }) => {
+    await page.evaluate(() => (window as any).slate.getNode("a").svgGroup.node.focus());
+    await page.keyboard.press("Enter");
+    for (const key of keys) await page.keyboard.press(key);
+    await page.waitForFunction(() => (window as any).slate.getAllNodes().length === 4);
+    await page.waitForTimeout(300);
+    const { chosen: [copy] } = await state(page);
+    expect(["a", "b", "c"]).not.toContain(copy);
+    expect(await where(page)).toBe(copy);
+    await page.keyboard.press("Enter");
+    expect(await state(page)).toEqual({ chosen: [copy], writing: [copy] });
+    await page.keyboard.type("new words");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(200);
+    const texts = await page.evaluate((id) => ["a", id].map((each) => (window as any).slate.getNode(each).options.text), copy);
+    expect(texts[0]).toBe("a");
+    expect(texts[1]).toContain("new words");
+  });
+}
+
+test("a note the page chooses while the focus is on another: Enter is for the chosen one", async ({ page }) => {
+  await page.evaluate(() => { const s = (window as any).slate; s.getNode("a").svgGroup.node.focus(); s.selectNodes([s.getNode("b")]); });
+  await page.waitForTimeout(100);
+  expect(await where(page)).toBe("a");
+  await page.keyboard.press("Enter");
+  expect(await state(page)).toEqual({ chosen: ["b"], writing: ["b"] });
+});
+
 test("Delete, Undo and Redo by keyboard never lose the focus", async ({ page }) => {
   await page.evaluate(() => (window as any).slate.getNode("b").svgGroup.node.focus());
   await page.keyboard.press("Enter");

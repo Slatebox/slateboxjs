@@ -137,8 +137,7 @@ function connectable(options, elmTarget) {
   // A line is a drawing without a name: a screen reader passes over it. Its label and its two ends stay.
   con.connector = container
     .path()
-    .attr("connectortype", "default")
-    .attr("aria-hidden", "true")
+    .attr({ connectortype: "default", "aria-hidden": "true" })
     .fill("none")
     .stroke(con.color)
     .attr("stroke-width", con.strokeWidth);

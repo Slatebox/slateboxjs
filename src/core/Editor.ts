@@ -195,8 +195,8 @@ export class Editor {
     const div = document.createElement("div");
     div.setAttribute("contenteditable", "true");
     div.setAttribute("role", "textbox");
-    div.setAttribute("aria-multiline", "true");
     div.setAttribute("aria-label", "Words of the note");
+    div.setAttribute("aria-multiline", "true");
     div.className = "sb-inline-editor";
     const { fontFamily, fontSize, fontColor } = this.get();
     const words = placeholder ? "" : node.options.text || "";

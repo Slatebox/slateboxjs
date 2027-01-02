@@ -909,8 +909,7 @@ export class Connector {
         else if (!con._handlesPinned && !con._handlesDragging) {
           h.node.classList.remove("connector-handle--revealed");
           // (and out of the keyboard's way: only a selected line's ends are in the tab order)
-          h.node.setAttribute("tabindex", "-1");
-          h.node.setAttribute("aria-hidden", "true");
+          h.attr({ tabindex: -1, "aria-hidden": "true" });
         }
       });
     };
