@@ -100,7 +100,7 @@ async function verifyInvitation(browser: Browser, recipient: "existing" | "signe
     }
     await expect(peer.getByRole("button",{name:"Share",exact:true})).toHaveCount(0);
     const note = "Carry the spare lens to the observatory";
-    await peer.getByRole("button",{name:"Slatebox - quickly add a node"}).hover();
+    await peer.getByRole("button",{name:"Add to the slate"}).hover();
     await peer.getByRole("button",{name:"Add Text",exact:true}).click();
     // Restated 2026-11-19: the note pane's text box is gone; a new text note opens its
     // editor on the canvas, and Enter keeps what was typed.
@@ -279,7 +279,7 @@ test('a registered native editor finds their saved note in Recently joined until
     await library(editor)
     await link.click()
     await expect(editor.locator('#slateCanvas g[data-node-id="'+node+'"]')).toHaveAccessibleName(note)
-    await expect(editor.getByRole('button',{name:'Slatebox - quickly add a node'})).toHaveCount(0)
+    await expect(editor.getByRole('button',{name:'Add to the slate'})).toHaveCount(0)
     await library(editor)
     await expect(link).toHaveAttribute('href',read.pathname)
     await owner.getByRole('button',{name:'Share',exact:true}).click()

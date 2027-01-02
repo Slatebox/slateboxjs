@@ -24,7 +24,7 @@ test("a saved legacy flowchart keeps its shapes and connections after an editor 
   await expect(node(decision.options.id)).toContainText("Decision");
   const cookieConsent = page.locator('[data-cookie-notice] button');
   if (await cookieConsent.isVisible()) await cookieConsent.click();
-  await page.getByRole("button", {name: "Slatebox - quickly add a node"}).focus();
+  await page.getByRole("button", {name: "Add to the slate"}).focus();
   const addText = page.getByRole("button", {name: "Add Text", exact: true});
   await expect(addText).toBeVisible();
   await addText.press("Enter");

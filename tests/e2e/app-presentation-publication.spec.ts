@@ -72,7 +72,7 @@ test('author reorders scenes, publishes an unlisted deck, and withdraws guest an
     const embedUrl = edge+'/embed/'+id
     const cookies = page.locator('[data-cookie-notice] button')
     if (await cookies.isVisible()) await cookies.click()
-    await page.getByRole('button',{name:'Slatebox - quickly add a node'}).hover()
+    await page.getByRole('button',{name:'Add to the slate'}).hover()
     await page.getByRole('button',{name:'Add Text',exact:true}).click()
     // Restated 2026-11-19: the note pane's text box is gone; a new text note opens its editor on the canvas.
     await expect(page.locator('.sb-inline-editor')).toBeVisible()

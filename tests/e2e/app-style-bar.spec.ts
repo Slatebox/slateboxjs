@@ -394,7 +394,7 @@ test.describe('phone', () => {
     try {
       id = await openSlate(page)
       await expect(page.getByRole('region', { name: 'Slate tools' }).getByRole('button', { name: 'Add' })).toBeVisible()
-      await expect(page.getByLabel(/quickly add a node/)).toHaveCount(0)
+      await expect(page.getByLabel(/^Add to the slate$/)).toHaveCount(0)
       await page.evaluate(() => { const v2 = (window as any).slate.v2; v2.selectNodes([v2.getAllNodes().find((n: any) => n.options.text === 'Welcome!')]) })
       const toolbar = bar(page)
       await expect(toolbar).toBeVisible()

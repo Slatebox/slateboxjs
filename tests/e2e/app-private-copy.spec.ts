@@ -37,7 +37,7 @@ test("independent copies of private and published slates start private for a fre
     if (await welcome.waitFor({ timeout: 2000 }).then(() => true, () => false)) await welcome.getByRole("button", { name: "OK" }).click();
     const consent = page.locator('[data-cookie-notice] button');
     if (await consent.isVisible()) await consent.click();
-    await page.getByRole("button", { name: "Slatebox - quickly add a node" }).focus();
+    await page.getByRole("button", { name: "Add to the slate" }).focus();
     await page.getByRole("button", { name: "Add Text", exact: true }).press("Enter");
     const note = "Observe how visitors use the exhibit";
     // Restated 2026-11-19: the note pane's text box is gone; a new text note opens its editor on the canvas.

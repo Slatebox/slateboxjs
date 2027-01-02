@@ -9,7 +9,7 @@ test("quick add opens under the pointer after the cookie notice is dismissed", a
   test.skip(!["localhost", "127.0.0.1", "test.slatebox.com"].includes(new URL(origin).hostname), "Creates a guest-owned test slate");
   await openGuestCanvas(page, origin);
   const accept = page.locator('[data-cookie-notice] button');
-  const trigger = page.getByRole("button", { name: "Slatebox - quickly add a node" });
+  const trigger = page.getByRole("button", { name: "Add to the slate" });
   await expect(accept).toBeVisible();
   // The launcher sits in the canvas's corner, clear of the Ask Slatebox panel beside it. With the
   // panel closed that corner is the window's, under the cookie notice.
