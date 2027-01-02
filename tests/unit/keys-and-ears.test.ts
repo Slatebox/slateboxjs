@@ -233,3 +233,12 @@ describe("the focus is never lost", () => {
     expect([texts(slate).length, focus(slate)]).toEqual([5, "canvas"]);
   });
 });
+
+describe("what a note, its words and its lines say they are", () => {
+  it("the field a note's words are typed in is a text field with a name", async () => {
+    const { slate } = await make();
+    slate.nodes.one("n1").editor.startInline();
+    const field = document.querySelector(".sb-inline-editor")!;
+    expect(["role", "aria-label", "aria-multiline"].map((name) => field.getAttribute(name))).toEqual(["textbox", "Words of the note", "true"]);
+  });
+});

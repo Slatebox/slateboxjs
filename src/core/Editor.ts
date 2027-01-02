@@ -193,7 +193,7 @@ export class Editor {
     // an IME composition, a paste or a drop) is the answer, never added after them.
     const placeholder = options.text === undefined ? inlinePlaceholderOf(node) : null;
     const div = document.createElement("div");
-    div.setAttribute("contenteditable", "true");
+    for (const [name, value] of Object.entries({ contenteditable: "true", role: "textbox", "aria-multiline": "true", "aria-label": "Words of the note" })) div.setAttribute(name, value);
     div.className = "sb-inline-editor";
     const { fontFamily, fontSize, fontColor } = this.get();
     const words = placeholder ? "" : node.options.text || "";
