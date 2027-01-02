@@ -236,6 +236,18 @@ describe("a note chosen after the focus came is the one Enter writes in", () => 
     expect(writing(slate)).toEqual(["Approve it"]);
   });
 
+  it("let go for another note and chosen again: a choice too, with no moment where nothing was chosen", async () => {
+    const { slate } = await make();
+    slate.selectNodes([slate.nodes.one("n2")], false);
+    group(slate, "n0").focus();
+    for (const id of ["n1", "n2"]) {
+      slate.selectNodes([slate.nodes.one(id)], false);
+      await heard();
+    }
+    press(group(slate, "n0"), "Enter");
+    expect(writing(slate)).toEqual(["Approve it"]);
+  });
+
   it("the window left and come back to doesn't make the focus newer", async () => {
     const { slate } = await make();
     const on = group(slate, "n0");
@@ -361,6 +373,17 @@ describe("the focus is never lost", () => {
     field.remove();
     after();
     expect(focus(slate)).toBe("page");
+  });
+
+  it("a tool on the canvas that goes while several notes are selected: the canvas, not one of them", async () => {
+    const { slate } = await make();
+    slate.selectNodes([slate.nodes.one("n1"), slate.nodes.one("n2")], false);
+    const tool = slate.element.appendChild(document.createElement("button"));
+    tool.focus();
+    const after = slate.holdFocus();
+    tool.remove();
+    after();
+    expect(focus(slate)).toBe("canvas");
   });
 
   it("the place of a note that went is used once", async () => {
@@ -520,6 +543,31 @@ describe("a line from note to note, by keyboard", () => {
     expect(lines(one.slate)).toEqual(["n0>n2"]);
   });
 
+  it("Tab is the browser's while the line is drawn: on to the next note, not to the ends of a line the note has", async () => {
+    const one = await make();
+    const { slate } = one;
+    slate.nodes.one("n0").relationships.addAssociation(slate.nodes.one("n1"));
+    await heard();
+    const ends = (slate.nodes.one("n0").focusFirstConnectionHandle = vi.fn(() => true));
+    void drawing(one);
+    await heard();
+    expect(slate.isDrawingLine()).toBe(true);
+    group(slate, "n0").focus();
+    expect(press("Tab").defaultPrevented).toBe(false);
+    expect(ends).not.toHaveBeenCalled();
+  });
+
+  it("a field on the canvas keeps its Enter and its space", async () => {
+    const one = await make();
+    void drawing(one);
+    await heard();
+    const field = one.slate.element.appendChild(document.createElement("input"));
+    field.focus();
+    for (const key of ["Enter", " "]) expect(press(key).defaultPrevented).toBe(false);
+    expect(one.slate.isDrawingLine()).toBe(true);
+    field.remove();
+  });
+
   it("Enter with the focus on the canvas, or on a button beside it, makes nothing; the button keeps its key", async () => {
     const one = await make();
     const result = drawing(one);
@@ -567,6 +615,19 @@ describe("a selected note", () => {
     expect(pressed(slate)).toEqual(["new true"]);
     const picture = slate.svg({});
     expect([picture.includes("<svg"), picture.includes("aria-pressed"), pressed(slate)]).toEqual([true, false, ["new true"]]);
+  });
+
+  it("one selected long before it is drawn says so once it is", async () => {
+    const { slate } = await make();
+    const now = slate.getViewportAsync.bind(slate);
+    slate.getViewportAsync = async () => { await new Promise((done) => setTimeout(done, 30)); return now(); };
+    const node = slate.addNode({ id: "late", text: "Late", x: 0, y: 400, width: 160, height: 80 });
+    slate.selectNodes([node], false);
+    await new Promise((done) => setTimeout(done, 0));
+    expect(Boolean(node.svgGroup)).toBe(false);
+    await node.ready;
+    await new Promise((done) => setTimeout(done, 20));
+    expect(pressed(slate)).toEqual(["late true"]);
   });
 
   it("a picture's lines say nothing of readers either: the file is as it was", async () => {

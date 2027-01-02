@@ -190,7 +190,7 @@ export class Keyboard {
         break;
 
       case "?":
-        void import("./keysAndEars").then((m) => m.sayKeys(this.slate)).catch(() => {});
+        void import("./keys").then((m) => m.sayKeys(this.slate)).catch(() => {});
         break;
 
       case "F2":
