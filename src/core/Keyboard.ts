@@ -116,15 +116,17 @@ export class Keyboard {
     if (isMod && !e.altKey) {
       const letter = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : e.code === "KeyZ" ? "z" : e.code === "KeyY" ? "y" : "";
       if (letter === "z") {
-        if (e.shiftKey) this.redo(e);
-        else this.undo(e);
+        this.history(e, e.shiftKey ? "redo" : "undo");
         return;
       }
       if (letter === "y" && !e.shiftKey) {
-        this.redo(e);
+        this.history(e, "redo");
         return;
       }
     }
+
+    const withMod = ({ a: "selectAll", c: "copySelected", v: "pasteClipboard", d: "duplicateSelected" } as const)[e.key as "a"];
+    if (isMod && withMod) return this[withMod](e);
 
     switch (e.key) {
       case "Delete":
@@ -132,52 +134,17 @@ export class Keyboard {
         this.deleteSelected(e);
         break;
 
-      case "a":
-        if (isMod) {
-          this.selectAll(e);
-        }
-        break;
-
-      case "c":
-        if (isMod) {
-          this.copySelected(e);
-        }
-        break;
-
-      case "v":
-        if (isMod) {
-          this.pasteClipboard(e);
-        }
-        break;
-
-      case "d":
-        if (isMod) {
-          this.duplicateSelected(e);
-        }
-        break;
-
       case "g":
       case "G":
         if (isMod) {
           e.preventDefault();
-          if (e.shiftKey) {
-            this.slate.ungroupNodes?.();
-          } else {
-            this.slate.groupNodes?.();
-          }
+          this.slate[e.shiftKey ? "ungroupNodes" : "groupNodes"]?.();
         }
         break;
 
       case "]":
-        if (isMod) {
-          this.bringToFront(e);
-        }
-        break;
-
       case "[":
-        if (isMod) {
-          this.sendToBack(e);
-        }
+        if (isMod) this.toLayer(e, e.key === "]" ? "toFront" : "toBack");
         break;
 
       case "Escape":
@@ -293,16 +260,10 @@ export class Keyboard {
     }
   }
 
-  private undo(e: KeyboardEvent): void {
+  private history(e: KeyboardEvent, step: "undo" | "redo"): void {
     e.preventDefault();
-    if (typeof this.slate.undo === "function") this.slate.undo();
-    else this.slate.undoRedo?.undo();
-  }
-
-  private redo(e: KeyboardEvent): void {
-    e.preventDefault();
-    if (typeof this.slate.redo === "function") this.slate.redo();
-    else this.slate.undoRedo?.redo();
+    const { slate } = this;
+    (typeof slate[step] === "function" ? slate : slate.undoRedo)?.[step]();
   }
 
   private selectAll(e: KeyboardEvent): void {
@@ -387,11 +348,16 @@ export class Keyboard {
     return edges;
   }
 
-  /** Ctrl/Cmd+C — copy the selected nodes to the internal clipboard. */
-  private copySelected(e: KeyboardEvent): void {
-    const selected = this.withParts((this.slate.getSelectedNodes?.() || []).filter(
+  /** The selected notes that may be copied, with the notes on the pages among them. */
+  private toCopy(): any[] {
+    return this.withParts((this.slate.getSelectedNodes?.() || []).filter(
       (n: any) => this.caps(n).canDuplicate !== false
     ));
+  }
+
+  /** Ctrl/Cmd+C — copy the selected nodes to the internal clipboard. */
+  private copySelected(e: KeyboardEvent): void {
+    const selected = this.toCopy();
     if (selected.length === 0) return;
     e.preventDefault();
     this.clipboard = selected.map((n: any) => this.snapshotNode(n));
@@ -409,28 +375,18 @@ export class Keyboard {
     this.createCopies(this.clipboard, 20 * this.pasteCount, this.clipboardEdges);
   }
 
-  /** Ctrl/Cmd+] — bring the selected node(s) to the front of the z-order. */
-  private bringToFront(e: KeyboardEvent): void {
+  /** Ctrl/Cmd+] and Ctrl/Cmd+[ — bring the selected node(s) to the front of the z-order, or send them to the back. */
+  private toLayer(e: KeyboardEvent, way: "toFront" | "toBack"): void {
     const selected = (this.slate.getSelectedNodes?.() || []).filter((n: any) => !this.governed(n));
     if (selected.length === 0) return;
     e.preventDefault();
-    // node.toFront() broadcasts onNodeToFront, so it persists + syncs to collab.
-    for (const node of selected) node.toFront?.();
-  }
-
-  /** Ctrl/Cmd+[ — send the selected node(s) to the back of the z-order. */
-  private sendToBack(e: KeyboardEvent): void {
-    const selected = (this.slate.getSelectedNodes?.() || []).filter((n: any) => !this.governed(n));
-    if (selected.length === 0) return;
-    e.preventDefault();
-    for (const node of selected) node.toBack?.();
+    // Both broadcast, so they persist + sync to collab.
+    for (const node of selected) node[way]?.();
   }
 
   /** Ctrl/Cmd+D — duplicate the current selection in place (offset). */
   private duplicateSelected(e: KeyboardEvent): void {
-    const selected = this.withParts((this.slate.getSelectedNodes?.() || []).filter(
-      (n: any) => this.caps(n).canDuplicate !== false
-    ));
+    const selected = this.toCopy();
     if (selected.length === 0) return;
     e.preventDefault();
     const snaps = selected.map((n: any) => this.snapshotNode(n));
@@ -460,12 +416,8 @@ export class Keyboard {
     // A governed note moves only through its host's policy, never by nudging.
     // A locked note, or one its host holds still, is not nudged either (Slate.mayMove).
     const selected = this.withParts(this.slate.getSelectedNodes().filter((n: any) => !this.governed(n) && this.slate.mayMove?.(n) !== false));
-    if (selected.length === 0) {
-      e.preventDefault();
-      return;
-    }
-
     e.preventDefault();
+    if (selected.length === 0) return;
     // Where a burst of nudges began: a nudge that ends on a host's drop zone (a
     // workshop's lane) is a drop there, and a refused one goes back to this place.
     if (!this.nudgeTimer) this.nudgeFrom = new Map(selected.map((n: any) => [n, { x: n.options.x || 0, y: n.options.y || 0 }]));
