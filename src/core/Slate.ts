@@ -2375,6 +2375,9 @@ export class Slate {
   /** The selection changed; tell the listeners once the change has settled. */
   private selectionChanged(): void {
     this.scheduleSelectionFrame();
+    const chosen = new Set<Element | undefined>(this.selectedNodes.map((n) => n.svgGroup?.node));
+    this.canvas?.node?.querySelectorAll?.("[data-node-id][aria-pressed]").forEach((el: Element) => chosen.has(el) || el.removeAttribute("aria-pressed"));
+    chosen.forEach((el) => el?.setAttribute?.("aria-pressed", "true"));
     if (this._selectionNoticeQueued || this._selectionListeners.length === 0) return;
     this._selectionNoticeQueued = true;
     queueMicrotask(() => {
@@ -2810,8 +2813,9 @@ export class Slate {
     });
 
     // Clear the selection array
-    if (this.selectedNodes.length) this.selectionChanged();
+    const some = this.selectedNodes.length > 0;
     this.selectedNodes = [];
+    if (some) this.selectionChanged();
 
     // Disable all resize/rotate controls and connection handles - CENTRALIZED CONTROL
     this.updateSelectionResizeRotate();
@@ -3251,8 +3255,9 @@ export class Slate {
   public refreshGovernance(): void {
     this.nodes?.allNodes.forEach((node: any) => node.applyGovernance?.());
     const selectable = this.selectedNodes.filter((n) => this.capabilitiesOf(n).canSelect);
-    if (selectable.length !== this.selectedNodes.length) this.selectionChanged();
+    const fewer = selectable.length !== this.selectedNodes.length;
     this.selectedNodes = selectable;
+    if (fewer) this.selectionChanged();
     if (this.selectedNodes.length) this.updateSelectionResizeRotate();
   }
 

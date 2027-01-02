@@ -264,3 +264,30 @@ describe("a line", () => {
     expect([heardEnds(), tabs()]).toEqual([[], 0]);
   });
 });
+
+describe("a selected note", () => {
+  const pressed = (slate: any) => [...slate.canvas.node.querySelectorAll("[data-node-id][aria-pressed]")].map((el: any) => `${el.getAttribute("data-node-id")} ${el.getAttribute("aria-pressed")}`);
+
+  it("says so, as long as it is selected", async () => {
+    const { slate } = await make();
+    expect(pressed(slate)).toEqual([]);
+    slate.selectNodes([slate.nodes.one("n1")], false);
+    expect(pressed(slate)).toEqual(["n1 true"]);
+    slate.selectNodes([slate.nodes.one("n2")], true);
+    expect(pressed(slate)).toEqual(["n1 true", "n2 true"]);
+    slate.deselectNode(slate.nodes.one("n1"));
+    expect(pressed(slate)).toEqual(["n2 true"]);
+    slate.clearSelection();
+    expect(pressed(slate)).toEqual([]);
+  });
+
+  it("one selected as it comes says so too, and a picture of the slate doesn't", async () => {
+    const { slate } = await make();
+    const node = slate.addNode({ id: "new", text: "New", x: 0, y: 400, width: 160, height: 80 });
+    slate.selectNodes([node], false);
+    await node.ready;
+    expect(pressed(slate)).toEqual(["new true"]);
+    const picture = slate.svg({});
+    expect([picture.includes("<svg"), picture.includes("aria-pressed"), pressed(slate)]).toEqual([true, false, ["new true"]]);
+  });
+});

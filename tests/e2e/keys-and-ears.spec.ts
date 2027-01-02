@@ -75,3 +75,25 @@ test("after a delete, Tab and Shift+Tab go on from where the note was", async ({
   await page.keyboard.press("Shift+Tab");
   expect(await where(page)).toBe("a");
 });
+
+test("the tree a screen reader is given: no nameless drawings, a pressed note, a named field", async ({ page }) => {
+  await page.evaluate(async () => {
+    const s = (window as any).slate;
+    for (let i = 0; i < 5; i += 1) await s.addNode({ id: `m${i}`, text: `m${i}`, x: 150 + i * 200, y: 420, width: 120, height: 80 }).ready;
+    const ids = ["a", "b", "c", "m0", "m1", "m2", "m3", "m4"];
+    ids.slice(1).forEach((id, i) => s.getNode(ids[i]).relationships.addAssociation(s.getNode(id)));
+    s.clearSelection();
+  });
+  await page.waitForTimeout(600);
+  const cdp = await page.context().newCDPSession(page);
+  const tree = async () => ((await cdp.send("Accessibility.getFullAXTree" as any)) as any).nodes.filter((n: any) => !n.ignored)
+    .map((n: any) => ({ role: n.role?.value, name: n.name?.value ?? "", pressed: n.properties?.find((p: any) => p.name === "pressed")?.value.value }));
+  const nameless = (await tree()).filter((n: any) => /^graphics|^image$|^img$/i.test(n.role) && !n.name);
+  expect(nameless).toEqual([]);
+  await page.evaluate(() => (window as any).slate.getNode("b").svgGroup.node.focus());
+  await page.keyboard.press("Enter");
+  expect((await tree()).filter((n: any) => n.pressed === "true").map((n: any) => n.name)).toEqual(["b"]);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(200);
+  expect((await tree()).filter((n: any) => n.role === "textbox").map((n: any) => n.name)).toEqual(["Words of the note"]);
+});
