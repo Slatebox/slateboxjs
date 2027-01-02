@@ -193,7 +193,7 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
   const slim = !studio && width < 390 && width - 166
   parts.push({ name: 'lane-' + line, x: 8, y: 4, width: slim || Math.min(r(360), width - 16), height: nameH - 8, text: board.lanes[0].label, fill: 'transparent', lineWidth: 0, fontSize: r(15) })
   // In learn mode the counter's pill keeps the board's right edge (partNotes fits a pill to its words).
-  parts.push({ name: 'caption-' + line, x: width - (slim ? 150 : 220), y: 4, width: slim ? 142 : 212, height: nameH - 8, text: axisRules.caption(board, line), fill: 'transparent', lineWidth: 0, fontSize: r(14), ...(t > 1 && { textXAlign: 'right' as const }) })
+  parts.push({ name: 'caption-' + line, x: slim ? width - 150 : width - 220, y: 4, width: slim ? 142 : 212, height: nameH - 8, text: axisRules.caption(board, line), fill: 'transparent', lineWidth: 0, fontSize: r(14), ...(t > 1 && { textXAlign: 'right' as const }) })
   // A card that stands on one value, on the line or waiting for it: a marker, or a chip.
   const boxW = marker?.width ?? chipW, boxH = marker?.height ?? chipH
   const face = { fontSize: marker?.font ?? chipFont, ...(marker && { marker: true, textYAlign: 'middle' as const }) }
