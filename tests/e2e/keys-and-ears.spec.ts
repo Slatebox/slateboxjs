@@ -1,0 +1,49 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// The canvas by keyboard in a real browser: which note a key acts on, and where the focus is.
+
+const where = (page: Page) => page.evaluate(() => {
+  const at = document.activeElement as Element, slate = (window as any).slate;
+  if (at === document.body) return "page";
+  if (at === slate.canvas.node) return "canvas";
+  return at.closest("[data-node-id]")?.getAttribute("data-node-id") ?? at.className;
+});
+const state = (page: Page) => page.evaluate(() => {
+  const slate = (window as any).slate;
+  return {
+    chosen: slate.getSelectedNodes().map((n: any) => n.id),
+    writing: slate.getAllNodes().filter((n: any) => n.editor?.isInlineEditing?.()).map((n: any) => n.id),
+  };
+});
+const clickNote = async (page: Page, id: string) => {
+  const box = (await page.locator(`[data-node-id="${id}"]`).first().boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(500);
+};
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/test.html");
+  await page.waitForFunction(() => (window as any).SlateboxJS);
+  await page.evaluate(async () => {
+    const s = (window as any).SlateboxJS("#app", { viewPort: { originalWidth: 1200, originalHeight: 800 } });
+    (window as any).slate = s;
+    for (const [i, id] of ["a", "b", "c"].entries()) await s.addNode({ id, text: id, x: 150 + i * 220, y: 200, width: 120, height: 80 }).ready;
+    s.undoRedo.forceSnapshot();
+  });
+  await page.waitForTimeout(400);
+});
+
+test("Enter acts on the note with the focus, and on the note just clicked", async ({ page }) => {
+  await page.evaluate(() => (window as any).slate.getNode("a").svgGroup.node.focus());
+  await page.keyboard.press("Enter");
+  expect(await state(page)).toEqual({ chosen: ["a"], writing: [] });
+  await page.evaluate(() => (window as any).slate.getNode("b").svgGroup.node.focus());
+  await page.keyboard.press("Enter");
+  expect(await state(page)).toEqual({ chosen: ["b"], writing: [] });
+  // the mouse chooses another: Enter is for that one, wherever the keyboard was
+  await clickNote(page, "c");
+  expect((await state(page)).chosen).toEqual(["c"]);
+  expect(await where(page)).not.toBe("b");
+  await page.keyboard.press("Enter");
+  expect(await state(page)).toEqual({ chosen: ["c"], writing: ["c"] });
+});

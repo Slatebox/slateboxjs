@@ -216,6 +216,11 @@ export class Keyboard {
       case "Enter":
         // A held connector activation can continue repeating after focus moves to its child.
         if (e.repeat && target.matches("[data-node-id]")) break;
+        // The focus is on a note that isn't selected: Enter is that note's, as Space is.
+        if (this.onAnotherNote(target)) {
+          this.selectFocused(e);
+          break;
+        }
         // A selected group: Enter goes into it. If exactly one node is selected, Enter begins inline text
         // editing (Miro parity); otherwise fall back to selecting the focused node.
         if (this.enterSelectedGroup(e) || this.startInlineEditSelected(e)) break;
@@ -550,6 +555,13 @@ export class Keyboard {
         nodes[nextIdx].svgGroup?.node?.focus();
       }
     }
+  }
+
+  /** Whether the keys come from a note while others are selected and it isn't. */
+  private onAnotherNote(target: Element): boolean {
+    const id = target.closest?.("[data-node-id]")?.getAttribute("data-node-id");
+    const selected: any[] = this.slate.getSelectedNodes?.() ?? [];
+    return !!id && selected.length > 0 && !selected.some((node) => node.id === id);
   }
 
   private selectFocused(e: KeyboardEvent): void {

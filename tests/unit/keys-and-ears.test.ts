@@ -92,3 +92,48 @@ describe("what is announced", () => {
     expect(said).toEqual([]);
   });
 });
+
+const press = (el: Element, key: string) => el.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+const group = (slate: any, id: string) => slate.nodes.one(id).svgGroup.node as SVGGElement;
+const chosen = (slate: any) => slate.getSelectedNodes().map((n: any) => n.options.text);
+const writing = (slate: any) => slate.nodes.allNodes.filter((n: any) => n.editor?.isInlineEditing?.()).map((n: any) => n.options.text);
+
+describe("Enter acts on the note that has the focus", () => {
+  it("one note selected, the focus on another: Enter selects the other, and writes in it when pressed again", async () => {
+    const { slate } = await make();
+    slate.selectNodes([slate.nodes.one("n2")], false);
+    group(slate, "n0").focus();
+    press(group(slate, "n0"), "Enter");
+    expect([chosen(slate), writing(slate)]).toEqual([["Request arrives"], []]);
+    press(group(slate, "n0"), "Enter");
+    expect(writing(slate)).toEqual(["Request arrives"]);
+  });
+
+  it("a whole group selected, the focus on a note outside it: Enter selects that note", async () => {
+    const { slate } = await make();
+    const two = [slate.nodes.one("n2"), slate.nodes.one("n3")];
+    for (const node of two) node.options.groupId = "g";
+    slate.selectNodes(two, false);
+    group(slate, "n0").focus();
+    press(group(slate, "n0"), "Enter");
+    expect([chosen(slate), slate.getEnteredGroupId()]).toEqual([["Request arrives"], null]);
+  });
+
+  it("as before with the focus on the canvas: Enter writes in the selected note", async () => {
+    const { slate } = await make();
+    slate.selectNodes([slate.nodes.one("n2")], false);
+    slate.canvas.node.focus();
+    press(slate.canvas.node, "Enter");
+    expect(writing(slate)).toEqual(["Approve it"]);
+  });
+
+  it("as before with the focus on one of a selected group: Enter goes into the group", async () => {
+    const { slate } = await make();
+    const two = [slate.nodes.one("n2"), slate.nodes.one("n3")];
+    for (const node of two) node.options.groupId = "g";
+    slate.selectNodes(two, false);
+    group(slate, "n3").focus();
+    press(group(slate, "n3"), "Enter");
+    expect(slate.getEnteredGroupId()).toBe("g");
+  });
+});
