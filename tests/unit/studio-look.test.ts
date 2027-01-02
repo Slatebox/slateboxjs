@@ -8,6 +8,7 @@ import { kitFor, partNotes } from '../../src/boards'
 import { workshopStyle } from '../../src/boards/still'
 import * as model from '../../src/workshops/model'
 import { axisLayout, paintAxis } from '../../src/boards/axisKit'
+import { axisTicks } from '../../src/workshops/axis'
 import '../../src/boards/nest'
 import '../../src/boards/grid'
 import '../../src/boards/axis'
@@ -316,7 +317,7 @@ describe('the studio look on a line (a timeline, an estimate, a spectrum)', () =
       if (tray) expect(line.y + line.height).toBeLessThanOrEqual(tray.y)
     }
   })
-  it('its values never run into each other, are evenly spaced, and a board without the mark writes them all', () => {
+  it('its values never run into each other, are evenly spaced, and a wide board without the mark writes them all', () => {
     const said = (board: Workshop, layout: object) =>
       (paintAxis(board, { layout } as never) as unknown as { role?: string; x: number; text: string; size: number }[]).filter(shape => shape.role === 'axis-tick')
     for (const id of lines) for (const layout of [{ narrow: true, width: 390 }, { narrow: true, width: 320 }, {}]) {
@@ -326,7 +327,18 @@ describe('the studio look on a line (a timeline, an estimate, a spectrum)', () =
       const steps = now.slice(1).map((tick, i) => Math.round(tick.x - now[i].x))
       expect(Math.max(...steps) - Math.min(...steps)).toBeLessThanOrEqual(1)
     }
-    expect(said(preset('timeline'), { narrow: true, width: 390 }).length).toBe(11)
+    expect(said(preset('timeline'), {}).length).toBe(11)
+  })
+  it('on a phone that holds without the mark too, in a lesson as well, and every mark of the line stays', () => {
+    const year = (n: number) => validateWorkshop({ ...preset('timeline'), axis: { scale: 'linear', min: 2024 * 12, max: 2024 * 12 + n - 1, unit: 'month', tick: 1, mode: 'place' } } as unknown as Workshop)
+    const shapes = (board: Workshop, layout: object) => paintAxis(board, { layout } as never) as unknown as { t: string; role?: string; x: number; x1: number; x2: number; text: string; size: number }[]
+    for (const board of [...lines.map(preset), year(12), year(9), year(8)]) for (const width of [390, 320]) for (const lesson of [false, true]) {
+      const layout = { narrow: true, width, lesson }, now = shapes(board, layout).filter(shape => shape.role === 'axis-tick')
+      expect(now.length).toBeGreaterThan(1)
+      now.slice(1).forEach((tick, i) => expect(tick.x - now[i].x, `${now[i].text} and ${tick.text} at ${width}`).toBeGreaterThan((chromeTextWidth(tick.text, tick.size, false) + chromeTextWidth(now[i].text, tick.size, false)) / 2))
+      const marks = shapes(board, layout).filter(shape => shape.t === 'line' && shape.x1 === shape.x2 && !shape.role).length
+      expect(marks).toBeGreaterThanOrEqual(axisTicks(board).length)
+    }
   })
   it('a lesson is laid out as before', () => {
     for (const id of lines) expect(JSON.stringify(axisLayout(made(preset(id)), { lesson: true } as never))).toBe(JSON.stringify(axisLayout(preset(id), { lesson: true } as never)))
