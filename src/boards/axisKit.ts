@@ -547,8 +547,7 @@ export const axisKit: WorkshopBoardKit = {
     const m = /^handle-(lo|hi|dec|inc)-(.+)$/.exec(handleId)
     if (!m) return null
     if (m[1] === 'lo' || m[1] === 'hi') return rangeGrip(board, m[1], m[2], grab, layout)
-    const step = stepper(board, m[1] === 'dec' ? -1 : 1, m[2])
-    return step ? () => step() : null
+    return stepper(board, m[1] === 'dec' ? -1 : 1, m[2])
   },
   keyEdit,
   cardKeys: 'Left and Right move it along the line, Shift for ten steps; Up and Down change its row; Escape takes it back to the tray.',
