@@ -398,6 +398,15 @@ describe("the focus is never lost", () => {
     expect(focus(slate)).toBe("canvas"); // (the browser's own Tab from here, which jsdom has not)
   });
 
+  it("Shift+Tab goes back from there, to the note before the one that went", async () => {
+    const { slate } = await make();
+    group(slate, "n2").focus();
+    slate.removeNode("n2");
+    expect(focus(slate)).toBe("canvas");
+    press(slate.canvas.node, "Tab", { shiftKey: true });
+    expect(focus(slate)).toBe("n1");
+  });
+
   it("a note deleted long ago doesn't call it back", async () => {
     const { slate } = await make();
     group(slate, "n4").focus();
