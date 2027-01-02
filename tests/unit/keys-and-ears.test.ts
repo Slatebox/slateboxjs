@@ -642,6 +642,14 @@ describe("a selected note", () => {
     expect([picture.includes("<svg"), picture.includes("aria-pressed"), pressed(slate)]).toEqual([true, false, ["new true"]]);
   });
 
+  it("what a host describes a note with for a reader (aria-description) is in no picture, and stays on the slate", async () => {
+    const { slate } = await make();
+    const before = slate.svg({});
+    group(slate, "n0").setAttribute("aria-description", "leads to Check reply");
+    expect(slate.svg({})).toBe(before);
+    expect(group(slate, "n0").getAttribute("aria-description")).toBe("leads to Check reply");
+  });
+
   it("one selected long before it is drawn says so once it is", async () => {
     const { slate } = await make();
     const now = slate.getViewportAsync.bind(slate);

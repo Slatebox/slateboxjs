@@ -334,7 +334,7 @@ function drawExport(
 
     // Notes the view cull set aside (core/viewCull.ts) are part of the slate: the copy shows them. A hole's dashed
     // edge (core/solidMark.ts) is for the screen: the copy does not have it, nor what only a screen reader is told.
-    for (const mark of [CULLED, SOLID_ATTR, "aria-pressed"]) svgNode.querySelectorAll(`[${mark}]`).forEach((el) => el.removeAttribute(mark));
+    for (const mark of [CULLED, SOLID_ATTR, "aria-pressed", "aria-description"]) svgNode.querySelectorAll(`[${mark}]`).forEach((el) => el.removeAttribute(mark));
 
     for (const sel of removeSelectors) {
       const elements = svgNode.querySelectorAll(sel);
