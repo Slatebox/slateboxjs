@@ -16,6 +16,7 @@
 
 import { debugLog } from "./debugLog";
 import { v2NodeToV1 } from "./compat";
+import { tabFromLeft } from "./keepFocus";
 
 export interface KeyboardOptions {
   enabled?: boolean;
@@ -233,6 +234,10 @@ export class Keyboard {
         break;
 
       case "Tab":
+        if (tabFromLeft(this.slate, e.shiftKey)) {
+          e.preventDefault();
+          break;
+        }
         if (!e.shiftKey) {
           const source = this.slate.getSelectedNodes()[0];
           if (source?.svgGroup.node === target && source.focusFirstConnectionHandle()) e.preventDefault();

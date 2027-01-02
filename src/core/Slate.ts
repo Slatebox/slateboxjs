@@ -82,6 +82,7 @@ import {
   type WorldPoint,
 } from "./DragPolicy";
 import { hearIn } from "./hearIn";
+import { holdFocus, type FocusLeft } from "./keepFocus";
 
 
 /** Whether a note is an infographic's page: role backdrop, or role background with part page/backdrop or page/glow; or a design's page. */
@@ -520,6 +521,8 @@ export class Slate {
   private _liveRegion: HTMLElement | null = null; // Hidden aria-live region for screen readers
   private _announcementsHeld = 0; // >0 while a caller is batching its own announcement
   private _tick = 0; // counts what happened: announcements and notes added
+  /** Where the keyboard was when its note went (core/keepFocus.ts). */
+  public focusLeft: FocusLeft | null = null;
   private _saidAt = 0; // the tick of what was announced last
   private _resizeObserver: ResizeObserver | null = null;
   /** Hosts that govern some notes (see DragPolicy.ts). Empty on an ordinary slate. */
@@ -1563,6 +1566,7 @@ export class Slate {
     if (node && !this.capabilitiesOf(node).canDelete) return false;
     const text = node?.options?.text || "(unnamed)";
     const isComment = !!node?.options?.isComment;
+    const keepFocus = holdFocus(this); // (its rotate knob goes before the note does)
     // If the node is currently SELECTED, tear down its svg.select resize/rotate overlay
     // (selection box + handles) BEFORE removing it — those handles live in a separate
     // overlay and select(false) needs the element to still exist, or deleting a selected
@@ -1579,6 +1583,7 @@ export class Slate {
       this.selectionChanged();
     }
     const result = this.nodes.remove(id);
+    keepFocus();
     // Notify BirdsEye of the removed node
     this.notifyNodeChanged();
     this.announce(`Node removed: ${text}`);

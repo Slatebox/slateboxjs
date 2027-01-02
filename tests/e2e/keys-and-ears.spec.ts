@@ -47,3 +47,31 @@ test("Enter acts on the note with the focus, and on the note just clicked", asyn
   await page.keyboard.press("Enter");
   expect(await state(page)).toEqual({ chosen: ["c"], writing: ["c"] });
 });
+
+test("Delete, Undo and Redo by keyboard never lose the focus", async ({ page }) => {
+  await page.evaluate(() => (window as any).slate.getNode("b").svgGroup.node.focus());
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Delete");
+  await page.waitForTimeout(800);
+  expect(await where(page)).toBe("canvas");
+  await page.keyboard.press("Control+z");
+  await page.waitForTimeout(800);
+  expect(await where(page)).toBe("b");
+  await page.keyboard.press("Control+Shift+z");
+  await page.waitForTimeout(800);
+  expect(await where(page)).toBe("canvas");
+});
+
+test("after a delete, Tab and Shift+Tab go on from where the note was", async ({ page }) => {
+  await page.evaluate(() => (window as any).slate.getNode("b").svgGroup.node.focus());
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Delete");
+  await page.waitForTimeout(300);
+  await page.keyboard.press("Tab");
+  expect(await where(page)).toBe("c");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Delete");
+  await page.waitForTimeout(300);
+  await page.keyboard.press("Shift+Tab");
+  expect(await where(page)).toBe("a");
+});

@@ -137,3 +137,99 @@ describe("Enter acts on the note that has the focus", () => {
     expect(slate.getEnteredGroupId()).toBe("g");
   });
 });
+
+/** Where the focus is: "page", "canvas", a note's id, or "writing in" one. */
+const focus = (slate: any) => {
+  const at = document.activeElement as Element;
+  if (at === document.body) return "page";
+  if (at === slate.canvas.node) return "canvas";
+  const writer = slate.nodes.allNodes.find((n: any) => n.editor?.isInlineEditing?.());
+  if (writer && at.matches(".sb-inline-editor")) return `writing in ${writer.id}`;
+  return at.closest("[data-node-id]")?.getAttribute("data-node-id") ?? at.tagName;
+};
+
+describe("the focus is never lost", () => {
+  it("Delete leaves it on the canvas; Undo brings it back to the note, Redo to the canvas again", async () => {
+    const { slate } = await make();
+    const node = slate.nodes.one("n4");
+    slate.selectNodes([node], false);
+    group(slate, "n4").focus();
+    press(group(slate, "n4"), "Delete");
+    expect([texts(slate).includes("Archive"), focus(slate)]).toEqual([false, "canvas"]);
+    slate.undoRedo.forceSnapshot();
+    await undo(slate);
+    expect([texts(slate).includes("Archive"), focus(slate)]).toEqual([true, "n4"]);
+    await undo(slate, "redo");
+    expect([texts(slate).includes("Archive"), focus(slate)]).toEqual([false, "canvas"]);
+  });
+
+  it("Undo of another note's change leaves it on the note it was on", async () => {
+    const { slate } = await make();
+    slate.removeNode("n4");
+    slate.undoRedo.forceSnapshot();
+    group(slate, "n1").focus();
+    await undo(slate);
+    expect(focus(slate)).toBe("n1");
+  });
+
+  it("a colleague deletes the note it is on: the canvas; their Undo brings it back", async () => {
+    const { mine, theirs, settled } = await together();
+    group(theirs.slate, "n4").focus();
+    mine.slate.removeNode("n4");
+    mine.slate.undoRedo.forceSnapshot();
+    await settled();
+    expect(focus(theirs.slate)).toBe("canvas");
+    await undo(mine.slate);
+    await settled();
+    expect(focus(theirs.slate)).toBe("n4");
+  });
+
+  it("somebody writing in one note stays there while a colleague deletes another, and undoes that", async () => {
+    const { mine, theirs, settled } = await together();
+    theirs.slate.nodes.one("n1").editor.startInline();
+    const words = () => document.querySelector(".sb-inline-editor") as HTMLElement;
+    words().textContent = "Check the reply tw";
+    expect(focus(theirs.slate)).toBe("writing in n1");
+    mine.slate.removeNode("n4");
+    mine.slate.undoRedo.forceSnapshot();
+    await settled();
+    expect(focus(theirs.slate)).toBe("writing in n1");
+    await undo(mine.slate);
+    await settled();
+    expect([focus(theirs.slate), words().textContent]).toEqual(["writing in n1", "Check the reply tw"]);
+  });
+
+  it("a field beside the canvas keeps it, whatever is deleted or undone", async () => {
+    const { slate } = await make();
+    const field = document.body.appendChild(document.createElement("input"));
+    group(slate, "n4").focus();
+    field.focus();
+    slate.removeNode("n4");
+    slate.undoRedo.forceSnapshot();
+    expect(document.activeElement).toBe(field);
+    await undo(slate);
+    expect(document.activeElement).toBe(field);
+  });
+
+  it("with the focus on the page, as after a click, nothing takes it", async () => {
+    const { slate } = await make();
+    slate.removeNode("n4");
+    slate.undoRedo.forceSnapshot();
+    await undo(slate);
+    expect(focus(slate)).toBe("page");
+  });
+
+  it("a note deleted long ago doesn't call it back", async () => {
+    const { slate } = await make();
+    group(slate, "n4").focus();
+    slate.removeNode("n4");
+    slate.undoRedo.forceSnapshot();
+    group(slate, "n0").focus();
+    slate.removeNode("n3");
+    slate.undoRedo.forceSnapshot();
+    slate.canvas.node.focus();
+    await undo(slate);
+    await undo(slate);
+    expect([texts(slate).length, focus(slate)]).toEqual([5, "canvas"]);
+  });
+});
