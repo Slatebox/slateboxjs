@@ -339,7 +339,10 @@ describe("Keyboard", () => {
       mockSlate.announce = vi.fn();
       press("?", { shiftKey: true });
       expect(note.editor.startInline).not.toHaveBeenCalled();
-      expect(mockSlate.announce).toHaveBeenCalledWith("Keyboard shortcuts reference logged to console");
+      // (who listens hears the keys themselves, never of a console)
+      expect(mockSlate.announce).toHaveBeenCalledTimes(1);
+      expect(mockSlate.announce.mock.calls[0][0]).toMatch(/^Keys: Tab .*Enter .*Delete .*Z/);
+      expect(mockSlate.announce.mock.calls[0][0]).not.toMatch(/console/i);
       const reference = (console.log as any).mock.calls.map((call: any[]) => String(call[0])).join("\n");
       expect(reference).toContain("SlateboxJS Keyboard Shortcuts");
       expect(reference).not.toContain("F2");

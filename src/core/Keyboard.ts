@@ -206,7 +206,7 @@ export class Keyboard {
           "  Enter/Space — select focused node\n" +
           "  ? — show this help"
         );
-        this.slate.announce?.("Keyboard shortcuts reference logged to console");
+        this.slate.announce?.("Keys: Tab to the next note, Enter to select it and again to write in it, arrows to move it, Delete to remove it, Control or Command and Z to undo.");
         break;
 
       case "F2":
