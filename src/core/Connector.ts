@@ -314,6 +314,8 @@ export class Connector {
         connectableObj.setLineColor(connection.lineColor);
       }
       this.applyLineAppearance(connectableObj, connection);
+      // A line is a drawing without a name: a screen reader passes over it. Its label and its two ends stay.
+      for (const drawn of [connectableObj.connector, connectableObj.hitArea]) drawn?.node?.setAttribute?.("aria-hidden", "true");
       // Render the edge label (if this connection carries one), where along the line it says.
       connectableObj.labelAt = connection.labelPosition;
       connectableObj.labelFontSize = connection.labelFontSize;
@@ -819,7 +821,7 @@ export class Connector {
    * an end where it is or lets it follow again; the arrow keys slide a pinned
    * end round its note's edge; Delete removes the line; Escape leaves it.
    */
-  private describeHandles(connection: Connection, selected = true): void {
+  private describeHandles(connection: Connection): void {
     const con: any = connection.connectable;
     const text = (node: any) => {
       const t = String(node?.options?.text ?? "").replace(/\s+/g, " ").trim();
@@ -845,8 +847,9 @@ export class Connector {
             ? "Arrow keys move it along the edge; Enter lets it follow the note again. Drag it onto a note's middle to follow, onto empty canvas to leave it free."
             : "Enter pins it where it is; the arrow keys pin it and move it along the edge. Drag it onto a note's edge to pin it there, or onto empty canvas to leave it free.";
       el.setAttribute("role", "button");
-      el.setAttribute("tabindex", selected ? "0" : "-1");
+      el.setAttribute("tabindex", "0");
       el.setAttribute("aria-label", label);
+      el.removeAttribute("aria-hidden");
       let title = el.querySelector("title");
       if (!title) {
         title = document.createElementNS("http://www.w3.org/2000/svg", "title");
@@ -905,8 +908,14 @@ export class Connector {
         // Keep shown while selected (pinned) OR while a handle is mid-drag —
         // otherwise dragging an endpoint off the line hides it and breaks the
         // reconnect.
-        else if (!con._handlesPinned && !con._handlesDragging)
+        else if (!con._handlesPinned && !con._handlesDragging) {
           h.node.classList.remove("connector-handle--revealed");
+          // (and out of the keyboard's way: only a selected line's ends are in the tab order)
+          if (h.node.hasAttribute("tabindex")) {
+            h.node.setAttribute("tabindex", "-1");
+            h.node.setAttribute("aria-hidden", "true");
+          }
+        }
       });
     };
     // Exposed so selection (showLineCog) can pin and clearLineCog can release.

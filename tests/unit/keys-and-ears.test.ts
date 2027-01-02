@@ -242,3 +242,25 @@ describe("what a note, its words and its lines say they are", () => {
     expect(["role", "aria-label", "aria-multiline"].map((name) => field.getAttribute(name))).toEqual(["textbox", "Words of the note", "true"]);
   });
 });
+
+describe("a line", () => {
+  it("is a drawing for the eye only; its words stay, and its two ends have names while it is selected", async () => {
+    const { slate } = await make();
+    slate.nodes.one("n0").relationships.addAssociation(slate.nodes.one("n1"), { label: "yes" });
+    await heard();
+    const drawn = [...slate.canvas.node.querySelectorAll("[connectortype]")] as Element[];
+    expect(drawn.length).toBeGreaterThan(1);
+    expect(drawn.filter((el) => el.getAttribute("aria-hidden") !== "true")).toEqual([]);
+    const words = [...slate.canvas.node.querySelectorAll("text")].find((el: any) => el.textContent === "yes") as Element;
+    expect(words.closest("[aria-hidden]")).toBe(null);
+    const ends = [...slate.canvas.node.querySelectorAll(".connector-handle")] as Element[];
+    const heardEnds = () => ends.filter((el) => !el.closest("[aria-hidden]")).map((el) => el.getAttribute("aria-label"));
+    const tabs = () => ends.filter((el) => el.getAttribute("tabindex") === "0").length;
+    expect([ends.length, heardEnds(), tabs()]).toEqual([2, [], 0]);
+    slate.selectLine("n0", slate.nodes.one("n0").relationships.getAssociations()[0].id);
+    expect([heardEnds(), tabs()]).toEqual([["Start of the line: follows “Request arrives”", "End of the line: follows “Check reply”"], 2]);
+    slate.clearSelection();
+    slate.clearLineCog();
+    expect([heardEnds(), tabs()]).toEqual([[], 0]);
+  });
+});

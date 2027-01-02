@@ -102,6 +102,7 @@ function createHandle(con, isSource, position) {
       "fill-opacity": 0.001,
       stroke: "none",
       "pointer-events": "all",
+      "aria-hidden": "true", // until its line is selected, which also names it (Connector.describeHandles)
     })
     .addClass("connector-handle")
     .addClass(isSource ? "connector-handle-source" : "connector-handle-target");
