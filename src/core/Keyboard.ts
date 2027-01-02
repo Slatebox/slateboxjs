@@ -115,23 +115,37 @@ export class Keyboard {
     // another character, so the physical key is read only then.
     if (isMod && !e.altKey) {
       const letter = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : e.code === "KeyZ" ? "z" : e.code === "KeyY" ? "y" : "";
-      if (letter === "z") {
-        this.history(e, e.shiftKey ? "redo" : "undo");
-        return;
-      }
-      if (letter === "y" && !e.shiftKey) {
-        this.history(e, "redo");
-        return;
-      }
+      if (letter === "z" || (letter === "y" && !e.shiftKey)) return this.history(e, letter === "y" || e.shiftKey ? "redo" : "undo");
     }
-
-    const withMod = ({ a: "selectAll", c: "copySelected", v: "pasteClipboard", d: "duplicateSelected" } as const)[e.key as "a"];
-    if (isMod && withMod) return this[withMod](e);
 
     switch (e.key) {
       case "Delete":
       case "Backspace":
         this.deleteSelected(e);
+        break;
+
+      case "a":
+        if (isMod) {
+          this.selectAll(e);
+        }
+        break;
+
+      case "c":
+        if (isMod) {
+          this.copySelected(e);
+        }
+        break;
+
+      case "v":
+        if (isMod) {
+          this.pasteClipboard(e);
+        }
+        break;
+
+      case "d":
+        if (isMod) {
+          this.duplicateSelected(e);
+        }
         break;
 
       case "g":
@@ -292,9 +306,7 @@ export class Keyboard {
     // (Miro), and only a second Escape clears the selection.
     if (this.slate.getEnteredGroupId?.()) {
       this.slate.exitGroup?.();
-      return;
-    }
-    this.slate.clearSelection();
+    } else this.slate.clearSelection();
   }
 
   /**
@@ -348,16 +360,11 @@ export class Keyboard {
     return edges;
   }
 
-  /** The selected notes that may be copied, with the notes on the pages among them. */
-  private toCopy(): any[] {
-    return this.withParts((this.slate.getSelectedNodes?.() || []).filter(
-      (n: any) => this.caps(n).canDuplicate !== false
-    ));
-  }
-
   /** Ctrl/Cmd+C — copy the selected nodes to the internal clipboard. */
   private copySelected(e: KeyboardEvent): void {
-    const selected = this.toCopy();
+    const selected = this.withParts((this.slate.getSelectedNodes?.() || []).filter(
+      (n: any) => this.caps(n).canDuplicate !== false
+    ));
     if (selected.length === 0) return;
     e.preventDefault();
     this.clipboard = selected.map((n: any) => this.snapshotNode(n));
@@ -386,7 +393,9 @@ export class Keyboard {
 
   /** Ctrl/Cmd+D — duplicate the current selection in place (offset). */
   private duplicateSelected(e: KeyboardEvent): void {
-    const selected = this.toCopy();
+    const selected = this.withParts((this.slate.getSelectedNodes?.() || []).filter(
+      (n: any) => this.caps(n).canDuplicate !== false
+    ));
     if (selected.length === 0) return;
     e.preventDefault();
     const snaps = selected.map((n: any) => this.snapshotNode(n));
@@ -431,7 +440,7 @@ export class Keyboard {
     // (the node snapped back on reload). Broadcast onNodesMove — same package the
     // drag-end emits — so the host saves it. Debounced so holding an arrow key
     // batches into one save instead of hammering the server per keypress.
-    if (this.nudgeTimer) clearTimeout(this.nudgeTimer);
+    clearTimeout(this.nudgeTimer!);
     this.nudgeTimer = setTimeout(() => {
       this.nudgeTimer = null;
       const sel = this.withParts((this.slate.getSelectedNodes?.() || []).filter((n: any) => !this.governed(n)));
@@ -476,17 +485,11 @@ export class Keyboard {
       const focused = document.activeElement;
       const currentIdx = nodes.findIndex((n: any) => n.svgGroup?.node === focused);
 
-      let nextIdx = currentIdx;
-      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
-        nextIdx = currentIdx < 0 ? 0 : Math.min(currentIdx + 1, nodes.length - 1);
-      } else {
-        nextIdx = currentIdx < 0 ? nodes.length - 1 : Math.max(currentIdx - 1, 0);
-      }
-
-      if (nextIdx >= 0 && nextIdx < nodes.length) {
-        e.preventDefault();
-        nodes[nextIdx].svgGroup?.node?.focus();
-      }
+      // (with none of them focused: the first, or the last)
+      const nextIdx = /Right|Down/.test(e.key) ? Math.min(currentIdx + 1, nodes.length - 1)
+        : currentIdx < 0 ? nodes.length - 1 : Math.max(currentIdx - 1, 0);
+      e.preventDefault();
+      nodes[nextIdx].svgGroup?.node?.focus();
     }
   }
 

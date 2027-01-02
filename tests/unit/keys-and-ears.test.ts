@@ -422,6 +422,19 @@ describe("the focus is never lost", () => {
   });
 });
 
+describe("the arrows, with no note selected", () => {
+  it("go from note to note and stop at the ends; with none focused, on to the first, or back to the last", async () => {
+    const { slate } = await make();
+    const order = slate.getAllNodes().map((n: any) => n.id), last = order.length - 1;
+    for (const [from, key, to] of [[-1, "ArrowRight", 0], [-1, "ArrowDown", 0], [-1, "ArrowLeft", last], [-1, "ArrowUp", last], [0, "ArrowLeft", 0], [0, "ArrowRight", 1], [1, "ArrowDown", 2], [2, "ArrowUp", 1], [last, "ArrowRight", last], [last, "ArrowLeft", last - 1]] as const) {
+      const at = from < 0 ? slate.canvas.node : group(slate, order[from]);
+      at.focus();
+      press(at, key);
+      expect(focus(slate), `${key} from ${from}`).toBe(order[to]);
+    }
+  });
+});
+
 describe("the keys, told by ?", () => {
   it("are said; when their words can't be fetched, that is said instead", async () => {
     const { slate, said } = await make();
