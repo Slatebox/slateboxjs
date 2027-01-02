@@ -191,6 +191,9 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
   parts.push({ name: 'lane-' + line, x: 8, y: 4, width: Math.min(r(360), width - 16), height: nameH - 8, text: board.lanes[0].label, fill: 'transparent', lineWidth: 0, fontSize: r(15) })
   // In learn mode the counter's pill keeps the board's right edge (partNotes fits a pill to its words).
   parts.push({ name: 'caption-' + line, x: width - 220, y: 4, width: 212, height: nameH - 8, text: axisRules.caption(board, line), fill: 'transparent', lineWidth: 0, fontSize: r(14), ...(t > 1 && { textXAlign: 'right' as const }) })
+  // A card that stands on one value, on the line or waiting for it: a marker, or a chip.
+  const boxW = marker?.width ?? chipW, boxH = marker?.height ?? chipH
+  const face = { fontSize: marker?.font ?? chipFont, ...(marker && { marker: true, textYAlign: 'middle' as const }) }
   // Placed chips: in their row's band, standing on their stem; fanned upward when they would overlap.
   for (const card of placed) {
     const band = bands.find(item => item.id === (card.row ?? '')) ?? bands[0]
@@ -207,17 +210,10 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
       continue
     }
     const x = axisX(board, card.at!, width, pad)
-    if (marker) {
-      // Its tip on the line (the band nearest the line), or at the foot of its own band (a row above, on a stem); fanned
-      // markers stand one above another on stems.
-      const last = band === bands[bands.length - 1]
-      const tip = (last ? lineY - 2 : band.top + band.height - 10) - level * (marker.height + 6)
-      parts.push({ name: 'card-' + card.id, x: x - marker.width / 2, y: tip - marker.height, width: marker.width, height: marker.height, text: card.label + '\n' + axisText(board, card.at!),
-        fontSize: marker.font, marker: true, textYAlign: 'middle',
-        ...(axisLocked(board).has(card.id) && { fill: '#ece7da', ink: '#1d2b2a', borderStyle: 'dashed' as const }) })
-      continue
-    }
-    parts.push({ name: 'card-' + card.id, x: x - chipW / 2, y: top, width: chipW, height: chipH, text: card.label + '\n' + axisText(board, card.at!), fontSize: chipFont,
+    // A marker's tip on the line (the band nearest the line), or at the foot of its own band (a row above, on a stem); fanned
+    // markers stand one above another on stems.
+    const tip = (band === bands[bands.length - 1] ? lineY - 2 : band.top + band.height - 10) - level * (boxH + 6)
+    parts.push({ name: 'card-' + card.id, x: x - boxW / 2, y: marker ? tip - boxH : top, width: boxW, height: boxH, text: card.label + '\n' + axisText(board, card.at!), ...face,
       ...(axisLocked(board).has(card.id) && { fill: '#ece7da', ink: '#1d2b2a', borderStyle: 'dashed' as const }) })
   }
   steppers.forEach((card, i) => {
@@ -234,13 +230,11 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
   // A chip that becomes a marker on the line waits as that marker (owner, 2026-12-05: "it should be one right away"):
   // the same card and caret, its name in it, in the same box a finger holds (MARKER_HIT), so
   // it never changes shape when it is picked up, and the place it is held by stays over its tip on the way to the line.
-  const waitW = marker?.width ?? chipW, waitH = marker?.height ?? chipH
-  const perRow = Math.max(1, Math.floor((width - 24) / (waitW + 12)))
+  const perRow = Math.max(1, Math.floor((width - 24) / (boxW + 12)))
   waiting.forEach((card, i) => {
-    parts.push({ name: 'card-' + card.id, x: 12 + (i % perRow) * (waitW + 12), y: trayTop + trayHead + Math.floor(i / perRow) * (waitH + 8), width: waitW, height: waitH, text: card.label,
-      fontSize: marker?.font ?? chipFont, ...(marker && { marker: true, textYAlign: 'middle' as const }) })
+    parts.push({ name: 'card-' + card.id, x: 12 + (i % perRow) * (boxW + 12), y: trayTop + trayHead + Math.floor(i / perRow) * (boxH + 8), width: boxW, height: boxH, text: card.label, ...face })
   })
-  let height = trayTop + (lesson && !waiting.length ? trayHead + 14 : Math.max(r(TRAY_H), trayHead + Math.max(1, Math.ceil(waiting.length / perRow)) * (waitH + 8)))
+  let height = trayTop + (lesson && !waiting.length ? trayHead + 14 : Math.max(r(TRAY_H), trayHead + Math.max(1, Math.ceil(waiting.length / perRow)) * (boxH + 8)))
   parts.find(part => part.name === 'column-' + tray)!.height = height - trayTop
   if (below) height = (histTop = height + 16) + HIST_H + 28
   // A lesson's tray waits in the spread's room (trayInSpread), inside the line's lighter band: the band reaches the
@@ -364,18 +358,18 @@ export function paintAxis(board: Workshop, state: Pick<BoardLayerState, 'layout'
   const ink = axisInk(board)
   // Words the layer sets just above the line (the truth's value, "You stayed put") go above a marker standing there: the
   // marker is a note, drawn over the layer, and would hide them.
-  const markers = g.parts.filter(part => part.marker)
-  const clear = (at: number, y: number) => markers.reduce((top, part) => at >= part.x - 4 && at <= part.x + part.width + 4 && top > part.y - 6 && top < part.y + part.height + 18 ? Math.min(top, part.y - 8) : top, y)
+  const clear = (at: number, y: number) => g.parts.reduce((top, part) => part.marker && at >= part.x - 4 && at <= part.x + part.width + 4 && top > part.y - 6 && top < part.y + part.height + 18 ? Math.min(top, part.y - 8) : top, y)
   // The line and its ticks.
   out.push({ t: 'line', x1: pad, y1: lineY, x2: width - pad, y2: lineY, color: ink.ink, width: 4, role: 'axis-line' })
   // (in the studio look every value is written, or every second or third one, so that none runs into the next; on a phone too,
   // there by how wide the words are)
   const ticks = axisTicks(board), named = ticks.filter(tick => tick.major)
+  const font = fs(state.layout?.narrow ? 12 : 15)
   const every = board.look ? Math.ceil(fs(9) * Math.max(...named.map(tick => tick.text.length)) * (named.length - 1) / (width - 2 * pad))
-    : state.layout?.narrow && named[1] ? Math.ceil((Math.max(...named.map(tick => chromeTextWidth(tick.text, fs(12)))) + 6) / (x(named[1].at) - x(named[0].at))) : 1
+    : state.layout?.narrow && named[1] ? Math.ceil((Math.max(...named.map(tick => chromeTextWidth(tick.text, font))) + 6) / (x(named[1].at) - x(named[0].at))) : 1
   for (const tick of ticks) {
     out.push({ t: 'line', x1: x(tick.at), y1: lineY - (tick.major ? 10 : 6), x2: x(tick.at), y2: lineY + (tick.major ? 10 : 6), color: ink.ink, width: tick.major ? 2 : 1 })
-    if (tick.major && !(named.indexOf(tick) % every)) out.push({ t: 'text', x: x(tick.at), y: lineY + fs(30) + 4, text: tick.text, color: ink.ink, size: fs(state.layout?.narrow ? 12 : 15), anchor: 'middle', role: 'axis-tick' })
+    if (tick.major && !(named.indexOf(tick) % every)) out.push({ t: 'text', x: x(tick.at), y: lineY + fs(30) + 4, text: tick.text, color: ink.ink, size: font, anchor: 'middle', role: 'axis-tick' })
   }
   // (in the studio look the two ends share one size that fits the board, and where they would meet the left one stands a line higher)
   const ends = board.look && axis.labels ? axis.labels.map(text => chromeTextWidth(text, 1, true)) : [0, 0], size = Math.min(fs(16), (width - 20) / Math.max(...ends))
