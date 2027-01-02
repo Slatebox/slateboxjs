@@ -413,6 +413,22 @@ describe("the focus is never lost", () => {
   });
 });
 
+describe("the keys, told by ?", () => {
+  it("are said; when their words can't be fetched, that is said instead", async () => {
+    const { slate, said } = await make();
+    press(slate.canvas.node, "?");
+    await vi.waitFor(() => expect(said.length).toBe(1));
+    expect(said[0]).toMatch(/^Keys: Tab to the next note/);
+    vi.doMock("../../src/core/keys", () => { throw new Error("no network"); });
+    vi.resetModules();
+    try {
+      press(slate.canvas.node, "?");
+      await vi.waitFor(() => expect(said.length).toBe(2));
+      expect(said[1]).toBe("The keys can't be read out right now.");
+    } finally { vi.doUnmock("../../src/core/keys"); vi.resetModules(); }
+  });
+});
+
 describe("what a note, its words and its lines say they are", () => {
   it("the field a note's words are typed in is a text field with a name", async () => {
     const { slate } = await make();

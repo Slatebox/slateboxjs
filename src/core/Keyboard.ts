@@ -157,7 +157,7 @@ export class Keyboard {
         break;
 
       case "?":
-        void import("./keys").then((m) => m.sayKeys(this.slate)).catch(() => {});
+        void import("./keys").then((m) => m.sayKeys(this.slate)).catch(() => this.slate.announce?.("The keys can't be read out right now."));
         break;
 
       case "F2":
