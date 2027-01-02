@@ -1,0 +1,43 @@
+%% slatebox:dd33e68ea1 rev:48 hash:a9770df1177f7ea1
+%% Components: View and stage
+%% As of Slatebox/slateboxjs @ 8c26f63
+%% View and stage: Code in src/solid/view and src/solid/view/stage and more. Each part links to its folder on GitHub.
+%% Not drawn: more links between these parts; single-import links.
+%% Icons from Noun Project (public domain): Package by zahrotul fuadah, Paint Brush by Kurt Rasos, Puzzle by CRUIZY GRAPHIC, code by BlockSurvey, website by Selot Lo.
+flowchart LR
+  ga_4aclbwwbnkjs["Solid core<br>9 components"]
+  subgraph ga_lmfqsxdmtmei["View and stage"]
+    ga_dkiry76fht3s["Solid stage"]
+    ga_gn2kwol3rzde["Content"]
+    ga_jkyqfd3day3z["View"]
+    ga_q5zh7tczd2d6["Notes"]
+    ga_uu7qnpjisrzy["Camera"]
+    ga_wkbz4e67iiyr["Scene"]
+    ga_zl4btvbxn6zf["Css"]
+  end
+  ga_tknkfh2dvxdi["Public API<br>8 components"]
+  ga_wacdoyqydfut[/"Operations core<br>5 components"/]
+  ga_xphoyguakrjd["Bodies and scenes"]
+  ga_dkiry76fht3s -->|"uses"| ga_4aclbwwbnkjs
+  ga_dkiry76fht3s -->|"uses"| ga_gn2kwol3rzde
+  ga_dkiry76fht3s -->|"uses"| ga_uu7qnpjisrzy
+  ga_dkiry76fht3s -->|"uses"| ga_xphoyguakrjd
+  ga_gn2kwol3rzde -->|"uses"| ga_4aclbwwbnkjs
+  ga_gn2kwol3rzde -->|"uses"| ga_q5zh7tczd2d6
+  ga_gn2kwol3rzde -->|"uses"| ga_uu7qnpjisrzy
+  ga_gn2kwol3rzde -->|"uses"| ga_wkbz4e67iiyr
+  ga_jkyqfd3day3z -->|"uses"| ga_gn2kwol3rzde
+  ga_jkyqfd3day3z -->|"uses"| ga_uu7qnpjisrzy
+  ga_jkyqfd3day3z -->|"uses"| ga_zl4btvbxn6zf
+  ga_q5zh7tczd2d6 -->|"uses"| ga_tknkfh2dvxdi
+  ga_q5zh7tczd2d6 -->|"uses"| ga_wacdoyqydfut
+  click ga_4aclbwwbnkjs "https://app.slatebox.com/canvas/5388d495ef" _blank
+  click ga_dkiry76fht3s "https://github.com/Slatebox/slateboxjs/tree/main/src/solid/view" _blank
+  click ga_gn2kwol3rzde "https://github.com/Slatebox/slateboxjs/tree/main/src/solid/view" _blank
+  click ga_jkyqfd3day3z "https://github.com/Slatebox/slateboxjs/tree/main/src/solid/view" _blank
+  click ga_q5zh7tczd2d6 "https://github.com/Slatebox/slateboxjs/tree/main/src/solid/view" _blank
+  click ga_tknkfh2dvxdi "https://app.slatebox.com/canvas/c795534836" _blank
+  click ga_uu7qnpjisrzy "https://github.com/Slatebox/slateboxjs/tree/main/src/solid/view" _blank
+  click ga_wacdoyqydfut "https://app.slatebox.com/canvas/a3e0748768" _blank
+  click ga_wkbz4e67iiyr "https://github.com/Slatebox/slateboxjs/tree/main/src/solid/view" _blank
+  click ga_zl4btvbxn6zf "https://github.com/Slatebox/slateboxjs/tree/main/src/solid/view" _blank
