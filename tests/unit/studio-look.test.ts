@@ -341,6 +341,23 @@ describe('the studio look on a line (a timeline, an estimate, a spectrum)', () =
       expect(marks).toBeGreaterThanOrEqual(axisTicks(board).length)
     }
   })
+  it('on a phone narrower than 390 the name of the line and of the tray, and their counters, stand side by side on the board', () => {
+    for (const id of lines) for (const title of ['', 'A name that is far too long for any phone to show']) for (const width of [300, 320, 358, 389]) for (const lesson of [false, true]) {
+      const given = preset(id), board = { ...given, lanes: given.lanes.map(lane => ({ ...lane, label: (!lesson && title) || lane.label })) } as Workshop
+      const { parts } = axisLayout(board, { narrow: true, width, lesson } as never)
+      const notes = new Map(partNotes(parts, board, { x: 0, y: 0 }, (lesson ? { lesson: true, headerFontFamily: 'Arial' } : {}) as never).map(({ options }) => [options.id, options as never as { text: string; fontSize: number; xPos: number; width: number; textXAlign?: string }]))
+      const reach = (name: string) => {
+        const { text, fontSize, xPos, width: room, textXAlign: side } = notes.get(name)!, wide = chromeTextWidth(text, fontSize), from = side === 'left' ? xPos : side === 'right' ? xPos + room - wide : xPos + (room - wide) / 2
+        return [from, from + wide]
+      }
+      for (const lane of board.lanes) {
+        const name = reach('lane-' + lane.id), counter = reach('caption-' + lane.id), where = `${id} ${lane.label} at ${width}${lesson ? ' in a course' : ''}`
+        expect(name[0], where).toBeGreaterThanOrEqual(0)
+        expect(counter[0] - name[1], where).toBeGreaterThan(4)
+        expect(counter[1], where).toBeLessThanOrEqual(width)
+      }
+    }
+  })
   it('a lesson is laid out as before', () => {
     for (const id of lines) expect(JSON.stringify(axisLayout(made(preset(id)), { lesson: true } as never))).toBe(JSON.stringify(axisLayout(preset(id), { lesson: true } as never)))
   })

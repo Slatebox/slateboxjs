@@ -188,9 +188,12 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
   // (in the studio look the first one lies on the line's own numbers, so the tray stays 16 under the line's paper)
   const trayTop = under + (steppers.length && steppers.length * 56 + (studio ? -56 : 10))
   parts.push({ name: 'column-' + line, x: 0, y: 0, width, height: (histTop && !below ? histTop + HIST_H + 28 : lineY + (studio ? r(54) - 16 : 44)), fill: 'transparent', lineWidth: 0 })
-  parts.push({ name: 'lane-' + line, x: 8, y: 4, width: Math.min(r(360), width - 16), height: nameH - 8, text: board.lanes[0].label, fill: 'transparent', lineWidth: 0, fontSize: r(15) })
+  // On the narrowest phones a name and its counter have a box each, side by side: in the middle of wider ones they met. (From
+  // 390 on a board without the studio look is drawn as it always was.)
+  const slim = !studio && width < 390 && width - 166
+  parts.push({ name: 'lane-' + line, x: 8, y: 4, width: slim || Math.min(r(360), width - 16), height: nameH - 8, text: board.lanes[0].label, fill: 'transparent', lineWidth: 0, fontSize: r(15) })
   // In learn mode the counter's pill keeps the board's right edge (partNotes fits a pill to its words).
-  parts.push({ name: 'caption-' + line, x: width - 220, y: 4, width: 212, height: nameH - 8, text: axisRules.caption(board, line), fill: 'transparent', lineWidth: 0, fontSize: r(14), ...(t > 1 && { textXAlign: 'right' as const }) })
+  parts.push({ name: 'caption-' + line, x: width - (slim ? 150 : 220), y: 4, width: slim ? 142 : 212, height: nameH - 8, text: axisRules.caption(board, line), fill: 'transparent', lineWidth: 0, fontSize: r(14), ...(t > 1 && { textXAlign: 'right' as const }) })
   // A card that stands on one value, on the line or waiting for it: a marker, or a chip.
   const boxW = marker?.width ?? chipW, boxH = marker?.height ?? chipH
   const face = { fontSize: marker?.font ?? chipFont, ...(marker && { marker: true, textYAlign: 'middle' as const }) }
@@ -225,8 +228,8 @@ export function axisLayout(board: Workshop, layout: WorkshopBoardLayout = {}): A
   // chip let go well below the line goes back to (axisDragBehavior), so a learner can always take one back out.
   const trayHead = r(38)
   parts.push({ name: 'column-' + tray, x: 0, y: trayTop, width, height: TRAY_H, fill: 'transparent', line: '#c9c2b2', lineWidth: 1, borderStyle: 'dashed' })
-  parts.push({ name: 'lane-' + tray, x: 12, y: trayTop + 6, width: 200, height: trayHead - 10, text: board.lanes[1].label, fill: 'transparent', lineWidth: 0, fontSize: r(14) })
-  parts.push({ name: 'caption-' + tray, x: 216, y: trayTop + 6, width: 200, height: trayHead - 10, text: axisRules.caption(board, tray), fill: 'transparent', lineWidth: 0, fontSize: r(lesson ? 14 : 13) })
+  parts.push({ name: 'lane-' + tray, x: 12, y: trayTop + 6, width: slim || 200, height: trayHead - 10, text: board.lanes[1].label, fill: 'transparent', lineWidth: 0, fontSize: r(14) })
+  parts.push({ name: 'caption-' + tray, x: slim ? width - 150 : 216, y: trayTop + 6, width: slim ? 142 : 200, height: trayHead - 10, text: axisRules.caption(board, tray), fill: 'transparent', lineWidth: 0, fontSize: r(lesson ? 14 : 13) })
   // A chip that becomes a marker on the line waits as that marker (owner, 2026-12-05: "it should be one right away"):
   // the same card and caret, its name in it, in the same box a finger holds (MARKER_HIT), so
   // it never changes shape when it is picked up, and the place it is held by stays over its tip on the way to the line.

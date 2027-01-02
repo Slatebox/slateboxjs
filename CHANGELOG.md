@@ -128,6 +128,8 @@
 
 - On a phone the years or months of a time line no longer lie over each other: where they have no room, every second, third or
   fourth is written, and every mark stays.
+- On a phone narrower than 390 the name of a time line, and of its tray, no longer lies over its counter, and the counter stays on
+  the board.
 - The "?" key says so when the words for the keys can't be fetched, for instance without a network. It said nothing.
 - 3D: a solid that lies wholly in a pocket stands on the pocket's floor, and both are as drawn. The pocket was measured from the top of
   that solid, so in the files it came out too shallow or was missing, and the solid was cut shorter.
